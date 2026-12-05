@@ -276,6 +276,7 @@ fn quoted_followup(size: (u16, u16), case: PriceCase) -> (App, FollowupQuoteAuth
         panic!("explicit saved-result action must request a read-only quote")
     };
     let authority = FollowupQuoteAuthority {
+        tournament: None,
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure: None,

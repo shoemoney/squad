@@ -800,9 +800,7 @@ async fn launch(
                 continue 'sessions;
             }
             say("Opening models.")?;
-            let mut engine_config = config.clone();
-            engine_config.budget.debate_confirm_usd = 0.0;
-            match RoomHandle::open(engine_config, "main", OpenMode::Interactive).await {
+            match RoomHandle::open_plain(config.clone(), "main").await {
                 Ok(room) => break std::sync::Arc::new(room),
                 Err(failure) => {
                     if let Ok(report) =
@@ -1542,7 +1540,11 @@ async fn session_loop(
                 app.acknowledge(result.clone());
                 match result {
                     RequestResult::Accepted { request_id, .. } => {
-                        wait(input, room, request_id).await?;
+                        if cancelled {
+                            say("Price review cancelled. No new work was approved.")?;
+                        } else {
+                            wait(input, room, request_id).await?;
+                        }
                         if chatting {
                             let state = RoomApi::state(room).await;
                             let related = crate::adapter::related(&state, request_id);
@@ -1709,10 +1711,8 @@ async fn session_loop(
                 .min(rows.len().saturating_sub(1));
             let default = if app.now_what.confirmation.is_some()
                 && app.now_what.quoted_cost.as_ref().is_none_or(|cost| {
-                    admission::needs_explicit_confirmation(
-                        cost.reserved_usd,
-                        app.confirmation_limit_usd,
-                    )
+                    !app.followup_enter_allowed(cost)
+                        || (input.free_roster && app.followup_ceiling(cost) != Some(0.0))
                 }) {
                 say(&format!(
                     "Enter goes back when the price is unavailable or needs explicit approval under your price class, {} dollar confirmation threshold, or remaining daily limit.",
@@ -2578,12 +2578,24 @@ async fn approve(
             say(&detail.replace(" · ", ". "))?;
         }
     }
-    let labels = choices(&["Run work", "Cancel work"]);
-    let explicit = (input.free_roster && estimate.reserved_usd != 0.0)
-        || admission::needs_explicit_confirmation(
-            estimate.reserved_usd,
-            input.contest_threshold_usd,
-        );
+    let ceiling = view.approval_ceiling();
+    let labels = if ceiling.is_some() {
+        choices(&["Run work", "Cancel work"])
+    } else {
+        choices(&["Cancel work"])
+    };
+    if ceiling != Some(estimate.reserved_usd) {
+        if let Some(ceiling) = ceiling {
+            say(&narration(&format!(
+                "Worst-case approval ceiling {}.",
+                human_money::usd(ceiling, human_money::Rounding::Up)
+            )))?;
+        } else {
+            say("Worst-case approval ceiling unavailable. Request a fresh quote before running.")?;
+        }
+    }
+    let explicit = (input.free_roster && ceiling != Some(0.0))
+        || !view.enter_runs(input.contest_threshold_usd);
     let answer = input
         .menu(
             "Approve work",
@@ -2591,7 +2603,7 @@ async fn approve(
             if explicit { labels.len() } else { 0 },
         )
         .await?;
-    let yes = answer == Answer::Text("0".into());
+    let yes = ceiling.is_some() && answer == Answer::Text("0".into());
     let id = EventId::new();
     let request = match preflight {
         PendingPreflight::Contest(p) if yes => Request::ContestConfirm {
@@ -3397,9 +3409,19 @@ async fn recover(
             say(disclosure)?;
             input.help_prefix = Some(disclosure.to_owned());
         }
+        let price = squad_tui::recovery::tournament_recovery_price(&decision, &option.key);
+        if let Some(price) = &price {
+            say(&narration(&format!(
+                "Tournament worst-case approval ceiling: {price}."
+            )))?;
+        }
+        let safe_default = match squad_tui::recovery::repair_enter_decision(app, option) {
+            squad_tui::recovery::enter_policy::EnterPolicy::ApproveInsideLimit => 0,
+            _ => 1,
+        };
         let approval = [format!("Run recovery: {}", option.label)];
         if input
-            .menu("Approve recovery work", &approval, approval.len())
+            .menu("Approve recovery work", &approval, safe_default)
             .await?
             != Answer::Text("0".into())
         {
@@ -3407,6 +3429,9 @@ async fn recover(
                 say(PRICE_REVIEW_CANCELLED)?;
             }
             return Ok(None);
+        }
+        if price.is_some() {
+            squad_tui::recovery::record_plain_recovery_price(app, &option.key);
         }
     }
 

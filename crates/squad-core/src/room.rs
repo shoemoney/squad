@@ -303,6 +303,13 @@ pub struct QuestionAdmissionOptions {
     pub force_review: bool,
 }
 
+#[derive(PartialEq, Eq)]
+enum Presentation {
+    Terminal,
+    Plain,
+    Headless,
+}
+
 pub struct RoomHandle {
     ping_config: SquadConfig,
     ping_client: OpenRouterClient,
@@ -331,6 +338,21 @@ impl RoomHandle {
         let client = configured_client(&config)?;
         Self::open_with_client(config, room, mode, client).await
     }
+    /// Plain mode displays contest quotes even when no explicit approval is required.
+    pub async fn open_plain(config: SquadConfig, room: &str) -> Result<Self, RoomError> {
+        let client = configured_client(&config)?;
+        Self::open_with_launcher_progress(
+            config,
+            room,
+            OpenMode::Interactive,
+            client,
+            &default_launcher(),
+            &|_| {},
+            Presentation::Plain,
+        )
+        .await
+    }
+
     pub async fn open_with_client(
         config: SquadConfig,
         room: &str,
@@ -347,8 +369,16 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
     ) -> Result<Self, RoomError> {
-        Self::open_with_launcher_progress(config, room, mode, client, launcher, &|_| {}, false)
-            .await
+        Self::open_with_launcher_progress(
+            config,
+            room,
+            mode,
+            client,
+            launcher,
+            &|_| {},
+            Presentation::Terminal,
+        )
+        .await
     }
     /// Open with transient seat progress, before the durable snapshot is ready.
     pub async fn open_with_progress(
@@ -365,7 +395,7 @@ impl RoomHandle {
             client,
             &default_launcher(),
             progress,
-            false,
+            Presentation::Terminal,
         )
         .await
     }
@@ -379,7 +409,7 @@ impl RoomHandle {
             client,
             &default_launcher(),
             &|_| {},
-            true,
+            Presentation::Headless,
         )
         .await
     }
@@ -393,9 +423,9 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
         progress: &(dyn Fn(&resolver::PinnedModel) + Send + Sync),
-        headless: bool,
+        presentation: Presentation,
     ) -> Result<Self, RoomError> {
-        let headless = headless || mode == OpenMode::OneShot;
+        let headless = presentation == Presentation::Headless || mode == OpenMode::OneShot;
         if room != "main" || config.room != "main" {
             return Err(RoomError::new(
                 ErrorCode::ROOM_NOT_FOUND,
@@ -597,6 +627,7 @@ impl RoomHandle {
             .collect();
         let mut router = Router::new(store.clone(), roster.clone(), bindings, daily_max)?
             .with_confirmation_threshold(config.budget.debate_confirm_usd)?;
+        router.plain_previews = presentation == Presentation::Plain;
         router.variable_defaults = (&config.defaults).into();
         router.engine_config = Some(config.clone());
         if mode == OpenMode::OneShot {

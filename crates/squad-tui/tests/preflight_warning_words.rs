@@ -83,7 +83,12 @@ fn warning_scope_120x36() {
 const CHANGED_FACT: &str = "The approval fingerprint does not match the authoritative quote.";
 const CHANGED_WARNING: &str = "The approval fingerprint does not match the authoritative quote. Review this current frozen plan; Enter confirms, Esc cancels.";
 
-fn changed_stage_contract(size: (u16, u16), limit: f64, enter_runs: bool) {
+fn changed_stage_contract(
+    size: (u16, u16),
+    limit: f64,
+    requires_confirmation: bool,
+    enter_runs: bool,
+) {
     let view = PreflightView {
         pending: false,
         plan: PendingPreflight::Contest(ContestPreflight {
@@ -100,7 +105,7 @@ fn changed_stage_contract(size: (u16, u16), limit: f64, enter_runs: bool) {
             participants: ["alpha", "beta", "gamma"]
                 .map(|n| n.parse().unwrap())
                 .into(),
-            confirmation_required: true,
+            confirmation_required: requires_confirmation,
             warning: Some(Text::new(CHANGED_WARNING).unwrap()),
             settings: serde_json::json!({}),
         }),
@@ -150,25 +155,27 @@ fn changed_stage_contract(size: (u16, u16), limit: f64, enter_runs: bool) {
 
 #[test]
 fn changed_stage_inside_limit_80x24() {
-    changed_stage_contract((80, 24), 0.01, true);
+    changed_stage_contract((80, 24), 0.01, false, true);
+    changed_stage_contract((80, 24), 0.01, true, false);
 }
 #[test]
 fn changed_stage_inside_limit_120x36() {
-    changed_stage_contract((120, 36), 0.01, true);
+    changed_stage_contract((120, 36), 0.01, false, true);
+    changed_stage_contract((120, 36), 0.01, true, false);
 }
 #[test]
 fn changed_stage_above_limit_80x24() {
-    changed_stage_contract((80, 24), 0.001, false);
+    changed_stage_contract((80, 24), 0.001, false, false);
 }
 #[test]
 fn changed_stage_above_limit_120x36() {
-    changed_stage_contract((120, 36), 0.001, false);
+    changed_stage_contract((120, 36), 0.001, false, false);
 }
 #[test]
 fn changed_stage_without_limit_80x24() {
-    changed_stage_contract((80, 24), 0.0, false);
+    changed_stage_contract((80, 24), 0.0, false, false);
 }
 #[test]
 fn changed_stage_without_limit_120x36() {
-    changed_stage_contract((120, 36), 0.0, false);
+    changed_stage_contract((120, 36), 0.0, false, false);
 }

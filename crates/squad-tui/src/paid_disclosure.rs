@@ -155,11 +155,12 @@ pub(crate) enum ReviewId {
     Preflight(PlanId),
     Guided(PlanId),
     Quota(EventId),
+    RecoveryTournament(Vec<(String, EventId, String)>),
     Followup {
         quote: Option<EventId>,
         result: Option<squad_protocol::ContestId>,
         action: crate::now_what::Action,
-        costs: [u64; 3],
+        costs: [u64; 4],
         calls: u32,
     },
 }
@@ -171,6 +172,10 @@ pub(crate) struct Receipt {
 impl App {
     /// Higher modal surfaces own their keys and invalidate hidden paid reviews.
     pub(crate) fn paid_review_covered(&self) -> bool {
+        self.paid_review_modal_covered() || crate::recovery::decision(self).is_some()
+    }
+
+    fn paid_review_modal_covered(&self) -> bool {
         self.help.is_some()
             || self.quit_confirmation
             || self.transient.is_some()
@@ -182,7 +187,15 @@ impl App {
             || self.export_path.is_some()
             || self.readiness_admission.pending.is_some()
             || self.debate_repair.is_some()
-            || crate::recovery::decision(self).is_some()
+    }
+
+    pub(crate) fn paid_disclosure_covered(&self) -> bool {
+        self.paid_review_modal_covered()
+            || (crate::recovery::decision(self).is_some()
+                && !self
+                    .paid_disclosure
+                    .as_ref()
+                    .is_some_and(|receipt| matches!(receipt.id, ReviewId::RecoveryTournament(_))))
     }
     pub(crate) fn mark_price_drawn(&mut self, id: ReviewId) {
         self.paid_disclosure = Some(Receipt {
@@ -190,6 +203,21 @@ impl App {
             size: self.viewport_size,
         });
     }
+    pub(crate) fn recovery_tournament_price_drawn(
+        &self,
+        key: &str,
+        authority: &squad_protocol::FollowupQuoteAuthority,
+    ) -> bool {
+        self.paid_disclosure.as_ref().is_some_and(|receipt| {
+            receipt.size == self.viewport_size
+                && matches!(&receipt.id, ReviewId::RecoveryTournament(shown)
+                if shown.iter().any(|(shown_key, id, fingerprint)| {
+                    shown_key == key && *id == authority.quote_request_id
+                        && *fingerprint == authority.fingerprint
+                }))
+        })
+    }
+
     pub(crate) fn price_was_drawn(&self, id: ReviewId) -> bool {
         self.paid_disclosure
             .as_ref()
@@ -210,13 +238,54 @@ pub(crate) fn cost_is_valid(cost: &squad_protocol::DebateEstimate) -> bool {
         .all(|n| n.is_finite() && n >= 0.)
 }
 pub(crate) fn within_limit(cost: &squad_protocol::DebateEstimate, limit: f64) -> bool {
+    within_ceiling(cost, cost.reserved_usd, limit)
+}
+
+pub(crate) fn within_ceiling(
+    cost: &squad_protocol::DebateEstimate,
+    ceiling: f64,
+    limit: f64,
+) -> bool {
     limit.is_finite()
         && limit > 0.
         && cost_is_valid(cost)
-        && !squad_core::admission::needs_explicit_confirmation(cost.reserved_usd, limit)
-        && cost.reserved_usd <= cost.remaining_usd
+        && !squad_core::admission::needs_explicit_confirmation(ceiling, limit)
+        && ceiling <= cost.remaining_usd
 }
 impl App {
+    pub fn followup_ceiling(&self, cost: &squad_protocol::DebateEstimate) -> Option<f64> {
+        if let Some(stage) = &self.now_what.quoted_stage {
+            if let Some(quote) = stage
+                .authority
+                .as_ref()
+                .and_then(|authority| authority.tournament.as_ref())
+            {
+                let ceiling = quote.worst_case_usd;
+                return (ceiling.is_finite() && ceiling >= cost.reserved_usd).then_some(ceiling);
+            }
+            if stage.source.mode == squad_protocol::FollowupMode::TournamentRematch {
+                return None;
+            }
+        }
+        Some(cost.reserved_usd)
+    }
+
+    pub(crate) fn followup_requires_confirmation(&self) -> bool {
+        self.now_what
+            .quoted_stage
+            .as_ref()
+            .and_then(|stage| stage.authority.as_ref())
+            .and_then(|authority| authority.tournament.as_ref())
+            .is_some_and(|quote| quote.confirmation_required)
+    }
+
+    pub fn followup_enter_allowed(&self, cost: &squad_protocol::DebateEstimate) -> bool {
+        !self.followup_requires_confirmation()
+            && self
+                .followup_ceiling(cost)
+                .is_some_and(|ceiling| within_ceiling(cost, ceiling, self.confirmation_limit_usd))
+    }
+
     pub(crate) fn followup_disclosure_id(&self) -> Option<ReviewId> {
         let action = self.now_what.confirmation?;
         let cost = self.now_what.quoted_cost.as_ref()?;
@@ -231,6 +300,7 @@ impl App {
                 cost.estimated_usd.to_bits(),
                 cost.reserved_usd.to_bits(),
                 cost.remaining_usd.to_bits(),
+                self.followup_ceiling(cost)?.to_bits(),
             ],
             calls: cost.model_calls,
         })
@@ -278,7 +348,7 @@ impl App {
             .now_what
             .quoted_cost
             .as_ref()
-            .is_some_and(|cost| within_limit(cost, self.confirmation_limit_usd));
+            .is_some_and(|cost| self.followup_enter_allowed(cost));
         if key.code == KeyCode::Enter && (!allowed || !drawn) {
             self.choose_now_what(Action::Back);
             self.dirty = true;
@@ -312,7 +382,7 @@ pub(crate) fn render_followup(
         return false;
     };
     Clear.render(area, buffer);
-    let allowed = within_limit(cost, app.confirmation_limit_usd);
+    let allowed = app.followup_enter_allowed(cost);
     let approve = menu
         .options
         .iter()
@@ -327,24 +397,20 @@ pub(crate) fn render_followup(
         ("F1", "Help"),
     ];
     let body = crate::wizard::frame_body(theme, area, &footer);
-    let mut lines = vec![Line::raw(format!(
-        "Likely {}; at most {}; session remaining {}.",
-        squad_protocol::human_money::quote_usd(
-            cost.estimated_usd,
-            cost.reserved_usd,
-            cost.remaining_usd
-        )[0],
-        squad_protocol::human_money::quote_usd(
-            cost.estimated_usd,
-            cost.reserved_usd,
-            cost.remaining_usd
-        )[1],
-        squad_protocol::human_money::quote_usd(
-            cost.estimated_usd,
-            cost.reserved_usd,
-            cost.remaining_usd
-        )[2]
-    ))];
+    let ceiling = app.followup_ceiling(cost);
+    let prices = squad_protocol::human_money::quote_usd(
+        cost.estimated_usd,
+        ceiling.unwrap_or(cost.reserved_usd),
+        cost.remaining_usd,
+    );
+    let mut lines = vec![Line::raw(if ceiling.is_some() {
+        format!(
+            "Likely {}; at most {}; session remaining {}.",
+            prices[0], prices[1], prices[2]
+        )
+    } else {
+        "Tournament ceiling unavailable. Enter goes back.".into()
+    })];
     lines.extend(menu.title.iter().map(|s| Line::raw(s.clone())));
     for (index, option) in menu.options.iter().enumerate() {
         lines.push(Line::styled(

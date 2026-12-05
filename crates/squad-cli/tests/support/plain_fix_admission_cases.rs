@@ -276,3 +276,74 @@ async fn fix_price_review_actual_terminal_hangup_never_dispatches() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tournament_reservation_below_four_does_not_make_nine_dollar_ceiling_implicit() {
+    let fixture = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    tokio::task::spawn_blocking(move || {
+        for typed in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let mut plain = Plain::start_parameters(
+                root.path(), &fixture.base_url, false, "150", false, (false, false, Some("4")),
+            );
+            for title in ["Start", "Choose a mode", "Task choices", "Participants choices"] {
+                let prompt = plain.until("Choice:");
+                assert!(prompt.contains(title), "{prompt}");
+                plain.send("\n");
+            }
+            let quote = plain.until("Choice:");
+            let dollars = |field: &str| {
+                quote.lines()
+                    .find_map(|line| line.strip_prefix(field))
+                    .and_then(|value| value.split_whitespace().next())
+                    .unwrap_or_else(|| panic!("{field} missing: {quote}"))
+                    .parse::<f64>()
+                    .unwrap()
+            };
+            let reservation = dollars("Reserved cost ");
+            let ceiling = dollars("Worst-case approval ceiling ");
+            assert!(reservation < 4.0 && (9.0..10.0).contains(&ceiling), "{quote}");
+            eprintln!("At a $4 threshold, the displayed reservation is {reservation:.2} and the ceiling is {ceiling:.2}");
+            assert!(quote.lines().any(|row| row.contains("Back") && row.contains("(recommended)")), "{quote}");
+            assert!(fixture.chat_bodies().is_empty(), "quote itself sent provider work");
+            let sessions = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+            let db = rusqlite::Connection::open(&sessions[0].store_path).unwrap();
+            let pending: String = db.query_row(
+                "SELECT payload FROM events WHERE kind='tournament.preflight' ORDER BY seq DESC LIMIT 1",
+                [], |row| row.get(0),
+            ).unwrap();
+            let pending: squad_protocol::TournamentPreflight = serde_json::from_str(&pending).unwrap();
+            assert!(pending.base.confirmation_required);
+            plain.send(if typed { "1\n" } else { "\n" });
+            if typed {
+                plain.until("Models are working.");
+                let deadline = Instant::now() + Duration::from_secs(20);
+                while fixture.chat_bodies().is_empty() {
+                    assert!(Instant::now() < deadline, "Typed approval never reached the provider: {}", plain.text());
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                plain.send("\x03");
+                plain.finish(130);
+            } else {
+                let prompt = plain.until("Choice:");
+                assert!(!prompt.contains("Models are working."), "{prompt}");
+                assert!(fixture.chat_bodies().is_empty(), "Enter approved the Tournament ceiling");
+                plain.send("quit\n");
+                plain.finish(0);
+                assert!(fixture.chat_bodies().is_empty(), "cancellation sent provider work");
+            }
+            let resolution: String = db.query_row(
+                "SELECT payload FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.planId')=? ORDER BY seq DESC LIMIT 1",
+                [pending.base.plan_id.to_string()], |row| row.get(0),
+            ).unwrap();
+            let resolution: squad_protocol::ContestPreflightResult = serde_json::from_str(&resolution).unwrap();
+            assert_eq!(resolution.contest_id, pending.base.contest_id);
+            assert_eq!(resolution.status, if typed { squad_protocol::PreflightStatus::Confirmed } else { squad_protocol::PreflightStatus::Cancelled });
+            if typed {
+                assert_eq!(resolution.confirmation, Some(squad_protocol::Confirmation::Explicit));
+            }
+        }
+    })
+    .await
+    .unwrap();
+}

@@ -71,3 +71,15 @@ Verification on source `0f99b7c09fe66771f20584817719d0445bd34e0a`:
 - `plain_pipes_r2` passed all three pipe journeys.
 - Workspace formatting and all-target Clippy with warnings denied for `squad-cli`, `squad-tui`, and `squad-core` passed.
 - The unchanged full-terminal choices remain available for switching the whole-path roster. The exact frozen PRD and paid-subset recovery paths use the shared handler and fresh confirmation. Existing recovery journeys passed, while those two specific variants still lack their own PTY journeys.
+
+## Tournament ceiling alignment
+
+Merged security review commit `107e22cf7`. Tournament preflights show the
+worst-case approval ceiling separately from the running reservation. The room
+can show a plain preview without changing the configured threshold or deriving
+a different core confirmation verdict. The initial and restored preview uses
+the shared `PreflightView::enter_runs` decision. Follow-ups use
+`App::followup_enter_allowed` with the exact saved-stage authority. Recovery
+uses the shared recovery verdict after speaking the selected frozen disclosure
+and Tournament ceiling, with a fresh typed Run where required. A missing
+initial rolling ceiling offers cancellation and a fresh quote.

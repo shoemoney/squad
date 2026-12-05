@@ -228,7 +228,7 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
                     ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1))
                         .unwrap();
                 terminal
-                    .draw(|frame| squad_tui::recovery::render(&a, frame))
+                    .draw(|frame| squad_tui::recovery::render(&mut a, frame))
                     .unwrap();
                 let visible = terminal
                     .backend()

@@ -215,7 +215,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nWhen explicit approval is required: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -392,32 +392,41 @@ pub fn render(
             prices.remaining
         ),
     })];
-    if let PendingPreflight::Contest(plan) = &review.plan {
-        let native_prices = squad_protocol::human_money::quote_usd(
-            plan.estimate.estimated_usd,
-            plan.estimate.reserved_usd,
-            plan.estimate.remaining_usd,
+    let PendingPreflight::Contest(plan) = &review.plan else {
+        return false;
+    };
+    let Some(worst_case) = crate::widgets::preflight::contest_ceiling(plan) else {
+        let body = crate::wizard::frame(
+            theme,
+            area,
+            buffer,
+            "Tournament",
+            &[("Enter/Esc/q", "Back")],
         );
-        // Reuse a repeated ceiling only when it belongs to this exact frozen
-        // tournament amount, not a different projected roster or stage.
-        let ceiling = review
-            .forecast
-            .stages
-            .iter()
-            .position(|stage| {
-                stage.stage == "tournament"
-                    && stage.reserved_usd == Some(plan.estimate.reserved_usd)
-            })
-            .and_then(|index| prices.linked_attempts.get(index))
-            .unwrap_or(&native_prices[1]);
-        lines.insert(
-            0,
-            Line::raw(format!(
-                "Tournament: Likely {}; at most {}",
-                native_prices[0], ceiling
-            )),
-        );
-    }
+        Paragraph::new("Tournament ceiling unavailable.\n> [Enter/Esc/q] Back (recommended)")
+            .render(body, buffer);
+        return false;
+    };
+    let native_prices = squad_protocol::human_money::quote_usd(
+        plan.estimate.estimated_usd,
+        worst_case,
+        plan.estimate.remaining_usd,
+    );
+    // Reuse the forecast formatting when it includes this exact ceiling.
+    let ceiling = review
+        .forecast
+        .stages
+        .iter()
+        .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(worst_case))
+        .and_then(|index| prices.linked_attempts.get(index))
+        .unwrap_or(&native_prices[1]);
+    lines.insert(
+        0,
+        Line::raw(format!(
+            "Tournament: Likely {}; at most {}",
+            native_prices[0], ceiling
+        )),
+    );
     lines.push(Line::raw(format!(
         "Session limit: {}",
         crate::widgets::preflight::SESSION_LIMIT_SCOPE

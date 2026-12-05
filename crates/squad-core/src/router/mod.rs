@@ -58,6 +58,7 @@ pub struct Router {
     pub(crate) daily_max: i64,
     pub variable_defaults: squad_store::clear::Defaults,
     confirmation_threshold: f64,
+    pub(crate) plain_previews: bool,
     pub ephemeral: ephemeral::Ephemeral,
     pub(crate) grill_active: bool,
     storage_capacity: u64,
@@ -278,6 +279,7 @@ impl Router {
             daily_max,
             variable_defaults: Default::default(),
             confirmation_threshold: constants::DEFAULT_DEBATE_CONFIRM_USD,
+            plain_previews: false,
             ephemeral: Default::default(),
             storage_capacity: squad_store::storage::DEFAULT_CAPACITY,
             stage_quotes: Default::default(),
@@ -728,6 +730,7 @@ impl Router {
             let bindings = self.bindings.clone();
             let config = self.engine_config.clone();
             let max = self.daily_max;
+            let threshold = self.confirmation_threshold;
             let (estimate, receipt) = self.store.call(move |db| {
                 let tx = db.transaction()?;
                 let source = followups::normalize_prd_source(&tx, source, &roster)?;
@@ -737,6 +740,7 @@ impl Router {
                 let context =
                     stage_approval::context(&tx, source, &resolved, &bindings, config.as_ref())?;
                 let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let entry_ceiling_requested = resolved.input.tournament_entry_tokens.is_some();
                 let plan = stage_approval::quote(
                     &tx,
                     &mut group,
@@ -747,7 +751,12 @@ impl Router {
                     max,
                 )?;
                 let context = stage_approval::freeze_context(&tx, context, &plan)?;
-                let receipt = stage_approval::Receipt::new(context, &plan)?;
+                let receipt = stage_approval::Receipt::new(
+                    context,
+                    &plan,
+                    entry_ceiling_requested,
+                    threshold,
+                )?;
                 let mut estimate = plan.estimate;
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
@@ -809,7 +818,13 @@ impl Router {
         } else {
             self.confirmation_threshold
         };
-        let self_threshold = admission_threshold;
+        let plain_previews = self.plain_previews;
+        let legacy_threshold = if plain_previews {
+            admission_threshold.min(0.0)
+        } else {
+            admission_threshold
+        };
+        let self_threshold = legacy_threshold;
         let clear = matches!(request, Request::Clear { .. });
         let storage_capacity = self.storage_capacity;
         let generates = admits_generation(&request);
@@ -819,11 +834,11 @@ impl Router {
         let tournament_config = self.engine_config.clone();
         let config = self.engine_config.clone();
         let max = self.daily_max;
-        let threshold = admission_threshold;
+        let threshold = legacy_threshold;
         let recovery_threshold = self.confirmation_threshold;
         let survey_config = self.engine_config.clone();
         let survey_max = self.daily_max;
-        let survey_threshold = admission_threshold;
+        let survey_threshold = legacy_threshold;
         let outcome=self.store.commit(id,"me".into(),digest,move |tx,group| {
             if let Some(approval) = &contest_approval {
                 if approval.request() != &request {
@@ -921,7 +936,7 @@ impl Router {
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,false,survey_config.as_ref());}
                     if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),false,fresh)?;
+                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),false,fresh,plain_previews)?;
                         if let Some(approval) = &contest_approval {
                             return approval.finish(tx, group, id, result, max);
                         }
