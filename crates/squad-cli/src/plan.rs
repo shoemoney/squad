@@ -292,11 +292,9 @@ async fn remaining_question_budget(
         squad_core::admission::ceiling_from_usd(ceiling).map_err(|_| cost::unknown())?;
     for (i, step) in job.steps.iter().enumerate() {
         if i != index {
-            let used = (liability(room, step).await? * 1_000_000.0).ceil();
-            if !used.is_finite() || used < 0.0 {
-                return Err(cost::unknown());
-            }
-            remaining = remaining.saturating_sub(used as u64);
+            let used = squad_core::admission::upper_bound_from_usd(liability(room, step).await?)
+                .map_err(|_| cost::unknown())?;
+            remaining = remaining.saturating_sub(used);
         }
     }
     Ok(Some(remaining))
