@@ -72,6 +72,8 @@ impl Checkpoint {
         // The sanitizers cannot revise a complete line unless a control
         // sequence, a multiline key, or a PEM block can span this boundary.
         // Leave such text in the tail for the full sanitizer on every append.
+        // CRLF, closed escapes, and PEM markers can therefore keep this path
+        // quadratic. Advancing across them needs a sanitizer-aware boundary.
         let mut frozen_clean = 0;
         if single_line_key && let Some(end) = raw_tail.rfind('\n') {
             let complete = &raw_tail[..=end];
@@ -435,8 +437,7 @@ pub(crate) fn strip_controls(text: &str) -> String {
 mod tests {
     use super::{Checkpoint, Log, TITLE, plain, strip_controls};
 
-    #[test]
-    fn checkpoint_suffix_matches_full_redaction_across_stream_boundaries() {
+    fn fixture_checkpoint_key() -> squad_protocol::config::OpenRouterApiKey {
         use squad_protocol::{SquadConfig, config::LoadOptions};
         let root = tempfile::tempdir().unwrap();
         let cfg = SquadConfig::load_with_env(
@@ -453,7 +454,45 @@ mod tests {
             )]),
         )
         .unwrap();
-        let secret = &cfg.openrouter_api_key;
+        cfg.openrouter_api_key
+    }
+
+    fn assert_clean_checkpoint_parts(parts: &[&str]) {
+        let secret = fixture_checkpoint_key();
+        let mut checkpoint = Checkpoint::default();
+        let mut reconstructed = String::new();
+        for part in parts {
+            if let Some((offset, replacement)) = checkpoint.append(part, &secret, true) {
+                assert!(
+                    replacement
+                        .chars()
+                        .all(|ch| !ch.is_control() || matches!(ch, '\n' | '\t'))
+                );
+                reconstructed.truncate(offset);
+                reconstructed.push_str(&replacement);
+            }
+            assert_eq!(
+                reconstructed,
+                secret.redact_checkpoint(&plain(&checkpoint.body))
+            );
+        }
+        assert_eq!(reconstructed, "first\nnext\n");
+    }
+
+    #[test]
+    fn checkpoint_split_after_escape_keeps_control_bytes_out_of_log() {
+        assert_clean_checkpoint_parts(&["first\n\x1b", "]hidden title", "\x07next\n"]);
+    }
+
+    #[test]
+    fn checkpoint_split_crlf_keeps_carriage_returns_out_of_log() {
+        assert_clean_checkpoint_parts(&["first\r", "\nnext\r", "\n"]);
+    }
+
+    #[test]
+    fn checkpoint_suffix_matches_full_redaction_across_stream_boundaries() {
+        let key = fixture_checkpoint_key();
+        let secret = &key;
         for protected_tail in [
             [
                 "-----BE",

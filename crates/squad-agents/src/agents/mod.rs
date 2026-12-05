@@ -315,6 +315,7 @@ pub async fn stream_attempt(
     let mut content = String::new();
     let mut finish = None;
     let mut finish_observed = false;
+    let mut last_metadata = None;
     let mut chunk_index = 0_u64;
     let mut retry_after = None;
     // Transport emits this marker only after validation and model cooldown.
@@ -372,10 +373,11 @@ pub async fn stream_attempt(
                     retry_after = None;
                 }
                 StreamEvent::Metadata {
+                    attempt,
                     generation_id,
                     response_model,
-                    ..
                 } => {
+                    last_metadata = Some((attempt, generation_id.clone(), response_model.clone()));
                     if account.metadata(generation_id, response_model) {
                         account.submit(context.submit.as_ref()).await?;
                     }
@@ -432,8 +434,9 @@ pub async fn stream_attempt(
                                 }
                                 StreamEvent::Metadata { attempt: next, generation_id, response_model }
                                     if attempt == *next
-                                    && generation_id.as_ref() == account.record.provider_request_id.as_ref()
-                                    && response_model.as_deref() == account.record.response_model.as_ref().map(Text::as_str) =>
+                                    && last_metadata.as_ref().is_some_and(|(previous, id, model)| {
+                                        previous == next && id == generation_id && model == response_model
+                                    }) =>
                                 {
                                     stream.next().await;
                                 }
@@ -599,11 +602,16 @@ pub async fn stream_attempt(
             }
         }
     };
-    if !cancel.is_cancelled() {
-        tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
-    }
     account.finish(outcome, chrono::Utc::now());
     account.submit(context.submit.as_ref()).await?;
+    if !cancel.is_cancelled() {
+        // The optional provider lookup can only update the already durable attempt.
+        let previous = account.record.clone();
+        tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
+        if account.record != previous {
+            account.submit(context.submit.as_ref()).await?;
+        }
+    }
     match exit {
         Err(error) => Err(error.into()),
         Ok(StreamEnd::Transport(_)) if outcome_unknown => {

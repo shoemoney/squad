@@ -698,6 +698,7 @@ async fn long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accou
 #[derive(Clone, Copy, Debug)]
 enum AccountExit {
     Complete,
+    MetadataBoundary,
     Cancelled,
     Transport,
     Timeout,
@@ -750,6 +751,29 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
         events.extend([usage, finish]);
         match self.exit {
             AccountExit::Complete => events.push(StreamEvent::Complete { attempt: 1 }),
+            AccountExit::MetadataBoundary => {
+                let delta = |text: &str| StreamEvent::Delta {
+                    attempt: 1,
+                    text: text.into(),
+                };
+                let metadata = |id: Option<&str>, model: Option<&str>| StreamEvent::Metadata {
+                    attempt: 1,
+                    generation_id: id.map(str::to_owned),
+                    response_model: model.map(str::to_owned),
+                };
+                events.extend([
+                    delta("first"),
+                    metadata(Some(fake::GENERATION), None),
+                    metadata(None, Some(fake::MODEL)),
+                    delta("second"),
+                    metadata(Some(fake::GENERATION), Some(fake::MODEL)),
+                    delta("third "),
+                    metadata(Some(fake::GENERATION), Some(fake::MODEL)),
+                    delta("fourth"),
+                    StreamEvent::Complete { attempt: 1 },
+                ]);
+            }
+
             AccountExit::Transport => events.push(StreamEvent::AttemptFailed {
                 attempt: 1,
                 error: TransportError::Network,
@@ -820,7 +844,7 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
     .await;
     assert_eq!(
         result.is_ok(),
-        matches!(exit, AccountExit::Complete),
+        matches!(exit, AccountExit::Complete | AccountExit::MetadataBoundary),
         "{exit:?}"
     );
     assert_eq!(sender.sends.load(std::sync::atomic::Ordering::Relaxed), 1);
@@ -832,6 +856,16 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
     if matches!(exit, AccountExit::Progress) {
         assert!(requests.iter().any(|request| matches!(request,
             ExecutorRequest::ProviderStatus { text, .. } if text.as_str().contains("no response for"))));
+    }
+    if matches!(exit, AccountExit::MetadataBoundary) {
+        let checkpoints: Vec<_> = requests
+            .iter()
+            .filter_map(|request| match request {
+                ExecutorRequest::Delta { delta, .. } => Some(delta.text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(checkpoints, ["first", "second", "third fourth"]);
     }
     let records: Vec<_> = requests
         .iter()
@@ -855,7 +889,7 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
     assert_eq!(
         record.outcome,
         match exit {
-            AccountExit::Complete => UsageOutcome::Completed,
+            AccountExit::Complete | AccountExit::MetadataBoundary => UsageOutcome::Completed,
             AccountExit::Cancelled | AccountExit::Checkpoint | AccountExit::Progress =>
                 UsageOutcome::Cancelled,
             _ => UsageOutcome::Failed,
@@ -880,7 +914,7 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
     assert_eq!(billing::reported_cost_usd(record), Some(0.000045));
     assert_eq!(
         record.provider_metadata.contains_key("providerResult"),
-        matches!(exit, AccountExit::Complete)
+        matches!(exit, AccountExit::Complete | AccountExit::MetadataBoundary)
     );
 }
 
@@ -917,6 +951,91 @@ async fn streaming_exit_accounts_once_on_checkpoint() {
 #[tokio::test(start_paused = true)]
 async fn streaming_exit_accounts_once_on_progress() {
     streaming_exit_accounts_once(AccountExit::Progress).await;
+}
+
+#[tokio::test]
+async fn combined_metadata_stops_batch_after_separate_identity_frames() {
+    streaming_exit_accounts_once(AccountExit::MetadataBoundary).await;
+}
+
+#[tokio::test]
+async fn abort_during_reconciliation_keeps_terminal_usage_durable() {
+    let server = fake::FakeOpenRouter::start().await;
+    server.generation_hangs(fake::GENERATION).await;
+    let events = [
+        serde_json::json!({
+            "id": fake::GENERATION, "model": fake::MODEL,
+            "choices": [{"index": 0, "delta": {"content": "finished answer"}, "finish_reason": "stop"}]
+        }),
+        serde_json::json!({"choices": [], "usage": {"prompt_tokens": 11, "completion_tokens": 17}}),
+    ];
+    let mut body: String = events.into_iter().map(fake::event).collect();
+    body.push_str("data: [DONE]\r\n\r\n");
+    server.completions(vec![fake::raw_sse(body)]).await;
+
+    let fixture = Fixture::new("alice", "durable before reconciliation");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    let work_id = grant.work.work_id;
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    let request = executor(&server).request.clone();
+    let task = tokio::spawn(async move {
+        squad_agents::agents::stream_attempt(
+            &context,
+            &grant,
+            &client,
+            request,
+            CancellationToken::new(),
+            true,
+        )
+        .await
+    });
+    squad_test_support::timeout(Duration::from_secs(5), "generation lookup starts", async {
+        loop {
+            if server
+                .server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .any(|request| request.url.path() == "/api/v1/generation")
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("reconciliation reached the hanging generation lookup");
+    task.abort();
+    assert!(matches!(task.await, Err(error) if error.is_cancelled()));
+    assert_eq!(server.captured_bodies().await.len(), 1);
+    let requests = fixture.requests.lock().unwrap();
+    let terminal: Vec<_> = requests
+        .iter()
+        .filter_map(|request| match request {
+            ExecutorRequest::Account { record, .. } if record.ended_at.is_some() => Some(record),
+            _ => None,
+        })
+        .collect();
+    let [record] = terminal.as_slice() else {
+        panic!("expected one terminal record before reconciliation: {terminal:?}");
+    };
+    assert_eq!(record.work_id, work_id);
+    assert_eq!(record.attempt, 1);
+    assert_eq!(record.outcome, UsageOutcome::Completed);
+    assert_eq!(
+        record.provider_metadata["providerFinishReason"],
+        serde_json::json!(FinishReason::Stop)
+    );
+    assert_eq!(
+        record.usage,
+        Some(squad_protocol::Usage {
+            input_tokens: 11,
+            output_tokens: 17,
+            cost_usd: None,
+        })
+    );
 }
 
 #[tokio::test]
