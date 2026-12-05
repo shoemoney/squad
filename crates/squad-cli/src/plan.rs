@@ -754,15 +754,7 @@ async fn finish_stage(
     }
     let possible = possible_charge(room, step).await?;
     match (result, possible) {
-        (Ok(_), Some(amount)) => {
-            let message = format!(
-                "{} The completed {} stage was retained.",
-                unknown_charge_message(amount),
-                STAGE_TITLES[step.stage]
-            );
-            show_charge_notice(output, step.stage, amount, &message)?;
-            Ok(())
-        }
+        (Ok(_), Some(amount)) => show_completed_charge(output, step, amount).map_err(Into::into),
         (Ok(_), None) => Ok(()),
         (Err(_), Some(amount)) => Err(stop_plan(
             step.stage,
@@ -773,6 +765,19 @@ async fn finish_stage(
         )),
         (Err(error), None) => Err(stage_failure(STAGE_TITLES[step.stage], error)),
     }
+}
+
+fn show_completed_charge(
+    output: &mut Output<'_>,
+    step: &Step,
+    amount: u64,
+) -> Result<(), RoomError> {
+    let message = format!(
+        "{} The completed {} stage was retained.",
+        unknown_charge_message(amount),
+        STAGE_TITLES[step.stage]
+    );
+    show_charge_notice(output, step.stage, amount, &message)
 }
 
 async fn execute(
@@ -857,6 +862,12 @@ async fn execute(
     // dispatch gate. This includes predecessors written by older builds.
     for step in &job.steps {
         if let Some(amount) = possible_charge(room, step).await? {
+            if RoomHandle::progress(&state, step.id) == Progress::Succeeded
+                && !crate::causal::related(&state.events, step.id).is_empty()
+            {
+                show_completed_charge(output, step, amount)?;
+                continue;
+            }
             return Err(stop_plan(
                 step.stage,
                 failure(
@@ -967,7 +978,8 @@ async fn execute(
         let remaining = remaining_question_budget(room, &job, index, stage_cap).await?;
         // A journal amount alone is not consent: it is saved before
         // confirmation. Only a committed Tournament confirmation with its
-        // original pool can reopen dispatch without another approval.
+        // original pool can reopen dispatch. Headless runs must also supply
+        // consent and a covering cap on this invocation.
         if stage == 0
             && let Some(authorized) = job.steps[index].authorized
             && let Some(confirmed) = crate::adapter::invocation_events(&state, id)
@@ -984,8 +996,15 @@ async fn execute(
         {
             let maximum = squad_core::admission::upper_bound_from_usd(authorized)
                 .map_err(|_| cost::unknown())?;
-            check_allowance(maximum, remaining)
-                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            let decision = if consent.interactive && !output.json {
+                check_allowance(maximum, remaining)
+            } else {
+                let shown = maximum as f64 / 1_000_000.0;
+                cost::show(output, STAGE_TITLES[stage], shown, shown, stage_cap)?;
+                output.stdout.flush().map_err(io_error)?;
+                review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await
+            };
+            decision.map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
             let queued = room
                 .gate
                 .owned(&room.room, id)

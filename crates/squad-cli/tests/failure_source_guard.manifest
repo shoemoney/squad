@@ -36,7 +36,7 @@ squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|faf0d7109c8a5972|1
-squad-cli/src/args.rs|78c80469db42b1ae|1
+squad-cli/src/args.rs|26bab5b625172609|1
 squad-cli/src/async_runtime.rs|185a95ada9755a30|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|a2fcf862ff83bbaa|1
@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|26130d463db7204c|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|889f976459115d3d|1
+squad-cli/src/plan.rs|44787ae4fd1f31c3|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1

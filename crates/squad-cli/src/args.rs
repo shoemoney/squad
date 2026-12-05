@@ -1097,7 +1097,7 @@ fn parse_budget(value: &str) -> Result<f64, String> {
 pub enum RunCommand {
     /// Draft, critique and revise a plan, then save a product requirements document
     #[command(
-        after_help = "Resume exits 8 on an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.\n\nExamples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
+        after_help = "Resume reports possible charges for completed stages and exits 8 if an unfinished stage has an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.\n\nExamples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
     )]
     Plan(Plan),
 }
