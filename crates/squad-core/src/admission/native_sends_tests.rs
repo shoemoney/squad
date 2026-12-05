@@ -1894,7 +1894,7 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
         "BEFORE UPDATE OF provider_request_id ON admission_starts WHEN NEW.provider_request_id IS NOT NULL",
         "BEFORE UPDATE OF state ON admission_starts WHEN OLD.state='sending' AND NEW.state IN ('settled','unknown')",
     ] {
-        let (_dir, store, mut db, mut grant) = fixture();
+        let (dir, store, mut db, mut grant) = fixture();
         let request = request();
         let day = chrono::Local::now().date_naive().to_string();
         let max = 1_000_000;
@@ -1932,6 +1932,7 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
         let client =
             OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
         let sender = owner.native_generation_sender(run);
+        let work_id = grant.work.work_id;
         let events = sender
             .stream(client, request, grant, CancellationToken::new(), None)
             .collect::<Vec<_>>()
@@ -1950,6 +1951,10 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
             .unwrap();
         assert_eq!(exposure.0, 1);
         assert!(exposure.1 > 0);
+        let unstarted: i64 = db.query_row(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=0",
+            [work_id.to_string()], |row| row.get(0),
+        ).unwrap();
         let daily = squad_store::accounting::daily(&db, &day).unwrap();
         assert_eq!(
             (
@@ -1957,7 +1962,40 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
                 daily.reserved_micros,
                 daily.unknown_calls
             ),
-            (0, exposure.1, 1)
+            (0, exposure.1 + unstarted, 1),
+            "{fault}"
         );
+
+        // The interrupted write never authorizes replay. Once the writer can
+        // commit again, normal reopen releases the unstarted remainder only.
+        db.execute_batch("DROP TRIGGER test_native_write_failure")
+            .unwrap();
+        drop(sender);
+        drop(owner);
+        drop(db);
+        let reopened = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let recovered = crate::router::recovery::recover_on_open(&reopened).unwrap();
+        assert!(
+            recovered
+                .eligible
+                .iter()
+                .all(|entry| entry.work_id != work_id)
+        );
+        let day_after = day.clone();
+        reopened
+            .call(move |db| {
+                let daily = squad_store::accounting::daily(db, &day_after)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (0, exposure.1, 1)
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
     }
 }
