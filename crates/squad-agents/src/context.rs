@@ -193,17 +193,14 @@ pub async fn member_messages_with_feedback_limit(
     let ExecutorKey::Member(nick) = &grant.owner else {
         return Err(ContextError::InvalidWork);
     };
-    let mut system = context
-        .render
-        .render(&prompt.system, &prompt.values(grant)?)?;
     let tournament = grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
     let mut tournament_task = None;
-    if tournament {
+    let system = if tournament {
         let values = context
             .work
             .prompt_values_for_work(grant.work.work_id)
             .await?;
-        system = values
+        let system = values
             .get("tournament_frozen_system")
             .ok_or(ContextError::InvalidWork)?
             .clone();
@@ -216,7 +213,7 @@ pub async fn member_messages_with_feedback_limit(
             .get("tournament_frozen_instruction")
             .ok_or(ContextError::InvalidWork)?
             .clone();
-        system = without_room_default(system);
+        let system = without_room_default(system);
         // Only remove the engine's length instruction, never quoted words in the question.
         task = if let Some((instruction, question)) = task.split_once("\n\nOriginal question:\n") {
             format!(
@@ -261,7 +258,12 @@ pub async fn member_messages_with_feedback_limit(
             );
         }
         tournament_task = Some(task);
-    }
+        system
+    } else {
+        context
+            .render
+            .render(&prompt.system, &prompt.values(grant)?)?
+    };
     let mut messages = vec![ChatMessage {
         role: "system".into(),
         name: None,

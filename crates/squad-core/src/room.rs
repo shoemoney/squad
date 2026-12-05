@@ -360,7 +360,7 @@ impl RoomHandle {
         &self.startup_checks
     }
     async fn open_with_launcher_progress(
-        config: SquadConfig,
+        mut config: SquadConfig,
         room: &str,
         mode: OpenMode,
         client: OpenRouterClient,
@@ -507,6 +507,20 @@ impl RoomHandle {
             return Err(report.error());
         }
         launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
+        if config.resume_tournament_peer_as.is_some()
+            && !store.call(|db| Ok(db.query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM contests c
+                    JOIN contest_private_maps m ON m.contest_id=c.contest_id AND m.scope_key='tournament.setup'
+                    JOIN json_each(m.map_json,'$.entrants') entrant
+                    WHERE c.kind='tournament' AND c.active=1 AND entrant.value='peers'
+                )",
+                [],
+                |row| row.get::<_, bool>(0),
+            )?))?
+        {
+            config.resume_tournament_peer_as = None;
+        }
         let mut bindings = BTreeMap::new();
         for (index, pinned) in resolution
             .members

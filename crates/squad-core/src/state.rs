@@ -196,7 +196,9 @@ pub fn snapshot(
                 nick: if role == "judge" {
                     Actor::Judge
                 } else {
-                    Actor::Member(nick.parse().map_err(|_| StoreError::Unavailable)?)
+                    Actor::Member(
+                        MemberNick::from_saved(&nick).map_err(|_| StoreError::Unavailable)?,
+                    )
                 },
                 requested_slug: Text::new(requested).map_err(|_| StoreError::Unavailable)?,
                 resolved_slug: Text::new(resolved).map_err(|_| StoreError::Unavailable)?,
@@ -220,7 +222,7 @@ pub fn snapshot(
         ))
     })? {
         let (nick, wins, losses, count) = row?;
-        let nick: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
+        let nick = MemberNick::from_saved(&nick).map_err(|_| StoreError::Unavailable)?;
         trophies.insert(nick.clone(), count as u64);
         scoreboard.push(Score {
             nick,

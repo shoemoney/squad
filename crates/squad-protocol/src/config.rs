@@ -15,6 +15,9 @@ pub struct SquadConfig {
     pub ping: PingConfig,
     pub user: UserConfig,
     pub agents: Vec<AgentConfig>,
+    /// New roster name for the former `peers` member in a saved Tournament.
+    /// This only restores that Tournament's frozen executor identity.
+    pub resume_tournament_peer_as: Option<Nick>,
     pub judge: JudgeConfig,
     pub defaults: RoomDefaults,
     pub budget: BudgetConfig,
@@ -92,14 +95,17 @@ pub struct Nick(String);
 impl<'de> serde::Deserialize<'de> for Nick {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let value = <String as serde::Deserialize>::deserialize(d)?;
-        // Preserve historical event authors. New configuration validates with Nick::new.
-        if value == "peers" {
-            return Ok(Self(value));
-        }
-        Self::new(&value).map_err(serde::de::Error::custom)
+        Self::from_saved(&value).map_err(serde::de::Error::custom)
     }
 }
 impl Nick {
+    /// Decode historical member identities. New names use `Nick::new`.
+    pub fn from_saved(value: &str) -> Result<Self, NickError> {
+        if value == "peers" {
+            return Ok(Self(value.to_owned()));
+        }
+        Self::new(value)
+    }
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -878,6 +884,7 @@ impl EffectiveEnvironment {
             },
             user: UserConfig { name },
             agents,
+            resume_tournament_peer_as: None,
             judge: JudgeConfig {
                 model: take!(
                     model(

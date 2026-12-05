@@ -171,11 +171,35 @@ fn launch_mode(
         squad_agents::registry::Registry::new(config).map_err(|_| ReaderError::NotRunnable)?;
     let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
     let mut members = Vec::new();
-    for member in &config.agents {
+    let resume_peer = config
+        .resume_tournament_peer_as
+        .as_ref()
+        .and_then(|renamed| {
+            config
+                .agents
+                .iter()
+                .find(|member| &member.nick == renamed)
+                .cloned()
+        })
+        .map(|mut member| {
+            // Deserialization accepts this historical identity for saved work.
+            member.nick = MemberNick::from_saved("peers").map_err(|_| ReaderError::NotRunnable)?;
+            Ok::<_, ReaderError>(member)
+        })
+        .transpose()?;
+    for member in config.agents.iter().chain(&resume_peer) {
+        let seat = if member.nick.as_str() == "peers" {
+            config
+                .resume_tournament_peer_as
+                .as_ref()
+                .unwrap_or(&member.nick)
+        } else {
+            &member.nick
+        };
         let Some(pinned) = resolution
             .members
             .iter()
-            .find(|p| p.nick == member.nick.as_str())
+            .find(|p| p.nick == seat.as_str())
             .and_then(|p| p.model.as_ref())
         else {
             continue;
@@ -235,7 +259,7 @@ fn launch_mode(
     let task_scope = scope.clone();
     let task_wakeup = wakeup.clone();
     let handle_bus = bus.clone();
-    let handle_roster = roster.clone();
+    let handle_roster = members.iter().map(|(nick, _, _)| nick.clone()).collect();
     let task = tokio::spawn(async move {
         let _cancel_on_exit = child_cancel.clone().drop_guard();
         let mut tasks = vec![accounting::spawn(

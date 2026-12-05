@@ -1004,6 +1004,120 @@ async fn peer_fixture(cases: PeerCases) -> Fixture {
 const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers";
 
 #[tokio::test]
+async fn renamed_legacy_peer_finishes_saved_bracket_under_its_original_identity() {
+    check_renamed_legacy_peer_resume("@all $tournament Design a bridge").await;
+}
+
+#[tokio::test]
+async fn renamed_legacy_peer_finishes_a_saved_single_judge_bracket() {
+    check_renamed_legacy_peer_resume("@all $tournament Design a bridge @judge").await;
+}
+
+async fn check_renamed_legacy_peer_resume(command: &str) {
+    let _ = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::ERROR)
+        .with_test_writer()
+        .try_init();
+    let mut f = Fixture::new().await;
+    f.config.budget.daily_max_usd = 100.;
+    f.config.budget.debate_confirm_usd = 100.;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(PeerCases {
+            quorum_failure: false,
+            judge_failure: false,
+            delay: false,
+        })
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
+    f.config.agents.truncate(4);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(wiremock::matchers::body_string_contains(
+            "\"model\":\"fixture/member0\"",
+        ))
+        .and(wiremock::matchers::body_string_contains(
+            "Tournament entry task:",
+        ))
+        .respond_with(
+            raw_sse(stream_body_chunked(
+                "A legacy entrant's proposal.",
+                "stop",
+                8,
+            ))
+            .set_delay(Duration::from_secs(2)),
+        )
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, command)).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.count("tournament.entry") > 0).await;
+    let count_entries = |fixture: &Fixture, name: &str| {
+        fixture.db().query_row(
+            "SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')=? AND json_extract(payload,'$.outcome.status')='completed'",
+            [name], |row| row.get::<_, i64>(0),
+        ).unwrap()
+    };
+    assert_eq!(count_entries(&f, "member0"), 0);
+    room.shutdown().await.unwrap();
+
+    // Construct the pre-reservation fixture without admitting a new reserved
+    // roster using today's model resolution path.
+    f.db().execute_batch(r#"
+        UPDATE contests SET state_json=replace(state_json, '"member0"', '"peers"')
+            WHERE active=1 AND kind='tournament';
+        UPDATE contest_private_maps SET map_json=replace(map_json, '"member0"', '"peers"')
+            WHERE contest_id IN (SELECT contest_id FROM contests WHERE active=1 AND kind='tournament');
+        UPDATE history SET context_id='peers' WHERE context_id='member0';
+        UPDATE work SET target='peers', context_id=replace(context_id,'member0','peers'),
+            scheduling_meta=replace(replace(scheduling_meta, '"member0"', '"peers"'), ':member0"', ':peers"')
+            WHERE target='member0' AND contest_id IN (SELECT contest_id FROM contests WHERE active=1 AND kind='tournament');
+    "#).unwrap();
+    f.config.agents[0].nick = nick("reviewer");
+    f.config.resume_tournament_peer_as = Some(nick("reviewer"));
+    let room = f.open(OpenMode::Interactive).await;
+    let roster = room.state().await.participants;
+    assert!(
+        roster
+            .iter()
+            .any(|presence| presence.nick.as_str() == "reviewer")
+    );
+    assert!(
+        roster
+            .iter()
+            .all(|presence| presence.nick.as_str() != "peers")
+    );
+    f.wait(|| f.terminal("COMPLETE")).await;
+    assert!(
+        count_entries(&f, "peers") > 0,
+        "legacy entry: {}. Worker result: {}",
+        f.db().query_row(
+            "SELECT COALESCE(group_concat(payload), 'missing') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='peers'",
+            [],
+            |row| row.get::<_, String>(0),
+        ).unwrap(),
+        f.db().query_row(
+            "SELECT COALESCE(group_concat(error_json), 'missing') FROM work WHERE target='peers'",
+            [],
+            |row| row.get::<_, String>(0),
+        ).unwrap()
+    );
+    f.assert_ledger();
+    let fresh = room
+        .submit(request(&f.config, "@reviewer Summarize the bridge plan."))
+        .await;
+    assert!(matches!(fresh, RequestResult::Accepted { .. }), "{fresh:?}");
+    f.wait(|| f.count("message.final") > 0).await;
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
     const PREFIX: &str = "A partial bridge plan from the disconnected fixture.";
     let f = Fixture::new().await;

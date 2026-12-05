@@ -51,7 +51,10 @@ pub fn labels(
     })?
     .map(|r| {
         let (l, n) = r?;
-        Ok((l, n.parse().map_err(|_| StoreError::Unavailable)?))
+        Ok((
+            l,
+            MemberNick::from_saved(&n).map_err(|_| StoreError::Unavailable)?,
+        ))
     })
     .collect()
 }

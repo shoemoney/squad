@@ -10,6 +10,7 @@ Changes since v0.9.0-beta.1.
 
 - Tournament defaults to participants judging, with an honorary judge only if needed. Add `@judge` or set MCP `jury: "judge"` for single-judge scoring. Tournament supports two or more entrants.
 - A Tournament with no participant selectors uses the first four available roster members. Use `@all` for everyone or select entrants by name.
+- Renaming a historical member named `peers` lets an unfinished Tournament continue with its original bracket and the new nickname available for future work.
 - Each session appends saved conversation and Tournament evidence to a local Markdown log. The terminal reads earlier Tournament text from that log on scrollback.
 - The live Tournament transcript shows each full submission and its feedback, with revision markers, rank movement, round progress, and a champion card. F7 toggles the compact scoreboard.
 

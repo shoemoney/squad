@@ -26,6 +26,8 @@ struct SavedRoster {
     judge: String,
     judge_effort: squad_protocol::config::ReasoningEffort,
     paid: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    resume_tournament_peer_as: Option<squad_protocol::MemberNick>,
 }
 
 fn saved_roster(directory: &Path) -> Result<Option<SavedRoster>, RoomError> {
@@ -94,6 +96,7 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
         judge: config.judge.model.clone(),
         judge_effort: config.judge.reasoning_effort,
         paid,
+        resume_tournament_peer_as: config.resume_tournament_peer_as.clone(),
     };
     write_saved_roster(&config.data_dir, &roster)
 }
@@ -163,6 +166,7 @@ fn rename_saved_member(directory: &Path, old: &str, new: &str) -> Result<(), Roo
             judge: snapshot.judge.configured,
             judge_effort: squad_protocol::config::ReasoningEffort::High,
             paid,
+            resume_tournament_peer_as: None,
         }
     };
     if roster
@@ -186,6 +190,9 @@ fn rename_saved_member(directory: &Path, old: &str, new: &str) -> Result<(), Roo
             )
         })?;
     member.nick = new.to_string();
+    if old == "peers" {
+        roster.resume_tournament_peer_as = Some(new);
+    }
     write_saved_roster(directory, &roster)
 }
 
@@ -207,6 +214,7 @@ pub fn rename_member(root: &Path, prefix: &str, old: &str, new: &str) -> Result<
 /// Resume the selected room's bindings before startup checks. Credentials,
 /// limits and presentation preferences still come from the current launch.
 pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), RoomError> {
+    config.resume_tournament_peer_as = None;
     if let Some(roster) = saved_roster(&config.data_dir)? {
         let agents = roster
             .members
@@ -228,6 +236,7 @@ pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), Ro
             })
             .collect::<Result<Vec<_>, RoomError>>()?;
         config.agents = agents;
+        config.resume_tournament_peer_as = roster.resume_tournament_peer_as;
         config.judge.model = roster.judge;
         config.judge.reasoning_effort = roster.judge_effort;
         config
@@ -1740,6 +1749,7 @@ mod tests {
                     judge: "fixture/judge".into(),
                     judge_effort: squad_protocol::config::ReasoningEffort::High,
                     paid: false,
+                    resume_tournament_peer_as: None,
                 },
             )
             .unwrap();
@@ -1751,6 +1761,14 @@ mod tests {
             assert_eq!(
                 saved_roster(dir.path()).unwrap().unwrap().members[0].nick,
                 "reviewer"
+            );
+            let renamed = saved_roster(dir.path()).unwrap().unwrap();
+            assert_eq!(
+                renamed
+                    .resume_tournament_peer_as
+                    .as_ref()
+                    .map(|nick| nick.as_str()),
+                (old == "peers").then_some("reviewer")
             );
         }
     }
