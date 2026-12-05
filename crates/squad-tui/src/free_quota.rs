@@ -585,22 +585,22 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             }
             bindings::FREE_QUOTA_REVIEW | bindings::FREE_QUOTA_APPROVE => {
                 if paid_available(app, row) {
-                    let quote_id = if key.code == bindings::FREE_QUOTA_APPROVE {
-                        let Some((id, _)) = latest_quote(app) else {
+                    let (quote_id, work_id) = if key.code == bindings::FREE_QUOTA_APPROVE {
+                        let Some((id, work, _)) = latest_quote(app) else {
                             return true;
                         };
                         if !app.price_was_drawn(ReviewId::Quota(id)) {
                             return true;
                         }
-                        Some(id)
+                        (Some(id), work)
                     } else {
-                        None
+                        (None, Some(row.0.0))
                     };
                     app.queue(Request::FreeQuotaPaidFor {
                         request_id: EventId::new(),
                         quote_id,
                         contest_id: row.1.1,
-                        work_id: Some(row.0.0),
+                        work_id,
                     });
                 }
                 return true;
@@ -715,11 +715,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
         let selected = selected(app).unwrap();
         let refusal = paid_refusal(app, selected).unwrap_or("");
         let available = paid_available(app, selected);
-        let quote = if available {
-            latest_quote(app).map(|(_, text)| text).unwrap_or("")
-        } else {
-            ""
-        };
+        let matched_quote = latest_quote(app);
+        let quote = matched_quote.map_or("", |(_, _, text)| text);
         let position = held_rows
             .iter()
             .position(|row| row.0 == selected.0)
@@ -783,8 +780,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
                 })
                 .unwrap_or("")
         };
-        let paid = if available {
-            "[p] Pay to continue: review this contest's PAID quote (optional)\n[c] Run this contest at its displayed quote within your limits"
+        let paid = if available && matched_quote.is_some() {
+            "[p] Request a fresh paid quote\n[c] Run this contest at its displayed quote within your limits"
+        } else if available {
+            "[p] Request a paid quote (price unavailable)\nNo paid run can be approved until the quote is shown."
         } else if matches!(job_id(app, selected), HeldJob::Contest(_)) {
             ""
         } else {
@@ -811,7 +810,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
              [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
              {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
         );
-        let quote_id = latest_quote(app).map(|(id, _)| id);
+        let quote_id = matched_quote.map(|(id, _, _)| id);
         let area = frame.area();
         let body = app
             .theme
@@ -1003,22 +1002,13 @@ fn pause_quote(app: &App) -> Option<(EventId, &str)> {
         .map(|(_, id, text)| (id, text))
 }
 
-fn latest_quote(app: &App) -> Option<(EventId, &str)> {
-    let selected = selected(app);
-    let (after, contest, work) = if let Some(row) = selected {
-        if !paid_available(app, row) {
-            return None;
-        }
-        (row.0.1, row.1.1, Some(row.0.0))
-    } else {
-        let event = events(app)
-            .filter(|e| matches!(e.content, EnvelopePayload::WorkState(_)))
-            .max_by_key(|e| e.commit.seq)?;
-        let EnvelopePayload::WorkState(w) = &event.content else {
-            return None;
-        };
-        (event.commit.seq, w.contest_id, None)
-    };
+fn latest_quote(app: &App) -> Option<(EventId, Option<WorkId>, &str)> {
+    let row = selected(app)?;
+    if !paid_available(app, row) {
+        return None;
+    }
+    let ((work, after), (_, contest)) = row;
+    let contest = Some(contest?);
     let approved = events(app)
         .filter_map(|e| match &e.content {
             EnvelopePayload::SystemNotice(n)
@@ -1037,18 +1027,20 @@ fn latest_quote(app: &App) -> Option<(EventId, &str)> {
         })
         .filter_map(|e| match &e.content {
             EnvelopePayload::SystemNotice(n)
-                if n.contest_id == contest && (selected.is_none() || n.work_id == work) =>
+                if n.contest_id == contest
+                    && n.work_id.is_none_or(|id| id == work)
+                    && !n.text.as_str().trim().is_empty() =>
             {
                 n.code
                     .as_str()
                     .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
                     .and_then(|id| id.parse::<EventId>().ok())
-                    .map(|id| (e.commit.seq, id, n.text.as_str()))
+                    .map(|id| (e.commit.seq, id, n.work_id, n.text.as_str()))
             }
             _ => None,
         })
-        .max_by_key(|(seq, _, _)| *seq)
-        .map(|(_, id, text)| (id, text))
+        .max_by_key(|(seq, _, _, _)| *seq)
+        .map(|(_, id, work, text)| (id, work, text))
 }
 
 fn release_sentence(app: &App) -> &'static str {
@@ -1085,7 +1077,7 @@ fn release_sentence(app: &App) -> &'static str {
 }
 
 /// Keep the saved-work state visible after Esc returns to the room.
-pub fn render_status(app: &App, frame: &mut Frame<'_>) {
+pub(crate) fn background_status(app: &App) -> Option<String> {
     let legacy = legacy_held(app);
     let rearmed = rearmed_waiting(app);
     if !(app.session.quota_held_back || legacy || rearmed)
@@ -1094,18 +1086,12 @@ pub fn render_status(app: &App, frame: &mut Frame<'_>) {
         || app.quit_confirmation
         || app.cost_review().is_some()
     {
-        return;
+        return None;
     }
     let since = held(app);
     if since.is_none() && !legacy && !rearmed {
-        return;
+        return None;
     }
-    let area = frame.area();
-    if area.width < crate::layout::MIN_WIDTH || area.height < crate::layout::MIN_HEIGHT {
-        return;
-    }
-    let area = ratatui::layout::Rect::new(area.x, area.y, area.width, 1);
-    Clear.render(area, frame.buffer_mut());
     let text = since
         .map(|since| {
             format!(
@@ -1122,7 +1108,5 @@ pub fn render_status(app: &App, frame: &mut Frame<'_>) {
                 "Older saved work · Ctrl+C quits and keeps work · reopen with squad -r".into()
             }
         });
-    Paragraph::new(text)
-        .style(app.theme.quiet_chrome())
-        .render(area, frame.buffer_mut());
+    Some(text)
 }

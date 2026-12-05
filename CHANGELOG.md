@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Held contests show paid approval only when their quote is visible. The room keeps billing notices visible alongside the saved-work status.
+
 - Saved work held at the free allowance retry limit stays visible after reopening. Quit preserves it, and paid continuation requires a quote for that contest.
 
 Changes since v0.9.0-beta.1.

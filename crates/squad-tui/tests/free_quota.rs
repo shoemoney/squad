@@ -181,14 +181,11 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
     let (mut a, _) = held_app();
     assert!(squad_tui::free_quota::held(&a).is_some());
     key(&mut a, KeyCode::Esc); // Leaving the surface must not turn held work into running work.
-    let mut back = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    back.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-        .unwrap();
-    let header = back.backend().buffer().content[..80]
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(header.contains("Saved and waiting") && header.contains("free retry limit"));
+    let back = drawn(&mut a, 80, 24);
+    assert!(
+        back.contains("Saved and waiting") && back.contains("free retry limit"),
+        "{back}"
+    );
     a.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
         Duration::ZERO,
@@ -210,7 +207,9 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("Reopened and waiting to start") && text.contains("[p] Pay to continue"));
+    assert!(
+        text.contains("Reopened and waiting to start") && text.contains("[p] Request a paid quote")
+    );
     key(&mut reopened, KeyCode::Enter);
     assert!(!reopened.quit);
     assert!(reopened.pending.is_none());
@@ -296,7 +295,7 @@ fn held_screens_mark_recommended_without_colour() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
-        assert!(screen.contains("PAID quote"));
+        assert!(screen.contains("Request a paid quote (price unavailable)"));
         let screen = normalize_held_local_times(screen);
         insta::assert_snapshot!(format!("quota_held_{w}x{h}"), screen);
     }
@@ -818,6 +817,36 @@ fn review_resolved_hold_and_clear_remove_the_drawn_quota_surface() {
 #[test]
 fn review_quotes_must_follow_and_belong_to_selected_hold() {
     for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("price unavailable"), "{screen}");
+        assert!(
+            !screen.contains("[c]") && !screen.contains("Pay to continue"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Char('c'));
+        assert!(a.pending.is_none());
+        let contest = marker_contest(&a);
+        let id = EventId::new();
+        let mut quote = a.session.snapshot.events.last().unwrap().clone();
+        quote.base.id = EventId::new();
+        quote.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+            panic!("held marker must be a notice");
+        };
+        n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{id}"));
+        n.text = Text::diagnostic("Paid continuation quote: up to $0.42");
+        n.work_id = None;
+        a.session.snapshot.events.push(quote);
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("$0.42") && screen.contains("[c] Run this contest"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Char('c'));
+        assert!(matches!(a.pending, Some(Request::FreeQuotaPaidFor {
+            quote_id: Some(actual), contest_id: Some(owner), work_id: None, ..
+        }) if actual == id && owner == contest));
         for unrelated in [false, true] {
             let (mut a, _) = held_app();
             let mut quote = a.session.snapshot.events.last().unwrap().clone();
@@ -1333,7 +1362,8 @@ fn held_contest_rows_offer_their_own_paid_review_beside_wait_and_cancel() {
         let (mut a, _) = held_app();
         let screen = drawn(&mut a, w, h);
         assert!(
-            screen.contains("[p] Pay to continue") && screen.contains("[d] Cancel selected job"),
+            screen.contains("[p] Request a paid quote")
+                && screen.contains("[d] Cancel selected job"),
             "{screen}"
         );
         assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
@@ -1716,5 +1746,20 @@ fn paid_quote_is_hidden_once_its_own_work_is_released_even_if_a_sibling_is_held(
         assert!(!screen.contains("RELEASED_WORK_QUOTE"), "{screen}");
         key(&mut a, KeyCode::Char('c'));
         assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn background_hold_and_billing_notice_have_separate_lines() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        key(&mut a, KeyCode::Esc);
+        a.notice = Some("Billing correction: $0.42 settled".into());
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("Billing correction: $0.42 settled"),
+            "{screen}"
+        );
+        assert!(screen.contains("Saved and waiting"), "{screen}");
     }
 }

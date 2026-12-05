@@ -62,7 +62,6 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     } else {
         render_with_waits(app, frame, now, &squad_core::waiting_notices());
     }
-    crate::free_quota::render_status(app, frame);
     let covered = if quota_screen {
         app.help.is_some() || app.quit_confirmation
     } else {
@@ -228,7 +227,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         notices.push(phase.clone());
     }
+    let held_status = crate::free_quota::background_status(app);
     app.status_notices.clone_from(&notices);
+    app.status_notices.extend(held_status.iter().cloned());
     if let Some(menu) = &app.now_what.menu {
         app.status_notices.extend(menu.title.iter().cloned());
         if let Some(error) = app.now_what.result.as_ref().and_then(|r| r.error.as_ref()) {
@@ -291,6 +292,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .map(|line| line.to_string())
         })
         .chain(exceptional.into_iter().flatten())
+        .chain(held_status)
         .collect::<Vec<_>>();
     // Keep the room's controls visible even when a phase/diagnostic is long.
     // The complete primary remains in F7 instead of overrunning the viewport.
