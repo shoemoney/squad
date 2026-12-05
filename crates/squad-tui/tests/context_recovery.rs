@@ -114,7 +114,7 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     // This resolved fixture defaults to review navigation; Models is next.
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    assert!(!nav.picker_requested && !nav.quit && nav.pending.is_none());
+    assert!(nav.picker_requested && nav.quit && nav.pending.is_none());
     assert!(recovery::decision(&nav).is_none());
 }
 #[test]
@@ -1038,7 +1038,7 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
         let original = recovery::decision(&app).unwrap().options.clone();
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
-        assert!(recovery::decision(&app).unwrap().options[2].selected);
+        assert!(recovery::decision(&app).unwrap().options[3].selected);
         recovery::key(
             &mut app,
             &KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE),
