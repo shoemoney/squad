@@ -65,6 +65,7 @@
   - [x] M2.P2.L1.T4 — Test contest drain and hold signals with controlled scheduler fixtures in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T5 — Test pending-work recovery and missed mailbox wake-ups using temporary SQLite databases in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T6 — Test deferred held-message history writes and reuse of the round’s frozen boundary across debate attempts in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
+    - 2026-12-04 release note. `crates/squad-core/tests/m5_debate_audit.rs` checks that held messages and quotes stay out of history and both turn attempts until release. `crates/squad-core/tests/agents_judge.rs` checks that the round boundary stays frozen.
   - [x] M2.P2.L1.T7 — Test capacity-1 wake-up coalescing and progress while ingress is full, without the router awaiting an agent channel, in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T8 — Test that one-shot opens do not resume unrelated work and that interactive opens recover pending accepted work in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T9 — Execute canonical per-member `fanout` payloads without reading another assignment or broadcasting a shared payload superset in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
@@ -79,8 +80,10 @@
   - [x] M2.P2.L2.T7 — Test that neither debater context contains round scores or tallies before the verdict, and that the verdict announcement supplies the authorized score material, in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T8 — Test mandatory accumulated round scores, unscored-round notices, and verdict announcement material against context budgets in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T9 — Add compile-fail tests rejecting foreign-reader construction, event access, and direct store access in crate `squad-agents`, file `crates/squad-agents/tests/isolation_compile_fail.rs`.
+    - 2026-12-04 release note. The compile-fail harness in `crates/squad-agents/tests/isolation.rs` runs fixtures that reject foreign context construction, bus access, and direct store access.
   - [x] M2.P2.L2.T10 — Test `debate.setup.md` and `debate.opening.md` role mappings and judge requests containing exactly one system message and one rendered user message with evidence once in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T11 — Test repair-context budgeting with rejected output and validation errors supplied through attempt-scoped records in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_judge.rs` checks that repair reads use the exact work attempt, include rejected output and validation errors, and respect the two-message budget.
   - [x] M2.P2.L2.T12 — Consume step-bound readers and mandatory per-member projections without falling back to ordinary running history in crate `squad-agents`, file `crates/squad-agents/src/context.rs`.
   - [x] M2.P2.L2.T13 — Test anonymised payload bodies, provider names, serialized placeholders, and mandatory-material overflow without dropping entries or creating extra calls in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
 
@@ -94,14 +97,17 @@
   - [x] M2.P2.L3.T7 — Test executor consumption of orchestrator-authorized round-score repair attempts within the two-attempt allowance, and final prompt fixtures containing existing scores and unscored rounds, in crate `squad-agents`, file `crates/squad-agents/tests/agents_judge.rs`.
   - [x] M2.P2.L3.T8 — Read rejected output and validation errors only from case-bound `(work_id, attempt)` repair records and render the owning repair template in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
   - [x] M2.P2.L3.T9 — Spawn, recover, reuse, and retire case-bound executors through router-owned lifecycle management in crate `squad-core`, file `crates/squad-core/src/router/cases.rs`.
+    - 2026-12-04 release note. The runtime supervisor finds unfinished cases, reuses active case workers, and spawns or reaps them as needed. The router constructs standalone case work.
   - [x] M2.P2.L3.T10 — Test final-judge and round-score deadlines, recovered repair records, foreign-case repair exclusion, and rejected-output absence from conversational history in crate `squad-core`, file `crates/squad-core/tests/agents_judge.rs`.
   - [x] M2.P2.L3.T11 — Execute the four new modes’ structured judge Work through case-bound readers, medium effort, the 4,096-token visible ceiling, and owning validation and repair paths in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`. (covered by crates/squad-agents/tests/agents_judge.rs::all_four_new_modes_judge_with_medium_effort_and_the_4096_ceiling_whatever_the_binding_says; agents/{census,crosscheck,survey,probe}.rs; agents/mod.rs preserves medium effort and the visible ceiling through transport; agents_integration.rs::attempt_tracing_audit::real_stream_attempts_emit_all_new_mode_identities_without_bodies)
+    - 2026-12-04 release note. The case-worker runtime routes census, crosscheck, survey, and probe judge work to their own execution paths. The registry sets medium effort for models that support reasoning and a 4,096-token visible ceiling for these judge requests.
   - [x] M2.P2.L3.T12 — Test new-mode judge evidence inclusion once, absent member personas and unrelated history, supported reasoning reservations, and one call per authorized attempt in crate `squad-agents`, file `crates/squad-agents/tests/agents_judge.rs`. (covered by crates/squad-agents/tests/agents_integration.rs::judge_evidence_and_repair_are_budgeted_once_in_one_user_message; agents_judge.rs; crates/squad-core/tests/census_workflows.rs and survey_workflows.rs captured requests)
 
 - **M2.P2.L4 — Execute retries and regenerated replies**
   - [x] M2.P2.L4.T1 — Handle router-enqueued replacement reply Work in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
   - [x] M2.P2.L4.T2 — Test superseded-reply exclusion and unchanged quote and case snapshots in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L4.T3 — Test user-requested retry work without duplicating the human message in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`. (covered by crates/squad-core/tests/agent_retry_audit.rs::user_retry_executes_new_work_without_repeating_the_human_message)
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_context.rs` checks the single human message in the retry projection. The core retry audit checks that retry executes new work without repeating that message.
 
 - **M2.P2.L5 — Embed and register Prompt pack templates**
   - [x] M2.P2.L5.T1 — Embed Prompt pack’s root `prompts/room.system.md` and `prompts/room.user.md` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
