@@ -2293,6 +2293,13 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
             0,
         );
         f.wait(|| f.terminal("FAILED")).await;
+        assert_eq!(
+            db.query_row(
+                "SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE contest_id=?",
+                [contest.to_string()], |row| row.get::<_, String>(0),
+            ).unwrap(),
+            "COST_EXCEEDED_APPROVAL",
+        );
         let menu: String = db
             .query_row(
                 "SELECT payload FROM events WHERE kind='error'

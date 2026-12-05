@@ -293,14 +293,16 @@ pub fn offer(
             draft: Some(serde_json::to_string(&draft_source(s, token, action)?)?),
         })
     };
-    let paid_cap_stop = s.terminal_reason.as_deref() == Some("DAILY_MAX_REACHED")
-        && tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM contests c JOIN contest_private_maps m USING(contest_id)
+    let paid_cap_stop = matches!(
+        s.terminal_reason.as_deref(),
+        Some("DAILY_MAX_REACHED" | "COST_EXCEEDED_APPROVAL")
+    ) && tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contests c JOIN contest_private_maps m USING(contest_id)
              WHERE c.contest_id=? AND m.scope_key='quota.paid'
              AND json_type(c.plan_json,'$.base.settings.remainingBudgetCapMicros')='integer')",
-            [s.contest_id.to_string()],
-            |row| row.get::<_, bool>(0),
-        )?;
+        [s.contest_id.to_string()],
+        |row| row.get::<_, bool>(0),
+    )?;
     let mut options = Vec::new();
     // Even unavailable choices execute a precise refusal and retain this menu;
     // they never silently change models, price class, or the spending limit.

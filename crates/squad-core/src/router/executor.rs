@@ -700,7 +700,7 @@ pub fn failed(
         if super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
-        let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
+        let stops_contest = matches!(failure.code, ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_EXCEEDED_APPROVAL);
         terminal(tx, group, id, &work, failure)?;
         if !stops_contest {
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
