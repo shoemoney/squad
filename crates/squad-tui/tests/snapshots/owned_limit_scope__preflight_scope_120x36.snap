@@ -13,16 +13,16 @@ Free · Session limit $0.00 · paid requests disabled · request limits apply
                                                                                                                         
                                                                                                                         
                                                                                                                         
+                                                                                                                        
           ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐          
-          │ Cost           worst case $3.53 · 9 calls · estimate $2.35 · reserve $3.53 ·                     │          
-          │                session remaining $4.00                                                           │          
+          │ Cost           Full ceiling $3.524600 · worst case $3.53 · 9 calls · estimate $2.35 ·            │          
+          │                reserve $3.53 · session remaining $4.00                                           │          
           │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │          
           │                separate ledgers.                                                                 │          
           │ Members        a vs b vs c                                                                       │          
+          │ Breakdown      3 entrants · 5 answer calls · 2 judge calls                                       │          
           │ Mode           tournament                                                                        │          
           │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │          
-          │ Breakdown      3 entrants · 5 answer calls · 2 judge calls                                       │          
-          │                                                                                                  │          
           │ Y approval needed: above your $3.00 confirmation limit.                                          │          
           │ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                                             │          
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘          
