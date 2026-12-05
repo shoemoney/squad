@@ -26,6 +26,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Terminal Question reviews label approval for the exact quote and select Cancel by default.
+
 - **Added:** Paid ordinary sends show the exact maximum and can resume or cancel the saved review by run ID. Headless sends that need approval exit with status 8.
 
 - **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.

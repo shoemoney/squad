@@ -59,12 +59,22 @@ pub(crate) async fn line(
 }
 
 pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
+    read_with_prompt(output, "Confirm plan? [y/N] ").await
+}
+
+pub(crate) async fn read_question(output: &mut Output<'_>) -> io::Result<Option<bool>> {
+    read_with_prompt(
+        output,
+        "1. Cancel (recommended) [Enter/Esc]\n2. Approve this exact quote [y]\nChoice: ",
+    )
+    .await
+}
+
+async fn read_with_prompt(output: &mut Output<'_>, prompt: &str) -> io::Result<Option<bool>> {
     if output.json || output.quiet || !io::stdin().is_terminal() {
         return Ok(None);
     }
-    Ok(Some(
-        line(output, "Confirm plan? [y/N] ", 16)
-            .await?
-            .is_some_and(|s| matches!(s.trim().to_ascii_lowercase().as_str(), "y" | "yes")),
-    ))
+    Ok(Some(line(output, prompt, 16).await?.is_some_and(|s| {
+        matches!(s.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+    })))
 }

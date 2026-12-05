@@ -1226,3 +1226,75 @@ async fn expired_question_reports_typed_recovery_without_resubmitting() {
         matches!(&room.requests.borrow()[0], Request::QuestionConfirm { run_id: id, confirm: true, .. } if *id == run_id)
     );
 }
+
+#[tokio::test]
+async fn ping_question_review_only_confirms_one_shown_quote() {
+    for yes in [false, true] {
+        let room = FakeRoom::default();
+        let run_id = EventId::new();
+        let next_run_id = EventId::new();
+        for id in [run_id, next_run_id] {
+            room.results
+                .borrow_mut()
+                .push_back(RequestResult::PendingConfirmation {
+                    request_id: id,
+                    preflight: PendingPreflight::Question(QuestionPreflight {
+                        run_id: id,
+                        receipt_id: format!("review-{id}"),
+                        quote: AdmissionQuoteView {
+                            fingerprint: "fixture-quote".into(),
+                            upper_bound_micros: 123_457,
+                            price_class: AdmissionPriceClass::Paid,
+                        },
+                        work_ids: vec![],
+                        expires_at: chrono::Utc::now(),
+                        reason: QuestionReviewReason::AboveThreshold,
+                    }),
+                    cursor: Cursor::new(1).unwrap(),
+                });
+        }
+        let mut options = args("/ping", true, false);
+        options.yes = yes;
+        let (exit, stdout, stderr) = send(&room, &options, None).await;
+        assert_eq!(exit, 8);
+        assert!(stderr.is_empty());
+        let records = lines(&stdout);
+        assert_eq!(records[0]["upperBoundMicros"], 123_457);
+        assert_eq!(records[1]["type"], "question.preflight");
+        let error = &records.last().unwrap()["error"];
+        assert_eq!(error["cause"], "approval_required");
+        let pending = if yes { next_run_id } else { run_id };
+        assert!(
+            error["message"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("--confirm-question {pending}"))
+        );
+        let requests = room.requests.borrow();
+        assert!(matches!(requests[0], Request::Ping));
+        assert_eq!(requests.len(), if yes { 2 } else { 1 });
+        if yes {
+            assert!(matches!(
+                requests[1],
+                Request::QuestionConfirm { confirm: true, run_id: id, .. } if id == run_id
+            ));
+        }
+    }
+}
+
+#[tokio::test]
+async fn ping_without_core_review_never_confirms() {
+    let room = FakeRoom::default();
+    room.results
+        .borrow_mut()
+        .push_back(RequestResult::Internal(InternalResult::Text {
+            text: "Model ping check".into(),
+        }));
+    let (exit, stdout, stderr) = send(&room, &args("/ping", true, false), None).await;
+    assert_eq!(exit, 0);
+    assert!(stderr.is_empty());
+    let records = lines(&stdout);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["result"]["command"], "ping");
+    assert!(matches!(room.requests.borrow().as_slice(), [Request::Ping]));
+}

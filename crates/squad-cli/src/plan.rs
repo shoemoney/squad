@@ -279,6 +279,25 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
         Ok(bound.max(records.values().flatten().copied().fold(0.0, |a, b| a + b)))
     }
 }
+fn pause_for_question(
+    output: &mut Output<'_>,
+    review: &QuestionPreflight,
+) -> Result<u8, RoomError> {
+    output
+        .preflight(review.run_id, &PendingPreflight::Question(review.clone()))
+        .map_err(io_error)?;
+    output.stdout.flush().map_err(io_error)?;
+    let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+    output
+        .public_error(
+            Some(review.run_id),
+            code,
+            &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::PlanQuestionReview),
+        )
+        .map_err(io_error)?;
+    Ok(crate::explain::exit_code(code))
+}
+
 async fn execute(
     room: &DeferredRoom,
     args: &Plan,
@@ -336,7 +355,20 @@ async fn execute(
         let existing = job.steps.iter().rposition(|s| s.stage == stage);
         if let Some(i) = existing {
             let state = room.state().await;
-            if RoomHandle::progress(&state, job.steps[i].id) == Progress::Succeeded {
+            let id = job.steps[i].id;
+            if let Some(review) =
+                state
+                    .room
+                    .pending_preflights
+                    .iter()
+                    .find_map(|pending| match pending {
+                        PendingPreflight::Question(review) if review.run_id == id => Some(review),
+                        _ => None,
+                    })
+            {
+                return pause_for_question(output, review);
+            }
+            if RoomHandle::progress(&state, id) == Progress::Succeeded {
                 stage += 1;
                 continue;
             }
@@ -407,6 +439,13 @@ async fn execute(
         } else {
             None
         };
+        if let Some(RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(review),
+            ..
+        }) = &result
+        {
+            return pause_for_question(output, review);
+        }
         if let Some(result) = &result {
             cost::accepted(result)?;
         }

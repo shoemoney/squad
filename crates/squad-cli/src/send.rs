@@ -388,7 +388,7 @@ async fn execute<R: RoomApi>(
                     } else if let Some(answer) = confirm() {
                         Some(answer)
                     } else {
-                        crate::confirmation::read(output).await.map_err(|_| RoomError {
+                        crate::confirmation::read_question(output).await.map_err(|_| RoomError {
                             code: ErrorCode::NOT_READY,
                             message: "Cannot read terminal approval. Reopen the session to review or cancel.".into(),
                             retryable: false,

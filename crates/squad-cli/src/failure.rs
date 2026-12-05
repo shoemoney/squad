@@ -13,6 +13,7 @@ pub enum PublicPhrase {
     PaidConfirmation,
     StartOver,
     PlanPing,
+    PlanQuestionReview,
     BudgetPing,
     DeleteConfirmation,
     NoSessions,
@@ -52,6 +53,9 @@ impl PublicPhrase {
             }
             StartOver => {
                 "Start over needs a goal and a new session. New job (recommended): squad run plan --start-over '<goal>'. Resume: squad -r run plan. Cancel: retain the saved job."
+            }
+            PlanQuestionReview => {
+                "This stage has an exact quote, but the saved plan cannot apply it to the whole-chain ceiling. Keep the plan paused (recommended). Inspect completed work: squad -r export room. Exit: retain the saved plan and quote."
             }
             PlanPing => {
                 "Planning holds paid work for whole-chain review. Omit --ping (recommended). Check provider metadata separately: squad doctor --online. Cancel: retain the saved job."
