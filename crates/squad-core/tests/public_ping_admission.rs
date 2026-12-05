@@ -39,14 +39,31 @@ async fn public_room_ping_request_holds_above_threshold_until_exact_review() {
     let (f, room) = above_threshold_paid_room().await;
     let result = room.submit(Request::Ping).await;
     assert!(f.fake.captured_bodies().await.is_empty(), "{result:?}");
-    assert!(
-        matches!(result, RequestResult::PendingConfirmation { .. }),
-        "{result:?}"
-    );
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("expected exact review, got {result:?}");
+    };
+    assert!(review.quote.upper_bound_micros > 0);
+    assert!(review.work_ids.is_empty());
     assert_eq!(
         f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
         0
     );
+    let confirm = Request::QuestionConfirm {
+        request_id: EventId::new(),
+        run_id: review.run_id,
+        confirm: true,
+    };
+    let result = room.submit(confirm.clone()).await;
+    assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+    let bodies = f.fake.captured_bodies().await;
+    assert_eq!(bodies.len(), 2, "{bodies:?}");
+    assert!(bodies.iter().all(|body| body["stream"] == false));
+    room.submit(confirm).await;
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
     room.shutdown().await.unwrap();
 }
 
