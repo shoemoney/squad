@@ -18,7 +18,7 @@ pub const FEED_BATCH: usize = 256;
 pub const INPUT_BATCH: usize = 256;
 /// How long to wait for the terminal's reply to the background query before saying it is missing.
 pub const THEME_HINT_AFTER: Duration = Duration::from_secs(2);
-pub const THEME_HINT: &str = "Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).";
+pub const THEME_HINT: &str = "Your terminal did not report its background. For readability, restart with SQUAD_THEME=light or SQUAD_THEME=mono.";
 pub const FRAME_PERIOD: Duration = Duration::from_nanos(16_666_667);
 /// Earliest dirty/UI/effects deadline, constrained by the previous actual draw.
 /// None means no timer at all: an idle room cannot produce idle redraws.

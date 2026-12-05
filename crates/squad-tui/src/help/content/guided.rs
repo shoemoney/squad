@@ -81,7 +81,7 @@ pub static GuidedMaterial: HelpTopic = HelpTopic {
 pub static GuidedParticipants: HelpTopic = HelpTopic {
     id: "guided-participants",
     title: "Choose who takes part",
-    summary: "Leave the field empty for everyone, or enter space-separated model numbers or names shown on screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing.",
+    summary: "Enter starts eligible free work directly. If a quote is required, Enter opens the cost preview. Leave the field empty for the default group. Tournament defaults to the first four available models. Enter all, model numbers or names to change the group. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing.",
     keys: &[
         bindings::hint(Action::Enter),
         bindings::hint(Action::Escape),
@@ -141,12 +141,12 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",
-    summary: "Decide whether to run this follow-up. Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to the result; Y explicitly approves the selected plan. Enter never changes the price class you picked. Review the highlighted option; explicit y approves the step and may start paid work. The session limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
+    summary: "Decide whether to run this follow-up. Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to the result; Y explicitly approves the selected plan. Enter never changes the price class you picked. Review the highlighted option before approving. The session limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),
         ("Enter", "Choose the highlighted option"),
-        ("y", "Run this step"),
+        ("Y", "Run this step"),
         ("q", "Back to the result"),
         ("Esc", "Back to the result"),
         ("F1", "Help"),

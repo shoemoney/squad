@@ -602,6 +602,7 @@ pub fn help_quit_hint() -> String {
 }
 pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Exit")];
 pub fn parse(key: &str) -> Option<&'static Binding> {
+    let key = if key == "Y" { "y" } else { key };
     BINDINGS.iter().find(|b| b.key == key)
 }
 pub fn matches(key: &KeyEvent, action: Action) -> bool {

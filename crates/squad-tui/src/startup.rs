@@ -116,7 +116,7 @@ impl StartupScreen {
         let mut help =
             crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelScan);
         let mut lines = vec![if self.setup {
-            "Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also quits setup.".to_owned()
+            "Setup scan: wait for results (recommended). Esc, q or Ctrl+C cancels the scan and returns to key entry.".to_owned()
         } else {
             "Opening the room: wait for the checks, or Ctrl+C to quit.".to_owned()
         }];

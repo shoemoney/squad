@@ -349,8 +349,7 @@ pub fn render_scan_consent_with_default(
             }),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
-        ratatui::text::Line::styled(estimate.replace("Daily budget", "Session limit").replace("daily budget", "session limit"), theme.quiet_chrome()),
-        ratatui::text::Line::from("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),
+        ratatui::text::Line::styled(estimate, theme.quiet_chrome()),
         ratatui::text::Line::from(
             "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
         ),
@@ -636,7 +635,14 @@ impl Picker {
             lines.push(format!(
                 "Highlighted member {}: {}",
                 result.nick,
-                help_explanation(result)
+                if self.currently_proven(result) {
+                    format!(
+                        "Proven · passed the full recorded model check.\nLatest scan: {}",
+                        help_explanation(result)
+                    )
+                } else {
+                    help_explanation(result)
+                }
             ));
             if let Some(candidate) = self.candidates.get(self.selected) {
                 lines.push(format!(

@@ -500,11 +500,19 @@ pub(crate) fn try_next(
                             || failure.code == ErrorCode::RATE_LIMITED
                         {
                             "is rate-limited"
+                        } else if failure.code == ErrorCode::PROVIDER_TIMEOUT {
+                            "ran out of time"
                         } else {
                             "could not answer"
                         },
                         nick,
-                        if patch { "patching" } else { "answering" },
+                        if patch {
+                            "patching"
+                        } else if work.kind == WorkKind::NegativeNancyRevision {
+                            "revising"
+                        } else {
+                            "answering"
+                        },
                         if recent { " Every other eligible model is unavailable; using a recently failed model only as a last resort." } else { "" }
                     ))
                     .map_err(|_| StoreError::Unavailable)?,

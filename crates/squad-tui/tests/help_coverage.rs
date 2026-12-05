@@ -2041,7 +2041,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::FollowupConfirm {
             assert!(prose.contains("Decide whether to run this follow-up"));
-            assert!(prose.contains("may start paid work"));
+            assert!(prose.contains("Y explicitly approves"));
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
@@ -3859,4 +3859,113 @@ fn new_recovery_dialog_failures_name_saved_material_and_a_specific_return_path()
             && answer.contains("Change the judge")
     );
     assert!(answer.contains("saved trees") && answer.contains("Esc or q"));
+}
+
+#[test]
+fn first_run_picker_scan_and_participant_help_at_both_sizes() {
+    use squad_core::ping::{
+        PingReport, PingResult,
+        readiness::{Check, Readiness},
+    };
+    use squad_protocol::config::{LoadOptions, SquadConfig};
+    use squad_tui::{
+        guided::{Door, Screen},
+        startup::StartupScreen,
+        wizard::Picker,
+    };
+    use std::collections::BTreeMap;
+
+    let root = tempfile::tempdir().unwrap();
+    let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture-key".into())]);
+    let options = LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let config = SquadConfig::load_with_env(&options, &env).unwrap();
+    let scan = StartupScreen::for_setup(&config);
+    let candidates = squad_protocol::roster::picker_candidates()
+        .into_iter()
+        .filter(|c| c.free)
+        .take(3)
+        .collect::<Vec<_>>();
+    assert_eq!(candidates.len(), 3);
+    let models = candidates
+        .iter()
+        .map(|c| PingResult {
+            readiness: Some(Check {
+                status: Readiness::Ready,
+                reason: "Strict ballot JSON and labels passed".into(),
+                catalog_version: "fixture".into(),
+                checked_at: 1,
+            }),
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: true,
+            price_known: true,
+            ok: true,
+            detail: String::new(),
+            response: None,
+            latency_ms: 1,
+            cached_age_seconds: None,
+        })
+        .collect();
+    let proof = candidates.iter().map(|c| c.id.clone()).collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        true,
+    );
+    picker.apply_proven(proof);
+
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
+        terminal
+            .draw(|f| picker.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        assert!(text(&terminal).contains("✓ proven"), "{}", text(&terminal));
+        let mut app = app();
+        app.guided.screen = Some(Screen::Participants(
+            Door::Build,
+            "$tournament".into(),
+            "Design a local task tracker".into(),
+        ));
+        press(&mut app, KeyCode::F(1));
+        for (reader, expected) in [
+            (
+                picker.help(),
+                "Proven · passed the full recorded model check.",
+            ),
+            (scan.help(), "cancels the scan and returns to key entry."),
+            (
+                app.help.take().unwrap(),
+                "Enter starts eligible free work directly",
+            ),
+        ] {
+            terminal
+                .draw(|f| squad_tui::widgets::help::render(&reader, f.area(), f.buffer_mut()))
+                .unwrap();
+            let visible = text(&terminal)
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(visible.contains(expected), "{expected}: {visible}");
+            if reader.context == HelpContext::GuidedParticipants {
+                assert!(
+                    visible.contains("opens the cost preview if a quote is required"),
+                    "{visible}"
+                );
+            }
+        }
+        terminal
+            .draw(|f| scan.render(f.area(), f.buffer_mut(), Duration::ZERO))
+            .unwrap();
+        assert!(text(&terminal).contains("Esc Back"), "{}", text(&terminal));
+    }
 }

@@ -1639,6 +1639,8 @@ fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
         let shown = frame(&mut a, width, height);
         assert!(shown.contains(squad_tui::guided::COMPACT), "{shown}");
         assert!(shown.contains("Your terminal did not report"), "{shown}");
+        assert!(shown.contains("SQUAD_THEME=light"), "{shown}");
+        assert!(shown.contains("SQUAD_THEME=mono."), "{shown}");
         assert!(
             shown.contains("Ctrl+C quit"),
             "idle resumed room must retain its exit control: {shown}"

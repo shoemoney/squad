@@ -606,3 +606,139 @@ fn terminal_peer_vote_details_never_wait_for_missing_ballots() {
         "{screen}"
     );
 }
+
+#[test]
+fn nancy_cutoff_and_replacement_reason_are_visible_at_both_sizes() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut a = app();
+        let id = ContestId::new();
+        commit(
+            &mut a.session,
+            EnvelopePayload::NegativeNancyState(NegativeNancyState {
+                contest_id: id,
+                state_version: 1,
+                state: NegativeNancyStatus::Revising,
+                step_id: None,
+                round: 1,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+                finished: None,
+            }),
+            0,
+        );
+        let prior = WorkId::new();
+        let replacement = WorkId::new();
+        let mut original = work(
+            prior,
+            Some(id),
+            Target::Member("ultra".parse().unwrap()),
+            WorkStatus::Running,
+        );
+        let notice = |code: &str, text: &str, work_id| {
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic(code),
+                text: Text::diagnostic(text),
+                work_id: Some(work_id),
+                contest_id: Some(id),
+                debate_id: None,
+                case_id: None,
+            })
+        };
+        let limits = "Execution cutoff: 180 s\neach model has up to 10 min\nEach attempt: up to 600 s total.";
+        commit(
+            &mut a.session,
+            EnvelopePayload::WorkState(original.clone()),
+            1,
+        );
+        commit(&mut a.session, notice("PROVIDER_LIMITS", limits, prior), 1);
+        commit(
+            &mut a.session,
+            notice(
+                "PROVIDER_LIMITS",
+                &format!("ultra: no response\n{limits}"),
+                prior,
+            ),
+            100,
+        );
+        assert!(
+            a.session
+                .provider_wait_hint(at(101))
+                .unwrap()
+                .contains("1:40 / 180 s")
+        );
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let frame = |a: &mut App, terminal: &mut Terminal<TestBackend>| {
+            terminal
+                .draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
+                .unwrap();
+            terminal
+                .backend()
+                .buffer()
+                .content
+                .chunks(usize::from(width))
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let visible = frame(&mut a, &mut terminal);
+        assert!(
+            visible.contains("/ 180 s") && !visible.contains("/ 10 min"),
+            "{visible}"
+        );
+        press(&mut a, KeyCode::F(1), KeyModifiers::NONE);
+        let visible = frame(&mut a, &mut terminal);
+        assert!(
+            visible
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .contains("execution cutoff of 180 s"),
+            "{visible}"
+        );
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+
+        let mut next = WorkStateEvent {
+            work_id: replacement,
+            status: WorkStatus::Queued,
+            ..original.clone()
+        };
+        original.status = WorkStatus::Failed;
+        commit(&mut a.session, EnvelopePayload::WorkState(original), 181);
+        commit(
+            &mut a.session,
+            EnvelopePayload::WorkState(next.clone()),
+            181,
+        );
+        commit(
+            &mut a.session,
+            notice(
+                "MODEL_FAILOVER",
+                "ultra ran out of time. super is revising instead.",
+                prior,
+            ),
+            181,
+        );
+        next.status = WorkStatus::Running;
+        commit(&mut a.session, EnvelopePayload::WorkState(next), 182);
+        commit(
+            &mut a.session,
+            notice("PROVIDER_LIMITS", limits, replacement),
+            182,
+        );
+        let hint = a.session.provider_wait_hint(at(183)).unwrap();
+        assert!(
+            hint.contains("ultra · super: this attempt 0:01 / 180 s"),
+            "{hint}"
+        );
+        let visible = frame(&mut a, &mut terminal);
+        assert!(
+            visible.contains("ultra ran out of time. super is revising instead."),
+            "{visible}"
+        );
+        assert!(
+            visible.contains("New attempt") && visible.contains("/stop cancels"),
+            "{visible}"
+        );
+    }
+}

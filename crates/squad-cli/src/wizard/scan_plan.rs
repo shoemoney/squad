@@ -116,7 +116,7 @@ impl ScanPlan {
         let bound = usd(self.bound_usd, Rounding::Up);
         let budget = usd(budget, Rounding::Up);
         format!(
-            "Paid option only: at most {bound} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them. Daily budget: {budget}; its limit can stop checks early.",
+            "Session limit: {budget} for this session only. It resets each local calendar day; new sessions have separate ledgers. The limit can stop checks early. Paid option only: at most {bound} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them.",
             self.paid_models.len(),
             self.paid_roles,
             self.skipped.len()
