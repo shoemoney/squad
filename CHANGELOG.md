@@ -48,6 +48,8 @@ Changes since v0.9.0-beta.1.
 - **Added:** Paid ordinary sends show the exact maximum and can resume or cancel the saved review by run ID. Headless sends that need approval exit with status 8.
 
 - **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.
+- **Fixed:** Scheduled catalog audit artifacts use portable endpoint filenames and include an ID-to-file map. Refreshed DeepSeek V4.1 Flash, Muse Wonder and Lyria 3 Pro Preview from OpenRouter's public metadata.
+
 - **Changed:** Use exact reviewed ceilings for paid room work, including model checks, and preserve the approved plan across retries and restarts. Each provider send is accounted for separately. Unconfirmed charges remain visible until reconciled or conservatively estimated.
 - **Changed:** Saved sessions upgrade to schema 28 with a recovery copy before migration. Keep that copy if you need to reopen the session with an older build.
 - Tournament defaults to participants judging, with an honorary judge only if needed. Add `@judge` or set MCP `jury: "judge"` for single-judge scoring. Tournament supports two or more entrants.
