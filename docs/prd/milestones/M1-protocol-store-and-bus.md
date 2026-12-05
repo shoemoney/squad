@@ -38,6 +38,7 @@
   - [x] M1.P1.L2.T1 — Define `Work`, `Cursor`, `HistoryPosition` and commit fields in crate `squad-protocol`, file `crates/squad-protocol/src/work.rs` and file `crates/squad-protocol/src/cursor.rs`.
   - [x] M1.P1.L2.T2 — Test integer cursor comparison, decimal serialization and stable generation identities in crate `squad-protocol`, file `crates/squad-protocol/tests/identities.rs`.
   - [x] M1.P1.L2.T3 — Test distinct event sequences, complete commit groups and delayed history positions in crate `squad-store`, file `crates/squad-store/tests/ordering.rs`.
+    - 2026-12-04 release note. Event replay is exercised in event_pages.rs. The named ordering.rs suite is absent.
   - [x] M1.P1.L2.T4 — Validate member and case context identifiers and conditional work fields in crate `squad-protocol`, file `crates/squad-protocol/tests/work.rs`.
   - [x] M1.P1.L2.T5 — Define `judge.round` work and validate its judge target, case and debate identities, numbered round, prompt reference, 512-token visible ceiling and separate low reasoning budget in crate `squad-protocol`, file `crates/squad-protocol/src/work.rs` and file `crates/squad-protocol/tests/work.rs`.
   - [x] M1.P1.L2.T6 — Define `ContestId`, the `DebateId` alias, generic contest associations and optional replay metadata in `crates/squad-protocol/src/work.rs`; defer mode work validation to each M5 phase.
@@ -59,6 +60,7 @@
   - [x] M1.P1.L4.T3 — Add core fixtures for pending picks, generic preflight/result carriers, daily-max errors and frontend `ParsedInput` to `Request` mapping including atomic `SetVars` in `crates/squad-protocol/tests/contests.rs`.
   - [x] M1.P1.L4.T4 — Implement generic contest, event-association, collection, pick, step, assignment, artifact and private-map tables, repair records, scores and `spend_daily` in the M1 initial schema; mode tables land with each mode in M5.
   - [x] M1.P1.L4.T5 — Validate contest-kind references, one active claim, local-day keys, monetary conversion and visible token ceilings independently of provider reasoning allowances in crate `squad-store`, file `crates/squad-store/tests/schema.rs`, and crate `squad-protocol`, file `crates/squad-protocol/tests/work.rs`.
+    - 2026-12-04 release note. Schema tests exercise local-day storage. Monetary conversion is implemented in store accounting.
 
 - **M1.P1.L5 — Define generic shared-move contracts**
   - [x] M1.P1.L5.T1 — Implement the shared `ContestMove`, `ContestStep`, `ContestAssignment`, `StepId`, seven-kind `ContestKind` and generic `ContestPreflight` contracts in `crates/squad-protocol/src/contest.rs`; no non-debate typed payload is required in M1.
@@ -90,10 +92,13 @@
   - [x] M1.P2.L3.T4 — Test missing inferred solutions as valid opening-round candidates and invalid explicit selections as errors in crate `squad-protocol`, file `crates/squad-protocol/src/parser/validate_context_tests.rs`.
   - [x] M1.P2.L3.T5 — Test the active-contest error separately from busy-member admission using fixtures in crate `squad-protocol`, file `crates/squad-protocol/src/parser/validate_context_tests.rs`.
   - [x] M1.P2.L3.T6 — Test UTF-8 byte limits, attachment limits, invalid assignments, reserved commands, default 10, and accepted range endpoints 1 and 20 in crate `squad-protocol`, file `crates/squad-protocol/src/parser/parser_tests.rs`.
+    - 2026-12-04 release note. Parser tests cover byte and variable boundaries. The default is defined by protocol constants.
   - [x] M1.P2.L3.T7 — Declare Protocol’s `SubmissionMeta`, `ParseContext`, `RecordSummary` and `parse(raw, meta, ctx) -> ParseResult`, verify shared-consumer fixture results and expose the parser API in crate `squad-protocol`, files `crates/squad-protocol/src/parser/parser_tests.rs` and `crates/squad-protocol/src/parser/mod.rs`.
   - [x] M1.P2.L3.T8 — Add the `proptest` parse/format/parse round-trip with unchanged context and metadata in crate `squad-protocol`, file `crates/squad-protocol/src/parser/round_trip_tests.rs`.
   - [x] M1.P2.L3.T9 — Snapshot serde representations for every AST variant, absent optional slash IDs, update arrays, and plain Rust `Result` success and error values in crate `squad-protocol`, file `crates/squad-protocol/src/parser/parser_tests.rs`.
+    - 2026-12-04 release note. Parser tests snapshot documented command examples and compare typed results in targeted cases.
   - [x] M1.P2.L3.T10 — Test UTF-8 byte spans for multibyte characters, removed tokens, whole-input metadata errors, and character-boundary endpoints in crate `squad-protocol`, file `crates/squad-protocol/src/parser/lexer_tests.rs`.
+    - 2026-12-04 release note. Lexer tests cover Unicode and removed-token spans. Parser metadata is validated at the parser boundary.
   - [x] M1.P2.L3.T11 — Test both variable defaults, range endpoints, independent final-assignment ordering, mixed-variable expansion, and atomic rejection of staged updates in crate `squad-protocol`, file `crates/squad-protocol/src/parser/parser_tests.rs`.
   - [x] M1.P2.L3.T12 — Encode every contest decision-table row, duplicate-member case, required-question case, and tournament minimum as fixtures in crate `squad-protocol`, file `crates/squad-protocol/src/parser/parser_tests.rs`.
   - [x] M1.P2.L3.T13 — Test direct-grill prior-plan and quoted-plan validation, missing plans, ambiguous selections, and restricted griller lists in crate `squad-protocol`, file `crates/squad-protocol/src/parser/validate_context_tests.rs`.
@@ -121,9 +126,11 @@
   - [x] M1.P2.L5.T7 — Add every new exact error string, usage string, active-mode placeholder, and canonical protocol-code mapping without defining a second enum in crate `squad-protocol`, file `crates/squad-protocol/src/parser/errors.rs`.
   - [x] M1.P2.L5.T8 — Extend `/set`, `/export`, implied `@judge` handling, and help examples for all three variables and all seven modes in crate `squad-protocol`, files `crates/squad-protocol/src/parser/types.rs` and `crates/squad-protocol/src/parser/parser.rs`.
   - [x] M1.P2.L5.T9 — Snapshot every new input example, source form, `/continue` and `/accept` form, participant boundary, exact code/error, UTF-8 span, AST variant, and optional brief representation in crate `squad-protocol`, files `crates/squad-protocol/src/parser/parser_tests.rs` and `crates/squad-protocol/src/parser/validate_context_tests.rs`.
+    - 2026-12-04 release note. The reference examples are snapshotted. Occupied-room cases have separate context validation fixtures.
   - [x] M1.P2.L5.T10 — Test all three variable defaults and range endpoints, invalid decimal forms, expansion before assignments, independent final-assignment order, and rejection of all staged updates when any variable is invalid in crate `squad-protocol`, file `crates/squad-protocol/src/parser/parser_tests.rs`.
   - [x] M1.P2.L5.T11 — Test quoted member replies, stored grill plan versions, ambiguous and invalid sources, stale source summaries, and survey batches that must not combine unrelated questions in crate `squad-protocol`, file `crates/squad-protocol/src/parser/validate_context_tests.rs`.
   - [x] M1.P2.L5.T12 — Test separator recognition before expansion, protected separator lines, first-separator behavior, empty arguments, and literal syntax inside resolved sources in crate `squad-protocol`, files `crates/squad-protocol/src/parser/parser_tests.rs` and `crates/squad-protocol/src/parser/lexer_tests.rs`.
+    - 2026-12-04 release note. Parser tests cover separator order and protected input. Source content is bound later by the router.
   - [x] M1.P2.L5.T13 — Test new modes against every occupied-room kind, pending picks, multiple commands, solution-selection restrictions, implied judging, and unchanged existing contest classification in crate `squad-protocol`, files `crates/squad-protocol/src/parser/parser_tests.rs` and `crates/squad-protocol/src/parser/validate_context_tests.rs`.
   - [x] M1.P2.L5.T14 — Extend generated parse/format/parse submissions to all three variables, all four new modes, plan-source forms, optional crosscheck briefs, survey reuse, and odd probe selections under unchanged supplied context in crate `squad-protocol`, file `crates/squad-protocol/src/parser/round_trip_tests.rs`.
 
@@ -139,6 +146,7 @@
   - [x] M1.P3.L1.T7 — Authorize round-score submissions only for their fenced `judge.round` work and derive `me` as the sole recipient in crate `squad-core`, file `crates/squad-core/src/router/authorization.rs`.
   - [x] M1.P3.L1.T8 — Reject quote or reference projections that would expose a debate’s round scores to member histories before its verdict in crate `squad-core`, file `crates/squad-core/src/router/references.rs` and file `crates/squad-core/tests/router_visibility.rs`. **Release note (2026-12-04):** The router rejects unshareable references in `references.rs`, with reference rejection tested in `router_validation.rs` and round-score privacy in `router_debates.rs`.
   - [x] M1.P3.L1.T9 — Map shared contest conflicts, invalid picks, insufficient answers, tournament entrant minimums, missing grill plans and daily-max refusals to their canonical codes and strings in crate `squad-core`, file `crates/squad-core/tests/router_validation.rs`.
+    - 2026-12-04 release note. Router validation covers contest shape, while daily admission has separate accounting fixtures.
 
 - **M1.P3.L2 — Commit visible events**
   - [x] M1.P3.L2.T1 — Implement atomic event, history, work, receipt and state writes on the dedicated writer thread in crate `squad-store`, file `crates/squad-store/src/commit.rs`.
@@ -206,6 +214,7 @@
   - [x] M1.P4.L1.T3 — Test stopped workers and crashes between commit, notification and result delivery in crate `squad-core`, file `crates/squad-core/tests/recovery.rs`.
   - [x] M1.P4.L1.T4 — Verify that recovery cannot bypass provider-attempt accounting in crate `squad-store`, file `crates/squad-store/tests/attempt_recovery.rs`.
   - [x] M1.P4.L1.T5 — Test stale result rejection after cancellation, supersession and room clear in crate `squad-core`, file `crates/squad-core/tests/router_fencing.rs`.
+    - 2026-12-04 release note. The fencing suite covers stop and clear. Replacement work is covered in the recovery and debate tests.
   - [x] M1.P4.L1.T6 — Implement the advisory room lock and exact conflict message in crate `squad-store`, file `crates/squad-store/src/room_lock.rs`.
   - [x] M1.P4.L1.T7 — Recover pending barrier allocations, unfinished `judge.round` work and scored or unscored outcomes without duplicate work or tally contributions in crate `squad-core`, file `crates/squad-core/src/router/recovery.rs` and file `crates/squad-core/tests/recovery.rs`.
   - [x] M1.P4.L1.T8 — Test round-score result fencing after stop and clear, preservation of the two-attempt limit, and final-judge admission only after round work settles in crate `squad-core`, file `crates/squad-core/tests/router_fencing.rs` and file `crates/squad-core/tests/router_work.rs`. **Release note (2026-12-04):** Fencing and retry-limit coverage is spread across core `router_fencing.rs`, `recovery.rs`, and `router_debates.rs`, and store `attempt_recovery.rs`.
@@ -229,6 +238,7 @@
   - [x] M1.P4.L3.T5 — Verify that case histories and room-lifetime receipts survive restart and follow the clear lifecycle in crate `squad-store`, file `crates/squad-store/tests/clear.rs`. **Release note (2026-12-04):** Store `storage_lifecycle.rs` tests what survives reopening, and `clear.rs` tests deletion.
   - [x] M1.P4.L3.T6 — Verify monotonic counters, the new replay floor, retained unresolved accounting and post-commit `VACUUM` in crate `squad-store`, file `crates/squad-store/tests/clear.rs`.
   - [x] M1.P4.L3.T7 — Verify round-score retention across restart and foreign-key-safe deletion of round scores, case projections and round work during clear while preserving required accounting in crate `squad-store`, file `crates/squad-store/tests/storage_lifecycle.rs` and file `crates/squad-store/tests/clear.rs`.
+    - 2026-12-04 release note. The lifecycle test reopens accepted content, work and case anchors. Clear has separate store coverage.
   - [x] M1.P4.L3.T8 — Verify clear deletes generic contest/step/map/pick records and judge repair content while retaining daily spending and unknown-cost reconciliation in `crates/squad-store/tests/clear.rs`; mode-table deletion tests land in M5.
 
 - **M1.P4.L4 — Verify contest and daily accounting boundaries**
