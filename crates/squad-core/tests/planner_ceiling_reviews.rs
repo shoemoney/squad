@@ -74,7 +74,48 @@ async fn submit(
             .await;
         assert!(matches!(seed, RequestResult::Accepted { .. }), "{seed:?}");
         f.finals(1).await;
-        room.submit(start(f, text)).await
+        let mut context = parser::ParseContext {
+            roster: f
+                .config
+                .agents
+                .iter()
+                .map(|agent| agent.nick.clone())
+                .collect(),
+            ..Default::default()
+        };
+        for event in room.page_events(None, 100).await.unwrap() {
+            let EnvelopePayload::MessageFinal(reply) = event.content else {
+                continue;
+            };
+            context.records.push(parser::RecordSummary {
+                event_id: event.base.id,
+                seq: event.commit.seq,
+                message_id: Some(reply.completed.generation.message_id),
+                author: event.base.sender,
+                recipients: event.base.recipients,
+                kind: Text::diagnostic("message.final"),
+                content: reply.content,
+                in_reply_to_message_id: Some(reply.in_reply_to_message_id),
+                contest_id: None,
+                case_id: None,
+                plan_event_id: None,
+                grid_event_id: None,
+                state_version: None,
+                eligible: true,
+                superseded: false,
+                cell_ids: vec![],
+            });
+        }
+        let meta = parser::SubmissionMeta::default();
+        let request = Request::from_parsed_with_context(
+            EventId::new(),
+            parse(text, &meta, &context).unwrap(),
+            &meta,
+            &context,
+            true,
+        )
+        .unwrap();
+        room.submit(request).await
     } else {
         room.submit_commit_only(start(f, text)).await
     }
