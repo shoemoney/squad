@@ -2,7 +2,7 @@
 pub const REPAIRS: &[(&str, &str)] = &[
     (
         "Worst-case cost {bound:.6} USD exceeds the {threshold:.6} USD confirmation threshold. 0 provider calls started.",
-        "Reduce the review scope or ask the server operator to review the spending threshold. No provider call was started.",
+        "Use verified free members or reduce the review scope. For a paid review, ask the operator to confirm the preview in the TUI or authorize restarting the MCP server with --allow-self-confirm.",
     ),
     (
         "Retry without confirm to get the exact quote and receipt.",
