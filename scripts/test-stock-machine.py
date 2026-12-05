@@ -55,7 +55,8 @@ class StockMachine(unittest.TestCase):
         if SEED:
             source = source.replace('main "$@"', 'squad_undeclared_tool --version\nmain "$@"')
         installer.write_text(source)
-        env = dict(self.env, SQUAD_BASE_URL=self.root.as_uri(), SQUAD_VERSION="v99.88.77")
+        env = dict(self.env, SQUAD_BASE_URL=self.root.as_uri(),
+                   SQUAD_INSTALL_ALLOW_INSECURE="1", SQUAD_VERSION="v99.88.77")
         dest = self.home / ".local/bin/squad"
         result = self.run_script(installer, "--dry-run", env=env)
         self.assertEqual(result.returncode, 0, result.stdout)

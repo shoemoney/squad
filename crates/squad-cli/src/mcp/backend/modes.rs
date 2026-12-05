@@ -731,7 +731,7 @@ impl Backend {
             {"label":"Finish","action":"Return result to caller"}
         ]);
         let dir = cwd.join("squad-mcp-reports");
-        std::fs::create_dir_all(&dir).map_err(|_| {
+        squad_core::room::create_private_dir(&dir).map_err(|_| {
             BackendError::new(
                 ErrorCode::UNAVAILABLE,
                 "Cannot create squad-mcp-reports; check directory permissions and retry.",
@@ -755,21 +755,13 @@ impl Backend {
                 BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
             })?
             .openrouter_api_key;
-        use std::io::Write;
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .map_err(|_| {
-                BackendError::new(
-                    ErrorCode::UNAVAILABLE,
-                    "Cannot save report; check directory permissions.",
-                )
-            })?;
-        file.write_all(key.redact(&markdown).as_bytes())
-            .map_err(|_| {
-                BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
-            })?;
+        let markdown = squad_tui::markdown::sanitize_for_file(&key.redact(&markdown));
+        squad_store::document::write_private(&path, markdown.as_bytes(), false).map_err(|_| {
+            BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "Cannot save report; check directory permissions.",
+            )
+        })?;
         output["report_path"] = json!(path_text);
         public_evidence(&mut output, &mut BTreeMap::new());
         output["options"][0]["call"]["arguments"]["path"] = json!(path_text);

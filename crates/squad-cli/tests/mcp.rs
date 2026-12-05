@@ -1741,7 +1741,9 @@ fn assert_review(root: &Path, result: &Value) {
 #[tokio::test]
 async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
     let root = tempfile::tempdir().unwrap();
-    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let provider = offline::OfflineServer::start("nancy-terminal-controls", 0, 0)
+        .await
+        .unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     std::fs::write(
         root.path().join("plan.md"),
@@ -1753,6 +1755,37 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         .call("tools/call", mode_call("squad_negative_nancy", args))
         .await;
     assert_review(root.path(), &response);
+    let path = Path::new(
+        response["structuredContent"]["report_path"]
+            .as_str()
+            .unwrap(),
+    );
+    let report = std::fs::read_to_string(path).unwrap();
+    assert!(
+        report.contains(
+            "Saved\\u{1b}]52;c;Zml4dHVyZQ==\\u{7}\\u{1b}[31m red\n\tnext\\u{9b}0m\\u{1b}"
+        )
+    );
+    assert!(
+        !report
+            .chars()
+            .any(|c| c.is_control() && c != '\n' && c != '\t')
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            path.parent()
+                .unwrap()
+                .metadata()
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o700
+        );
+    }
     assert!(
         session.progress.iter().any(|p| p["params"]["message"]
             .as_str()

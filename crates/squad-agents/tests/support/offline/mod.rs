@@ -45,6 +45,7 @@ pub const SCENARIOS: &[&str] = &[
     "demo-captured-b",
     "demo-captured-partial",
     "happy",
+    "nancy-terminal-controls",
     "chaos-chain",
     "chaos-chain-paid",
     "run13-patch-cycle",
@@ -902,6 +903,9 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "crosscheck" => crosscheck::Answers.respond(&req),
         "survey" => survey::Answers.respond(&req),
         "blow_it_up" => contracts.blow_it_up.respond_scenario(&req, scenario),
+        "negative_nancy" if scenario == "nancy-terminal-controls" => {
+            negative_nancy::Answers.respond_terminal_controls(&req)
+        }
         "negative_nancy" => negative_nancy::Answers.respond(&req),
         "readback" => readback::Answers.respond(&req),
         "forecast" => forecast::Answers.respond(&req),

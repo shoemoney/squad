@@ -45,6 +45,8 @@ squad --version
 squad --help
 ```
 
+The installer requires HTTPS for downloads, including mirrors set with `SQUAD_BASE_URL`. Set `SQUAD_INSTALL_ALLOW_INSECURE=1` in the installer's environment to explicitly allow non-HTTPS URLs. TLS certificate verification stays enabled for HTTPS. The SHA-256 checksum comes from the same release and detects corruption. A compromised download host could replace both the archive and its checksum.
+
 The installer checks the archive's SHA-256 checksum, installs into `~/.local/bin` without sudo and prints a PATH instruction if needed. Add that printed instruction to your shell profile for future terminals.
 
 <details>

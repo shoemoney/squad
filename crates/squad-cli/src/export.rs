@@ -27,6 +27,7 @@ pub fn run_with_prompt(
 ) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
+        let markdown = squad_tui::markdown::sanitize_for_file(&markdown);
         let saved = (if prompt {
             write_private_with_prompt(path, markdown.as_bytes(), true)
         } else {
