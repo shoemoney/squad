@@ -727,7 +727,14 @@ pub fn redact_credentials(text: &str) -> String {
             continue;
         }
         let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
-        if bearer {
+        if bearer
+            && token
+                .trim_start_matches(['"', '\''])
+                .starts_with("[REDACTED]")
+        {
+            out.push_str(token);
+            bearer = false;
+        } else if bearer {
             let start = token.find(is_token).unwrap_or(token.len());
             let end = token[start..]
                 .find(|c| !is_token(c))
