@@ -172,3 +172,7 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | docs-readme-claims-1.md | README e477bc79b vs RC fabfff310 | 55 claim groups verified; ~20 false/unsupported (Tournament defaults and log.md pending the Tournament lane merge; TERM=dumb exit, Mid-price wording, exit status 7, HTTP token precondition, unknown-charge wording) |
 | billing-rc-repairs-kimi-1.md | billing RC repairs 39ee22c15..b07a7959b (Kimi) | No weakened assertions in 23 test files; 8 production money/retry/consent changes, all tighten or bounded |
 | billing-rc-repairs-sol-1.md | billing RC repairs 39ee22c15..b07a7959b (Sol) | 22/35 test files clean; 16 coverage gaps: conditional consent fixture, unexplained census price rise, lost DAILY_MAX and $3 above-limit cases, 429 failover negative case, marker-scoped resend counter |
+| fix-check-tournament-8.md | tournament 1c0b7caec (Kimi) | 1 High: archive open materializes the whole log; 2 medium (panic on corrupt checkpoint, 3-part settled title); 1 low |
+| fix-check-saved-documents-7.md | saved docs e36149f56 (Kimi) | No new defects; review 6 findings closed; older partial rows carried |
+| fix-check-never-guess-12.md | never guess 4b3d76df0 (Kimi) | 2 low test gaps (30×3 compact cue; explicit `a` rejection) |
+| docs-readme-claims-2.md | README 0be5287a4 (Kimi) | All 20 earlier rows fixed; 5 new: tournament.md and mcp.md still say judge default / minimum 3 |
