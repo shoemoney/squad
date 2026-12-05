@@ -753,7 +753,7 @@ fn review_reset_guidance_uses_original_receipt_and_local_reset() {
         let screen = drawn(&mut a, w, h);
         let local = reset
             .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S")
+            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
             .to_string();
         assert!(screen.contains(&local), "{screen}");
         assert!(
@@ -1105,7 +1105,7 @@ fn review_replacement_uses_the_predecessors_account_reset() {
         let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
         let local = reset
             .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S")
+            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
             .to_string();
         let screen = drawn(&mut a, w, h);
         assert!(screen.contains(&local), "{screen}");

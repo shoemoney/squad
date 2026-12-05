@@ -1065,6 +1065,8 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    from tui_upgrade import upgrade_notice
+    add('upgrade-notice', upgrade_notice)
     add('setup-key-destination',setup_key_destination,setup=True)
     add('key-reference-unique',unique_key_reference)
     add('capped-cost-statement',capped_cost_statement)

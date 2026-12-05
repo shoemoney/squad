@@ -2989,19 +2989,13 @@
   },
   {
     "key": "setup/scan_admission/27e86fc8bddc495e",
-    "state": "setup/scan_admission/341/Scan needs explicit approval; ",
+    "state": "setup/scan_admission/339/Scan needs explicit approval; ",
     "cause": "Scan needs explicit approval; no checks sent.",
     "sites": 1
   },
   {
-    "key": "setup/scan_admission/c86c11a5b7facbd3",
-    "state": "setup/scan_admission/327/Injected setup fault",
-    "cause": "Injected setup fault",
-    "sites": 1
-  },
-  {
     "key": "setup/scan_admission/faf5a7e97b661cf3",
-    "state": "setup/scan_admission/444/Scan changed; return and revie",
+    "state": "setup/scan_admission/442/Scan changed; return and revie",
     "cause": "Scan changed; return and review a fresh quote. No further checks sent.",
     "sites": 1
   },

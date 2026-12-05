@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-789 feature rows; 785 mapped to candidate journeys; 4 GAP rows.
+789 feature rows; 789 mapped to candidate journeys; 0 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -800,7 +800,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-theme-solarized-dark | Apply solarized-dark and render screen | crates/squad-tui/src/theme/builtins.rs:6 | themes |
 | tui-theme-solarized-light | Apply solarized-light and render screen | crates/squad-tui/src/theme/builtins.rs:7 | themes |
 | tui-theme-tokyo-night | Apply tokyo-night and render screen | crates/squad-tui/src/theme/builtins.rs:8 | themes |
-| tui-upgrade-continue | Enter continues from the recommended upgrade action without dispatch from the notice | crates/squad-tui/src/upgrade_notice.rs:41 | GAP — Store replay and durable UI acknowledgment pass; shared plain/tool printer and PTY evidence pending |
-| tui-upgrade-copy | Explicit recovery-path copy uses native clipboard or terminal fallback | crates/squad-tui/src/upgrade_notice.rs:41 | GAP — Store replay and durable UI acknowledgment pass; shared plain/tool printer and PTY evidence pending |
-| tui-upgrade-notice | First upgraded room shows version and full wrapped recovery path once | crates/squad-tui/src/upgrade_notice.rs:41 | GAP — Store replay and durable UI acknowledgment pass; shared plain/tool printer and PTY evidence pending |
-| tui-upgrade-rollback | Verbatim five-step rollback walkthrough scrolls and returns to choices | crates/squad-tui/src/upgrade_notice.rs:41 | GAP — Store replay and durable UI acknowledgment pass; shared plain/tool printer and PTY evidence pending |
+| tui-upgrade-continue | Enter continues from the recommended upgrade action without dispatch from the notice | crates/squad-tui/src/upgrade_notice.rs:41 | slice-d:upgrade-notice |
+| tui-upgrade-copy | Explicit recovery-path copy uses native clipboard or terminal fallback | crates/squad-tui/src/upgrade_notice.rs:41 | slice-d:upgrade-notice |
+| tui-upgrade-notice | First upgraded room shows version and full wrapped recovery path once | crates/squad-tui/src/upgrade_notice.rs:41 | slice-d:upgrade-notice |
+| tui-upgrade-rollback | Verbatim five-step rollback walkthrough scrolls and returns to choices | crates/squad-tui/src/upgrade_notice.rs:41 | slice-d:upgrade-notice |

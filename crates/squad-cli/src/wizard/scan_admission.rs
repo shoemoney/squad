@@ -323,11 +323,9 @@ impl ScanAdmission {
     }
     #[cfg(test)]
     fn checkpoint(&self, step: u8) -> Result<(), RoomError> {
+        const INJECTED_FAULT: &str = "Injected setup fault";
         if self.fault == Some(step) {
-            return Err(RoomError::new(
-                ErrorCode::UNAVAILABLE,
-                "Injected setup fault",
-            ));
+            return Err(RoomError::new(ErrorCode::UNAVAILABLE, INJECTED_FAULT));
         }
         Ok(())
     }

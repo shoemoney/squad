@@ -131,7 +131,7 @@ class Run:
             self.close()
             raise
     def tm(self,*args): return sp.check_output(["tmux","-L",self.socket,*args],text=True,stderr=sp.DEVNULL)
-    def launch(self,resume=False,extra_args=()):
+    def launch(self,resume=False,extra_args=(),*,startup_text=None):
         for name in ('exit-code','stty-after'):
             (self.out/name).unlink(missing_ok=True)
         state_path=self.out/'states.jsonl'; mark=state_path.stat().st_size if state_path.exists() else 0
@@ -143,7 +143,10 @@ class Run:
         wrapper.chmod(0o700)
         self.tm('respawn-pane','-k','-t','review','-c',str(self.results),str(wrapper))
         self.segments.attach('review',HERE.parent/'record.py',sys.executable)
-        self.wait(lambda s:bool(s) and state_path.exists() and state_path.stat().st_size>mark,15)
+        if startup_text is None:
+            self.wait(lambda s:bool(s) and state_path.exists() and state_path.stat().st_size>mark,15)
+        else:
+            self.wait(lambda _:startup_text in self.tm('capture-pane','-p','-t','review'),15)
         if self.capture_backend=='native' and self.window is None:
             import shutil
             self.window=mac_capture.launch(shlex.join([shutil.which('tmux'),'-L',self.socket,'attach','-t','review']),self.w,self.h)
