@@ -18,6 +18,7 @@ fn io_error(e: std::io::Error) -> RoomError {
     cost::io_error(e)
 }
 const NAMES: [&str; 5] = ["tournament", "attack", "patch", "negative Nancy", "PRD"];
+const STAGE_TITLES: [&str; 5] = ["Tournament", "Blow it up", "Patch", "Negative Nancy", "PRD"];
 #[derive(Serialize, Deserialize)]
 struct Step {
     stage: usize,
@@ -66,8 +67,50 @@ pub async fn run_until(
     session: Option<&str>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, RoomError> {
+    use std::io::IsTerminal;
+    let interactive = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
+    run_until_with_confirmation(
+        room,
+        args,
+        output,
+        session,
+        interactive,
+        || {
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer).ok()?;
+            Some(matches!(
+                answer.trim().to_ascii_lowercase().as_str(),
+                "y" | "yes"
+            ))
+        },
+        interrupt,
+    )
+    .await
+}
+
+pub async fn run_until_with_confirmation(
+    room: &DeferredRoom,
+    args: &Plan,
+    output: &mut Output<'_>,
+    session: Option<&str>,
+    interactive: bool,
+    mut confirm: impl FnMut() -> Option<bool>,
+    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
+) -> Result<u8, RoomError> {
+    if (args.yes || args.yes_paid) && args.max_usd.is_none() {
+        let _ = RoomApi::shutdown(&room.room).await;
+        return Err(failure(
+            ErrorCode::INVALID_COMMAND,
+            "--yes requires --max-usd.",
+        ));
+    }
+    let mut consent = PlanConsent {
+        args,
+        interactive,
+        confirm: &mut confirm,
+    };
     let force = crate::interruption::ForceExit::new().map_err(io_error)?;
-    let result = tokio::select! {result=execute(room,args,output,session)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
+    let result = tokio::select! {result=execute(room,args,output,session,&mut consent)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
     // Shutdown pauses leased work. The journal authorizes recovery of only this job.
     if matches!(result, Ok(130)) {
         force.arm();
@@ -316,6 +359,135 @@ async fn remaining_question_budget(
     Ok(Some(remaining))
 }
 
+struct PlanConsent<'a> {
+    args: &'a Plan,
+    interactive: bool,
+    confirm: &'a mut dyn FnMut() -> Option<bool>,
+}
+
+fn review_stage(
+    consent: &mut PlanConsent<'_>,
+    output: &mut Output<'_>,
+    stage: &str,
+    threshold: f64,
+    remaining: Option<u64>,
+    usd: f64,
+) -> Result<(), RoomError> {
+    let maximum = squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
+    let threshold =
+        squad_core::admission::ceiling_from_usd(threshold).map_err(|_| cost::unknown())?;
+    let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
+    if remaining.is_some_and(|remaining| maximum > remaining) {
+        return Err(failure(
+            ErrorCode::COST_EXCEEDED_APPROVAL,
+            &format!(
+                "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started. Review the saved plan with squad --resume, or stop."
+            ),
+        ));
+    }
+    if maximum == 0 {
+        return Ok(());
+    }
+    if consent.interactive && !output.json {
+        writeln!(output.stderr, "Stage worst case: {exact} ({stage})").map_err(io_error)?;
+        write!(output.stderr, "Confirm paid stage? [y/N] ").map_err(io_error)?;
+        output.stderr.flush().map_err(io_error)?;
+        if (consent.confirm)() == Some(true) {
+            return Ok(());
+        }
+        return Err(failure(
+            ErrorCode::WORK_CANCELLED,
+            "Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume.",
+        ));
+    }
+    if maximum > threshold && !((consent.args.yes || consent.args.yes_paid) && remaining.is_some())
+    {
+        let replay = replay_command(consent.args, maximum);
+        return Err(failure(
+            ErrorCode::INVALID_COMMAND,
+            &format!(
+                "Confirmation required: stage worst case {exact}. No work started. [1] Review and replay with a bounded cap: {replay}; [2] Run in a terminal to confirm [y/N]; [3] Stop (default)."
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn shell_word(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\"'\"'"))
+}
+fn replay_command(args: &Plan, cap: u64) -> String {
+    let invocation: Vec<String> = std::env::args().skip(1).collect();
+    let mut globals = Vec::new();
+    if let Some(run) = invocation
+        .windows(2)
+        .position(|pair| pair == ["run", "plan"])
+    {
+        globals.extend(
+            invocation[..run]
+                .iter()
+                .filter(|word| word.as_str() != "--json")
+                .cloned(),
+        );
+        let mut tail = invocation[run + 2..].iter().peekable();
+        while let Some(flag) = tail.next() {
+            let name = flag.split('=').next().unwrap_or(flag);
+            if matches!(
+                name,
+                "--env-file" | "--data-dir" | "--theme" | "--bus-log" | "--resume" | "-r"
+            ) {
+                globals.push(flag.clone());
+                if !flag.contains('=')
+                    && (!matches!(name, "--resume" | "-r")
+                        || tail.peek().is_some_and(|value| !value.starts_with('-')))
+                    && let Some(value) = tail.next()
+                {
+                    globals.push(value.clone());
+                }
+            } else if matches!(
+                name,
+                "--no-ping"
+                    | "--skip-ping"
+                    | "--ping"
+                    | "--force-ping"
+                    | "--no-catalog-update"
+                    | "--plain"
+                    | "--quiet"
+                    | "--expert"
+                    | "--guided"
+            ) {
+                globals.push(flag.clone());
+            } else if matches!(name, "--file" | "--output" | "-o" | "--max-usd")
+                && !flag.contains('=')
+            {
+                let _ = tail.next();
+            }
+        }
+    }
+    let globals = globals
+        .iter()
+        .map(|word| shell_word(word))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let prefix = if globals.is_empty() {
+        "squad".into()
+    } else {
+        format!("squad {globals}")
+    };
+    let mut command = format!(
+        "{prefix} run plan {} --yes --max-usd {}.{:06}",
+        shell_word(&args.goal),
+        cap / 1_000_000,
+        cap % 1_000_000
+    );
+    if let Some(path) = &args.output {
+        command.push_str(&format!(
+            " --output {}",
+            shell_word(&path.to_string_lossy())
+        ));
+    }
+    command
+}
 fn question_approval(fits: bool, approve: &mut bool) -> Result<(), crate::failure::PublicPhrase> {
     use crate::failure::PublicPhrase;
     if !fits {
@@ -332,6 +504,7 @@ async fn review_question(
     output: &mut Output<'_>,
     review: &QuestionPreflight,
     approve: &mut bool,
+    consent: &mut PlanConsent<'_>,
     remaining: Option<u64>,
 ) -> Result<Option<u8>, RoomError> {
     output
@@ -343,7 +516,20 @@ async fn review_question(
         Some(remaining) => room.gate.question_receipt_within(review, remaining)?,
         None => true,
     };
-    let approval = question_approval(fits, approve);
+    let approval = if fits && consent.interactive && !output.json {
+        review_stage(
+            consent,
+            output,
+            "PRD",
+            room.threshold,
+            remaining,
+            review.quote.upper_bound_micros as f64 / 1_000_000.0,
+        )
+        .map_err(|error| stage_failure("PRD", error))?;
+        Ok(())
+    } else {
+        question_approval(fits, approve)
+    };
     if approval.is_ok() {
         let result = room
             .room
@@ -388,11 +574,29 @@ async fn review_question(
     Ok(Some(crate::explain::exit_code(code)))
 }
 
+async fn quote_patch(room: &DeferredRoom, source: &SavedFollowup) -> Result<f64, RoomError> {
+    match room
+        .room
+        .submit(Request::FollowupQuote {
+            request_id: EventId::new(),
+            source: source.clone(),
+        })
+        .await
+    {
+        RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => {
+            Ok(estimate.reserved_usd)
+        }
+        RequestResult::Rejected { error, .. } => Err(failure(error.code, error.text.as_str())),
+        _ => Err(cost::unknown()),
+    }
+}
+
 async fn execute(
     room: &DeferredRoom,
     args: &Plan,
     output: &mut Output<'_>,
     session: Option<&str>,
+    consent: &mut PlanConsent<'_>,
 ) -> Result<u8, RoomError> {
     let path = room.config.data_dir.join("cli-plan.json");
     let state = room.state().await;
@@ -444,7 +648,7 @@ async fn execute(
         (saved, requested) => saved.or(requested),
     };
     save(&path, &job)?;
-    let mut question_approval = args.yes;
+    let mut question_approval = (args.yes || args.yes_paid) && job.max_usd.is_some();
     let mut stage = 0;
     while stage < 5 {
         room.gate.hold();
@@ -466,8 +670,15 @@ async fn execute(
                 job.steps[i].authorized =
                     Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
                 save(&path, &job)?;
-                if let Some(code) =
-                    review_question(room, output, review, &mut question_approval, remaining).await?
+                if let Some(code) = review_question(
+                    room,
+                    output,
+                    review,
+                    &mut question_approval,
+                    consent,
+                    remaining,
+                )
+                .await?
                 {
                     return Ok(code);
                 }
@@ -517,28 +728,15 @@ async fn execute(
         let request = request(&room.room, &job, stage, id).await?;
         let before = room.state().await;
         let has_events = !crate::causal::related(&before.events, id).is_empty();
-        let mut patch_bound = None;
-        if !has_events
-            && stage == 2
-            && let Request::FollowupStart { source, .. } = &request
-        {
-            match room
-                .room
-                .submit(Request::FollowupQuote {
-                    request_id: EventId::new(),
-                    source: source.clone(),
-                })
-                .await
-            {
-                RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => {
-                    patch_bound = Some(estimate.reserved_usd)
-                }
-                RequestResult::Rejected { error, .. } => {
-                    return Err(failure(error.code, error.text.as_str()));
-                }
-                _ => return Err(cost::unknown()),
-            }
-        }
+        let patch_source = match &request {
+            Request::FollowupStart { source, .. } if !has_events && stage == 2 => Some(source),
+            _ => None,
+        };
+        let patch_bound = if let Some(source) = patch_source {
+            Some(quote_patch(room, source).await?)
+        } else {
+            None
+        };
 
         let result = if !has_events && stage != 2 {
             Some(room.room.submit(request.clone()).await)
@@ -554,8 +752,15 @@ async fn execute(
             job.steps[index].authorized =
                 Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
             save(&path, &job)?;
-            if let Some(code) =
-                review_question(room, output, review, &mut question_approval, remaining).await?
+            if let Some(code) = review_question(
+                room,
+                output,
+                review,
+                &mut question_approval,
+                consent,
+                remaining,
+            )
+            .await?
             {
                 return Ok(code);
             }
@@ -578,17 +783,6 @@ async fn execute(
             job.forecast = quote.as_ref().and_then(forecast);
             save(&path, &job)?;
         }
-        let mut previous = 0.0;
-        for (i, step) in job.steps.iter().enumerate() {
-            if i != index {
-                previous += liability(room, step).await?
-            }
-        }
-        let future = job
-            .forecast
-            .as_ref()
-            .map(|v| v[stage + 1..].iter().sum::<f64>());
-        let complete = previous + usd + future.unwrap_or(0.0);
         let p = cost::pending(&room.room, id).await;
         if !output.json
             && !output.quiet
@@ -606,44 +800,17 @@ async fn execute(
             )
             .map_err(io_error)?;
         }
-        let mut limit = job.max_usd;
-        let needs_pricing = future.is_none() && usd > 0.0 && limit.is_none() && !args.yes_paid;
-        let decision = if let Err(error) = cost::ceiling(previous + usd, limit) {
-            Err(error)
-        } else if future.is_none()
-            && usd > 0.0
-            && (limit.is_some() || !args.yes_paid || cost::terminal(output))
-        {
-            Err(if limit.is_none() && !args.yes_paid {
-                failure(
-                    ErrorCode::INVALID_COMMAND,
-                    "Paid planning requires reviewed prices. Complete-chain pricing is unavailable for this roster. Use priced models with sufficient context (recommended): squad setup, then review --max-usd <amount>. Explicit unbounded paid approval: --yes-paid; later stages still respect the confirmation threshold in a terminal. Free chain: configure free models, then --max-usd 0. Cancel: no provider request was dispatched.",
-                )
-            } else {
-                cost::unknown()
-            })
-        } else {
-            cost::authorize(
-                output,
-                if stage == 0 && future.is_some() {
-                    "Whole planning chain"
-                } else {
-                    NAMES[stage]
-                },
-                if stage == 0 {
-                    usd + future.unwrap_or(0.0)
-                } else {
-                    usd
-                },
-                complete,
-                room.threshold,
-                &mut limit,
-                args.yes_paid,
-                stage == 0,
-            )
-            .await
-        };
-        if !matches!(decision, Ok(true)) {
+        let limit = job.max_usd;
+        cost::show(output, STAGE_TITLES[stage], usd, usd, limit)?;
+        let decision = review_stage(
+            consent,
+            output,
+            STAGE_TITLES[stage],
+            room.threshold,
+            remaining_question_budget(room, &job, index, limit).await?,
+            usd,
+        );
+        if decision.is_err() {
             if job.steps[index].authorized.is_none() {
                 if let Some(p) = p {
                     let _ = cost::resolve(&room.room, &p, false).await;
@@ -658,37 +825,21 @@ async fn execute(
                 }
             }
             save(&path, &job)?;
-            if needs_pricing {
-                let code = ErrorCode::INVALID_COMMAND;
-                output
-                    .public_error(
-                        Some(id),
-                        code,
-                        &crate::failure::PublicCause::fixed(
-                            crate::failure::PublicPhrase::PlanPricingReview,
-                        ),
-                    )
-                    .map_err(io_error)?;
-                return Ok(crate::explain::exit_code(code));
-            }
-            if decision.as_ref().is_err_and(|error| {
-                error.code == ErrorCode::COST_EXCEEDED_APPROVAL && limit.is_none()
-            }) {
-                let code = ErrorCode::COST_EXCEEDED_APPROVAL;
-                output
-                    .public_error(
-                        Some(id),
-                        code,
-                        &crate::failure::PublicCause::fixed(
-                            crate::failure::PublicPhrase::PaidConfirmation,
-                        ),
-                    )
-                    .map_err(io_error)?;
-                return Ok(crate::explain::exit_code(code));
-            }
-            return decision.map(|_| 0);
+            return decision
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))
+                .map(|()| 0);
         }
-        job.max_usd = limit;
+        if let Some(source) = patch_source
+            && quote_patch(room, source).await? != usd
+        {
+            return Err(stage_failure(
+                STAGE_TITLES[stage],
+                failure(
+                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                    "Patch worst case changed during review. No work started. Review the new quote before continuing.",
+                ),
+            ));
+        }
         job.steps[index].authorized = Some(usd);
         save(&path, &job)?;
         if let Some(p) = p {
@@ -698,7 +849,9 @@ async fn execute(
         }
         let ids = room.gate.owned(&room.room, id).await?;
         room.gate.allow(Some(&ids));
-        wait(&room.room, id).await?;
+        wait(&room.room, id)
+            .await
+            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         stage += 1;
     }
     let id = job
@@ -777,34 +930,83 @@ async fn execute(
     Ok(0)
 }
 
+fn stage_failure(stage: &str, mut error: RoomError) -> RoomError {
+    error.message = format!(
+        "Planning stopped during {stage} [{:?}]. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
+        error.code, error.message
+    );
+    error
+}
+
+fn is_tournament_recovery(error: &ErrorPayload) -> bool {
+    error
+        .recovery
+        .as_ref()
+        .is_some_and(|decision| decision.details["tournamentRecovery"] == true)
+}
+
+fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
+    if state.read_failed {
+        return failure(ErrorCode::UNAVAILABLE, "Could not read saved progress.");
+    }
+    let events: Vec<_> = crate::adapter::invocation_events(state, request).collect();
+    let mut errors = events
+        .iter()
+        .rev()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::Error(error) => Some(error),
+            EnvelopePayload::WorkState(work) => work.error.as_ref(),
+            _ => None,
+        });
+    let latest = errors.next();
+    // A Tournament recovery offer can follow the underlying provider or budget error.
+    let error = latest
+        .filter(|error| !is_tournament_recovery(error))
+        .or_else(|| errors.find(|error| !is_tournament_recovery(error)))
+        .or(latest);
+    if let Some(error) = error {
+        let message = match error.provider_status {
+            Some(status) => format!("{} (provider status {status})", error.text.as_str()),
+            None => error.text.as_str().to_owned(),
+        };
+        return failure(error.code, &message);
+    }
+    if let Some(tournament) = events.iter().rev().find_map(|event| match &event.content {
+        EnvelopePayload::TournamentState(tournament) if tournament.state.is_terminal() => {
+            Some(tournament)
+        }
+        _ => None,
+    }) {
+        return match tournament.state {
+            TournamentStatus::Stopped => failure(
+                ErrorCode::WORK_CANCELLED,
+                tournament
+                    .terminal_reason
+                    .as_deref()
+                    .unwrap_or("Tournament stopped."),
+            ),
+            _ => failure(
+                ErrorCode::PROVIDER_ERROR,
+                tournament
+                    .terminal_reason
+                    .as_deref()
+                    .unwrap_or("Tournament ended without an accepted champion."),
+            ),
+        };
+    }
+    failure(
+        ErrorCode::NOT_READY,
+        "The saved stage ended without a usable result or an error detail.",
+    )
+}
+
 async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, RoomError> {
     let mut feed = room.subscribe();
     loop {
         let state = RoomApi::state(room).await;
         match RoomHandle::progress(&state, id) {
             Progress::Succeeded => return Ok(state),
-            Progress::Failed => {
-                let related = crate::causal::related(&state.events, id);
-                let error = state
-                    .events
-                    .iter()
-                    .rev()
-                    .filter(|event| related.contains(&event.base.id))
-                    .find_map(|event| match &event.content {
-                        EnvelopePayload::Error(error) => Some(error),
-                        EnvelopePayload::WorkState(work) => work.error.as_ref(),
-                        _ => None,
-                    });
-                let code = match error.map(|error| error.code) {
-                    Some(
-                        code @ (ErrorCode::DAILY_MAX_REACHED
-                        | ErrorCode::COST_UNKNOWN
-                        | ErrorCode::WORK_CANCELLED),
-                    ) => code,
-                    _ => ErrorCode::PROVIDER_ERROR,
-                };
-                return Err(failure(code, error.map_or("Planning step failed; saved events remain available with squad export room", |error| error.text.as_str())));
-            }
+            Progress::Failed => return Err(step_failure(&state, id)),
             Progress::AwaitingHuman => {
                 return Err(failure(
                     ErrorCode::INVALID_STATE_TRANSITION,

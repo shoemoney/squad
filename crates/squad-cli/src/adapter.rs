@@ -80,6 +80,26 @@ fn related(state: &State, request: EventId) -> BTreeSet<EventId> {
         }
     }
 }
+fn invocation_start(state: &State, request: EventId) -> Option<Cursor> {
+    state
+        .events
+        .iter()
+        .filter(|e| e.base.id == request || e.base.causation_id == Some(request))
+        .map(|e| e.commit.seq)
+        .min()
+}
+
+pub(crate) fn invocation_events(
+    state: &State,
+    request: EventId,
+) -> impl DoubleEndedIterator<Item = &CommittedEnvelope> {
+    let related = related(state, request);
+    let start = invocation_start(state, request);
+    state.events.iter().filter(move |e| {
+        related.contains(&e.base.id) && start.is_none_or(|start| e.commit.seq >= start)
+    })
+}
+
 impl RoomApi for RoomHandle {
     type State = State;
     fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
@@ -149,12 +169,7 @@ impl RoomApi for RoomHandle {
 
         // Causal relevance may reach earlier material (for example regeneration).
         // Only transitions at or after this invocation can determine its result.
-        let start = state
-            .events
-            .iter()
-            .filter(|e| e.base.id == request || e.base.causation_id == Some(request))
-            .map(|e| e.commit.seq)
-            .min();
+        let start = invocation_start(state, request);
         let mut work = BTreeMap::new();
         let mut tournaments = std::collections::BTreeMap::new();
         let mut debates = BTreeMap::new();
@@ -251,10 +266,6 @@ impl RoomApi for RoomHandle {
                     );
                 }
                 EnvelopePayload::TournamentState(t) => {
-                    failed |= matches!(
-                        t.state,
-                        TournamentStatus::Failed | TournamentStatus::Stopped
-                    );
                     tournaments.insert(t.contest_id, t.state.clone());
                 }
                 EnvelopePayload::CensusState(s) => {
@@ -460,6 +471,17 @@ impl RoomApi for RoomHandle {
             })
         {
             return Progress::Running;
+        }
+        if !tournaments.is_empty() {
+            // An entrant can forfeit while the tournament still produces a champion.
+            return if tournaments
+                .values()
+                .all(|s| *s == TournamentStatus::Complete)
+            {
+                Progress::Succeeded
+            } else {
+                Progress::Failed
+            };
         }
         if failed
             || crosschecks

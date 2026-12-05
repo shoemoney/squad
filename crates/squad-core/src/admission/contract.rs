@@ -72,6 +72,7 @@ pub struct DispatchContract {
     witness: RequestWitness,
     body: Value,
     quote: Quote,
+    catalog_priced_free: bool,
     input_tokens: u64,
     inheritance: Option<Box<ReplacementProof>>,
 }
@@ -190,6 +191,7 @@ impl DispatchContract {
             witness,
             body,
             quote,
+            catalog_priced_free: squad_protocol::pricing_is_free(&catalog.pricing),
             input_tokens: input,
             inheritance: None,
         })
@@ -249,6 +251,9 @@ impl DispatchContract {
     }
     pub fn quote(&self) -> &Quote {
         &self.quote
+    }
+    pub(super) fn catalog_priced_free(&self) -> bool {
+        self.catalog_priced_free && self.quote.price_class() == PriceClass::Free
     }
     pub fn request_body(&self) -> &Value {
         &self.body

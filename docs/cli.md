@@ -18,7 +18,7 @@ including when durable stop or shutdown is stalled; that immediate exit cannot
 confirm that cleanup completed.
 
 
-Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and skip optional startup model checks. Concrete model IDs are required so alias identity probes cannot spend before review. Run `doctor --online` separately for metadata checks. A ceiling covers the complete worst case, including retries; ordinary replies, Retry, and Regen use the exact prepared job quote. A required question review prints its maximum in microdollars, run ID, review receipt, and expiry. `--yes` accepts one shown question quote within the daily limit and any caller ceiling. Unknown prices, unpriceable continuations, busy bounded sends, and incomplete full-source forecasts fail closed. `--yes-paid` explicitly permits headless paid admission above the confirmation threshold; it never overrides `--max-usd`. JSON never prompts. Terminals show the whole-chain bound before paid planning and require another decision for each later stage above the threshold.
+Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and skip optional startup model checks. Concrete model IDs are required so alias identity probes cannot spend before review. Run `doctor --online` separately for metadata checks. A ceiling covers the complete worst case, including retries; ordinary replies, Retry, and Regen use the exact prepared job quote. A required question review prints its maximum in microdollars, run ID, review receipt, and expiry. `--yes` accepts one shown question quote within the daily limit and any caller ceiling. Unknown prices, unpriceable continuations, busy bounded sends, and incomplete full-source forecasts fail closed. `--yes-paid` explicitly permits headless paid admission above the confirmation threshold; it never overrides `--max-usd`. JSON never prompts. For run plan, headless approval above the threshold requires --yes and --max-usd. Terminals show the exact worst case and ask before each paid stage.
 
 When an exact contest review is refused, stops for approval or you cancel from the prompt, Squad keeps a private draft in the session. The recovery command keeps the original spending ceiling and options. Without a ceiling or a completed quote, replay asks for approval again. If there was no caller ceiling and a quote was shown, the command approves a fresh quote up to the displayed maximum. Quiet text mode prints the amount before the approval command on stderr. Paths in recovery commands keep their original characters. JSON includes the draft path and command in a `contest.draft.saved` record. The approval refusal uses exit 8.
 
@@ -221,9 +221,9 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --max-usd <MAX_USD>      Hard complete-chain ceiling in USD, retained when resuming
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
-      --yes-paid               Explicitly approve paid headless stages above the threshold; ceilings still apply
+      --yes-paid               Compatibility flag for --yes; requires --max-usd
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --yes                    Approve one exact Question review in this invocation
+      --yes                    Approve paid stages headlessly; requires --max-usd (terminals still prompt)
       --start-over             Start a new chain in a new session, retaining the previous job and its results
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)

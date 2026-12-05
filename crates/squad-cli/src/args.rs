@@ -1106,10 +1106,10 @@ pub struct Plan {
     /// Hard complete-chain ceiling in USD, retained when resuming
     #[arg(long, value_parser=parse_budget)]
     pub max_usd: Option<f64>,
-    /// Explicitly approve paid headless stages above the threshold; ceilings still apply
+    /// Compatibility flag for --yes; requires --max-usd
     #[arg(long)]
     pub yes_paid: bool,
-    /// Approve one exact Question review in this invocation
+    /// Approve paid stages headlessly; requires --max-usd (terminals still prompt)
     #[arg(long)]
     pub yes: bool,
     /// Start a new chain in a new session, retaining the previous job and its results
@@ -1124,6 +1124,12 @@ pub struct Plan {
     /// Output file ending in -prd.md (default: saved result path)
     #[arg(short = 'o', long)]
     pub output: Option<PathBuf>,
+    /// Approve paid stages headlessly; requires --max-usd (terminals still prompt)
+    #[arg(long, requires = "max_usd")]
+    pub yes: bool,
+    /// Hard total planning allowance in USD; each stage must fit the remaining allowance
+    #[arg(long, value_parser = parse_budget)]
+    pub max_usd: Option<f64>,
     /// Emit schemaVersion 1 JSON lines
     #[arg(skip)]
     pub json: bool,

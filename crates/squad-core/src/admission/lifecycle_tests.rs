@@ -652,7 +652,7 @@ async fn rejection_history_and_finances_rollback_together_and_never_replace_actu
     let error = rate_rejection(r#"{"error":{"message":"Rate limited"}}"#);
     {
         let tx = db.transaction().unwrap();
-        record_http_rejection_in(&tx, "start", &error, false, Some(&proof)).unwrap();
+        record_http_rejection_in(&tx, "start", &error, false, Some(&proof), false).unwrap();
     }
     assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
     assert_eq!(
@@ -709,6 +709,38 @@ async fn complete_http_429_needs_no_message_or_error_object_to_settle_zero() {
             .unwrap();
         assert_eq!(state, if known_zero { "settled" } else { "unknown" });
     }
+}
+
+#[tokio::test]
+async fn upstream_pool_429_without_free_authority_keeps_charge_unresolved() {
+    use squad_agents::openrouter::{ProviderFailureKind, TransportError};
+
+    let raw = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"is_byok":false,"limit_source":"upstream_provider_shared_pool","provider_error_code":"tpm_rate_limit_exceeded","provider_name":"Baidu","raw":"Model temporarily rate-limited upstream. Please retry shortly."}}}"#;
+    let proof = authentic_http_proof_for(429, raw).await;
+    let rejected = TransportError::Failure {
+        kind: ProviderFailureKind::RateLimited,
+        status: Some(429),
+        message: "Provider returned error".into(),
+        raw: raw.into(),
+    };
+    let mut db = database("sending");
+    let settlement =
+        record_http_rejection(&mut db, "start", &rejected, false, Some(&proof)).unwrap();
+    assert!(!settlement.retry_safe);
+    let row = db
+        .query_row(
+            "SELECT state,outcome_status,generation_no_charge FROM admission_starts",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, u16>(1)?,
+                    row.get::<_, bool>(2)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(row, ("unknown".into(), 429, false));
 }
 
 async fn authentic_http_proof() -> squad_agents::openrouter::HttpRejectionProof {

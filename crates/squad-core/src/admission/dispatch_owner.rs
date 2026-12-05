@@ -199,6 +199,7 @@ impl AdmissionOwner {
             status,
             cleanup: Some(self.cleanup.clone()),
             native,
+            free_native: native && contract.catalog_priced_free(),
         };
         Ok((contract, gate, guard))
     }
@@ -480,6 +481,7 @@ struct ScopeGuard {
     status: Arc<Mutex<Observation>>,
     cleanup: Option<Arc<Cleanup>>,
     native: bool,
+    free_native: bool,
 }
 fn persist_id(
     store: &Store,
@@ -604,6 +606,7 @@ impl ScopeGuard {
                     )
             });
         let native = self.native;
+        let free_native = self.free_native;
         let result = self.store.call(move |db| {
             let operation = || -> Result<(), Refusal> {
                 let tx = db
@@ -633,6 +636,7 @@ impl ScopeGuard {
                             &error,
                             observed_usage,
                             proof.as_ref(),
+                            free_native,
                         )?;
                         native_zero_429=rejection.retry_safe && error.http_status()==Some(429) && !observed_usage && provider_id.is_none() && receipt.is_none() && proof.as_ref().is_some_and(|p|p.is_complete() && p.status()==429);
                         if !rejection.retry_safe && receipt.is_none() {
@@ -705,6 +709,7 @@ impl Drop for ScopeGuard {
                 status: self.status.clone(),
                 cleanup: None,
                 native: self.native,
+                free_native: self.free_native,
             };
             if cleanup.sender.send(CleanupJob::Scope(guard)).is_err() {
                 *self.store.errors().lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some("Admission drop cleanup is unavailable. Reopen for recovery, reconcile billing, or stop.".into());

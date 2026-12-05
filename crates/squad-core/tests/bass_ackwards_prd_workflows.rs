@@ -4,6 +4,8 @@ mod committed_progress;
 mod fake_openrouter;
 #[path = "support/ledger.rs"]
 mod ledger;
+#[path = "support/prd_ernie_finalize.rs"]
+mod prd_ernie_finalize;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 use fake_openrouter::*;
@@ -245,7 +247,9 @@ impl Respond for Answers {
             event(
                 json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":content},"finish_reason":if truncated {"length"} else {"stop"}}]})
             ),
-            event(json!({"choices":[],"usage":usage()}))
+            event(
+                json!({"choices":[],"usage":if scenario.contains("ERNIE_FREE_REPLAY") { let mut free = usage(); free["cost"] = json!(0); free } else { usage() }})
+            )
         ))
     }
 }

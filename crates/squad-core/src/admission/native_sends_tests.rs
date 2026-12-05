@@ -398,10 +398,21 @@ async fn three_authenticated_429s_then_success_have_four_start_ids_and_one_logic
 }
 
 #[tokio::test]
-async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_next_send() {
+async fn only_sealed_ordinary_429s_authorize_an_automatic_next_send() {
     use futures::StreamExt;
     use squad_agents::openrouter::OpenRouterClient;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let shared_pool = serde_json::json!({
+        "error": {"code": 429, "message": "Provider returned error", "metadata": {
+            "limit_source": "upstream_provider_shared_pool",
+            "provider_error_code": "tpm_rate_limit_exceeded",
+            "provider_name": "Baidu",
+            "raw": "Model temporarily rate-limited upstream. Please retry shortly."
+        }}
+    });
+    let mut nested_generation = shared_pool.clone();
+    nested_generation["error"]["metadata"]["raw"] =
+        serde_json::json!(r#"{"generation_id":"fixture-possibly-started"}"#);
     for (name, status, body, expected_no_charge, expected_state) in [
         (
             "actual-zero",
@@ -418,6 +429,21 @@ async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_n
             "settled",
         ),
         (
+            "paid-opaque-429",
+            429,
+            shared_pool.clone(),
+            false,
+            "unknown",
+        ),
+        ("free-opaque-429", 429, shared_pool, true, "settled"),
+        (
+            "free-generation-429",
+            429,
+            nested_generation,
+            false,
+            "unknown",
+        ),
+        (
             "unknown",
             502,
             serde_json::json!({"error":{"code":502,"message":"upstream interrupted"}}),
@@ -426,6 +452,17 @@ async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_n
         ),
     ] {
         let (_dir, store, mut db, mut grant) = fixture();
+        if name.starts_with("free-") {
+            db.execute(
+                "UPDATE catalog SET pricing_json=? WHERE slug='fixture/native'",
+                [r#"{"prompt":"0","completion":"0"}"#],
+            )
+            .unwrap();
+            db.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free')",
+                [],
+            ).unwrap();
+        }
         let req = request();
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         let policy = AdmissionPolicy {
@@ -463,44 +500,47 @@ async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_n
             OpenRouterClient::new(&format!("{}/{name}/api/v1/", server.uri()), "fixture").unwrap();
         let owner = AdmissionOwner::new(store, policy);
         let events = tokio::time::timeout(
-            std::time::Duration::from_secs(5),
+            std::time::Duration::from_secs(15),
             send.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new())
                 .collect::<Vec<_>>(),
         )
         .await
         .unwrap();
         owner.flush_cleanup().unwrap();
+        let expected_sends = if name == "free-opaque-429" {
+            constants::MAX_RATE_LIMIT_SENDS as usize
+        } else {
+            1
+        };
         assert_eq!(
             server.received_requests().await.unwrap().len(),
-            1,
+            expected_sends,
             "{name}: {events:?}"
         );
-        let (state, no_charge): (String, bool) = db
-            .query_row(
-                "SELECT state,generation_no_charge FROM admission_starts",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
+        let physical = db
+            .prepare("SELECT state,generation_no_charge FROM admission_starts")
+            .unwrap()
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?))
+            })
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
             .unwrap();
-        assert_eq!(state, expected_state, "{name}: {events:?}");
-        assert_eq!(no_charge, expected_no_charge, "{name}: {events:?}");
+        assert_eq!(
+            physical,
+            vec![(expected_state.to_owned(), expected_no_charge); expected_sends],
+            "{name}: {events:?}"
+        );
         assert_eq!(
             db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
             1
         );
-        assert_eq!(
-            db.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
-                .get::<_, i64>(0))
-                .unwrap(),
-            1
-        );
-        assert_eq!(
-            squad_store::accounting::daily(&db, &day)
-                .unwrap()
-                .unknown_calls,
-            if name == "unknown" { 1 } else { 0 }
-        );
+        let daily = squad_store::accounting::daily(&db, &day).unwrap();
+        assert_eq!(daily.unknown_calls, u32::from(expected_state == "unknown"));
+        if name == "paid-opaque-429" {
+            assert!(daily.reserved_micros > 0, "paid exposure must stay held");
+        }
     }
 }
 
