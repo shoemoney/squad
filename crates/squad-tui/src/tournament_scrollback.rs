@@ -109,7 +109,9 @@ impl LogPage {
                 if title_key != Some(line.record) {
                     reader.seek(SeekFrom::Start(line.record.offset))?;
                     let mut heading = String::new();
-                    reader.read_line(&mut heading)?;
+                    if reader.read_line(&mut heading).map_err(invalid_log_text)? == 0 {
+                        return Err(invalid_frame());
+                    }
                     title = line.record.title(heading.trim().trim_start_matches("## "));
                     title_key = Some(line.record);
                     position = reader.stream_position()?;
@@ -121,7 +123,9 @@ impl LogPage {
                     }
                     let start = bytes.len();
                     bytes.resize(start + (span.end - span.start) as usize, 0);
-                    reader.read_exact(&mut bytes[start..])?;
+                    reader
+                        .read_exact(&mut bytes[start..])
+                        .map_err(invalid_log_text)?;
                     position = span.end;
                 }
                 let text = if line.heading && line.record.sequence.is_some() {
@@ -463,7 +467,9 @@ impl CheckpointView {
             reader.seek(SeekFrom::Start(source_start))?;
             let base = text.len();
             text.resize(base + (source_end - source_start) as usize, 0);
-            reader.read_exact(&mut text[base..])?;
+            reader
+                .read_exact(&mut text[base..])
+                .map_err(invalid_log_text)?;
             spans.push(source_start..source_end);
         }
         let text = std::str::from_utf8(&text).map_err(|_| invalid_frame())?;
@@ -864,7 +870,10 @@ fn is_tournament_record(line: &str) -> bool {
 }
 
 fn invalid_log_text(error: io::Error) -> io::Error {
-    if error.kind() == io::ErrorKind::InvalidData {
+    if matches!(
+        error.kind(),
+        io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+    ) {
         invalid_frame()
     } else {
         error
@@ -1022,6 +1031,48 @@ mod tests {
             assert_eq!(error.kind(), io::ErrorKind::InvalidData);
             assert_eq!(error.to_string(), "Invalid session log record");
         }
+    }
+
+    #[test]
+    fn paging_a_checkpoint_truncated_after_its_first_suffix_reports_invalid_record() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let work = WorkId::new();
+        let mut first_suffix_end = 0;
+        for (sequence, offset, suffix) in [(1, 0, "First suffix"), (2, 12, "Second suffix")] {
+            let body = format!(
+                "## Submission in progress · alpha · attempt 1\n<!-- squad-checkpoint {work} 1 replace-from {offset} -->\n\n````markdown\n{suffix}\n````\n\n"
+            );
+            let header = format!("<!-- squad-event {sequence} fixture {} -->\n", body.len());
+            if sequence == 1 {
+                first_suffix_end =
+                    (header.len() + body.find(suffix).unwrap() + suffix.len()) as u64;
+            }
+            writeln!(file, "{header}{body}<!-- squad-end fixture -->").unwrap();
+        }
+        let tail = format!("## Round 2\n{}", "Later evidence\n".repeat(255));
+        write!(
+            file,
+            "<!-- squad-event 3 fixture {} -->\n{tail}<!-- squad-end fixture -->\n",
+            tail.len()
+        )
+        .unwrap();
+
+        let latest = LogPage::open(file.path(), 4, None, None, 80).unwrap();
+        assert_eq!(latest.first, 2);
+        file.as_file().set_len(first_suffix_end).unwrap();
+        let mut reader = BufReader::new(File::open(file.path()).unwrap());
+        let error = latest
+            .index
+            .read(&mut reader, 4, 0..latest.first, None, |_| Ok(()))
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(error.to_string(), "Invalid session log record");
+
+        let error = LogPage::open(file.path(), 4, Some(latest.first), Some(&latest), 80)
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(error.to_string(), "Invalid session log record");
     }
 
     #[test]
