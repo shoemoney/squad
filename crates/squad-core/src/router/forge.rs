@@ -285,7 +285,7 @@ pub fn prepare(
             model_calls: 2 * participants.len() as u32 + 3,
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold,
+        confirmation_required: priced.reserved_usd() > a.confirmation_threshold,
         warning: None,
         settings,
     };
