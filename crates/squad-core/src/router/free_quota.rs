@@ -79,14 +79,24 @@ fn material_digest(
     if !targeted {
         snapshot.insert(
             "reviewed-roster".into(),
-            canonical_rows(tx, "SELECT * FROM models WHERE ? IS NOT NULL", contest)?,
+            canonical_rows(
+                tx,
+                "SELECT nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json
+                 FROM models WHERE ? IS NOT NULL",
+                contest,
+            )?,
         );
     }
     let mut prices = BTreeMap::new();
     for model in mapping.keys().chain(mapping.values()) {
         prices.insert(
             model,
-            canonical_rows(tx, "SELECT * FROM catalog WHERE slug=?", model)?,
+            canonical_rows(
+                tx,
+                "SELECT slug,context_length,max_output,pricing_json,supported_params_json
+                 FROM catalog WHERE slug=?",
+                model,
+            )?,
         );
     }
     squad_store::commit::digest(&(snapshot, prices, mapping))
