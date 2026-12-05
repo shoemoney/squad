@@ -48,6 +48,8 @@
   - [x] M5.P1.L2.T3 — Implement frozen estimates, context bounds, expiry, and unconditional preflight feed emission in `crates/squad-core/src/orchestrator/preflight.rs`.
   - [x] M5.P1.L2.T4 — Implement threshold auto-confirmation, confirmation and cancellation Requests, and pre-confirmed CLI admission in `crates/squad-core/src/orchestrator/preflight.rs`.
   - [x] M5.P1.L2.T5 — Use the `squad-store` transaction API for atomic active-contest claims, daily reservations, and confirmed direct-command commits without ordinary reply work in `crates/squad-core/src/router/debates.rs`.
+
+    **2026-12-05 update:** The debate router handles preparation and transition. The shared routing path owns command admission.
   - [x] M5.P1.L2.T6 — Implement member holds and `WAITING_FOR_DEBATERS` using the existing queue contract in `crates/squad-core/src/orchestrator/admission.rs`.
   - [x] M5.P1.L2.T7 — Include one round-scoring invocation per numbered round, two attempts per invocation, low reasoning effort, a 1,024-token reasoning budget, a 512-token visible output ceiling, and accumulating judge context in automatic-judge estimates and reservations in `crates/squad-core/src/orchestrator/preflight.rs`.
   - [x] M5.P1.L2.T8 — Defer held ordinary messages and quotes from participant histories until hold release in `crates/squad-core/src/router/debates.rs`. (covered by crates/squad-core/src/router/mod.rs and crates/squad-core/tests/router_store.rs::held_delivery_preserves_source_order_identity_and_deduplicates)
@@ -225,8 +227,14 @@
     **2026-12-04 release note.** Tournament prompt inputs are mapped in inputs_tournament.rs. Orchestrator provenance records prompt references.
   - [x] M5.P3.L5.T5 — Integrate canonical tournament-ranking validation and blind attempt-scoped repair within three total attempts in `squad-agents` at `crates/squad-agents/src/judge.rs`, leaving replay and elimination decisions to the contest engine.
   - [x] M5.P3.L5.T6 — Capture first and later tournament-entry requests to verify one member system message, ordinary word limits, exactly one own preceding result, and absence of other entrants’ answers or results in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs`.
+
+    **2026-12-05 update:** Provider-request coverage lives in `tests/tournament_workflows.rs`, including the test for one own preceding result.
   - [x] M5.P3.L5.T7 — Capture blind tournament judge and repair requests to verify no entrant nick, entrant model name, roster, persona, label map, or prior-round identity mapping enters any provider message, including when the judge’s model competes, in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs`.
+
+    **2026-12-05 update:** The tournament workflow tests cover blind request isolation and repair retries.
   - [x] M5.P3.L5.T8 — Test anonymous-label permutation fixtures, forfeit ranking, strict ordering with equal scores, repair exhaustion, shuffled-label rendering, and final placement notices without answer text, scores, or critiques in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs` using canonical `squad-protocol` validators.
+
+    **2026-12-05 update:** The workflow tests cover repairs and forfeits. Ranking validation is covered by the tournament protocol tests.
   - [x] M5.P3.L5.T9 — Document tournament template IDs, blind system composition and override requirements, own-result delivery, ranking repair, and final-placement visibility for the `squad-core` prompt pack in `docs/prompt-pack.md`.
 
 - **M5.P3.L6 — Add grill prompts**
@@ -251,9 +259,13 @@
   - [x] M5.P3.L7.T2 — Map census pass, current plan version, assigned lens, private hunt references, anonymous rating ledger, accepted ratings, additions, and computed majority decisions in `squad-core` at `crates/squad-core/src/prompts/inputs.rs`.
     **2026-12-04 release note.** Census prompt inputs are mapped in `crates/squad-core/src/prompts/inputs_census.rs`.
   - [x] M5.P3.L7.T3 — Capture census requests to verify independent hunts, no finder identities or counts in rating payloads, no rating additions treated as hunt captures, preserved covered citations, and no model-computed estimate in `squad-core` at `crates/squad-core/tests/census_prompts.rs`.
+
+    **2026-12-05 update:** Census request and repair coverage lives in `tests/census_workflows.rs`. The core report computes the estimate.
   - [x] M5.P3.L7.T4 — Verify accepted-ledger report rendering uses the application's range, finder counts, singleton flags, discovery curve, exact headline, shared-blind-spots caveat, quiet notice, skipped-member records, and singleton-to-grill hint without another provider call in `squad-core` at `crates/squad-core/tests/census_prompts.rs`.
     **2026-12-04 release note.** Census export tests check the rendered report, and the workflow test checks pass execution and export.
   - [x] M5.P3.L7.T5 — Test patched-plan version changes, lens rotation inputs, canonical gap coverage and reference validation, malformed ratings, repair isolation, and restart-frozen census compositions in `squad-core` at `crates/squad-core/tests/census_prompts.rs`.
+
+    **2026-12-05 update:** Patched-plan and repair coverage lives in the Census workflow tests. Citation and estimate validation live in the Census protocol tests.
 
 - **M5.P3.L8 — Add crosscheck prompts**
   - [x] M5.P3.L8.T1 — Add root `prompts/crosscheck.inventory.md`, `prompts/crosscheck.normalize.md`, `prompts/crosscheck.cell.md`, `prompts/crosscheck.audit.md`, and `prompts/crosscheck.rule.md`, including complete goal-extraction and inventory-normalization compositions.
@@ -277,6 +289,8 @@
   - [x] M5.P3.L9.T4 — Test canonical claim coverage, AGREE/DISAGREE/UNSURE values, confidence bounds, selected-claim revoting, evidence-to-change-mind fields, skipped ballots, and task-specific repair in `squad-core` at `crates/squad-core/tests/survey_prompts.rs`.
     **2026-12-04 release note.** Survey workflow tests cover repair, missing ballots and valid revote wire shapes.
   - [x] M5.P3.L9.T5 — Verify the human report preserves consensus, contested claims with both sides and settling questions, lone insights, lone dissents, rejected outliers, recorded switches, and uncertainty without declaring a winner or delivering private tallies to members in `squad-core` at `crates/squad-core/tests/survey_prompts.rs`.
+
+    **2026-12-05 update:** The Survey workflow tests exercise review, revotes and report commits. The tally tests cover the authoritative results.
 
 - **M5.P3.L10 — Add probe prompts**
   - [x] M5.P3.L10.T1 — Add root `prompts/probe.explain.md`, `prompts/probe.check.md`, `prompts/probe.predict.md`, and `prompts/probe.report.md` with independent roles, measurable non-destructive checks, committed predictions, unknowns, and a structured diagnostic tree.
@@ -324,6 +338,8 @@
   - [x] M5.P4.L3.T6 — Deliver per-round scores and tally to both debaters for the first time in the verdict announcement in `crates/squad-core/src/router/debates.rs`, consuming the Prompt pack’s announcement template.
   - [x] M5.P4.L3.T7 — Test tally arithmetic, late scores, unscored rounds, duplicate commits, unchanged win/loss records before verdict, and atomic verdict delivery in `crates/squad-core/tests/orchestrator/scores.rs`. (covered by crates/squad-core/tests/router_debates.rs::out_of_order_round_scores_stay_private_then_verdict_delivers_tallies_once; exhausted_round_is_unscored_and_does_not_add_to_tally; crates/squad-core/tests/orchestrator/judge.rs::late_scores_sum_each_round_once_and_unscored_adds_nothing)
   - [x] M5.P4.L3.T8 — Verify round-score records are removed by `/clear` in `crates/squad-core/tests/orchestrator/clear.rs`.
+
+    **2026-12-05 update:** The store's clear transaction deletes the stored round scores.
 
 - **M5.P4.L4 — Support manual judging and cases**
   - [x] M5.P4.L4.T1 — Implement `/judge` selection and judge-only preflight for retained stopped or unjudged debates in `crates/squad-core/src/orchestrator/judge.rs`.
@@ -418,6 +434,8 @@
   - [x] M5.P6.L1.T4 — Implement participant holds, `WAITING_FOR_PARTICIPANTS`, and setup delivery to exactly the shared floor in `crates/squad-core/src/router/grills.rs`.
   - [x] M5.P6.L1.T5 — Test selected and quoted plans, the missing-plan string, griller restrictions, the 2-default and 1-to-10 round bounds, and question-first picking in `crates/squad-core/tests/orchestrator/grill_admission.rs`.
 
+    **2026-12-05 update:** Question-first picks and quoted-plan freezing are exercised by the Grill workflow tests.
+
 - **M5.P6.L2 — Execute sequential questions and answers**
   - [x] M5.P6.L2.T1 — Persist rotated roster order, primary angles, round, and turn index in `crates/squad-core/src/orchestrator/grill.rs`.
   - [x] M5.P6.L2.T2 — Integrate `grill.question`, `grill.answer`, and `grill.rebuild` work with the shared deadlines and two-attempt allowance in `crates/squad-agents/src/agents/grill.rs`.
@@ -453,6 +471,8 @@
   - [x] M5.P6.L6.T3 — Commit grill setup, questions, answers, passes and plan versions to exactly the participant histories and retain appendix references in crate `squad-store`, file `crates/squad-store/src/grills.rs`. (Deferred from M1.P3.L5.T5.)
     **2026-12-04 release note.** Grill records are persisted in `crates/squad-store/src/grill.rs`, with core tests covering participant-only delivery and the attributed appendix.
   - [x] M5.P6.L6.T4 — Implement authorised grill working-context selection using the latest plan, current-round exchanges and prior-question list in crate `squad-store`, file `crates/squad-store/src/readers.rs`. (Deferred from M1.P3.L5.T6.)
+
+    **2026-12-05 update:** Grill work input selection lives in `crates/squad-store/src/grill.rs`.
   - [x] M5.P6.L6.T5 — Prove grill shared-floor delivery reaches exactly the participants and that working reads exclude full earlier-round answers while preserving the no-repeat question list in crate `squad-store`, file `crates/squad-store/tests/grills.rs`. (Deferred from M1.P4.L4.T4.)
     **2026-12-04 release note.** Core grill tests cover participant-only floor delivery and the no-repeat working projection.
   - [x] M5.P6.L6.T6 — Add the exact grill per-step projected-field rows to 02’s sole visibility table and verify real-store reads and deterministic blind-text redaction in `crates/squad-core/tests/isolation.rs`; preserve human transcript originals.
@@ -461,6 +481,8 @@
 
 - **M5.P7.L1 — Admit plans and schedule blind passes**
   - [x] M5.P7.L1.T1 — Implement quoted, pasted and latest-member plan selection, minimum participation and frozen `CENSUS_PASSES` in `crates/squad-core/src/orchestrator/census.rs`.
+
+    **2026-12-05 update:** The Census router prepares and freezes selected material and settings. Workflow tests cover quoted and latest-member plans and variable precedence.
   - [x] M5.P7.L1.T2 — Persist plan versions, pass numbers and rotating lens assignments and derive the `p × (2m + 2)` normal-call and `p × (4m + 6)` reserved-attempt counts.
   - [x] M5.P7.L1.T3 — Execute hunt and anonymous rating fanouts with barriers using `census.hunt.md` and `census.rate.md`.
 
@@ -481,15 +503,21 @@
   - [x] M5.P7.L4.T2 — Add the census tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P7.L4.T3 — Implement the census setup, state, plan, hunt, ledger, rating, report and case-material types with exhaustive envelope registration in crate `squad-protocol`, file `crates/squad-protocol/src/census.rs` and file `crates/squad-protocol/src/envelopes.rs`. (Deferred from M1.P1.L5.T2.)
   - [x] M5.P7.L4.T4 — Add valid and invalid fixtures for artifact references, assigned-item coverage, anonymity, missing work, required nullable fields and model attempts to supply authoritative tallies or risk acceptance in crate `squad-protocol`, file `crates/squad-protocol/tests/modes.rs`. (Deferred from M1.P1.L5.T9.)
+
+    **2026-12-05 update:** Census protocol fixtures cover hunts, citations, source coverage and rejected model-supplied tallies in `tests/census.rs`.
   - [x] M5.P7.L4.T5 — Commit census plan versions, hunt artifacts, finder sets, ledgers, ratings and reports with distinct initial-find and addition provenance in crate `squad-store`, file `crates/squad-store/src/census.rs`. (Deferred from M1.P3.L7.T4.)
   - [x] M5.P7.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P7.L4.T7 — Prove census hunters cannot read peer finds, raters cannot read finder identities or counts, and later additions cannot alter initial finder sets in crate `squad-store`, file `crates/squad-store/tests/census.rs`. (Deferred from M1.P4.L5.T2.)
+
+    **2026-12-05 update:** The store Census tests cover migrations and active claims. Core builds the rating projection.
   - [x] M5.P7.L4.T8 — Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)
   - [x] M5.P7.L4.T9 — Crash and recover at assignment, artifact, barrier and next-work allocation boundaries without rerolling samples, repeating tallies or losing skipped-member outcomes in crate `squad-core`, file `crates/squad-core/tests/mode_recovery.rs`. (Deferred from M1.P4.L5.T7.)
   - [x] M5.P7.L4.T10 — Verify four-mode report and artifact replay supports consistent export and banner reconstruction without model calls, raw private maps or provisional chunks in crate `squad-store`, file `crates/squad-store/tests/event_pages.rs`. (Deferred from M1.P4.L5.T9.) (covered by crates/squad-core/tests/m5b_replay_audit.rs::four_mode_committed_reports_replay_export_and_banners_without_private_material)
   - [x] M5.P7.L4.T11 — Test stop and clear fencing for every new work kind, foreign-key-safe deletion of all new conversational records, `CENSUS_PASSES` reset and retained daily accounting in crate `squad-store`, file `crates/squad-store/tests/clear.rs`, and crate `squad-core`, file `crates/squad-core/tests/router_fencing.rs`. (Deferred from M1.P4.L5.T10.)
   - [x] M5.P7.L4.T12 — Add the exact census per-step projected-field rows to 02’s sole visibility table and verify real-store reads and deterministic blind-text redaction in `crates/squad-core/tests/isolation.rs`; preserve human transcript originals.
   - [x] M5.P7.L4.T13 — Persist private random lens permutation/tie-break seed; exclude lenses and finder metadata from ratings; store nullable estimateLow/estimateHigh with Chao1 inputs and validate only Chao1 until the range rule is settled. Implement `/continue`, hold release at WAITING_FOR_PLAN, and reacquisition/draining on continue.
+
+    **2026-12-05 update:** Core computes the estimate range from the committed evidence. The Census router implements `/continue`.
 
 ## Phase M5.P8 — Crosscheck
 
@@ -515,6 +543,8 @@
   - [x] M5.P8.L4.T2 — Add the crosscheck tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P8.L4.T3 — Implement the crosscheck setup, state, goal, inventory, grid, review, audit, ruling, acceptance, report and case-material types in crate `squad-protocol`, file `crates/squad-protocol/src/crosscheck.rs` and file `crates/squad-protocol/src/envelopes.rs`. (Deferred from M1.P1.L5.T3.)
   - [x] M5.P8.L4.T4 — Add valid and invalid fixtures for artifact references, assigned-item coverage, anonymity, missing work, required nullable fields and model attempts to supply authoritative tallies or risk acceptance in crate `squad-protocol`, file `crates/squad-protocol/tests/modes.rs`. (Deferred from M1.P1.L5.T9.)
+
+    **2026-12-05 update:** Crosscheck protocol fixtures cover coverage, nullable fields, anonymous input and rejection of model-supplied risk acceptance in `tests/crosscheck.rs`.
   - [x] M5.P8.L4.T5 — Commit crosscheck inventories, grids, origin-aware cell assignments, reviews, fixed audit samples, rulings and version-bound human risk acceptances in crate `squad-store`, file `crates/squad-store/src/crosscheck.rs`. (Deferred from M1.P3.L7.T5.)
   - [x] M5.P8.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P8.L4.T7 — Prove crosscheck inventory contexts cannot read a plan already present in ordinary history, reviewers cannot read unassigned cells or review self-origin items, and fresh auditors cannot read reviewer histories or identities in crate `squad-store`, file `crates/squad-store/tests/crosscheck.rs`. (Deferred from M1.P4.L5.T3.)
@@ -550,9 +580,13 @@
   - [x] M5.P9.L4.T2 — Add the survey tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P9.L4.T3 — Implement the survey setup, state, claims, vote, selection, revote, report and case-material types in crate `squad-protocol`, file `crates/squad-protocol/src/survey.rs` and file `crates/squad-protocol/src/envelopes.rs`. (Deferred from M1.P1.L5.T4.)
   - [x] M5.P9.L4.T4 — Add valid and invalid fixtures for artifact references, assigned-item coverage, anonymity, missing work, required nullable fields and model attempts to supply authoritative tallies or risk acceptance in crate `squad-protocol`, file `crates/squad-protocol/tests/modes.rs`. (Deferred from M1.P1.L5.T9.)
+
+    **2026-12-05 update:** Survey protocol fixtures cover origins, ballot coverage, nullable fields and rejected private metadata in `tests/survey.rs`.
   - [x] M5.P9.L4.T5 — Commit survey source snapshots, claim provenance, both ballots, app-selected claims and report projections without exposing authorship or counts to voters in crate `squad-store`, file `crates/squad-store/src/survey.rs`. (Deferred from M1.P3.L7.T6.)
   - [x] M5.P9.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P9.L4.T7 — Prove survey voters cannot read whole peer answers, claim authorship, vote counts or attributed reasons, and duplicate ballots cannot change tallies in crate `squad-store`, file `crates/squad-store/tests/survey.rs`. (Deferred from M1.P4.L5.T4.)
+
+    **2026-12-05 update:** Ballot identity constraints are checked in the store. The Survey workflow tests exercise revote behavior.
   - [x] M5.P9.L4.T8 — Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)
   - [x] M5.P9.L4.T9 — Crash and recover at assignment, artifact, barrier and next-work allocation boundaries without rerolling samples, repeating tallies or losing skipped-member outcomes in crate `squad-core`, file `crates/squad-core/tests/mode_recovery.rs`. (Deferred from M1.P4.L5.T7.)
   - [x] M5.P9.L4.T10 — Verify four-mode report and artifact replay supports consistent export and banner reconstruction without model calls, raw private maps or provisional chunks in crate `squad-store`, file `crates/squad-store/tests/event_pages.rs`. (Deferred from M1.P4.L5.T9.) (covered by crates/squad-core/tests/m5b_replay_audit.rs::four_mode_committed_reports_replay_export_and_banners_without_private_material)
@@ -583,6 +617,8 @@
   - [x] M5.P10.L4.T2 — Add the probe tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P10.L4.T3 — Implement the probe setup, state, explanation, check, prediction, report and case-material types in crate `squad-protocol`, file `crates/squad-protocol/src/probe.rs` and file `crates/squad-protocol/src/envelopes.rs`. (Deferred from M1.P1.L5.T5.)
   - [x] M5.P10.L4.T4 — Add valid and invalid fixtures for artifact references, assigned-item coverage, anonymity, missing work, required nullable fields and model attempts to supply authoritative tallies or risk acceptance in crate `squad-protocol`, file `crates/squad-protocol/tests/modes.rs`. (Deferred from M1.P1.L5.T9.)
+
+    **2026-12-05 update:** Probe protocol fixtures cover prediction coverage, tree validation and rejected provider attribution in `tests/probe.rs`.
   - [x] M5.P10.L4.T5 — Commit probe role splits, sitting-out notices, blind initial artifacts, locked predictions and report references in crate `squad-store`, file `crates/squad-store/src/probe.rs`. (Deferred from M1.P3.L7.T7.)
   - [x] M5.P10.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P10.L4.T7 — Prove probe initial roles remain mutually blind, explainers receive only their own explanation and frozen checks for prediction, and committed predictions cannot change before reporting in crate `squad-store`, file `crates/squad-store/tests/probe.rs`. (Deferred from M1.P4.L5.T5.)
