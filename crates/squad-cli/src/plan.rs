@@ -798,7 +798,7 @@ mod tests {
     #[test]
     fn missing_prd_artifact_names_stage_and_code_in_stderr() {
         let dir = tempfile::tempdir().unwrap();
-        let store = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let store = squad_store::Store::open(dir.path().join("squad.db")).unwrap();
         let state = crate::adapter::State {
             room: store
                 .call(|db| {
