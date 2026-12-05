@@ -83,3 +83,15 @@ the shared `PreflightView::enter_runs` decision. Follow-ups use
 uses the shared recovery verdict after speaking the selected frozen disclosure
 and Tournament ceiling, with a fresh typed Run where required. A missing
 initial rolling ceiling offers cancellation and a fresh quote.
+
+Verified source `600fcbe5eca95d9df73dea5f255fd9dbeaa186ba`. The plain-policy
+test pins a $4 threshold, $9 ceiling and $3.52 running reservation. The offline
+binary journey uses a real $1.54 reservation and $33.85 ceiling at the same
+threshold. Enter produces zero generation POSTs and a cancellation event.
+Typing Run on a fresh quote produces generation and an explicit confirmation
+event matching the displayed plan ID and contest ID.
+
+The final gate passed 89 plain-interactive checks, three pipe journeys, ten
+filtered library checks and two upstream Tournament start/rematch runtime
+checks. Workspace formatting and all-target Clippy with warnings denied passed
+for core, TUI, CLI and protocol.
