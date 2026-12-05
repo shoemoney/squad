@@ -1,0 +1,22 @@
+{
+  "base_commit": "bad0fc581a51733c39722e302d57052834c56e57",
+  "bumped_commit": "664ff00e49222da7247f94de378e83839d5b48ce",
+  "dist_version": "0.34.0",
+  "rust": "1.99.1",
+  "cargo_build_jobs": 6,
+  "build_niceness": 15,
+  "build_os": "ubuntu:22.04",
+  "publication_actions": false,
+  "planned_artifacts": [
+    "sha256.sum",
+    "source.tar.gz",
+    "source.tar.gz.sha256",
+    "squad-cli-aarch64-apple-darwin.tar.xz",
+    "squad-cli-aarch64-apple-darwin.tar.xz.sha256",
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256",
+    "squad.rb"
+  ],
+  "extra_requested_file": "install.sh copied verbatim from main; not generated or a workflow-uploaded dist asset",
+  "missing_macos_reason": "Both successful main CI runs upload only test-inventory artifacts; release workflow requires a tag and Apple Silicon runner. No tag/publish workflow was triggered."
+}

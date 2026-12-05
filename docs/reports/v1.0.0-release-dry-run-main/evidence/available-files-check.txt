@@ -1,0 +1,3 @@
+install.sh: OK
+source.tar.gz: OK
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK

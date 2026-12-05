@@ -1,0 +1,33 @@
+[
+  {
+    "check": "install",
+    "exit": 0,
+    "pass_": true
+  },
+  {
+    "check": "version",
+    "exit": 0,
+    "pass_": true
+  },
+  {
+    "check": "help",
+    "exit": 0,
+    "pass_": true
+  },
+  {
+    "check": "term-dumb-launch",
+    "exit": 0,
+    "pass_": true
+  },
+  {
+    "check": "offline-fixture-send",
+    "exit": 0,
+    "pass_": true,
+    "loopback_only": true
+  },
+  {
+    "check": "uninstall",
+    "exit": 0,
+    "pass_": true
+  }
+]

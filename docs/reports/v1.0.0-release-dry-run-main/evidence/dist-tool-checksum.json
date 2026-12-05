@@ -1,0 +1,6 @@
+{
+  "expected": "7fee44ff3ff71ed0064b32d4ec62fee6b58bd37c5887b12a86aedddc5af0c7b5",
+  "actual": "7fee44ff3ff71ed0064b32d4ec62fee6b58bd37c5887b12a86aedddc5af0c7b5",
+  "pass_": true,
+  "version": "cargo-dist 0.34.0"
+}

@@ -1,0 +1,11 @@
+$ /bin/bash /artifacts/install.sh --uninstall
+STDOUT:
+Removed /home/stranger/.local/bin/squad (squad 1.0.0 (commit 664ff00e49222da7247f94de378e83839d5b48ce; built 2026-12-05T10:55:05Z; target x86_64-unknown-linux-gnu)).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.
+
+STDERR:
+
+EXIT=0

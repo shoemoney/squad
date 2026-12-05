@@ -1,0 +1,9 @@
+{
+  "archive_bytes": 20719296,
+  "binary_bytes": 121005912,
+  "archive_sha256": "2f0c269764a5352a08b972f62559c945a45877c84e6aca3e94b72d9c7b87ab9b",
+  "binary_sha256": "67594ba4f525069892d4b477f042d85873959920edee949424d34cc919266e15",
+  "version": "squad 1.0.0 (commit 664ff00e49222da7247f94de378e83839d5b48ce; built 2026-12-05T10:55:05Z; target x86_64-unknown-linux-gnu)",
+  "ldd": "\tlinux-vdso.so.1 (0x0000734fb4de9000)\n\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000734fb4da7000)\n\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000734faf6da000)\n\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000734faf400000)\n\t/lib64/ld-linux-x86-64.so.2 (0x0000734fb4deb000)\n",
+  "max_glibc": "2.35"
+}

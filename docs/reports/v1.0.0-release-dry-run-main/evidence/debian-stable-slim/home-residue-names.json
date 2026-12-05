@@ -1,0 +1,18 @@
+[
+  ".bash_logout",
+  ".bashrc",
+  ".local",
+  ".local/bin",
+  ".profile",
+  "fixture-data",
+  "fixture-data/logs",
+  "fixture-data/logs/squad.jsonl",
+  "fixture-data/sessions",
+  "fixture-data/sessions.db",
+  "fixture-data/sessions.lock",
+  "fixture-data/sessions/01a245dd-b510-7704-9498-b459e5438fba",
+  "fixture-data/sessions/01a245dd-b510-7704-9498-b459e5438fba/main.lock",
+  "fixture-data/sessions/01a245dd-b510-7704-9498-b459e5438fba/squad.db",
+  "fixture-data/writer-version.json",
+  "fixture-data/writer-version.lock"
+]

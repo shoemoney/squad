@@ -1,0 +1,18 @@
+{
+  "source_bytes": 663890131,
+  "source_sha256": "0e96f36ef78806cac48cbea266f81cfd4703b4691ff8c493bf75a108ef6902b2",
+  "generation": "cargo-dist 0.34.0 global with temporary extra-artifacts removal and Linux-only target; original config restored",
+  "not_full_global_release": true,
+  "archive_first_paths": [
+    "squad-cli-1.0.0",
+    "squad-cli-1.0.0/.config",
+    "squad-cli-1.0.0/.config/nextest.toml",
+    "squad-cli-1.0.0/.env.example",
+    "squad-cli-1.0.0/.env.example.free",
+    "squad-cli-1.0.0/.github",
+    "squad-cli-1.0.0/.github/actionlint.yaml",
+    "squad-cli-1.0.0/.github/workflows"
+  ],
+  "Cargo.toml_equals_bumped_HEAD": true,
+  "dist-workspace.toml_equals_bumped_HEAD": true
+}

@@ -1,0 +1,2 @@
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK
+EXIT=0

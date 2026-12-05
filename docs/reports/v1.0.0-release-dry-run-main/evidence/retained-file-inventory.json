@@ -1,0 +1,34 @@
+[
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/install.sh",
+    "bytes": 20016
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/sha256-available-files.sum",
+    "bytes": 265
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/sha256-source-only.sum",
+    "bytes": 81
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/source.tar.gz",
+    "bytes": 663890131
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/source.tar.gz.sha256",
+    "bytes": 81
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+    "bytes": 20719296
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256",
+    "bytes": 109
+  },
+  {
+    "path": "/var/tmp/squad-release-dry-run/artifacts/x86_64-unknown-linux-gnu-dist-manifest.json",
+    "bytes": 100184
+  }
+]
