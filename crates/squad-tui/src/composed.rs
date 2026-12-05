@@ -1567,17 +1567,16 @@ impl Composed {
                 .cards
                 .get(&model.id)
                 .is_some_and(|card| matches!(card.author, Actor::Member(_) | Actor::Judge));
-            let awaiting_preflight = contest.is_some_and(|id| {
+            let awaiting_preflight =
                 session
                     .snapshot
                     .preflights
                     .iter()
                     .any(|pending| match pending {
-                        PendingPreflight::Contest(p) => p.contest_id == id,
-                        PendingPreflight::Debate(p) => p.debate_id == id,
-                        PendingPreflight::Question(p) => p.run_id == id,
-                    })
-            });
+                        PendingPreflight::Contest(p) => contest == Some(p.contest_id),
+                        PendingPreflight::Debate(p) => contest == Some(p.debate_id),
+                        PendingPreflight::Question(p) => model.id == identity(p.run_id),
+                    });
             if !awaiting_preflight
                 && (contest.is_some() || authored_reply || model.author == "JUDGE")
             {

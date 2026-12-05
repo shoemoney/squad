@@ -232,7 +232,7 @@ fn unread_final_report_keeps_the_accepted_interpretation() {
                     body: Some(serde_json::json!({"build": "Accepted interpretation"})),
                     contest_id: contest,
                     step_id: StepId::new(),
-                    artifact_kind: kind.try_into().unwrap(),
+                    artifact_kind: Text::new(kind).unwrap(),
                     work_id: None,
                     source_refs: vec![],
                     data: serde_json::Value::Null,
