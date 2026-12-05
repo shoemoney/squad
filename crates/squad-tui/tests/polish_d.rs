@@ -280,8 +280,15 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(full.contains("Accepted source material at admission."));
         assert!(full.contains("Queue drops work"));
         assert!(!full.contains("sourceVectorIds"));
-        let saved =
-            squad_core::export::result::render(&full, ContestKind::BlowItUp, &Default::default());
+        let saved = squad_core::export::saved_document(
+            &Source(squad_core::export::ExportSnapshot {
+                events: a.session.snapshot.events.clone(),
+                ..Default::default()
+            }),
+            ExportScope::Room,
+            None,
+        )
+        .unwrap();
         assert!(!saved.contains("Saved follow-up source reference"));
         assert!(!saved.contains("Saved evidence 1:"));
 
