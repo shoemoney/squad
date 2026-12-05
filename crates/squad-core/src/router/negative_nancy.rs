@@ -52,7 +52,7 @@ fn save(
     )?;
     if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
     if s.state.is_terminal() {
-        tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
+        super::stop::cancel_contest_work(tx, g, id, s.contest_id)?;
         squad_store::accounting::release_contest(tx, s.contest_id)?;
         squad_store::history::release(tx, s.contest_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[s.contest_id.to_string()])?;

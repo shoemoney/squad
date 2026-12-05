@@ -2363,17 +2363,35 @@ async fn modes_cancelled_request_releases_unstarted_reservations() {
         .unwrap()
         .data_dir;
     let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
-    squad_test_support::timeout(Duration::from_secs(5),"reservation cleanup",async {
+    let mut ledger = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
+    squad_test_support::timeout(Duration::from_secs(5), "reservation cleanup", async {
         loop {
-            let active:i64=db.query_row("SELECT COUNT(*) FROM contests WHERE active=1",[],|r|r.get(0)).unwrap();
-            let reserved:i64=db.query_row("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|r|r.get(0)).unwrap();
-            let attempts:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE attempt IS NOT NULL",[],|r|r.get(0)).unwrap();
-            let plans:i64=db.query_row("SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",[],|r|r.get(0)).unwrap();
-            let pending:i64=db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')",[],|r|r.get(0)).unwrap();
-            if active==0 && reserved==attempts && plans==0 && pending==0 {break;}
+            ledger = db
+                .query_row(
+                    "SELECT
+                       (SELECT COUNT(*) FROM contests WHERE active=1),
+                       (SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')),
+                       (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),
+                       (SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE state IN ('sending','unknown')),
+                       (SELECT COUNT(*) FROM admission_starts WHERE state='prepared'),
+                       (SELECT COUNT(*) FROM reservations WHERE attempt IS NULL),
+                       (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE attempt IS NOT NULL),
+                       (SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs)",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
+                )
+                .unwrap();
+            let (active, pending, reserved, wire, prepared, plans, attempts, prepaid) = ledger;
+            if active == 0 && pending == 0 && reserved == wire && prepared == 0
+                && plans == 0 && attempts == 0 && prepaid == 0
+            {
+                break;
+            }
             sleep(Duration::from_millis(20)).await;
         }
-    }).await.unwrap();
+    })
+    .await
+    .unwrap_or_else(|e| panic!("{e}; active, pending, reserved, wire, prepared, plans, attempts, prepaid = {ledger:?}"));
     assert!(roster.is_object());
     session.finish().await;
 }
