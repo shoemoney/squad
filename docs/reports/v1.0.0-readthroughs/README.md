@@ -188,3 +188,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-quota-held-2.md | quota-held d929d9d96 (Kimi) | ACCEPT: contest-scoped quote shown before pay, held line no longer hides notices, Today forwarding tested |
 | fix-check-plain-mode-3.md | plain mode 1fb2108ed (Kimi) | ACCEPT: all 32 review-2 findings closed; coordinator note: Tournament approval uses reserved_usd (same root cause as the TUI rematch gap) — align to the worst-case ceiling field when that fix lands |
 | fix-check-first-run-wording-1.md | first-run wording da0cb6857 (Kimi) | All 9 items closed; 1 defect: new agents test uses the wrong execution policy and would panic |
+| fix-check-headless-plan-1.md | headless run plan 2a31bbd3f (Kimi) | CHANGES: float threshold compare; NOT_READY without stage name; saved error code missing from stderr |
+| fix-check-first-run-wording-2.md | first-run wording 319ba984e (Kimi) | ACCEPT: Nancy cutoff test now reaches its assertion |
+| fix-check-plain-mode-4.md | plain mode d69d32238 (Kimi + coordinator check) | ACCEPT: every approval default uses the worst-case ceiling + needs-confirmation; $4/$9 test present |
