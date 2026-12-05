@@ -101,7 +101,7 @@ pub struct ModeArgs {
     /// Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.
     #[serde(alias = "entrants")]
     pub members: Option<Vec<String>>,
-    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.
+    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Confirmation threshold and daily cap also apply.
     #[schemars(range(min = 0))]
     pub max_usd: Option<f64>,
     /// Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.

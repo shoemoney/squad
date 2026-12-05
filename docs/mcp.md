@@ -84,8 +84,14 @@ Configure the provider for the authorization-code flow with S256 PKCE, OAuth dis
 
 Prefer these fronts for coding-agent review loops. They use core preflight, reservations,
 runner, context limits, reports and the daily ledger. Every run previews before dispatch.
-`max_usd` authorizes this particular bounded call without `--allow-self-confirm`;
-that flag governs only the older start/confirm workflow below.
+`max_usd` caps the full worst-case cost, including retries. If that cost exceeds
+`SQUAD_CONFIRM_USD` (default **$2**), the direct tool refuses the run unless
+the server was started with `--allow-self-confirm`. The `COST_EXCEEDED_APPROVAL`
+refusal reports the worst-case cost and starts zero provider calls. An operator can authorize use
+of the flag and restart the server, or stop the server, start the review in the
+TUI, and approve its preview there. To retry at a lower cost, choose cheaper or
+verified free models or reduce rounds where supported. The cap and daily budget
+apply even with the flag.
 
 | Tool | Behavior | Rounds |
 | --- | --- | --- |
@@ -111,7 +117,7 @@ schema and at runtime; extra fields are rejected):
     "path":{"type":["string","null"],"description":"UTF-8 file under working directory or --allow-path roots; previous report_path accepted"},
     "focus":{"type":["string","null"],"description":"Review priorities"},
     "members":{"type":["array","null"],"items":{"type":"string"},"description":"Distinct configured nicknames; entrants is an input alias; omit for roster"},
-    "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing"},
+    "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing. Confirmation threshold and daily cap also apply."},
     "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy 1–5; Grill 1–10; default 3"}
   }
 }

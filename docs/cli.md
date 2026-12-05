@@ -426,7 +426,7 @@ Usage: squad mcp [OPTIONS]
 
 Options:
       --allow-self-confirm
-          Allow MCP clients to approve paid runs without human confirmation in the TUI
+          Allow MCP clients to approve pending runs and dispatch direct reviews above the confirmation threshold
       --json
           Emit versioned JSON for programs; never prompt
       --http <ADDR>

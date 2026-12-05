@@ -228,7 +228,14 @@ fn check_tools(list: &Value) {
     ] {
         let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
         let description = tool["description"].as_str().unwrap();
-        for instruction in ["max_usd", "daily cap", "cancellation", "report_path"] {
+        for instruction in [
+            "max_usd",
+            "SQUAD_CONFIRM_USD",
+            "--allow-self-confirm",
+            "daily cap",
+            "cancellation",
+            "report_path",
+        ] {
             assert!(
                 description.contains(instruction),
                 "{name}: missing {instruction}"
@@ -405,7 +412,25 @@ async fn help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_
     let root = tempfile::tempdir().unwrap();
     let provider = FakeOpenRouter::start().await;
     let mut session = StdioMcp::start(&mut squad(root.path(), &provider)).await;
-    check_tools(&session.call("tools/list", json!({})).await);
+    let discovery = session.call("tools/list", json!({})).await;
+    check_tools(&discovery);
+    let direct_review_pricing: std::collections::BTreeMap<_, _> = discovery["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|tool| tool["inputSchema"]["properties"]["max_usd"].is_object())
+        .map(|tool| {
+            (
+                tool["name"].as_str().unwrap(),
+                json!({
+                    "description": tool["description"],
+                    "max_usd": tool["inputSchema"]["properties"]["max_usd"],
+                }),
+            )
+        })
+        .collect();
+    assert_eq!(direct_review_pricing.len(), 5);
+    insta::assert_json_snapshot!("direct_review_pricing", direct_review_pricing);
     session.finish().await;
     assert!(
         provider
@@ -1698,6 +1723,8 @@ fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
             ("SQUAD_MODEL_MEMBER1", "fixture/member1"),
             ("SQUAD_MODEL_MEMBER2", "fixture/member2"),
             ("SQUAD_JUDGE_MODEL", "fixture/judge"),
+            // Let paid fixture reviews exercise their own caps and execution paths.
+            ("SQUAD_CONFIRM_USD", "100000"),
             ("SQUAD_DEBATE_CONFIRM_USD", "100000"),
         ])
         .current_dir(root)
@@ -2443,6 +2470,84 @@ async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
     }
     assert!(provider.chat_bodies().is_empty());
     session.finish().await;
+}
+
+#[tokio::test]
+async fn direct_reviews_require_confirmation_above_the_worst_case_threshold() {
+    let args = json!({"subject":"Plan", "max_usd":100});
+    let grill_args = json!({
+        "subject": "Plan", "max_usd": 100, "rounds": 1, "members": ["member0", "member1"]
+    });
+    let mut grill_bound = 0.;
+    for (threshold, allow_self_confirm) in [("0", true), ("0", false), ("100", false)] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let mut cmd = offline_squad(root.path(), &provider);
+        cmd.env("SQUAD_CONFIRM_USD", threshold);
+        if allow_self_confirm {
+            cmd.arg("--allow-self-confirm");
+        }
+        let mut session = StdioMcp::start(&mut cmd).await;
+        if threshold == "0" && !allow_self_confirm {
+            for tool in [
+                "squad_blow_it_up",
+                "squad_forge",
+                "squad_grill",
+                "squad_negative_nancy",
+                "squad_tournament",
+            ] {
+                let request = if tool == "squad_grill" {
+                    &grill_args
+                } else {
+                    &args
+                };
+                let refusal = session.tool_error(tool, request.clone()).await;
+                assert_eq!(
+                    refusal["code"], "COST_EXCEEDED_APPROVAL",
+                    "{tool}: {refusal}"
+                );
+                assert!(
+                    refusal["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("0 provider calls started")
+                );
+                if tool == "squad_grill" {
+                    assert!(
+                        refusal["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains(&format!("Worst-case cost {grill_bound:.6} USD")),
+                        "{refusal}"
+                    );
+                }
+                let fix = refusal["fix"].as_str().unwrap();
+                assert!(
+                    fix.contains("--allow-self-confirm") && fix.contains("verified free"),
+                    "{refusal}"
+                );
+            }
+            assert!(provider.chat_bodies().is_empty());
+            assert!(provider.ping_requests().is_empty());
+            let session_dir =
+                squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+                    .unwrap()
+                    .data_dir;
+            let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+            let holds: i64 = db
+                .query_row("SELECT COUNT(*) FROM reservations", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(holds, 0);
+        } else {
+            let run = session.tool("squad_grill", grill_args.clone()).await;
+            let bound = run["worst_case_usd"].as_f64().unwrap();
+            assert!(bound > 0. && bound < 100., "{run}");
+            grill_bound = bound;
+            assert_eq!(run["status"], "COMPLETE", "{run}");
+            assert!(!provider.chat_bodies().is_empty());
+        }
+        session.finish().await;
+    }
 }
 
 #[tokio::test]

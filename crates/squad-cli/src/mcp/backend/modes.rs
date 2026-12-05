@@ -225,6 +225,9 @@ fn safe_components(path: &Path) -> bool {
 
 pub fn fix(code: ErrorCode) -> Option<&'static str> {
     Some(match code {
+        ErrorCode::COST_EXCEEDED_APPROVAL => {
+            "Ask the operator to start the review in the TUI and confirm its preview or restart the MCP server with --allow-self-confirm after operator authorization. To lower the cost, use cheaper or verified free members or reduce rounds where supported."
+        }
         ErrorCode::DAILY_MAX_REACHED => {
             "Use verified free members, reduce rounds, or supply an authorized max_usd covering the quoted bound. The daily cap still applies."
         }
@@ -556,7 +559,10 @@ impl Backend {
             .get("worstCaseUsd")
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
+        let threshold = config.budget.ordinary_confirm_micros as f64 / 1_000_000.;
+        let needs_confirmation = bound > threshold && !self.allow_self_confirm;
+        let exceeds_cap = bound > args.max_usd.unwrap_or(0.);
+        if exceeds_cap || needs_confirmation || disconnected() {
             mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
@@ -565,10 +571,19 @@ impl Backend {
                 })
                 .await,
             )?;
+            cleanup.armed = false;
             if disconnected() {
                 return Err(BackendError::new(
                     ErrorCode::NOT_READY,
                     "Cancelled before admission; 0 calls started.",
+                ));
+            }
+            if needs_confirmation && !exceeds_cap {
+                return Err(BackendError::new(
+                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                    format!(
+                        "Worst-case cost {bound:.6} USD exceeds the {threshold:.6} USD confirmation threshold. 0 provider calls started."
+                    ),
                 ));
             }
             return Err(BackendError::new(
