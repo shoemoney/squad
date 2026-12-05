@@ -641,6 +641,7 @@ pub async fn bounded_send(
         .submit_bounded_question(
             request,
             squad_core::room::QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros,
                 force_review: args.yes || args.yes_paid,
             },
