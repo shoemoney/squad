@@ -533,6 +533,7 @@ impl PlanIdForTest for PendingPreflight {
         match self {
             Self::Contest(plan) => plan.plan_id,
             Self::Debate(plan) => plan.plan_id,
+            Self::Question(_) => panic!("this fixture requires a contest or debate plan"),
         }
     }
 }

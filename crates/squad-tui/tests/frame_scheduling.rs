@@ -398,3 +398,182 @@ fn fixture_room_resize_finishes_within_33ms() {
         );
     }
 }
+
+#[tokio::test]
+async fn question_refresh_keeps_resize_and_exit_responsive() {
+    for phase in 0..3 {
+        question_refresh_phase(phase).await;
+    }
+}
+async fn question_refresh_phase(phase: u8) {
+    use squad_protocol::*;
+    use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};
+    use tokio::sync::{Notify, oneshot};
+
+    struct SlowRefresh {
+        inner: FakeRoom,
+        reads: AtomicUsize,
+        reading: Notify,
+        review: QuestionPreflight,
+        phase: u8,
+        release: Notify,
+        finished: AtomicUsize,
+    }
+    impl RoomPort for SlowRefresh {
+        fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
+            self.inner.submit(request)
+        }
+        fn refresh_question(&self, _: EventId) -> RoomFuture<'_, RequestResult> {
+            Box::pin(async {
+                if self.phase == 1 {
+                    self.reading.notify_one();
+                    self.release.notified().await;
+                    self.finished.store(1, Ordering::SeqCst);
+                    let mut replacement = self.review.clone();
+                    replacement.run_id = EventId::new();
+                    replacement.reason = QuestionReviewReason::Requested;
+                    return RequestResult::PendingConfirmation {
+                        request_id: replacement.run_id,
+                        cursor: Cursor::new(2).unwrap(),
+                        preflight: PendingPreflight::Question(replacement),
+                    };
+                }
+                squad_core::router::rejected(
+                    EventId::new(),
+                    squad_store::StoreError::Domain(
+                        ErrorCode::NOT_READY,
+                        "Fixture refresh refused",
+                    ),
+                )
+            })
+        }
+        fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
+            self.inner.subscribe(after)
+        }
+        fn page_events(
+            &self,
+            before: Option<Cursor>,
+            limit: usize,
+        ) -> RoomFuture<'_, Result<Vec<CommittedEnvelope>, RoomError>> {
+            self.inner.page_events(before, limit)
+        }
+        fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
+            Box::pin(async {
+                if self.reads.fetch_add(1, Ordering::SeqCst) == 0 {
+                    let mut state = self.inner.state().await;
+                    state.preflights = vec![PendingPreflight::Question(self.review.clone())];
+                    state
+                } else {
+                    self.reading.notify_one();
+                    if self.phase == 2 {
+                        self.release.notified().await;
+                        let mut state = self.inner.state().await;
+                        let mut current = self.review.clone();
+                        current.reason = QuestionReviewReason::Expired;
+                        state.preflights = vec![PendingPreflight::Question(current)];
+                        state
+                    } else {
+                        std::future::pending().await
+                    }
+                }
+            })
+        }
+        fn export(
+            &self,
+            scope: ExportScope,
+            id: Option<ContestId>,
+        ) -> RoomFuture<'_, Result<String, RoomError>> {
+            self.inner.export(scope, id)
+        }
+        fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+            self.inner.shutdown()
+        }
+    }
+
+    let room = Arc::new(SlowRefresh {
+        inner: FakeRoom::new(),
+        reads: AtomicUsize::new(0),
+        reading: Notify::new(),
+        release: Notify::new(),
+        finished: AtomicUsize::new(0),
+        phase,
+        review: QuestionPreflight {
+            run_id: EventId::new(),
+            receipt_id: "expired".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "fixture".into(),
+                upper_bound_micros: 1_250_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2000-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::Changed,
+        },
+    });
+    let (tx, mut rx) = mpsc::channel(8);
+    let (exit, signal) = oneshot::channel();
+    let signal_seen = Notify::new();
+    let mut app = quiet();
+    let output = Output::default();
+    let mut terminal = Terminal::with_options(
+        squad_tui::terminal::FrameBackend::new(output.clone()),
+        TerminalOptions {
+            viewport: Viewport::Fixed(Rect::new(0, 0, 80, 24)),
+        },
+    )
+    .unwrap();
+    let send = async {
+        painted(&output, 1).await;
+        tx.send(Ok(Event::Key(KeyEvent::new(
+            KeyCode::Char('r'),
+            KeyModifiers::NONE,
+        ))))
+        .await
+        .unwrap();
+        room.reading.notified().await;
+        let before = output.flushes.load(Ordering::SeqCst);
+        tx.send(Ok(Event::Resize(96, 30))).await.unwrap();
+        painted(&output, before + 1).await;
+        if phase == 2 {
+            let before = output.flushes.load(Ordering::SeqCst);
+            room.release.notify_one();
+            painted(&output, before + 1).await;
+        }
+        exit.send(15).unwrap();
+        if phase == 1 {
+            signal_seen.notified().await;
+            room.release.notify_one();
+        }
+    };
+    let mut clipboard = Vec::new();
+    let drive = event_loop::run_with(
+        &mut app,
+        room.clone(),
+        &mut terminal,
+        &mut rx,
+        &mut clipboard,
+        None,
+        async {
+            let signal = signal.await.unwrap();
+            signal_seen.notify_one();
+            signal
+        },
+    );
+    let (_, result) =
+        tokio::time::timeout(Duration::from_secs(5), async { tokio::join!(send, drive) })
+            .await
+            .expect("slow refresh blocked terminal input");
+    assert_eq!(result.unwrap(), Some(15));
+    if phase == 1 {
+        assert_eq!(
+            room.finished.load(Ordering::SeqCst),
+            1,
+            "exit abandoned the durable refresh"
+        );
+    }
+    if phase == 2 {
+        assert!(
+            matches!(app.cost_review(), Some(PendingPreflight::Question(q)) if q.reason == QuestionReviewReason::Expired)
+        );
+    }
+}

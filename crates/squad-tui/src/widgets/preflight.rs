@@ -64,6 +64,13 @@ pub(crate) fn session_limit_words(text: &str) -> String {
         .replace("Daily cap", "Session limit")
 }
 
+pub(crate) fn question_is_stale(question: &QuestionPreflight) -> bool {
+    matches!(
+        question.reason,
+        QuestionReviewReason::Changed | QuestionReviewReason::Expired
+    ) || question.expires_at <= DateTime::from(std::time::SystemTime::now())
+}
+
 impl PreflightView {
     pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
         use crate::paid_disclosure::ReviewId;
@@ -350,9 +357,11 @@ impl PreflightView {
                         MoneyRounding::Up
                     ),
                     if self.pending {
-                        "Waiting for room…"
+                        "Wait for the room (recommended)"
+                    } else if question_is_stale(p) {
+                        "Enter/r Get a new quote (recommended) · Esc Cancel"
                     } else {
-                        "Y Run · Enter/Esc Back"
+                        "Enter/Esc Back (recommended) · Y Run"
                     }
                 );
             }

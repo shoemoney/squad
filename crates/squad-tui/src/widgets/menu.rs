@@ -27,6 +27,7 @@ pub struct Menu<A> {
     pub title: Vec<String>,
     pub options: Vec<OptionRow<A>>,
     pub selected: usize,
+    pub recommended: Option<usize>,
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
@@ -67,6 +68,7 @@ impl<A: Clone> Menu<A> {
             full_list: false,
             folded_primary: None,
             selected: 0,
+            recommended: None,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
@@ -365,6 +367,7 @@ impl<A: Clone> Menu<A> {
             vec![]
         };
         let mut selected_row = 0;
+        let mut recommended_row = None;
         for i in visible {
             if i == self.options.len() {
                 if i == self.selected {
@@ -437,6 +440,14 @@ impl<A: Clone> Menu<A> {
                     o.label
                 );
             }
+            if self.recommended == Some(i) {
+                recommended_row = Some(lines.len());
+                let suffix = " (recommended)";
+                label = format!(
+                    "{}{suffix}",
+                    compact_text(&label, width.saturating_sub(suffix.len()))
+                );
+            }
             if !self.icons.is_empty() {
                 lines.push(self.icon_row(i, o, width, theme));
             } else {
@@ -460,6 +471,17 @@ impl<A: Clone> Menu<A> {
             0
         };
         let used_list_height = lines.len().min(usize::from(list_height)) as u16;
+        if let Some(row) = recommended_row
+            && row < offset
+            && list_height > 1
+        {
+            lines[offset] = lines[row].clone();
+        } else if let Some(row) = recommended_row
+            && row >= offset + usize::from(list_height)
+            && list_height > 1
+        {
+            lines[offset + usize::from(list_height) - 1] = lines[row].clone();
+        }
         Paragraph::new(lines)
             .style(theme.body())
             .scroll((offset as u16, 0))
@@ -620,7 +642,8 @@ impl<A: Clone> Menu<A> {
     }
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
-        if expert && !self.full_list && self.folded_primary.is_none() {
+        if expert && self.recommended.is_none() && !self.full_list && self.folded_primary.is_none()
+        {
             Paragraph::new(crate::markdown::wrap_chrome_lines(
                 &self.expert_lines(Some(theme), area.width),
                 usize::from(area.width),

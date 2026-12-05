@@ -1,0 +1,28 @@
+---
+source: crates/squad-cli/src/wizard.rs
+expression: screen
+---
+┌ Getting the model list ──────────────────────────────────────────────────────┐
+│ > Wait (recommended)                                                         │
+│ Reading model information. No model reply is being generated. Keep waiting,  │
+│ or use the labelled exit controls.                                           │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ F1/? Help · Esc/q Back · Ctrl+C Cancel lookup                                │
+└──────────────────────────────────────────────────────────────────────────────┘

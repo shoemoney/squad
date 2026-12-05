@@ -312,6 +312,8 @@ where
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
+    let mut question_refresh = None;
+    let mut question_reconcile = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
@@ -322,6 +324,12 @@ where
             if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
                 let room=room.clone();
                 result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
+            }
+            if let Some(run_id) = app.pending_question_refresh.take() {
+                let room = room.clone();
+                question_refresh = Some(tokio::spawn(async move {
+                    (run_id, room.refresh_question(run_id).await)
+                }));
             }
             if let Some(request) = app.pending.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
@@ -398,6 +406,35 @@ where
                     if let Some((id,saved))=saved {app.now_what.saved.insert(id,saved);}
                     app.acknowledge(response);
                 },
+                refreshed = async { match question_refresh.as_mut() { Some(task) => task.await, None => pending().await } } => {
+                    question_refresh = None;
+                    let (run_id, response) = refreshed?;
+                    if matches!(&response, squad_protocol::RequestResult::Rejected { .. }) {
+                        let room = room.clone();
+                        question_reconcile = Some(tokio::spawn(async move {
+                            let current = room.state().await.preflights.into_iter().find(|plan| matches!(plan,
+                                squad_protocol::PendingPreflight::Question(q) if q.run_id == run_id));
+                            (run_id, response, current)
+                        }));
+                    } else {
+                        app.acknowledge(response);
+                    }
+                },
+                reconciled = async { match question_reconcile.as_mut() { Some(task) => task.await, None => pending().await } } => {
+                    question_reconcile = None;
+                    let (run_id, response, current) = reconciled?;
+                    app.acknowledge(response);
+                    if let Some(index) = app.session.snapshot.preflights.iter().position(|plan| matches!(plan,
+                        squad_protocol::PendingPreflight::Question(q) if q.run_id == run_id))
+                    {
+                        if let Some(current) = current {
+                            app.session.snapshot.preflights[index] = current;
+                        } else {
+                            app.session.snapshot.preflights.remove(index);
+                        }
+                        app.paid_disclosure = None;
+                    }
+                },
                 snapshot = async { match restoration.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     restoration = None;
                     app.session.restore(snapshot?); app.refresh_preview();
@@ -435,6 +472,14 @@ where
             .unwrap_or_default();
         format!("Resume with: squad --resume{id}")
     });
+    // Finish the durable re-quote operation. The follow-up state read is
+    // read-only and can still be abandoned on exit.
+    if let Some(task) = question_refresh {
+        let _ = task.await;
+    }
+    if let Some(task) = question_reconcile {
+        task.abort();
+    }
     let _exit_deadline = terminal::exit_deadline(resume_hint);
     if let Some(task) = ack {
         task.abort();

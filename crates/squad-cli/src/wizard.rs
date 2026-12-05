@@ -22,6 +22,7 @@ use std::{
     time::Duration,
 };
 
+mod scan_admission;
 mod scan_plan;
 
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
@@ -219,12 +220,8 @@ fn setup_quit(event: &Event) -> bool {
     stopped(event)
         || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
 }
-async fn confirm_quit_setup(
-    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
-    guard: &mut squad_tui::terminal::TerminalGuard,
-    pending: &mut std::collections::VecDeque<Event>,
-) -> Result<bool, String> {
-    use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
+fn quit_setup_menu() -> squad_tui::widgets::menu::Menu<bool> {
+    use squad_tui::widgets::menu::{Menu, OptionRow};
     let mut menu = Menu::new(
         vec!["Quit setup? Unsaved changes will be lost.".into()],
         vec![
@@ -247,7 +244,17 @@ async fn confirm_quit_setup(
         ],
         0,
     );
+    menu.recommended = Some(0);
     menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help".into();
+    menu
+}
+async fn confirm_quit_setup(
+    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> Result<bool, String> {
+    use squad_tui::widgets::menu::Choice;
+    let mut menu = quit_setup_menu();
     let mut help: Option<squad_tui::widgets::help::HelpState> = None;
     loop {
         #[cfg(feature = "review-state")]
@@ -333,6 +340,49 @@ async fn catalog_until_quit<T>(
     }
 }
 
+fn render_catalog_wait(
+    theme: &squad_tui::theme::Theme,
+    area: ratatui::layout::Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+    operation: &str,
+) {
+    let body = squad_tui::wizard::frame(
+        theme,
+        area,
+        buffer,
+        operation,
+        &[
+            ("F1/?", "Help"),
+            ("Esc/q", "Back"),
+            ("Ctrl+C", "Cancel lookup"),
+        ],
+    );
+    Paragraph::new("> Wait (recommended)\nReading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, buffer);
+}
+
+#[cfg(test)]
+mod viewport_tests {
+    use super::*;
+    #[test]
+    fn catalog_lookup_full_frame() {
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        render_catalog_wait(
+            &setup_theme(None),
+            area,
+            &mut buffer,
+            "Getting the model list",
+        );
+        let screen = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        insta::assert_snapshot!("catalog_lookup_80x24", screen);
+    }
+}
+
 async fn catalog_with_help<T>(
     load: impl std::future::Future<Output = T>,
     guard: &mut squad_tui::terminal::TerminalGuard,
@@ -350,9 +400,15 @@ async fn catalog_with_help<T>(
         }
         let theme = setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Back"), ("Ctrl+C", "Cancel lookup")]);
-            Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
-            if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
+            render_catalog_wait(&theme, frame.area(), frame.buffer_mut(), operation);
+            if let Some(help) = &help {
+                squad_tui::widgets::help::render_themed(
+                    help,
+                    frame.area(),
+                    frame.buffer_mut(),
+                    &theme,
+                );
+            }
         })?;
         tokio::select! {
             result=&mut load, if completed.is_none() => {
@@ -679,32 +735,12 @@ async fn run_inner(
     let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
-        let theme = setup_theme(guard.capabilities().background);
-        terminal
-            .draw(|f| {
-                render_key_at(
-                    &theme,
-                    f.area(),
-                    f.buffer_mut(),
-                    0,
-                    "Checking saved key…",
-                    Tone::Working,
-                    key_destination.as_deref(),
-                )
-            })
-            .map_err(|_| "Cannot draw setup.")?;
-        guard.detect_background();
-        match validate_key(&base, &key).await {
-            Ok(free) => {
-                free_only = prd_free_recovery || free;
-                validated = true;
-            }
-            Err(message) => {
-                status = message;
-                tone = Tone::Problem;
-                key.clear();
-            }
-        }
+        // Reuse the interactive cancellable validation loop for saved keys too.
+        // In particular, never await provider validation while advertising input.
+        pending.push_front(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Enter,
+            KeyModifiers::NONE,
+        )));
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
@@ -995,10 +1031,27 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let paid_judge = scan_judge_model(&catalog, existing, true)?;
         let paid_plan =
             scan_plan::ScanPlan::build(metadata.clone(), &candidates, &paid_judge, true);
+        let mut paid_admission = if !free_only && paid_plan.paid_roles > 0 {
+            match scan_admission::ScanAdmission::prepare(&scan, &paid_plan.snapshot) {
+                Ok(admission) => Some(admission),
+                Err(reason) => {
+                    validated = false;
+                    status = format!(
+                        "Scan refused: {reason}. No checks sent; Enter retries, Esc returns."
+                    );
+                    continue 'setup;
+                }
+            }
+        } else {
+            None
+        };
         if !free_only {
-            let estimate = paid_plan.consent(scan.budget.daily_max_usd);
             let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
+                let estimate = match &paid_admission {
+                    Some(admission) => admission.quote_text()?,
+                    None => paid_plan.consent(scan.budget.daily_max_usd),
+                };
                 let theme = setup_theme(guard.capabilities().background);
                 squad_tui::review_state::observe_setup(
                     "setup.consent",
@@ -1010,13 +1063,30 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 );
                 terminal
                     .draw(|f| {
-                        squad_tui::wizard::render_scan_consent_with_default(
-                            &theme,
-                            f.area(),
-                            f.buffer_mut(),
-                            &estimate,
-                            include_paid,
-                        );
+                        if paid_admission
+                            .as_ref()
+                            .is_some_and(|a| a.refused() || include_paid && a.requires_approval())
+                        {
+                            if let Some(admission) = &mut paid_admission {
+                                // The quote was checked before drawing; no provider call occurs here.
+                                let _ = admission.render(
+                                    &theme,
+                                    f.area(),
+                                    f.buffer_mut(),
+                                    include_paid,
+                                );
+                            }
+                        } else if paid_admission.is_none() {
+                            scan_admission::render_free_consent(&theme, f.area(), f.buffer_mut());
+                        } else {
+                            squad_tui::wizard::render_scan_consent_with_default(
+                                &theme,
+                                f.area(),
+                                f.buffer_mut(),
+                                &estimate,
+                                include_paid,
+                            );
+                        }
                         if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
                                 help,
@@ -1055,9 +1125,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     continue 'setup;
                 }
                 if let Event::Key(event) = input
-                    && event.kind != KeyEventKind::Release
-                    && (!matches!(event.code, bindings::ENTER | bindings::APPROVE_PAID)
-                        || squad_tui::widgets::menu::is_plain_press(&event))
+                    && event.kind == KeyEventKind::Press
+                    && event.modifiers.is_empty()
                 {
                     match event.code {
                         bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
@@ -1066,8 +1135,18 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             );
                             help.notice = Some(format!(
                                 "{} Esc or q returns to key entry.\n{estimate}",
-                                if include_paid {
-                                    "This saved room uses paid models. Enter or a includes paid models; f checks only free models."
+                                if paid_admission.is_none() {
+                                    "Enter or f checks free models. No paid models are available to check."
+                                } else if paid_admission.as_ref().is_some_and(|a| a.refused()) {
+                                    "Paid checks are unavailable. Press f for free checks or Esc to go Back."
+                                } else if include_paid
+                                    && paid_admission
+                                        .as_ref()
+                                        .is_some_and(|a| a.requires_approval())
+                                {
+                                    "Enter/Esc/q goes Back without checks. Only a accepts this exact review; f checks only free models. A refusal cannot be overridden."
+                                } else if include_paid {
+                                    "The shared admission policy allows this exact scan. Enter runs; f checks only free models."
                                 } else {
                                     "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below."
                                 }
@@ -1078,8 +1157,23 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             include_paid = false;
                             break;
                         }
-                        bindings::ENTER => break,
+                        bindings::ENTER => {
+                            if include_paid
+                                && let Some(admission) = &mut paid_admission
+                                && !admission.start_event(event)?
+                            {
+                                validated = false;
+                                continue 'setup;
+                            }
+                            break;
+                        }
                         bindings::APPROVE_PAID => {
+                            let Some(admission) = &mut paid_admission else {
+                                continue;
+                            };
+                            if !admission.start_event(event)? {
+                                continue;
+                            }
                             include_paid = true;
                             break;
                         }
@@ -1091,6 +1185,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     }
                 }
             }
+        }
+        if !include_paid {
+            paid_admission = None;
         }
         let preserve_room_judge =
             existing.is_some_and(|config| include_paid || judge_is_free(config));
@@ -1112,10 +1209,31 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        if !include_paid {
-            scan.budget.daily_max_usd = 0.0;
+        if paid_admission.is_none() && scan_admission::has_targets(&scan_plan.snapshot) {
+            let admission = match scan_admission::ScanAdmission::prepare(&scan, &scan_plan.snapshot)
+            {
+                Ok(admission) => admission,
+                Err(reason) => {
+                    validated = false;
+                    status = format!(
+                        "Free scan unavailable: {reason}. No checks sent; refresh prices or go Back."
+                    );
+                    continue 'setup;
+                }
+            };
+            // A free-only snapshot cannot gain paid authority from a refreshed
+            // price. Admission must allow its exact zero-cost job before checks.
+            if admission.requires_approval() {
+                validated = false;
+                status = format!(
+                    "Free scan not admitted: {}. No checks sent; refresh the catalog or go Back.",
+                    admission.quote_text()?
+                );
+                continue 'setup;
+            }
+            paid_admission = Some(admission);
         }
-        // Keep any paid scan ledger durably in the selected data root.
+        // Keep scan authority and settlement durably in the selected data root.
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let progress = |seat: &squad_agents::resolver::PinnedModel| {
             let _ = tx.send(squad_tui::startup::SeatProgress {
@@ -1138,11 +1256,16 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut screen = squad_tui::startup::StartupScreen::for_setup(&scan);
         screen.set_catalog_status(Some(crate::catalog::status_line(&catalog, &base)));
         let started = std::time::Instant::now();
-        let check = squad_core::ping::diagnose_snapshot_with_progress(
-            &scan,
-            &scan_plan.snapshot,
-            &progress,
-        );
+        let check = async {
+            if let Some(admission) = &mut paid_admission {
+                admission.run(&scan, &progress).await
+            } else {
+                Ok(scan_admission::unavailable_report(
+                    &scan_plan.snapshot,
+                    &progress,
+                ))
+            }
+        };
         tokio::pin!(check);
         let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
         let mut completed_scan = None;
@@ -1307,7 +1430,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
         if picker.nothing_works() && minimum_context.is_some() {
-            picker.selected = if include_paid { 2 } else { 3 };
+            picker.selected = 3;
             picker.message = if include_paid {
                 "No checked replacement fits this step. Use free models ($0.00) is selected; the paid roster will be replaced only after confirmation.".into()
             } else {
@@ -1760,7 +1883,7 @@ fn judge_recovery_menu(
         let paid_to_free = !judge_is_free(current) && result.free;
         let mut description = if paid_to_free { "PAID → FREE judge replacement. All paid members stay unchanged. Free judges are limited. Review the PRD quote before approval.".to_owned() } else { "Save only this fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider work.".to_owned() };
         if !picker.proven.contains(&result.model) { description.push_str(" The full model check has not finished. F1 shows this judge’s check results."); }
-        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({}){}", result.model, if result.free { "FREE $0.00" } else { "PAID" }, if offset == 0 { " (recommended)" } else { "" }), description, JudgeSelection::Model(index))
+        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({})", result.model, if result.free { "FREE $0.00" } else { "PAID" }), description, JudgeSelection::Model(index))
     }).collect::<Vec<_>>();
     if page > 0 {
         rows.push(row(
@@ -1780,11 +1903,7 @@ fn judge_recovery_menu(
     }
     rows.push(row(
         'r',
-        if choices.is_empty() {
-            "Rescan judges (recommended)".into()
-        } else {
-            "Rescan judges".into()
-        },
+        "Rescan judges".into(),
         "Recheck health within the same approved budget".into(),
         JudgeSelection::Rescan,
     ));
@@ -1805,12 +1924,18 @@ fn judge_recovery_menu(
     ];
     if choices.is_empty() {
         title.push(
-            "No fresh ready judge answered. Rescan is selected; Back keeps saved evidence.".into(),
+            "No fresh ready judge answered. Back is selected; saved evidence is kept.".into(),
         );
     }
     let mut menu = Menu::new(title, rows, exit);
-    menu.hint =
-        "↑/↓ j/k choose · Enter use selected · r rescan · Esc/q back with saved trees".into();
+    menu.selected = exit;
+    menu.recommended = Some(exit);
+    menu.hint = if choices.is_empty() {
+        "Enter/q Back · r Rescan · Esc Back · F1/? help"
+    } else {
+        "↑/↓ j/k · Enter selected action · Esc/q back · F1/? help"
+    }
+    .into();
     menu
 }
 
@@ -2263,6 +2388,7 @@ fn member_recovery_exhausted_menu(
         OptionRow {key:'r',label:"Rescan models".into(),compact_label:None,description:"Recheck availability within scan limits. Paid checks may be billed.".into(),price:None,action:MemberRecoveryExhaustedAction::Rescan},
     ],0);
     menu.selected = 0;
+    menu.recommended = Some(0);
     menu
 }
 
@@ -4142,15 +4268,12 @@ mod session_c_judge_tests {
                 !description.contains("catalog proof") && !description.contains("role/readiness"),
                 "{description}"
             );
-            assert_eq!(
-                menu.options
-                    .iter()
-                    .filter(|o| o.label.contains("(recommended)"))
-                    .count(),
-                1
-            );
-            assert!(menu.options[menu.selected].label.contains("(recommended)"));
-            assert!(menu.hint.contains("Enter use selected"), "{}", menu.hint);
+            assert_eq!(menu.recommended, Some(menu.selected));
+            assert!(matches!(
+                menu.options[menu.selected].action,
+                JudgeSelection::Back
+            ));
+            assert!(menu.hint.contains("Enter selected action"), "{}", menu.hint);
             let theme = squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor);
             let mut terminal =
                 ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
@@ -4173,6 +4296,7 @@ mod session_c_judge_tests {
                 "{screen}"
             );
             let key = |code| Event::Key(crossterm::event::KeyEvent::new(code, KeyModifiers::NONE));
+            menu.selected = 0; // Open check details for the candidate.
             let mut help = None;
             assert!(member_recovery_help_event(
                 &mut help,
@@ -4198,15 +4322,12 @@ mod session_c_judge_tests {
             ));
         }
         let menu = judge_recovery_menu(&picker, &config, &[], 0);
-        assert!(menu.options[menu.selected].label.contains("(recommended)"));
-        assert_eq!(
-            menu.options
-                .iter()
-                .filter(|o| o.label.contains("(recommended)"))
-                .count(),
-            1
-        );
-        assert!(menu.hint.contains("Enter use selected"));
+        assert_eq!(menu.recommended, Some(menu.selected));
+        assert!(matches!(
+            menu.options[menu.selected].action,
+            JudgeSelection::Back
+        ));
+        assert!(menu.hint.contains("Enter/q Back"));
     }
     #[test]
     fn judge_recovery_vocabulary_80x24() {
@@ -4215,6 +4336,405 @@ mod session_c_judge_tests {
     #[test]
     fn judge_recovery_vocabulary_120x36() {
         judge_recovery_vocabulary((120, 36));
+    }
+    #[test]
+    fn all_menu_callers_cli_draw_one_persistent_recommendation() {
+        fn check<A: Clone>(menu: squad_tui::widgets::menu::Menu<A>) {
+            assert!(menu.recommended.is_some());
+            let mut menu = menu;
+            for row in &mut menu.options {
+                row.label.push_str(&" Long identity 界".repeat(30));
+            }
+            menu.full_list = true;
+            for cursor in 0..menu.options.len() {
+                menu.selected = cursor;
+                let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                menu.render(area, &mut buffer, &setup_theme(None), false);
+                let frame = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+            }
+        }
+        check(quit_setup_menu());
+        check(setup_destination::destination_menu(
+            Path::new("/unwritable/settings"),
+            "Not writable",
+        ));
+        check(unavailable::menu(None, false));
+        check(member_recovery_exhausted_menu("Patch", 0, 3));
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        check(judge_recovery_menu(&picker, &config, &[], 0));
+        let results = (0..12)
+            .map(|i| ready(&format!("j{i}"), &format!("fixture/j{i}"), false))
+            .collect::<Vec<_>>();
+        for page in [0, 1] {
+            check(judge_recovery_menu(
+                &picker,
+                &config,
+                &results.iter().collect::<Vec<_>>(),
+                page,
+            ));
+        }
+    }
+    #[tokio::test]
+    async fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
+        use squad_agents::resolver::{CatalogSnapshot, Model};
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"scan-fixture","choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2,"cost":0.1}}))).mount(&server).await;
+        let root = tempfile::tempdir().unwrap();
+        let (_, mut config) = room(root.path());
+        config.openrouter_base_url = format!("{}/api/v1/", server.uri());
+        config.budget.daily_max_usd = 5.;
+        config.budget.debate_confirm_usd = 0.01;
+        std::fs::write(config.data_dir.join("session-roster.json"),serde_json::to_vec(&serde_json::json!({"members":[],"judge":config.judge.model,"judge_effort":config.judge.reasoning_effort,"paid":true})).unwrap()).unwrap();
+        assert!(session_scan_includes_paid(Some(&config), false));
+        let model = Model {
+            id: "fixture/paid".into(),
+            context_length: 100000,
+            output_limit: 4096,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0","completion":"0","request":"0.1"}),
+        };
+        let snapshot = CatalogSnapshot {
+            fetched_at: 1,
+            models: BTreeMap::from([(model.id.clone(), model)]),
+        };
+        let plan = scan_plan::ScanPlan::build(snapshot, &[], "fixture/paid", true);
+        let mut gate = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(gate.requires_approval());
+        let quoted = gate.quote_text().unwrap();
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [r#"{"prompt":"0","completion":"0","request":"0.2"}"#],
+        )
+        .unwrap();
+        assert_eq!(
+            gate.quote_text().unwrap(),
+            quoted,
+            "display must retain the accepted review"
+        );
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            gate.render(&setup_theme(None), area, &mut buffer, true)
+                .unwrap();
+            let screen = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(screen.contains("Back (recommended)"), "{screen}");
+            assert!(screen.contains("$0.300000"), "{screen}");
+            use crossterm::event::{KeyEvent, KeyModifiers};
+            for code in [KeyCode::Char('a'), KeyCode::Enter] {
+                for modifiers in [
+                    KeyModifiers::SHIFT,
+                    KeyModifiers::CONTROL,
+                    KeyModifiers::ALT,
+                    KeyModifiers::SUPER,
+                    KeyModifiers::HYPER,
+                    KeyModifiers::META,
+                ] {
+                    assert!(!gate.start_event(KeyEvent::new(code, modifiers)).unwrap());
+                }
+                for kind in [KeyEventKind::Repeat, KeyEventKind::Release] {
+                    assert!(
+                        !gate
+                            .start_event(KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind))
+                            .unwrap()
+                    );
+                }
+            }
+            for code in [
+                KeyCode::Char('y'),
+                KeyCode::Char('Y'),
+                KeyCode::Char('A'),
+                KeyCode::Char(' '),
+            ] {
+                assert!(
+                    !gate
+                        .start_event(KeyEvent::new(code, KeyModifiers::NONE))
+                        .unwrap()
+                );
+            }
+            assert!(
+                !gate
+                    .start_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+                    .unwrap()
+            );
+            assert!(gate.run(&config, &|_| {}).await.is_err());
+            assert!(server.received_requests().await.unwrap().is_empty());
+        }
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [r#"{"prompt":"0","completion":"0","request":"0.1"}"#],
+        )
+        .unwrap();
+        drop(db);
+        assert!(gate.start_key(KeyCode::Char('a')).unwrap());
+        gate.run(&config, &|_| {}).await.unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        assert!(
+            gate.run(&config, &|_| {}).await.is_err(),
+            "a consumed scan cannot be replayed"
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        drop(gate);
+        // Reopen against the real durable choice written by the approved scan.
+        // This time the only new review cause is its above-threshold bound.
+        let mut above = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(above.requires_approval());
+        assert!(!above.start_key(KeyCode::Enter).unwrap());
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        drop(above);
+        config.budget.debate_confirm_usd = 1.;
+        let mut within = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(!within.requires_approval());
+        assert!(within.start_key(KeyCode::Enter).unwrap());
+        let funded_text = within.quote_text().unwrap();
+        let catalog = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        catalog
+            .execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.2"}"#],
+            )
+            .unwrap();
+        assert_eq!(within.quote_text().unwrap(), funded_text);
+        catalog
+            .execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.1"}"#],
+            )
+            .unwrap();
+        drop(catalog);
+        drop(within); // cancels an automatically funded but definitely unstarted job
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(held, 0, "Back/drop must release unused funding");
+        drop(db);
+        // Force each adapter error edge after authority has been funded.
+        config.ping.force = true;
+        for step in 1..=6 {
+            let mut faulted =
+                scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+            faulted.fault = Some(step);
+            assert!(faulted.run(&config, &|_| {}).await.is_err());
+            drop(faulted);
+            let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+            squad_core::admission::restore_admission(&mut db).unwrap();
+            let held: i64 = db
+                .query_row(
+                    "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let prepared: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!((held, prepared), (0, 0), "fault step {step}");
+        }
+        // A failed Drop write must be repaired by exclusive reopen restoration.
+        let mut faulted = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        faulted.fault = Some(1);
+        assert!(faulted.run(&config, &|_| {}).await.is_err());
+        let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        drop(faulted);
+        db.execute_batch("ROLLBACK").unwrap();
+        squad_core::admission::restore_admission(&mut db).unwrap();
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let prepared: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!((held, prepared), (0, 0));
+        drop(db);
+        // Cancel an unpolled scan, then a scan whose provider send is in flight.
+        let mut unpolled = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        drop(unpolled.run(&config, &|_| {}));
+        drop(unpolled);
+        server.reset().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_delay(std::time::Duration::from_secs(5)))
+            .mount(&server)
+            .await;
+        let mut sending = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(
+            tokio::time::timeout(
+                std::time::Duration::from_millis(500),
+                sending.run(&config, &|_| {})
+            )
+            .await
+            .is_err()
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        drop(sending);
+        let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        let unknown = squad_core::admission::restore_admission(&mut db).unwrap();
+        assert_eq!(unknown.len(), 1, "possibly sent exposure must be retained");
+        let prepared: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(prepared, 0);
+        drop(db);
+        let sent_before_refusal = server.received_requests().await.unwrap().len();
+        config.budget.daily_max_usd = 0.;
+        let mut refused = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(refused.refused());
+        assert!(!refused.start_key(KeyCode::Char('a')).unwrap());
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            refused
+                .render(&setup_theme(None), area, &mut buffer, false)
+                .unwrap();
+            let screen = buffer
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect::<String>();
+            assert!(
+                screen.contains("Free scan: $0.00 (recommended)"),
+                "{screen}"
+            );
+            assert!(!screen.contains("Approve this exact paid scan"));
+            assert!(
+                screen.contains("Enter/f Free scan") && !screen.contains("Enter/Esc/q Back"),
+                "{screen}"
+            );
+        }
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            sent_before_refusal
+        );
+    }
+    #[test]
+    fn empty_judge_menu_names_its_real_enter_action() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut menu = judge_recovery_menu(&picker, &config, &[], 0);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            menu.render(area, &mut buffer, &setup_theme(None), false);
+            let text = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("Enter/q Back"), "{text}");
+            assert!(matches!(
+                menu.key(crossterm::event::KeyEvent::new(
+                    KeyCode::Enter,
+                    KeyModifiers::NONE
+                )),
+                squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
+            ));
+        }
+    }
+    #[test]
+    fn judge_paging_legend_describes_selected_action() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let results = (0..10)
+            .map(|i| ready(&format!("model{i}"), &format!("fixture/model{i}"), true))
+            .collect::<Vec<_>>();
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        let choices = results.iter().collect::<Vec<_>>();
+        for (width, height) in [(80, 24), (160, 50)] {
+            for page in [0, 1] {
+                let mut menu = judge_recovery_menu(&picker, &config, &choices, page);
+                menu.selected = menu
+                    .options
+                    .iter()
+                    .position(|o| matches!(o.action, JudgeSelection::Page(_)))
+                    .unwrap();
+                let area = ratatui::layout::Rect::new(0, 0, width, height);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                menu.render(area, &mut buffer, &setup_theme(None), false);
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                if width == 80 {
+                    let rows = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    insta::assert_snapshot!(format!("judge_page{page}_80x24"), rows);
+                }
+                assert!(!screen.contains("Enter save judge"), "{screen}");
+                assert!(screen.contains("Enter selected action"), "{screen}");
+                assert!(matches!(
+                    menu.key(crossterm::event::KeyEvent::new(
+                        KeyCode::Enter,
+                        KeyModifiers::NONE
+                    )),
+                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Page(_))
+                ));
+            }
+        }
     }
     #[test]
     fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
@@ -4259,7 +4779,7 @@ mod session_c_judge_tests {
                 assert!(notice.contains("No judge, member or saved tree changes"));
                 assert!(notice.contains(&format!(
                     "Enter chooses {} (preselected)",
-                    menu.options[0].label
+                    menu.options[menu.selected].label
                 )));
                 assert!(member_recovery_help_event(
                     &mut help,
@@ -4268,22 +4788,15 @@ mod session_c_judge_tests {
                     &picker
                 ));
                 assert!(help.is_none());
-                assert_eq!(menu.selected, 0);
+                assert_eq!(menu.selected, menu.exit);
                 let chosen = menu.key(crossterm::event::KeyEvent::new(
                     KeyCode::Enter,
                     KeyModifiers::NONE,
                 ));
-                if empty {
-                    assert!(matches!(
-                        chosen,
-                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Rescan)
-                    ));
-                } else {
-                    assert!(matches!(
-                        chosen,
-                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Model(0))
-                    ));
-                }
+                assert!(matches!(
+                    chosen,
+                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
+                ));
             }
         }
     }
@@ -4391,7 +4904,7 @@ mod session_c_judge_tests {
             "free fallback is offered only when the paid bindings are exhausted"
         );
         let menu = judge_recovery_menu(&picker, &config, &free, 0);
-        assert_eq!(menu.selected, 0);
+        assert_eq!(menu.selected, menu.exit);
         assert!(
             menu.title
                 .iter()

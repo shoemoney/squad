@@ -113,7 +113,7 @@ impl ScanPlan {
     }
 
     pub fn consent(&self, budget: f64) -> String {
-        let bound = usd(self.bound_usd.min(budget), Rounding::Up);
+        let bound = usd(self.bound_usd, Rounding::Up);
         let budget = usd(budget, Rounding::Up);
         format!(
             "Paid option only: at most {bound} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them. Daily budget: {budget}; its limit can stop checks early.",

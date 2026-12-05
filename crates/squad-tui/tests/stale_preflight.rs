@@ -145,6 +145,7 @@ fn id(plan: &PendingPreflight) -> PlanId {
     match plan {
         PendingPreflight::Contest(p) => p.plan_id,
         PendingPreflight::Debate(p) => p.plan_id,
+        PendingPreflight::Question(_) => panic!("expected a contest or debate plan"),
     }
 }
 fn stale_finished(size: (u16, u16)) {
