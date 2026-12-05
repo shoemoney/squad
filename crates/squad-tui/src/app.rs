@@ -158,7 +158,7 @@ pub struct App {
     pub(crate) submitted_draft: Option<String>,
     tournament_field_change: Option<(String, String, bool, u32)>,
     tournament_field_original: Option<String>,
-    pub(crate) tournament_discard_prompt: bool,
+    pub(crate) tournament_discard_prompt: Option<crate::widgets::menu::Menu<bool>>,
     tournament_parked_draft: Option<crate::widgets::input::InputState>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
@@ -520,7 +520,7 @@ impl App {
             submitted_draft: None,
             tournament_field_change: None,
             tournament_field_original: None,
-            tournament_discard_prompt: false,
+            tournament_discard_prompt: None,
             tournament_parked_draft: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
@@ -2100,32 +2100,35 @@ impl App {
         if self.tournament_archive_event(&event) {
             return;
         }
-        if self.tournament_discard_prompt {
-            if let Event::Key(key) = &event
-                && key.kind == KeyEventKind::Press
-                && key.modifiers.is_empty()
-            {
-                match key.code {
-                    KeyCode::Char('d') => {
-                        if let Some(parked) = self.tournament_parked_draft.take() {
-                            self.input = parked;
-                        } else if let Some(original) = &self.tournament_field_original {
-                            self.input.restore_submission(original);
-                        }
-                        self.tournament_field_original = None;
-                        self.recovery_entry_tokens = None;
-                        self.tournament_discard_prompt = false;
-                        self.refresh_preview();
+        if let Some(menu) = &mut self.tournament_discard_prompt {
+            match event {
+                Event::Paste(text) => {
+                    self.tournament_discard_prompt = None;
+                    self.focus_input = true;
+                    if let Some(action) = self.input_events.translate(Event::Paste(text)) {
+                        self.edit(action);
                     }
-                    KeyCode::Enter | KeyCode::Esc | KeyCode::Char('k') => {
-                        self.tournament_discard_prompt = false;
-                    }
-                    _ => {}
+                    return;
                 }
-            }
-            self.dirty = true;
-            if !matches!(event, Event::Resize(..)) {
-                return;
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    if let crate::widgets::menu::Choice::Selected(discard) = menu.key(key) {
+                        self.tournament_discard_prompt = None;
+                        if discard {
+                            if let Some(parked) = self.tournament_parked_draft.take() {
+                                self.input = parked;
+                            } else if let Some(original) = &self.tournament_field_original {
+                                self.input.restore_submission(original);
+                            }
+                            self.tournament_field_original = None;
+                            self.recovery_entry_tokens = None;
+                            self.refresh_preview();
+                        }
+                    }
+                    self.dirty = true;
+                    return;
+                }
+                Event::Resize(..) => {}
+                _ => return,
             }
         }
         if self.tournament_field_original.is_some()
@@ -2133,7 +2136,28 @@ impl App {
         {
             self.completion_open = false;
             if self.tournament_field_original.as_deref() != Some(self.input.text()) {
-                self.tournament_discard_prompt = true;
+                use crate::widgets::menu::{Menu, OptionRow};
+                let options = [
+                    ('e', "Keep editing (recommended)", false),
+                    ('d', "Discard changes", true),
+                ]
+                .into_iter()
+                .map(|(key, label, action)| OptionRow {
+                    key,
+                    label: label.into(),
+                    compact_label: None,
+                    description: String::new(),
+                    price: None,
+                    action,
+                })
+                .collect();
+                let mut menu = Menu::new(
+                    vec!["Discard changes to Tournament entrants?".into()],
+                    options,
+                    0,
+                );
+                menu.hint = "↑/↓ select · Enter choose · Esc keep editing".into();
+                self.tournament_discard_prompt = Some(menu);
             } else {
                 self.tournament_field_original = None;
                 self.recovery_entry_tokens = None;
@@ -3376,8 +3400,39 @@ mod cancelled_editor_tests {
                 std::time::Duration::ZERO,
             );
             assert_eq!(app.input.text(), "$tournament Updated brief @alpha");
-            assert_eq!(app.tournament_discard_prompt, key == KeyCode::Esc);
+            assert_eq!(app.tournament_discard_prompt.is_some(), key == KeyCode::Esc);
         }
+        for key in [KeyCode::Esc, KeyCode::Down, KeyCode::Esc, KeyCode::Esc] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            match key {
+                KeyCode::Down => {
+                    assert_eq!(app.tournament_discard_prompt.as_ref().unwrap().selected, 1)
+                }
+                KeyCode::Esc if app.tournament_discard_prompt.is_some() => {
+                    let menu = app.tournament_discard_prompt.as_ref().unwrap();
+                    assert_eq!(menu.selected, 0);
+                    let area = ratatui::layout::Rect::new(0, 0, 80, 12);
+                    let mut buffer = ratatui::buffer::Buffer::empty(area);
+                    menu.render(area, &mut buffer, &app.theme, false);
+                    let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+                    assert!(
+                        screen.contains("> [e] Keep editing (recommended)"),
+                        "{screen}"
+                    );
+                    assert_eq!(screen.matches("(recommended)").count(), 1);
+                }
+                _ => {}
+            }
+        }
+        app.handle(
+            Event::Paste(" Unique pasted correction".into()),
+            std::time::Duration::ZERO,
+        );
+        assert!(app.input.text().contains("Unique pasted correction"));
+        assert!(app.tournament_discard_prompt.is_none());
         for key in [KeyCode::Esc, KeyCode::Char('d')] {
             app.handle(
                 Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),

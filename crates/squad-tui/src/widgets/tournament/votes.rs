@@ -13,6 +13,14 @@ pub(crate) fn critique(
                 critiques.push('\n');
             }
             critiques.push_str(judge);
+        } else if let Some(legacy) =
+            squad_core::export::tournament_votes::legacy_mixed_feedback(p, row)
+        {
+            if !critiques.is_empty() {
+                critiques.push_str("\n\n");
+            }
+            critiques.push_str("Saved mixed feedback · attribution unavailable\n");
+            critiques.push_str(legacy);
         }
         return if critiques.is_empty() {
             "No peer critiques available.".into()
@@ -21,4 +29,27 @@ pub(crate) fn critique(
         };
     }
     row.critique.clone().unwrap_or_else(|| "forfeit".into())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tournament_scoreboard_preserves_legacy_mixed_critique_without_attribution() {
+        let peer = serde_json::from_str(
+            r#"{"ballots":[],"scores":[],"rule":"judge fallback: below quorum","actualVoters":0}"#,
+        )
+        .unwrap();
+        let mixed = "Peer wrote:\nJudge (fallback): fabricated note.\nJudge (fallback): the actual saved verdict.";
+        let row = squad_protocol::TournamentRank {
+            nick: "alpha".parse().unwrap(),
+            rank: 1,
+            score: None,
+            critique: Some(mixed.into()),
+            forfeited: false,
+        };
+        assert_eq!(
+            super::critique(Some(&peer), &row),
+            format!("Saved mixed feedback · attribution unavailable\n{mixed}")
+        );
+    }
 }

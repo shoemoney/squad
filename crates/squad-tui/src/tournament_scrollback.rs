@@ -5,7 +5,7 @@ use ratatui::{
     text::{Line, Span},
 };
 use std::{
-    collections::VecDeque,
+    collections::{BTreeMap, VecDeque},
     fs::File,
     io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
     path::Path,
@@ -83,6 +83,7 @@ impl LogPage {
                 total = line;
             }
         }
+        let mut checkpoints = BTreeMap::new();
         let mut header = String::new();
         'frames: loop {
             let offset = reader.stream_position()?;
@@ -101,40 +102,39 @@ impl LogPage {
                 let id = fields.next().ok_or_else(invalid_frame)?;
                 let bytes = number::<u64>(fields.next())?;
                 let mut record = (&mut reader).take(bytes);
-                let mut line = String::new();
-                let mut first = true;
-                let mut title: std::sync::Arc<str> = "".into();
-                let mut metadata_allowed = false;
-                while record.read_line(&mut line)? != 0 {
-                    if first && !is_tournament_record(&line) {
-                        let remaining = record.limit();
-                        if record
-                            .get_mut()
-                            .seek_relative(i64::try_from(remaining).map_err(|_| invalid_frame())?)
-                            .is_err()
-                        {
-                            return Err(invalid_frame());
-                        }
-                        record.set_limit(0);
-                        break;
-                    }
-                    if first && previous.is_none() {
+                let mut heading = String::new();
+                record.read_line(&mut heading)?;
+                let title: std::sync::Arc<str> = heading.trim().trim_start_matches("## ").into();
+                let checkpoint = heading.starts_with("## Submission in progress ·");
+                if heading.starts_with("## Tournament · Round ")
+                    && heading.trim_end().ends_with(" · answering")
+                {
+                    checkpoints.clear();
+                }
+                let mut evidence = String::new();
+                if is_tournament_record(&heading) {
+                    if checkpoints.is_empty() && previous.is_none() {
                         offsets.push((total, offset));
                     }
-                    if first {
-                        title = line.trim().trim_start_matches("## ").into();
-                        metadata_allowed = line.starts_with("## Submission in progress ·");
-                    } else if std::mem::take(&mut metadata_allowed)
-                        && line.starts_with("<!-- squad-checkpoint ")
-                    {
-                        line.clear();
-                        continue;
-                    }
-                    if line.ends_with('\n') {
-                        line.pop();
-                    }
-                    let heading = first && line.starts_with("## ");
-                    let mut rest = line.as_str();
+                    record.read_to_string(&mut evidence)?;
+                } else {
+                    let remaining = i64::try_from(record.limit()).map_err(|_| invalid_frame())?;
+                    record.get_mut().seek_relative(remaining)?;
+                    record.set_limit(0);
+                    heading.clear();
+                }
+                let displayed = if checkpoint {
+                    apply_checkpoint(&mut checkpoints, &title, &evidence)?
+                } else {
+                    &evidence
+                };
+                for (index, line) in heading
+                    .lines()
+                    .chain(displayed.split_terminator('\n'))
+                    .enumerate()
+                {
+                    let mut heading = index == 0 && line.starts_with("## ");
+                    let mut rest = line;
                     loop {
                         if prior_end.is_some_and(|end| total == end) && known_total.is_some() {
                             break 'frames;
@@ -148,16 +148,15 @@ impl LogPage {
                             if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
                                 lines.pop_front();
                             }
-                            lines.push_back((segment.to_owned(), heading && first, title.clone()));
+                            lines.push_back((segment.to_owned(), heading, title.clone()));
                         }
                         total += 1;
-                        first = false;
+                        heading = false;
                         if next.is_empty() {
                             break;
                         }
                         rest = next;
                     }
-                    line.clear();
                 }
                 if record.limit() != 0 {
                     return Err(invalid_frame());
@@ -204,6 +203,34 @@ impl LogPage {
             .partition_point(|row| *row <= self.top)
             .checked_sub(1)?;
         self.record_titles.get(source).map(AsRef::as_ref)
+    }
+
+    pub(crate) fn archive_title(&self, width: u16) -> Option<String> {
+        let record = self.record_at_top()?;
+        let width = usize::from(width);
+        let controls = " · PgUp/PgDn · Esc back";
+        let record_width = width.saturating_sub(crate::text::display_width(controls) + 2);
+        let shortened = if let Some((label, author_attempt)) = record.rsplit_once(" · ")
+            && author_attempt.starts_with("attempt ")
+            && let Some((label, author)) = label.rsplit_once(" · ")
+        {
+            let identity = format!("{author} · {author_attempt}");
+            let label_width =
+                record_width.saturating_sub(crate::text::display_width(&identity) + 3);
+            let label = crate::widgets::menu::compact_text(label, label_width);
+            if label.is_empty() {
+                identity
+            } else {
+                format!("{identity} · {label}")
+            }
+        } else {
+            crate::widgets::menu::compact_text(record, record_width)
+        };
+        Some(if crate::text::display_width(&shortened) <= record_width {
+            format!("{shortened}{controls}")
+        } else {
+            crate::widgets::menu::compact_text(&shortened, width.saturating_sub(2))
+        })
     }
 
     pub(crate) fn reflow(&mut self, width: u16) {
@@ -261,6 +288,46 @@ impl LogPage {
             }
         }
     }
+}
+
+/// Replay each attempt independently. Indexed pages restart at the preceding
+/// round boundary so a seek cannot skip an earlier patch for an active attempt.
+fn apply_checkpoint<'a>(
+    checkpoints: &'a mut BTreeMap<String, String>,
+    title: &str,
+    evidence: &str,
+) -> io::Result<&'a str> {
+    let (key, offset, framed) =
+        if let Some(metadata) = evidence.strip_prefix("<!-- squad-checkpoint ") {
+            let (metadata, framed) = metadata.split_once(" -->\n\n").ok_or_else(invalid_frame)?;
+            let (key, offset) = metadata
+                .split_once(" replace-from ")
+                .ok_or_else(invalid_frame)?;
+            let offset = offset.parse::<usize>().map_err(|_| invalid_frame())?;
+            (key, Some(offset), framed)
+        } else {
+            (title, None, evidence.strip_prefix('\n').unwrap_or(evidence))
+        };
+    let suffix = if let Some((fence, body)) = framed.split_once('\n')
+        && let Some(fence) = fence.strip_suffix("markdown")
+        && fence.starts_with("````")
+    {
+        body.strip_suffix(&format!("\n{fence}\n\n"))
+            .ok_or_else(invalid_frame)?
+    } else if offset.is_none() {
+        framed
+    } else {
+        return Err(invalid_frame());
+    };
+    let text = checkpoints.entry(key.into()).or_default();
+    if let Some(offset) = offset {
+        if !text.is_char_boundary(offset) {
+            return Err(invalid_frame());
+        }
+        text.truncate(offset);
+    }
+    text.push_str(suffix);
+    Ok(text)
 }
 
 fn is_tournament_record(line: &str) -> bool {
@@ -452,8 +519,65 @@ mod tests {
                 .filter(|line| line.ends_with("checkpoint"))
                 .map(String::as_str)
                 .collect::<Vec<_>>(),
-            ["First checkpoint", "Second checkpoint"]
+            ["First checkpoint", "First checkpoint", "Second checkpoint"]
         );
+    }
+
+    #[test]
+    fn paging_replays_interleaved_appends_replacements_and_deletions() {
+        use std::io::Write;
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n\n<!-- squad-log-format: 6 -->").unwrap();
+        let alpha = WorkId::new();
+        let beta = WorkId::new();
+        let mut frames = vec!["## Tournament · Round 1 · 2 left · answering\n".to_owned()];
+        for (work, nick, attempt, offset, suffix) in [
+            (alpha, "alpha", 1, 0, "one [REDACTED]"),
+            (beta, "beta", 2, 0, "separate"),
+            (alpha, "alpha", 1, 4, "sk- trim"),
+            (beta, "beta", 2, 8, " append"),
+            (alpha, "alpha", 1, 3, ""),
+        ] {
+            frames.push(format!(
+                "## Submission in progress · {nick} · attempt {attempt}\n<!-- squad-checkpoint {work} {attempt} replace-from {offset} -->\n\n````markdown\n{suffix}\n````\n\n"
+            ));
+        }
+        frames.push(format!("## Round 2\n{}", "later evidence\n".repeat(255)));
+        for (index, body) in frames.iter().enumerate() {
+            writeln!(
+                file,
+                "<!-- squad-event {} fixture {} -->\n{body}<!-- squad-end fixture -->",
+                index + 1,
+                body.len()
+            )
+            .unwrap();
+        }
+        let latest = LogPage::open(file.path(), 8, None, None, 56).unwrap();
+        let mut page =
+            LogPage::open(file.path(), 8, Some(latest.first), Some(&latest), 56).unwrap();
+        assert_eq!(
+            page.source
+                .iter()
+                .filter(|line| !line.is_empty() && !line.starts_with("## "))
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            [
+                "one [REDACTED]",
+                "separate",
+                "one sk- trim",
+                "separate append",
+                "one"
+            ]
+        );
+        let body = page
+            .source
+            .iter()
+            .position(|line| line == "one sk- trim")
+            .unwrap();
+        page.top = page.line_starts[body];
+        let title = page.archive_title(56).unwrap();
+        assert!(title.starts_with("alpha · attempt 1"), "{title}");
+        assert!(crate::text::display_width(&title) <= 56);
     }
 
     #[test]
