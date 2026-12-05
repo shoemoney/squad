@@ -96,6 +96,7 @@ pub const SCENARIOS: &[&str] = &[
     "catalog-down",
     "accounting-timeout",
     "one-member-offline",
+    "one-member-rejected",
     "human-steps",
     "fail-once-429",
     "fail-once-500",
@@ -1389,6 +1390,7 @@ async fn serve(
             "auth-401" => provider_error(401),
             "rate-429" => provider_error(429),
             "server-500" => provider_error(500),
+            "one-member-rejected" if v["model"] == "fixture/member0" => provider_error(404),
             "one-member-offline" if v["model"] == "fixture/member0" => provider_error(503),
             "malformed" => streaming("{invalid-json", "stop"),
             "stream-barrier" => raw_sse(wire::stream_body_chunked(

@@ -37,6 +37,7 @@ fn technical_heading(title: &str) -> bool {
             | "Ballot label maps"
             | "Raw answers"
             | "Human raw answers"
+            | "Provider call could not complete"
             | "Private lens draw"
             | "Win matrix and fitted strengths"
     ) || title.starts_with("Skipped")
@@ -963,10 +964,14 @@ mod run_thirteen_source_tests {
     }
 
     #[test]
-    fn removed_controls_cannot_join_a_literal_closing_fence() {
+    fn escaped_controls_cannot_join_a_literal_closing_fence() {
         let mut output = String::new();
         verbatim(&mut output, "``\x1b[31m``\n# Literal evidence");
-        assert!(output.starts_with("`````markdown\n````\n# Literal evidence\n`````"));
+        assert_eq!(
+            output,
+            "````markdown\n``\\u{1b}[31m``\n# Literal evidence\n````\n\n"
+        );
+        assert!(!output.contains('\x1b'));
     }
 
     #[test]

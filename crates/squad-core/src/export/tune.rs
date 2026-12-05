@@ -2,6 +2,10 @@
 use squad_protocol::tune::*;
 use squad_protocol::*;
 use std::fmt::Write;
+
+pub(super) const ARCHIVE_HEADING: &str = "\n## Reusable suite and full archive\n";
+pub(super) const ARCHIVE_DESCRIPTION: &str = "The archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.";
+
 fn case_label(label: &str) -> String {
     for (prefix, name) in [("H", "Held-out case"), ("T", "Training case")] {
         if let Some(number) = label
@@ -259,7 +263,7 @@ pub fn render(
             .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
             .collect();
         return Ok(format!(
-            "# TUNE\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
+            "# TUNE\n\nIn progress or stopped; no final prompt is available.\n{ARCHIVE_HEADING}\n```json\n{}\n```\n",
             serde_json::to_string_pretty(&events)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));
@@ -267,7 +271,7 @@ pub fn render(
     let run: squad_store::tune::TuneRun = serde_json::from_value(archive["tuneArchive"].clone())
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut out = report(&run);
-    out.push_str("\n## Reusable suite and full archive\n\nThe archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.\n\n```json\n");
+    let _ = write!(out, "{ARCHIVE_HEADING}\n{ARCHIVE_DESCRIPTION}\n\n```json\n");
     out.push_str(
         &serde_json::to_string_pretty(archive).map_err(|_| super::ExportError::InvalidSnapshot)?,
     );

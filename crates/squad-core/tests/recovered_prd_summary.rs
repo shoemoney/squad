@@ -141,7 +141,7 @@ fn recovered_prd_result_card_native_file_and_export_share_one_summary() {
 #[test]
 fn recovered_prd_discloses_partial_input_once_at_the_top_in_every_format() {
     for (index, doc) in documents().iter().enumerate() {
-        let visible = doc.split("## Full contest record").next().unwrap();
+        let visible = doc.split("\n### Document metadata\n").next().unwrap();
         assert_eq!(
             visible.matches("Input coverage:").count(),
             1,
@@ -170,7 +170,7 @@ fn recovered_prd_discloses_partial_input_once_at_the_top_in_every_format() {
 #[test]
 fn recovered_prd_keeps_a_literal_coverage_example_as_evidence() {
     for doc in documents_with_literals(true, true) {
-        let visible = doc.split("## Full contest record").next().unwrap();
+        let visible = doc.split("\n### Document metadata\n").next().unwrap();
         assert!(
             visible
                 .contains("```rust\nInput coverage: partial coverage from an extractive summary.")
@@ -187,7 +187,7 @@ fn recovered_prd_keeps_a_literal_coverage_example_as_evidence() {
 #[test]
 fn ordinary_prd_coverage_example_does_not_become_an_app_disclosure() {
     for doc in documents_with_literals(false, true) {
-        let visible = doc.split("## Full contest record").next().unwrap();
+        let visible = doc.split("\n### Document metadata\n").next().unwrap();
         assert_eq!(
             visible.matches("Input coverage:").count(),
             1,

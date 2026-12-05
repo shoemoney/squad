@@ -169,10 +169,7 @@ pub(crate) fn export_with_checkpoint_scrubber(
         }
     }
     let kind = scope_kind(&scope);
-    let body = squad_protocol::public_failure::shareable_report_with_causes(
-        &body,
-        &failure_causes(&snapshot),
-    );
+    let body = scrub_report(&body, &scope, &snapshot);
     let protected_document = result::render_export_with_sources(&body, kind, &sources);
     let mut output = owned::restore(&protected_document, &sources);
     if let Some(session_id) = &snapshot.session_id {
@@ -927,13 +924,32 @@ fn render_document(
             );
         }
     }
-    Ok(
-        squad_protocol::public_failure::shareable_report_with_causes(
-            &rendered,
-            &failure_causes(&public),
-        ),
-    )
+    Ok(scrub_report(&rendered, &scope, &public))
 }
+
+fn scrub_report(body: &str, scope: &ExportScope, snapshot: &ExportSnapshot) -> String {
+    let causes = failure_causes(snapshot);
+    let scrub = |text| squad_protocol::public_failure::shareable_report_with_causes(text, &causes);
+    // The Tune archive is generated from the sanitized event projection. Its
+    // nested score sheets can exceed the legacy diagnostic scanner's depth
+    // limit. Keep the JSON fence intact while scrubbing the surrounding text.
+    if scope == &ExportScope::Tune
+        && let Some((before, section)) = body.rsplit_once(tune::ARCHIVE_HEADING)
+        && let Some((intro, json)) = section.split_once("\n```json\n")
+        && matches!(intro.trim(), "" | tune::ARCHIVE_DESCRIPTION)
+        && let Some((archive, after)) = json.split_once("\n```\n")
+    {
+        return format!(
+            "{}{}{intro}\n```json\n{}\n```\n{}",
+            scrub(before),
+            tune::ARCHIVE_HEADING,
+            squad_protocol::config::redact_credentials(archive),
+            scrub(after)
+        );
+    }
+    scrub(body)
+}
+
 fn transcript_source_messages<'a>(
     events: impl IntoIterator<Item = &'a CommittedEnvelope>,
     id: Option<ContestId>,
