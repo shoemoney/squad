@@ -186,6 +186,7 @@
   - [x] M2.P2.L11.T1 — Execute probe explanation, check, and prediction Work using the committed role assignment and owning templates in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
     - 2026-12-04 release note. The member runtime sends probe explanation, check, and prediction to the probe runtime, which renders the frozen composition and passes the scoped inputs to the probe adapter.
   - [x] M2.P2.L11.T2 — Execute probe report Work from the locked explanations, checks, and prediction matrix through the case-bound judge adapter in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
+    - 2026-12-04 release note. The case-worker runtime dispatches probe reporting to the probe runtime and adapter. The workflow test checks that repair and exhaustion preserve the locked prediction matrix.
   - [x] M2.P2.L11.T3 — Capture requests to verify mutually blind initial proposals, own-explanation-plus-all-checks prediction inputs, explicit inability to predict, and no rival explanation or prediction leakage in crate `squad-agents`, file `crates/squad-agents/tests/agents_probe.rs`.
   - [x] M2.P2.L11.T4 — Test committed role delivery, no generation for the member sitting out, frozen prediction inputs, and absence of executor-run checks or role reshuffling in crate `squad-core`, file `crates/squad-core/tests/agents_probe.rs`.
 
@@ -194,10 +195,13 @@
 - **M2.P3.L1 — Stream and submit responses**
   - [x] M2.P3.L1.T1 — Implement `reqwest` streaming requests and fragmented SSE parsing in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
   - [x] M2.P3.L1.T2 — Submit canonical attempt-scoped deltas through ingress in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
+    - 2026-12-04 release note. OpenRouter emits provider stream deltas. The agent executor wraps them with generation identity and submits them through ingress with the attempt’s fence and epoch.
   - [x] M2.P3.L1.T3 — Submit ordinary `agent.reply` results and await router acknowledgement in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member executor builds the ordinary `agent.reply` result, submits it through ingress, and awaits the router acknowledgement.
   - [x] M2.P3.L1.T4 — Test finish reasons, terminal usage, duplicate result submissions, and reasoning-text exclusion in crate `squad-agents`, file `crates/squad-agents/tests/agents_openrouter.rs`.
   - [x] M2.P3.L1.T5 — Send resolved concrete slugs, capability-gated reasoning parameters, explicit reasoning budgets, and complete output reservations, and capture response model identity, in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
   - [x] M2.P3.L1.T6 — Submit each new-mode artifact through its owning typed result and validation path without treating partial deltas as committed output in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. Census, crosscheck, survey, and probe adapters validate completed provider output and submit typed results through their own paths.
 
 - **M2.P3.L2 — Bound failures and cancellation**
   - [x] M2.P3.L2.T1 — Implement constant ordinary deadlines, one automatic retry, jitter, and `Retry-After` in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
@@ -209,6 +213,7 @@
   - [x] M2.P3.L2.T7 — Test tournament and grill cancellation, attempt exhaustion, and preservation of billing information after result fencing in crate `squad-core`, file `crates/squad-core/tests/agents_integration.rs`.
   - [x] M2.P3.L2.T8 — Test all four new modes’ cancellation, late-result rejection, interrupted-attempt consumption, frozen payload recovery, and absence of hidden retries or repairs in crate `squad-core`, file `crates/squad-core/tests/agents_integration.rs`.
   - [x] M2.P3.L2.T9 — Test member failure returned for an engine-owned skip and judge exhaustion returned through the owning failure path without executor-owned state transitions in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`.
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_integration.rs` checks that permanent member failure is reported without a retry or engine transition. `crates/squad-core/tests/agents_judge.rs` checks that exhausted round judging fails and leaves the round unscored.
 
 ## Phase M2.P4 — Accounting and integration
 
