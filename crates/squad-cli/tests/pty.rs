@@ -2999,22 +2999,18 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             (review_latest(&channel)["id"] == "decision.ready"
                 && !screen.contains("Saving result")
                 && (scenario != "happy" || screen.contains("Saved to")))
-                || screen.contains("Whole guided path")
+                || guided_pty::whole_path_review_ready(screen)
         });
         if pty.contents().contains("Whole guided path") {
             let screen = pty.contents();
-            let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
-            assert!(
-                flat.contains("> 3/t/T Run the paid tournament"),
-                "only a covered preselected forward review may advance: {screen}"
-            );
+            guided_pty::assert_paid_whole_path_review(&screen);
             assert!(
                 screen.contains("Cancel")
                     && screen.contains("all attempts")
                     && screen.contains("first-pass bound"),
                 "the whole-chain bounds and exit must be visible"
             );
-            pty.send(b"\r");
+            pty.send(b"t");
         }
         pty.wait_for("result decision", |screen| {
             review_latest(&channel)["id"] == "decision.ready"

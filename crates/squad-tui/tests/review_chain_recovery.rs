@@ -231,6 +231,7 @@ fn saved_recipe_navigation(size: (u16, u16), paid: bool, attached: bool) {
             .as_mut()
             .unwrap()
             .details["stageQuoteApprovals"] = serde_json::json!({"1": FollowupQuoteAuthority {
+            tournament: None,
             quote_request_id: EventId::new(), fingerprint: "ab".repeat(32), disclosure: None,
         }});
     }

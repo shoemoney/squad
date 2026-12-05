@@ -60,14 +60,17 @@ pub fn repair_enter_policy(
                 Back
             }
         }
-        RepairMode::Saved(BlowItUp | NegativeNancy | Forge | Prd | Grill | TournamentRematch) => {
-            match authority {
-                MatchedInsideLimit => ApproveInsideLimit,
-                Missing => Navigate,
-                MatchedOutsideLimit | Unmatched if blocked_action => Navigate,
-                MatchedOutsideLimit | Unmatched => Back,
-            }
-        }
+        RepairMode::Saved(TournamentRematch) => match authority {
+            MatchedInsideLimit => ApproveInsideLimit,
+            Missing => Navigate,
+            MatchedOutsideLimit | Unmatched => Back,
+        },
+        RepairMode::Saved(BlowItUp | NegativeNancy | Forge | Prd | Grill) => match authority {
+            MatchedInsideLimit => ApproveInsideLimit,
+            Missing => Navigate,
+            MatchedOutsideLimit | Unmatched if blocked_action => Navigate,
+            MatchedOutsideLimit | Unmatched => Back,
+        },
         // Patch/Ask queue ordinary replies, DebateRematch collects unpriced
         // candidate answers, and RepeatOriginal can replay ordinary messages.
         RepairMode::Saved(Patch | Ask | DebateRematch | RepeatOriginal) | RepairMode::Unknown => {
@@ -97,7 +100,7 @@ mod tests {
             (
                 RepairMode::Saved(TournamentRematch),
                 [N, A, B, B],
-                [N, A, N, N],
+                [N, A, B, B],
             ),
             (RepairMode::Saved(Patch), [B, B, B, B], [B, B, B, B]),
             (RepairMode::Saved(Ask), [B, B, B, B], [B, B, B, B]),

@@ -1268,7 +1268,7 @@ fn queue_guided_initial(mode: &str, material: &str) -> (App, EventId) {
     (a, id)
 }
 #[test]
-fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack() {
+fn guided_initial_model_repair_preflight_preserves_exact_review_after_ack() {
     for (mode, material, kind) in [
         (
             "$tournament",
@@ -1296,18 +1296,27 @@ fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_reque
             a.pending.is_none(),
             "a visible review must never automatically approve work"
         );
+        let (recommendation, controls, approve) = if kind == ContestKind::Tournament {
+            (
+                "Back (recommended)",
+                "Y explicitly approves",
+                KeyCode::Char('y'),
+            )
+        } else {
+            ("Run (recommended)", "Enter/y", KeyCode::Enter)
+        };
         assert!(
-            a.notice.as_deref().is_some_and(
-                |notice| notice.contains("Run (recommended)") && notice.contains("Enter/y")
-            ),
+            a.notice
+                .as_deref()
+                .is_some_and(|notice| notice.contains(recommendation) && notice.contains(controls)),
             "the changed guided review needs a plain reason: {:?}",
             a.notice
         );
         frame(&mut a, 80, 24);
-        key(&mut a, KeyCode::Enter);
+        key(&mut a, approve);
         assert!(
             matches!(a.pending, Some(Request::ContestConfirm { .. })),
-            "Enter must confirm the displayed exact plan for {mode}: {:?}",
+            "approval must confirm the displayed exact plan for {mode}: {:?}",
             a.pending
         );
     }
@@ -1362,7 +1371,7 @@ fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native
 }
 
 #[test]
-fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward() {
+fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review() {
     let mut a = app();
     a.session.snapshot.models = a
         .session
@@ -1409,7 +1418,7 @@ fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward() {
         "a zero-dollar preview is still a real review, not implicit approval"
     );
     frame(&mut a, 80, 24);
-    key(&mut a, KeyCode::Enter);
+    key(&mut a, KeyCode::Char('y'));
     assert!(matches!(a.pending, Some(Request::ContestConfirm { .. })));
 }
 
@@ -1576,7 +1585,12 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
             "{mode} must wait for explicit consent"
         );
         frame(&mut guided, 80, 24);
-        key(&mut guided, KeyCode::Enter);
+        let approve = if kind == ContestKind::Tournament {
+            KeyCode::Char('y')
+        } else {
+            KeyCode::Enter
+        };
+        key(&mut guided, approve);
         if kind == ContestKind::Debate {
             assert!(
                 matches!(guided.pending, Some(Request::DebateConfirm { .. })),

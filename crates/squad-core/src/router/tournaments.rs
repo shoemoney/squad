@@ -231,6 +231,14 @@ pub(super) fn planned_steps_with_limit(
     }
     Ok(planned)
 }
+pub(super) fn requires_confirmation(
+    worst_case: f64,
+    threshold: f64,
+    entry_ceiling_requested: bool,
+) -> bool {
+    worst_case > threshold || entry_ceiling_requested
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn prepare(
     tx: &Transaction<'_>,
@@ -641,7 +649,11 @@ pub fn prepare(
         .min(priced.reserved_micros);
     let reserve = reserve_micros as f64 / 1e6;
     let worst_case = priced.reserved_usd();
-    let confirmation_required = worst_case > threshold || input.tournament_entry_tokens.is_some();
+    let confirmation_required = requires_confirmation(
+        worst_case,
+        threshold,
+        input.tournament_entry_tokens.is_some(),
+    );
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let used = squad_store::accounting::daily(tx, &day)?;
     let plan = TournamentPreflight {

@@ -728,6 +728,7 @@ impl Router {
             let bindings = self.bindings.clone();
             let config = self.engine_config.clone();
             let max = self.daily_max;
+            let threshold = self.confirmation_threshold;
             let (estimate, receipt) = self.store.call(move |db| {
                 let tx = db.transaction()?;
                 let source = followups::normalize_prd_source(&tx, source, &roster)?;
@@ -737,6 +738,7 @@ impl Router {
                 let context =
                     stage_approval::context(&tx, source, &resolved, &bindings, config.as_ref())?;
                 let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let entry_ceiling_requested = resolved.input.tournament_entry_tokens.is_some();
                 let plan = stage_approval::quote(
                     &tx,
                     &mut group,
@@ -747,7 +749,12 @@ impl Router {
                     max,
                 )?;
                 let context = stage_approval::freeze_context(&tx, context, &plan)?;
-                let receipt = stage_approval::Receipt::new(context, &plan)?;
+                let receipt = stage_approval::Receipt::new(
+                    context,
+                    &plan,
+                    entry_ceiling_requested,
+                    threshold,
+                )?;
                 let mut estimate = plan.estimate;
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;

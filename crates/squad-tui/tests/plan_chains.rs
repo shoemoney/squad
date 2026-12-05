@@ -26,6 +26,7 @@ fn resolve_cost_quote(a: &mut App) -> FollowupQuoteAuthority {
         panic!("expected authoritative quote")
     };
     let authority = FollowupQuoteAuthority {
+        tournament: None,
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure: None,

@@ -137,7 +137,7 @@ fn guided_complete_prices_and_controls_share_supported_frames() {
                 "{size:?} missing {amount}: {visible}"
             );
         }
-        assert!(visible.contains("> 3/t") && visible.contains("Esc/q Cancel"));
+        assert!(visible.contains("> 4/q Cancel") && visible.contains("Esc/q Cancel"));
         insta::assert_snapshot!(format!("guided_full_price_{}x{}", size.0, size.1), visible);
     }
 }

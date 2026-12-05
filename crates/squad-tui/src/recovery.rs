@@ -141,6 +141,37 @@ fn called_models(app: &App, source: &SavedFollowup) -> Vec<PriceClass> {
         }
     }
 }
+fn option_authority(recovery: &RecoveryDecision, key: &str) -> Option<FollowupQuoteAuthority> {
+    serde_json::from_value(recovery.details["stageQuoteApprovals"].get(key)?.clone()).ok()
+}
+
+fn tournament_price(authority: &FollowupQuoteAuthority) -> Option<String> {
+    let ceiling = authority.tournament.as_ref()?.worst_case_usd;
+    if !ceiling.is_finite() || ceiling < 0.0 {
+        return None;
+    }
+    Some(format!(
+        "at most {}",
+        squad_protocol::human_money::usd(ceiling, squad_protocol::human_money::Rounding::Up,)
+    ))
+}
+
+fn option_label(recovery: &RecoveryDecision, option: &squad_protocol::RecoveryOption) -> String {
+    if option_authority(recovery, &option.key)
+        .as_ref()
+        .and_then(tournament_price)
+        .is_some()
+        && let Some((label, _)) = option.label.split_once(" (at most ")
+    {
+        return if option.label.contains("(recommended)") {
+            format!("{label} (recommended)")
+        } else {
+            label.to_owned()
+        };
+    }
+    option.label.clone()
+}
+
 fn repair_enter_decision(app: &App, option: &squad_protocol::RecoveryOption) -> EnterPolicy {
     let authority =
         decision(app).and_then(|recovery| recovery.details["stageQuoteApprovals"].get(&option.key));
@@ -160,9 +191,12 @@ fn repair_enter_decision(app: &App, option: &squad_protocol::RecoveryOption) -> 
                     .as_ref()
                     .is_some_and(|authority| quoted.authority.as_ref() == Some(authority))
         }) {
-            quote = if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
-                crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
-            }) {
+            quote = if app
+                .now_what
+                .quoted_cost
+                .as_ref()
+                .is_some_and(|cost| app.followup_enter_allowed(cost))
+            {
                 QuoteState::MatchedInsideLimit
             } else {
                 QuoteState::MatchedOutsideLimit
@@ -214,6 +248,19 @@ fn spending_key_allowed(
         return true;
     }
     if !crate::widgets::menu::is_plain_press(key) {
+        return false;
+    }
+    if let Some(recovery) = decision(app)
+        && let Some(raw_authority) = recovery.details["stageQuoteApprovals"].get(&option.key)
+        && (raw_authority["tournament"].is_object()
+            || submit_source(option).is_some_and(|source| {
+                source.mode == squad_protocol::FollowupMode::TournamentRematch
+            }))
+        && !option_authority(recovery, &option.key).is_some_and(|authority| {
+            tournament_price(&authority).is_some()
+                && app.recovery_tournament_price_drawn(&option.key, &authority)
+        })
+    {
         return false;
     }
     match key.code {
@@ -842,26 +889,31 @@ fn recovery_menu(
         .iter()
         .enumerate()
         .map(|(i, o)| {
-            let price = o
-                .label
+            let option_label = option_label(recovery, o);
+            let price = option_label
                 .rsplit_once("; forecast ")
                 .map(|(_, price)| format!("forecast {}", price.trim_end_matches(')')));
             let label = if price.is_some() {
-                o.label
+                option_label
                     .split_once(" (")
-                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .map_or(option_label.as_str(), |(label, _)| label)
                     .to_owned()
             } else {
-                o.label
+                option_label
                     .split_once(" — unavailable:")
-                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .map_or(option_label.as_str(), |(label, _)| label)
                     .to_owned()
             };
-            let label = if o.label.contains("(recommended)") && !label.contains("(recommended)") {
-                format!("{label} (recommended)")
-            } else {
-                label
-            };
+            let price = option_authority(recovery, &o.key)
+                .as_ref()
+                .and_then(tournament_price)
+                .or(price);
+            let label =
+                if option_label.contains("(recommended)") && !label.contains("(recommended)") {
+                    format!("{label} (recommended)")
+                } else {
+                    label
+                };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
                 label: if (recovery.details["budget"] == true && i == selected)
@@ -876,8 +928,8 @@ fn recovery_menu(
                     .get(&o.key)
                     .and_then(|authority| authority["disclosure"].as_str())
                     .map_or_else(
-                        || format!("Currently selected: {}", o.label),
-                        |disclosure| format!("Currently selected: {}. {disclosure}", o.label),
+                        || format!("Currently selected: {option_label}"),
+                        |disclosure| format!("Currently selected: {option_label}. {disclosure}"),
                     ),
                 price,
                 action: i,
@@ -902,13 +954,14 @@ fn recovery_menu(
     menu.hint = String::new();
     menu
 }
-pub fn render(app: &App, frame: &mut Frame<'_>) {
+pub fn render(app: &mut App, frame: &mut Frame<'_>) {
     if app.help.is_some() || app.palette.is_some() || app.transient.is_some() {
         return;
     }
     if debate::render(app, frame) {
         return;
     }
+    safe_paid_default(app);
     let Some(recovery) = decision(app) else {
         return;
     };
@@ -931,14 +984,19 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
             .enumerate()
             .map(|(index, o)| {
                 let selected = index == selected_option(app, recovery);
+                let price = option_authority(recovery, &o.key)
+                    .as_ref()
+                    .and_then(tournament_price)
+                    .map(|price| format!("{price} · "))
+                    .unwrap_or_default();
                 Line::from(format!(
-                    "{} {}. {}",
+                    "{} {}. {price}{}",
                     if selected { ">" } else { " " },
                     o.key,
-                    if o.action == RecoveryAction::Cancel {
-                        format!("Recommended: {}", o.label)
+                    if o.action == RecoveryAction::Cancel && selected {
+                        format!("Recommended: {}", option_label(recovery, o))
                     } else {
-                        o.label.clone()
+                        option_label(recovery, o)
                     }
                 ))
             })
@@ -1047,6 +1105,50 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
+    let tournament_quotes = recovery
+        .options
+        .iter()
+        .filter_map(|option| {
+            let authority = option_authority(recovery, &option.key)?;
+            let price = tournament_price(&authority)?;
+            Some((&option.key, authority, price))
+        })
+        .collect::<Vec<_>>();
+    let drawn_tournament_quotes = (!tournament_quotes.is_empty()).then(|| {
+        let buffer = frame.buffer_mut();
+        let rows: Vec<String> = (options_area.y..options_area.bottom())
+            .map(|y| {
+                (options_area.x..options_area.right())
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect()
+            })
+            .collect();
+        tournament_quotes
+            .into_iter()
+            .filter_map(|(key, authority, price)| {
+                let bracketed = format!("[{key}] ");
+                let numbered = format!("{key}. ");
+                rows.iter()
+                    .any(|row| {
+                        let row = row.trim_start_matches(['>', ' ']);
+                        row.strip_prefix(&numbered)
+                            .is_some_and(|label| label.starts_with(&format!("{price} · ")))
+                            || ((row.starts_with(&bracketed)
+                                || row
+                                    .split_once(". ")
+                                    .is_some_and(|(_, label)| label.starts_with(&bracketed)))
+                                && row.trim_end().ends_with(&price))
+                    })
+                    .then(|| {
+                        (
+                            key.clone(),
+                            authority.quote_request_id,
+                            authority.fingerprint,
+                        )
+                    })
+            })
+            .collect()
+    });
     Paragraph::new(if enter_is_back(recovery) {
         "Enter Back · row key chooses · PgUp/PgDn read · F1 help · Esc cancel"
     } else if recovery.options.len() > 4 {
@@ -1062,6 +1164,9 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         },
         frame.buffer_mut(),
     );
+    if let Some(shown) = drawn_tournament_quotes {
+        app.mark_price_drawn(crate::paid_disclosure::ReviewId::RecoveryTournament(shown));
+    }
 }
 
 #[cfg(test)]

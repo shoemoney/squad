@@ -955,8 +955,15 @@ impl App {
                 let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
                     && self.now_what.confirmation.is_some();
                 self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
-                let over_limit =
-                    !crate::paid_disclosure::within_limit(&estimate, self.confirmation_limit_usd);
+                let ceiling = self.followup_ceiling(&estimate);
+                let ceiling_usd = ceiling.unwrap_or(estimate.reserved_usd);
+                let over_limit = !self.followup_enter_allowed(&estimate);
+                let requires_confirmation = self.followup_requires_confirmation();
+                let prices = squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    ceiling_usd,
+                    estimate.remaining_usd,
+                );
                 if quote_expected
                     && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
@@ -969,34 +976,17 @@ impl App {
                         .filter(|text| text.contains("hard remaining-budget cap"));
                     *line = if let Some(capped) = capped {
                         capped.to_owned()
-                    } else if estimate.reserved_usd == 0.0 {
-                        format!(
-                            "Free with free models. Session remaining: {}.",
-                            squad_protocol::human_money::quote_usd(
-                                estimate.estimated_usd,
-                                estimate.reserved_usd,
-                                estimate.remaining_usd
-                            )[2]
-                        )
+                    } else if ceiling.is_none() {
+                        "Tournament ceiling unavailable. Enter goes back.".into()
+                    } else if ceiling_usd == 0.0 {
+                        format!("Free with free models. Session remaining: {}.", prices[2])
                     } else {
                         format!(
                             "Likely {}; at most {}. Session remaining: {}.{}",
-                            squad_protocol::human_money::quote_usd(
-                                estimate.estimated_usd,
-                                estimate.reserved_usd,
-                                estimate.remaining_usd
-                            )[0],
-                            squad_protocol::human_money::quote_usd(
-                                estimate.estimated_usd,
-                                estimate.reserved_usd,
-                                estimate.remaining_usd
-                            )[1],
-                            squad_protocol::human_money::quote_usd(
-                                estimate.estimated_usd,
-                                estimate.reserved_usd,
-                                estimate.remaining_usd
-                            )[2],
-                            if estimate.reserved_usd > estimate.remaining_usd {
+                            prices[0],
+                            prices[1],
+                            prices[2],
+                            if ceiling_usd > estimate.remaining_usd {
                                 " This exceeds available session funds; choose a smaller version at admission."
                             } else {
                                 ""
@@ -1029,38 +1019,37 @@ impl App {
                         "Session limit: {}",
                         crate::widgets::preflight::SESSION_LIMIT_SCOPE
                     ));
-                    menu.options[0].label = if estimate.reserved_usd == 0.0 {
+                    menu.options[0].label = if ceiling_usd == 0.0 {
                         "Run this step".into()
                     } else {
                         "Run this step · Enter starts paid work".into()
                     };
                     menu.options[0].compact_label = Some(menu.options[0].label.clone());
-                    menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
-                        "free".into()
-                    } else {
-                        format!(
-                            "at most {}",
-                            squad_protocol::human_money::quote_usd(
-                                estimate.estimated_usd,
-                                estimate.reserved_usd,
-                                estimate.remaining_usd
-                            )[1]
-                        )
+                    menu.options[0].price = ceiling.map(|_| {
+                        if ceiling_usd == 0.0 {
+                            "free".into()
+                        } else {
+                            format!("at most {}", prices[1])
+                        }
                     });
                     menu.unavailable.remove(&0);
                     menu.selected = 0;
                     if over_limit {
                         menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
                             "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
-                        } else if estimate.reserved_usd > self.confirmation_limit_usd {
+                        } else if ceiling_usd > self.confirmation_limit_usd {
                             {
-                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.reserved_usd,MoneyRounding::Up),(self.confirmation_limit_usd,MoneyRounding::Up));
-                                if estimate_display != human_usd(estimate.reserved_usd,MoneyRounding::Up) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
+                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((ceiling_usd,MoneyRounding::Up),(self.confirmation_limit_usd,MoneyRounding::Up));
+                                if estimate_display != human_usd(ceiling_usd,MoneyRounding::Up) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
                                     format!("Approval needs Y: ceiling {estimate_display} is above your {limit_display} confirmation limit.")
                                 } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
                             }
+                        } else if ceiling_usd > estimate.remaining_usd {
+                            "Ceiling exceeds available session funds. Enter goes back; Y explicitly approves.".into()
+                        } else if requires_confirmation {
+                            "This Tournament requires explicit approval. Enter goes back; Y approves this quote.".into()
                         } else {
-                            "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
+                            "Enter goes back to the result.".into()
                         });
                         menu.selected = 1;
                         menu.options[1].label = "Back to the result".into();

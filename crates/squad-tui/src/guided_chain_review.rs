@@ -224,7 +224,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nWhen explicit approval is required: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -356,59 +356,69 @@ pub fn render(
             human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
         ),
     })];
-    if let PendingPreflight::Contest(plan) = &review.plan {
-        let view = crate::widgets::preflight::PreflightView {
-            plan: review.plan.clone(),
-            pending: false,
-        };
-        let quoted_maximum = view.tournament_ceiling();
-        let maximum = quoted_maximum.unwrap_or(plan.estimate.reserved_usd);
-        let prices = squad_protocol::human_money::quote_usd(
-            plan.estimate.estimated_usd,
-            maximum,
-            plan.estimate.remaining_usd,
+    let PendingPreflight::Contest(plan) = &review.plan else {
+        return false;
+    };
+    let Some(worst_case) = crate::widgets::preflight::contest_ceiling(plan) else {
+        let body = crate::wizard::frame(
+            theme,
+            area,
+            buffer,
+            "Tournament",
+            &[("Enter/Esc/q", "Back")],
         );
-        // Reuse a repeated ceiling only when it belongs to this exact frozen
-        // tournament amount, not a different projected roster or stage.
-        let ceiling = review
-            .forecast
-            .stages
+        Paragraph::new("Tournament ceiling unavailable.\n> [Enter/Esc/q] Back (recommended)")
+            .render(body, buffer);
+        return false;
+    };
+    let prices = squad_protocol::human_money::quote_usd(
+        plan.estimate.estimated_usd,
+        worst_case,
+        plan.estimate.remaining_usd,
+    );
+    // Reuse a repeated ceiling only when it belongs to this exact frozen
+    // tournament amount, not a different projected roster or stage.
+    let ceiling = review
+        .forecast
+        .stages
+        .iter()
+        .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(worst_case))
+        .and_then(|index| linked.as_ref()?.0.get(index))
+        .unwrap_or(&prices[1]);
+    lines.insert(
+        0,
+        Line::raw(format!(
+            "Tournament: Likely {}; at most {}",
+            prices[0], ceiling
+        )),
+    );
+    let view = crate::widgets::preflight::PreflightView {
+        plan: review.plan.clone(),
+        pending: false,
+    };
+    let breakdown = view.breakdown();
+    let field = plan.settings["defaultField"].is_object();
+    let breakdown = if field {
+        // The separate field controls show the default and available
+        // member counts. Keep the call breakdown and fallback allowance.
+        breakdown
+            .split_once(" · default:")
+            .map_or(breakdown.as_str(), |(calls, _)| calls)
+            .replace("Participants judging", "Peer voting")
+            .replace("honorary judge only if needed", "judge fallback")
+            .replace("reserved attempts", "reserved calls")
+    } else {
+        breakdown
+    };
+    lines.insert(1, Line::raw(breakdown));
+    if field {
+        let members = plan
+            .participants
             .iter()
-            .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(maximum))
-            .and_then(|index| linked.as_ref()?.0.get(index))
-            .unwrap_or(&prices[1]);
-        lines.insert(
-            0,
-            Line::raw(if quoted_maximum.is_some() {
-                format!("Tournament: Likely {}; at most {}", prices[0], ceiling)
-            } else {
-                "Tournament: full ceiling unavailable · Back to request a fresh quote".into()
-            }),
-        );
-        let breakdown = view.breakdown();
-        let field = plan.settings["defaultField"].is_object();
-        let breakdown = if field {
-            // The separate field controls show the default and available
-            // member counts. Keep the call breakdown and fallback allowance.
-            breakdown
-                .split_once(" · default:")
-                .map_or(breakdown.as_str(), |(calls, _)| calls)
-                .replace("Participants judging", "Peer voting")
-                .replace("honorary judge only if needed", "judge fallback")
-                .replace("reserved attempts", "reserved calls")
-        } else {
-            breakdown
-        };
-        lines.insert(1, Line::raw(breakdown));
-        if field {
-            let members = plan
-                .participants
-                .iter()
-                .map(squad_protocol::MemberNick::as_str)
-                .collect::<Vec<_>>()
-                .join(", ");
-            lines.insert(2, Line::raw(format!("Members: {members}")));
-        }
+            .map(squad_protocol::MemberNick::as_str)
+            .collect::<Vec<_>>()
+            .join(", ");
+        lines.insert(2, Line::raw(format!("Members: {members}")));
     }
     lines.push(Line::raw(format!(
         "Session limit: {}",

@@ -86,8 +86,13 @@ impl Router {
             (quote.reserved_usd, Rounding::Up),
             (quote.remaining_usd, Rounding::Down),
         );
+        let (initial_cost, alternative_cost) = if fitted.mode == FollowupMode::TournamentRematch {
+            ("initially reserves up to", "initial reserve")
+        } else {
+            ("may cost up to", "at most")
+        };
         failure.text = Text::new(format!(
-            "This step may cost up to {}; {} is left of the {} session limit. {}",
+            "This step {initial_cost} {}; {} is left of the {} session limit. {}",
             required_display,
             remaining_display,
             human_money::micros(self.daily_max, Rounding::Up),
@@ -101,7 +106,7 @@ impl Router {
                     key: "1".into(),
                     label: if fits {
                         format!(
-                            "Run with {} (at most {}) (recommended)",
+                            "Run with {} ({alternative_cost} {}) (recommended)",
                             fitted
                                 .participants
                                 .iter()

@@ -39,7 +39,7 @@ fn paid_plan() -> PendingPreflight {
         participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
         confirmation_required: true,
         warning: None,
-        settings: serde_json::json!({"worstCaseUsd":3.5246,"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
+        settings: serde_json::json!({"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
     })
 }
 #[test]
@@ -198,7 +198,6 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
         };
         plan.estimate.estimated_usd = likely;
         plan.estimate.reserved_usd = maximum;
-        plan.settings["worstCaseUsd"] = serde_json::json!(maximum);
         plan.estimate.remaining_usd = 20.;
         plan.settings["guidedChain"]["affordable"] = true.into();
         plan.settings["guidedChain"]["nextStageAffordable"] = true.into();
@@ -241,19 +240,12 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
         }
         draw_current(&mut app);
         app.handle(
-            Event::Key(KeyEvent::new(
-                if repaired {
-                    KeyCode::Char('t')
-                } else {
-                    KeyCode::Enter
-                },
-                KeyModifiers::NONE,
-            )),
+            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
             Duration::ZERO,
         );
         assert!(
             matches!(app.pending, Some(Request::ContestConfirm { .. })),
-            "inside-limit Enter and above-limit explicit approval retain the numeric quote"
+            "explicit approval retains the displayed numeric quote"
         );
     }
 }
@@ -269,7 +261,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
     ] {
         for covers_full_path in [false, true] {
             let mut app = app();
-            app.confirmation_limit_usd = 3.0;
+            app.confirmation_limit_usd = 4.0;
             app.guided_chain_price_class = Some(class);
             app.session.snapshot.context.roster =
                 ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
@@ -293,9 +285,6 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             plan.estimate.remaining_usd = remaining;
             plan.settings["guidedChain"]["remainingUsd"] = remaining.into();
             plan.settings["guidedChain"]["affordable"] = covers_full_path.into();
-            plan.settings["worstCaseUsd"] = 3.5246.into();
-            assert!(plan.estimate.estimated_usd < app.confirmation_limit_usd);
-            assert!(plan.settings["worstCaseUsd"].as_f64().unwrap() > app.confirmation_limit_usd);
             let frozen_estimate = plan.estimate.clone();
             let frozen_projection = plan.settings["guidedChain"].clone();
             app.acknowledge(RequestResult::PendingConfirmation {
@@ -323,14 +312,17 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     .collect::<Vec<_>>()
                     .join("\n");
                 assert!(
-                    screen.lines().any(|line| line.contains("> 4/q")),
-                    "Back must be preselected above the configured stage ceiling: {class:?}, full={covers_full_path}: {screen}"
+                    screen
+                        .lines()
+                        .any(|line| line.contains("> 4/q Cancel · keep the brief (recommended)")),
+                    "Cancel must be recommended for every required approval: {class:?}, full={covers_full_path}: {screen}"
                 );
                 for choice in [
                     "1/f Free models · $0.00; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
                     "4/q Cancel · keep the brief",
                     "Enter Back",
+                    "3/t/T",
                 ] {
                     assert!(
                         screen.contains(choice),
@@ -372,7 +364,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             );
             assert!(
                 matches!(app.pending,Some(Request::ContestConfirm {contest_id:actual_contest,plan_id:actual_plan,..}) if actual_contest==contest_id && actual_plan==plan_id),
-                "Explicit approval applies only to the displayed current stage: {class:?}, full={covers_full_path}"
+                "Explicit approval starts only the displayed current stage: {class:?}, full={covers_full_path}"
             );
             assert_eq!(
                 app.session.snapshot.models, original_models,
@@ -392,40 +384,6 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                 "selection policy does not change bound arithmetic"
             );
             assert_eq!(live.settings["guidedChain"], frozen_projection);
-        }
-    }
-}
-
-#[test]
-fn guided_enter_goes_back_when_the_ceiling_exceeds_the_limit() {
-    for (key, approve) in [(KeyCode::Enter, false), (KeyCode::Char('t'), true)] {
-        let mut app = app();
-        app.confirmation_limit_usd = 0.50;
-        let mut pending = paid_plan();
-        let PendingPreflight::Contest(plan) = &mut pending else {
-            unreachable!()
-        };
-        plan.estimate.estimated_usd = 0.20;
-        plan.estimate.reserved_usd = 0.35;
-        plan.settings["worstCaseUsd"] = serde_json::json!(1.25);
-        let plan_id = plan.plan_id;
-        app.session.snapshot.preflights = vec![pending.clone()];
-        app.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
-            preflight: pending,
-            cursor: Cursor::new(1).unwrap(),
-        });
-        draw_current(&mut app);
-        app.handle(
-            Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        if approve {
-            assert!(
-                matches!(app.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
-            );
-        } else {
-            assert!(!matches!(app.pending, Some(Request::ContestConfirm { .. })));
         }
     }
 }

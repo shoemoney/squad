@@ -19,15 +19,13 @@ fn key(app: &mut App, code: KeyCode) {
         Duration::ZERO,
     );
 }
-fn quoted(width: u16, height: u16, limit: f64, estimated: f64) -> (App, FollowupQuoteAuthority) {
-    quoted_with_disclosure(width, height, limit, estimated, None)
-}
-fn quoted_with_disclosure(
+fn quoted_action(
     width: u16,
     height: u16,
     limit: f64,
     estimated: f64,
     disclosure: Option<String>,
+    action: Action,
 ) -> (App, FollowupQuoteAuthority) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
     app.guided.screen = None;
@@ -85,7 +83,7 @@ fn quoted_with_disclosure(
         .unwrap()
         .options
         .iter()
-        .find(|option| option.action == Action::BlowUp)
+        .find(|option| option.action == action)
         .unwrap()
         .key;
     key(&mut app, KeyCode::Char(action_key));
@@ -99,17 +97,25 @@ fn quoted_with_disclosure(
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure,
+        tournament: (action == Action::Rematch).then_some(TournamentQuoteConfirmation {
+            worst_case_usd: 9.0,
+            confirmation_required: false,
+        }),
     };
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
         approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: estimated,
-            reserved_usd: 1.25,
-            remaining_usd: 6.,
+            reserved_usd: if action == Action::Rematch {
+                3.5246
+            } else {
+                1.25
+            },
+            remaining_usd: if action == Action::Rematch { 12.0 } else { 6.0 },
             model_calls: 9,
         },
     }));
-    assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
+    assert_eq!(app.now_what.confirmation, Some(action));
     assert!(app.pending.is_none());
     app.handle(Event::Resize(width, height), Duration::ZERO);
     (app, authority)
@@ -143,10 +149,38 @@ fn recovery_fixture(
     limit: f64,
     known: bool,
 ) -> (App, FollowupQuoteAuthority, SavedFollowup) {
-    let (mut app, authority) = quoted(size.0, size.1, limit, 0.5);
+    recovery_fixture_for(
+        size,
+        shared,
+        printed,
+        selected,
+        limit,
+        known,
+        Action::BlowUp,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn recovery_fixture_for(
+    size: (u16, u16),
+    shared: bool,
+    printed: &str,
+    selected: bool,
+    limit: f64,
+    known: bool,
+    action: Action,
+) -> (App, FollowupQuoteAuthority, SavedFollowup) {
+    let (mut app, authority) = quoted_action(
+        size.0,
+        size.1,
+        limit,
+        if action == Action::Rematch { 2.35 } else { 0.5 },
+        None,
+        action,
+    );
     let source = squad_tui::followup_sources::source(
         app.now_what.result.as_ref().unwrap(),
-        Action::BlowUp,
+        action,
         &app.session.snapshot.context,
     )
     .unwrap();
@@ -155,7 +189,11 @@ fn recovery_fixture(
         RecoveryOption {
             entry_tokens: None,
             key: printed.into(),
-            label: "Run the quoted step · at most $1.25".into(),
+            label: if action == Action::Rematch {
+                "Run the quoted rematch".into()
+            } else {
+                "Run the quoted step · at most $1.25".into()
+            },
             selected,
             action: RecoveryAction::Submit,
             draft: Some(draft),
@@ -382,6 +420,7 @@ fn stale_authority(size: (u16, u16)) {
     for shared in [false, true] {
         let (mut app, _, _) = recovery_fixture(size, shared, "r", true, 2., true);
         let replacement = FollowupQuoteAuthority {
+            tournament: None,
             quote_request_id: EventId::new(),
             fingerprint: "cd".repeat(32),
             disclosure: None,
@@ -624,4 +663,84 @@ fn recovery_safe_recommendation_80x24() {
 #[test]
 fn recovery_safe_recommendation_120x36() {
     unsafe_default_recommendation((120, 36));
+}
+
+#[test]
+fn tournament_rematch_enter_respects_the_ceiling() {
+    for explicit in [false, true] {
+        let (mut app, authority) = quoted_action(120, 36, 4.0, 2.35, None, Action::Rematch);
+        let source = squad_tui::followup_sources::source(
+            app.now_what.result.as_ref().unwrap(),
+            Action::Rematch,
+            &app.session.snapshot.context,
+        )
+        .unwrap();
+        let screen = draw(&mut app, 120, 36);
+        key(
+            &mut app,
+            if explicit {
+                KeyCode::Char('y')
+            } else {
+                KeyCode::Enter
+            },
+        );
+        if explicit {
+            assert!(matches_authority(&app, &authority, &source));
+        } else {
+            assert!(app.pending.is_none(), "{:?}", app.pending);
+            assert!(
+                screen.contains("Back to the result · free (recommended)"),
+                "{screen}"
+            );
+        }
+        assert!(screen.contains("at most $9.00"), "{screen}");
+    }
+}
+
+#[test]
+fn tournament_recovery_enter_respects_the_ceiling() {
+    for size in [(80, 24), (120, 36)] {
+        for shared in [false, true] {
+            for explicit in [false, true] {
+                let (mut app, authority, source) =
+                    recovery_fixture_for(size, shared, "1", true, 4.0, true, Action::Rematch);
+                if explicit {
+                    // The option key can approve only a quote visible in this frame.
+                    key(&mut app, KeyCode::Char('1'));
+                    assert!(app.pending.is_none());
+                }
+                let first = draw(&mut app, size.0, size.1);
+                assert!(
+                    first.contains("Back to the saved result (recommended)"),
+                    "{first}"
+                );
+                if explicit && shared && !first.contains("at most $9.00") {
+                    key(&mut app, KeyCode::Char('1'));
+                    assert!(app.pending.is_none());
+                    key(&mut app, KeyCode::Tab);
+                }
+                if explicit || !shared {
+                    let screen = draw(&mut app, size.0, size.1);
+                    assert!(screen.contains("at most $9.00"), "{screen}");
+                }
+                key(
+                    &mut app,
+                    if explicit {
+                        KeyCode::Char('1')
+                    } else {
+                        KeyCode::Enter
+                    },
+                );
+                if explicit {
+                    assert!(
+                        matches_authority(&app, &authority, &source),
+                        "{:?}",
+                        app.pending
+                    );
+                } else {
+                    assert!(app.pending.is_none(), "{:?}", app.pending);
+                }
+            }
+        }
+    }
 }

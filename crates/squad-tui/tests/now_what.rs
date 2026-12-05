@@ -108,6 +108,7 @@ fn complete_cost_quote(app: &mut App) -> FollowupQuoteAuthority {
         panic!("expected an authoritative stage quote")
     };
     let authority = FollowupQuoteAuthority {
+        tournament: None,
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure: None,
@@ -3976,6 +3977,7 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
                     model_calls: 2,
                 },
                 approval: Some(FollowupQuoteAuthority {
+                    tournament: None,
                     quote_request_id: request_id,
                     fingerprint: "ab".repeat(32),
                     disclosure: None,

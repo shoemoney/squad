@@ -30,13 +30,21 @@ fn paid_plan() -> PendingPreflight {
 }
 
 fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
+    check_plan(size, limit, enter_runs, &paid_plan());
+}
+
+fn check_plan(size: (u16, u16), limit: f64, enter_runs: bool, plan: &PendingPreflight) {
+    let PendingPreflight::Contest(tournament) = plan else {
+        unreachable!();
+    };
+    let expected = (tournament.contest_id, tournament.plan_id);
     for explicit in [false, true] {
         let mut a = app();
         a.viewport_size = size.into();
         a.confirmation_limit_usd = limit;
         a.acknowledge(RequestResult::PendingConfirmation {
             request_id: EventId::new(),
-            preflight: paid_plan(),
+            preflight: plan.clone(),
             cursor: Cursor::new(1).unwrap(),
         });
         let mut t =
@@ -50,10 +58,14 @@ fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
             .iter()
             .map(|c| c.symbol())
             .collect();
+        if tournament.settings["worstCaseUsd"] == 9.0 {
+            assert!(visible.contains("at most $9.00"), "{size:?}: {visible}");
+        }
         assert!(
             visible.contains(if enter_runs { "> 3/t" } else { "> 4/q" }),
             "{size:?}, {limit}: {visible}"
         );
+        assert_eq!(visible.matches("(recommended)").count(), 1, "{visible}");
         a.handle(
             Event::Key(KeyEvent::new(
                 if explicit {
@@ -67,9 +79,9 @@ fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
         );
         assert!(
             if explicit || enter_runs {
-                matches!(a.pending, Some(Request::ContestConfirm { .. }))
+                matches!(a.pending, Some(Request::ContestConfirm { contest_id, plan_id, .. }) if (contest_id, plan_id) == expected)
             } else {
-                matches!(a.pending, Some(Request::ContestCancel { .. }))
+                matches!(a.pending, Some(Request::ContestCancel { contest_id, plan_id, .. }) if (contest_id, plan_id) == expected)
             },
             "{size:?}, {limit}, {explicit}: {:?}",
             a.pending
@@ -77,12 +89,33 @@ fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
     }
 }
 #[test]
-fn guided_inside_limit_80x24() {
-    contract((80, 24), 4.0, true);
+fn guided_enter_respects_tournament_ceiling() {
+    for size in [(80, 24), (120, 36)] {
+        let mut plan = paid_plan();
+        let PendingPreflight::Contest(tournament) = &mut plan else {
+            unreachable!();
+        };
+        tournament.confirmation_required = false;
+        tournament.settings["worstCaseUsd"] = 9.0.into();
+        tournament.settings["rollingReservation"] = true.into();
+        check_plan(size, 9.0, false, &plan);
+        let PendingPreflight::Contest(tournament) = &mut plan else {
+            unreachable!();
+        };
+        tournament.estimate.remaining_usd = 10.0;
+        tournament.settings["guidedChain"]["remainingUsd"] = 10.0.into();
+        check_plan(size, 4.0, false, &plan);
+        check_plan(size, 9.0, true, &plan);
+    }
+}
+
+#[test]
+fn guided_core_requires_confirmation_inside_limit_80x24() {
+    contract((80, 24), 4.0, false);
 }
 #[test]
-fn guided_inside_limit_120x36() {
-    contract((120, 36), 4.0, true);
+fn guided_core_requires_confirmation_inside_limit_120x36() {
+    contract((120, 36), 4.0, false);
 }
 #[test]
 fn guided_above_limit_80x24() {

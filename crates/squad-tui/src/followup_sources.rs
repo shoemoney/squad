@@ -974,6 +974,7 @@ mod prd_repeat_tests {
             assert_eq!(quoted, typed);
             app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
                 approval: Some(FollowupQuoteAuthority {
+                    tournament: None,
                     quote_request_id: quote_id,
                     fingerprint: "ab".repeat(32),
                     disclosure: None,

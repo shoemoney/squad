@@ -320,12 +320,21 @@ pub enum InternalRequest {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TournamentQuoteConfirmation {
+    pub worst_case_usd: f64,
+    pub confirmation_required: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FollowupQuoteAuthority {
     pub quote_request_id: EventId,
     pub fingerprint: String,
     /// Human review of cap, partial-output risk or rolling reservations.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tournament: Option<TournamentQuoteConfirmation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

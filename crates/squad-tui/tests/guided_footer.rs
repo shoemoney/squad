@@ -18,14 +18,14 @@ fn paid_plan() -> PendingPreflight {
         expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
         estimate: DebateEstimate {
             estimated_usd: 2.3498,
-            reserved_usd: 3.5246,
+            reserved_usd: 3.15,
             remaining_usd: 4.,
             model_calls: 9,
         },
         participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
-        confirmation_required: true,
+        confirmation_required: false,
         warning: None,
-        settings: serde_json::json!({"worstCaseUsd":3.5246,"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
+        settings: serde_json::json!({"worstCaseUsd":3.5246,"rollingReservation":true,"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
     })
 }
 

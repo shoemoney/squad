@@ -1210,6 +1210,55 @@ fn assert_no_recovery_spend(f: &Fixture) {
 }
 
 #[tokio::test]
+async fn recovery_uses_ceiling_when_estimate_is_below_threshold() {
+    let (f, router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0.0000014874","completion":"0.0000014874"}"#],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    let (estimate, micros): (f64, i64) = f
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT json_extract(map_json,'$.retry.estimated_usd'), json_extract(map_json,'$.retry.micros') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery'",
+                [contest.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?)
+        })
+        .unwrap();
+    let limit = 2.0;
+    let ceiling = micros as f64 / 1e6;
+    assert!(
+        estimate < limit && ceiling > limit && ceiling < 20.0,
+        "{estimate}, {micros}"
+    );
+    let mut router = router.with_confirmation_threshold(limit).unwrap();
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Rejected { error, .. }
+            if error.recovery.as_ref().is_some_and(|decision| decision.details["confirmationRequired"] == true)
+    ));
+    assert_no_recovery_spend(&f);
+    assert!(
+        f.fake
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|request| request.method != "POST")
+    );
+}
+
+#[tokio::test]
 async fn recovery_above_threshold_requires_one_use_second_confirmation() {
     let (f, router, works) = tournament().await;
     let mut router = router.with_confirmation_threshold(0.0).unwrap();

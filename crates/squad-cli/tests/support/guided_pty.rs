@@ -31,26 +31,20 @@ pub(super) fn capture(pty: &Pty, name: &str) {
 // Accept only the explicit, affordable whole-path review. Keep all ordinary
 // wait predicates intact: a native confirmation or a failure is never approved
 // merely because the driver is waiting for a result.
-fn assert_forward_whole_path_review(screen: &str) {
-    assert_forward_review_row(screen, "> 3/t/T Run the paid tournament");
-}
-fn assert_forward_review_row(screen: &str, selected_row: &str) {
-    assert!(screen.contains("Whole guided path · before paid work"));
+pub(super) fn assert_paid_whole_path_review(screen: &str) {
+    assert!(whole_path_review_ready(screen), "{screen}");
+    assert!(screen.contains("3/t/T Run the paid tournament"), "{screen}");
     assert!(
-        screen.lines().any(|line| line.contains(selected_row)),
-        "whole-path review must preselect its forward row:\n{screen}"
+        screen.contains("> 4/q Cancel · keep the brief (recommended)"),
+        "{screen}"
     );
-    assert!(screen.contains("4/q Cancel · keep the brief"));
-    assert!(screen.contains("Enter Use selected"));
-    assert!(screen.contains("Planned full-attempt bounds:"));
 }
 
-// The heading is written before the choices in a terminal diff. A PTY read
-// can end anywhere in that diff, including over the previous Preflight box.
-fn whole_path_review_ready(screen: &str) -> bool {
+pub(super) fn whole_path_review_ready(screen: &str) -> bool {
     screen.contains("Whole guided path · before paid work")
         && screen.contains("4/q Cancel · keep the brief")
-        && screen.contains("Enter Use selected")
+        && screen.contains("Enter Back")
+        && screen.contains("Planned full-attempt bounds:")
         && !screen.contains("Preflight")
 }
 
@@ -58,6 +52,12 @@ fn whole_path_review_ready(screen: &str) -> bool {
 fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
     // Two real 80x24 trunk frames: native Preflight followed by the guided
     // review. Replay transport splits deterministically on every platform.
+    let captured_review_ready = |screen: &str| {
+        screen.contains("Whole guided path · before paid work")
+            && screen.contains("4/q Cancel · keep the brief")
+            && screen.contains("Enter Use selected")
+            && !screen.contains("Preflight")
+    };
     let bytes = include_bytes!("../fixtures/whole-path-review-draw.ansi");
     for chunk_size in [1, 64, 4096, 8192] {
         let mut parser = vt100::Parser::new(
@@ -84,12 +84,13 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
                     .unwrap();
                 }
                 assert!(
-                    !whole_path_review_ready(&screen),
+                    !captured_review_ready(&screen),
                     "a partial draw is not ready: {screen}"
                 );
             }
-            if whole_path_review_ready(&screen) {
-                assert_forward_review_row(&screen, "> 3/t Continue to the paid tournament");
+            if captured_review_ready(&screen) {
+                assert!(screen.contains("> 3/t Continue to the paid tournament"));
+                assert!(screen.contains("Planned full-attempt bounds:"));
             }
         }
         if chunk_size == 1 {
@@ -99,8 +100,9 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
             );
         }
         let settled = parser.screen().contents();
-        assert!(whole_path_review_ready(&settled));
-        assert_forward_review_row(&settled, "> 3/t Continue to the paid tournament");
+        assert!(captured_review_ready(&settled));
+        assert!(settled.contains("> 3/t Continue to the paid tournament"));
+        assert!(settled.contains("Planned full-attempt bounds:"));
         assert!(!settled.contains("Preflight"));
         if let Ok(dir) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
             std::fs::write(
@@ -131,21 +133,13 @@ fn wait_for_after_whole_path_review(
                 first_stage,
                 "whole-path review repeated at a later stage: {what}"
             );
-            // PTY chunks may expose the title before the footer is painted.
-            // Keep every review assertion and the same wait deadline; never
-            // press Enter until the complete spending review is observable.
-            if !screen.contains("Enter Use selected")
-                || !screen.contains("Planned full-attempt bounds:")
-            {
-                return false;
-            }
-            assert_forward_whole_path_review(screen);
+            assert_paid_whole_path_review(screen);
             assert!(
                 !left_review.get(),
                 "whole-path review repeated after approval"
             );
             if !approved.replace(true) {
-                pty.send(b"\r");
+                pty.send(b"t");
             }
             return false;
         }
@@ -1998,9 +1992,9 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
             "whole paid chain forecast before tournament spend",
             whole_path_review_ready,
         );
-        assert_forward_whole_path_review(&pty.contents());
+        assert_paid_whole_path_review(&pty.contents());
         capture(&pty, "chaos-paid-whole-chain-forecast");
-        pty.send(b"\r");
+        pty.send(b"t");
     }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -2326,13 +2320,13 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             "Enter-only 8192-token chain did not finish:\n{screen}"
         );
         if whole_path_review_ready(&screen) {
-            assert_forward_whole_path_review(&screen);
+            assert_paid_whole_path_review(&screen);
             assert!(
                 !left_whole_path_review,
                 "whole-path review repeated after approval: {screen}"
             );
             if !whole_path_approved {
-                pty.send(b"\r");
+                pty.send(b"t");
                 whole_path_approved = true;
             }
         } else if whole_path_approved && !screen.contains("Whole guided path · before paid work") {

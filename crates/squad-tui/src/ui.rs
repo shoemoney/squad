@@ -66,7 +66,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let covered = if quota_screen {
         app.help.is_some() || app.quit_confirmation
     } else {
-        app.paid_review_covered()
+        app.paid_disclosure_covered()
     };
     if covered {
         app.paid_disclosure = None;
