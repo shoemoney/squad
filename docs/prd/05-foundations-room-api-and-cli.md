@@ -106,7 +106,7 @@ Build order is M0, M1, M2, M3, then M4 and M5 in parallel. M4 exits after M5. M6
 
 ### Canonical values
 
-Configuration exposes only the variables documented below. Timeouts, attempt counts, queue depth, output token ceilings, and message-size limits are compile-time constants in `squad-protocol`.
+Configuration accepts the variables documented below as well as `SQUAD_PLAIN` for headless presentation and `SQUAD_CATALOG` to control catalog fetches. The reply timeouts, attempt counts, queue depth, output token ceilings, and message-size limits below are compile-time constants in `squad-protocol`.
 
 | Item | Value |
 |---|---|
@@ -117,7 +117,7 @@ Configuration exposes only the variables documented below. Timeouts, attempt cou
 | `ROUNDS` | Default 10, minimum 1, maximum 20 |
 | Prompt word limits | Room 500, debate turn 400, final debate turn 500, judge 1,000 |
 | Visible output token ceilings | 2,048 for ordinary replies and debate turns; 4,096 for final judge calls; 512 for `judge.round` |
-| Default reasoning effort | Medium for members; low for `judge.round`; high for final judge calls |
+| Default reasoning effort | Medium by default for members. Judge calls in modes such as census, crosscheck, survey and probe use fixed medium effort. `judge.round` uses low, tournament judging uses high, and the configurable final-judge effort defaults to high. |
 | Ordinary reply timeouts | Connect 15,000 ms; first token 90,000 ms; idle 30,000 ms; total 300,000 ms |
 | Ordinary reply attempts | 2, including one automatic retry |
 | Debate turn deadline | 180,000 ms |

@@ -22,6 +22,8 @@ Verified on docs.rs, 2026-11-24:
 | `tui-big-text` | 0.8.10 | **Reject.** It renders `font8x8` glyphs, not FIGlet fonts. |
 | `throbber-widgets-tui` | 0.11.1 | **Reject.** A spinner is ten lines, and we need it on our own clock. |
 
+2026-12-04 release note. The banner renderer uses `figlet-rs` 1.0.0 with embedded Standard and Small FIGlet fonts.
+
 Unverified: the exact `tachyonfx::fx` constructor names and signatures, whether `figlet-rs` can load a `.tlf` from embedded bytes, and tmux's synchronized-output behaviour. No maintained ratatui gradient crate turned up (`tui-gradient` is a 404 on docs.rs), so gradients are in-house.
 
 ### 1. Design language
@@ -30,7 +32,7 @@ Unverified: the exact `tachyonfx::fx` constructor names and signatures, whether 
 
 **Palette.**
 - Each model owns one signature hue: claude `#E0825A`, fable `#A78BFA`, openai `#19C39A`, gemini `#5B9BFF`, grok `#E6E9EF`, muse `#FF4FA3`. Slots 7 to 12 are picked from an OKLCH wheel at fixed lightness 0.74 and chroma 0.15, choosing the hue furthest from those already taken.
-- The human's chrome and all neutral chrome use gold `#FFD23F`. Human message body text uses the terminal's default foreground.
+- The dark theme uses gold `#FFD23F` for its true-colour accent and the terminal default for rules. Human message body text uses the terminal's default foreground.
 - A model's hue appears in exactly four places: its nick, its bubble's left rail, its participants row, and its portion of any contest graphic. Message body text is always the terminal's default foreground.
 - A gradient only ever interpolates between two owned hues, or one hue and its darkened self, in OKLCH. Rainbow is reserved for the launch logo and contest opening or final celebrations.
 - Colour tiers are chosen once at startup: truecolor, 256 (nearest cube entry), 16 (each model mapped to a distinct ANSI colour, gradients become two-step bold/normal), and `NO_COLOR` (bold, dim, reverse and underline only).
@@ -89,14 +91,14 @@ Abbreviations: F = full, L = lite. `off` always shows the end state. "16/NC" is 
 | Debate | Versus card | `$debate` accepted | Full-width card: left half in A's hue slides in from the left, right half in B's from the right, 280 ms `BackOut`. They meet at a centre `VS` in `slant` that flashes white for 120 ms and throws 24 spark particles (`*·+`) along the seam. Shows records (`W4 L2`) and topic. Holds 1,200 ms, then settles inline as a static card in the transcript. | F; L fade, no sparks | Narrow: three-line text card. NC: box, bold names. |
 | Rounds | Round banner | Round boundary | Showpiece (a). | F; L 150 ms fade | See storyboard. |
 | Score | Score slam | Judge scores a round | Two score chips drop one row into place (120 ms), digits count from 0 to value over 400 ms `QuadOut`. The higher chip gets a one-time white flash. | F; L count-up only | NC: bold higher score. |
-| Tally | Tug bar | Tally updates | A 30-cell bar split by cumulative score share, A's hue on the left, B's on the right. The split point animates over 400 ms. | F, L | 16: two ANSI colours. NC: `####|...`. |
+| Tally | Tug bar | Tally updates | A bar up to 30 cells wide split by cumulative score share, A's hue on the left, B's on the right. The split point animates over 400 ms. | F, L | 16: two ANSI colours. NC: `####|...`. |
 | Lead | Lead flip | Leader changes | The tug bar's leading half sweeps a white highlight across; `LEAD CHANGE` in `smblock` shows for 800 ms above the bar in the new leader's hue; that participants row pulses. | F; L text line | Narrow: single-line text. |
-| Final | Final round | Last round begins | Banner uses the metal filter with a red-gold duotone, the transcript border turns red for the round, hold is 300 ms longer. | F; L colour only | 16: red bold. |
+| Final | Final round | Last round begins | The banner uses red on the left and gold on the right and follows the shared banner entrance timing. | F, L | 16: mapped red and gold. |
 | Verdict | Verdict banner | Debate enters `JUDGING` | The TUI places the inline `VERDICT` banner; Effects animates its entrance as in (a). | F; L 150 ms fade | See storyboard. |
 | Verdict | Verdict reveal | Judge verdict arrives | Showpiece (b), using the `VERDICT` banner already placed on entering `JUDGING`. | F; L card fades in with count-ups | See storyboard. |
 | Scoreboard | Record tick | Debate ends | Winner's `W` digit rolls up with a gold flash; loser's `L` digit rolls with no flash. | F, L | NC: instant. |
 | `/stop` | Brake | `/stop` | Every active stream cursor turns to `■` at once; rails dim; a `━━ stopped ━━` line draws centre-out over 180 ms. | F; L instant | NC: text line. |
-| `/clear` | Wipe | `/clear` | Transcript colours fade top to bottom in 280 ms along a diagonal front, then the cleared transcript is shown with a hard cut. The pass never changes message-body glyphs. | F; L instant | Instant. |
+| `/clear` | Wipe | `/clear` | With full effects, colour and synchronized output, transcript colours fade top to bottom in 280 ms along a diagonal front before a hard cut to the cleared transcript. Otherwise the cleared transcript appears immediately. The pass never changes message-body glyphs. | F; L instant | Instant. |
 | Resize | Hard cut | Terminal resize | All running effects snap to their end state, layout recomputes, and the border gets one 120 ms flash. No effect survives a resize. | F, L | Same, no flash. |
 | Quit | Power down | Ctrl+C, Ctrl+D, or `q` outside the input | Screen collapses vertically to the centre row in 180 ms, then that row to a point (CRT off). Hard cap 250 ms; a second Ctrl-C skips it. | F | L, 16, NC: instant. |
 | Tournament | Ranking reveal | Accepted `tournament.ranking` | Ranking rows reveal from last place upward, with score count-ups in each entrant's hue. Rows keep their final positions throughout. | F; L fade and count-up | 16: mapped member colours. NC: ranks and scores as text. |
@@ -200,7 +202,7 @@ t=2300      Totals row: both numbers count up together and stop at 80% of
             alternately (two pulses each). This is the only suspense beat.
             ║   TOTAL      ??                    ??       ║
 t=2800      Totals finish counting (300 ms). The winner's name plate
-            flashes white for 120 ms.
+            uses reverse video from 2,980 to 3,100 ms.
 t=3100      Winner reveal: the winner's nick renders in slant, in its hue
             with the gay filter sweeping through once, and a crown row
             (♛) above it. The card border recolours to the winner's hue.
@@ -219,7 +221,7 @@ t=4200      Loser treatment: the loser's plate stays in full colour (not
             "what to steal from <loser>" types in under the card in the
             loser's hue, 12 ms per char. The loser's best criterion
             ("evidence 9") gets a single highlight sweep.
-t=5600      Confetti has landed. Background undims over 400 ms. The
+t=5600      Background undims over 400 ms. Confetti can render until 5,700 ms. The
             scoreboard record tick fires in the participants panel.
 t=6500      The card remains as static, copyable text in the transcript.
 ```

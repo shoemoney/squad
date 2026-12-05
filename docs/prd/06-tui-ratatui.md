@@ -10,7 +10,7 @@ Squad ships as one self-contained Rust binary. `crates/squad-tui` implements the
 
 The TUI uses `RoomHandle` from `crates/squad-core` for requests, live events, history pages, authoritative state, export, and shutdown. Live traffic uses the in-process bus. SQLite holds durable state. The TUI does not access database tables, construct model context, or call OpenRouter.
 
-The workspace contains six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, and `squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`; the TUI accesses their results through `RoomHandle`.
+The workspace contains seven crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, `squad-cli`, and `squad-test-support`. Executors, the OpenRouter client, and the model registry live in `squad-agents`; the TUI accesses their results through `RoomHandle`.
 
 Shared contracts retain their owners:
 
@@ -111,7 +111,7 @@ The three primary regions are participants, transcript, and input. A room-status
 | 120×36 | 20 cells | 1 cell | 99 cells |
 | 80×24 | 16 cells | 1 cell | 63 cells |
 
-The minimum viewport is 80×24. Input starts at four rows and expands to eight, taking space from the transcript. The header uses two rows so today's spending, pending reservations, daily max, and remaining daily amount fit at both widths. Keep the daily spend bar in the participants footer when it fits; otherwise use the status line. It remains visible while the participants list scrolls.
+The minimum viewport is 80×24. Input starts at two rows including its title and can grow to a third of the terminal height, taking space from the transcript. The header uses two rows so today's spending, pending reservations, daily max, and remaining daily amount fit at both widths. Show spending in the accounting row beneath the room header. It remains visible while the participants list scrolls.
 
 The following ASCII mocks show 36 and 24 rows respectively. Trailing blank cells are omitted; the table defines allocated widths. Bracketed text denotes content placeholders.
 
@@ -119,7 +119,7 @@ The following ASCII mocks show 36 and 24 rows respectively. Trailing blank cells
 
 ```text
 Squad | room main | [room status]
-$3.42 ▰▰▱▱▱▱▱▱▱▱ $20.00 | Pending [cost] | Remaining today [cost]
+Session limit: $3.42 / $20.00 · pending [cost] · remaining [cost]
 Participants        |Transcript
 grok 4.7            |me
 streaming q0        |  [user message]
@@ -152,14 +152,14 @@ Input | recipients: [resolved members] | quotes: 0
 > @grok @claude $debate tabs vs spaces
   [continuation row]
   [continuation row]
-F6 Focus | Tab Complete | Ctrl+J Newline | Ctrl+R Recipients | Ctrl+F Find | F12 Debug
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop
 ```
 
 80×24:
 
 ```text
 Squad | room main | [room status]
-$3.42 ▰▰▱▱▱▱▱▱▱▱ $20.00 | Pending [cost] | Remaining today [cost]
+Session limit: $3.42 / $20.00 · pending [cost] · remaining [cost]
 Participants    |Transcript
 grok 4.7        |me
 streaming q0    |  [user message]
@@ -181,7 +181,7 @@ Input | recipients: [members] | quotes: 0
 > @grok @claude $debate tabs vs spaces
   [continuation row]
   [continuation row]
-F6 Focus | Tab Complete | Ctrl+J Newline | Ctrl+F Find | F12 Debug
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop
 ```
 
 Participant entries wrap within their region and scroll independently. Full nick lengths and a 12-member roster must remain navigable without dropping identity, status, or accounting fields.
@@ -316,7 +316,7 @@ Apply the same pending and confirmed presentation to `$CENSUS_PASSES=n`, `/set C
 Display parser errors verbatim, including:
 
 - `Add at least one recipient: @nick or @all.`
-- `$debate requires exactly two distinct debaters.`
+- `$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.`
 - `$tournament needs at least three entrants.`
 - `@{nick} has no plan to grill yet. Ask it something first.`
 - `Add a question after $debate.`
@@ -383,7 +383,7 @@ If the shared event has `scores: null` and `reason: "unscored"`, show `unscored`
 
 Round scores are addressed to `me` only during the debate. Displaying or expanding them does not send them to either debater. The core delivers existing round scores and the final round tally to both debaters with the verdict announcement.
 
-Escape closes the topmost transient element first. With nothing transient open, it requests a global stop; during an active contest, show `Press Esc again within 2 s to stop the active contest.` and require that confirming second Escape before sending the stop request. `/stop` and `/stop @nick` use the shared stop operations. Preserve the transcript and display stopping state until acknowledgement. Do not infer successful cancellation locally. `/stop` also cancels outstanding `judge.round` work; reflect authoritative cancellation without leaving canceled score work marked as pending. Animation skipping must not consume Escape or input keys.
+Escape closes the topmost transient element first. With nothing transient open, it requests a global stop; during an active contest, show `▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: cancel work` and require that confirming second Escape before sending the stop request. `/stop` and `/stop @nick` use the shared stop operations. Preserve the transcript and display stopping state until acknowledgement. Do not infer successful cancellation locally. `/stop` also cancels outstanding `judge.round` work; reflect authoritative cancellation without leaving canceled score work marked as pending. Animation skipping must not consume Escape or input keys.
 
 Without `@judge`, completed direct debates display `COMPLETE_UNJUDGED` and have no round scoring or pending score markers. Expose the shared judging action for eligible completed or stopped debates. `/judge` on a stopped debate produces a final verdict using the transcript and existing scores without retroactive round scoring.
 
@@ -479,7 +479,7 @@ The human may inspect all material delivered to the TUI, including provenance wi
 
 When a member fails a step after retry, show the member, affected step, and authoritative skipped status. Include skipped members in the report and retain incomplete work as incomplete. Do not fabricate missing ratings, cells, votes, or predictions. On `/stop`, preserve committed artifacts and wait for the acknowledged stopped state. A stopped or failed run must not display a completion or stop-rule success message.
 
-Each final report is its own collapsible block within the contest. Its collapsed summary retains mode, contest ID, state, source reference, and principal result. F2 and labeled report-detail actions provide keyboard access. Tables become stacked labeled records where necessary; no field disappears at 80×24. Search reveals matching details, and copying uses source content without display wrapping.
+Each final report is its own collapsible block within the contest. Its collapsed summary retains mode, contest ID, state, source reference, and principal result. F7 and labeled report-detail actions provide keyboard access. F5 toggles the Crosscheck grid or its completed report. Tables become stacked labeled records where necessary; no field disappears at 80×24. Search reveals matching details, and copying uses source content without display wrapping.
 
 Expose presentation hooks for the Effects section's mode banner entrances, census estimate count-down, crosscheck cell filling, survey bar splitting, and probe branch drawing. The complete static report remains available with effects off. Animation never changes accepted values, implies a new artifact, or delays stop controls.
 
@@ -611,7 +611,7 @@ Use an aligned score table where it fits and stacked criterion blocks otherwise.
 
 Apply authoritative scoreboard snapshots and updates. Repeated verdict events must not increment a local score counter. The confirmed `/clear` reset clears the displayed record and invalidated local state. Restore tournament trophies from the authoritative room state. Clearing room history must not make already billed daily spending disappear.
 
-Always show today's actual spend, a bar, and the configured daily max, for example `$3.42 ▰▰▰▱▱▱▱▱▱▱ $20.00`. The filled fraction reflects the authoritative spend-to-max ratio. Keep the bar in the participants footer or, when narrow, the status line. Show pending reservations as a lighter segment and an explicit pending amount; replace each reservation with its reported actual cost when the authoritative accounting update arrives. Retain textual distinctions under `NO_COLOR`.
+The accounting header shows actual spend, the daily max, pending reservations and the amount remaining, with a meter when there is room. The filled fraction reflects the authoritative spend-to-max ratio. Show pending reservations as a shaded segment of the meter and an explicit pending amount; replace each reservation with its reported actual cost when the authoritative accounting update arrives. Retain textual distinctions under `NO_COLOR`.
 
 The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. Consume Foundations' daily-spend state and the Protocol section's `spend_daily` accounting contract. The TUI does not query OpenRouter key-wide usage, sum local transcript costs, or write accounting rows.
 
@@ -676,16 +676,17 @@ Verify terminal behavior directly on the release platforms, including supported 
 | Ctrl+R | Reinsert previous accepted recipients at the caret |
 | Escape | Close the topmost transient element first; otherwise request global stop, requiring a second Escape within 2 s during a contest |
 | F6 | Cycle focus through input, participants, and transcript |
-| F2 | Expand or collapse focused inline contest |
+| F7 | Open Details or toggle expandable scores and reports |
+| F5 | Toggle Crosscheck grid details or the completed report |
 | Ctrl+F | Open transcript search |
-| F3, Shift+F3 | Move to next or previous search match |
+| Enter or Down, Shift+Enter or Up | Move to the next or previous match while search is open |
 | Up, Down with transcript focus | Navigate messages |
 | Space with transcript focus | Toggle focused-message selection |
 | Enter with participant focus | Insert the participant mention |
 | Enter with transcript focus | Open labeled message actions |
 | Enter with action focus | Activate the labeled action |
 | F12 | Toggle the debug pane |
-| Ctrl+C | Shut down through the shared lifecycle and exit |
+| Ctrl+C | Cancel running work or a pending cost preview. Otherwise request quit. |
 | Ctrl+D | Exit through the shared lifecycle when the draft is empty |
 | q outside input | Shut down through the shared lifecycle and exit |
 | Mouse wheel | Scroll transcript or participants under the pointer |
