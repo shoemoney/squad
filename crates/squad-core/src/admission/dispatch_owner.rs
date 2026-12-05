@@ -97,6 +97,7 @@ pub(super) fn refused(reason: Refusal, receipt_id: Option<String>) -> TransportE
     match reason {
         Refusal::ContestApprovalExceeded => TransportError::ContestApprovalExceeded { message },
         _ => TransportError::AdmissionRefused {
+            code: reason.public_code(),
             message,
             receipt_id,
         },
@@ -828,7 +829,10 @@ mod queued_policy_tests {
         assert!(events.iter().any(|event| matches!(
             event,
             StreamEvent::AttemptFailed {
-                error: TransportError::AdmissionRefused { .. },
+                error: TransportError::AdmissionRefused {
+                    code: squad_protocol::ErrorCode::DAILY_MAX_REACHED,
+                    ..
+                },
                 ..
             }
         )));

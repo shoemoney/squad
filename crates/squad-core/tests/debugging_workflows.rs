@@ -215,25 +215,39 @@ impl Direct {
         let request =
             Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap();
         let result = router.process(request, None).unwrap().result;
-        let result = match result {
-            RequestResult::PendingConfirmation {
+        let result = if text.contains("$debug") {
+            let RequestResult::PendingConfirmation {
                 preflight: PendingPreflight::Contest(plan),
                 ..
-            } => {
-                assert_eq!(plan.kind, ContestKind::Debugging);
-                router
-                    .process(
-                        Request::ContestConfirm {
-                            request_id: EventId::new(),
-                            contest_id: plan.contest_id,
-                            plan_id: plan.plan_id,
-                        },
-                        None,
-                    )
-                    .unwrap()
-                    .result
-            }
-            result => result,
+            } = result
+            else {
+                panic!("expected the paid Debug ceiling to require review: {result:?}");
+            };
+            assert_eq!(plan.kind, ContestKind::Debugging);
+            assert!(plan.estimate.reserved_usd > constants::DEFAULT_DEBATE_CONFIRM_USD);
+            assert_eq!(
+                self.store
+                    .call(|db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?))
+                    .unwrap(),
+                0
+            );
+            router
+                .process(
+                    Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: plan.contest_id,
+                        plan_id: plan.plan_id,
+                    },
+                    None,
+                )
+                .unwrap()
+                .result
+        } else {
+            result
         };
         assert!(
             matches!(result, RequestResult::Accepted { .. }),
