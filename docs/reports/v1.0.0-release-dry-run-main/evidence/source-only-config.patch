@@ -1,7 +1,7 @@
 --- dist-workspace.toml
 +++ temporary/source-only-dist-workspace.toml
 @@ -32,10 +32,6 @@
- 
+
  # Build the formula from the archives fetched by the global artifact job.
  # This produces a reviewable artifact; it does not push to a Homebrew tap.
 -[[dist.extra-artifacts]]
