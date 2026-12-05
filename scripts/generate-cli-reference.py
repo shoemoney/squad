@@ -18,7 +18,7 @@ def generate(binary):
         def visit(path):
             result = subprocess.run([str(binary), *path, "--help"], env=env, cwd=home,
                                     check=True, capture_output=True, text=True)
-            text = result.stdout
+            text = "\n".join(line.rstrip() for line in result.stdout.splitlines())
             sections.append("## `squad" + (" " + " ".join(path) if path else "") + "`\n\n```text\n" + text.rstrip() + "\n```\n")
             if path and path[-1] == "help":
                 return

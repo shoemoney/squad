@@ -403,7 +403,7 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
 
 #[cfg(unix)]
 #[test]
-fn new_export_and_overwritten_export_are_private() {
+fn new_export_and_numbered_copy_are_private() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let _db = database(temp.path(), vec![reply(1, "Answer")]);
@@ -413,23 +413,25 @@ fn new_export_and_overwritten_export_are_private() {
         id: None,
         output: Some(path.clone()),
     };
+    let mode = |path: &std::path::Path| {
+        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    };
     squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o600
-    );
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-    squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o600
-    );
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
-    let result = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        if result.is_ok() { 0o600 } else { 0o400 }
-    );
+    assert_eq!(mode(&path), 0o600);
+    let original = std::fs::read(&path).unwrap();
+    for original_mode in [0o644, 0o400] {
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(original_mode)).unwrap();
+        let mut output = Vec::new();
+        squad_cli::export::run(temp.path(), &options, &mut output).unwrap();
+        let output = String::from_utf8(output).unwrap();
+        let copy = std::path::Path::new(output.trim());
+        assert_ne!(copy, path);
+        assert_eq!(copy.parent(), path.parent());
+        assert_eq!(mode(copy), 0o600);
+        assert_eq!(std::fs::read(copy).unwrap(), original);
+        assert_eq!(mode(&path), original_mode);
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
 }
 
 #[cfg(unix)]

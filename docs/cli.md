@@ -1461,10 +1461,11 @@ List, rename or delete saved sessions (files are kept unless requested)
 Usage: squad sessions [OPTIONS] [COMMAND]
 
 Commands:
-  list    List saved sessions (also the default for `squad sessions`)
-  rename  Change a display name without rewriting conversation history
-  delete  Delete conversation data, retaining daily spend and exported files
-  help    Print this message or the help of the given subcommand(s)
+  recover  Resolve an interrupted deletion before reopening the session
+  list     List saved sessions (also the default for `squad sessions`)
+  rename   Change a display name without rewriting conversation history
+  delete   Delete conversation data, retaining daily spend and exported files
+  help     Print this message or the help of the given subcommand(s)
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -1490,6 +1491,37 @@ Examples:
   squad sessions delete <short-id> --yes
   squad sessions delete <short-id> --yes --with-files
 Deletion keeps daily spend and external exports. Without --yes, a terminal confirmation is required. Names contain 1 to 256 characters.
+```
+
+## `squad sessions recover`
+
+```text
+Resolve an interrupted deletion before reopening the session
+
+Usage: squad sessions recover [OPTIONS] --action <ACTION> <ID>
+
+Arguments:
+  <ID>
+
+Options:
+      --action <ACTION>        [possible values: restore, finish, later]
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --with-files             Finish removing saved files from a committed deletion
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
 ```
 
 ## `squad sessions list`
@@ -1601,10 +1633,11 @@ List, rename or delete saved sessions (files are kept unless requested)
 Usage: squad sessions [OPTIONS] [COMMAND]
 
 Commands:
-  list    List saved sessions (also the default for `squad sessions`)
-  rename  Change a display name without rewriting conversation history
-  delete  Delete conversation data, retaining daily spend and exported files
-  help    Print this message or the help of the given subcommand(s)
+  recover  Resolve an interrupted deletion before reopening the session
+  list     List saved sessions (also the default for `squad sessions`)
+  rename   Change a display name without rewriting conversation history
+  delete   Delete conversation data, retaining daily spend and exported files
+  help     Print this message or the help of the given subcommand(s)
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt

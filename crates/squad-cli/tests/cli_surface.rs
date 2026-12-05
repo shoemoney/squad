@@ -37,7 +37,9 @@ fn every_help_output_is_snapshotted() {
         } else {
             path.join("__")
         };
-        insta::assert_snapshot!(name, String::from_utf8(output.stdout).unwrap());
+        let text = String::from_utf8(output.stdout).unwrap();
+        let text = text.lines().map(str::trim_end).collect::<Vec<_>>().join("\n");
+        insta::assert_snapshot!(name, text);
     }
 }
 
