@@ -29,8 +29,8 @@ When updating cargo-dist, review/regenerate the workflow explicitly, retain the
 post-announcement hook, and remove this exception once generation produces a
 valid relative workflow reference.
 
-Prerelease tags (including `v0.9.0-beta.1`) and releases marked prerelease/draft
-are skipped. There is no separate beta formula in this tap. Live updates also
+Prerelease tags (for example `v0.9.0-beta.1`) and releases marked prerelease/draft
+are skipped. There is no prerelease formula in this tap. Live updates also
 skip a tag that is no longer GitHub's latest stable release, preventing delayed
 old release jobs from proposing downgrades. Merge the newest tap PR and close
 superseded version PRs if several stable releases land before review.
