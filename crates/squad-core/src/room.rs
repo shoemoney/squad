@@ -688,9 +688,17 @@ impl RoomHandle {
     }
 
     async fn submit_ping(&self) -> RequestResult {
-        match self.start_ping(false).await {
-            Ok(PingOutcome::Complete(report)) => Self::ping_result(Ok(report), EventId::new()),
-            Err(error) => Self::ping_result(Err(error), EventId::new()),
+        self.publish_ping_outcome(self.start_ping(false).await, EventId::new())
+    }
+
+    fn publish_ping_outcome(
+        &self,
+        outcome: Result<PingOutcome, RoomError>,
+        request_id: EventId,
+    ) -> RequestResult {
+        match outcome {
+            Ok(PingOutcome::Complete(report)) => Self::ping_result(Ok(report), request_id),
+            Err(error) => Self::ping_result(Err(error), request_id),
             Ok(PingOutcome::Review(view, sweep)) => {
                 let id = view.run_id;
                 let displayed = view.clone();
@@ -901,7 +909,7 @@ impl RoomHandle {
                         }
                         Err(error) => Err(error),
                     };
-                    return Self::ping_result(result, id);
+                    return self.publish_ping_outcome(result, id);
                 }
                 return RequestResult::Internal(InternalResult::Text {
                     text: "Model check cancelled. Run /ping again to review a new quote.".into(),

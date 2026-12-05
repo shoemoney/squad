@@ -1459,7 +1459,11 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
     use std::time::Duration;
     use tokio_util::sync::CancellationToken;
 
-    for expected in [Refusal::DailyLimitReached, Refusal::ApprovalRequired] {
+    for (expected, cleanup_fault) in [
+        (Refusal::DailyLimitReached, false),
+        (Refusal::ApprovalRequired, false),
+        (Refusal::DailyLimitReached, true),
+    ] {
         let mut db = database(true);
         let policy = policy(100_000);
         let contract = DispatchContract::build_nonstream(
@@ -1508,6 +1512,15 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
                 ..policy
             });
         }
+        let before = squad_store::accounting::daily(&db, &day()).unwrap();
+        if cleanup_fault {
+            db.execute_batch(
+                "CREATE TRIGGER reject_refused_permit_cleanup
+                 BEFORE UPDATE OF state ON admission_starts WHEN NEW.state='abandoned'
+                 BEGIN SELECT RAISE(ABORT, 'fixture failed abandonment'); END;",
+            )
+            .unwrap();
+        }
         let server = wiremock::MockServer::start().await;
         let client =
             OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
@@ -1534,6 +1547,18 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
                 ).unwrap(), 1);
             }
             (expected, actual) => panic!("expected {expected:?}, got {actual:?}"),
+        }
+        if cleanup_fault {
+            assert_eq!(squad_store::accounting::daily(&db, &day()).unwrap(), before);
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                    [],
+                    |row| row.get::<_, u32>(0),
+                )
+                .unwrap(),
+                1
+            );
         }
         owner.flush_cleanup().unwrap();
         assert!(server.received_requests().await.unwrap().is_empty());
