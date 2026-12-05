@@ -33,6 +33,8 @@ All notable changes to Squad will be documented in this file, following
 - Show active holds and available balance on reservation refusals. Report retired models explicitly in catalog proof JSON and give a safe next step when a free quota reset is unknown.
 
 - Show the USD maximum before quiet draft approvals and preserve Unicode in shell commands. Reservation refusals distinguish the pre-submission balance from the decision, and cancelling a retired-model proof exits as cancelled.
+- **Added:** Forward fresh durable upgrade notices and explicit acknowledgments through the open room, so terminal clients can preserve notices across reopen and report acknowledgment failures.
+- **Fixed:** The terminal upgrade notice stays pending until a plain-key Continue or a confirmed native copy.
 
 Changes since v0.9.0-beta.1.
 

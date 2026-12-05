@@ -66,3 +66,5 @@ pub mod guided_chain_review;
 
 pub(crate) mod paid_disclosure;
 mod tournament_scrollback;
+
+pub mod upgrade_notice;
