@@ -792,7 +792,9 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
         [start],
         |r| r.get(0),
     )?;
-    if bound > 0 && let Some(contest) = actual.contest_id {
+    if bound > 0
+        && let Some(contest) = actual.contest_id
+    {
         let paused: bool = db.query_row(
             "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=?
                AND scope_key='resultUnknown' AND json_extract(map_json,'$.newProviderStartsPaused')=1)",
