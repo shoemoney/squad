@@ -1151,11 +1151,11 @@
       "document_revision": "93a71f277",
       "queue_id": "6ebcfee98f99fe8c",
       "source": "`crates/squad-protocol/src/parser/types.rs:50-80`, `crates/squad-core/src/room.rs:1118`",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Protocol defines export scopes including newer modes. Core renders Markdown and exposes room and offline export.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:97",
-      "note": "Imported reader verdict."
+      "note": "Verified ExportScope and the parser match arms for room and all 19 modes."
     },
     {
       "claim": "The offline path takes a consistent read snapshot without opening the room runtime or acquiring its exclusive lock. Neither export path depends on `squad-cli` or `squad-tui`. Banner text rendering and embedded fonts live in `crates/squad-core/src/banner/`.",
@@ -1762,11 +1762,11 @@
       "document_revision": "93a71f277",
       "queue_id": "6df2647494dcd404",
       "source": "`crates/squad-protocol/src/parser/types.rs:50-85`, `crates/squad-protocol/src/parser/parser.rs:952-955`",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The shared parser supports additional v1 forms and export scopes.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:145",
-      "note": "Imported reader verdict."
+      "note": "The slash parser has forms beyond this table. The table now identifies its entries as examples."
     },
     {
       "claim": "| `/set NAME value` | Validate and persist the supported room variable; `ROUNDS` accepts 1 through 20, `GRILL_ROUNDS` accepts 1 through 10, and `CENSUS_PASSES` accepts 1 through 5 |",
@@ -1838,11 +1838,11 @@
       "document_revision": "93a71f277",
       "queue_id": "8b6978437b54d215",
       "source": "`crates/squad-protocol/src/parser/types.rs:50-85`",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "`/export <scope> [id]` also accepts newer mode scopes including `tune` and `bass_ackwards_prd`.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:151",
-      "note": "Imported reader verdict."
+      "note": "Verified the parser accepts one scope and an optional ID, including the newer mode names."
     },
     {
       "claim": "| `/clear` | Persistently wipe the room through the router |",

@@ -503,7 +503,7 @@ impl RoomHandle {
 
 `Request`, `RequestResult`, `FeedReceiver`, and `CommittedEnvelope` use the shared bus and protocol contracts. `RoomError` preserves the applicable shared code and exact diagnostic. It does not define another `ErrorCode` enum. Use the shared `MemberNick`, `ContestId`, and `EventId` types consistently rather than defining alternate member or contest identifiers here.
 
-`ExportScope` is declared in Protocol’s `squad-protocol` contract; markdown rendering lives in `crates/squad-core/src/export/`. Scopes are room, debate, tournament, grill, census, crosscheck, survey, and probe. `RoomHandle::export` returns markdown text for the TUI and other callers to save. The same module exposes:
+`ExportScope` is declared in Protocol’s `squad-protocol` contract; markdown rendering lives in `crates/squad-core/src/export/`. Scopes include the room and all 19 modes. `RoomHandle::export` returns markdown text for the TUI and other callers to save. The same module exposes:
 
 ```rust
 pub fn export_offline(
@@ -920,7 +920,7 @@ Record every request, commit, and mailbox wake-up as JSON lines. Preserve the ow
 
 ### Slash commands
 
-These are the complete v1 slash forms accepted through the shared parser. Their arguments, defaults, context checks, and exact validation strings remain owned by Command grammar and parser.
+These are examples of slash commands accepted through the shared parser. Their arguments, defaults, context checks, and exact validation strings remain owned by Command grammar and parser.
 
 | Command | Result |
 |---|---|
@@ -929,7 +929,7 @@ These are the complete v1 slash forms accepted through the shared parser. Their 
 | `/stop @nick` | Stop the named member under the shared contest rules |
 | `/judge [debateId]` | Judge the eligible debate transcript selected by the parser rules; stopped debates use existing round scores without retroactive scoring |
 | `/regen [messageId]` | Regenerate the eligible member reply selected by the parser rules |
-| `/export room\|debate\|tournament\|grill\|census\|crosscheck\|survey\|probe [id]` | Export markdown using the shared export behavior |
+| `/export <scope> [id]` | Export markdown using the shared export behavior |
 | `/clear` | Persistently wipe the room through the router |
 | `/who` | Return current room state without creating a conversational message |
 | `/help` | Return shared parser help without creating a conversational message |

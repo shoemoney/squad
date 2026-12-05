@@ -51508,6 +51508,24 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "`crates/squad-cli/src/export.rs:19`, `crates/squad-core/src/room.rs:965`, `crates/squad-core/src/room.rs:1118`"
+    },
+    {
+      "id": "6ebcfee98f99fe8c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/types.rs:50-80`, `crates/squad-core/src/room.rs:1118`"
+    },
+    {
+      "id": "6df2647494dcd404",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/types.rs:50-85`, `crates/squad-protocol/src/parser/parser.rs:952-955`"
+    },
+    {
+      "id": "8b6978437b54d215",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/types.rs:50-85`"
     }
   ]
 }
