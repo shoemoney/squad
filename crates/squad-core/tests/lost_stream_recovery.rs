@@ -17,6 +17,15 @@ use tournament_fixture::*;
 
 #[tokio::test]
 async fn idless_partial_stream_keeps_unknown_hold_without_retry_or_reopen_send() {
+    assert_idless_partial_stream_is_parked(false).await;
+}
+
+#[tokio::test]
+async fn post_send_failure_classification_write_error_keeps_one_unknown_hold() {
+    assert_idless_partial_stream_is_parked(true).await;
+}
+
+async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
     // Higher priority than the default completed-answer fixture. A clean EOF
@@ -33,6 +42,14 @@ async fn idless_partial_stream_keeps_unknown_hold_without_retry_or_reopen_send()
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
+    if fail_classification {
+        f.db().execute_batch(
+            r#"CREATE TRIGGER fail_terminal_failure_witness
+             BEFORE UPDATE OF scheduling_meta ON work
+             WHEN json_extract(NEW.scheduling_meta,'$.nativeGenerations."1".failureOutcome') IS NOT NULL
+             BEGIN SELECT RAISE(ABORT,'fixture rejected physical failure classification'); END;"#,
+        ).unwrap();
+    }
     assert!(matches!(
         room.submit(request(&f.config, "@member0 answer once"))
             .await,
@@ -90,7 +107,11 @@ async fn idless_partial_stream_keeps_unknown_hold_without_retry_or_reopen_send()
     );
     assert_eq!(
         error.code,
-        ErrorCode::PROVIDER_NETWORK_ERROR,
+        if fail_classification {
+            ErrorCode::PROVIDER_ERROR
+        } else {
+            ErrorCode::PROVIDER_NETWORK_ERROR
+        },
         "an incomplete EOF retains its network cause separately from result uncertainty"
     );
     assert!(!error.retryable);

@@ -1371,12 +1371,18 @@ async fn forge_plan_confirmation_persists_the_reviewed_ceiling() {
 async fn forge_quote_above_the_caller_ceiling_reports_the_typed_refusal() {
     let f = Fixture::scenario(6, Scenario::Happy).await;
     let room = f.open(OpenMode::OneShot).await;
-    let quote = room
-        .quote_contest(request(&f.config, BRIEF), None)
-        .await
-        .unwrap();
+    let Request::UserMessage { input, parsed, .. } = request(&f.config, BRIEF) else {
+        panic!("fixture uses a canonical Forge request");
+    };
+    let preview = Request::ContestPreview {
+        input,
+        parsed,
+        material: "Write a concise announcement.".into(),
+        focus: None,
+    };
+    let quote = room.quote_contest(preview.clone(), None).await.unwrap();
     let error = room
-        .quote_contest(request(&f.config, BRIEF), Some(quote.maximum_micros - 1))
+        .quote_contest(preview, Some(quote.maximum_micros - 1))
         .await
         .unwrap_err();
     assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);

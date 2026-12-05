@@ -367,13 +367,21 @@ pub fn resolve(
         );
     } else {
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let reserved = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
+            .map_err(|_| invalid())?;
+        tx.execute(
+            "UPDATE contests SET plan_json=json_set(
+                 plan_json,'$.settings.remainingBudgetCapMicros',
+                 MIN(?, COALESCE(json_extract(plan_json,'$.settings.remainingBudgetCapMicros'),?)))
+             WHERE contest_id=? AND plan_id=?",
+            params![reserved, reserved, c.to_string(), p.to_string()],
+        )?;
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{p}"),
             None,
             &day,
-            squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
-                .map_err(|_| invalid())?,
+            reserved,
             pending["max"].as_i64().ok_or_else(invalid)?,
         )?;
         tx.execute(
