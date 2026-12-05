@@ -2133,6 +2133,21 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
         .unwrap();
     let grant = prepare(&store, grant);
     let send = admit(&store, grant.clone());
+    store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT json_extract(plan_json,'$.settings.remainingBudgetCapMicros')
+                     FROM contests WHERE contest_id=? AND plan_id=?",
+                    rusqlite::params![contest.to_string(), plan.to_string()],
+                    |row| row.get::<_, i64>(0),
+                )?,
+                500_000,
+                "the saved explicit legacy Debate quote restores its exact cap before the wire"
+            );
+            Ok(())
+        })
+        .unwrap();
     let start_id = send.start_id().to_owned();
     let wire = send.quote().upper_bound_micros() as i64;
 
