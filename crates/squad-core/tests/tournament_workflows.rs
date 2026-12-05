@@ -1170,7 +1170,14 @@ async fn judge_http_failure_carries_sanitized_provider_status_and_message() {
         .collect();
     assert!(!rows.is_empty());
     for raw in &rows {
-        assert!(raw.contains("judge upstream exploded"), "{raw}");
+        let error: ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(error.code, ErrorCode::PROVIDER_ERROR);
+        assert_eq!(error.provider_status, Some(500));
+        assert_eq!(
+            error.provider_message.as_ref().unwrap().as_str(),
+            "The upstream provider failed. Retry later or choose another model"
+        );
+        assert!(!raw.contains("judge upstream exploded"), "{raw}");
         assert!(
             !raw.contains("header-secret") && !raw.contains("Bearer"),
             "{raw}"
