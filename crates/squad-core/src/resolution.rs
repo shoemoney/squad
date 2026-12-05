@@ -402,10 +402,7 @@ fn record_probe_result(
             .map(squad_store::accounting::reported_micros)
             .transpose()
             .map_err(|_| StoreError::Unavailable)?
-            .or_else(|| {
-                (probe.error.as_deref() == Some("OpenRouter transport: RequestNotSent"))
-                    .then_some(0)
-            });
+            .or_else(|| probe.proved_unsent.then_some(0));
         let changed;
         if let Some(cost) = reported {
             let baseline = squad_store::accounting::correction_baseline(tx, id, attempt)?;
@@ -522,6 +519,7 @@ async fn reconcile_probes_inner(
             max_tokens: 0,
             generation_id: Some(generation),
             response_model: None,
+            proved_unsent: false,
             error: None,
             usage: Some(squad_agents::openrouter::Usage {
                 cost: Some(cost),

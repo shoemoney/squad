@@ -1085,7 +1085,9 @@ async fn second_physical_send_timeout_holds_charge_and_refuses_automatic_resend(
 #[tokio::test]
 async fn four_zero_rate_rejections_do_not_authorize_a_fifth_send_or_new_generation() {
     use futures::StreamExt;
-    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use squad_agents::openrouter::{
+        OpenRouterClient, ProviderFailureKind, StreamEvent, TransportError,
+    };
     use std::time::Duration;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let (_dir, store, mut db, mut grant) = fixture();
@@ -1130,8 +1132,11 @@ async fn four_zero_rate_rejections_do_not_authorize_a_fifth_send_or_new_generati
     assert!(
         events
             .iter()
-            .any(|event| matches!(event,StreamEvent::AttemptFailed{error,..}
-        if error.to_string().contains("Four provider sends were rejected"))),
+            .any(|event| matches!(event, StreamEvent::AttemptFailed {
+                error: TransportError::Failure {
+                    kind: ProviderFailureKind::RateLimited, status: Some(429), message, ..
+                }, ..
+            } if message.contains("Four provider sends were rejected without a charge."))),
         "{events:?}"
     );
     assert_eq!(server.received_requests().await.unwrap().len(), 4);

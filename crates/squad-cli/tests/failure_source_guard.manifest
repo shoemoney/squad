@@ -32,7 +32,7 @@ squad-agents/src/openrouter/rejection.rs|a5894096ebb3ead6|1
 squad-agents/src/openrouter/sse.rs|b039e71b7390a73a|1
 squad-agents/src/readiness.rs|a758f8bd9d0eff6b|1
 squad-agents/src/registry.rs|e57873b52f3c9a14|1
-squad-agents/src/resolver.rs|1fbf592783e71047|1
+squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|f5387b892c237f57|1
@@ -97,7 +97,7 @@ squad-core/src/admission/lifecycle.rs|84e1781669dfe02a|1
 squad-core/src/admission/lifecycle_tests.rs|7f36509066405a62|1
 squad-core/src/admission/native_pacing_clock_tests.rs|28317f6b91d48f66|1
 squad-core/src/admission/native_sends.rs|b8f323b7a0591f78|1
-squad-core/src/admission/native_sends_tests.rs|ee5c3ef4bd6560bc|1
+squad-core/src/admission/native_sends_tests.rs|58350435d2bbf60b|1
 squad-core/src/admission/native_wait_credit_tests.rs|d6f4d91614b0db1a|1
 squad-core/src/admission/owned_job_stream.rs|f7a7d74789b02445|1
 squad-core/src/admission/policy_tests.rs|57f7afede0386471|1
@@ -199,8 +199,8 @@ squad-core/src/prompts/mod.rs|f458c81d0864db70|1
 squad-core/src/prompts/provenance.rs|6129c29239e41fe5|1
 squad-core/src/prompts/render.rs|100b1f8ef0381620|1
 squad-core/src/prompts/tests.rs|9449c6fc7c14241d|1
-squad-core/src/resolution.rs|2667ef1aab238d95|1
-squad-core/src/resolution_tests.rs|1523deac835ef456|1
+squad-core/src/resolution.rs|f375caccd2e1e238|1
+squad-core/src/resolution_tests.rs|22d8f9bb70e6e4cc|1
 squad-core/src/room.rs|885cbf76be7cd95c|1
 squad-core/src/router/accounting.rs|5bdcee9a7c7165a7|1
 squad-core/src/router/authorization.rs|c58b30509c23eace|1

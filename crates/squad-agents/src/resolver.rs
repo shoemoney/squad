@@ -68,6 +68,9 @@ pub struct ProbeAttempt {
     pub generation_id: Option<String>,
     pub response_model: Option<String>,
     pub usage: Option<crate::openrouter::Usage>,
+    // Only the current transport result can establish that it did not send.
+    #[serde(skip)]
+    pub proved_unsent: bool,
     pub error: Option<String>,
 }
 impl ProbeAttempt {
@@ -91,6 +94,7 @@ impl ProbeAttempt {
             usage: value
                 .and_then(|v| v.get("usage"))
                 .and_then(|v| serde_json::from_value(v.clone()).ok()),
+            proved_unsent: matches!(result, Err(TransportError::RequestNotSent)),
             error: result.as_ref().err().map(ToString::to_string),
         }
     }

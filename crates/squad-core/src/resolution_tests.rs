@@ -288,6 +288,7 @@ fn paid_probe_without_receipt_settles_conservatively() {
                     generation_id: None,
                     response_model: None,
                     usage: None,
+                    proved_unsent: false,
                     error: error.map(str::to_owned),
                 },
             )
@@ -303,6 +304,7 @@ fn paid_probe_without_receipt_settles_conservatively() {
                     generation_id: None,
                     response_model: None,
                     usage: None,
+                    proved_unsent: false,
                     error: error.map(str::to_owned),
                 },
             )
@@ -408,6 +410,7 @@ async fn probe_receipt_recovery_releases_once_and_preserves_unknown_hold() {
                 generation_id: Some("gen-probe".into()),
                 response_model: None,
                 usage: None,
+                proved_unsent: false,
                 error: None,
             },
         )
@@ -509,6 +512,7 @@ fn successful_probe_without_cost_or_id_closes_reservation() {
                 generation_id: None,
                 response_model: None,
                 usage: None,
+                proved_unsent: false,
                 error: None,
             },
         )
@@ -603,6 +607,7 @@ fn probe_estimates_remain_distinct_from_receipts_in_every_terminal_path() {
                         generation_id: None,
                         response_model: None,
                         usage: None,
+                        proved_unsent: false,
                         error: None,
                     },
                 )
@@ -674,6 +679,7 @@ async fn probe_estimate_accepts_direct_and_id_only_then_cost_only_receipts_once(
                         generation_id: Some("gen-late-probe".into()),
                         response_model: None,
                         usage: None,
+                        proved_unsent: false,
                         error: None,
                     },
                 )
@@ -706,6 +712,7 @@ async fn probe_estimate_accepts_direct_and_id_only_then_cost_only_receipts_once(
                             cost: Some(0.002),
                             ..Default::default()
                         }),
+                        proved_unsent: false,
                         error: None,
                     },
                 )
@@ -756,6 +763,7 @@ async fn known_id_probe_without_receipt_finalizes_after_grace_and_recovers_actua
         generation_id: Some("gen-unavailable".into()),
         response_model: None,
         usage: None,
+        proved_unsent: false,
         error: None,
     };
     ledger
