@@ -53648,6 +53648,4896 @@
       "rule": "dated historical report scope",
       "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
       "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "5e8c9f89f55dc79a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_resolver.rs:213`"
+    },
+    {
+      "id": "5d07810286d3f9f1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_context.rs:164`"
+    },
+    {
+      "id": "221fcb77b1cd2023",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:102`"
+    },
+    {
+      "id": "ecd7189f53986403",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:219`"
+    },
+    {
+      "id": "a43cb52b6aaebcdc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:184`"
+    },
+    {
+      "id": "a4592e3cd99ebcaa",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:322`"
+    },
+    {
+      "id": "f6fefcbd4e4e86a7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:184`"
+    },
+    {
+      "id": "48ec804b6dc79163",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:65`"
+    },
+    {
+      "id": "ff716d3c8a542eb3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_context.rs:164`"
+    },
+    {
+      "id": "360808ed85627207",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/tests/agents_judge.rs:327`"
+    },
+    {
+      "id": "71dc3df0d61fbcea",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_judge.rs:215`"
+    },
+    {
+      "id": "818f13909bcc92b0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:184`"
+    },
+    {
+      "id": "1178da2654e8db63",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/tests/agents_integration.rs:348`"
+    },
+    {
+      "id": "20b4bda89f56aaa2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_context.rs:124`"
+    },
+    {
+      "id": "e2c389dc7de81351",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_integration.rs:877`"
+    },
+    {
+      "id": "a0d807c8af4049c6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_grill.rs:79`"
+    },
+    {
+      "id": "6e32ec9faa145d3e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_grill.rs:131`"
+    },
+    {
+      "id": "a561ef9ea3a6cf52",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_census.rs:5`"
+    },
+    {
+      "id": "80adf4c6e42e354e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/contest_reservations.rs:658`"
+    },
+    {
+      "id": "96dddcade46c107f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/cases.rs:5`"
+    },
+    {
+      "id": "bfbfc44e895cd99e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:117`"
+    },
+    {
+      "id": "b50766b3ad070a46",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:117`"
+    },
+    {
+      "id": "d585dd878c1f0fc4",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_survey.rs:48`"
+    },
+    {
+      "id": "5ce375402456439d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/m4b_conversation_audit.rs:135`"
+    },
+    {
+      "id": "08bc4086074579e7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_probe.rs:165`"
+    },
+    {
+      "id": "08f94e332407acba",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/probe_workflows.rs:562`"
+    },
+    {
+      "id": "f57b531ee795c254",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_openrouter.rs:130`"
+    },
+    {
+      "id": "7f9d7914d66f7e74",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_accounting.rs:374`"
+    },
+    {
+      "id": "d8c96aa22f8d7a8a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_fencing.rs:208`"
+    },
+    {
+      "id": "1ffd61b393acf4f2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_resolver.rs:350`"
+    },
+    {
+      "id": "918f7ebc45819b29",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_judge.rs:178`"
+    },
+    {
+      "id": "58096cb327e5cc28",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/accounting.rs:120`"
+    },
+    {
+      "id": "98d84aefcc731a68",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_accounting.rs:261`"
+    },
+    {
+      "id": "e70af738e47dd7fc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_accounting.rs:374`"
+    },
+    {
+      "id": "3e3a45a450904283",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/agents_integration.rs:106`"
+    },
+    {
+      "id": "158ce175fc9cea9f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:322`"
+    },
+    {
+      "id": "397803c31b435626",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_isolation.rs:342`"
+    },
+    {
+      "id": "156924e25b825b0f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_modes.rs:19`"
+    },
+    {
+      "id": "c183949e7fa11509",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_store.rs:340`"
+    },
+    {
+      "id": "7de110753ff70bbd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2479`; `crates/squad-tui/src/app.rs:2831`"
+    },
+    {
+      "id": "0b028ce5ab475898",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/resolver.rs:643`; `crates/squad-core/src/router/mod.rs:591`"
+    },
+    {
+      "id": "c51084ed9976b760",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/screens.rs:79`; `crates/squad-tui/src/app.rs:2057`"
+    },
+    {
+      "id": "5b864ef526811e72",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/input_events.rs:83`; `crates/squad-tui/tests/composer_grow.rs:236`"
+    },
+    {
+      "id": "869749ef68f833bc",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:312`"
+    },
+    {
+      "id": "d06c6b2be18524cd",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/tests/m4a_audit.rs:89`"
+    },
+    {
+      "id": "6882bd64b4a556f1",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:346`"
+    },
+    {
+      "id": "6c914094af843fee",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:350`"
+    },
+    {
+      "id": "706567403a1fc216",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/paid_disclosure.rs:324`; `crates/squad-core/src/router/census.rs:371`"
+    },
+    {
+      "id": "3099d864c46b7a9c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:249`"
+    },
+    {
+      "id": "7934d2882e805032",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/src/widgets/pick.rs:194`"
+    },
+    {
+      "id": "636c32b623f1d0c6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/grill.rs:408`; `crates/squad-protocol/src/parser/parser.rs:343`"
+    },
+    {
+      "id": "be559ba7625824ac",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:465`"
+    },
+    {
+      "id": "e1f92842181beba8",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:480`"
+    },
+    {
+      "id": "fe9ccd1cfddffafc",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:500`"
+    },
+    {
+      "id": "85c67ccc1fb44eea",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:584`"
+    },
+    {
+      "id": "b603df8895c35d13",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:612`"
+    },
+    {
+      "id": "5f42282c909c8027",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/accounting.rs:44`; `crates/squad-cli/src/sessions.rs:125`"
+    },
+    {
+      "id": "02e8e5b9046990ac",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:632`"
+    },
+    {
+      "id": "badb44349e2adc2f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/clear.rs:66`; `crates/squad-core/src/router/mod.rs:945`"
+    },
+    {
+      "id": "36238a247f4822f2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/app.rs:696`; `crates/squad-tui/src/app.rs:802`; `crates/squad-core/src/room.rs:965`"
+    },
+    {
+      "id": "c8e34aa2a6405dd8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/export.rs:258`; `crates/squad-cli/tests/export.rs:293`"
+    },
+    {
+      "id": "00376f0a886ef601",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tournament_export.rs:7`; `crates/squad-core/tests/export.rs:438`"
+    },
+    {
+      "id": "90f91e88d90e0ff6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/room_export.rs:143`"
+    },
+    {
+      "id": "aa913e7ea682e669",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:88`"
+    },
+    {
+      "id": "a63a62ea00292a84",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_palette.rs:4`"
+    },
+    {
+      "id": "567a24175e534680",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/level.rs:16`; `crates/squad-tui/src/fx/caps.rs:144`"
+    },
+    {
+      "id": "a4d8dadb1ab84a63",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2598`"
+    },
+    {
+      "id": "9af4cd2d17105b91",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2812`; `crates/squad-tui/src/help/bindings.rs:201`"
+    },
+    {
+      "id": "43857eab5433dfa3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2822`"
+    },
+    {
+      "id": "7959428280c0d796",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2641`"
+    },
+    {
+      "id": "f496217fff59c4b2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/input_events.rs:28`; `crates/squad-tui/src/app.rs:2479`"
+    },
+    {
+      "id": "f23ae851616cf876",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:699`"
+    },
+    {
+      "id": "ab215aa406adbc36",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/tests/banners.rs:77`"
+    },
+    {
+      "id": "b290dba9136ec6a1",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:709`"
+    },
+    {
+      "id": "be512e1408fa8b90",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/tests/fx_pick.rs:50`"
+    },
+    {
+      "id": "da1dfcef8e6ffb4a",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/06-tui-ratatui.md:719`"
+    },
+    {
+      "id": "9ad86dc94b115cae",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:835`; `crates/squad-core/src/router/crosscheck.rs:1005`"
+    },
+    {
+      "id": "f345d77dc25dee72",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/e2e/validation-mcp-data-native.json:2`"
+    },
+    {
+      "id": "a0a4f56c7dbd947c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/results-mcp-data-lifecycle-qualification.json:85,97,101`; `scripts/e2e/delete_proofs.py:100`"
+    },
+    {
+      "id": "2ae3d6d5358aaf12",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/e2e/mcp_data.py:1144,2395`"
+    },
+    {
+      "id": "0752d9aa085fa8f1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/e2e/delete_proofs.py:121`"
+    },
+    {
+      "id": "515f630b39fed9ce",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:143`"
+    },
+    {
+      "id": "b9cc3f453d685023",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:249`"
+    },
+    {
+      "id": "919a4ddfaff18140",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:1167`"
+    },
+    {
+      "id": "079fd01853cab67b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:1378`"
+    },
+    {
+      "id": "68cfa8d509c90057",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:684`"
+    },
+    {
+      "id": "3142b5ef4ecffac5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:1439`"
+    },
+    {
+      "id": "6d1a63cd5311a6b3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:378`"
+    },
+    {
+      "id": "a5dc3f8b77dcd7fe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:1093`"
+    },
+    {
+      "id": "b353c74a9bd0b5ec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`a623a3fe0:README.md:962`"
+    },
+    {
+      "id": "65b2c394604a68fa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`.github/workflows/ci.yml:1`"
+    },
+    {
+      "id": "e8b1bbec34420d0c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`.github/workflows/ci.yml:1`"
+    },
+    {
+      "id": "763873de46a784c9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`.github/workflows/ci.yml:1`"
+    },
+    {
+      "id": "7cbc5cff7d6fd059",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`.github/workflows/release.yml:43`"
+    },
+    {
+      "id": "0a55d5e3c56abc3f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/Cargo.toml:15`, `crates/squad-core/src/room.rs:382`, `crates/squad-tui/Cargo.toml:20`"
+    },
+    {
+      "id": "5c385d0c66ceaebc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/Cargo.toml:9`, `crates/squad-agents/tests/isolation.rs:4`, `crates/squad-core/src/router/executor.rs:1`"
+    },
+    {
+      "id": "1cfebf01ff4215b0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:162`, `crates/squad-cli/src/sessions.rs:937`, `crates/squad-core/src/room.rs:1021`"
+    },
+    {
+      "id": "b8ffbb79c4e952bd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/clear.rs:46`, `crates/squad-core/src/router/mod.rs:936`"
+    },
+    {
+      "id": "10fd273ca66a21cc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:486`, `crates/squad-protocol/src/config.rs:549`, `crates/squad-cli/src/main.rs:294`"
+    },
+    {
+      "id": "8103df0257297f88",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:885`, `crates/squad-protocol/src/config.rs:966`, `crates/squad-tui/src/room_adapter.rs:416`"
+    },
+    {
+      "id": "7c53a8144bf0ffcd",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/05-foundations-room-api-and-cli.md:274`"
+    },
+    {
+      "id": "193d5461f23340b3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:822`, `crates/squad-core/src/prompts/load.rs:21`"
+    },
+    {
+      "id": "1bc8e8428a0a63fd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:773`, `crates/squad-core/src/room.rs:956`, `.env.example:1`"
+    },
+    {
+      "id": "8a5ae55a08038526",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:580`, `crates/squad-core/src/orchestrator/judge.rs:8`"
+    },
+    {
+      "id": "19aaacf90d7c8b74",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:956`, `crates/squad-protocol/src/parser/parser.rs:952`"
+    },
+    {
+      "id": "b2a5e82a72b42725",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:956`, `crates/squad-protocol/src/parser/parser.rs:952`"
+    },
+    {
+      "id": "4d07e51b6b07f236",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/release.rs:1222`, `crates/squad-core/src/room.rs:956`, `crates/squad-protocol/src/config.rs:773`"
+    },
+    {
+      "id": "6566d749e0a6d265",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/export.rs:19`, `crates/squad-cli/src/doctor.rs:79`"
+    },
+    {
+      "id": "db47b7659687b22c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`setup.sh:44`, `setup.sh:176`"
+    },
+    {
+      "id": "95ec86b04dcade4e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/main.rs:566`, `crates/squad-cli/src/sessions.rs:1420`, `crates/squad-core/src/router/mod.rs:936`"
+    },
+    {
+      "id": "d5a0b2b0078f8bec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:601`, `crates/squad-protocol/src/requests.rs:119`, `crates/squad-core/src/router/preflight.rs:121`"
+    },
+    {
+      "id": "8e3970226dc70cff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:807`, `crates/squad-core/src/state.rs:10`, `crates/squad-tui/src/session.rs:1933`"
+    },
+    {
+      "id": "184aa1b6e391ad37",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:807`, `crates/squad-core/src/room.rs:1021`, `crates/squad-store/src/accounting.rs:1`"
+    },
+    {
+      "id": "32eb890739a176e2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/room.rs:1033`, `crates/squad-tui/src/room_adapter.rs:115`"
+    },
+    {
+      "id": "2bccd2a88ec5f3e0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/session.rs:2162`, `crates/squad-core/src/banner/mod.rs:14`"
+    },
+    {
+      "id": "464b195fcd08a9a8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/session.rs:1620`, `crates/squad-tui/src/transcript.rs:160`, `crates/squad-protocol/src/envelopes.rs:400`"
+    },
+    {
+      "id": "374ed63d507eb899",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/session.rs:2622`, `crates/squad-store/src/clear.rs:58`"
+    },
+    {
+      "id": "dc578865264b9655",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:153`, `crates/squad-core/src/router/mod.rs:805`"
+    },
+    {
+      "id": "92b898bcc8b22feb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:159`, `crates/squad-core/src/router/debates.rs:100`"
+    },
+    {
+      "id": "744014f4ab52f5d6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:6`, `crates/squad-protocol/src/parser/parser.rs:1`"
+    },
+    {
+      "id": "5bac159f077a3117",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:228`, `crates/squad-core/src/router/debates.rs:272`"
+    },
+    {
+      "id": "4c9eb629c3e519e0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-core/src/router/debates.rs:297`"
+    },
+    {
+      "id": "941cd014570aa8ba",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/requests.rs:119`, `crates/squad-core/src/router/picks.rs:260`"
+    },
+    {
+      "id": "2313edd5a4f8871f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:68`, `crates/squad-tui/src/help/bindings.rs:1`"
+    },
+    {
+      "id": "3dfd8e908b0fb366",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/buslog.rs:126`, `crates/squad-core/src/bus/diagnostics.rs:4`"
+    },
+    {
+      "id": "026ebb2d0cbbed12",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/snapshots/cli_surface__help.snap:1`"
+    },
+    {
+      "id": "83e84b475bb58c9c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/snapshots/cli_surface__help.snap:1`"
+    },
+    {
+      "id": "2e714bdb8847bfd0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:91`"
+    },
+    {
+      "id": "fe29a8a77481b64c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:402`, `crates/squad-cli/tests/send.rs:8`, `crates/squad-cli/tests/send.rs:712`"
+    },
+    {
+      "id": "603469a89493d102",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/output.rs:389`, `crates/squad-cli/src/output.rs:429`, `crates/squad-cli/src/output.rs:451`, `crates/squad-cli/tests/send.rs:572`"
+    },
+    {
+      "id": "bce02c4e38997363",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:257`"
+    },
+    {
+      "id": "8a833fd0d8d9c7d9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:220`, `crates/squad-core/src/router/preflight.rs:121`"
+    },
+    {
+      "id": "1978da8785b23bdf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:305`, `crates/squad-core/tests/crosscheck_room.rs:398`"
+    },
+    {
+      "id": "e39d5ebddc6b575d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/output.rs:1`, `crates/squad-cli/src/send.rs:378`"
+    },
+    {
+      "id": "3b302fcc4255f1d9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/mod.rs:1`, `crates/squad-core/src/banner/mod.rs:14`"
+    },
+    {
+      "id": "4a8488443d96c5ec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/census_export.rs:10`, `crates/squad-core/src/export/mod.rs:1186`"
+    },
+    {
+      "id": "be036f57c20fa92c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/sessions.rs:976`, `crates/squad-cli/src/sessions.rs:1032`, `crates/squad-cli/src/sessions.rs:1381`"
+    },
+    {
+      "id": "ea8ea72dfb9efa75",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/main.rs:56`, `crates/squad-cli/src/main.rs:993`, `crates/squad-cli/src/args.rs:610`"
+    },
+    {
+      "id": "62039d71531787d3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/doctor.rs:315`"
+    },
+    {
+      "id": "42cc7e8abeff14a8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/doctor.rs:79`, `crates/squad-cli/src/doctor.rs:413`"
+    },
+    {
+      "id": "04a00aaa7f8832fa",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/doctor.rs:55`"
+    },
+    {
+      "id": "5f0a87a0c338b30a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/doctor.rs:413`, `crates/squad-cli/src/env-help.md:1`"
+    },
+    {
+      "id": "9679986e46d3a329",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/bus/diagnostics.rs:4`, `crates/squad-cli/src/buslog.rs:126`"
+    },
+    {
+      "id": "6dac54527472df46",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/buslog.rs:160`, `crates/squad-tui/src/ui.rs:1135`"
+    },
+    {
+      "id": "c76228a9637d8bf3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-core/src/router/stop.rs:68`"
+    },
+    {
+      "id": "612cd38b6a57bd45",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/controls_tests.rs:195`, `crates/squad-core/src/router/stop.rs:33`"
+    },
+    {
+      "id": "1ce68d0a0ff52618",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:297`, `crates/squad-core/tests/room_judge.rs:211`"
+    },
+    {
+      "id": "8f12f0e1547034fe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/mod.rs:927`, `crates/squad-core/src/router/regen.rs:5`"
+    },
+    {
+      "id": "f8946e6fc74a37d5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/examples.json:2000`, `crates/squad-cli/tests/release.rs:1222`"
+    },
+    {
+      "id": "4eff6b3b92927fa4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/main.rs:941`, `crates/squad-cli/src/main.rs:993`"
+    },
+    {
+      "id": "738b80a1c32a6c1a",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/milestones/M9-tune-and-bass-ackwards.md:3` (`93a71f277`)"
+    },
+    {
+      "id": "4a11a77a1332adb3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/new_mode_counts.rs:8` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "5223a6dd3bc97b6a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tune_tallies.rs:162` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "886cec4840fcddb3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/typeahead.rs:149` (`6b7c17a09`)"
+    },
+    {
+      "id": "2cabed56f926c3cc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/contest.rs:11` (`6b7c17a09`)"
+    },
+    {
+      "id": "b2093c8e26befd25",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/envelopes.rs:146` (`6b7c17a09`)"
+    },
+    {
+      "id": "7e2f2bcdcf3a3f29",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/work.rs:14` (`6b7c17a09`)"
+    },
+    {
+      "id": "e96364a294c526dc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/contests.rs:233` (`6b7c17a09`)"
+    },
+    {
+      "id": "a6e0573bcf8b2004",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/types.rs:180` (`6b7c17a09`)"
+    },
+    {
+      "id": "7c3af59217a878cc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/new_modes_tests.rs:112` (`6b7c17a09`)"
+    },
+    {
+      "id": "350798b029000e70",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:856` (`6b7c17a09`)"
+    },
+    {
+      "id": "a84166e5736c060f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:6` (`6b7c17a09`)"
+    },
+    {
+      "id": "f267e247a9e8c9a9",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/new_modes_tests.rs:112` (`6b7c17a09`)"
+    },
+    {
+      "id": "70b4ea7f5e8ff289",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/requests.rs:372` (`6b7c17a09`)"
+    },
+    {
+      "id": "5b98bd02a10ca3c5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/schema.rs:83` (`6b7c17a09`)"
+    },
+    {
+      "id": "60b239a5d6692f6b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_fencing.rs:208` (`origin/main`)"
+    },
+    {
+      "id": "712a7debf1cb1831",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:123` (`6b7c17a09`)"
+    },
+    {
+      "id": "78bff7ef537ac57a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/executor_call.rs:54` (`6b7c17a09`)"
+    },
+    {
+      "id": "77ad921294587b13",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:4` (`6b7c17a09`)"
+    },
+    {
+      "id": "961720f55abc20ad",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/contest_storage.rs:417` (`6b7c17a09`)"
+    },
+    {
+      "id": "6a182f64094d2823",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/typeahead.rs:180` (`6b7c17a09`)"
+    },
+    {
+      "id": "8c9e82a4c9001b75",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/preflight.rs:135` (`6b7c17a09`)"
+    },
+    {
+      "id": "29274e8ef480dd4c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/output.rs:300` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "1487b39328e86dd3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/actions_shell.rs:99` (`6b7c17a09`)"
+    },
+    {
+      "id": "479a965daee59ad9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/contests.rs:395` (`6b7c17a09`)"
+    },
+    {
+      "id": "3b719e69c5dc6bd6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_fencing.rs:250` (`origin/main`)"
+    },
+    {
+      "id": "3686dff4241dfd41",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/mcp.rs:75` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c3e2459d0051983c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/tune.rs:73` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "4ee698aeb4c3788d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/migrations/0019_tune.sql:208` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "38964885181e6a6f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/tune.rs:22` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c922f182c14ed558",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tune.rs:657` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "cca4087fa992c37a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tune_tallies.rs:104` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "beed4e77f68ee76f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tune_tallies.rs:198` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "8c6b38cd26b9a661",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tune_workflows.rs:896` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "72f86a4607e94aa3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/tune.rs:117` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "dd6c7fe7d45205ad",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tune.rs:246` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "2b20ad8ac180cada",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/tune.score.md:1` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "5129391a6e6c2586",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/tune.rs:5` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "6b785298e7667c93",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/tune_view.rs:17` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "6f621427a0e0ca2d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tune_workflows.rs:620` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "e3f213a71b097f98",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/tune_tallies.rs:29` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "224dbcdeb001b937",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/tune.rs:6` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "05a85cab6a5b7115",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`crates/squad-core/tests/tune_workflows.rs:368` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "2d60af77af0d642d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/modes/tune.md:50` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "5999883113c9c016",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/bass_ackwards_prd.rs:84` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "f4b94714e8c4d584",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/bass_ackwards_prd.rs:46` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c718a4644371036f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/bass_ackwards_prd.rs:13` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "16228add5d19d697",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:310` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "67ecd8a0c62e9ef8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_tallies.rs:7` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "aa1e4dce6a5af806",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_tallies.rs:75` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "627f40936d4abbf2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/bass_ackwards_prd.rs:1051` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "f5ec252890be2ebe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_workflows.rs:680` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "80e8d1be7a196ce0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/runtime/bass_ackwards_prd.rs:54` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c3860692f61d6e7d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_tallies.rs:24` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "1dd272591aacd710",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/bass_ackwards_prd.review.md:1` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "39c2c869310e2c4f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/bass_ackwards_prd.rs:114` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "db3cebd002c7bcbd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/bass_ackwards_prd_view.rs:41` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c2e33a9bbf332cd2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_workflows.rs:181` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "58f564da67399df6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_tallies.rs:96` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "6657075e94b87c33",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/bass_ackwards_prd.rs:6` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "99a8db9c483dfa00",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/modes/bass_ackwards_prd.md:47` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "077c74c1300de4a8",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/M9-tune-and-bass-ackwards.md:148` (`93a71f277`)"
+    },
+    {
+      "id": "1104293cdb9164eb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/router_fencing.rs:208` (`origin/main`)"
+    },
+    {
+      "id": "19d1f5b968bd0c3c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/isolation.rs:305` (`origin/main`)"
+    },
+    {
+      "id": "3ca033b642f54475",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/mode_recovery.rs:945` (`origin/main`)"
+    },
+    {
+      "id": "555409a9ed312b0c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/new_mode_counts.rs:8` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "31525964db2732e4",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:73` (`origin/main`)"
+    },
+    {
+      "id": "67f154c0cbf02b49",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`README.md:299` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "d71fa82866beda8a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:26` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "c991ad28ab704e71",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/new_mode_counts.rs:8` (`origin/integration-v0.2.0`)"
+    },
+    {
+      "id": "d31e1fef51670161",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/costs.md:211` (`origin/main`)"
+    },
+    {
+      "id": "5819264126273bfc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:26` (`origin/main`)"
+    },
+    {
+      "id": "fa16953ae1bd58f8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:27` (`origin/main`)"
+    },
+    {
+      "id": "a8fd85d1770a99e3",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:3,6`"
+    },
+    {
+      "id": "b73683a471b90cf4",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:17`"
+    },
+    {
+      "id": "196eb1e1ab47e794",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:20`"
+    },
+    {
+      "id": "ed1805c540828d70",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:25`"
+    },
+    {
+      "id": "902fb3c975bc0d33",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:52`"
+    },
+    {
+      "id": "5ba8842af8f0f08e",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:56`"
+    },
+    {
+      "id": "726f9ccc735d7236",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/rank_workflows.rs:661,666`"
+    },
+    {
+      "id": "fbc3470983a1a207",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/release-v0.2.0:crates/squad-core/tests/agents_accounting.rs:388,391,397,436`"
+    },
+    {
+      "id": "951409d602fe9e44",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/release-v0.2.0:crates/squad-core/tests/agents_accounting.rs:407,425,428`"
+    },
+    {
+      "id": "718dbc72c3f6b388",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/release-v0.2.0:crates/squad-core/tests/bass_ackwards_prd_tallies.rs:38`; `docs/prd/milestones/v0.2.0-integration.md:85`"
+    },
+    {
+      "id": "c61e2c70dec659dc",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:92`"
+    },
+    {
+      "id": "c636c47b516e815f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:46`"
+    },
+    {
+      "id": "4f71af889e927abf",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:104,110`"
+    },
+    {
+      "id": "04b4eddac8d67599",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:120`"
+    },
+    {
+      "id": "990f6ea3f4e72095",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:19`"
+    },
+    {
+      "id": "af45f947dcb1ccf2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:19,81`"
+    },
+    {
+      "id": "0a76a27cf0ead346",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:142`"
+    },
+    {
+      "id": "8fc8af3b5f3b9281",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:25,61`"
+    },
+    {
+      "id": "de9cd066628c7005",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:26`"
+    },
+    {
+      "id": "e561536c2df18122",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/composed.log:5,9,13`"
+    },
+    {
+      "id": "ea216c516d0b1476",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-integration-step5/composed.log:5,9,13`"
+    },
+    {
+      "id": "2b607e1e0714d514",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:88`"
+    },
+    {
+      "id": "06525d4ebc0a7180",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:28,88`"
+    },
+    {
+      "id": "a069fc7cadd272c3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:88`"
+    },
+    {
+      "id": "8e49a726e3a99217",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:28,88`"
+    },
+    {
+      "id": "573015922becddf5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:81`"
+    },
+    {
+      "id": "680f18516050239f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:3,15`"
+    },
+    {
+      "id": "f58ee6452d3325a9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:3,15,24`"
+    },
+    {
+      "id": "c65dca24dc188beb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:30`"
+    },
+    {
+      "id": "318947a0609080d1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:29`"
+    },
+    {
+      "id": "be469e570612c35c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:221`"
+    },
+    {
+      "id": "051f87c80f6aa914",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:224`"
+    },
+    {
+      "id": "bb9ca3e8429e9dbb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-27-debug.md:24,29`; `docs/reports/v0.2.0-debug-fixture/README.md:1`"
+    },
+    {
+      "id": "cac987361099d335",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-27-debug.md:41,44,45`"
+    },
+    {
+      "id": "10e12aa8445a7bec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/live-smoke-2026-11-26-v0.2.0.md:81`; `docs/live-smoke-2026-11-27-debug.md:1`"
+    },
+    {
+      "id": "22bfb8ef0a64e952",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`integration/v0.2.2:docs/costs.md:165`, `docs/live-smoke-2026-11-27-v0.2.0.md:37`"
+    },
+    {
+      "id": "d9202c9f2f18db01",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:76`"
+    },
+    {
+      "id": "444571fa7a37d784",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:77`"
+    },
+    {
+      "id": "379f50fc71cafc12",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:81`"
+    },
+    {
+      "id": "ff233b05a8143101",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:85`"
+    },
+    {
+      "id": "6ad002fac3dd8ad3",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:86`"
+    },
+    {
+      "id": "9dc7662fd3914f9f",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:93`"
+    },
+    {
+      "id": "6f7f8899802197fa",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:98`"
+    },
+    {
+      "id": "895604d1a3990918",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/live-smoke-2026-11-27-v0.2.0.md:99`"
+    },
+    {
+      "id": "e61b6b2a53eb246d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:1109`"
+    },
+    {
+      "id": "09aa69fc6ea704bc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/help/mod.rs:662`"
+    },
+    {
+      "id": "ce172d60c12a0794",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-slice-c-results.json:12`"
+    },
+    {
+      "id": "a773e4d2ff371722",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-slice-c-results.json:1`"
+    },
+    {
+      "id": "9922f8540123f254",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/e2e/tui_slice_c.py:921`; `crates/squad-tui/src/wizard.rs:903`"
+    },
+    {
+      "id": "68a3f1f8a22fd33b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-slice-c-results.json:3003`"
+    },
+    {
+      "id": "b5528340c8d39232",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-slice-c-results.json:3025`"
+    },
+    {
+      "id": "8ca52f7232bc7cec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-slice-c-results.json:3091`"
+    },
+    {
+      "id": "7ab7cc7e9da352a8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-slice-c-results.json:3245`"
+    },
+    {
+      "id": "9ec8e104e6ef7c63",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-slice-c-results.json:3003`; `docs/e2e/tui-slice-c-report.md:57`"
+    },
+    {
+      "id": "798e5155a5b3e381",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-slice-c-report.md:59`"
+    },
+    {
+      "id": "299e98cd8a540cef",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-slice-c-report.md:61`"
+    },
+    {
+      "id": "3f0e2b66540ecd33",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/review-kit/drive.py:89`; `crates/squad-protocol/src/config.rs:371`"
+    },
+    {
+      "id": "427d268d22b7d31f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/review-kit/drive.py:124`"
+    },
+    {
+      "id": "101fa80adc57424a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/review-kit/drive.py:124`"
+    },
+    {
+      "id": "6bbbbd1693da0d2e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/review-kit/contrast.md:7`"
+    },
+    {
+      "id": "7347417bd9a30253",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/review-kit/samples/auth-401.txt:11`"
+    },
+    {
+      "id": "86881c01132cf436",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/review-kit/findings.md:13`"
+    },
+    {
+      "id": "9d58b5e0780e4642",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/samples/rate-429.txt:20`"
+    },
+    {
+      "id": "8fde7d6165517486",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/review-kit/findings.md:31`"
+    },
+    {
+      "id": "1278776260052b65",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/demo/walkthrough.md:35`"
+    },
+    {
+      "id": "42981b6f2047ad64",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/demo/report.md:7`"
+    },
+    {
+      "id": "91d2cee5c31eba8c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/demo/walkthrough.md:35`"
+    },
+    {
+      "id": "c3ca0f608447a140",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/env-help.md:33` (`origin/main`)"
+    },
+    {
+      "id": "d0bc99a53b9ce8e0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`NOTICE:6` (`origin/main`)"
+    },
+    {
+      "id": "129e6a6207bdda02",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/open-questions.md:14` (`93a71f277`)"
+    },
+    {
+      "id": "b2cae59dcc918289",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/survey.rs:638`"
+    },
+    {
+      "id": "01e5a8956e11d4bd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/event_pages.rs:142`"
+    },
+    {
+      "id": "71b3947476caa120",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/models.rs:4`"
+    },
+    {
+      "id": "8ed6181071c2a29d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/schema.rs:182`"
+    },
+    {
+      "id": "8eff53e3b56e60ff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/validate_context_tests.rs:217`"
+    },
+    {
+      "id": "b086597f40429c35",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:178`"
+    },
+    {
+      "id": "df97a2d3378ba3c2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:125`"
+    },
+    {
+      "id": "d95402d86448116a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/lexer_tests.rs:116`"
+    },
+    {
+      "id": "3e4026cb4b85a869",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:210`"
+    },
+    {
+      "id": "896f3807d9b1e986",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/validate_context_tests.rs:93`"
+    },
+    {
+      "id": "38c51f05fc0f1f57",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/validate_context_tests.rs:197`"
+    },
+    {
+      "id": "a9db79b9664cc68a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:386`"
+    },
+    {
+      "id": "6feb918690664925",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:125`"
+    },
+    {
+      "id": "49847c6dddc2fc28",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:218`"
+    },
+    {
+      "id": "98ac88d819d92164",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:401`"
+    },
+    {
+      "id": "e89981c27e4b10dd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/validate_context_tests.rs:217`"
+    },
+    {
+      "id": "2f05d33fc637bd9f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_validation.rs:91`"
+    },
+    {
+      "id": "6a09b3909c424009",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/router_debates.rs:1468`"
+    },
+    {
+      "id": "41577ecd535b03b8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/cases.rs:30`"
+    },
+    {
+      "id": "eac20f3b4be86bfa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/contest_steps.rs:84`"
+    },
+    {
+      "id": "ed5a352da61acb69",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_fencing.rs:208`"
+    },
+    {
+      "id": "7d8402bb5a67000c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/recovery.rs:124`"
+    },
+    {
+      "id": "ae656683ced80790",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/tests/event_pages.rs:142`"
+    },
+    {
+      "id": "ef4c927ab3592187",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/storage_lifecycle.rs:6`"
+    },
+    {
+      "id": "5d407b57c1f7414b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/theme/palette.rs:439` (`origin/main`)"
+    },
+    {
+      "id": "5e43a7378ba12315",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/theme/palette.rs:439` (`origin/main`)"
+    },
+    {
+      "id": "18b28bdc5739ba8b",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/07-tui-effects-and-motion.md:52` (`93a71f277`)"
+    },
+    {
+      "id": "86299c052e174efd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/chrome.rs:33` (`origin/main`)"
+    },
+    {
+      "id": "c2a80cd95563c7c3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/ui_fx.rs:67` (`origin/main`)"
+    },
+    {
+      "id": "6614da5bf5e100a9",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/ui_fx.rs:805` (`origin/main`)"
+    },
+    {
+      "id": "11029aaccc6e1204",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/debate.rs:369` (`origin/main`)"
+    },
+    {
+      "id": "dfdfb030266e7551",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2337` (`origin/main`)"
+    },
+    {
+      "id": "c0f586d7daee2f1a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/tests/pty.rs:2232` (`origin/main`)"
+    },
+    {
+      "id": "2d40494da59226e5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/grill.rs:227` (`origin/main`)"
+    },
+    {
+      "id": "2d7661bb2b35198a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_meter.rs:68` (`origin/main`)"
+    },
+    {
+      "id": "ddc6395b354152eb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_pick.rs:115` (`origin/main`)"
+    },
+    {
+      "id": "685c0e519c853fc4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_banner.rs:307` (`origin/main`)"
+    },
+    {
+      "id": "0fa17f7b406a2332",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/ui_fx.rs:572` (`origin/main`)"
+    },
+    {
+      "id": "f4658dfa373ba65e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/banner.rs:395` (`origin/main`)"
+    },
+    {
+      "id": "c525fedfd172d229",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/ui_fx.rs:572` (`origin/main`)"
+    },
+    {
+      "id": "de39664f6b6b2dd4",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/07-tui-effects-and-motion.md:289` (`93a71f277`)"
+    },
+    {
+      "id": "60640a0c0d4b5c50",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/04-agents-and-openrouter.md:3`"
+    },
+    {
+      "id": "3854f3b6dd9fb94a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:856`"
+    },
+    {
+      "id": "1187495b724a9a6c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/room_state.rs:421`"
+    },
+    {
+      "id": "a4b33dd5e5cae7cd",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/04-agents-and-openrouter.md:35`"
+    },
+    {
+      "id": "e9d044b8dd7d3748",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:513`"
+    },
+    {
+      "id": "c938b20337499e24",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/failover.rs:457`"
+    },
+    {
+      "id": "efadb4dbbff53c0c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/context.rs:63`"
+    },
+    {
+      "id": "639a1bcc9a9efaf1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/context.rs:63`"
+    },
+    {
+      "id": "84bb1eadb0cdabf4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/context_fit.rs:1`"
+    },
+    {
+      "id": "21680957cf92e445",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:304`"
+    },
+    {
+      "id": "e8503507e496dcb1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/agents/mod.rs:226`"
+    },
+    {
+      "id": "6b80ea8f3ebfaf3b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:117`"
+    },
+    {
+      "id": "6719c91978f04ea4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/agents_integration.rs:166`"
+    },
+    {
+      "id": "5f08a0651f756c06",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/04-agents-and-openrouter.md:335`"
+    },
+    {
+      "id": "d22fbfe1027329ba",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/wizard.rs:518` (`9d2dcd5f`)"
+    },
+    {
+      "id": "cb41f35ea243a120",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:13` (`93a71f277`)"
+    },
+    {
+      "id": "2fbeb41421764b55",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/review-kit/v3/report.md:23` (`93a71f277`)"
+    },
+    {
+      "id": "7e4a07d8d4f76cc3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`scripts/review-kit/v2/journeys.py:109` (`9d2dcd5f`)"
+    },
+    {
+      "id": "8486b84f62b8454d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/ux-rounds/round-10-evidence/kit/key-matrix.json:7` (`origin/main`)"
+    },
+    {
+      "id": "5f02401a0c6a35e0",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:48` (`93a71f277`)"
+    },
+    {
+      "id": "a69a52672ca6f19c",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:72` (`93a71f277`)"
+    },
+    {
+      "id": "7df952ad51a589e8",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:85` (`93a71f277`)"
+    },
+    {
+      "id": "ae73d0d34c8d2d0a",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/review-kit/v3/report.md:112` (`93a71f277`)"
+    },
+    {
+      "id": "a65ce7b54f1a7b0a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/Cargo.toml:24` (`9d2dcd5f`)"
+    },
+    {
+      "id": "37c8b028a04d0507",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/reports/ux-rounds/round-10-evidence/kit/summary.json:2` (`origin/main`)"
+    },
+    {
+      "id": "db9318544f083654",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:159` (`93a71f277`)"
+    },
+    {
+      "id": "09ab40d4e74be924",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:160` (`93a71f277`)"
+    },
+    {
+      "id": "d9e4068c7df006b0",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:161` (`93a71f277`)"
+    },
+    {
+      "id": "541b1bb5f4d2e913",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:162` (`93a71f277`)"
+    },
+    {
+      "id": "0356ffd4aec67e79",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:163` (`93a71f277`)"
+    },
+    {
+      "id": "60d5d48d0e589250",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:166` (`93a71f277`)"
+    },
+    {
+      "id": "e28b72e1cec9d512",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:169` (`93a71f277`)"
+    },
+    {
+      "id": "aa827f79527cf33c",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:178` (`93a71f277`)"
+    },
+    {
+      "id": "d4cf95868e903caf",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/review-kit/v3/report.md:179` (`93a71f277`)"
+    },
+    {
+      "id": "b3f1e5f70c27e6ca",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/doctor.rs:80` (`origin/main`)"
+    },
+    {
+      "id": "4f2d70b96d3122ff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-installed-beta-results.json:15`; `docs/e2e/tui-installed-beta-results.json:14231`"
+    },
+    {
+      "id": "0870f7a372810d3d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-installed-beta-results.json:83`"
+    },
+    {
+      "id": "4b08f9ab061d2177",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-installed-beta-report.md:25`"
+    },
+    {
+      "id": "99f9d408bd98a9d3",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-installed-beta-report.md:26`"
+    },
+    {
+      "id": "2efaf47dd8f3d57e",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-installed-beta-report.md:31`"
+    },
+    {
+      "id": "cef8f32ebc4e0952",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-installed-beta-report.md:36`"
+    },
+    {
+      "id": "56803365e4fc2664",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2497`, `crates/squad-tui/src/session.rs:2030`, `crates/squad-tui/src/session.rs:2440`"
+    },
+    {
+      "id": "175c7ea7a12098d7",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/crosscheck-implementation.md:62`, `docs/reports/m6-ops-security.md:86`"
+    },
+    {
+      "id": "648e712e12e9efd4",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/plans/after-v1-todo.md:43`"
+    },
+    {
+      "id": "fb1b5bfcec1c4375",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:68`; `crates/squad-core/src/router/mod.rs:349`"
+    },
+    {
+      "id": "35764e6805e37b04",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:68`; `crates/squad-core/src/room.rs:965`"
+    },
+    {
+      "id": "ec8c0ef090aa0b1c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:371`; `crates/squad-protocol/src/config.rs:922`"
+    },
+    {
+      "id": "93a0b3ca0fa39011",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:372`"
+    },
+    {
+      "id": "e68a3b38e43b7de4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:394`"
+    },
+    {
+      "id": "3b1b2f48cfe34a64",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/03-command-grammar-and-parser.md:455`"
+    },
+    {
+      "id": "b4eaff96268b6be9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:249`"
+    },
+    {
+      "id": "5f96374d84a0d3be",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:372`"
+    },
+    {
+      "id": "c4d7dc3111ead3b2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/stop.rs:33`; `crates/squad-core/tests/m5_debate_audit.rs:322`"
+    },
+    {
+      "id": "24f7319d97dc71a9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/mod.rs:591`"
+    },
+    {
+      "id": "de35a63c26952e4d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:835`"
+    },
+    {
+      "id": "2656dbec0a2f8c84",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:846`; `crates/squad-core/src/router/crosscheck.rs:1005`"
+    },
+    {
+      "id": "333912ba7ac668aa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:597`; `crates/squad-agents/src/resolver.rs:643`"
+    },
+    {
+      "id": "e803a57f7e870ef0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:88`; `crates/squad-store/src/accounting.rs:210`"
+    },
+    {
+      "id": "dde9652430c7b3f7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:294`; `crates/squad-core/tests/m5_debate_audit.rs:322`"
+    },
+    {
+      "id": "0c13de85cf9e8b03",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:294`; `crates/squad-core/tests/grill_workflows.rs:548`"
+    },
+    {
+      "id": "3cb2db4c8bdff7db",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/stop.rs:33`; `crates/squad-core/tests/m5_debate_audit.rs:322`"
+    },
+    {
+      "id": "750a94df74aad729",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:88`; `crates/squad-protocol/src/parser/teaching.rs:188`"
+    },
+    {
+      "id": "d4e5ade53ff3fe32",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:1327`; `crates/squad-protocol/src/rank.rs:98`"
+    },
+    {
+      "id": "cf072fd0084bab05",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:68`; `crates/squad-core/tests/readback_workflows.rs:293`"
+    },
+    {
+      "id": "1045d6aaf8dac01f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:114`; `crates/squad-protocol/src/parser/parser.rs:1420`"
+    },
+    {
+      "id": "de41cc7c3cc75bcc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/teaching.rs:47`; `crates/squad-cli/tests/commands.rs:564`"
+    },
+    {
+      "id": "1eb1ca7a88c772ea",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/main.rs:46`; `crates/squad-core/src/room.rs:965`"
+    },
+    {
+      "id": "5a52129e1f74cd84",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:417`; `crates/squad-protocol/src/config.rs:597`"
+    },
+    {
+      "id": "26388fe225faff64",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/constants.rs:116`; `crates/squad-protocol/src/config.rs:900`"
+    },
+    {
+      "id": "aa019a02d6575ad2",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:53`"
+    },
+    {
+      "id": "5a47792386626a47",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:57`"
+    },
+    {
+      "id": "e4a64a6497422707",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:61`"
+    },
+    {
+      "id": "dc0972291a7ca9a0",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:62`"
+    },
+    {
+      "id": "75437503af43d522",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:63`"
+    },
+    {
+      "id": "9c16358414111d5b",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:64`"
+    },
+    {
+      "id": "2c448c9301669395",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:65`"
+    },
+    {
+      "id": "8b56b06dc411892c",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:66`"
+    },
+    {
+      "id": "06e14a299efbe132",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:67`"
+    },
+    {
+      "id": "65789785e7309d91",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:69`"
+    },
+    {
+      "id": "4b9dd340464ceff2",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:71`"
+    },
+    {
+      "id": "a683e89ca136d633",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:73`"
+    },
+    {
+      "id": "d1aa2b06758e66e7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/clear.rs:66`; `crates/squad-core/src/router/mod.rs:945`; `crates/squad-cli/src/sessions.rs:1267`"
+    },
+    {
+      "id": "d6ef3734f9715a1e",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:102`"
+    },
+    {
+      "id": "059888bc619f41f4",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-agents/tests/isolation.rs:4`"
+    },
+    {
+      "id": "2fc82658e13ff0cc",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:115`"
+    },
+    {
+      "id": "044a415f91212ecd",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:128`"
+    },
+    {
+      "id": "2c03443d41206255",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:134`"
+    },
+    {
+      "id": "9c24646e55a71cdf",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:145`"
+    },
+    {
+      "id": "0d2ce60e4b21bc83",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:151`"
+    },
+    {
+      "id": "c61bf7e0183455d0",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:152`"
+    },
+    {
+      "id": "f90074b1ff227dd2",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:160`"
+    },
+    {
+      "id": "ac5fce628bcc3353",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:170`"
+    },
+    {
+      "id": "bcee2ff23e62bca6",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/tests/fx_pick.rs:50`"
+    },
+    {
+      "id": "746712b3382078bf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/event_loop.rs:337`"
+    },
+    {
+      "id": "a4b56c40c331189b",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:186`"
+    },
+    {
+      "id": "c2b3247be52c6c10",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-protocol/src/config.rs:797`"
+    },
+    {
+      "id": "7d2a253b9a290a13",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:333`"
+    },
+    {
+      "id": "b77830c5317e72b5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/census.rs:609`; `crates/squad-core/src/router/crosscheck.rs:295`; `crates/squad-core/src/router/survey.rs:276`; `crates/squad-core/src/router/probe.rs:262`"
+    },
+    {
+      "id": "f4dfa6c8e64ab401",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/accounting.rs:161`; `crates/squad-store/src/accounting.rs:44`"
+    },
+    {
+      "id": "c3ad3761aeb6eee6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/accounting.rs:205`; `crates/squad-store/src/accounting.rs:210`"
+    },
+    {
+      "id": "2076c29912cb7e46",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:227`"
+    },
+    {
+      "id": "9559b6858160f231",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/tests/m6_terminal_safety.rs:70`"
+    },
+    {
+      "id": "e0c6368ed47821d5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/stop.rs:33`; `crates/squad-core/tests/agents_judge.rs:95`"
+    },
+    {
+      "id": "5ca589f559d56271",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:116`; `crates/squad-core/tests/agents_judge.rs:147`"
+    },
+    {
+      "id": "857d3011d9b23e9c",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:277`"
+    },
+    {
+      "id": "6a0200a5ccfbf9fc",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:291`"
+    },
+    {
+      "id": "6f1f7171922fbb8e",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:295`"
+    },
+    {
+      "id": "6c62115d427b642c",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:297`"
+    },
+    {
+      "id": "98c020d1b34f8a4d",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:301`"
+    },
+    {
+      "id": "e22bdf7af63e6cf6",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-cli/tests/export.rs:193`"
+    },
+    {
+      "id": "14633ceeae586b6a",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:315`"
+    },
+    {
+      "id": "747e59eafd14dc43",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:317`"
+    },
+    {
+      "id": "5592eaf26bf8d457",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/10-hardening-and-launch.md:342`"
+    },
+    {
+      "id": "a1a442adb0489e07",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`origin/docs/v1.0.0-final-sync:docs/live-smoke-2026-11-25.md:93`"
+    },
+    {
+      "id": "4e279bc5bf0ea245",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/config.rs:440`, `crates/squad-protocol/src/config.rs:580`"
+    },
+    {
+      "id": "6cb3369c02bf82fe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/config.rs:445`, `crates/squad-cli/src/env-help.md:33`"
+    },
+    {
+      "id": "dfd2477f3a24220c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:797`, `crates/squad-protocol/tests/config.rs:440`, `crates/squad-cli/src/env-help.md:39`"
+    },
+    {
+      "id": "4ba8916847d17611",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/controls_tests.rs:195`, `crates/squad-store/tests/daily_spend.rs:1`, `crates/squad-core/tests/e2e_room.rs:229`"
+    },
+    {
+      "id": "7a5dd88bd8d6b1df",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/config.rs:440`, `crates/squad-protocol/src/config.rs:966`, `crates/squad-tui/src/room_adapter.rs:416`"
+    },
+    {
+      "id": "a967a64bb9a3b0ef",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/config.rs:691`, `setup.sh:176`, `.gitignore:2`"
+    },
+    {
+      "id": "9103c772c3a93e42",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`setup.sh:8`, `crates/squad-cli/src/env-help.md:1`, `README.md:1`"
+    },
+    {
+      "id": "bff72dc4c488e0ec",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/env-help.md:33`, `crates/squad-protocol/src/config.rs:939`"
+    },
+    {
+      "id": "0085dfc2b75277c8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/env-help.md:1`, `.env.example:1`, `README.md:1`"
+    },
+    {
+      "id": "91d941fe91584bee",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/env-help.md:5`, `crates/squad-core/src/room.rs:956`, `crates/squad-protocol/src/constants.rs:248`"
+    },
+    {
+      "id": "b7354f782d55b656",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/now_what.rs:2320,2340,2376`"
+    },
+    {
+      "id": "85c3700308ad8fb0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/plan_chain.rs:286,300`"
+    },
+    {
+      "id": "b23c409bdba33688",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/plans/v0.8.0-guided.md:67,71`"
+    },
+    {
+      "id": "a701550ea6ca2863",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/plans/v0.8.0-guided.md:67,79`"
+    },
+    {
+      "id": "3bf27712d540953f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/integration/v0.8.0-rc1:crates/squad-core/src/router/negative_nancy.rs:83,97`; `origin/integration/v0.8.0-rc1:crates/squad-core/src/orchestrator/negative_nancy.rs:104`"
+    },
+    {
+      "id": "370799a23ebc86f2",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/plans/v0.8.0-guided.md:89,94`"
+    },
+    {
+      "id": "c2843084832403b3",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/plans/v0.8.0-guided.md:99,101`"
+    },
+    {
+      "id": "a49a831323e22f60",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`origin/integration/v0.8.0-rc1:crates/squad-tui/src/guided.rs:29,365`"
+    },
+    {
+      "id": "d4cd811d81bb5de7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/integration/v0.8.0-rc1:crates/squad-tui/src/guided.rs:15,249,683`; `crates/squad-cli/src/args.rs:29`"
+    },
+    {
+      "id": "4da1c92df2850a27",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`origin/integration/v0.8.0-rc1:crates/squad-cli/src/mcp/backend/modes.rs:315,408,436`"
+    },
+    {
+      "id": "46f40c04972d2b74",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v1.0.0-release-rehearsal/evidence/plan.json:31` (`origin/test/v1.0.0-release-rehearsal`)"
+    },
+    {
+      "id": "d139ff4366ffb6e0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v1.0.0-release-rehearsal.md:42` (`origin/test/v1.0.0-release-rehearsal`)"
+    },
+    {
+      "id": "4f81964127a22067",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/tests/pty.rs:2232` (`origin/main`)"
+    },
+    {
+      "id": "1ab6b9517c82d465",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/reports/v1.0.0-release-rehearsal/evidence/ci-baseline-command.sh:13` (`origin/test/v1.0.0-release-rehearsal`)"
+    },
+    {
+      "id": "2a362faa7a64c66c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/send.rs:446`, `crates/squad-cli/tests/send.rs:686`, `crates/squad-core/tests/mode_recovery.rs:1`"
+    },
+    {
+      "id": "9becec992deb8b77",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debugging.rs:784`; `crates/squad-core/src/router/debugging.rs:849`; `crates/squad-core/src/router/debugging.rs:938`"
+    },
+    {
+      "id": "d625191145266925",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:3`, `crates/squad-protocol/src/contest.rs:8`"
+    },
+    {
+      "id": "d09ed208310fe11a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/export/survey.rs:141`"
+    },
+    {
+      "id": "6a68a256a69ccc08",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/judge.round.md:3`"
+    },
+    {
+      "id": "8c6ad494808279a8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/contest.rs:8`, `crates/squad-core/src/router/negotiate.rs:1`"
+    },
+    {
+      "id": "7a62b89653bdcfc0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/grill.rs:127`"
+    },
+    {
+      "id": "7326f54b44bd5291",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-tui/src/typeahead.rs:45`"
+    },
+    {
+      "id": "6ca90034694cce21",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/probe.rs:1`, `crates/squad-core/tests/debugging_workflows.rs:322`"
+    },
+    {
+      "id": "8eb1ffe60d3dfeec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/survey.rs:4`, `crates/squad-core/prompts/trace.extract.md:1`"
+    },
+    {
+      "id": "0dcfb2ed0858e423",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tournaments.rs:979`"
+    },
+    {
+      "id": "7477443dd695b012",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:24`"
+    },
+    {
+      "id": "27f8606bd6b89692",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:43`"
+    },
+    {
+      "id": "f50af53c3b7fb5b8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:62`, `crates/squad-core/tests/readback_workflows.rs:395`"
+    },
+    {
+      "id": "45a805d8be8b803f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/debugging_workflows.rs:335`, `crates/squad-core/src/router/readback.rs:618`"
+    },
+    {
+      "id": "c3a98680170700d9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:1`, `crates/squad-core/src/router/human.rs:37`"
+    },
+    {
+      "id": "c08a8e998db43d6c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/contest.rs:309`, `crates/squad-protocol/src/parser/types.rs:666`"
+    },
+    {
+      "id": "270c5316e5b731fa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/help/bindings.rs:192`, `crates/squad-protocol/src/contest.rs:28`"
+    },
+    {
+      "id": "b3c7cf4fed40b798",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:710`, `crates/squad-protocol/src/parser/types.rs:456`"
+    },
+    {
+      "id": "4c2dab1c5e45d2c8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/types.rs:599`, `crates/squad-protocol/src/parser/parser.rs:1266`"
+    },
+    {
+      "id": "15408b4735b8edce",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/context.rs:15`, `crates/squad-protocol/src/parser/parser.rs:770`"
+    },
+    {
+      "id": "07777223f92c6c6b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:15`, `crates/squad-protocol/src/parser/examples.json:2661`"
+    },
+    {
+      "id": "b6a550d85d4e5e6b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/output.rs:1`, `crates/squad-core/src/export/mod.rs:106`"
+    },
+    {
+      "id": "e4ceca9301ec2991",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:1194`, `crates/squad-protocol/src/parser/parser.rs:1266`"
+    },
+    {
+      "id": "6c42f84b5de30c14",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/migrations/0009_new_modes.sql:37`, `crates/squad-store/tests/forge.rs:1`"
+    },
+    {
+      "id": "03ec192f284b76d5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/prompts/inputs_forge.rs:1`, `crates/squad-core/tests/forge_tallies.rs:1`"
+    },
+    {
+      "id": "3add9a5e7006afa4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/forge.rs:1`, `crates/squad-tui/src/fx/forge.rs:1`, `crates/squad-tui/tests/forge_view.rs:55`"
+    },
+    {
+      "id": "afe43447d0eb4f1a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/forge.rank.md:1`, `crates/squad-core/src/router/forge.rs:634`"
+    },
+    {
+      "id": "54702d3140a1c50c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/forge.rs:645`"
+    },
+    {
+      "id": "22606c6116824f1e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/forge.rs:1`, `crates/squad-core/tests/forge_export.rs:5`"
+    },
+    {
+      "id": "eb717f15fec145b9",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/forge.rs:53`, `crates/squad-core/src/export/forge.rs:81`"
+    },
+    {
+      "id": "b2f009a74381f0d1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/forecast.rs:921`"
+    },
+    {
+      "id": "23ca01f4cd739ea0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/forecast.rs:83`, `crates/squad-core/tests/forecast_export.rs:37`"
+    },
+    {
+      "id": "1668e74a315b5f87",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/decide.options.md:1`, `crates/squad-core/src/router/decide.rs:978`"
+    },
+    {
+      "id": "d88650426a718845",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/decide.score.md:1`, `crates/squad-core/src/router/decide.rs:978`"
+    },
+    {
+      "id": "8bbcbefe7374098e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/decide.rs:489`, `crates/squad-protocol/src/constants.rs:49`"
+    },
+    {
+      "id": "8a6a425a808a92e0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/decide.rs:1`, `crates/squad-core/tests/decide_workflows.rs:539`"
+    },
+    {
+      "id": "b47f924d2ce2a68c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/negotiate.brief.md:1`, `crates/squad-core/tests/negotiate_workflows.rs:699`"
+    },
+    {
+      "id": "8d33a1243837e199",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/negotiate.playbook.md:1`, `crates/squad-protocol/src/negotiate.rs:1`"
+    },
+    {
+      "id": "8fc8e375f131594c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/negotiate.rs:1`, `crates/squad-core/tests/negotiate_workflows.rs:550`"
+    },
+    {
+      "id": "31262c745f466950",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/negotiate.rs:1`, `crates/squad-core/tests/negotiate_export.rs:81`"
+    },
+    {
+      "id": "4a3f8ffaaac458a1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/blow_it_up.challenge.md:3`, `crates/squad-core/src/router/blow_it_up.rs:532`"
+    },
+    {
+      "id": "86cb520ebacf4058",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/blow_it_up.rs:513`, `crates/squad-core/src/router/blow_it_up.rs:567`"
+    },
+    {
+      "id": "5ba0e6c45901743a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/blow_it_up.rs:6`, `crates/squad-core/tests/blow_it_up_export.rs:36`"
+    },
+    {
+      "id": "c3341bfff68b672e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/blow_it_up.rs:34`, `crates/squad-tui/src/widgets/blow_it_up.rs:72`"
+    },
+    {
+      "id": "2fbf755a7ffd8eb1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/readback.rs:597`, `crates/squad-core/src/router/readback.rs:811`"
+    },
+    {
+      "id": "f6339bce99aea0d8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/readback_workflows.rs:309`, `crates/squad-core/src/router/readback.rs:670`"
+    },
+    {
+      "id": "e58d00055b8d6cfa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/readback.rs:1`, `crates/squad-core/tests/readback_export.rs:4`"
+    },
+    {
+      "id": "1f9eada6822f5e83",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/readback_workflows.rs:309`, `crates/squad-protocol/src/parser/parser.rs:75`"
+    },
+    {
+      "id": "ba532ca72209b042",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/readback_workflows.rs:330`, `crates/squad-core/src/orchestrator/readback.rs:133`"
+    },
+    {
+      "id": "956bb27bfd02bfb7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/debugging_workflows.rs:322`, `crates/squad-core/tests/new_mode_counts.rs:66`"
+    },
+    {
+      "id": "1767831d8cc786c8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debugging.rs:775`, `crates/squad-core/src/router/debugging.rs:942`"
+    },
+    {
+      "id": "16be9cb2a64cfbeb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/debugging.rs:22`, `crates/squad-core/tests/new_mode_counts.rs:66`"
+    },
+    {
+      "id": "84486ee88a0c7517",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/debugging.rs:1`, `crates/squad-core/tests/debugging_export.rs:35`"
+    },
+    {
+      "id": "81222530e17616c5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/debugging.rs:4`, `crates/squad-tui/src/widgets/debugging.rs:60`"
+    },
+    {
+      "id": "e6d4efd8323a0058",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/debugging.rs:33`, `crates/squad-core/tests/debugging_workflows.rs:415`"
+    },
+    {
+      "id": "930141d5239d97b3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/trace.extract.md:1`, `crates/squad-core/src/router/trace.rs:771`"
+    },
+    {
+      "id": "2c0d37aadd125a59",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/trace.rs:931`, `crates/squad-core/prompts/trace.extract.md:2`"
+    },
+    {
+      "id": "e3a94e0bd7006eed",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/trace.rs:1`, `crates/squad-core/tests/trace_export.rs:5`"
+    },
+    {
+      "id": "fc3cf9ab843d440c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/rank.compare.md:9`, `crates/squad-core/src/router/rank.rs:599`"
+    },
+    {
+      "id": "7ff27ed4d1b237e2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/rank.rs:727`, `crates/squad-core/prompts/rank.compare.md:9`"
+    },
+    {
+      "id": "6106033d0ffb49cd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/rank.rs:1`, `crates/squad-core/tests/rank_export.rs:91`"
+    },
+    {
+      "id": "09d2e148dc8b0d28",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-core/tests/readback_workflows.rs:945`"
+    },
+    {
+      "id": "1a29a814b555283c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/spike.log:3`; `docs/performance.md:124,347`; `docs/reports/v0.2.0-integration-step5/twelve-streams.log:3`"
+    },
+    {
+      "id": "5dda18467bbc8d72",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/banner/fonts/README.md:1`; `crates/squad-tui/tests/fx_banner.rs:145`; `crates/squad-tui/tests/m4b_export_audit.rs:20`"
+    },
+    {
+      "id": "0635def8978e95e2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/spike.log:3,4,5`"
+    },
+    {
+      "id": "994f370da4748ac4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/help/bindings.rs:391`; `crates/squad-tui/src/ui.rs:814`; `crates/squad-tui/tests/m4b_recovery_audit.rs:12`"
+    },
+    {
+      "id": "c5857ceb91f30f9d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/completion.rs:1`; `crates/squad-tui/src/validation.rs:1`"
+    },
+    {
+      "id": "0afb1b30f5ba9d34",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/completion.rs:182`"
+    },
+    {
+      "id": "6bdbd2dce28eff17",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/session.rs:1722`; `crates/squad-tui/tests/contest_actions.rs:283`"
+    },
+    {
+      "id": "994cf549f593d758",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_palette.rs:4,26,226`"
+    },
+    {
+      "id": "c76a6995144f886b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/fx_meter.rs:68,143,196,228`; `crates/squad-store/tests/daily_spend.rs:1`"
+    },
+    {
+      "id": "79d99d55f87902d5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/banner.rs:70`; `crates/squad-core/src/banner/fonts/README.md:1`"
+    },
+    {
+      "id": "8f2e51502cc4e4cd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/m4b_export_audit.rs:20,33`; `crates/squad-core/src/export/mod.rs:1044`"
+    },
+    {
+      "id": "6d087fdf5aadec8e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/preflight.rs:235`"
+    },
+    {
+      "id": "d61c82b5e314e9cf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/census.rs:75`; `crates/squad-tui/tests/census.rs:11`"
+    },
+    {
+      "id": "d7fa06b128889342",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/m4b_fx_input_audit.rs:113`; `crates/squad-tui/tests/preflight.rs:235`; `crates/squad-tui/tests/contest_actions.rs:38`"
+    },
+    {
+      "id": "70a0c601146f7dcb",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/performance.md:124,347`; `docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/composed.log:5`"
+    },
+    {
+      "id": "af84cc69c82fdbf1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/census.rs:11,96`; `crates/squad-tui/tests/fx_census.rs:59,82,101`"
+    },
+    {
+      "id": "5a47a51b4c19f415",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/m4b_recovery_audit.rs:12`; `crates/squad-tui/tests/contest_actions.rs:324`"
+    },
+    {
+      "id": "6eb306f2eda4d222",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/caps.rs:237`; `crates/squad-tui/tests/fx_caps.rs:6,37,96`"
+    },
+    {
+      "id": "a45c5e362e77318f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_palette.rs:26,53,84,106`"
+    },
+    {
+      "id": "b00eb4b855b7d86c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/fx_caps.rs:6`; `crates/squad-tui/tests/fx_palette.rs:4`"
+    },
+    {
+      "id": "e5216380c11b1ae8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/cue.rs:5,42,194`; `crates/squad-tui/src/session.rs:95`; `crates/squad-protocol/src/requests.rs:214`"
+    },
+    {
+      "id": "27edc51815b7f70f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/Cargo.toml:23`; `crates/squad-tui/src/fx/banner.rs:70`; `crates/squad-core/src/banner/fonts/README.md:1`"
+    },
+    {
+      "id": "f55109e3f546e6d5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/session.rs:1935,2584`; `crates/squad-tui/src/widgets/grill.rs:324`; `crates/squad-tui/src/widgets/tournament_events.rs:182`; `crates/squad-tui/src/fx/cue.rs:194`"
+    },
+    {
+      "id": "11e0788563727fee",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/governor.rs:45,79`; `crates/squad-tui/tests/fx_governor.rs:1`"
+    },
+    {
+      "id": "005c1dfb2c5d3758",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/event_loop.rs:337`; `crates/squad-tui/tests/m6_effects.rs:12,36`; `crates/squad-tui/tests/event_loop_shell.rs:80`"
+    },
+    {
+      "id": "4c123e34bf391e0f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/fx-frame.log:5`"
+    },
+    {
+      "id": "25fd26573cb7c204",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_chrome.rs:49,77,81`"
+    },
+    {
+      "id": "04233dfe4091a585",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_status.rs:13,39`"
+    },
+    {
+      "id": "b55bcabd4919863b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_bubble.rs:54,119,138`"
+    },
+    {
+      "id": "f90408c5aca122c2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_dispatch.rs:30,81,162`"
+    },
+    {
+      "id": "9c755011536fc705",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_command.rs:30,66,118`"
+    },
+    {
+      "id": "edebd80c67d24d02",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_particles.rs:16,40,56`"
+    },
+    {
+      "id": "955196d1392dc7c4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/debate.rs:1`; `crates/squad-tui/tests/fx_debate.rs:1`"
+    },
+    {
+      "id": "a4052ef2335c2f4d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_filter.rs:5,86`"
+    },
+    {
+      "id": "a5453de3ce7d5467",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/banner.rs:70`; `crates/squad-tui/tests/fx_banner.rs:145,379`"
+    },
+    {
+      "id": "660ac3e94328a7c9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_banner.rs:12,18,61`"
+    },
+    {
+      "id": "b71ed98ed5d82560",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_banner.rs:236,379`"
+    },
+    {
+      "id": "4e69f2c55fc71fd8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_verdict.rs:61,113`"
+    },
+    {
+      "id": "4b87bbb7683e2b2c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/examples/fx_reel.rs:1`"
+    },
+    {
+      "id": "0c3dfbe4be8e8fe6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_meter.rs:31,68,143,196`"
+    },
+    {
+      "id": "2ee3d87a5519faa6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_grill.rs:85,103,130`"
+    },
+    {
+      "id": "7e1c6a189bf46b9e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/fx_grill.rs:85,103,130`"
+    },
+    {
+      "id": "167ce7dacf70eb04",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/fx_pick.rs:50,115,162`; `crates/squad-tui/tests/contest_actions.rs:38`"
+    },
+    {
+      "id": "36fe87ca12e7cea2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/performance.md:124,347`; `crates/squad-tui/tests/m6_effects.rs:12`"
+    },
+    {
+      "id": "cbef253123c7763f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/cue.rs:50`; `crates/squad-tui/src/session.rs:2117,2210,2314,2637`; `origin/release-1.0.0:crates/squad-tui/src/ui_fx.rs:572`"
+    },
+    {
+      "id": "d93337177d4d72a4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_crosscheck.rs:94,120`; `crates/squad-tui/tests/fx_probe.rs:88,114`"
+    },
+    {
+      "id": "d9d6604968320993",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_banner.rs:103,307,379`"
+    },
+    {
+      "id": "41de542476b0ea4d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/session.rs:2637`; `crates/squad-tui/tests/fx_census.rs:59,82`; `origin/release-1.0.0:crates/squad-tui/src/ui_fx.rs:572`"
+    },
+    {
+      "id": "acb9804566cb6e43",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_census.rs:59,82`"
+    },
+    {
+      "id": "012315b2affc4a65",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_census.rs:101`"
+    },
+    {
+      "id": "bad78c5b9f0fc2d0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_crosscheck.rs:60,79,94`"
+    },
+    {
+      "id": "89f844ec07b43a3c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_crosscheck.rs:94,120`"
+    },
+    {
+      "id": "76c4bfc39fc50aa8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_survey.rs:46,65,87`"
+    },
+    {
+      "id": "7c15332656dcfde1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_survey.rs:87,111`"
+    },
+    {
+      "id": "92a43f0469513782",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/fx/probe.rs:1`; `crates/squad-tui/tests/fx_probe.rs:76,88`"
+    },
+    {
+      "id": "6715a298ae7271d8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_probe.rs:51,76`"
+    },
+    {
+      "id": "c64f2795636c9a9d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/tests/fx_probe.rs:88,114`"
+    },
+    {
+      "id": "5eb480e4d23b5365",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`docs/reports/perf-dirty-cards-2026-11-27/workflow-45935575586/fx-frame.log:5`; `crates/squad-tui/benches/fx_frame.rs:1`"
+    },
+    {
+      "id": "11c149362c8794d2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/room.rs:380`"
+    },
+    {
+      "id": "d731f9ffcb611364",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:4`"
+    },
+    {
+      "id": "0684df0b4b7572ce",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/judge.user.md:9`"
+    },
+    {
+      "id": "3c6ae67fad86f3a5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:916`"
+    },
+    {
+      "id": "33dd11f235d8df6a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/mod.rs:732`"
+    },
+    {
+      "id": "9d2a6f3b08006a4d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/constants.rs:197`"
+    },
+    {
+      "id": "4b7867d061944941",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:219`"
+    },
+    {
+      "id": "bd61e0e50e6024ea",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_grill.rs:79`"
+    },
+    {
+      "id": "cff70b526502e8d2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/examples.json:704`"
+    },
+    {
+      "id": "751027f34a3b3fde",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/context.rs:63`"
+    },
+    {
+      "id": "caf17fa3e89ba259",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:417`"
+    },
+    {
+      "id": "abe480cf2890cdf7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:678`"
+    },
+    {
+      "id": "b2fa597144785920",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`setup.sh:7`"
+    },
+    {
+      "id": "699c49de191b4b43",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/mod.rs:183`"
+    },
+    {
+      "id": "496f1f1717987191",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:869`"
+    },
+    {
+      "id": "5ecbebb7d7bc2e19",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests_grill.rs:79`"
+    },
+    {
+      "id": "f263144963a0ccc0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/questions.rs:75`"
+    },
+    {
+      "id": "99e114a58ef2fe6c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests_modes.rs:19`"
+    },
+    {
+      "id": "095df7fef3ea82fe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/census.rs:180`"
+    },
+    {
+      "id": "4465b4c2a45cae8b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/census.rs:535`"
+    },
+    {
+      "id": "e3bf9b75f49eddb5",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/decisions.md:112`"
+    },
+    {
+      "id": "773cb9ed6da93e4b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/readback.rs:523`"
+    },
+    {
+      "id": "c83d04de8bdaa3da",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:350`"
+    },
+    {
+      "id": "a663e05cdfe4c418",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/forge.rs:33`"
+    },
+    {
+      "id": "e433fac1fb235fc0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/forecast.rs:91`"
+    },
+    {
+      "id": "13a06526fc719984",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/decide.rs:105`"
+    },
+    {
+      "id": "e4a24fc00079db25",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/negotiate.rs:27`"
+    },
+    {
+      "id": "65a31fac9a4e9561",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/blow_it_up.rs:17`"
+    },
+    {
+      "id": "3e1576422dfbc238",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/readback.rs:135`"
+    },
+    {
+      "id": "422150cb3e11b1ab",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/debugging.rs:26`"
+    },
+    {
+      "id": "9b23684b6f342944",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/trace.rs:26`"
+    },
+    {
+      "id": "743a043163be3a53",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/rank.rs:41`"
+    },
+    {
+      "id": "1f28a5ef781322d6",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/prd/decisions.md:128`"
+    },
+    {
+      "id": "3f35dff05998f1fd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/tune.rs:225`"
+    },
+    {
+      "id": "e1a5f371c9286a86",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tune.rs:274`"
+    },
+    {
+      "id": "fe9d253db91a7117",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/tune.rs:90`"
+    },
+    {
+      "id": "d0751518e7b6a85f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tune.rs:274`"
+    },
+    {
+      "id": "bfca784834f8b66a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/tune.rs:270`"
+    },
+    {
+      "id": "b553ce4f79d6e3c6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:164`"
+    },
+    {
+      "id": "6b5268e8776c11a3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/bass_ackwards_prd.rs:1302`"
+    },
+    {
+      "id": "c6b7e15731f4542d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:13`"
+    },
+    {
+      "id": "59d915c13f0c6424",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:771`"
+    },
+    {
+      "id": "a3395c22a0cd7054",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/ci-wait-audit.md:236`"
+    },
+    {
+      "id": "422983ef9efbc9ae",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/ci-wait-audit.md:238`"
+    },
+    {
+      "id": "ba18bc5ac6ecff36",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/ci-wait-audit.md:245`"
+    },
+    {
+      "id": "49c5b0d6a350f3e4",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/ci-wait-audit.md:253`"
+    },
+    {
+      "id": "d072a5063eebf9c2",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-slice-b-report.md:30`"
+    },
+    {
+      "id": "fb6cd359d9ff9e5d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`2ef94ee02:crates/squad-tui/src/widgets/help.rs:394`"
+    },
+    {
+      "id": "63b00fbf4dbb7609",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/app.rs:324`; `crates/squad-tui/src/help/content/room.rs:312`"
+    },
+    {
+      "id": "5b47b2a40e412016",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/help/content/room.rs:318`; `docs/e2e/features-tui.md:312`"
+    },
+    {
+      "id": "b24143a38680243d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/help/content/room.rs:320`; `docs/e2e/features-tui.md:310`"
+    },
+    {
+      "id": "92f4e9111b1b0b2f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/wizard/unavailable.rs:45`; `crates/squad-cli/src/wizard/unavailable.rs:78`"
+    },
+    {
+      "id": "bc7d5109f1f9ec57",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/wizard.rs:998`; `crates/squad-tui/src/paid_disclosure.rs:324`"
+    },
+    {
+      "id": "2d58870bd0bff6e7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/review-kit/v3/sample-index.md:7`"
+    },
+    {
+      "id": "80a71c328aaca906",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/debates.rs:55,144`"
+    },
+    {
+      "id": "8e1e20d01a75e040",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/judge.rs:47,142`; `crates/squad-core/tests/tournament_workflows.rs:216`"
+    },
+    {
+      "id": "96aad204f5ed7ef2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:18,503`"
+    },
+    {
+      "id": "bcf52ffad5c60590",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:18,216`"
+    },
+    {
+      "id": "706dd457d24d3998",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:216,254`; `crates/squad-protocol/tests/tournament.rs:1`"
+    },
+    {
+      "id": "593e8598b0e76736",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:360`; `crates/squad-core/src/orchestrator/census.rs:115,180`"
+    },
+    {
+      "id": "b94fb1f9196bac9e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:360,623`; `crates/squad-protocol/tests/census.rs:4,36`"
+    },
+    {
+      "id": "ac6bb1f1d63f7804",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/survey_workflows.rs:429,1080,1301`; `crates/squad-core/tests/survey_tallies.rs:1`"
+    },
+    {
+      "id": "679585d3f8996af8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/clear.rs:66`; `crates/squad-core/tests/orchestrator/judge.rs:101`"
+    },
+    {
+      "id": "d785fc6623ae36b6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:262,363`; `crates/squad-core/tests/room_judge.rs:211`"
+    },
+    {
+      "id": "e49f3e84f9d80662",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_workflows.rs:548,704`"
+    },
+    {
+      "id": "4c156e2a75cbcadd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/grill.rs:173,204`"
+    },
+    {
+      "id": "dfa858934e2d55bf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/census.rs:195`; `crates/squad-core/tests/census_workflows.rs:623,757`"
+    },
+    {
+      "id": "4c758b932e08185b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/census.rs:4,36,45`"
+    },
+    {
+      "id": "e67368e0b2b39087",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/census.rs:4,44`; `crates/squad-core/src/orchestrator/census.rs:115`"
+    },
+    {
+      "id": "9005c5a7ec9300dd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/orchestrator/census.rs:180,268`; `crates/squad-core/src/router/census.rs:517`"
+    },
+    {
+      "id": "781554d9fb265e68",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/crosscheck.rs:4,23,46`"
+    },
+    {
+      "id": "7c84179529317e45",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/crosscheck.rs:10`; `crates/squad-core/src/router/crosscheck.rs:990,1005`"
+    },
+    {
+      "id": "f710f0f158ee5d5a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/survey.rs:4,36,69,100`"
+    },
+    {
+      "id": "e04c3fe49d43431f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/survey.rs:4,65`; `crates/squad-core/tests/survey_workflows.rs:1301`"
+    },
+    {
+      "id": "b81e8ef4d684e164",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/probe.rs:29,70,88`"
+    },
+    {
+      "id": "a22d78b9ce4d1693",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/census.rs:9`, `crates/squad-store/src/census.rs:67`"
+    },
+    {
+      "id": "c2e30871ea53d39e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/crosscheck.rs:108`, `crates/squad-protocol/src/crosscheck.rs:168`"
+    },
+    {
+      "id": "79314544779ed633",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-agents/src/resolver.rs:388`, `crates/squad-cli/src/doctor.rs:315`"
+    },
+    {
+      "id": "fa601e8b8a74f009",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:466`, `crates/squad-cli/src/args.rs:52`"
+    },
+    {
+      "id": "24ca1ff00f90cb6a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:773`, `crates/squad-core/src/room.rs:956`, `.env.example:1`"
+    },
+    {
+      "id": "62726b9c621b04d2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/constants.rs:146`, `crates/squad-agents/src/resolver.rs:388`, `crates/squad-core/src/room.rs:773`"
+    },
+    {
+      "id": "a865998e42c02833",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/verdict.rs:7`, `crates/squad-protocol/src/census.rs:396`, `crates/squad-protocol/src/crosscheck.rs:158`"
+    },
+    {
+      "id": "d792bad6491cb0c3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/requests.rs:94`, `crates/squad-protocol/src/envelopes.rs:316`, `crates/squad-core/src/router/preflight.rs:319`"
+    },
+    {
+      "id": "0ba80191e467638b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:297`, `crates/squad-core/src/orchestrator/judge.rs:210`, `crates/squad-core/tests/router_debates.rs:892`"
+    },
+    {
+      "id": "6424b155854e10e5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/orchestrator/types.rs:9`, `crates/squad-core/src/orchestrator/contests.rs:22`, `crates/squad-protocol/src/contest.rs:215`"
+    },
+    {
+      "id": "c5bd3ac732f71dc4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/picks.rs:260`, `crates/squad-core/tests/grill_workflows.rs:548`"
+    },
+    {
+      "id": "47fe0d38e88e5e81",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:135`, `crates/squad-core/src/orchestrator/types.rs:39`"
+    },
+    {
+      "id": "42aa8c36b528e77d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/judge.rs:210`, `crates/squad-core/tests/agents_judge.rs:7`"
+    },
+    {
+      "id": "cb4debcc6b7956d6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:153`, `crates/squad-core/src/router/debates.rs:100`, `crates/squad-core/src/router/references.rs:4`"
+    },
+    {
+      "id": "8a5b476b8e01bdaa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:80`, `crates/squad-core/src/room.rs:382`, `crates/squad-cli/src/explain.rs:115`"
+    },
+    {
+      "id": "cc64f462c38bb82f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-protocol/src/requests.rs:1`"
+    },
+    {
+      "id": "6f67bb25d9ad9704",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/census.rs:437`, `crates/squad-protocol/src/census.rs:479`, `crates/squad-store/src/census.rs:23`"
+    },
+    {
+      "id": "b77b84788c48d395",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/requests.rs:7`, `crates/squad-core/src/orchestrator/recovery.rs:9`, `crates/squad-cli/src/send.rs:378`, `crates/squad-core/src/ping.rs:760`"
+    },
+    {
+      "id": "2d582de18ea2d501",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:126`, `crates/squad-core/tests/agents_judge.rs:237`"
+    },
+    {
+      "id": "eab9c03cea89055a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-store/src/events.rs:1`, `crates/squad-store/src/clear.rs:58`"
+    },
+    {
+      "id": "a6cd644ef4139333",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tune.rs:146`, `crates/squad-core/src/router/bass_ackwards_prd.rs:374`"
+    },
+    {
+      "id": "0715a66418d4158e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:264`, `crates/squad-core/src/router/bounds.rs:225`"
+    },
+    {
+      "id": "a9106bfefebfe20a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:748`, `crates/squad-protocol/src/parser/types.rs:480`"
+    },
+    {
+      "id": "a525d611e3dd29e1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/types.rs:661`, `crates/squad-core/src/export/mod.rs:106`, `crates/squad-cli/src/args.rs:1`"
+    },
+    {
+      "id": "27c536b0dbaf72cd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:117`, `crates/squad-protocol/src/parser/parser.rs:1266`"
+    },
+    {
+      "id": "6a9464e60ae567b1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/tune.rs:146`, `crates/squad-core/src/router/tune.rs:1169`"
+    },
+    {
+      "id": "3d3dda121bc17277",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/tune.cases.md:1`, `crates/squad-core/src/router/tune.rs:1447`"
+    },
+    {
+      "id": "c00030a411774704",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/tune.rs:64`, `crates/squad-protocol/src/tune.rs:524`"
+    },
+    {
+      "id": "13ee472e7fdc1c58",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/tune.rs:1`, `crates/squad-core/tests/tune_export.rs:13`"
+    },
+    {
+      "id": "3543ce2f80124e7a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/tune.rs:27`, `crates/squad-core/src/router/tune.rs:1571`"
+    },
+    {
+      "id": "9309c4f375ac3fb0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/prompts/bass_ackwards_prd.done.md:1`, `crates/squad-core/src/router/bass_ackwards_prd.rs:1415`"
+    },
+    {
+      "id": "19822582147b0a45",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:834`, `crates/squad-protocol/src/bass_ackwards_prd.rs:603`"
+    },
+    {
+      "id": "4df00885bdadf98a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/bass_ackwards_prd.rs:180`, `crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:233`"
+    },
+    {
+      "id": "120734451cab96ec",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:220`, `crates/squad-protocol/src/bass_ackwards_prd.rs:603`"
+    },
+    {
+      "id": "f61a7b58d06beec5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/bass_ackwards_prd.rs:269`, `crates/squad-core/src/router/bass_ackwards_prd.rs:1277`"
+    },
+    {
+      "id": "4abca4a20fb7996f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/bass_ackwards_prd.rs:269`, `crates/squad-core/tests/bass_ackwards_prd_workflows.rs:938`"
+    },
+    {
+      "id": "9034c0cfc551e349",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/bass_ackwards_prd.rs:1`, `crates/squad-core/src/router/bass_ackwards_prd.rs:1257`"
+    },
+    {
+      "id": "dc63992aa32942d3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/bass_ackwards_prd.rs:88`, `crates/squad-tui/src/widgets/human_step.rs:26`"
+    },
+    {
+      "id": "714f93385e586fbe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/human.rs:37`, `crates/squad-core/tests/bass_ackwards_prd_workflows.rs:734`, `crates/squad-core/tests/bass_ackwards_prd_workflows.rs:881`"
+    },
+    {
+      "id": "a30d4c2b0dbc45b2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/bass_ackwards_prd_workflows.rs:843`, `crates/squad-core/tests/bass_ackwards_prd_workflows.rs:866`, `crates/squad-core/src/router/tune.rs:1571`"
+    },
+    {
+      "id": "556e57b2ca9f0b30",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/mcp/backend/modes.rs:117`; `crates/squad-cli/src/mcp/tasks.rs:109`; `scripts/e2e/dev_proofs.py:20,46`"
+    },
+    {
+      "id": "624e290731fcacbf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/release/RELEASING.md:295`; `origin/release-1.0.0:.github/workflows/release.yml:54`"
+    },
+    {
+      "id": "693d6faf5c176df9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`origin/release-1.0.0:scripts/release/verify_release.py:45`; `docs/reports/post-release-verification-2026-12-03/archive-rehearsed/REPORT.md:18`"
+    },
+    {
+      "id": "5e443ad107409c75",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:27` (`origin/main`)"
+    },
+    {
+      "id": "e32f0153a255b7a1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/v0.2.0-integration.md:211` (`origin/main`)"
+    },
+    {
+      "id": "614277085844a524",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:20` (`origin/main`)"
+    },
+    {
+      "id": "c4f3785512080d79",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v0.2.0-debug-reconciliation/summary.json:30` (`origin/main`)"
+    },
+    {
+      "id": "2c658730906f667d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/contest.rs:215`, `crates/squad-core/src/orchestrator/machine.rs:42`"
+    },
+    {
+      "id": "0e4f8252dba7a9aa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:956`, `crates/squad-protocol/src/parser/examples.json:2000`, `.env.example:1`"
+    },
+    {
+      "id": "bc292787075e28cb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:773`, `crates/squad-protocol/src/constants.rs:146`"
+    },
+    {
+      "id": "ca86df953d27af15",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/grill.rs:50`, `crates/squad-core/prompts/grill.question.md:1`, `crates/squad-core/src/router/grill.rs:700`"
+    },
+    {
+      "id": "c4728e95ff0b6624",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/orchestrator/tournament.rs:24`, `crates/squad-core/src/orchestrator/tournament.rs:193`"
+    },
+    {
+      "id": "9b01ca4471211858",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:332`, `crates/squad-core/src/room.rs:785`, `crates/squad-core/src/state.rs:10`"
+    },
+    {
+      "id": "e4fbfda77ed98704",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:279`"
+    },
+    {
+      "id": "4ef6280215ac6463",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:210`, `crates/squad-protocol/src/parser/parser.rs:1`"
+    },
+    {
+      "id": "3ad9ae7dcd0fe838",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/parser/parser_tests.rs:210`, `crates/squad-core/src/router/debates.rs:100`"
+    },
+    {
+      "id": "8962f5753ebebf52",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:121`, `crates/squad-core/src/router/picks.rs:260`, `crates/squad-core/src/orchestrator/driver.rs:650`"
+    },
+    {
+      "id": "6f7dd7561423c3f6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:242`, `crates/squad-core/src/orchestrator/driver.rs:650`"
+    },
+    {
+      "id": "ec31d6a2b479dd3a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:865`, `crates/squad-core/src/orchestrator/judge.rs:8`"
+    },
+    {
+      "id": "568d5f9f8116b2c6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/room_judge.rs:109`, `crates/squad-core/src/router/references.rs:4`"
+    },
+    {
+      "id": "6b79bb601e80bc66",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/agents_judge.rs:30`, `crates/squad-protocol/src/constants.rs:116`, `docs/prd/milestones/M1-protocol-store-and-bus.md:1`"
+    },
+    {
+      "id": "7734dac53ed65f50",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:279`, `crates/squad-store/src/clear.rs:66`, `crates/squad-core/src/state.rs:10`"
+    },
+    {
+      "id": "88ce69a9690b8036",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:297`, `crates/squad-core/tests/room_judge.rs:211`"
+    },
+    {
+      "id": "4a66dbe0eff1e46b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/room_judge.rs:276`, `crates/squad-core/src/orchestrator/judge.rs:210`"
+    },
+    {
+      "id": "82874bb4926a94f4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:237`, `crates/squad-core/tests/tournament_scoped_stop.rs:1`"
+    },
+    {
+      "id": "6e3b2cd36c1863c0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/grill.rs:127`, `crates/squad-core/tests/grill_workflows.rs:1`"
+    },
+    {
+      "id": "7daac28678948c92",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/verdict.rs:7`, `crates/squad-protocol/src/census.rs:396`, `crates/squad-protocol/src/crosscheck.rs:158`"
+    },
+    {
+      "id": "a715c446b635dd26",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:101`, `crates/squad-core/src/router/census.rs:926`, `crates/squad-core/src/router/crosscheck.rs:446`"
+    },
+    {
+      "id": "b88f16c417047cf5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/probe.rs:700`, `crates/squad-core/src/router/crosscheck.rs:446`"
+    },
+    {
+      "id": "228cf538b9a6635c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-core/tests/mode_recovery.rs:1`"
+    },
+    {
+      "id": "5ad3f01a3906d396",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/census.rs:517`, `crates/squad-core/src/router/grill.rs:127`"
+    },
+    {
+      "id": "cf380dde7e2c926b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/census.rs:107`, `crates/squad-core/src/export/census.rs:194`"
+    },
+    {
+      "id": "7023598d6a3848ca",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/crosscheck.rs:446`, `crates/squad-core/tests/crosscheck_policy.rs:168`"
+    },
+    {
+      "id": "32f483620a5af3c1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/crosscheck_room.rs:398`, `crates/squad-core/src/router/crosscheck.rs:446`"
+    },
+    {
+      "id": "896a983b920fa31e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/crosscheck.rs:51`, `crates/squad-core/src/export/crosscheck.rs:182`"
+    },
+    {
+      "id": "dce49910dc545802",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/survey.rs:187`, `crates/squad-core/tests/survey_tallies.rs:1`"
+    },
+    {
+      "id": "8e19d0b01a08ef1b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/survey.rs:113`, `crates/squad-core/tests/survey_workflows.rs:212`"
+    },
+    {
+      "id": "2a81fe4fdabecc8a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/survey.rs:59`, `crates/squad-core/src/export/survey.rs:110`"
+    },
+    {
+      "id": "3dc47467ca62286c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/export/probe.rs:4`, `crates/squad-core/src/export/probe.rs:95`"
+    },
+    {
+      "id": "ee285a7c887b2e14",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/stop.rs:33`, `crates/squad-core/tests/tournament_scoped_stop.rs:1`"
+    },
+    {
+      "id": "4d3483d08abe6358",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:6`, `crates/squad-core/tests/context_fit.rs:1`, `crates/squad-core/src/router/bounds.rs:256`"
+    },
+    {
+      "id": "da048a25d6669235",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/room.rs:919`, `crates/squad-core/src/room.rs:1072`, `crates/squad-core/src/export/mod.rs:106`"
+    },
+    {
+      "id": "062a4bf277dc3f69",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/contest.rs:357`, `crates/squad-protocol/src/parser/parser.rs:1`, `crates/squad-core/src/room.rs:362`"
+    },
+    {
+      "id": "207189ccb608e724",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`crates/squad-protocol/src/parser/types.rs:674`"
+    },
+    {
+      "id": "8209984b35e57fdd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:991`, `.env.example:19`"
+    },
+    {
+      "id": "d84006e82f2dac82",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:419`, `crates/squad-protocol/src/config.rs:865`"
+    },
+    {
+      "id": "d24012d14eda2635",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/picks.rs:6`, `crates/squad-core/src/router/preflight.rs:308`, `crates/squad-store/src/history.rs:114`"
+    },
+    {
+      "id": "4ed060d46f46cbb5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:61`, `crates/squad-protocol/src/contest.rs:357`"
+    },
+    {
+      "id": "0877c0e3e62cd544",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`setup.sh:166`, `crates/squad-protocol/src/config.rs:991`"
+    },
+    {
+      "id": "4c56c8062e6ebe5c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:16`, `crates/squad-protocol/src/config.rs:291`"
+    },
+    {
+      "id": "f8384dc2190a929a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:419`, `crates/squad-core/tests/agents_integration.rs:1`"
+    },
+    {
+      "id": "06290f47b0399852",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/config.rs:678`, `crates/squad-cli/src/diagnostics.rs:53`"
+    },
+    {
+      "id": "7cf3570b80e13e70",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:121`, `crates/squad-core/src/router/picks.rs:351`"
+    },
+    {
+      "id": "eca594bbe4c4cfcd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:235`, `crates/squad-core/prompts/debate.closing.md:1`"
+    },
+    {
+      "id": "ccd99af63037ab78",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:265`, `crates/squad-core/tests/orchestrator/judge.rs:126`"
+    },
+    {
+      "id": "879779e2ae76174c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:101`, `crates/squad-core/tests/agent_retry_audit.rs:1`"
+    },
+    {
+      "id": "fd15791a32da6f53",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/send.rs:316`, `crates/squad-core/tests/room_history.rs:1`"
+    },
+    {
+      "id": "940c87e16a61e5ed",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/room_actions.rs:1`"
+    },
+    {
+      "id": "357753d8a1460eb2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/debates.rs:279`, `crates/squad-core/tests/room_clear.rs:18`"
+    },
+    {
+      "id": "2d71d503eafa6c0c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/room_clear.rs:130`, `crates/squad-protocol/src/parser/types.rs:1`"
+    },
+    {
+      "id": "be0e80103dfe0cd3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`setup.sh:166`, `setup.sh:211`"
+    },
+    {
+      "id": "5ebfa828d6601d0b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/src/send.rs:220`, `crates/squad-cli/tests/send.rs:686`"
+    },
+    {
+      "id": "2847d98ab6c197b8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/constants.rs:116`, `crates/squad-core/tests/orchestrator/judge.rs:101`"
+    },
+    {
+      "id": "66add288ac0aa36e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/banner.rs:1`, `crates/squad-protocol/src/config.rs:939`"
+    },
+    {
+      "id": "99c8570ecc882638",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/picks.rs:149`, `crates/squad-core/src/router/stop.rs:33`"
+    },
+    {
+      "id": "6329a21be8c9556a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/grill.rs:127`, `crates/squad-core/src/router/grill.rs:814`"
+    },
+    {
+      "id": "f088d53afaad8b60",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/census.rs:87`, `crates/squad-core/tests/census_workflows.rs:236`"
+    },
+    {
+      "id": "ea6e0c99d95f1afb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/src/census.rs:413`, `crates/squad-core/src/export/census.rs:107`"
+    },
+    {
+      "id": "33c236276b44586f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/crosscheck_room.rs:219`, `crates/squad-core/tests/crosscheck_policy.rs:92`"
+    },
+    {
+      "id": "88cb514355b1e858",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/preflight.rs:121`, `crates/squad-cli/src/send.rs:220`"
+    },
+    {
+      "id": "ace68277fb4966a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/budget.rs:56`, `crates/squad-store/tests/daily_spend.rs:69`"
+    },
+    {
+      "id": "f1d18d2f714ded73",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/tournaments.rs:979`, `crates/squad-core/tests/tournament_export.rs:1`"
+    },
+    {
+      "id": "841d83195b5ca6ff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/orchestrator/grill.rs:128`, `crates/squad-core/tests/grill_saved_result.rs:1`"
+    },
+    {
+      "id": "5d342ce0675e8016",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/src/router/census.rs:517`, `crates/squad-core/src/export/census.rs:115`"
+    },
+    {
+      "id": "63bd0e0f0513d894",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:168`, `crates/squad-core/tests/crosscheck_room.rs:398`"
+    },
+    {
+      "id": "9b4e2332cd25adfa",
+      "classification": "not a product claim",
+      "verdict": "not a product claim",
+      "source": "`docs/prd/01-product-overview.md:455`"
+    },
+    {
+      "id": "4545a98022f11337",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/send.rs:235`, `crates/squad-cli/tests/send.rs:316`, `crates/squad-cli/tests/send.rs:686`"
+    },
+    {
+      "id": "e561f022768965f0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/contract_regressions.rs:6` (`a31fc25a7`)"
+    },
+    {
+      "id": "4d2a51a1c8b3f082",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-protocol/tests/config.rs:710` (`a31fc25a7`)"
+    },
+    {
+      "id": "e775d033408b31fb",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:550` (`a31fc25a7`)"
+    },
+    {
+      "id": "64e3a0179f0b887a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:582` (`a31fc25a7`)"
+    },
+    {
+      "id": "a0ff1876915418c4",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_workflows.rs:704` (`origin/main`)"
+    },
+    {
+      "id": "1d71be9553df6678",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-core/tests/census_workflows.rs:684` (`a31fc25a7`)"
+    },
+    {
+      "id": "2ae7a66890da84fc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/tests/storage_lifecycle.rs:6` (`a31fc25a7`)"
+    },
+    {
+      "id": "b479c14b4276b48d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/limits_new_modes.rs:42` (`origin/main`)"
+    },
+    {
+      "id": "d1b83b54dc55a7ec",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/actions_retry_stop.rs:101` (`origin/main`)"
+    },
+    {
+      "id": "d40621cbb084234a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-cli/tests/m6_setup.rs:2` (`a31fc25a7`)"
+    },
+    {
+      "id": "17715b0bf40a1b34",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-workspace-gate.json:323`"
+    },
+    {
+      "id": "b5b54ff8ffa7a8e0",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-workspace-gate.json:330`, `docs/e2e/tui-slice-d-report.md:5`"
+    },
+    {
+      "id": "055e8e17e6561fa6",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-results.json:144`"
+    },
+    {
+      "id": "66db5e4bddd17da3",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-results.json:10`, `scripts/e2e/tui.py:385`"
+    },
+    {
+      "id": "e0d7ab4526e1ef08",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/e2e/tui-human-command-proof.json:1`, `crates/squad-core/src/router/bass_ackwards_prd.rs:1561`"
+    },
+    {
+      "id": "554645194640c227",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/e2e/tui-product-fixes-proof.json:73`, `crates/squad-tui/src/help/bindings.rs:277`"
+    },
+    {
+      "id": "8b44fe783bb8278a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`integration/v0.7.0:crates/squad-core/src/ping.rs:142`, `crates/squad-core/src/ping.rs:484`"
+    },
+    {
+      "id": "d50a60bd1f9bb0d6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/args.rs:35`, `crates/squad-cli/tests/onramp.rs:478`"
+    },
+    {
+      "id": "e768ffe987ea5e85",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "``.env.example.free:21`, `.env.example:15`, `integration/v0.7.0:crates/squad-cli/tests/onramp.rs:163`"
+    },
+    {
+      "id": "52f05056a56cf384",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`crates/squad-tui/src/widgets/budget.rs:56`, `crates/squad-store/src/accounting.rs:525`, `crates/squad-cli/tests/onramp.rs:115`"
+    },
+    {
+      "id": "c94cdd1ff7b5bb60",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "82122a365a706e28",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "b4e5bcdc327a43a8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "f3512043c42f95a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "fb5e848b26c3ffcb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "9bbd341a885607ad",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/prd/milestones/M8-scaffold-report.md:17`"
+    },
+    {
+      "id": "2a2504090d7f07aa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/media/v0.9.0/evidence/chain/measure.json:4`, `docs/media/v0.9.0/evidence/chain/timeline.json:793`"
+    },
+    {
+      "id": "b91e6f4b1a38a368",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/media/v0.9.0/finish.py:17`, `docs/media/v0.9.0/finish.py:35`, `docs/media/v0.9.0/verification.json:1`"
+    },
+    {
+      "id": "88485e51247d41e5",
+      "classification": "historical observation \u2014 unverifiable",
+      "verdict": "historical observation \u2014 unverifiable",
+      "source": "`docs/media/v0.8.0/captions.md:9`"
+    },
+    {
+      "id": "431a553ceab538bb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "`docs/reports/v1.0.0-stock-machine/evidence/test-update-homebrew-tap-stock.txt:2`"
     }
   ]
 }

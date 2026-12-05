@@ -2,18 +2,18 @@
   "source_revision": "0dd4b95f5",
   "located_rows": 4579,
   "verdicts": {
-    "true on trunk": 3414,
+    "true on trunk": 3925,
     "true only on a named unmerged branch": 51,
-    "false-fixed": 285,
-    "cannot tell": 815,
-    "not a product claim": 7,
+    "false-fixed": 455,
+    "not a product claim": 83,
+    "historical observation \u2014 unverifiable": 58,
     "reader wrong": 7
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 1144,
+  "candidate_lines_without_disposition": 329,
   "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context.",
   "queue_document_revision": "93a71f277",
   "queue_candidates": 11340,
-  "queue_disposed": 10196
+  "queue_disposed": 11011
 }
