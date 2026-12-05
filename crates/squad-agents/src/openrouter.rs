@@ -642,7 +642,11 @@ impl fmt::Display for TransportError {
                 );
             }
             Self::Failure { kind, status, .. } => {
-                public_failure::cause(ErrorCode::PROVIDER_ERROR, *status, kind.message())
+                if *kind == ProviderFailureKind::NoProviderWithinPrice {
+                    kind.message()
+                } else {
+                    public_failure::cause(ErrorCode::PROVIDER_ERROR, *status, kind.message())
+                }
             }
             Self::Http(status) | Self::HttpMessage { status, .. } => {
                 public_failure::cause(ErrorCode::PROVIDER_ERROR, Some(*status), "")

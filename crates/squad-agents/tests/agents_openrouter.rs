@@ -1110,7 +1110,7 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
     spin_until(|| d.is_finished()).await;
     let busy = d.await.unwrap().unwrap_err();
     assert_eq!(busy.http_status(), Some(429));
-    assert!(busy.to_string().contains("rate limiting"));
+    assert!(busy.to_string().contains("asked for"));
     spin_until(|| a.is_finished()).await;
     let seed = a.await.unwrap();
     assert!(

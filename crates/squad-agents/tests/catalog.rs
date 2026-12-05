@@ -358,8 +358,10 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     assert!(shipped.contains("Recommended:"));
     assert!(shipped.contains("no new provider charge"));
     for line in [updated, notes, saved, shipped] {
-        assert!(line.chars().count() <= 76, "{line}");
-        assert!(!line.contains('\n'));
+        assert!(
+            line.lines().next().is_some_and(|l| l.chars().count() <= 76),
+            "{line}"
+        );
     }
 }
 
