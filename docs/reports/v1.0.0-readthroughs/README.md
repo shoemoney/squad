@@ -170,3 +170,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-saved-documents-6.md | saved docs abb959d8b | 3 new: room guidance can suggest retrying unknown-outcome paid work; comment-joining creates a Patch disposition; room export drops recorded quota reset |
 | fix-check-never-guess-11.md | never guess 9fcb522d5 | 2 low: compact saved-paid consent accepts an unlisted `f` free scan; 20×2 hides the resize cue for the paid option |
 | docs-readme-claims-1.md | README e477bc79b vs RC fabfff310 | 55 claim groups verified; ~20 false/unsupported (Tournament defaults and log.md pending the Tournament lane merge; TERM=dumb exit, Mid-price wording, exit status 7, HTTP token precondition, unknown-charge wording) |
+| billing-rc-repairs-kimi-1.md | billing RC repairs 39ee22c15..b07a7959b (Kimi) | No weakened assertions in 23 test files; 8 production money/retry/consent changes, all tighten or bounded |
