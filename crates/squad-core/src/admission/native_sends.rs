@@ -774,7 +774,13 @@ impl AdmissionOwner {
                     return;
                 }
                 let previous=start_id.clone();
-                let retry_safe=owner.store.call(move|db|Ok(db.query_row("SELECT state='settled' AND outcome_status=429 AND outcome_reason='RateLimited' AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1 FROM admission_starts WHERE start_id=?",[previous],|r|r.get::<_,bool>(0)).optional()?.unwrap_or(false))).unwrap_or(false);
+                let (sealed_zero_rejection, ordinary_rate_limit)=owner.store.call(move|db|Ok(db.query_row(
+                    "SELECT state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
+                            outcome_reason IS 'RateLimited'
+                     FROM admission_starts WHERE start_id=?",
+                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?))
+                ).optional()?.unwrap_or((false,false)))).unwrap_or((false,false));
+                let retry_safe=sealed_zero_rejection && ordinary_rate_limit;
                 if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
                         message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
@@ -798,7 +804,7 @@ impl AdmissionOwner {
                                 | TransportError::Deadline | TransportError::IdleTimeout
                                 | TransportError::FirstTokenTimeout { .. }) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
-                        Ok(None) if !retry_safe && !matches!(error,
+                        Ok(None) if !sealed_zero_rejection && !matches!(error,
                             TransportError::AdmissionRefused { .. }
                             | TransportError::ContestApprovalExceeded { .. }
                             | TransportError::RequestNotSent) =>
