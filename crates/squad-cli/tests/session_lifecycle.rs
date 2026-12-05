@@ -44,7 +44,11 @@ fn abandoned_start_cleanup_keeps_a_copied_empty_store_and_saved_files() {
     for interactive in [false, true] {
         let error = squad_cli::sessions::select(&root.path().join("data"), Some(&id), interactive)
             .unwrap_err();
-        assert!(error.message.contains("Session store is damaged or missing"));
+        assert!(
+            error
+                .message
+                .contains("Session store is damaged or missing")
+        );
         assert_eq!(std::fs::read(&db).unwrap(), before);
         assert_eq!(
             std::fs::read_to_string(&canary).unwrap(),
@@ -80,7 +84,11 @@ fn identity_copy_refusal(copy_directory: bool) {
         let error =
             squad_cli::sessions::select(&root.path().join("data"), Some(&selected.id), interactive)
                 .unwrap_err();
-        assert!(error.message.contains("Session store is damaged or missing"));
+        assert!(
+            error
+                .message
+                .contains("Session store is damaged or missing")
+        );
         assert_eq!(std::fs::read(&path).unwrap(), before);
     }
     assert!(

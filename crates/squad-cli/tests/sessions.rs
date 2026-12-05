@@ -154,7 +154,11 @@ async fn unknown_id_returns_stable_code_and_public_cause() {
         "{}",
         error.message
     );
-    assert!(!error.message.contains(&first.id), "session id leaked: {}", error.message);
+    assert!(
+        !error.message.contains(&first.id),
+        "session id leaked: {}",
+        error.message
+    );
 }
 
 #[test]
