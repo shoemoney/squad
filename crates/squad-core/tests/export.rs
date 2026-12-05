@@ -590,7 +590,7 @@ fn exported_bearer_example_remains_valid_json() {
         completion.as_object_mut().unwrap().extend(
             json!({
                 "inReplyToMessageId": uuid(1),
-                "content": format!("Example\n\n```json\n{sample}\n```")
+                "content": format!("Example\n\n```json\n{sample}\n```\n\nBearer         ~~fixture-export-long\n\n~~Bearer~~ fixture-export-formatted\n\nrole-bearer permissions are inherited")
             })
             .as_object()
             .unwrap()
@@ -602,6 +602,9 @@ fn exported_bearer_example_remains_valid_json() {
         };
         let exported = render(&snapshot, ExportScope::Room, None).unwrap();
         assert!(!exported.contains("fixture-export"));
+        assert!(exported.contains("Bearer         [REDACTED]"));
+        assert!(exported.contains("~~Bearer~~ [REDACTED]"));
+        assert!(exported.contains("role-bearer permissions are inherited"));
         let example = exported
             .split("```json")
             .nth(1)

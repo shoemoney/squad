@@ -717,36 +717,13 @@ pub fn redact_text(text: &str) -> String {
 pub fn redact_credentials(text: &str) -> String {
     static BEARER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
-            r#"((?:^|[^\p{L}\p{N}/-])(?i:bearer)(?:~~)?)(?:([\s*_:=\"'`(\[{]+?)\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|([\s*_:=\"'`(\[{]+)[A-Za-z0-9._~+/-]+=*)"#,
+            r#"((?:^|[\s"'\x60:*_~])(?i:bearer)(?:[*_~\x60]*:?[*_~\x60]*\s+|:\s*))([(\[{"'\x60]*?)(?:\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|[A-Za-z0-9._~+/-]+=*)"#,
         )
         .expect("valid Bearer credential pattern")
     });
 
-    // Keep the marker and opening punctuation, but bound a hostile separator run.
-    let text = BEARER.replace_all(text, |caps: &regex::Captures| {
-        let separator = caps
-            .get(2)
-            .or_else(|| caps.get(3))
-            .map_or("", |m| m.as_str());
-        let bounded = if separator.chars().count() > 8 {
-            let mut out = String::new();
-            for c in separator.chars() {
-                let last = out.chars().last();
-                if c.is_whitespace() {
-                    if last.is_some_and(char::is_whitespace) {
-                        continue;
-                    }
-                    out.push(' ');
-                } else if last != Some(c) {
-                    out.push(c);
-                }
-            }
-            out.chars().take(8).collect()
-        } else {
-            separator.to_owned()
-        };
-        format!("{}{bounded}[REDACTED]", &caps[1])
-    });
+    // Preserve the original whitespace and markup. The replacement consumes only the credential.
+    let text = BEARER.replace_all(text, "${1}${2}[REDACTED]");
     let mut out = String::new();
     let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
     for word in text.split_inclusive(char::is_whitespace) {

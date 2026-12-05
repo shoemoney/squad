@@ -286,7 +286,7 @@ squad-protocol/src/parser/validate_context.rs|371aac8ad8411b42|1
 squad-protocol/src/parser/validate_context_tests.rs|536f23f5bf6e6d0d|1
 squad-protocol/src/probe.rs|1e401a8758acba91|1
 squad-protocol/src/public_cause.rs|29da19d213a3a480|1
-squad-protocol/src/public_failure.rs|6d9a212397e85a9d|1
+squad-protocol/src/public_failure.rs|8088d80a421caa1a|1
 squad-protocol/src/rank.rs|b3125001857248de|1
 squad-protocol/src/readback.rs|968fefa2846c4b4b|1
 squad-protocol/src/requests.rs|1477fa9c9d3e6a1d|1

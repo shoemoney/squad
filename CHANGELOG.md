@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Preserve authorization header spacing when masking credentials, recover a saved PRD by contest ID, and retain timeout and usage information when a request fails.
+
 - **Fixed:** Mask formatted Bearer credentials and use a saved artifact ID in copy errors instead of a title-derived filename.
 
 - **Fixed:** Mask Bearer credentials without changing surrounding punctuation and identify symbolic links when a PRD copy is refused.
