@@ -448,7 +448,14 @@ impl GenerationHold {
                           json_extract(e.payload,'$.debateId'))=contests.contest_id
                         AND json_extract(e.payload,'$.planId')=contests.plan_id
                         AND json_extract(e.payload,'$.status')='confirmed'
-                        AND json_extract(e.payload,'$.confirmation')='explicit')
+                        AND json_extract(e.payload,'$.confirmation')='explicit'
+                        AND (contests.kind<>'survey' OR EXISTS(
+                          SELECT 1 FROM events q
+                          WHERE q.epoch=e.epoch AND q.kind='contest.preflight'
+                            AND json_extract(q.payload,'$.contestId')=contests.contest_id
+                            AND json_extract(q.payload,'$.planId')=contests.plan_id
+                            AND json_extract(q.payload,'$.confirmationRequired')=1
+                            AND q.causation_id<>e.causation_id AND q.seq<e.seq)))
                  FROM contests WHERE contest_id=?1 AND plan_id=?2 AND plan_json IS NOT NULL",
                 params![contest.to_string(), plan, i64::try_from(self.grant.epoch).map_err(|_| invalid("Invalid generation epoch"))?],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
@@ -774,10 +781,7 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
             return Err(capped_budget::exceeded_approval());
         }
         if approval.is_some_and(|approval| bound > approval.unit_micros) {
-            return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This provider call exceeds the approved contest cap",
-            ));
+            return Err(capped_budget::exceeded_approval());
         }
     }
     let (state, run, amount): (String, String, i64) = db.query_row(

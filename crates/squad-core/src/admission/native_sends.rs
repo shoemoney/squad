@@ -676,6 +676,7 @@ impl AdmissionOwner {
                 StreamEvent::AttemptFailed {
                     attempt: 1,
                     error: TransportError::AdmissionRefused {
+                        code: Refusal::StaleWork.public_code(),
                         message: Refusal::StaleWork.message().into(),
                         receipt_id: None,
                     },
@@ -823,7 +824,7 @@ impl AdmissionOwner {
                     },
                     Ok(NativeSendDecision::NeedsApproval {review,..})=>{
                         state.retain_for_review();
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {code:Refusal::ApprovalRequired.public_code(),message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                         return;
                     },
                     Ok(NativeSendDecision::Refuse(reason))=>{
@@ -911,7 +912,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                 Ok(NativeSendDecision::NeedsApproval {review,..})=>{
                     // Keep the proven-unsent generation available for the
                     // exact review token. Normal cancellation releases it.
-                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
+                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {code:Refusal::ApprovalRequired.public_code(),message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
                         yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};

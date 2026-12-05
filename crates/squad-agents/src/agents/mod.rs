@@ -645,6 +645,7 @@ pub async fn failed_detail(
         Some(TransportError::AdmissionRefused {
             message,
             receipt_id,
+            ..
         }) => Some((message, receipt_id)),
         _ if unknown.is_some() => unknown.as_ref().map(|(message, _)| (message, &None)),
         _ => None,
@@ -657,8 +658,8 @@ pub async fn failed_detail(
         ErrorCode::COST_EXCEEDED_APPROVAL
     } else if let Some((_, code)) = &unknown {
         *code
-    } else if admission_refusal.is_some() {
-        ErrorCode::COST_UNKNOWN
+    } else if let Some(TransportError::AdmissionRefused { code, .. }) = transport {
+        *code
     } else if transport.and_then(TransportError::failure_kind)
         == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
     {

@@ -106,7 +106,7 @@ async fn native_send_refusal_retains_its_message_and_receipt_backed_choices() {
     let fixture = Fixture::new("alice", "saved native question");
     let (context, _) = fixture.context();
     let grant = fixture.grant.lock().unwrap().clone();
-    let error=TransportError::AdmissionRefused {message:"Four rate-limit rejections used this request's retry allowance. Review a new request or cancel.".into(),receipt_id:None};
+    let error=TransportError::AdmissionRefused {code: squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL,message:"Four rate-limit rejections used this request's retry allowance. Review a new request or cancel.".into(),receipt_id:None};
     squad_agents::agents::failed_detail(
         &context,
         &grant,
@@ -124,6 +124,7 @@ async fn native_send_refusal_retains_its_message_and_receipt_backed_choices() {
             _ => None,
         })
         .unwrap();
+    assert_eq!(failure.code, ErrorCode::COST_EXCEEDED_APPROVAL);
     assert_eq!(failure.text.as_str(), error.to_string());
     assert!(!failure.retryable);
     let recovery = failure.recovery.as_ref().unwrap();
