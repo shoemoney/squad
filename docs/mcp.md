@@ -105,12 +105,12 @@ that flag governs only the older start/confirm workflow below. `max_usd` limits 
 | `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1–10 |
 | `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |
 
-Nancy JSON input schema (exactly one material field is required in the advertised
+Historical Negative Nancy JSON input capture (exactly one material field is required in the advertised
 schema and at runtime; extra fields are rejected; the runtime also accepts `entrants` as a legacy alias
 for `members`, though clients should use the advertised `members` field):
 
 <details>
-<summary>📐 Exact Negative Nancy input schema</summary>
+<summary>📐 Historical Negative Nancy input schema</summary>
 
 ```json
 {
@@ -317,7 +317,7 @@ Squad implements stdio and Streamable HTTP, with no WebSocket server transport. 
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | `{}` | Run summaries in this room. |
 
-1. 🔹 Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
+1. 🔹 Start with a brief and optionally a list of roster nicknames. In the Tournament release candidate, omit `participants` to select the first four available members, pass `["@all"]` for everyone, or provide at least two distinct member nicknames. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
 2. 🔹 If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
 3. 🔹 When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
 
@@ -432,9 +432,17 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 ### 📚 Tournament peer jury
 
-`squad_tournament_start` accepts optional `jury`: `"judge"` (default) or
-`"peers"`. Unknown values return `INVALID_COMMAND` with the allowed values.
-For example: `{"prompt":"Design a bridge","jury":"peers"}`.
+On the Tournament release candidate, `squad_tournament_start` defaults to
+`"peers"` (participants judging). Set `jury: "judge"` for single-judge scoring.
+Unknown values return `INVALID_COMMAND`. For example:
+`{"prompt":"Design a bridge","jury":"judge"}`.
+
+The direct `squad_tournament` tool also defaults to participants judging. Its
+runtime requires at least two distinct eligible members and selects up to the
+first four when `members` is omitted. The branch still shares a `ModeArgs`
+description that says minimum three except Grill. The Tournament runtime
+enforces two. Other direct modes retain their existing minimums.
+
 Every original entrant votes each round, including eliminated models, on blind
 entries excluding its own. Mean scoring becomes median with fewer than five
 actual voters. Per-entry quorum failure invokes a clearly labelled judge
@@ -490,6 +498,8 @@ sequenceDiagram
 ```
 
 ## 📐 Advertised wire schemas
+
+> 🚧 **Pending recapture after Tournament merges.** The JSON here and the earlier Negative Nancy example are preserved historical captures. The old Tournament jury default and shared member-count descriptions in those blocks are not the candidate’s runtime contract. Recapture from the merged server’s `tools/list` and check the Tournament schema description against the two-entrant runtime rule. Candidate source checked at `1c0b7caec`.
 
 The following schemas are historical `tools/list` captures from the [offline conformance record](reports/mcp-conformance/README.md), whose final server recheck is pinned to build `1deb329f54450b464bc9ee9cbc6432bde241930f` in [postmerge.json](reports/mcp-conformance/postmerge.json). They are reference captures, not a fresh schema-equality claim for the release trunk.
 Runtime validation also applies byte, roster, path, price and engine constraints.

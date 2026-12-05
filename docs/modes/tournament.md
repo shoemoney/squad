@@ -12,7 +12,7 @@ Compete on the same brief through blind elimination and keep a champion’s fina
 
 ## ⌨️ Command and input
 
-Address at least three entrants, then supply a nonempty brief. The default uses the judge; append `@peers` for entrant voting.
+On the Tournament release candidate, bare `$tournament <brief>` selects the first four available members. A tournament requires at least two distinct entrants and a nonempty brief. Use `@all` for everyone or name entrants with `@mentions`. Participants judge by default, with an honorary judge only when needed. Add `@judge` to select single-judge scoring.
 
 Launch the isolated [offline fixture](../offline-fixture.md) from the repository root:
 
