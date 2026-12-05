@@ -318,6 +318,7 @@
   - [x] M5.P4.L3.T1 — Atomically commit verdict delivery, case sealing, completion, and score updates through the `squad-store` transaction API in `crates/squad-core/src/router/debates.rs`.
   - [x] M5.P4.L3.T2 — Test duplicate verdicts, replay, crash recovery, and independent records for nicks sharing a model in `crates/squad-core/tests/orchestrator/scores.rs`. (covered by crates/squad-core/tests/m5b_debate_audit.rs::duplicate_model_members_keep_separate_scores_across_receipt_replay_and_restart; crates/squad-core/tests/router_debates.rs::out_of_order_round_scores_stay_private_then_verdict_delivers_tallies_once)
   - [x] M5.P4.L3.T3 — Verify verdict score records and case histories are removed by `/clear` in `crates/squad-core/tests/orchestrator/clear.rs`.
+    **2026-12-04 release note.** Room clear tests check scoreboard reset and cursor expiry, and store clear tests check removal of round scores, judge cases and their history.
   - [x] M5.P4.L3.T4 — Verify usage reconciliation and reservation release for every terminal state in `crates/squad-core/tests/orchestrator/budget.rs`.
   - [x] M5.P4.L3.T5 — Compute round tallies from accepted scores, persist round-score outcomes idempotently through the canonical `round_scores` store contract, and attach `roundTally` to committed verdicts in `crates/squad-core/src/router/debates.rs`.
   - [x] M5.P4.L3.T6 — Deliver per-round scores and tally to both debaters for the first time in the verdict announcement in `crates/squad-core/src/router/debates.rs`, consuming the Prompt pack’s announcement template.
@@ -330,6 +331,7 @@
   - [x] M5.P4.L4.T3 — Implement verdict-quote case reopening with prior case follow-ups in `crates/squad-core/src/orchestrator/cases.rs`.
   - [x] M5.P4.L4.T4 — Test fresh-case isolation, follow-up isolation, sealed verdicts, and unchanged score records in `crates/squad-core/tests/orchestrator/cases.rs`. (covered by crates/squad-core/tests/room_judge.rs::standalone_judge_requires_a_quote_and_opens_one_fresh_case_per_question; ruling_followups_reuse_the_sealed_case_and_unknown_cases_are_not_found; crates/squad-core/tests/router_debates.rs::case_followup_keeps_the_original_decision_sealed)
   - [x] M5.P4.L4.T5 — Test manual judging cancellation and repeated `/judge` on an already judged debate in `crates/squad-core/tests/orchestrator/manual_judge.rs`. (covered by crates/squad-core/tests/router_debates.rs::judge_only_cancel_restores_terminal_state_and_retains_cases; crates/squad-core/tests/orchestrator/recovery.rs::manual_rejection_cancellation_expiry_restore_complete_prior_snapshot; crates/squad-core/tests/room_judge.rs::explicit_judge_of_an_unjudged_debate_reuses_turns_and_missing_debates_are_rejected)
+    **2026-12-04 release note.** Router tests cover judge-only cancellation with retained cases, and room judge tests cover explicit judging of a retained unjudged debate.
   - [x] M5.P4.L4.T6 — Supply existing round scores and unscored-round information to fresh manual-judge cases without retroactive scoring in `crates/squad-core/src/orchestrator/judge.rs`.
   - [x] M5.P4.L4.T7 — Test manual judging of stopped debates with partial scores and unjudged debates with no scores, asserting no `judge.round` work is created, in `crates/squad-core/tests/orchestrator/manual_judge.rs`. (covered by crates/squad-core/tests/orchestrator/judge.rs::manual_judge_retains_prior_case_scores_and_unscored_rounds; manual_preflight_has_one_call_no_round_scoring_or_new_member_calls; crates/squad-core/tests/m6_debate_recovery.rs::unjudged_debate_has_no_score_work_reservation_or_retroactive_scoring)
   - [x] M5.P4.L4.T8 — Persist judge-only prior terminal snapshots, explicit preparation transitions, and the case-ID list in `crates/squad-core/src/orchestrator/judge.rs`.
@@ -345,6 +347,7 @@
   - [x] M5.P4.L5.T7 — Test preflight ordering, threshold admission, preconfirmation, cancellation, expiry, and changed plans with M5 fixtures in `crates/squad-core/tests/room_preflight.rs`.
   - [x] M5.P4.L5.T8 — Verify preflight includes one round judge call per scored round, excludes round 0 and unjudged debates, and preserves the round count using M5 fixtures in `crates/squad-core/tests/room_preflight.rs`.
   - [x] M5.P4.L5.T9 — Verify stop-all cancels outstanding round scoring and `/judge` on a stopped debate uses existing scores without retroactive scoring using M5 fixtures in `crates/squad-core/tests/room_actions.rs` and `crates/squad-core/tests/room_judge.rs`. (covered by crates/squad-core/tests/m5b_debate_audit.rs::stop_all_fences_pending_scores_and_manual_judge_uses_only_committed_scores)
+    **2026-12-04 release note.** The debate audit checks that stop-all fences pending scores and that manual judging uses committed scores without backfilling.
   - [x] M5.P4.L5.T10 — Test waiting through outstanding round scoring before the final verdict, successful completion with an unscored round, and absence of scoring for unjudged debates using M5 fixtures in `crates/squad-cli/tests/send.rs`. (covered by crates/squad-core/tests/m5b_debate_audit.rs::final_verdict_waits_for_pending_scoring_and_completes_with_an_unscored_round; crates/squad-core/tests/m6_debate_recovery.rs::unjudged_debate_has_no_score_work_reservation_or_retroactive_scoring; crates/squad-cli/tests/send.rs::late_and_unscored_round_scores_render_with_tallies_in_human_and_json)
   - [x] M5.P4.L5.T11 — Test the canonical question-first debate flow through `RoomHandle`, including the pick event, selected source IDs, confirmation, and verdict, in `crates/squad-core/tests/orchestrator/integration.rs`. (covered by crates/squad-core/tests/m5b_debate_audit.rs::question_first_pick_confirms_frozen_sources_without_calling_provider)
 
@@ -361,6 +364,7 @@
   - [x] M5.P5.L1.T3 — Implement entrant holds, `WAITING_FOR_ENTRANTS`, and parallel reply-like entry work with contest and replay identity in `crates/squad-core/src/orchestrator/tournament.rs`.
   - [x] M5.P5.L1.T4 — Integrate `tournament.entrant.md` and each survivor’s own previous result using the executor in `crates/squad-agents/src/agents/tournament.rs`.
   - [x] M5.P5.L1.T5 — Test minimum entrants, exclusions, queue draining, daily admission, planned call counts, and k−1 rounds in `crates/squad-core/tests/orchestrator/tournament.rs`.
+    **2026-12-04 release note.** Tournament workflow tests cover entrants, queue draining, daily admission, call counts and k−1 rounds.
 
 - **M5.P5.L2 — Judge blind rankings**
   - [x] M5.P5.L2.T1 — Persist shuffled round label maps outside judge-readable capabilities and construct anonymised judging projections in `crates/squad-core/src/router/tournaments.rs`.
@@ -386,6 +390,7 @@
   - [x] M5.P5.L4.T4 — Test canonical tournament commands, daily-cap interruption, no pick step, and mutual exclusion with debate through `RoomHandle` in `crates/squad-core/tests/orchestrator/tournament_integration.rs`.
   - [x] M5.P5.L4.T5 — Verify tournament export records include failed runs, accepted rankings, eliminations, placements, and champion in `crates/squad-core/tests/orchestrator/export.rs`.
   - [x] M5.P5.L4.T6 — Verify `/clear` removes tournament records and trophies through the shared clear contract in `crates/squad-core/tests/orchestrator/clear.rs`.
+    **2026-12-04 release note.** The tournament workflow checks that clearing resets trophies, and the store’s clear operation deletes tournament results, rounds and labels.
 
 - **M5.P5.L5 — Run tournament over shared moves**
   - [x] M5.P5.L5.T1 — Express initial collection, survivor-specific fanouts, blind judge calls, elimination tallies, own-result barriers and champion report as the tournament script.
@@ -396,8 +401,11 @@
   - [x] M5.P5.L6.T2 — Add the tournament tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P5.L6.T3 — Implement router-only tournament label-map storage and restricted anonymised judge projections in crate `squad-store`, file `crates/squad-store/src/tournaments.rs`, and crate `squad-core`, file `crates/squad-core/src/router/tournaments.rs`. (Deferred from M1.P3.L5.T3.)
   - [x] M5.P5.L6.T4 — Commit accepted rankings, individual result histories, one elimination and final placements with an idempotent trophy increment in crate `squad-store`, file `crates/squad-store/src/tournaments.rs`. (Deferred from M1.P3.L5.T4.)
+    **2026-12-04 release note.** The store decodes rankings in `tournaments.rs`, and the core router commits entrant results, placements and the champion trophy.
   - [x] M5.P5.L6.T5 — Prove tournament entrant histories contain no other entrant’s answers or individual results, and blind judge reads contain no entrant nick, model name or label map, in crate `squad-core`, file `crates/squad-core/tests/router_visibility.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L4.T2.)
+    **2026-12-04 release note.** Tournament workflow tests verify private entrant histories and blind judge requests.
   - [x] M5.P5.L6.T6 — Test duplicate ranking delivery, round replay records, final-placement projections and exactly one trophy increment in crate `squad-store`, file `crates/squad-store/tests/tournaments.rs`. (Deferred from M1.P4.L4.T3.)
+    **2026-12-04 release note.** Tournament workflow tests cover exactly-once results and trophies, replay and restart.
   - [x] M5.P5.L6.T7 — Add the exact tournament per-step projected-field rows to 02’s sole visibility table and verify real-store reads and deterministic blind-text redaction in `crates/squad-core/tests/isolation.rs`; preserve human transcript originals.
   - [x] M5.P5.L6.T8 — Require tournament `Work.replay` and matching round-execution replay on entry/judge result acceptance; test nullable forfeit scores/critiques and idempotent champion `trophies`.
 
@@ -433,6 +441,7 @@
   - [x] M5.P6.L4.T4 — Test direct and question-first grill commands, normal room use during picking, daily-cap failure, and cross-kind active-contest exclusion through `RoomHandle` in `crates/squad-core/tests/orchestrator/grill_integration.rs`. (covered by crates/squad-core/tests/grill_workflows.rs::question_first_pick_reuses_ordinary_answers; daily_refusal_before_any_grill_attempt; crates/squad-core/tests/contest_storage.rs::one_contest_claim_at_a_time_and_ordinary_routing_continues_while_a_pick_is_pending)
   - [x] M5.P6.L4.T5 — Verify grill completion creates no judge work, verdict, debate win/loss change, or tournament trophy in `crates/squad-core/tests/orchestrator/grill_integration.rs`.
   - [x] M5.P6.L4.T6 — Verify `/clear` removes floor records, plan versions, selection state, and appendix references through the shared clear contract in `crates/squad-core/tests/orchestrator/clear.rs`. (covered by crates/squad-core/tests/grill_workflows.rs::quoted_plan_source_is_frozen_and_clear_removes_all_floor_records; crates/squad-store/tests/clear.rs)
+    **2026-12-04 release note.** The grill workflow checks that clearing removes floor records, and router and store tests cover clearing contest data and private rows.
 
 - **M5.P6.L5 — Run grill over shared moves**
   - [x] M5.P6.L5.T1 — Express optional collection and picking, sequential shared-floor exchanges, rebuild barriers and final-plan assembly as the grill script without changing existing behavior.
@@ -442,8 +451,10 @@
   - [x] M5.P6.L6.T1 — Declare grill statuses, typed payloads, preflight settings, lifecycle transition variant, case material where applicable, work kinds and validators in `crates/squad-protocol/src/grill.rs`, and register them in Protocol’s gated enums; these are not M1 types.
   - [x] M5.P6.L6.T2 — Add the grill tables and event/work CHECK extensions from 02 in a new mode migration, retaining all earlier released records; enforce mode-specific identities and accepted-result fencing in `crates/squad-store/src/schema.rs`.
   - [x] M5.P6.L6.T3 — Commit grill setup, questions, answers, passes and plan versions to exactly the participant histories and retain appendix references in crate `squad-store`, file `crates/squad-store/src/grills.rs`. (Deferred from M1.P3.L5.T5.)
+    **2026-12-04 release note.** Grill records are persisted in `crates/squad-store/src/grill.rs`, with core tests covering participant-only delivery and the attributed appendix.
   - [x] M5.P6.L6.T4 — Implement authorised grill working-context selection using the latest plan, current-round exchanges and prior-question list in crate `squad-store`, file `crates/squad-store/src/readers.rs`. (Deferred from M1.P3.L5.T6.)
   - [x] M5.P6.L6.T5 — Prove grill shared-floor delivery reaches exactly the participants and that working reads exclude full earlier-round answers while preserving the no-repeat question list in crate `squad-store`, file `crates/squad-store/tests/grills.rs`. (Deferred from M1.P4.L4.T4.)
+    **2026-12-04 release note.** Core grill tests cover participant-only floor delivery and the no-repeat working projection.
   - [x] M5.P6.L6.T6 — Add the exact grill per-step projected-field rows to 02’s sole visibility table and verify real-store reads and deterministic blind-text redaction in `crates/squad-core/tests/isolation.rs`; preserve human transcript originals.
 
 ## Phase M5.P7 — Census
@@ -463,6 +474,7 @@
   - [x] M5.P7.L3.T1 — Assemble the ranked ledger, human finder table, covered citations, estimate line, singleton hint and discovery curve in `crates/squad-core/src/orchestrator/census.rs`.
   - [x] M5.P7.L3.T2 — Recover each step and between-pass wait without duplicate hunts, ratings, estimates or deliveries; fence all work on stop.
   - [x] M5.P7.L3.T3 — Verify 14-call passes, 28-call defaults, failed-member reporting, majority arithmetic, duplicate finder handling, zero-doubleton estimates, plan revisions and markdown export in `crates/squad-core/tests/orchestrator/census.rs`.
+    **2026-12-04 release note.** Census workflow, tally and export tests cover pass execution, finder arithmetic and reporting.
 
 - **M5.P7.L4 — Complete mode protocol, storage and visibility contracts**
   - [x] M5.P7.L4.T1 — Declare census statuses, typed payloads, preflight settings, lifecycle transition variant, case material where applicable, work kinds and validators in `crates/squad-protocol/src/census.rs`, and register them in Protocol’s gated enums; these are not M1 types.
@@ -506,9 +518,11 @@
   - [x] M5.P8.L4.T5 — Commit crosscheck inventories, grids, origin-aware cell assignments, reviews, fixed audit samples, rulings and version-bound human risk acceptances in crate `squad-store`, file `crates/squad-store/src/crosscheck.rs`. (Deferred from M1.P3.L7.T5.)
   - [x] M5.P8.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P8.L4.T7 — Prove crosscheck inventory contexts cannot read a plan already present in ordinary history, reviewers cannot read unassigned cells or review self-origin items, and fresh auditors cannot read reviewer histories or identities in crate `squad-store`, file `crates/squad-store/tests/crosscheck.rs`. (Deferred from M1.P4.L5.T3.)
+    **2026-12-04 release note.** Core tests cover ordinary-history isolation and fresh anonymous auditing, and store and core tests check exclusion of self-origin reviews.
   - [x] M5.P8.L4.T8 — Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)
   - [x] M5.P8.L4.T9 — Crash and recover at assignment, artifact, barrier and next-work allocation boundaries without rerolling samples, repeating tallies or losing skipped-member outcomes in crate `squad-core`, file `crates/squad-core/tests/mode_recovery.rs`. (Deferred from M1.P4.L5.T7.)
   - [x] M5.P8.L4.T10 — Test human-only version-bound risk acceptance, stale acceptance rejection and rulings preserving every retained crosscheck cell in crate `squad-store`, file `crates/squad-store/tests/crosscheck.rs`. (Deferred from M1.P4.L5.T8.)
+    **2026-12-04 release note.** Store tests cover human-only, version-bound acceptance and stale rejection, and the core policy test checks that rulings retain every cell.
   - [x] M5.P8.L4.T11 — Verify four-mode report and artifact replay supports consistent export and banner reconstruction without model calls, raw private maps or provisional chunks in crate `squad-store`, file `crates/squad-store/tests/event_pages.rs`. (Deferred from M1.P4.L5.T9.) (covered by crates/squad-core/tests/m5b_replay_audit.rs::four_mode_committed_reports_replay_export_and_banners_without_private_material)
   - [x] M5.P8.L4.T12 — Test stop and clear fencing for every new work kind, foreign-key-safe deletion of all new conversational records, `CENSUS_PASSES` reset and retained daily accounting in crate `squad-store`, file `crates/squad-store/tests/clear.rs`, and crate `squad-core`, file `crates/squad-core/tests/router_fencing.rs`. (Deferred from M1.P4.L5.T10.)
   - [x] M5.P8.L4.T13 — Add the exact crosscheck per-step projected-field rows to 02’s sole visibility table and verify real-store reads and deterministic blind-text redaction in `crates/squad-core/tests/isolation.rs`; preserve human transcript originals.
@@ -572,6 +586,7 @@
   - [x] M5.P10.L4.T5 — Commit probe role splits, sitting-out notices, blind initial artifacts, locked predictions and report references in crate `squad-store`, file `crates/squad-store/src/probe.rs`. (Deferred from M1.P3.L7.T7.)
   - [x] M5.P10.L4.T6 — Verify all seven kinds compete for one active claim and that new artifact commits preserve complete event groups and one committed effect in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`. (Deferred from M1.P4.L5.T1.)
   - [x] M5.P10.L4.T7 — Prove probe initial roles remain mutually blind, explainers receive only their own explanation and frozen checks for prediction, and committed predictions cannot change before reporting in crate `squad-store`, file `crates/squad-store/tests/probe.rs`. (Deferred from M1.P4.L5.T5.)
+    **2026-12-04 release note.** Core prompt request tests cover blind role inputs and own-explanation predictions, and probe workflow tests check that the prediction matrix stays locked.
   - [x] M5.P10.L4.T8 — Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)
   - [x] M5.P10.L4.T9 — Crash and recover at assignment, artifact, barrier and next-work allocation boundaries without rerolling samples, repeating tallies or losing skipped-member outcomes in crate `squad-core`, file `crates/squad-core/tests/mode_recovery.rs`. (Deferred from M1.P4.L5.T7.)
   - [x] M5.P10.L4.T10 — Verify four-mode report and artifact replay supports consistent export and banner reconstruction without model calls, raw private maps or provisional chunks in crate `squad-store`, file `crates/squad-store/tests/event_pages.rs`. (Deferred from M1.P4.L5.T9.)
