@@ -379,10 +379,20 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
     plan.estimate.estimated_usd = 0.20;
     plan.estimate.reserved_usd = 0.35;
     plan.settings["worstCaseUsd"] = json!(1.25);
+    assert!(
+        !ceiling_review.enter_runs(1.25),
+        "an explicit Tournament review requires Y"
+    );
+    assert!(
+        !view.enter_runs(58.25),
+        "the original review also requires Y"
+    );
+    let PendingPreflight::Contest(plan) = &mut ceiling_review.plan else {
+        unreachable!()
+    };
+    plan.confirmation_required = false;
     assert!(!ceiling_review.enter_runs(0.50));
     assert!(ceiling_review.enter_runs(1.25));
-    assert!(!view.enter_runs(58.249999));
-    assert!(view.enter_runs(58.25));
     for invalid in [serde_json::Value::Null, json!("1.25"), json!(-1.25)] {
         let PendingPreflight::Contest(plan) = &mut ceiling_review.plan else {
             unreachable!()
