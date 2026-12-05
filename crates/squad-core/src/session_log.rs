@@ -39,10 +39,68 @@ pub(crate) fn install(store: &Store, config: &SquadConfig) -> Result<()> {
     })
 }
 
+#[derive(Default)]
+struct Checkpoint {
+    body: String,
+    clean_tail: String,
+    stable_body_bytes: usize,
+    stable_clean_bytes: usize,
+}
+
+impl Checkpoint {
+    fn append(
+        &mut self,
+        text: &str,
+        secret: &OpenRouterApiKey,
+        single_line_key: bool,
+    ) -> Option<(usize, String)> {
+        self.body.push_str(text);
+        let raw_tail = &self.body[self.stable_body_bytes..];
+        let clean = secret.redact_checkpoint(&plain(raw_tail));
+
+        // Incomplete credentials may replace an earlier part of this tail.
+        let common = clean
+            .char_indices()
+            .zip(self.clean_tail.chars())
+            .take_while(|((_, new), old)| new == old)
+            .map(|((offset, ch), _)| offset + ch.len_utf8())
+            .last()
+            .unwrap_or(0);
+        let change = (common != self.clean_tail.len() || common < clean.len())
+            .then(|| (self.stable_clean_bytes + common, clean[common..].to_owned()));
+
+        // The sanitizers cannot revise a complete line unless a control
+        // sequence, a multiline key, or a PEM block can span this boundary.
+        // Leave such text in the tail for the full sanitizer on every append.
+        // CRLF, closed escapes, and PEM markers can therefore keep this path
+        // quadratic. Advancing across them needs a sanitizer-aware boundary.
+        let mut frozen_clean = 0;
+        if single_line_key && let Some(end) = raw_tail.rfind('\n') {
+            let complete = &raw_tail[..=end];
+            if !complete.contains("-----BEGIN ")
+                && !complete.chars().any(|ch| {
+                    (ch.is_control() && ch != '\n' && ch != '\t')
+                        || crate::export::is_bidi_control(ch)
+                })
+            {
+                let lines = complete.bytes().filter(|&b| b == b'\n').count();
+                if let Some((newline, _)) = clean.match_indices('\n').nth(lines - 1) {
+                    frozen_clean = newline + 1;
+                    self.stable_body_bytes += complete.len();
+                    self.stable_clean_bytes += frozen_clean;
+                }
+            }
+        }
+        self.clean_tail = clean;
+        drop(self.clean_tail.drain(..frozen_clean));
+        change
+    }
+}
+
 struct Log {
     file: File,
     cursor: i64,
-    active_checkpoints: BTreeMap<(WorkId, u32), (String, String)>,
+    active_checkpoints: BTreeMap<(WorkId, u32), Checkpoint>,
     reopened_at: i64,
 }
 impl Log {
@@ -155,6 +213,9 @@ impl Log {
     }
 
     fn catch_up(&mut self, db: &rusqlite::Connection, secret: &OpenRouterApiKey) -> Result<()> {
+        // A valid header cannot contain a newline. Invalid saved values still
+        // use the complete checkpoint sanitizer.
+        let single_line_key = secret.authorization_header().is_ok();
         loop {
             let mut query =
                 db.prepare_cached("SELECT seq FROM events WHERE seq>? ORDER BY seq LIMIT ?")?;
@@ -172,31 +233,23 @@ impl Log {
                     && let Some(chunk) = report.entry_checkpoint()
                 {
                     let key = (chunk.generation.work_id, chunk.generation.attempt);
-                    let (mut body, prior) = match self.active_checkpoints.remove(&key) {
-                        Some(saved) => saved,
+                    let mut entry = match self.active_checkpoints.remove(&key) {
+                        Some(entry) => entry,
                         None if self.reopened_at > 0 || chunk.chunk_index > 1 => {
+                            let mut entry = Checkpoint::default();
                             let body = checkpoint_body(db, seq, key.0, key.1)?;
-                            let clean = secret.redact_checkpoint(&plain(&body));
-                            (body, clean)
+                            let _ = entry.append(&body, secret, single_line_key);
+                            entry
                         }
-                        None => (String::new(), String::new()),
+                        None => Checkpoint::default(),
                     };
-                    body.push_str(&chunk.text);
-                    let clean = secret.redact_checkpoint(&plain(&body));
-                    // A sanitizer can revise the trailing token as it becomes a
-                    // recognizable credential. Emit only newly available text.
-                    let start = clean
-                        .char_indices()
-                        .zip(prior.chars())
-                        .take_while(|((_, new), old)| new == old)
-                        .map(|((offset, ch), _)| offset + ch.len_utf8())
-                        .last()
-                        .unwrap_or(0);
-                    if start != prior.len() || start < clean.len() {
+                    if let Some((start, replacement)) =
+                        entry.append(&chunk.text, secret, single_line_key)
+                    {
                         let mut evidence = checkpoint_evidence(
                             &event.base.sender.to_string(),
                             chunk.generation.attempt,
-                            &clean[start..],
+                            &replacement,
                         );
                         if let Some(heading_end) = evidence.find('\n') {
                             evidence.insert_str(
@@ -209,7 +262,7 @@ impl Log {
                         }
                         record.push_str(&evidence);
                     }
-                    checkpoint = Some((key, (body, clean)));
+                    checkpoint = Some((key, entry));
                 }
                 if let Some((work, attempt, author)) = interrupted_attempt(&event) {
                     let already_written = db.query_row(
@@ -219,7 +272,7 @@ impl Log {
                     )?;
                     if !already_written {
                         let body = match self.active_checkpoints.remove(&(work, attempt)) {
-                            Some((body, _)) => body,
+                            Some(entry) => entry.body,
                             None => checkpoint_body(db, seq, work, attempt)?,
                         };
                         if !body.is_empty() {
@@ -382,7 +435,103 @@ pub(crate) fn strip_controls(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Log, TITLE, plain, strip_controls};
+    use super::{Checkpoint, Log, TITLE, plain, strip_controls};
+
+    fn fixture_checkpoint_key() -> squad_protocol::config::OpenRouterApiKey {
+        use squad_protocol::{SquadConfig, config::LoadOptions};
+        let root = tempfile::tempdir().unwrap();
+        let cfg = SquadConfig::load_with_env(
+            &LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &std::collections::BTreeMap::from([(
+                "OPENROUTER_API_KEY".into(),
+                "fixture-stream-secret".into(),
+            )]),
+        )
+        .unwrap();
+        cfg.openrouter_api_key
+    }
+
+    fn assert_clean_checkpoint_parts(parts: &[&str]) {
+        let secret = fixture_checkpoint_key();
+        let mut checkpoint = Checkpoint::default();
+        let mut reconstructed = String::new();
+        for part in parts {
+            if let Some((offset, replacement)) = checkpoint.append(part, &secret, true) {
+                assert!(
+                    replacement
+                        .chars()
+                        .all(|ch| !ch.is_control() || matches!(ch, '\n' | '\t'))
+                );
+                reconstructed.truncate(offset);
+                reconstructed.push_str(&replacement);
+            }
+            assert_eq!(
+                reconstructed,
+                secret.redact_checkpoint(&plain(&checkpoint.body))
+            );
+        }
+        assert_eq!(reconstructed, "first\nnext\n");
+    }
+
+    #[test]
+    fn checkpoint_split_after_escape_keeps_control_bytes_out_of_log() {
+        assert_clean_checkpoint_parts(&["first\n\x1b", "]hidden title", "\x07next\n"]);
+    }
+
+    #[test]
+    fn checkpoint_split_crlf_keeps_carriage_returns_out_of_log() {
+        assert_clean_checkpoint_parts(&["first\r", "\nnext\r", "\n"]);
+    }
+
+    #[test]
+    fn checkpoint_suffix_matches_full_redaction_across_stream_boundaries() {
+        let key = fixture_checkpoint_key();
+        let secret = &key;
+        for protected_tail in [
+            [
+                "-----BE",
+                "GIN PRIVATE KEY-----\nprivate key data\n",
+                "-----END PRIVATE KEY-----\n",
+            ],
+            ["\x1b]private", " control data\n", "\x07ordinary tail\n"],
+            [
+                "-----BE\u{202e}",
+                "GIN PRIVATE KEY-----\nprivate data\n",
+                "-----END PRIVATE KEY-----\n",
+            ],
+        ] {
+            let mut checkpoint = Checkpoint::default();
+            let mut reconstructed = String::new();
+            let ordinary_parts = [
+                "Café, ready.\nfixture-stream-",
+                "secret.\nSERVICE_PASS",
+                "WORD=secret-value\n",
+                "Ends with sk-",
+                " trim markers.\n",
+            ];
+            for part in ordinary_parts.into_iter().chain(protected_tail) {
+                if let Some((offset, replacement)) = checkpoint.append(part, secret, true) {
+                    reconstructed.truncate(offset);
+                    reconstructed.push_str(&replacement);
+                }
+                assert_eq!(
+                    reconstructed,
+                    secret.redact_checkpoint(&plain(&checkpoint.body)),
+                    "after appending {part:?}"
+                );
+            }
+            assert_eq!(
+                checkpoint.stable_body_bytes,
+                ordinary_parts.iter().map(|part| part.len()).sum::<usize>(),
+            );
+        }
+    }
 
     #[test]
     fn unsettled_checkpoint_is_visible_in_log_and_export() {

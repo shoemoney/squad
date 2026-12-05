@@ -276,9 +276,13 @@ fn scrub_tournament_checkpoints(events: &mut [CommittedEnvelope], scrub: &impl F
 
 pub fn canonical_markdown(markdown: &str) -> String {
     let mut result = crate::session_log::strip_controls(markdown);
-    result.retain(|ch| !matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'));
+    result.retain(|ch| !is_bidi_control(ch));
     squad_protocol::config::redact_credentials(&result)
 }
+pub(crate) fn is_bidi_control(ch: char) -> bool {
+    matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
 fn original_user_input(event: &CommittedEnvelope) -> Option<String> {
     let EnvelopePayload::UserMessage(message) = &event.content else {
         return None;
