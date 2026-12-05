@@ -541,7 +541,7 @@ squad-tui/src/widgets/negotiate.rs|5e27d2a5330fbbbc|1
 squad-tui/src/widgets/palette.rs|0314ceb809d9ce5d|1
 squad-tui/src/widgets/participants.rs|d184544fe53eb59d|1
 squad-tui/src/widgets/pick.rs|a36be99c90cf0b27|1
-squad-tui/src/widgets/preflight.rs|74c23ee460727fe2|1
+squad-tui/src/widgets/preflight.rs|935d375a0a5d84f6|1
 squad-tui/src/widgets/probe.rs|9537230d9602225c|1
 squad-tui/src/widgets/rank.rs|e037da6ec6eb2d05|1
 squad-tui/src/widgets/readback.rs|3bab4858ebd1d6d1|1

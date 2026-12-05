@@ -146,7 +146,7 @@
   "crates/squad-tui/src/widgets/palette.rs": "32ac237aeb2e7520506c1e58e5e3f81ed1056aeaf9e51911b4880c19e4f9d221",
   "crates/squad-tui/src/widgets/participants.rs": "21cc56c861a349efa4dc4f4020ece591f4c8b305fe853df9eac613c0b5a31358",
   "crates/squad-tui/src/widgets/pick.rs": "1443afcccdce63ba8211025449621018d6a3a1980cab84ff309e0f2c19700c6f",
-  "crates/squad-tui/src/widgets/preflight.rs": "0010151c9807080c9a18f6b9fb9c2670339736c6a32a14a1665074007608cbf4",
+  "crates/squad-tui/src/widgets/preflight.rs": "71c9e68d4612ee80f9f4d2249507673b17216082e099351ebaeed5db9ec7d20a",
   "crates/squad-tui/src/widgets/probe.rs": "a97cf0ffab5553cd5831a17353ffb89cd1198052c162aa6a1598c3fc92e7860e",
   "crates/squad-tui/src/widgets/rank.rs": "272c2cba583ad93d2dc8f52704cc5e5d47d99cbb0c5acbc843f780e36ee01e91",
   "crates/squad-tui/src/widgets/readback.rs": "d8f7b1c2d08b82095136f383c3fc60bdf995f136ffdfc7b9b0da807de74e58f1",

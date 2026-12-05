@@ -402,12 +402,15 @@ impl PreflightView {
     pub fn text_with(&self, post_pick: Option<&PostPick>) -> String {
         let (e, people, extra, warning) = match &self.plan {
             PendingPreflight::Question(p) => {
+                let micros = p.quote.upper_bound_micros;
+                let mut ceiling = format!("${}.{:06}", micros / 1_000_000, micros % 1_000_000);
+                while ceiling.len() - ceiling.find('.').expect("formatted money") > 3
+                    && ceiling.ends_with('0')
+                {
+                    ceiling.pop();
+                }
                 return format!(
-                    "\nExact room quote\nUpper bound: {}\n\n\n{SESSION_LIMIT_SCOPE}\n{}",
-                    squad_protocol::human_money::micros(
-                        p.quote.upper_bound_micros,
-                        MoneyRounding::Up
-                    ),
+                    "\nExact room quote\nUpper bound: {ceiling}\n\n\n{SESSION_LIMIT_SCOPE}\n{}",
                     if self.pending {
                         "Wait for the room (recommended)"
                     } else if stale_reason(p) {
