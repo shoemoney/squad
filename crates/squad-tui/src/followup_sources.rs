@@ -88,7 +88,14 @@ impl App {
         if (refs.final_entries.is_empty() || competition)
             && let Some(root) = if competition { Some(result.id) } else { root }
         {
-            let mut latest = BTreeMap::new();
+            let mut latest: BTreeMap<_, _> = self
+                .session
+                .archived_tournament_entries
+                .get(&root)
+                .into_iter()
+                .flatten()
+                .map(|(member, (_, id))| (member.clone(), *id))
+                .collect();
             for e in events {
                 if let EnvelopePayload::TournamentEntry(entry) = &e.content
                     && entry.contest_id == root

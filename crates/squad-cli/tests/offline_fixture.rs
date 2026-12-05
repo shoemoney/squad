@@ -1252,7 +1252,8 @@ fn assert_human_line(command: &str, line: &str) {
                     "PgDn",
                     "Chao1",
                     "EnvGuard",
-                    "ContainerCop"
+                    "ContainerCop",
+                    "DevMood"
                 ]
                 .contains(&word),
             "internal camelCase key in {command}: {line}"

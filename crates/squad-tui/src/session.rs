@@ -370,6 +370,9 @@ pub struct Session {
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
     pub full_log_path: Option<std::path::PathBuf>,
     pub(crate) archived_tournament_through: Option<Cursor>,
+    /// Each archived entrant keeps an opaque reference for later Forge requests.
+    pub(crate) archived_tournament_entries:
+        BTreeMap<ContestId, BTreeMap<MemberNick, (Cursor, EventId)>>,
     pub(crate) tournament_entry_changes: BTreeMap<MessageId, bool>,
     tournament_previous_text: BTreeMap<(ContestId, MemberNick), (u32, u64)>,
     tournament_ballots: BTreeMap<(ContestId, u32, u8), BTreeSet<MemberNick>>,
@@ -434,6 +437,7 @@ impl Session {
         self.tournaments.clear();
         self.tournament_ballots.clear();
         self.archived_tournament_through = None;
+        self.archived_tournament_entries.clear();
         self.tournament_entry_changes.clear();
         self.tournament_previous_text.clear();
         self.grills.clear();
@@ -562,6 +566,7 @@ impl Session {
     /// lives in the flushed session log. The current round retains its full text.
     fn archive_tournament_rounds(&mut self, id: ContestId, current: u32, boundary: Cursor) {
         self.archived_tournament_through = Some(boundary);
+        let archived_entries = self.archived_tournament_entries.entry(id).or_default();
         let mut archived_cases = BTreeSet::new();
         self.snapshot.events.retain_mut(|event| {
             match &mut event.content {
@@ -569,6 +574,11 @@ impl Session {
                     && report.data["tournamentEntryChunk"]["round"].as_u64()
                         .is_some_and(|round| round < u64::from(current)) => return false,
                 EnvelopePayload::TournamentEntry(entry) if entry.contest_id == id && entry.round < current => {
+                    if matches!(entry.outcome, DebateTurnOutcome::Completed { .. }) {
+                        let current = (event.commit.seq, event.base.id);
+                        let latest = archived_entries.entry(entry.entrant.clone()).or_insert(current);
+                        *latest = (*latest).max(current);
+                    }
                     self.transcript.cards.remove(&entry.generation.message_id);
                     self.tournament_entry_changes.remove(&entry.generation.message_id);
                     return false;
@@ -631,7 +641,15 @@ impl Session {
             .count();
         let mut snapshot = self.snapshot.clone();
         snapshot.events.extend(page);
+        let archived = std::mem::take(&mut self.archived_tournament_entries);
         self.restore(snapshot);
+        for (contest, members) in archived {
+            let restored = self.archived_tournament_entries.entry(contest).or_default();
+            for (member, original) in members {
+                let entry = restored.entry(member).or_insert(original);
+                *entry = (*entry).max(original);
+            }
+        }
         Ok(count)
     }
     // A terminal contest retires its internal placeholder, but an explicit
@@ -2905,6 +2923,7 @@ impl Session {
                 self.tournaments.clear();
                 self.tournament_ballots.clear();
                 self.archived_tournament_through = None;
+                self.archived_tournament_entries.clear();
                 self.tournament_entry_changes.clear();
                 self.tournament_previous_text.clear();
                 self.grills.clear();

@@ -1050,17 +1050,12 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
         .as_ref()
         .unwrap();
     assert_eq!(refs.final_entries.len(), 5);
+    let retained = RoomPort::state(&room).await;
     let entries: Vec<_> = refs
         .final_entries
         .iter()
         .map(|id| {
-            let e = app
-                .session
-                .snapshot
-                .events
-                .iter()
-                .find(|e| e.base.id == *id)
-                .unwrap();
+            let e = retained.events.iter().find(|e| e.base.id == *id).unwrap();
             let plan = stored_plan(&e.content).unwrap();
             assert_eq!(plan.split_whitespace().count(), 5000);
             plan
@@ -1122,8 +1117,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             source
         };
         let content = resolve_saved_followup(source, |id| {
-            app.session
-                .snapshot
+            retained
                 .events
                 .iter()
                 .find(|e| e.base.id == id)
