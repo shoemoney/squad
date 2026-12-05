@@ -74,15 +74,13 @@ async fn run_scenario(command: &str, scenario: &str) {
     run_expected(command, scenario, false).await;
 }
 async fn run_expected(command: &str, scenario: &str, malformed: bool) {
-    run_roster(command, scenario, malformed, false, 200., 100., None).await;
+    run_roster(command, scenario, malformed, false, None).await;
 }
 async fn run_roster(
     command: &str,
     scenario: &str,
     malformed: bool,
     full_roster: bool,
-    daily_max_usd: f64,
-    debate_confirm_usd: f64,
     expect_pending: Option<bool>,
 ) {
     let root = tempfile::tempdir().unwrap();
@@ -119,8 +117,13 @@ async fn run_roster(
         });
     }
     config.judge.model = "fixture/judge".into();
-    config.budget.daily_max_usd = daily_max_usd;
-    config.budget.debate_confirm_usd = debate_confirm_usd;
+    config.budget.daily_max_usd = 200.;
+    let allowance = if expect_pending == Some(false) {
+        200.
+    } else {
+        100.
+    };
+    config.budget.debate_confirm_usd = allowance;
     let room = RoomHandle::open_with_client(
         config.clone(),
         "main",
@@ -138,36 +141,68 @@ async fn run_roster(
     let parsed = parse(command, &meta, &ctx).unwrap();
     let result = room
         .submit(
-            Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap(),
+            Request::from_parsed_with_context(
+                EventId::new(),
+                parsed,
+                &meta,
+                &ctx,
+                expect_pending.is_none(),
+            )
+            .unwrap(),
         )
         .await;
-    let result = if let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Contest(plan),
-        ..
-    } = result
-    {
-        assert_eq!(plan.kind, ContestKind::Tournament);
-        assert!(server.chat_bodies().is_empty());
-        if expect_pending == Some(false) {
-            panic!("{command}: expected direct admission but received pending confirmation");
-        }
-        room.submit(Request::ContestConfirm {
-            request_id: EventId::new(),
-            contest_id: plan.contest_id,
-            plan_id: plan.plan_id,
-        })
-        .await
-    } else {
-        if expect_pending == Some(true) {
-            panic!("{command}: expected pending confirmation but received {result:?}");
-        }
-        result
-    };
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let result =
+        if let Some(must_review) = expect_pending {
+            let quote_json: String = db.query_row(
+            "SELECT payload FROM events WHERE kind='tournament.preflight' ORDER BY seq LIMIT 1",
+            [], |row| row.get(0),
+        ).unwrap();
+            let quote: tournament::TournamentPreflight = serde_json::from_str(&quote_json).unwrap();
+            let price = &quote.base.estimate;
+            let ceiling = quote.base.settings["worstCaseUsd"].as_f64().unwrap();
+            let micros = |usd: f64| (usd * 1_000_000.).round() as u64;
+            assert_eq!(
+                (
+                    micros(price.estimated_usd),
+                    micros(price.reserved_usd),
+                    micros(ceiling),
+                    price.model_calls
+                ),
+                (3_912_100, 5_868_150, 166_040_748, 75)
+            );
+            assert!(price.estimated_usd < allowance);
+            assert_eq!(ceiling > allowance, must_review);
+            assert_eq!(quote.base.confirmation_required, must_review);
+            if must_review {
+                let RequestResult::PendingConfirmation {
+                    preflight: PendingPreflight::Contest(plan),
+                    ..
+                } = result
+                else {
+                    panic!("{command}: expected pending confirmation, got {result:?}");
+                };
+                assert_eq!(plan, quote.base);
+                assert!(
+                    server.chat_bodies().is_empty(),
+                    "review cannot send generation requests"
+                );
+                room.submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: plan.contest_id,
+                    plan_id: plan.plan_id,
+                })
+                .await
+            } else {
+                result
+            }
+        } else {
+            result
+        };
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{command}: {result:?}"
     );
-    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
     let mut human_steps = 0;
     let done=squad_test_support::timeout(Duration::from_secs(90), "offline_fixture.rs::run_expected",async {
         loop {
@@ -843,7 +878,7 @@ macro_rules! help_mode {
                 .find(|(command, _)| command.starts_with('@'))
                 .unwrap()
                 .0;
-            run_roster(example, "happy", false, true, 200., 100., None).await;
+            run_roster(example, "happy", false, true, None).await;
         }
     };
 }
@@ -851,31 +886,24 @@ help_mode!(help_example_debate, Debate);
 help_mode!(help_example_grill, Grill);
 help_mode!(help_example_census, Census);
 
-#[tokio::test]
-async fn help_example_tournament_requires_explicit_confirmation() {
+async fn tournament_help_case(must_review: bool) {
     let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
         .commands
         .iter()
         .find(|(command, _)| command.starts_with('@'))
         .unwrap()
         .0;
-    // Pin the help example (@all with @peers) above the confirmation allowance
-    // so the fixture must stop at Pending with zero generation POSTs, then
-    // confirm the exact plan before any work starts.
-    run_roster(example, "happy", false, true, 200., 1., Some(true)).await;
+    run_roster(example, "happy", false, true, Some(must_review)).await;
+}
+
+#[tokio::test]
+async fn help_example_tournament() {
+    tournament_help_case(true).await;
 }
 
 #[tokio::test]
 async fn help_example_tournament_admits_directly_when_under_allowance() {
-    let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
-        .commands
-        .iter()
-        .find(|(command, _)| command.starts_with('@'))
-        .unwrap()
-        .0;
-    // A distinct boundary: raise the confirmation allowance above the fixture
-    // ceiling so the same tournament auto-admits without a preflight stop.
-    run_roster(example, "happy", false, true, 2000., 1000., Some(false)).await;
+    tournament_help_case(false).await;
 }
 help_mode!(help_example_crosscheck, Crosscheck);
 help_mode!(help_example_survey, Survey);
