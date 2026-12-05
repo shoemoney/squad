@@ -1069,9 +1069,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) {
     } else {
         text
     };
-    let text = if recovery.details["budget"] == true
-        && let Some(required) = recovery.details["reservedUsd"].as_f64()
-        && let Some(remaining) = recovery.details["remainingUsd"].as_f64()
+    let price = if recovery.details["prd"] == true {
+        recovery.details.pointer("/quotedFailure/originalQuote")
+    } else if recovery.details["budget"] == true {
+        Some(&recovery.details)
+    } else {
+        None
+    };
+    let text = if let Some(price) = price
+        && let Some(required) = price["reservedUsd"].as_f64()
+        && let Some(remaining) = price["remainingUsd"].as_f64()
         && required.is_finite()
         && remaining.is_finite()
         && required >= 0.0
