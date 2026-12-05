@@ -261,7 +261,9 @@ fn committed_probe_export_snapshot_and_scope_matching() {
         }
     }
     let rendered = render(&long_labels, ExportScope::Probe, Some(contest)).unwrap();
-    assert!(rendered.contains("Detailed cause Detailed cause Detailed cause Detailed cause …"));
+    assert!(
+        rendered.contains("`\"Detailed cause Detailed cause Detailed cause Detailed cause\"` …")
+    );
     assert!(!rendered.contains("caus…") && !rendered.contains("chec…"));
 
     for heading in rendered.lines().filter(|line| line.starts_with("## ")) {
