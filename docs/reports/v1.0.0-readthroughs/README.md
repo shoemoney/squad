@@ -176,3 +176,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-saved-documents-7.md | saved docs e36149f56 (Kimi) | No new defects; review 6 findings closed; older partial rows carried |
 | fix-check-never-guess-12.md | never guess 4b3d76df0 (Kimi) | 2 low test gaps (30×3 compact cue; explicit `a` rejection) |
 | docs-readme-claims-2.md | README 0be5287a4 (Kimi) | All 20 earlier rows fixed; 5 new: tournament.md and mcp.md still say judge default / minimum 3 |
+| fix-check-tournament-9.md | tournament e8999f589 (Kimi) | Memory bound fixed but index moved to a temp file: 1 High (disk linear in log size), 2 medium (double read, JSON index) |
+| fix-check-never-guess-13.md | never guess 0a97f1ec8 (Kimi) | 3 low test gaps only; lane accepted, gaps on the 1.0.x list |
+| docs-readme-claims-3.md | README 09c4d9bb9 (Kimi) | Clean: no false claims, links, images, attribution or secrets |
