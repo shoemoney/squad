@@ -322,7 +322,7 @@ pub fn accept_contest_paid_receipt_in(
 pub(super) fn exceeded_approval() -> StoreError {
     StoreError::Domain(
         ErrorCode::COST_EXCEEDED_APPROVAL,
-        "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
+        "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
     )
 }
 pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
@@ -348,10 +348,7 @@ pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
 }
 pub(super) fn insufficient_plan_cash(needed: i64, approval_headroom: i64) -> StoreError {
     if needed > approval_headroom {
-        return StoreError::Domain(
-            ErrorCode::COST_EXCEEDED_APPROVAL,
-            "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
-        );
+        return exceeded_approval();
     }
     StoreError::Domain(
         ErrorCode::DAILY_MAX_REACHED,

@@ -582,6 +582,14 @@ pub fn failed(
             terminal(tx, group, id, &work, failure)?;
             return Ok(group.accepted(id));
         }
+        if work.kind == WorkKind::JudgeTournament
+            && matches!(failure.code, ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_EXCEEDED_APPROVAL) {
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            super::picks::refresh(tx, group, id)?;
+            return Ok(group.accepted(id));
+        }
         failure = super::quota_pause::normalize(&failure, group.accepted_at);
         if squad_protocol::free_quota::reset_at(&failure, group.accepted_at.timestamp_millis()).is_some() {
             failure.retryable = false;
