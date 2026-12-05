@@ -752,9 +752,15 @@ fn checked_paid_approval(
 /// physical row sending. It does not itself increment unknown counts.
 pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> Result<()> {
     let Some((work, attempt)) = linked(db, start)? else {
-        return Err(invalid("Physical send is not generation bound"));
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Physical send is not generation bound",
+        ));
     };
-    let m = marker(db, work, attempt)?.ok_or_else(|| invalid("Missing generation work"))?;
+    let m = marker(db, work, attempt)?.ok_or(StoreError::Domain(
+        ErrorCode::STALE_WORK_ATTEMPT,
+        "Missing generation work",
+    ))?;
     let owner: ExecutorKey = serde_json::from_value(field(&m, "owner").clone())?;
     let fence = (*field(&m, "fence"))
         .as_u64()
@@ -763,14 +769,19 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
         .as_u64()
         .ok_or_else(|| invalid("Invalid generation epoch"))?;
     let actual = crate::work::check_fence(db, work, &owner, attempt, fence, epoch, now)?;
-    let (_, binding) =
-        crate::work::template(db, work)?.ok_or_else(|| invalid("Missing generation binding"))?;
+    let (_, binding) = crate::work::template(db, work)?.ok_or(StoreError::Domain(
+        ErrorCode::STALE_WORK_ATTEMPT,
+        "Missing generation binding",
+    ))?;
     if (*field(&m, "terminal")) == true
         || field(&m, "activeStart").as_str() != Some(start)
         || binding.model.as_str() != field(&m, "model").as_str().unwrap_or("")
         || actual.attempt != attempt
     {
-        return Err(invalid("Stale generation physical send"));
+        return Err(StoreError::Domain(
+            ErrorCode::STALE_WORK_ATTEMPT,
+            "Stale generation physical send",
+        ));
     }
     let approval = checked_paid_approval(db, &actual, binding.model.as_str(), &m)?;
     let bound: i64 = db.query_row(
@@ -800,17 +811,24 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
     if let Some(scope) = prepaid(&m)? {
         native_prepaid::validate_scope(db, work, attempt, &scope)?;
         if scope.run_id() != run || scope.amount_micros() != amount {
-            return Err(invalid("Native send differs from its prepaid scope"));
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Native send differs from its prepaid scope",
+            ));
         }
     }
     if state != "prepared" {
-        return Err(invalid("Physical send was already consumed"));
+        return Err(StoreError::Domain(
+            ErrorCode::STALE_WORK_ATTEMPT,
+            "Physical send was already consumed",
+        ));
     }
     // A late receipt can revise an earlier zero after preparation. Recheck the
     // durable predecessor evidence at the actual send boundary too.
     let unsafe_prior:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND start_id<>? AND state<>'abandoned' AND NOT(state='settled' AND estimated=0 AND settled_cost_micros=0 AND outcome_status=429 AND outcome_reason='RateLimited' AND provider_request_id IS NULL AND generation_no_charge=1))",params![work.to_string(),attempt,start],|r|r.get(0))?;
     if unsafe_prior {
-        return Err(invalid(
+        return Err(StoreError::Domain(
+            ErrorCode::STALE_WORK_ATTEMPT,
             "An earlier physical send no longer proves a free rejection",
         ));
     }

@@ -259,14 +259,11 @@ pub fn trim_native_contest_pool_after_receipt(
         params![key, plan, contest],
         |row| Ok((row.get::<_, String>(0)?,row.get::<_, i64>(1)?)),
     ).optional()?;
-    let exhausted = if let Some((day, before)) = pool {
+    if let Some((day, before)) = pool {
         let remaining = before.saturating_sub(increase).max(0);
         trim_pool(db, &key, &day, before, permitted.min(remaining))?;
-        increase > before
-    } else {
-        false
-    };
-    if exhausted || used > amount {
+    }
+    if used > amount {
         db.execute(
             "INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES(?,?,json_object(
                 'code','COST_EXCEEDED_APPROVAL','startId',?,'approvedMicros',?,'exposureMicros',?))

@@ -1999,3 +1999,114 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
         assert_eq!(server.received_requests().await.unwrap().len(), 1);
     }
 }
+
+#[tokio::test]
+async fn native_final_start_separates_stale_work_and_unreadable_accounting() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+
+    for (mutation, expected) in [
+        ("late-predecessor-receipt", ErrorCode::STALE_WORK_ATTEMPT),
+        (
+            "UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1",
+            ErrorCode::STALE_WORK_ATTEMPT,
+        ),
+        (
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.nativeGenerations.1.owner',json('null'))",
+            ErrorCode::INTERNAL_ERROR,
+        ),
+    ] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let request = request();
+        let day = chrono::Local::now().date_naive().to_string();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "typed-final-refusal", None).unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("prepared control must admit before the saved state changes");
+        };
+        let start = send.start_id().to_owned();
+        tx.commit().unwrap();
+        if mutation == "late-predecessor-receipt" {
+            db.execute(
+                "UPDATE admission_starts SET attempt_no=2 WHERE start_id=?",
+                [&start],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
+                    state,prepared_at,sent_at,generation_work_id,generation_attempt,generation_no_charge,
+                    settled_cost_micros,attempt_no,outcome_status,outcome_reason)
+                 SELECT 'older-429',run_id,job_id,'earlier-physical-scope',fingerprint,amount_micros,day,
+                    'settled',prepared_at,prepared_at,generation_work_id,generation_attempt,1,0,1,429,'RateLimited'
+                 FROM admission_starts WHERE start_id=?",
+                [&start],
+            ).unwrap();
+            let late = ProviderReceipt::from_usage(
+                Some("older-billed-id"),
+                &squad_agents::openrouter::Usage {
+                    cost: Some(0.000007),
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert!(settle(&mut db, "older-429", &late).unwrap().changed);
+            assert_eq!(
+                squad_store::accounting::daily(&db, &day)
+                    .unwrap()
+                    .spent_micros,
+                7
+            );
+        } else {
+            db.execute(mutation, []).unwrap();
+        }
+
+        let server = wiremock::MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::AttemptFailed {
+            error: TransportError::AdmissionRefused {code, ..}, ..
+        } if *code == expected)),
+            "{mutation}: {events:?}"
+        );
+        assert!(server.received_requests().await.unwrap().is_empty());
+        assert!(
+            db.query_row(
+                "SELECT sent_at IS NULL FROM admission_starts WHERE start_id=?",
+                [&start],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&db, &day)
+                .unwrap()
+                .unknown_calls,
+            0
+        );
+    }
+}
