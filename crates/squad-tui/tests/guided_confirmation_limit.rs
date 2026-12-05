@@ -86,11 +86,11 @@ fn guided_inside_limit_120x36() {
 }
 #[test]
 fn guided_above_limit_80x24() {
-    contract((80, 24), 3.0, false);
+    contract((80, 24), 0.1, false);
 }
 #[test]
 fn guided_above_limit_120x36() {
-    contract((120, 36), 3.0, false);
+    contract((120, 36), 0.1, false);
 }
 #[test]
 fn guided_no_limit_80x24() {

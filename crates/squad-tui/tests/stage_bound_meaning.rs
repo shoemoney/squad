@@ -32,7 +32,7 @@ fn paid_plan() -> PendingPreflight {
 }
 
 fn stage_bound_meaning(size: (u16, u16)) {
-    for limit in [4., 3., 0.] {
+    for limit in [4., 0.1, 0.] {
         let mut a = app();
         a.viewport_size = size.into();
         a.confirmation_limit_usd = limit;
