@@ -875,6 +875,11 @@ impl Output<'_> {
             "user.message" | "system.notice" | "work.state" | "budget.state" | "usage.record"
             | "presence" | "contest.step" => Ok(()),
             "message.final" | "agent.reply" | "case.ruling" => {
+                if !self.quiet && matches!(event.content, EnvelopePayload::MessageFinal(_)) {
+                    let mut provenance = squad_core::export::advice::Provenance::default();
+                    provenance.observe(&event.content);
+                    self.human_line(&provenance.line())?;
+                }
                 let text = payload["content"]
                     .as_str()
                     .or_else(|| payload["body"].as_str());

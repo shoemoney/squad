@@ -206,7 +206,6 @@ fn probe_shows_adjusted_participant_count_and_estimate() {
     );
 }
 
-
 #[test]
 fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
