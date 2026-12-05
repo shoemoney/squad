@@ -2089,7 +2089,7 @@ async fn native_final_start_separates_stale_work_and_unreadable_accounting() {
             events
                 .iter()
                 .any(|event| matches!(event, StreamEvent::AttemptFailed {
-            error: TransportError::AdmissionRefused {code, ..}, ..,
+            error: TransportError::AdmissionRefused {code, ..}, ..
         } if *code == expected)),
             "{mutation}: {events:?}"
         );
