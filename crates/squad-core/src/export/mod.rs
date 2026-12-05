@@ -151,17 +151,9 @@ pub(crate) fn export_with_checkpoint_scrubber(
     if matches!(scope, ExportScope::Room | ExportScope::Tournament) {
         scrub_tournament_checkpoints(&mut snapshot.events, scrub_checkpoint);
     }
-    let (display, mut sources) = id
+    let (display, sources) = id
         .map(|id| owned::protect(&snapshot, id))
         .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
-    if scope == ExportScope::Tune
-        && let Some(id) = id
-    {
-        let id = id.to_string();
-        for source in &mut sources {
-            source.text = source.text.replace(&id, "[retained contest]");
-        }
-    }
     let mut body = render(&display, scope.clone(), id)?;
     for event in &snapshot.events {
         if let EnvelopePayload::UserMessage(message) = &event.content
@@ -186,7 +178,9 @@ pub(crate) fn export_with_checkpoint_scrubber(
     );
     let protected_document = result::render_export_with_sources(&body, kind, &sources);
     let mut output = owned::restore(&protected_document, &sources);
-    if let Some(session_id) = &snapshot.session_id {
+    if let Some(session_id) = &snapshot.session_id
+        && scope != ExportScope::Tune
+    {
         output.push_str(&format!(
             "\n### Managed session provenance\n\n```json\n{}\n```\n",
             serde_json::to_string(session_id).map_err(|_| ExportError::InvalidSnapshot)?
@@ -234,6 +228,12 @@ pub(crate) fn export_with_checkpoint_scrubber(
     }
     if let (Some(kind), Some(id)) = (kind, id) {
         let mut meta = document_metadata(&snapshot, kind, id)?;
+        if kind == ContestKind::Tune {
+            meta.contest_id = None;
+            meta.session_id = None;
+            output
+                .push_str("\n### Saved contest references\n\nRecord 1 in the retained contest.\n");
+        }
         meta.sources = sources.clone();
         meta.source_document = Some(protected_document);
         use std::fmt::Write;
@@ -243,7 +243,12 @@ pub(crate) fn export_with_checkpoint_scrubber(
             serde_json::to_string_pretty(&meta).map_err(|_| ExportError::InvalidSnapshot)?
         );
     }
-    Ok(canonical_markdown(&output))
+    let output = canonical_markdown(&output);
+    Ok(if scope == ExportScope::Tune {
+        tune::anonymous_references(&output, &tune::retained_identities(&snapshot, id))
+    } else {
+        output
+    })
 }
 
 /// Store reads keep original chunks. Public projections redact the joined
@@ -744,7 +749,13 @@ pub fn render(
     scope: ExportScope,
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
-    render_document(snapshot, scope, id, false)
+    let tune = scope == ExportScope::Tune;
+    let output = render_document(snapshot, scope, id, false)?;
+    Ok(if tune {
+        tune::anonymous_references(&output, &tune::retained_identities(snapshot, id))
+    } else {
+        output
+    })
 }
 
 fn render_document(

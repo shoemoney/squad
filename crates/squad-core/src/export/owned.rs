@@ -146,7 +146,7 @@ pub(super) fn identity(key: &str) -> bool {
                 | "dependencies"
         )
 }
-fn resolve<'a>(schema: &'a Value, root: &'a Value) -> &'a Value {
+pub(super) fn resolve<'a>(schema: &'a Value, root: &'a Value) -> &'a Value {
     let mut current = schema;
     for _ in 0..32 {
         let Some(reference) = current["$ref"].as_str().and_then(|s| s.strip_prefix('#')) else {
