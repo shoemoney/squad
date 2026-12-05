@@ -78,4 +78,21 @@ async fn explicit_proof_retirement_precedes_any_generations() {
     assert_eq!(row["error"]["reason"], "model_retired");
     let message = row["error"]["message"].as_str().unwrap();
     assert!(message.contains("Pick a replacement (recommended") && message.contains("Cancel"));
+
+    let failed_catalog = MockServer::start().await;
+    let canary = "private-catalog-provider-response-canary";
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ResponseTemplate::new(502).set_body_string(canary))
+        .mount(&failed_catalog)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&failed_catalog)
+        .await;
+    let failed = tokio::task::block_in_place(|| run(&failed_catalog));
+    assert!(!failed.status.success());
+    assert!(!String::from_utf8_lossy(&failed.stdout).contains(canary));
+    assert!(!String::from_utf8_lossy(&failed.stderr).contains(canary));
 }
