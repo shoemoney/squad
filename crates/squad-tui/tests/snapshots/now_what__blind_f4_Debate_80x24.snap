@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/now_what.rs
+expression: screen
+---
+Models: unknown · tier: unknown · Cross-check: unknown (independent verification
+unknown).                                                                       
+🏆  Debate complete! Member0 is your winner. · Now what?                         
+Member0 won. Choose Read the result to review the result and supporting         
+evidence.                                                                       
+Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
+here)                                                                           
+[Debate mode]                                                                   
+                                                                                
+  [b] 💣  Blow it up · quote at start                                            
+> [v] ▤  Read the result · free                                                 
+  [n] !  Negative Nancy · quote at start                                        
+  [q] →  Back to the room · free                                                
+  More actions · Enter expands · Tab folds                                      
+                                                                                
+    Open the saved report                                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

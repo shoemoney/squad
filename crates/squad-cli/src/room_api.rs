@@ -53,6 +53,9 @@ pub trait RoomApi {
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> impl Future<Output = Result<String, RoomError>>;
+    fn saved_room_document(&self) -> impl Future<Output = Result<String, RoomError>> {
+        self.export(ExportScope::Room, None)
+    }
     fn shutdown(&self) -> impl Future<Output = Result<(), RoomError>>;
     fn parse_context(state: &Self::State) -> ParseContext;
     fn progress(state: &Self::State, request: EventId) -> Progress;

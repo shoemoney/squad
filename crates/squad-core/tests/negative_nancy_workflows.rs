@@ -344,6 +344,17 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
             std::fs::read_to_string(report.finished.saved_result_path.as_ref().unwrap()).unwrap();
         assert!(saved.contains(report.revision.plan.as_str()));
         assert!(saved.contains("round 1"));
+        for occurrence in report.reasons.iter().flat_map(|reason| &reason.occurrences) {
+            let stage = if occurrence.after_revision {
+                "after"
+            } else {
+                "before"
+            };
+            assert!(saved.contains(&format!(
+                "Evidence from @{}, {stage} revision round {}:",
+                occurrence.member, occurrence.round
+            )));
+        }
         let db = f.db();
         let raw: String = db
             .query_row("SELECT plan_json FROM contests", [], |r| r.get(0))

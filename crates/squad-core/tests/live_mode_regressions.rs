@@ -54,6 +54,8 @@ fn save(
         "{:?}\n{saved}",
         readability::violations(&saved)
     );
+    let standalone = readability::standalone_violations(&saved);
+    assert!(standalone.is_empty(), "{standalone:?}\n{saved}");
     (exported, saved)
 }
 #[test]
@@ -81,7 +83,12 @@ fn captured_survey_findings_resolve_every_claim_after_export_and_save() {
         for document in [&exported, &saved] {
             let body = document.split("## Run details").next().unwrap();
             for claim in &claims.extraction.claims {
-                assert!(body.contains(&claim.claim), "{route} lost {}", claim.claim);
+                assert!(
+                    body.contains(&claim.claim)
+                        || body.contains(&serde_json::to_string(&claim.claim).unwrap()),
+                    "{route} lost {}",
+                    claim.claim
+                );
             }
             assert!(!body.contains("Claims and their IDs"));
         }
@@ -194,13 +201,21 @@ fn captured_nancy_keeps_later_stage_evidence_and_proposal_limits() {
             "{:?}\n{native}",
             readability::violations(&native)
         );
-        assert!(
-            !native
-                .split("## Run details")
-                .next()
-                .unwrap()
-                .contains("offTask")
-        );
+        let mut literal = false;
+        let mut quote = 0usize;
+        let mut prose = String::new();
+        for event in pulldown_cmark::Parser::new(&native) {
+            use pulldown_cmark::{Event, Tag, TagEnd};
+            match event {
+                Event::Start(Tag::CodeBlock(_)) => literal = true,
+                Event::End(TagEnd::CodeBlock) => literal = false,
+                Event::Start(Tag::BlockQuote(_)) => quote += 1,
+                Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+                Event::Text(text) if !literal && quote == 0 => prose.push_str(&text),
+                _ => {}
+            }
+        }
+        assert!(!prose.contains("offTask"), "{prose}");
         let (_, saved) = save(
             &source,
             ContestKind::NegativeNancy,
@@ -246,8 +261,50 @@ fn captured_forecast_void_drift_is_overridden_before_estimates() {
     }
 }
 
+// The saved-document contract exempts authored fenced/quoted evidence, while
+// inline code in app prose remains checked (it often carries machine labels).
+fn generated_body_prose(markdown: &str) -> String {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    let mut ranges = Vec::new();
+    for (event, range) in Parser::new(markdown).into_offset_iter() {
+        match event {
+            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_)) => {
+                if depth == 0 {
+                    start = range.start;
+                }
+                depth += 1;
+            }
+            Event::End(TagEnd::CodeBlock | TagEnd::BlockQuote(_)) => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    ranges.push(start..range.end);
+                }
+            }
+            _ => {}
+        }
+    }
+    // Retain original bytes elsewhere: inline code and escaped HTML still face
+    // precisely the same literal leak assertions as before.
+    let mut generated = markdown.to_owned();
+    for range in ranges.into_iter().rev() {
+        generated.replace_range(range, "\n");
+    }
+    generated
+}
+
 #[test]
 fn captured_human_exports_keep_raw_structures_and_identities_in_final_details() {
+    let sentinel = generated_body_prose(
+        "consistentResults `candidateId` &lt;br&gt;\n\n> failedPrediction\n\n```markdown\ntieKey\n```\n",
+    );
+    assert!(
+        sentinel.contains("consistentResults")
+            && sentinel.contains("candidateId")
+            && sentinel.contains("&lt;br&gt;")
+    );
+    assert!(!sentinel.contains("failedPrediction") && !sentinel.contains("tieKey"));
     for (name, kind, scope) in [
         ("forge", ContestKind::Forge, ExportScope::Forge),
         (
@@ -277,6 +334,35 @@ fn captured_human_exports_keep_raw_structures_and_identities_in_final_details() 
             for document in [&exported, &saved] {
                 let body = document.split("## Run details").next().unwrap();
                 assert!(!body.contains("```json"), "{name}/{route}: {body}");
+                // Retain the original strict machine-JSON assertion above and
+                // the same leak list, scoped to app-generated prose.
+                let generated = generated_body_prose(body);
+                if name == "debug" {
+                    let narratives: Vec<_> = source
+                        .0
+                        .events
+                        .iter()
+                        .filter_map(|event| match &event.content {
+                            EnvelopePayload::ContestArtifact(artifact)
+                                if artifact.artifact_kind.as_str() == "debug.report" =>
+                            {
+                                artifact
+                                    .body
+                                    .as_ref()?
+                                    .pointer("/narrative/summary")?
+                                    .as_str()
+                            }
+                            _ => None,
+                        })
+                        .collect();
+                    assert!(!narratives.is_empty(), "missing captured Debug narrative");
+                    for original in narratives {
+                        assert!(
+                            body.contains(original),
+                            "{name}/{route} changed authored narrative"
+                        );
+                    }
+                }
                 for leak in [
                     "tieKey",
                     "candidateId",
@@ -285,7 +371,7 @@ fn captured_human_exports_keep_raw_structures_and_identities_in_final_details() 
                     "&lt;br&gt;",
                     "tallyOverrideReason",
                 ] {
-                    assert!(!body.contains(leak), "{name}/{route} leaked {leak}");
+                    assert!(!generated.contains(leak), "{name}/{route} leaked {leak}");
                 }
             }
         }
@@ -468,4 +554,45 @@ fn nancy_retains_latest_stage_when_evidence_duplicates_title() {
         "{visible}"
     );
     assert!(!visible.contains("stage not recorded"), "{visible}");
+}
+
+#[test]
+fn ledger_d24_merged_addition_resolves_whole_existing_cell() {
+    let source = captured("crosscheck", "headless");
+    let (id, target) = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::CrosscheckRuling(r) => {
+                r.ruling.additions.iter().find_map(|a| match a.decision {
+                    CrosscheckAdditionDecision::Merged { cell_id } => Some((r.contest_id, cell_id)),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .unwrap();
+    let report = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::CrosscheckReport(r) => Some(r),
+            _ => None,
+        })
+        .unwrap();
+    let index = report
+        .ledger
+        .iter()
+        .position(|cell| cell.cell.cell_id == target)
+        .unwrap();
+    let saved = export::saved_document(&source, ExportScope::Crosscheck, Some(id)).unwrap();
+    assert!(
+        saved.contains(&format!("Merged with Case {}", index + 1)),
+        "{saved}"
+    );
+    for piece in target.to_string().split('-') {
+        assert!(!saved.contains(piece), "{saved}");
+    }
 }

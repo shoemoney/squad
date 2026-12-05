@@ -329,7 +329,13 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
                 ),
             )
         })?;
-        saved_path.to_string_lossy().into_owned()
+        match saved_path {
+            Some(path) => path.to_string_lossy().into_owned(),
+            None => {
+                writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
+                saved.into()
+            }
+        }
     } else {
         saved.into()
     };

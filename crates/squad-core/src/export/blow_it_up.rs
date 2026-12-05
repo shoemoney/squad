@@ -11,7 +11,7 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         );
     }
     if report.unruled {
-        out.push_str("Unruled: treat as surviving. No accepted ruling is available; Patch the holes works from these raised findings, without a verified verdict.\n\n");
+        out.push_str("Unruled: treat as surviving. No accepted ruling is available; The raised findings remain available as evidence without a verified verdict.\n\n");
     }
     if let (Some(attacks), Some(challenges), Some(participants)) = (
         report.attack_answers,
@@ -141,7 +141,12 @@ pub fn render(
                 let _ = writeln!(
                     evidence,
                     "## Target snapshot\n\n{}\n\nScope: {}\n\n## Private lens draw\n",
-                    setup.target, setup.scope
+                    setup.target,
+                    if setup.scope.trim().is_empty() {
+                        "None specified"
+                    } else {
+                        &setup.scope
+                    }
                 );
                 for (n, l) in setup.lenses {
                     let _ = writeln!(evidence, "- @{n}: {l}");
@@ -150,6 +155,9 @@ pub fn render(
             EnvelopePayload::BlowItUpState(s) if s.contest_id == id => {
                 found = true;
                 status = Some(status_text(s));
+                if let Some(reason) = &s.terminal_reason {
+                    super::terminal_reason_archive(&mut evidence, reason);
+                }
             }
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id && a.kind == Some(ContestKind::BlowItUp) =>

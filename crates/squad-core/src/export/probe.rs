@@ -4,7 +4,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
         EnvelopePayload::ProbeSetup(s) => {
             banner(out, Banner::Probe);
-            heading(out, &format!("Probe {}", s.contest_id));
+            heading(out, "Probe");
             block(out, "Diagnostic brief", s.brief.observation.as_str());
             block(out, "Ruled out", &s.brief.ruled_out);
             block(out, "Inspectable resources", s.brief.inspectable.as_str());
@@ -36,13 +36,17 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 &format!("Probe · {}", squad_protocol::human::label(&s.state)),
             );
             if let Some(reason) = &s.terminal_reason {
-                paragraph(out, reason.as_str());
+                paragraph(out, &squad_protocol::human::label(reason));
+                super::terminal_reason_archive(out, reason);
             }
             for n in &s.skipped_members {
                 block(out, "Skipped member", n.as_str());
             }
-            for id in &s.skipped_work_ids {
-                paragraph(out, &format!("Skipped work: {id}"));
+            if !s.skipped_work_ids.is_empty() {
+                paragraph(
+                    out,
+                    &format!("Unavailable work assignments: {}", s.skipped_work_ids.len()),
+                );
             }
         }
         EnvelopePayload::ProbeExplanation(s) => {

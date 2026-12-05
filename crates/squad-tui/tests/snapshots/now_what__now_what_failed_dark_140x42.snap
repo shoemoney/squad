@@ -2,9 +2,9 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
-tournament · Failed                                                                                                                         
-Saved to shoe-marketplace-plan.md                                                                                                           
-Now what?                                                                                                                                   
+tournament · Failed · Now what?                                                                                                             
+Models: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).                                                  
+Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy here)                                                       
 Suggested path: Recover → Review result → Write the PRD                                                                                     
                                                                                                                                             
 > [r] ↻  Retry with Member0, Member1, Member2, Member3 · quote at start                                                                     

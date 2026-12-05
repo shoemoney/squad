@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations; retain unjudged Debate status, quoted Tournament answers and Rank cycles, qualify model advice, expose ballots and model provenance, give completion menus explicit reader guidance, preserve accepted source as inert quoted data in all 19 modes, escape terminal controls, and distinguish charges, estimates, ceilings and actual run status.
+
 - **Changed:** Use exact reviewed ceilings for paid room work, including model checks, and preserve the approved plan across retries and restarts. Each provider send is accounted for separately. Unconfirmed charges remain visible until reconciled or conservatively estimated.
 - **Changed:** Saved sessions upgrade to schema 28 with a recovery copy before migration. Keep that copy if you need to reopen the session with an older build.
 

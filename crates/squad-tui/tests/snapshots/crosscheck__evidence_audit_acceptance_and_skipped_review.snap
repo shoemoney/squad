@@ -3,6 +3,7 @@ source: crates/squad-tui/tests/crosscheck.rs
 expression: render(&view)
 ---
 CROSSCHECK
+Model-inferred coverage; no verified guarantee. Coverage judgments and location or deployment inferences come from models. Backup durability and recovery have not been tested. Check the source plan and cited passages beside the report before relying on its conclusions.
 Blind inventories: 0 · plan hidden from writers
 4 retained cells · 0 cap omissions
 550e8400-e29b-41d4-a716-446655440000 · covered · A retained case

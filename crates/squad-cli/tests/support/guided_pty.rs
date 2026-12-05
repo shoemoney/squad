@@ -1765,6 +1765,45 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_
                 && (screen.contains("Saved to") || screen.contains("PRD saved:"))
         });
         let frame = pty.contents();
+        if stage == "patch" {
+            let path = std::fs::read_dir(root.path())
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.path())
+                .find(|path| {
+                    path.file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .ends_with("-patched.md")
+                })
+                .expect("the failover Patch must have an actual saved document");
+            let saved = std::fs::read_to_string(path).unwrap();
+            let (body, details) = saved
+                .split_once("## Run details")
+                .expect("Patch contributor provenance must be saved");
+            for section in [body, details] {
+                assert!(section.contains("During Patch:"), "{section}");
+                for member in 0..5 {
+                    assert!(
+                        section.contains(&format!("member{member}")),
+                        "missing actual Patch contributor member{member}: {section}"
+                    );
+                }
+                for failed in 0..4 {
+                    let pair = format!(
+                        "member{failed} could not answer. member{} is patching instead.",
+                        failed + 1
+                    );
+                    assert!(
+                        section.contains(&pair),
+                        "missing exact takeover {pair}: {section}"
+                    );
+                }
+                assert!(section.contains("is patching instead"), "{section}");
+                assert!(!section.contains("MODEL_FAILOVER"), "{section}");
+            }
+        }
+
         assert!(
             decisions.insert((
                 stage,

@@ -1,6 +1,5 @@
 ---
 source: crates/squad-cli/tests/export.rs
-assertion_line: 79
 expression: text
 ---
 # debate
@@ -48,3 +47,24 @@ __     _______ ____  ____ ___ ____ _____
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).
+
+### Document metadata
+
+```json
+{
+  "label": "Debate",
+  "scope": "debate",
+  "topic": "debate",
+  "partial": true,
+  "source_document": "# debate\n\nNo final outcome is available in this record. Accepted material and the\ncurrent status are retained below.\n\n## Complete record\n\n# Squad transcript\n\n```text\n  ___  ____  _____ _   _ ___ _   _  ____\n / _ \\|  _ \\| ____| \\ | |_ _| \\ | |/ ___|\n| | | | |_) |  _| |  \\| || ||  \\| | |  _\n| |_| |  __/| |___| |\\  || || |\\  | |_| |\n \\___/|_|   |_____|_| \\_|___|_| \\_|\\____|\n```\n\n```text\n ____   ___  _   _ _   _ ____    _\n|  _ \\ / _ \\| | | | \\ | |  _ \\  / |\n| |_) | | | | | | |  \\| | | | | | |\n|  _ <| |_| | |_| | |\\  | |_| | | |\n|_| \\_\\\\___/ \\___/|_| \\_|____/  |_|\n```\n\n```text\n _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____\n|  ___|_ _| \\ | |  / \\  | |     |  _ \\ / _ \\| | | | \\ | |  _ \\\n| |_   | ||  \\| | / _ \\ | |     | |_) | | | | | | |  \\| | | | |\n|  _|  | || |\\  |/ ___ \\| |___  |  _ <| |_| | |_| | |\\  | |_| |\n|_|   |___|_| \\_/_/   \\_\\_____| |_| \\_\\\\___/ \\___/|_| \\_|____/\n```\n\n```text\n__     _______ ____  ____ ___ ____ _____\n\\ \\   / / ____|  _ \\|  _ \\_ _/ ___|_   _|\n \\ \\ / /|  _| | |_) | | | | | |     | |\n  \\ V / | |___|  _ <| |_| | | |___  | |\n   \\_/  |_____|_| \\_\\____/___\\____| |_|\n```\n\n\n## Run details\n\n> Squad /export · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).\n",
+  "members": [],
+  "judge": null,
+  "rounds": 3,
+  "cost_usd": null,
+  "status": "judging",
+  "recovered": false,
+  "date": null,
+  "session_id": null,
+  "contest_id": "01900000-0000-7000-8000-000000000001"
+}
+```

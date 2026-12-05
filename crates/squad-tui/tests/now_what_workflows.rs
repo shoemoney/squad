@@ -807,9 +807,17 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
         app.now_what.menu.is_some(),
         "the real event loop must open the menu"
     );
+    let menu = app.now_what.menu.as_ref().unwrap();
+    let navigated = menu.options[menu.selected].action;
+    app.rebuild_now_what();
+    let default_menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        app.now_what.menu.as_ref().unwrap().selected,
-        1,
+        default_menu.options[default_menu.selected].action,
+        Action::BlowUp
+    );
+    assert_eq!(
+        navigated,
+        Action::Read,
         "Down must navigate the automatically opened result menu"
     );
     assert_eq!(
@@ -929,6 +937,16 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 Action::Prd,
                 "Nancy already ran; retain open findings and advance to the PRD"
             );
+            assert!(
+                app.now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .options
+                    .iter()
+                    .any(|row| row.action == Action::Prd),
+                "Nancy already ran; retain open findings and offer the PRD"
+            );
         }
         if full {
             let (_, content) = app
@@ -957,7 +975,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 .contains("-prd.md")
         );
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert!(menu.title[0].contains("PRD saved:"));
+        assert!(menu.title[0].starts_with("Models:"));
+        assert!(menu.title[1].contains("PRD saved:"));
         assert!(
             menu.options
                 .iter()
@@ -1055,7 +1074,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(
             menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
-            ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
+            ['v', 'b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
         );
         for (i, option) in menu.options.iter().enumerate() {
             if option.key == 'p' {
@@ -1559,8 +1578,8 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
     assert!(result.saved.as_ref().unwrap().path.is_file());
     let saved = std::fs::read_to_string(&result.saved.as_ref().unwrap().path).unwrap();
     assert!(
-        saved.contains("00000000-0000-4000-8000-000000000009"),
-        "the saved PRD should name the known session in its Run details"
+        !saved.contains("00000000-0000-4000-8000-000000000009") && !saved.contains("Reference:"),
+        "the saved PRD omits session metadata and ends with its exact contest Reference"
     );
     room.shutdown().await.unwrap();
 }

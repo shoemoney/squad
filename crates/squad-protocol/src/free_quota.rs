@@ -159,6 +159,20 @@ pub fn reset_at(error: &ErrorPayload, received_ms: i64) -> Option<DateTime> {
     reset_with_receipt(error, Some(received_ms))
 }
 
+/// The provider's recorded daily reset, excluding local fallback check times.
+pub fn provider_reset_at(error: &ErrorPayload, received_ms: i64) -> Option<DateTime> {
+    let meta = daily_metadata(error)?;
+    if meta["quota_reset_fallback"] == true {
+        return None;
+    }
+    let received = meta
+        .get("quota_received_ms")
+        .and_then(reset_millis)
+        .unwrap_or(received_ms);
+    let reset = metadata_reset_at(&meta, received).filter(|reset| *reset > received)?;
+    chrono::DateTime::from_timestamp_millis(reset)
+}
+
 /// UI warning hook for saved errors. Use the event's accepted_at, never replay time.
 pub fn implausible_reset_at(error: &ErrorPayload, received_ms: i64) -> bool {
     let Some(meta) = daily_metadata(error) else {
@@ -269,6 +283,31 @@ mod tests {
             assert_eq!(reset_at(&failure, 1_800_000_000_000), None);
             failure.provider_status = Some(400);
             assert!(!is_allowance_refusal(&failure));
+        }
+    }
+
+    #[test]
+    fn provider_reset_excludes_fallback_stale_and_implausible_times() {
+        let received = 1_800_000_000_000;
+        for (reset, fallback, expected) in [
+            (received + 3_600_000, false, Some(received + 3_600_000)),
+            (received + 3_600_000, true, None),
+            (received - 1, false, None),
+            (received + DAILY_RESET_HORIZON_MS + 1, false, None),
+        ] {
+            let failure: ErrorPayload = serde_json::from_value(json!({
+                "code":"RATE_LIMITED","text":"Daily allowance","retryable":false,
+                "providerStatus":429,"providerMessage":json!({"error":{"metadata":{
+                    "limit_source":"openrouter_free_tier_daily","quota_received_ms":received,
+                    "quota_reset_ms":reset,"quota_reset_fallback":fallback
+                }}}).to_string()
+            }))
+            .unwrap();
+            assert_eq!(
+                provider_reset_at(&failure, received + 86_400_000)
+                    .map(|time| time.timestamp_millis()),
+                expected,
+            );
         }
     }
 

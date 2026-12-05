@@ -374,12 +374,64 @@ pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {
         }
         EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions"),"provenance":r.data.get("provenance")}).to_string()),
         EnvelopePayload::MessageFinal(m)=>{
-            let lines=m.content.as_str().lines().filter(|l|l.trim_start().starts_with("[F")).collect::<Vec<_>>().join("\n");
+            let lines=disposition_lines(m.content.as_str()).filter(|l|l.trim_start().starts_with("[F")).map(|line| line.trim_end_matches('\n').to_owned()).collect::<Vec<_>>().join("\n");
             (!lines.is_empty()).then_some(lines)
         },
         _=>None,
     }
 }
+/// Read disposition lines from visible Markdown source. Keep inline markup in
+/// the rationale, but remove comments and ignore literal examples.
+pub fn disposition_lines(text: &str) -> impl Iterator<Item = std::borrow::Cow<'_, str>> {
+    use pulldown_cmark::{Event, Parser, Tag};
+    use std::borrow::Cow;
+    let mut excluded = Vec::new();
+    let mut comments = Vec::new();
+    for (event, range) in Parser::new(text).into_offset_iter() {
+        match event {
+            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock) => {
+                excluded.push(range);
+            }
+            Event::Html(html) | Event::InlineHtml(html)
+                if html.trim_start().starts_with("<!--") =>
+            {
+                comments.push(range);
+            }
+            _ => {}
+        }
+    }
+    let mut offset = 0;
+    text.split_inclusive('\n').filter_map(move |line| {
+        let start = offset;
+        offset += line.len();
+        if excluded
+            .iter()
+            .any(|range| range.start < offset && start < range.end)
+        {
+            return None;
+        }
+        let mut visible = String::new();
+        let mut cursor = start;
+        for range in comments
+            .iter()
+            .filter(|range| range.start < offset && start < range.end)
+        {
+            let from = range.start.max(start);
+            visible.push_str(&text[cursor..from]);
+            visible.push(' ');
+            cursor = range.end.min(offset);
+        }
+        if cursor == start {
+            return Some(Cow::Borrowed(line));
+        }
+        visible.push_str(&text[cursor..offset]);
+        if cursor == offset && line.ends_with('\n') {
+            visible.push('\n');
+        }
+        Some(Cow::Owned(visible))
+    })
+}
+
 pub fn resolve_saved_followup(
     s: &SavedFollowup,
     mut load: impl FnMut(EventId) -> Option<EnvelopePayload>,
@@ -473,7 +525,7 @@ pub fn resolve_saved_followup(
                 }
             }
             EnvelopePayload::MessageFinal(reply) => {
-                for line in reply.content.lines() {
+                for line in disposition_lines(reply.content.as_str()) {
                     let Some((tag, disposition)) = line
                         .trim_start()
                         .strip_prefix('[')
@@ -777,4 +829,76 @@ pub fn readable_material(text: &str) -> String {
 /// Shared byte ceiling for explicitly disclosed context-sized source summaries.
 pub fn context_summary_byte_budget(smallest_context: i64) -> usize {
     (smallest_context / 32).clamp(512, 8192) as usize
+}
+
+#[cfg(test)]
+mod disposition_source_tests {
+    #[test]
+    fn disposition_examples_cannot_update_frozen_findings() {
+        let text = "[F1] fixed: replaced the <br> marker\n\n````markdown\n[F2] fixed: an example\n````\n\n> [F3] fixed: quoted example\n\n<div>\n[F4] fixed: markup example\n</div>\n";
+        let lines: Vec<_> = super::disposition_lines(text)
+            .filter(|line| line.contains("fixed:"))
+            .collect();
+        assert_eq!(lines, ["[F1] fixed: replaced the <br> marker\n"]);
+    }
+
+    #[test]
+    fn subsequent_followup_keeps_the_disposition_with_inline_html() {
+        use super::*;
+        let question = EventId::new();
+        let report = EventId::new();
+        let patch = EventId::new();
+        let contest = ContestId::new();
+        let payload = |value| serde_json::from_value::<EnvelopePayload>(value).unwrap();
+        let inputs = std::collections::BTreeMap::from([
+            (
+                question,
+                payload(serde_json::json!({
+                    "kind":"user.message", "payload":{
+                        "messageId":EventId::new(), "contestId":contest,
+                        "text":"Original request", "body":"Original request", "resolvedQuotes":[]
+                    }
+                })),
+            ),
+            (
+                report,
+                EnvelopePayload::ContestReport(ContestReport {
+                    contest_id: contest,
+                    step_id: StepId::new(),
+                    artifact_event_ids: vec![],
+                    skipped_work_ids: vec![],
+                    data: serde_json::json!({"findings":[{"title":"Line breaks"},{"title":"False disposition"}]}),
+                }),
+            ),
+            (
+                patch,
+                payload(serde_json::json!({
+                    "kind":"message.final", "payload":{
+                        "messageId":EventId::new(), "workId":WorkId::new(), "triggerEventId":question,
+                        "attempt":1, "model":"fixture/member", "finishReason":"stop",
+                        "inReplyToMessageId":EventId::new(),
+                        "content":"Proposed changes <!--\n[F1] fixed: hidden example\n-->\n\n[F<!-- note -->1] fixed: editorial example\n\n[F2] fixed: replaced the <br> marker <!-- ignored note -->\n\n<div>\n[F1] fixed: example\n</div>\n"
+                    }
+                })),
+            ),
+        ]);
+        let source = SavedFollowup {
+            mode: FollowupMode::Patch,
+            question,
+            plan: Some(patch),
+            final_entries: vec![],
+            findings: vec![report, patch],
+            participants: vec![],
+            leader: None,
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        };
+        let content = resolve_saved_followup(&source, |id| inputs.get(&id).cloned()).unwrap();
+        let first: serde_json::Value = serde_json::from_str(&content.findings[0]).unwrap();
+        let second: serde_json::Value = serde_json::from_str(&content.findings[1]).unwrap();
+        assert_eq!(first["status"], "surviving");
+        assert_eq!(second["status"], "fixed");
+        assert_eq!(second["handling"], "fixed: replaced the <br> marker");
+    }
 }

@@ -413,6 +413,47 @@ impl Composed {
                 &card.text
             };
             let mut model = TranscriptMessage::new(card.id, author, body);
+            let grill_source = session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::ContestState(ContestState::Selection(selection))
+                        if selection.kind == ContestKind::Grill
+                            && selection
+                                .answers
+                                .iter()
+                                .any(|answer| answer.message_id == card.id) =>
+                    {
+                        Some(selection.contest_id)
+                    }
+                    _ => None,
+                });
+            if let Some(contest) = grill_source {
+                let selected =
+                    session
+                        .snapshot
+                        .events
+                        .iter()
+                        .find_map(|event| match &event.content {
+                            EnvelopePayload::GrillSetup(setup) if setup.contest_id == contest => {
+                                Some(setup.source_message_id == card.id)
+                            }
+                            _ => None,
+                        });
+                model.before_body.push(Line::raw(match selected {
+                    Some(true) => "Selected source proposal; not the selected final plan.",
+                    Some(false) => {
+                        "Unselected source proposal; later questioning did not validate it."
+                    }
+                    None => "Source proposal; selection pending.",
+                }));
+                model
+                    .before_body
+                    .push(Line::raw(squad_core::export::advice::GRILL));
+            }
+
             if card.complete
                 && card.author != Actor::Me
                 && model.source.contains('#')
@@ -1510,9 +1551,69 @@ impl Composed {
                 self.transcript.prepend(older);
             }
         }
-        for model in models {
+        for mut model in models {
+            let contest = session
+                .contests
+                .keys()
+                .chain(session.debates.keys())
+                .chain(session.tournaments.keys())
+                .chain(session.grills.keys())
+                .chain(session.census.keys())
+                .chain(session.probes.keys())
+                .find(|id| identity(**id) == model.id)
+                .copied();
+            let authored_reply = session
+                .transcript
+                .cards
+                .get(&model.id)
+                .is_some_and(|card| matches!(card.author, Actor::Member(_) | Actor::Judge));
+            let awaiting_preflight =
+                session
+                    .snapshot
+                    .preflights
+                    .iter()
+                    .any(|pending| match pending {
+                        PendingPreflight::Contest(p) => contest == Some(p.contest_id),
+                        PendingPreflight::Debate(p) => contest == Some(p.debate_id),
+                        PendingPreflight::Question(p) => model.id == identity(p.run_id),
+                    });
+            if !awaiting_preflight
+                && (contest.is_some() || authored_reply || model.author == "JUDGE")
+            {
+                let provenance = squad_core::export::advice::provenance_with_prices(
+                    &session.snapshot.events,
+                    contest,
+                    (authored_reply || model.author == "JUDGE").then_some(model.id),
+                    &session.snapshot.document_prices,
+                );
+                model.before_body.insert(0, Line::raw(provenance.line()));
+            }
+            if let Some(case) = session.cases.keys().find(|id| identity(**id) == model.id) {
+                model.before_body.insert(
+                    0,
+                    Line::raw(
+                        squad_core::export::advice::case_provenance(
+                            &session.snapshot.events,
+                            *case,
+                            &session.snapshot.document_prices,
+                        )
+                        .line(),
+                    ),
+                );
+            }
+            model.before_body =
+                crate::markdown::wrap_lines(&model.before_body, usize::from(body_width));
             self.transcript.upsert(model);
         }
+    }
+    pub fn prefix_rows(&self, id: MessageId) -> usize {
+        let width = self
+            .signature
+            .map_or(self.viewport.width, |signature| signature.3)
+            .saturating_sub(1);
+        self.transcript.message(id).map_or(0, |message| {
+            crate::markdown::wrap_lines(&message.before_body, usize::from(width)).len()
+        })
     }
     pub fn graphic_rect(&self, id: MessageId, local: Rect, top: usize, area: Rect) -> Rect {
         if local.is_empty() {
@@ -1521,7 +1622,7 @@ impl Composed {
         let Some(start) = self.transcript.start_row(id) else {
             return Rect::default();
         };
-        let y = start + usize::from(local.y);
+        let y = start + self.prefix_rows(id) + usize::from(local.y);
         let bottom = y + usize::from(local.height);
         let clipped_top = y.max(top);
         let clipped_bottom = bottom.min(top + usize::from(area.height));

@@ -119,7 +119,9 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let visible = text(&buffer);
     let rows = visible.lines().collect::<Vec<_>>();
     assert!(
-        rows[0].contains("status-page-prd.md") && rows[0].contains("in this session's folder"),
+        rows[0].contains("status-page-prd.md")
+            && rows[0].contains("~/Library/")
+            && rows[0].contains("file missing"),
         "{}",
         rows[0]
     );
@@ -142,12 +144,19 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let buffer = draw(&mut app);
     let shown = text(&buffer);
     let header = shown.lines().next().unwrap();
-    assert_eq!(
-        header.trim_end(),
-        "status-page-with-alerts-and-durable-outage-notifications-prd.md"
-    );
+    assert!(header.starts_with("status-page-with-alerts-and-durable-outage-notifications-prd.md"));
     assert!(
-        !header.contains("Caches") && !header.contains('~'),
+        !header.contains("in this session's folder")
+            && app
+                .now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .saved
+                .as_ref()
+                .unwrap()
+                .reader_location(80)
+                .contains("~/Library/Caches/squad/results/"),
         "{header}"
     );
     assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
@@ -171,7 +180,17 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
         "{header}"
     );
     assert!(
-        !header.contains("Caches") && !header.contains('~'),
+        !header.contains("in this session's folder")
+            && app
+                .now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .saved
+                .as_ref()
+                .unwrap()
+                .reader_location(80)
+                .contains("~/Library/Caches/squad/results/"),
         "{header}"
     );
     assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
@@ -194,24 +213,56 @@ fn path_and_comment_helpers_handle_unicode_and_multiline_metadata() {
 }
 
 #[test]
-fn patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only() {
+fn patch_save_preserves_literal_dispositions_and_names_the_risk() {
     let chain = squad_tui::plan_chain::PlanChain {
         references:None, id:EventId::new(), question:"Queue".into(), files:vec![], plan:"Old queue".into(), plan_label:"plan".into(),
         findings:vec![squad_tui::plan_chain::ChainFinding { id:"F1".into(), source:PathBuf::from("internal-evidence.md"), detail:serde_json::json!({"title":"Stale worker", "exploit":"An expired worker can commit.", "occurrences":[{"member":"alpha"}]}).to_string(), fixed:false, handling:"Unresolved".into() }],
     };
+    let hidden = squad_tui::plan_chain::patch_document(
+        "Fence every commit. <!--\n[F1] fixed: hidden example\n-->",
+        Some(&chain),
+    );
+    assert!(hidden.contains("## Risks still open"), "{hidden}");
+    assert!(
+        hidden.contains("## Risks addressed\n- None recorded."),
+        "{hidden}"
+    );
+    assert!(hidden.contains("[F1] fixed: hidden example"));
+    let mut chain = chain;
+    let mut second = chain.findings[0].clone();
+    second.id = "F2".into();
+    second.detail =
+        serde_json::json!({"title":"Late writes","exploit":"An old write can land."}).to_string();
+    chain.findings.push(second);
+    let split = squad_tui::plan_chain::patch_document(
+        "[F<!-- note -->1] fixed: editorial example\n\n[F2] fixed: replaced the <br> marker <!-- hidden rationale -->",
+        Some(&chain),
+    );
+    let (addressed, open) = split.split_once("## Risks still open").unwrap();
+    let (_, addressed) = addressed.split_once("## Risks addressed").unwrap();
+    assert!(
+        open.contains("Stale worker") && !addressed.contains("Stale worker"),
+        "{split}"
+    );
+    assert!(
+        addressed.contains("Late writes") && addressed.contains("replaced the <br> marker"),
+        "{split}"
+    );
+    assert!(!addressed.contains("hidden rationale"), "{split}");
+
     let saved = squad_tui::plan_chain::patch_document(
-        "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired lease tokens.",
+        "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired <br> lease tokens.",
         Some(&chain),
     );
     assert!(saved.starts_with("# Patched plan\n"));
     assert!(
         saved.contains("## Risks addressed")
-            && saved.contains("**Stale worker:**")
+            && saved.contains("**`\"Stale worker\"`:**")
             && saved.contains("Raised by alpha.")
     );
     assert!(
-        saved.contains("Reject expired lease tokens.")
-            && !saved.contains("F1")
+        saved.contains("[F1] fixed: Reject expired <br> lease tokens.")
+            && !saved.lines().any(|line| line.starts_with("**F1"))
             && !saved.contains("internal-evidence")
     );
 }

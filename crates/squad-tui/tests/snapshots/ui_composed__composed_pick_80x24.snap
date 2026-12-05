@@ -5,16 +5,16 @@ expression: output
  SQUAD / How should we build a reliable · Resumed: 10 messages
 Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
 Members · claude · fable · openai · gemini · grok · muse · perplexity
- │Takeaway · What to steal from the loser                                      │
- │• Bounded input-first scheduling                                             │
- │F7 Expand scores & reasons · Follow up with @judge                           │
- ╰─────────────────────────────────────────────────────────────────────────────╯
-
  grok · complete
+     Models: x-ai/grok-4.7 · tier: unknown · Cross-check: unknown (independent
+
+     verification unknown).
    Grill me on this plan: ship one writer, one reducer, and a twelve-stream
    release gate. Ask what happens when the writer stalls; my answer is bounded
    backpressure and visible pending receipts, never a frozen keyboard.
 
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
  CHOOSE WHO GETS GRILLED
  > [Enter] Use @grok · or type names · Esc to cancel
  Adding text sends an ordinary message; quotes are not picks.

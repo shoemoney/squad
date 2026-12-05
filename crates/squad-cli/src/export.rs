@@ -25,21 +25,21 @@ pub fn run_with_prompt(
     stdout: &mut dyn Write,
     prompt: bool,
 ) -> Result<(), squad_core::room::RoomError> {
-    let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        let saved = (if prompt {
-            write_private_with_prompt(path, markdown.as_bytes(), true)
-        } else {
-            write_private(path, markdown.as_bytes())
-        })
-        .map_err(|error| {
+        let markdown =
+            squad_core::room::saved_document_offline(data_dir, args.scope.clone(), args.id)?;
+        match write_private_with_prompt(path, markdown.as_bytes(), prompt).map_err(|error| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
                 format!("Could not write export: {}. {error}", path.display()),
             )
-        })?;
-        writeln!(stdout, "{}", saved.display())
+        })? {
+            Some(saved) => writeln!(stdout, "{}", saved.display()),
+            None => writeln!(stdout, "Export cancelled."),
+        }
     } else {
+        let markdown =
+            squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
         write!(stdout, "{}", squad_tui::markdown::sanitize(&markdown))
     }
     .map_err(|_| {
@@ -50,14 +50,11 @@ pub fn run_with_prompt(
     })
 }
 
-pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::path::PathBuf> {
-    write_private_with_prompt(path, bytes, false)
-}
 pub(crate) fn write_private_with_prompt(
     path: &Path,
     bytes: &[u8],
     prompt: bool,
-) -> std::io::Result<std::path::PathBuf> {
+) -> std::io::Result<Option<std::path::PathBuf>> {
     use squad_store::document::{EXPORT_CHOICES, ExportChoice};
     use std::io::IsTerminal;
     let mut choice = ExportChoice::KeepBoth;
@@ -70,7 +67,7 @@ pub(crate) fn write_private_with_prompt(
             choice = match answer.trim() {
                 "" | "1" => ExportChoice::KeepBoth,
                 "2" => ExportChoice::Replace,
-                "3" => ExportChoice::Cancel,
+                "3" => return Ok(None),
                 _ => {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::InvalidInput,
@@ -84,7 +81,7 @@ pub(crate) fn write_private_with_prompt(
             );
         }
     }
-    squad_store::document::write_export(path, bytes, choice)
+    squad_store::document::write_export(path, bytes, choice).map(Some)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics
@@ -106,7 +103,9 @@ mod path_tests {
         let path = root.path().join("report.md");
         std::fs::write(&path, "old longer content").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let saved = super::write_private(&path, b"private").unwrap();
+        let saved = super::write_private_with_prompt(&path, b"private", false)
+            .unwrap()
+            .unwrap();
         assert_ne!(saved, path);
         assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
         assert_eq!(
@@ -120,7 +119,7 @@ mod path_tests {
         );
         let link = root.path().join("link.md");
         symlink(&path, &link).unwrap();
-        assert!(super::write_private(&link, b"replaced").is_err());
+        assert!(super::write_private_with_prompt(&link, b"replaced", false).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
         assert_eq!(std::fs::read(&saved).unwrap(), b"private");
     }

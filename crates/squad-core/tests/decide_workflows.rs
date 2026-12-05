@@ -557,7 +557,7 @@ async fn owned_callbacks_complete_both_scripts_with_exact_calls_and_export() {
         assert_eq!(orders.len(), 2);
         let text =
             squad_core::export::export(&store, parser::ExportScope::Decide, Some(c)).unwrap();
-        assert!(text.contains("Winner: Build"), "{text}");
+        assert!(text.contains("Winner: `\"Build\"`"), "{text}");
         assert!(
             !text
                 .split("## Run details")
@@ -646,7 +646,7 @@ async fn failures_repairs_skips_and_quorums_remain_exportable() {
             squad_core::export::export(&store, parser::ExportScope::Decide, Some(c)).unwrap();
         assert!(text.contains("Committed proposals"));
         if fault == Fault::Explain {
-            assert!(text.contains("Winner: Build"), "{text}");
+            assert!(text.contains("Winner: `\"Build\"`"), "{text}");
             assert!(
                 !text
                     .split("## Run details")

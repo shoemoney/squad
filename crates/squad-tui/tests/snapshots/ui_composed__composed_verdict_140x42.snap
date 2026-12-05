@@ -4,29 +4,29 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
-claude · 5.5            dies between those steps, the client retries with the same identity and receives the original receipt. No answer
-ready                   is lost or charged twice.
-1 win, 0 losses         Round 1 · @openai
-fable · 5.2             Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
-ready                   stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
-openai · 6.2-sol        latency target in the contract.
-ready                   Round 2 · @claude
-0 wins, 1 loss          Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
-gemini · 4-neon         authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
-ready                   reconnect cannot turn one answer into three copies.
-grok · 4.7              Round 2 · @openai
-ready                   Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
-muse · muse-wonder      replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
-ready                   responsive presentation should share one test harness.
-perplexity · sonar-…    Round 3 · @claude
-ready                   Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-                        reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+claude · 5.5            is lost or charged twice.
+ready                   Round 1 · @openai
+1 win, 0 losses         Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
+fable · 5.2             stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
+ready                   latency target in the contract.
+openai · 6.2-sol        Round 2 · @claude
+ready                   Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
+0 wins, 1 loss          authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+gemini · 4-neon         reconnect cannot turn one answer into three copies.
+ready                   Round 2 · @openai
+grok · 4.7              Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+ready                   replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
+muse · muse-wonder      responsive presentation should share one test harness.
+ready                   Round 3 · @claude
+perplexity · sonar-…    Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+ready                   reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
                         contract: durability is the foundation, and latency is how people experience it.
                         Round 3 · @openai
                         Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
                         release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
                         product before a real provider is connected.
 
+                          Models: demo/judge · tier: unknown · Cross-check: recorded model review (independent verification unknown).
                       ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
                       │VERDICT                                                                                                             │
                       │Winner: @claude                                                                                                     │

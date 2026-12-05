@@ -9,6 +9,7 @@ Pass 1 · plan 1 · complete
 CENSUS · pass 1 · plan version 1
 
 Found 1; estimated 0.0 to 0.0 still unfound.
+Count qualifications: 1 confirmed ledger gaps; 0 unresolved ledger gaps; 0 separate rating-stage discoveries. Unresolved gaps are not confirmed omissions.
 Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
 Models share blind spots; the true number still unfound is at least this estimate.
 
@@ -23,4 +24,4 @@ Chao1 provenance: f1=1, f2=0, branch=zero_doubletons, unrounded U=0; found=1, es
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1, singletons 1
 
-Send singletons to $grill.
+Review singleton findings separately.

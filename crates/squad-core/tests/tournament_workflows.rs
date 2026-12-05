@@ -1765,7 +1765,12 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
     assert!(
-        saved.contains(&long_entry_text()),
+        saved.contains(&long_entry_text())
+            || saved.contains(
+                &serde_json::to_string(&long_entry_text())
+                    .unwrap()
+                    .replace('`', "\\u0060")
+            ),
         "The champion's entire Markdown plan must survive /save"
     );
     assert!(!saved.contains("<!-- squad tournament answer -->"));

@@ -146,23 +146,130 @@ pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
 ) -> Result<String, super::ExportError> {
-    let report = snapshot
-        .events
-        .iter()
-        .rev()
-        .find_map(|e| match &e.content {
-            EnvelopePayload::ContestArtifact(a)
-                if a.contest_id == id
-                    && a.artifact_kind.as_str() == "readback.report"
-                    && a.audience == Some(ArtifactAudience::Human) =>
+    let report = snapshot.events.iter().rev().find_map(|e| match &e.content {
+        EnvelopePayload::ContestArtifact(a)
+            if a.contest_id == id
+                && a.artifact_kind.as_str() == "readback.report"
+                && a.audience == Some(ArtifactAudience::Human) =>
+        {
+            a.body.as_ref()
+        }
+        _ => None,
+    });
+    let decoded = report.and_then(|body| validation::decode::<ReadbackReport>(body).ok());
+    let Some(decoded) = decoded else {
+        let status = if report.is_some() {
+            "The final rewrite could not be read."
+        } else {
+            "No final rewrite was recorded."
+        };
+        let mut out = String::new();
+        let mut count = 0;
+        for event in &snapshot.events {
+            if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+                && artifact.contest_id == id
+                && artifact.artifact_kind.as_str() == "readback.interpret"
+                && artifact
+                    .audience
+                    .as_ref()
+                    .is_none_or(|audience| *audience == ArtifactAudience::Human)
             {
-                a.body.as_ref()
+                count += 1;
+                let _ = writeln!(
+                    out,
+                    "\n## Interpretation {count} by {}\n",
+                    human::label(&event.base.sender)
+                );
+                let body = artifact.body.as_ref().unwrap_or(&artifact.data);
+                let _ = writeln!(
+                    out,
+                    "```json\n{}\n```",
+                    serde_json::to_string_pretty(body)
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?
+                );
             }
-            _ => None,
+        }
+        if count == 0 {
+            return Ok(format!(
+                "# Readback\n\n{status} No accepted interpretations were recorded.\n"
+            ));
+        }
+        return Ok(format!(
+            "# Readback\n\n{status} Accepted interpretations follow.\n{out}"
+        ));
+    };
+    Ok(report_text(&decoded, true))
+}
+
+#[cfg(test)]
+#[test]
+fn reportless_readback_does_not_promise_missing_interpretations() {
+    let document = render(&super::ExportSnapshot::default(), ContestId::new()).unwrap();
+    assert!(
+        document
+            .contains("No final rewrite was recorded. No accepted interpretations were recorded.")
+    );
+    assert!(!document.contains("follow"));
+}
+
+#[cfg(test)]
+#[test]
+fn unread_final_report_keeps_the_accepted_interpretation() {
+    let contest = ContestId::new();
+    let events = ["readback.interpret", "readback.report"]
+        .into_iter()
+        .enumerate()
+        .map(|(index, kind)| {
+            let envelope = crate::router::envelope(
+                EventId::new(),
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::ContestArtifact(ContestArtifact {
+                    kind: Some(ContestKind::Readback),
+                    round: None,
+                    actor: None,
+                    audience: Some(ArtifactAudience::Human),
+                    body: Some(serde_json::json!({"build": "Accepted interpretation"})),
+                    contest_id: contest,
+                    step_id: StepId::new(),
+                    artifact_kind: Text::new(kind).unwrap(),
+                    work_id: None,
+                    source_refs: vec![],
+                    data: serde_json::Value::Null,
+                }),
+            );
+            CommittedEnvelope {
+                base: envelope.base,
+                content: envelope.content,
+                commit: CommitFields {
+                    seq: Cursor::new((index + 1).try_into().unwrap()).unwrap(),
+                    accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
         })
-        // The caller already verified that the contest exists and is a Readback.
-        .ok_or(super::ExportError::ReportNotReady)?;
-    let report = validation::decode::<ReadbackReport>(report)
-        .map_err(|_| super::ExportError::InvalidSnapshot)?;
-    Ok(report_text(&report, true))
+        .collect::<Vec<_>>();
+    for (events, title) in [
+        (&events[..1], "No final rewrite was recorded."),
+        (&events[..], "The final rewrite could not be read."),
+    ] {
+        let document = render(
+            &super::ExportSnapshot {
+                events: events.to_vec(),
+                ..Default::default()
+            },
+            contest,
+        )
+        .unwrap();
+        assert!(document.contains(title), "{document}");
+        assert!(
+            document.contains("Accepted interpretations follow."),
+            "{document}"
+        );
+        assert!(
+            document.contains("\"Accepted interpretation\""),
+            "{document}"
+        );
+    }
 }

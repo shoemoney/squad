@@ -2,6 +2,9 @@
 use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
+    report_text_for(r, expanded, true)
+}
+fn report_text_for(r: &NegativeNancyReport, expanded: bool, controls: bool) -> String {
     let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
     for (index, reason) in r.reasons.iter().enumerate() {
         let _ = writeln!(
@@ -84,21 +87,23 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
         };
         let _ = writeln!(out, "\n{shown}");
     }
-    let _ = writeln!(
-        out,
-        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
-        r.summary,
-        if expanded {
-            r.finished
-                .saved_result_path
-                .as_deref()
-                .unwrap_or("not written; use /save to keep the result")
-        } else if r.finished.saved_result_path.is_some() {
-            "session folder"
-        } else {
-            "not written; use /save to keep the result"
-        }
-    );
+    if controls {
+        let _ = writeln!(
+            out,
+            "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
+            r.summary,
+            if expanded {
+                r.finished
+                    .saved_result_path
+                    .as_deref()
+                    .unwrap_or("not written; use /save to keep the result")
+            } else if r.finished.saved_result_path.is_some() {
+                "session folder"
+            } else {
+                "not written; use /save to keep the result"
+            }
+        );
+    }
     if !rejected.is_empty() {
         out.push_str("\n## Raw answers\n\n");
         for reply in rejected {
@@ -109,21 +114,58 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
 }
 /// The native saved file uses the same human boundary as terminal Save.
 pub fn saved_report_text(report: &NegativeNancyReport) -> String {
-    let full = report_text(report, true);
-    let mut saved = super::result::render(
+    saved_report_with_contributors(report, Vec::new())
+}
+pub fn saved_report_with_contributors(
+    report: &NegativeNancyReport,
+    changes: Vec<super::result::ContributorChange>,
+) -> String {
+    let (protected, sources) = super::owned::protect_typed(
+        report,
+        validation::schema::<NegativeNancyReport>(),
+        "Accepted Nancy report",
+    )
+    .unwrap_or_else(|_| (report.clone(), Vec::new()));
+    let full = report_text_for(&protected, true, false);
+    super::result::render(
         &full,
         ContestKind::NegativeNancy,
         &super::result::ResultMeta {
             label: "Negative Nancy".into(),
             scope: "negative_nancy".into(),
             topic: "Revision and remaining risks".into(),
+            contributor_changes: changes,
+            sources,
             ..Default::default()
         },
-    );
-    saved.push_str("\n### Verbatim source\n\n");
-    super::readable::verbatim(&mut saved, &full);
-    saved
+    )
 }
+/// Canonical native publication uses frozen setup and the same committed facts as Save.
+pub(crate) fn saved_report_with_metadata(
+    report: &NegativeNancyReport,
+    setup: &NegativeNancySetup,
+    meta: &super::result::ResultMeta,
+) -> String {
+    let (protected, sources) = super::owned::protect_typed(
+        report,
+        validation::schema::<NegativeNancyReport>(),
+        "Accepted Nancy report",
+    )
+    .unwrap_or_else(|_| (report.clone(), Vec::new()));
+    let mut meta = meta.clone();
+    meta.sources.extend(sources);
+    let mut full = report_text_for(&protected, true, false);
+    full.push_str("\n## Target snapshot\n\n");
+    super::readable::verbatim(&mut full, &setup.target);
+    full.push_str("\nScope:\n\n");
+    if setup.scope.trim().is_empty() {
+        full.push_str("None specified.\n");
+    } else {
+        super::readable::verbatim(&mut full, &setup.scope);
+    }
+    super::result::render(&full, ContestKind::NegativeNancy, &meta)
+}
+
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -141,7 +183,12 @@ pub fn render(
                 let _ = writeln!(
                     evidence,
                     "## Target snapshot\n\n{}\n\nScope: {}\n\n## Review setup\n",
-                    setup.target, setup.scope
+                    setup.target,
+                    if setup.scope.trim().is_empty() {
+                        "None specified"
+                    } else {
+                        &setup.scope
+                    }
                 );
             }
             EnvelopePayload::NegativeNancyState(s) if s.contest_id == id => {
@@ -151,9 +198,12 @@ pub fn render(
                     squad_protocol::human::label(&s.state),
                     s.terminal_reason
                         .as_ref()
-                        .map(|r| format!(" · {r}"))
+                        .map(|r| format!(" · {}", squad_protocol::human::label(r)))
                         .unwrap_or_default()
                 ));
+                if let Some(reason) = &s.terminal_reason {
+                    super::terminal_reason_archive(&mut evidence, reason);
+                }
             }
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id && a.kind == Some(ContestKind::NegativeNancy) =>
@@ -163,7 +213,7 @@ pub fn render(
                 if a.artifact_kind.as_str() == "negative_nancy.report" {
                     let report: NegativeNancyReport = serde_json::from_value(body.clone())
                         .map_err(|_| super::ExportError::InvalidSnapshot)?;
-                    out = report_text(&report, true);
+                    out = report_text_for(&report, true, false);
                 } else if a.artifact_kind.as_str() != "negative_nancy.case" {
                     let _ = writeln!(
                         evidence,

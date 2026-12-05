@@ -118,6 +118,9 @@ impl RoomApi for RoomHandle {
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         self.export(scope, id).await.map_err(error)
     }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        RoomHandle::saved_room_document(self).await.map_err(error)
+    }
     async fn shutdown(&self) -> Result<(), RoomError> {
         self.shutdown().await.map_err(error)
     }
@@ -511,6 +514,9 @@ impl<R: RoomApi> RoomApi for Arc<R> {
     }
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         (**self).export(scope, id).await
+    }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        (**self).saved_room_document().await
     }
     async fn shutdown(&self) -> Result<(), RoomError> {
         (**self).shutdown().await

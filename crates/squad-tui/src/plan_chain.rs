@@ -600,10 +600,17 @@ impl App {
 /// The model's disposition tags remain in the room evidence; the saved patch
 /// presents each risk once by title instead of exposing its internal ledger ID.
 pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
-    let mut body = Vec::new();
+    patch_document_with_metadata(text, chain, &Default::default())
+}
+
+pub fn patch_document_with_metadata(
+    text: &str,
+    chain: Option<&PlanChain>,
+    meta: &squad_core::export::result::ResultMeta,
+) -> String {
     let mut ledger = String::new();
     let mut dispositions = BTreeMap::new();
-    for line in text.lines() {
+    for line in squad_protocol::disposition_lines(text) {
         if let Some((id, handling)) = line
             .trim()
             .strip_prefix('[')
@@ -611,11 +618,10 @@ pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
             && id
                 .strip_prefix('F')
                 .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            && chain.is_some_and(|chain| chain.findings.iter().any(|finding| finding.id == id))
             && (handling.trim().starts_with("fixed:") || handling.trim().starts_with("accepted:"))
         {
             dispositions.insert(id.to_owned(), handling.trim().to_owned());
-        } else {
-            body.push(line);
         }
     }
     if let Some(chain) = chain {
@@ -626,15 +632,44 @@ pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
             let record = serde_json::json!({"detail":detail,"status":if finding.fixed || handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
             ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
         }
+    }
+    let answer = if text.is_empty() {
+        "No revised plan text was supplied.\n".into()
     } else {
-        for (index, handling) in dispositions.values().enumerate() {
-            let record = serde_json::json!({"detail":{"title":"Retained risk"},"status":if handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
-            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
+        squad_core::export::result::literal_answer(text)
+    };
+    let mut frozen = String::new();
+    if let Some(inputs) = &meta.frozen_inputs {
+        frozen.push_str("\n## Frozen inputs\n\n");
+        frozen.push_str(inputs);
+    } else if let Some(chain) = chain {
+        frozen.push_str("\n## Frozen inputs\n\n");
+        for (label, source) in [
+            ("Original question", &chain.question),
+            ("Original plan", &chain.plan),
+        ] {
+            frozen.push_str(&format!("### {label}\n\n"));
+            if source.is_empty() {
+                frozen.push_str("Unavailable in the saved record.\n\n");
+            } else {
+                frozen.push_str(&squad_core::export::result::literal_answer(source));
+            }
+        }
+        for (index, finding) in chain.findings.iter().enumerate() {
+            let detail = serde_json::from_str::<serde_json::Value>(&finding.detail)
+                .unwrap_or_else(|_| serde_json::Value::String(finding.detail.clone()));
+            let evidence = squad_core::export::frozen_finding_details(&detail);
+            let handling = squad_core::export::result::literal_answer(&finding.handling);
+            frozen.push_str(&format!(
+                "### Finding {}\n\n{evidence}\n{handling}",
+                index + 1
+            ));
         }
     }
     format!(
-        "# Patched plan\n\n{}\n{}",
-        body.join("\n").trim(),
+        "# Patched plan\n{}\n\nAccepted revision of the source plan.\nThe revision and available source evidence follow.\n\n## Full result\n\n{}\n{}{frozen}",
+        meta.provenance.line(),
+        answer,
         squad_core::export::bass_ackwards_prd::readable_risks(&ledger)
     )
 }

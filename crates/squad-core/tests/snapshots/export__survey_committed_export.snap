@@ -4,33 +4,37 @@ expression: output
 ---
 # Squad transcript
 
-## SURVEY 01900000-0000-7000-8000-000000000100
+## SURVEY
 
 Is the proposal feasible?
 
 Source: existing parallel answers
 
-### Source @alpha · 01900000-0000-7000-8000-000000000047
+### Source @alpha
 
+````markdown
 It fits the capacity budget.
+````
 
-### Source @beta · 01900000-0000-7000-8000-000000000048
+### Source @beta
 
+````markdown
 A load test is needed.
+````
 
-### c1 · The proposal is feasible.
+### The proposal is feasible.
 
-Origins: 01900000-0000-7000-8000-000000000047
+Origins: 1 source
 
 ### First ballot · @alpha
 
-- c1: agree · confidence 4/5 · The capacity measurement matters.
+- “The proposal is feasible.”: agree · confidence 4/5 · The capacity measurement matters.
 ### First ballot · @beta
 
-- c1: disagree · confidence 4/5 · The capacity measurement matters.
+- “The proposal is feasible.”: disagree · confidence 4/5 · The capacity measurement matters.
 ### Selected claims and anonymous reasons
 
-c1 · The proposal is feasible.
+The proposal is feasible.
 
 AGREE: Fits the budget
 
@@ -40,11 +44,13 @@ UNSURE:
 
 ### Second ballot · @alpha
 
-- c1: disagree · confidence 4/5 · The capacity measurement matters.
+- “The proposal is feasible.”: disagree · confidence 4/5 · The capacity measurement matters.
   Change evidence: A successful load test would change my mind.
 ## Survey claim map
 
 DEGRADED · missing ballots or revotes; see claim participation below
+
+Model interpretation; verify attribution against recorded ballots, not the narrative alone.
 
 ### Consensus
 
@@ -66,6 +72,33 @@ None
 
 - “The proposal is feasible.”: Likely error: verify with an independent load test.
   Settling question: Which load profile matches production?
+
+Recorded first ballot @alpha: AGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+
+Recorded first ballot @beta: DISAGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+
+Recorded second ballot @alpha: DISAGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+Change evidence:
+
+````markdown
+A successful load test would change my mind.
+````
+
 ### “The proposal is feasible.”
 
 First: AGREE 1 · DISAGREE 1 · UNSURE 0 · MISSING 0
@@ -75,6 +108,8 @@ Final: AGREE 0 · DISAGREE 2 · UNSURE 0 · MISSING 0
 Switch @alpha: agree → disagree
 Not re-voted (retained first ballot): beta
 
-Limitations: Models can share blind spots. Beta did not re-vote; its first ballot remains recorded.
+Limitations:
+
+> Models can share blind spots. Beta did not re-vote; its first ballot remains recorded.
 
 Survey state: complete
