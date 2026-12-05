@@ -220,13 +220,14 @@ impl Output<'_> {
         &mut self,
         session: Option<&str>,
         retained: &std::path::Path,
+        destination: &std::path::Path,
         kind: io::ErrorKind,
     ) -> io::Result<()> {
         let cause = match kind {
+            io::ErrorKind::IsADirectory => "The requested destination is a directory.",
+            _ if destination.is_dir() => "The requested destination is a directory.",
             io::ErrorKind::NotFound => "The requested destination folder does not exist.",
-            io::ErrorKind::PermissionDenied => {
-                "Squad was denied permission to write the requested copy."
-            }
+            io::ErrorKind::PermissionDenied => "The requested destination is not writable.",
             _ => "Squad could not write the requested copy.",
         };
         let message = format!(
@@ -240,7 +241,8 @@ impl Output<'_> {
         } else {
             writeln!(
                 self.stderr,
-                "{message}\nSaved PRD: {}",
+                "{message}\nRequested destination: {}\nSaved PRD: {}",
+                squad_tui::markdown::sanitize(&destination.to_string_lossy()),
                 squad_tui::markdown::sanitize(&retained.to_string_lossy())
             )
         }
@@ -1011,6 +1013,9 @@ mod plan_copy_tests {
     #[test]
     fn retained_plan_reference_keeps_local_path_out_of_json() {
         let path = std::path::Path::new("/tmp/request body: project/retained.md");
+        let directory = tempfile::tempdir().unwrap();
+        let destination = directory.path().join("delivery-prd.md");
+        std::fs::create_dir(&destination).unwrap();
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
         for json in [true, false] {
@@ -1023,22 +1028,20 @@ mod plan_copy_tests {
             .plan_copy_failure(
                 Some("fixture-session"),
                 path,
-                io::ErrorKind::PermissionDenied,
+                &destination,
+                io::ErrorKind::IsADirectory,
             )
             .unwrap();
         }
         let record: Value = serde_json::from_slice(&stdout).unwrap();
         assert_eq!(record["error"]["artifactName"], "retained.md");
         assert_eq!(record["error"]["sessionId"], "fixture-session");
-        assert!(
-            !String::from_utf8(stdout)
-                .unwrap()
-                .contains("request body: project")
-        );
-        assert!(
-            String::from_utf8(stderr)
-                .unwrap()
-                .contains(path.to_str().unwrap())
-        );
+        let json = String::from_utf8(stdout).unwrap();
+        assert!(!json.contains("request body: project"));
+        assert!(!json.contains(destination.to_str().unwrap()));
+        let human = String::from_utf8(stderr).unwrap();
+        assert!(human.contains(path.to_str().unwrap()));
+        assert!(human.contains(destination.to_str().unwrap()));
+        assert!(human.contains("The requested destination is a directory."));
     }
 }

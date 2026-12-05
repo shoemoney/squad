@@ -294,14 +294,20 @@ fn lookalike_answer_envelopes_cannot_hide_nested_failure_diagnostics() {
 
 #[test]
 fn exported_bearer_example_keeps_json_delimiters() {
-    let original = "Example:\n```json\n{\"Authorization\": \"Bearer fixture-token-137\"}\n```";
-    let projected = public_failure::redact_credentials(original);
-    let example = projected
-        .split('`')
-        .nth(3)
-        .unwrap()
-        .trim_start_matches("json")
-        .trim();
-    let parsed: serde_json::Value = serde_json::from_str(example).unwrap();
-    assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+    for original in [
+        r#"{"Authorization": "Bearer fixture-token-137"}"#,
+        r#"{"Authorization":"Bearer fixture-token-137"}"#,
+        r#"["sk-fixture-first-137","sk-fixture-second-137"]"#,
+        r#"{"Authorization":"Bearer fixture-token-137","key":"sk-fixture-extra-137"}"#,
+    ] {
+        let projected = public_failure::redact_credentials(original);
+        assert!(!projected.contains("fixture-"));
+        assert_eq!(public_failure::redact_credentials(&projected), projected);
+        let parsed: serde_json::Value = serde_json::from_str(&projected).unwrap();
+        if parsed.is_array() {
+            assert_eq!(parsed, serde_json::json!(["[REDACTED]", "[REDACTED]"]));
+        } else {
+            assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+        }
+    }
 }

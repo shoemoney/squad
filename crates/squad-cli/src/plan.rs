@@ -314,7 +314,7 @@ async fn execute(
     let path = if let Some(path) = &args.output {
         if let Err(error) = crate::export::write_private(path, markdown.as_bytes()) {
             output
-                .plan_copy_failure(session, std::path::Path::new(saved), error.kind())
+                .plan_copy_failure(session, std::path::Path::new(saved), path, error.kind())
                 .map_err(io_error)?;
             return Ok(1);
         }

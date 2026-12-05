@@ -720,7 +720,7 @@ pub fn redact_credentials(text: &str) -> String {
     let mut bearer = false;
     let mut out = String::new();
     for word in text.split_inclusive(char::is_whitespace) {
-        let token = word.trim_end_matches(char::is_whitespace);
+        let mut token = word.trim_end_matches(char::is_whitespace);
         let whitespace = &word[token.len()..];
         if token.is_empty() {
             out.push_str(whitespace);
@@ -741,35 +741,28 @@ pub fn redact_credentials(text: &str) -> String {
                 out.push_str("[REDACTED]");
             }
             bearer = end == start && remainder == value;
-            out.push_str(&token[end..]);
-        } else if token
-            .trim_matches(|c: char| !c.is_ascii_alphanumeric())
-            .eq_ignore_ascii_case("bearer")
-        {
-            out.push_str(token);
-            bearer = true;
-        } else if let Some((start, _)) =
-            token
-                .to_ascii_lowercase()
-                .match_indices("sk-")
-                .find(|(index, _)| {
-                    token[*index..].chars().take_while(|c| is_token(*c)).count() >= 12
-                        && (*index == 0
-                            || !token[..*index]
-                                .chars()
-                                .last()
-                                .is_some_and(char::is_alphanumeric))
-                })
-        {
+            token = &token[end..];
+        }
+        let lower = token.to_ascii_lowercase();
+        let marker = lower.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
+        bearer |= marker
+            .strip_suffix("bearer")
+            .is_some_and(|prefix| !prefix.ends_with(|c: char| c.is_ascii_alphanumeric()));
+        let mut written = 0;
+        for (start, _) in lower.match_indices("sk-") {
+            if start < written || token[..start].ends_with(|c: char| c.is_ascii_alphanumeric()) {
+                continue;
+            }
             let end = token[start..]
                 .find(|c| !is_token(c))
                 .map_or(token.len(), |i| start + i);
-            out.push_str(&token[..start]);
-            out.push_str("[REDACTED]");
-            out.push_str(&token[end..]);
-        } else {
-            out.push_str(token);
+            if end - start >= 12 {
+                out.push_str(&token[written..start]);
+                out.push_str("[REDACTED]");
+                written = end;
+            }
         }
+        out.push_str(&token[written..]);
         out.push_str(whitespace);
     }
     out
