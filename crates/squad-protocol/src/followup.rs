@@ -374,30 +374,60 @@ pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {
         }
         EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions"),"provenance":r.data.get("provenance")}).to_string()),
         EnvelopePayload::MessageFinal(m)=>{
-            let lines=disposition_lines(m.content.as_str()).filter(|l|l.trim_start().starts_with("[F")).map(|line| line.trim_end_matches('\n')).collect::<Vec<_>>().join("\n");
+            let lines=disposition_lines(m.content.as_str()).filter(|l|l.trim_start().starts_with("[F")).map(|line| line.trim_end_matches('\n').to_owned()).collect::<Vec<_>>().join("\n");
             (!lines.is_empty()).then_some(lines)
         },
         _=>None,
     }
 }
-/// Lines eligible for structured dispositions. Examples in code, quotes
-/// and HTML are source material, not ledger updates.
-pub fn disposition_lines(text: &str) -> impl Iterator<Item = &str> {
+/// Read disposition lines from visible Markdown source. Keep inline markup in
+/// the rationale, but remove comments and ignore literal examples.
+pub fn disposition_lines(text: &str) -> impl Iterator<Item = std::borrow::Cow<'_, str>> {
     use pulldown_cmark::{Event, Parser, Tag};
-    let excluded: Vec<_> = Parser::new(text)
-        .into_offset_iter()
-        .filter_map(|(event, range)| match event {
-            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock) => Some(range),
-            _ => None,
-        })
-        .collect();
+    use std::borrow::Cow;
+    let mut excluded = Vec::new();
+    let mut comments = Vec::new();
+    for (event, range) in Parser::new(text).into_offset_iter() {
+        match event {
+            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock) => {
+                excluded.push(range);
+            }
+            Event::Html(html) | Event::InlineHtml(html)
+                if html.trim_start().starts_with("<!--") =>
+            {
+                comments.push(range);
+            }
+            _ => {}
+        }
+    }
     let mut offset = 0;
-    text.split_inclusive('\n').filter(move |line| {
+    text.split_inclusive('\n').filter_map(move |line| {
         let start = offset;
         offset += line.len();
-        !excluded
+        if excluded
             .iter()
             .any(|range| range.start < offset && start < range.end)
+        {
+            return None;
+        }
+        let mut visible = String::new();
+        let mut cursor = start;
+        for range in comments
+            .iter()
+            .filter(|range| range.start < offset && start < range.end)
+        {
+            let from = range.start.max(start);
+            visible.push_str(&text[cursor..from]);
+            cursor = range.end.min(offset);
+        }
+        if cursor == start {
+            return Some(Cow::Borrowed(line));
+        }
+        visible.push_str(&text[cursor..offset]);
+        if cursor == offset && line.ends_with('\n') {
+            visible.push('\n');
+        }
+        Some(Cow::Owned(visible))
     })
 }
 
@@ -846,7 +876,7 @@ mod disposition_source_tests {
                         "messageId":EventId::new(), "workId":WorkId::new(), "triggerEventId":question,
                         "attempt":1, "model":"fixture/member", "finishReason":"stop",
                         "inReplyToMessageId":EventId::new(),
-                        "content":"[F1] fixed: replaced the <br> marker\n\n<div>\n[F2] fixed: example\n</div>\n"
+                        "content":"Proposed changes <!--\n[F1] fixed: hidden example\n-->\n\n[F2] fixed: replaced the <br> marker <!-- ignored note -->\n\n<div>\n[F1] fixed: example\n</div>\n"
                     }
                 })),
             ),
@@ -866,8 +896,8 @@ mod disposition_source_tests {
         let content = resolve_saved_followup(&source, |id| inputs.get(&id).cloned()).unwrap();
         let first: serde_json::Value = serde_json::from_str(&content.findings[0]).unwrap();
         let second: serde_json::Value = serde_json::from_str(&content.findings[1]).unwrap();
-        assert_eq!(first["status"], "fixed");
-        assert_eq!(first["handling"], "fixed: replaced the <br> marker");
-        assert_eq!(second["status"], "surviving");
+        assert_eq!(first["status"], "surviving");
+        assert_eq!(second["status"], "fixed");
+        assert_eq!(second["handling"], "fixed: replaced the <br> marker");
     }
 }

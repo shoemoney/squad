@@ -1465,27 +1465,12 @@ fn render_public(
             }
             EnvelopePayload::WorkState(w) if shareable_room && w.error.is_some() => {
                 let error = w.error.as_ref().expect("checked");
-                let cause = match (error.code, error.provider_status) {
-                    (ErrorCode::RATE_LIMITED, _) | (_, Some(429)) => {
-                        "The provider rate limited the request."
-                    }
-                    (ErrorCode::PROVIDER_TIMEOUT, _) => {
-                        "The provider did not respond before the time limit."
-                    }
-                    (ErrorCode::PROVIDER_NETWORK_ERROR, _) => {
-                        "A network error prevented the provider from responding."
-                    }
-                    (ErrorCode::WORK_CANCELLED, _) => "The request was cancelled.",
-                    (ErrorCode::MODEL_UNAVAILABLE, _) => "The selected model was unavailable.",
-                    (ErrorCode::MODE_INVALID_OUTPUT | ErrorCode::JUDGE_INVALID_MODE_OUTPUT, _) => {
-                        "The reply could not be used."
-                    }
-                    _ => "The request failed.",
-                };
+                let (cause, next_step) =
+                    squad_protocol::errors::public_failure(error.code, error.provider_status);
                 block(
                     &mut out,
                     &format!("Request status · {} · attempt {}", w.target, w.attempt),
-                    cause,
+                    &format!("{cause} {next_step}"),
                 );
             }
             EnvelopePayload::WorkState(w) if w.contest_id.is_some() && w.error.is_some() => {

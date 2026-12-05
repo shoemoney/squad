@@ -218,6 +218,16 @@ fn patch_save_preserves_literal_dispositions_and_names_the_risk() {
         references:None, id:EventId::new(), question:"Queue".into(), files:vec![], plan:"Old queue".into(), plan_label:"plan".into(),
         findings:vec![squad_tui::plan_chain::ChainFinding { id:"F1".into(), source:PathBuf::from("internal-evidence.md"), detail:serde_json::json!({"title":"Stale worker", "exploit":"An expired worker can commit.", "occurrences":[{"member":"alpha"}]}).to_string(), fixed:false, handling:"Unresolved".into() }],
     };
+    let hidden = squad_tui::plan_chain::patch_document(
+        "Fence every commit. <!--\n[F1] fixed: hidden example\n-->",
+        Some(&chain),
+    );
+    assert!(hidden.contains("## Risks still open"), "{hidden}");
+    assert!(
+        hidden.contains("## Risks addressed\n- None recorded."),
+        "{hidden}"
+    );
+    assert!(hidden.contains("[F1] fixed: hidden example"));
     let saved = squad_tui::plan_chain::patch_document(
         "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired <br> lease tokens.",
         Some(&chain),

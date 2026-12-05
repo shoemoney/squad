@@ -69,6 +69,16 @@ fn standalone_files_quote_original_input_and_room_uses_only_public_failure_cause
                              "providerStatus":429,"providerMessage":"PRIVATE_DIAGNOSTIC_SENTINEL"}
                 }),
             ),
+            event(
+                5,
+                "work.state",
+                json!({
+                    "workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha",
+                    "attempt":2,"status":"failed","debateId":ID,"contestId":ID,
+                    "error":{"code":"PROVIDER_ERROR","text":"PRIVATE_ERROR_SENTINEL","retryable":false,
+                             "providerStatus":401,"providerMessage":"PRIVATE_DIAGNOSTIC_SENTINEL"}
+                }),
+            ),
         ],
     );
     for (scope, id) in [
@@ -102,11 +112,16 @@ fn standalone_files_quote_original_input_and_room_uses_only_public_failure_cause
             "{file}"
         );
         if scope == ExportScope::Room {
-            assert!(
-                file.contains("Accepted answer.")
-                    && file.contains("The provider rate limited the request."),
-                "{file}"
-            );
+            let prose = file.split_whitespace().collect::<Vec<_>>().join(" ");
+            for sentence in [
+                "Accepted answer.",
+                "The provider is rate limiting this request; the reset time is unknown.",
+                "Wait for the provider limit to reset before retrying.",
+                "Key rejected; OpenRouter refused this key.",
+                "Check the configured OpenRouter credentials before retrying.",
+            ] {
+                assert!(prose.contains(sentence), "{file}");
+            }
         }
     }
 }
