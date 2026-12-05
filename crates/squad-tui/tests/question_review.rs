@@ -22,7 +22,11 @@ fn question_review_requires_explicit_fresh_approval() {
             expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
             reason: QuestionReviewReason::AboveThreshold,
         });
-        app.session.snapshot.preflights.push(review.clone());
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            cursor: Cursor::new(1).unwrap(),
+            preflight: review.clone(),
+        });
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal
             .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
@@ -35,7 +39,7 @@ fn question_review_requires_explicit_fresh_approval() {
             .map(|cell| cell.symbol())
             .collect();
         assert!(screen.contains("$0.123456"));
-        assert!(screen.contains("Cancel and go back (recommended)"));
+        assert!(screen.contains("Enter/Esc Back (recommended)"));
         for key in [
             KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT),
             KeyEvent::new_with_kind(KeyCode::Char('y'), KeyModifiers::NONE, KeyEventKind::Repeat),
@@ -52,11 +56,18 @@ fn question_review_requires_explicit_fresh_approval() {
         );
         let mut app =
             App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
-        app.session.snapshot.preflights.push(review);
-        app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::SHIFT)),
-            Duration::ZERO,
-        );
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            cursor: Cursor::new(1).unwrap(),
+            preflight: review,
+        });
+        let approve = Event::Key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::SHIFT));
+        app.handle(approve.clone(), Duration::ZERO);
+        assert!(app.pending.is_none(), "an undrawn quote cannot be approved");
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        app.handle(approve, Duration::ZERO);
         assert!(
             matches!(app.pending, Some(Request::QuestionConfirm { run_id: id, confirm: true, .. }) if id == run_id)
         );
