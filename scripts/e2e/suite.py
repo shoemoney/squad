@@ -370,6 +370,36 @@ def clone_session(room, source_id):
     return target_id
 
 
+@case('session_recovery')
+def session_recovery(room):
+    room.invoke('send', '@member0 keep this recovery fixture', '--json', json_output=True)
+    entry = room.invoke('sessions', '--json', json_output=True)[0]['sessions'][0]
+    session = entry['id']
+    store = Path(entry['storePath'])
+    receipt = store.parent / '.deleted'
+    saved = store.parent / 'keep.md'
+    saved.write_text('saved recovery fixture')
+    pending = f'squad-delete-pending-v1:{session}\n'
+    receipt.write_text(pending)
+
+    for args in (('sessions', 'recover', '--help'), ('sessions', 'help', 'recover'),
+                 ('help', 'sessions', 'recover')):
+        assert '--action' in room.invoke(*args).stdout
+    assert 'squad' in room.invoke('sessions', 'recover', '--version').stdout
+
+    room.invoke('sessions', 'recover', entry['shortId'], '--action', 'later')
+    assert receipt.read_text() == pending and store.is_file() and saved.is_file()
+    room.invoke('sessions', 'recover', session, '--action', 'restore')
+    assert not receipt.exists() and store.is_file()
+    with sqlite3.connect(store) as db:
+        assert db.execute("SELECT count(*) FROM events WHERE payload LIKE '%keep this recovery fixture%'").fetchone()[0] > 0
+
+    receipt.write_text(pending)
+    room.invoke('sessions', 'recover', session, '--action', 'finish', '--with-files')
+    assert not store.exists() and not saved.exists()
+    assert (room.data / 'deleted-sessions' / session / 'ledger.db').is_file()
+
+
 @case('session_rename')
 def session_rename(room):
     room.invoke('send','@member0 immutable rename history','--json',json_output=True)
