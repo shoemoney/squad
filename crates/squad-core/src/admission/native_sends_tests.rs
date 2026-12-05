@@ -1309,7 +1309,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                     StreamEvent::AttemptFailed {
                         error: squad_agents::openrouter::TransportError::ContestApprovalExceeded { message },
                         ..
-                    } if message.contains("charged more than this contest approved")
+                    } if message.contains("No provider call was started") && !message.contains("provider charged")
                 )), "{events:?}");
             }
             continue;
