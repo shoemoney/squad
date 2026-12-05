@@ -43,18 +43,11 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
 }
 
 #[tokio::test]
-async fn disconnected_provider_result_is_not_resent_even_when_billing_settles() {
+async fn interrupted_identified_reply_is_not_resent_even_when_billing_settles() {
     let f = Fixture::new().await;
-    f.fake
-        .completions(vec![
-            disconnected(),
-            streaming("MUST_NOT_BUY_REPLACEMENT", "stop"),
-        ])
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(f.request("@member0 retain a lost accepted result"))
-        .await;
-    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let (provider, room) =
+        reopen_with_interrupted_reply(&f, GENERATION, "@member0 retain a lost accepted result")
+            .await;
     let identity: (String, i64, String) = f
         .db()
         .query_row(
@@ -65,7 +58,7 @@ async fn disconnected_provider_result_is_not_resent_even_when_billing_settles() 
         .unwrap();
     assert_eq!(identity.1, 1);
     assert_eq!(identity.2, GENERATION);
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
     assert_eq!(
         f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
@@ -81,7 +74,7 @@ async fn disconnected_provider_result_is_not_resent_even_when_billing_settles() 
         )
         .unwrap();
     let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
-    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
     let recovery = error.recovery.unwrap();
     assert_eq!(recovery.details["resultUnknown"], true);
     assert_eq!(recovery.details["automaticResubmission"], false);
@@ -121,7 +114,7 @@ async fn disconnected_provider_result_is_not_resent_even_when_billing_settles() 
             .unwrap(),
         identity
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     room.shutdown().await.unwrap();
 }
 
@@ -464,19 +457,8 @@ async fn ordinary_missing_cost_must_retain_a_positive_priced_reservation() {
 async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
     let f = Fixture::new().await;
     let delayed_id = "gen-late-failed-charge";
-    f.fake
-        .completions(vec![
-            raw_sse(event(serde_json::json!({
-                "id": delayed_id, "model": "fixture/member0",
-                "choices": [{"delta": {"content": "partial"}, "finish_reason": null}]
-            }))),
-            streaming("replacement", "stop"),
-        ])
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(f.request("@member0 recover a disconnected call"))
-        .await;
-    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let (provider, room) =
+        reopen_with_interrupted_reply(&f, delayed_id, "@member0 recover a disconnected call").await;
     let original: (String, i64, String) = f
         .db()
         .query_row(
@@ -501,7 +483,7 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
         )
         .unwrap();
     let failure: ErrorPayload = serde_json::from_str(&raw).unwrap();
-    assert_eq!(failure.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert_eq!(failure.code, ErrorCode::WORK_CANCELLED);
     let recovery = failure.recovery.unwrap();
     assert_eq!(recovery.details["resultUnknown"], true);
     assert_eq!(recovery.details["automaticResubmission"], false);
@@ -515,7 +497,7 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
     );
     assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
     assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     f.fake
         .generation(
             delayed_id,
@@ -537,7 +519,7 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
         ),
         1
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(
         f.db()
             .query_row(
@@ -567,19 +549,12 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
 async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
     let f = Fixture::new().await;
     let delayed_id = "gen-late-cleared-charge";
-    f.fake
-        .completions(vec![
-            raw_sse(event(serde_json::json!({
-                "id": delayed_id, "model": "fixture/member0",
-                "choices": [{"delta": {"content": "partial"}, "finish_reason": null}]
-            }))),
-            streaming("replacement", "stop"),
-        ])
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(f.request("@member0 keep the original billing identity"))
-        .await;
-    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let (provider, room) = reopen_with_interrupted_reply(
+        &f,
+        delayed_id,
+        "@member0 keep the original billing identity",
+    )
+    .await;
     let original: (String, i64, String) = f
         .db()
         .query_row(
@@ -604,7 +579,7 @@ async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
         )
         .unwrap();
     let failure: ErrorPayload = serde_json::from_str(&raw).unwrap();
-    assert_eq!(failure.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert_eq!(failure.code, ErrorCode::WORK_CANCELLED);
     let recovery = failure.recovery.unwrap();
     assert_eq!(recovery.details["resultUnknown"], true);
     assert_eq!(recovery.details["automaticResubmission"], false);
@@ -644,7 +619,7 @@ async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
         14_000
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(
         f.db()
             .query_row(
@@ -733,4 +708,78 @@ async fn work_receipt_sweeper_preserves_startup_probe_ownership() {
         1
     );
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
+}
+
+#[tokio::test]
+async fn identified_live_eof_keeps_the_first_hold_and_uses_one_fresh_attempt() {
+    let f = Fixture::new().await;
+    f.fake
+        .completions(vec![
+            disconnected(),
+            raw_sse(stream_body_chunked_with_identity(
+                "bounded replacement",
+                "stop",
+                100,
+                "m6-after-definite-eof",
+                "fixture/member0",
+            )),
+        ])
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(f.request("@member0 finish after a definite failed stream"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.finals(1).await;
+    let db = f.db();
+    let records = db
+        .prepare(
+            "SELECT a.attempt,a.outcome,s.provider_request_id,s.state,s.amount_micros
+         FROM attempts a JOIN admission_starts s
+           ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+         ORDER BY a.attempt",
+        )
+        .unwrap()
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, u32>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, i64>(4)?,
+            ))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(records.len(), 2);
+    let first = &records[0];
+    let second = &records[1];
+    assert_eq!(
+        (
+            first.0,
+            first.1.as_str(),
+            first.2.as_str(),
+            first.3.as_str()
+        ),
+        (1, "failed", GENERATION, "unknown")
+    );
+    assert!(first.4 > 0);
+    assert_eq!(
+        (
+            second.0,
+            second.1.as_str(),
+            second.2.as_str(),
+            second.3.as_str()
+        ),
+        (2, "completed", "m6-after-definite-eof", "settled")
+    );
+    assert_eq!(
+        f.scalar("SELECT SUM(reserved_micros) FROM spend_daily"),
+        first.4
+    );
+    assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    room.shutdown().await.unwrap();
 }
