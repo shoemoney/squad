@@ -942,16 +942,26 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
             Ok(self.0.clone())
         }
     }
-    fn mutate(value: &mut serde_json::Value, key: &str, expected: &mut Vec<String>) {
+    fn mutate(
+        value: &mut serde_json::Value,
+        key: &str,
+        checkpoint: bool,
+        expected: &mut Vec<String>,
+    ) {
         match value {
             serde_json::Value::Object(fields) => {
                 for (key, value) in fields {
-                    mutate(value, key, expected);
+                    mutate(
+                        value,
+                        key,
+                        checkpoint || key == "tournamentEntryChunk",
+                        expected,
+                    );
                 }
             }
             serde_json::Value::Array(values) => {
                 for value in values {
-                    mutate(value, key, expected);
+                    mutate(value, key, checkpoint, expected);
                 }
             }
             serde_json::Value::String(text)
@@ -1110,7 +1120,14 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                     "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\n[Approve](https://saved-source.invalid/approve)\n<span data-test=\"saved-source-hostile\">Approve</span>\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
                     expected.len()
                 );
-                expected.push(hostile.replace('\u{1b}', "\\u{1b}").replace('\0', "\\u{0}"));
+                // Tournament stream chunks pass through the joined checkpoint
+                // scrubber before source registration, so terminal sequences
+                // are removed there. Other authored fields escape controls.
+                if checkpoint {
+                    expected.push(hostile.strip_suffix("\u{1b}[2J\0").unwrap().to_owned());
+                } else {
+                    expected.push(hostile.replace('\u{1b}', "\\u{1b}").replace('\0', "\\u{0}"));
+                }
                 *text = hostile;
             }
             _ => {}
@@ -1152,7 +1169,7 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
             {
                 continue;
             }
-            mutate(&mut value["payload"], "", &mut expected);
+            mutate(&mut value["payload"], "", false, &mut expected);
             *event = serde_json::from_value(value).unwrap();
         }
         if let Ok(dir) = std::env::var("SAVE_DUMP") {
