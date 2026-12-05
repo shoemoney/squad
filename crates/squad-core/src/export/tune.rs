@@ -264,12 +264,14 @@ pub fn render(
     let Some(archive) = archive else {
         return Ok("# TUNE\n\nIn progress or stopped; no final prompt is available.\n".into());
     };
-    let mut projected = project_run(&archive["tuneArchive"]);
+    let retained = Retained::new(archive, snapshot, Some(id));
+    let mut projected = project_run(&archive["tuneArchive"], &retained);
     // The human report uses the retained run internally. Restore the typed
     // binding only for that deserialization, with no retained runtime jobs.
     projected["setup"] = project(
         &archive["tuneArchive"]["setup"],
         validation::schema::<TuneSetup>(),
+        &retained,
     );
     projected["jobs"] = json!([]);
     projected["redaction"] = json!([]);
@@ -284,7 +286,7 @@ pub(super) fn reusable_archive(
     scrub: &impl Fn(&str) -> String,
 ) -> Result<Option<String>, super::ExportError> {
     let mut archive = if let Some(archive) = saved_archive(snapshot, id) {
-        public_archive(archive)
+        public_archive(archive, snapshot, Some(id))
     } else {
         let events: Vec<_> = snapshot
             .events
@@ -302,7 +304,7 @@ pub(super) fn reusable_archive(
         if events.is_empty() {
             return Ok(None);
         }
-        public_archive(&events.into())
+        public_archive(&events.into(), snapshot, Some(id))
     };
     fn redact(value: &mut Value, scrub: &impl Fn(&str) -> String) {
         match value {
@@ -321,9 +323,146 @@ pub(super) fn reusable_archive(
     )))
 }
 
+struct Retained<'a> {
+    candidates: BTreeSet<&'a str>,
+    cases: BTreeSet<&'a str>,
+    members: BTreeSet<&'a str>,
+    work: BTreeMap<String, &'a Target>,
+    skipped: BTreeSet<&'a str>,
+}
+
+impl<'a> Retained<'a> {
+    fn new(archive: &'a Value, snapshot: &'a super::ExportSnapshot, id: Option<ContestId>) -> Self {
+        let run = &archive["tuneArchive"];
+        let mut retained = Self {
+            candidates: run["candidates"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|candidate| candidate["id"].as_str())
+                .collect(),
+            cases: ["train", "holdout"]
+                .into_iter()
+                .filter_map(|split| run["suite"][split].as_array())
+                .flatten()
+                .filter_map(|case| case["label"].as_str())
+                .collect(),
+            members: run["setup"]["participants"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect(),
+            work: BTreeMap::new(),
+            skipped: run["skipped"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect(),
+        };
+        for item in archive.as_array().into_iter().flatten() {
+            match item["artifactKind"].as_str() {
+                Some("tune.candidate") => {
+                    retained.candidates.extend(item["body"]["id"].as_str());
+                }
+                // The original candidate is first recorded by its executions.
+                Some("tune.execute") => {
+                    retained
+                        .candidates
+                        .extend(item["body"]["candidateId"].as_str());
+                }
+                Some("tune.setup") => {
+                    retained.members.extend(
+                        item["body"]["participants"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str),
+                    );
+                }
+                Some("tune.suite") => {
+                    retained.cases.extend(
+                        ["train", "holdout"]
+                            .into_iter()
+                            .filter_map(|split| item["body"][split].as_array())
+                            .flatten()
+                            .filter_map(|case| case["label"].as_str()),
+                    );
+                }
+                _ => {}
+            }
+        }
+        for event in &snapshot.events {
+            if let EnvelopePayload::ContestStep(step) = &event.content
+                && Some(step.contest_id) == id
+            {
+                retained
+                    .work
+                    .extend(step.assignments.iter().filter_map(|assignment| {
+                        Some((assignment.work_id?.to_string(), &assignment.target))
+                    }));
+            }
+        }
+        retained
+    }
+
+    fn allows(&self, field: &str, key: Option<&str>, value: &Value) -> bool {
+        match (field, key) {
+            ("scores", Some(candidate)) => self.candidates.contains(candidate),
+            ("proposals", Some(member)) => self.members.contains(member),
+            ("skippedSteps", Some(id)) => {
+                self.skipped.contains(id)
+                    && matches!(self.work.get(id), Some(Target::Member(member))
+                        if value[0].as_str() == Some(member.as_str()))
+                    && [
+                        WorkKind::TuneCases,
+                        WorkKind::TuneFreeze,
+                        WorkKind::TuneScore,
+                        WorkKind::TuneMutate,
+                        WorkKind::TuneExecute,
+                    ]
+                    .iter()
+                    .any(|kind| {
+                        try_work_name(kind).ok() == value[1].as_str() && value[1].is_string()
+                    })
+            }
+            ("skipped", None) => value.as_str().is_some_and(|id| self.work.contains_key(id)),
+            ("skippedMembers" | "rotation", None) => value
+                .as_str()
+                .is_some_and(|member| self.members.contains(member)),
+            (
+                "finalists" | "champions" | "candidateId" | "champion" | "winner" | "best"
+                | "parent",
+                None,
+            ) => {
+                value.is_null()
+                    || value
+                        .as_str()
+                        .is_some_and(|candidate| self.candidates.contains(candidate))
+            }
+            ("caseBinding" | "caseLabel", None) => {
+                value.as_str().is_some_and(|case| self.cases.contains(case))
+            }
+            (_, Some(_)) => false,
+            _ => true,
+        }
+    }
+}
+
 /// Retain only declared fields and scalar types from the public evidence schema.
-fn project(value: &Value, schema: Value) -> Value {
-    fn retain(value: &Value, schema: &Value, root: &Value) -> Value {
+fn project(value: &Value, schema: Value, retained: &Retained) -> Value {
+    project_named(value, schema, "", retained)
+}
+
+fn project_named(value: &Value, schema: Value, name: &str, retained: &Retained) -> Value {
+    fn retain(
+        value: &Value,
+        schema: &Value,
+        root: &Value,
+        name: &str,
+        retained: &Retained,
+    ) -> Value {
         let schema = super::owned::resolve(schema, root);
         match value {
             Value::Object(fields) => Value::Object(
@@ -332,25 +471,34 @@ fn project(value: &Value, schema: Value) -> Value {
                     .filter_map(|(key, value)| {
                         let field = schema["properties"].get(key).or_else(|| {
                             let field = &schema["additionalProperties"];
-                            let label = match key.as_bytes() {
-                                [b'A'..=b'Z'] => true,
-                                [b'T' | b'H', digits @ ..] => {
-                                    !digits.is_empty() && digits.iter().all(u8::is_ascii_digit)
-                                }
-                                _ => false,
-                            };
-                            (field.is_object() && (label || uuid::Uuid::parse_str(key).is_ok()))
+                            (field.is_object() && retained.allows(name, Some(key), value))
                                 .then_some(field)
                         })?;
-                        let projected = retain(value, field, root);
+                        let projected = retain(value, field, root, key, retained);
                         (!projected.is_null() || value.is_null()).then(|| (key.clone(), projected))
                     })
                     .collect(),
             ),
+            Value::Array(items) if schema["prefixItems"].is_array() => {
+                let fields = schema["prefixItems"].as_array().expect("tuple schema");
+                if items.len() != fields.len() {
+                    return Value::Null;
+                }
+                let projected: Vec<_> = items
+                    .iter()
+                    .zip(fields)
+                    .map(|(value, field)| retain(value, field, root, "", retained))
+                    .collect();
+                if projected.iter().any(Value::is_null) {
+                    return Value::Null;
+                }
+                Value::Array(projected)
+            }
             Value::Array(items) if schema["items"].is_object() => Value::Array(
                 items
                     .iter()
-                    .map(|value| retain(value, &schema["items"], root))
+                    .filter(|value| retained.allows(name, None, value))
+                    .map(|value| retain(value, &schema["items"], root, "", retained))
                     .collect(),
             ),
             _ => {
@@ -370,17 +518,21 @@ fn project(value: &Value, schema: Value) -> Value {
                         .as_array()
                         .is_some_and(|items| items.contains(value))
                 {
-                    value.clone()
+                    if retained.allows(name, None, value) {
+                        value.clone()
+                    } else {
+                        Value::Null
+                    }
                 } else {
                     Value::Null
                 }
             }
         }
     }
-    retain(value, &schema, &schema)
+    retain(value, &schema, &schema, name, retained)
 }
 
-fn public_setup(value: &Value) -> Value {
+fn public_setup(value: &Value, retained: &Retained) -> Value {
     let mut schema = validation::schema::<TuneSetup>();
     let fields = schema["properties"]
         .as_object_mut()
@@ -391,29 +543,82 @@ fn public_setup(value: &Value) -> Value {
             "prompt" | "task" | "participants" | "generations" | "lengthBudget" | "rotation"
         )
     });
-    project(value, schema)
+    project(value, schema, retained)
 }
 
-fn project_run(run: &Value) -> Value {
-    let sheets: Vec<_> = run["sheets"].as_array().into_iter().flatten().map(|record| {
-        json!({
-            "sheet": project(&record["sheet"], validation::schema::<TuneScoreSheet>()),
-            "maps": project(&record["maps"], validation::schema::<BTreeMap<String, BTreeMap<String, String>>>()),
-            "holdout": record["holdout"].as_bool(),
-            "generation": record["generation"].as_u64(),
+fn sheet_maps(record: &Value, retained: &Retained) -> Value {
+    let cases: serde_json::Map<_, _> = record["sheet"]["cases"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|case| {
+            let label = case["caseLabel"]
+                .as_str()
+                .filter(|_| retained.allows("caseBinding", None, &case["caseLabel"]))?;
+            let mapped = record["maps"].get(label)?;
+            let outputs: serde_json::Map<_, _> = case["outputs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|output| {
+                    let label = output["label"].as_str()?;
+                    let candidate = mapped.get(label)?.as_str()?;
+                    retained
+                        .allows("candidateId", None, &mapped[label])
+                        .then(|| (label.to_owned(), json!(candidate)))
+                })
+                .collect();
+            (!outputs.is_empty()).then(|| (label.to_owned(), Value::Object(outputs)))
         })
-    }).collect();
-    let mut public = json!({"setup": public_setup(&run["setup"]), "sheets": sheets});
+        .collect();
+    Value::Object(cases)
+}
+
+fn project_run(run: &Value, retained: &Retained) -> Value {
+    let sheets: Vec<_> = run["sheets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|record| {
+            let sheet = project(
+                &record["sheet"],
+                validation::schema::<TuneScoreSheet>(),
+                retained,
+            );
+            json!({
+                "maps": sheet_maps(record, retained),
+                "sheet": sheet,
+                "holdout": record["holdout"].as_bool(),
+                "generation": record["generation"].as_u64(),
+            })
+        })
+        .collect();
+    // A run-level binding must agree with a retained sheet binding.
+    let mut maps = serde_json::Map::new();
+    for sheet in &sheets {
+        for (case, labels) in sheet["maps"].as_object().into_iter().flatten() {
+            for (label, candidate) in labels.as_object().into_iter().flatten() {
+                if run["maps"][case][label] == *candidate {
+                    let outputs = maps.entry(case.clone()).or_insert_with(|| json!({}));
+                    outputs[label] = candidate.clone();
+                }
+            }
+        }
+    }
+    let mut public =
+        json!({"setup": public_setup(&run["setup"], retained), "sheets": sheets, "maps": maps});
     let proposals: serde_json::Map<_, _> = run["setup"]["participants"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
         .filter_map(|member| {
-            let proposal = run["proposals"].get(member)?;
+            let proposal = run["proposals"]
+                .get(member)
+                .filter(|value| retained.allows("proposals", Some(member), value))?;
             Some((
                 member.to_owned(),
-                project(proposal, validation::schema::<TuneCaseProposal>()),
+                project(proposal, validation::schema::<TuneCaseProposal>(), retained),
             ))
         })
         .collect();
@@ -428,28 +633,24 @@ fn project_run(run: &Value) -> Value {
         ("digests", validation::schema::<Vec<TuneDigest>>()),
         ("holdout", validation::schema::<TuneHoldout>()),
         ("report", validation::schema::<TuneReport>()),
-        (
-            "maps",
-            validation::schema::<BTreeMap<String, BTreeMap<String, String>>>(),
-        ),
         ("finalists", validation::schema::<Vec<String>>()),
         ("skipped", validation::schema::<Vec<WorkId>>()),
         ("skippedMembers", validation::schema::<Vec<MemberNick>>()),
         (
             "skippedSteps",
-            validation::schema::<BTreeMap<WorkId, Vec<String>>>(),
+            validation::schema::<BTreeMap<WorkId, (MemberNick, String)>>(),
         ),
     ] {
         if let Some(value) = run.get(key) {
-            public[key] = project(value, schema);
+            public[key] = project_named(value, schema, key, retained);
         }
     }
     public
 }
 
-fn public_artifact(kind: &str, body: &Value) -> Option<Value> {
+fn public_artifact(kind: &str, body: &Value, retained: &Retained) -> Option<Value> {
     let schema = match kind {
-        "tune.setup" => return Some(public_setup(body)),
+        "tune.setup" => return Some(public_setup(body, retained)),
         "tune.cases" => validation::schema::<TuneCaseProposal>(),
         "tune.freeze" => validation::schema::<TuneFreeze>(),
         "tune.mutate" => validation::schema::<TuneMutation>(),
@@ -463,19 +664,24 @@ fn public_artifact(kind: &str, body: &Value) -> Option<Value> {
         "tune.report" => validation::schema::<TuneReport>(),
         _ => return None,
     };
-    Some(project(body, schema))
+    Some(project(body, schema, retained))
 }
 
-pub(super) fn public_archive(archive: &Value) -> Value {
+pub(super) fn public_archive(
+    archive: &Value,
+    snapshot: &super::ExportSnapshot,
+    id: Option<ContestId>,
+) -> Value {
+    let retained = Retained::new(archive, snapshot, id);
     let mut archive = if let Some(items) = archive.as_array() {
         Value::Array(items.iter().filter_map(|item| {
             let kind = item["artifactKind"].as_str()?;
-            Some(json!({"artifactKind": kind, "body": public_artifact(kind, &item["body"])?}))
+            Some(json!({"artifactKind": kind, "body": public_artifact(kind, &item["body"], &retained)?}))
         }).collect())
     } else {
         json!({
-            "tuneArchive": project_run(&archive["tuneArchive"]),
-            "executions": project(&archive["executions"], validation::schema::<Vec<TuneExecution>>()),
+            "tuneArchive": project_run(&archive["tuneArchive"], &retained),
+            "executions": project(&archive["executions"], validation::schema::<Vec<TuneExecution>>(), &retained),
         })
     };
     squad_protocol::public_failure::sanitize_value(&mut archive);
@@ -557,16 +763,84 @@ mod human_result_tests {
             "unexpectedField": "sk-opaque-fixture1234",
             "task": format!("Review {id}"),
         });
+        let candidate = uuid::Uuid::new_v4().to_string();
+        let work_id = WorkId::new();
+        let forged_step_work = WorkId::new();
+        let forged_work = WorkId::new().to_string();
+        let work = work_id.to_string();
+        let forged_candidate = uuid::Uuid::new_v4().to_string();
+        let scores = json!({candidate.clone(): 1.0, forged_candidate.clone(): 0.99});
+        let carrier = crate::router::envelope(
+            EventId::new(),
+            Actor::System,
+            vec![],
+            EnvelopePayload::ContestStep(ContestStep {
+                contest_id: id,
+                step_id: StepId::new(),
+                ordinal: 1,
+                script_version: Text::new("tune-v1").unwrap(),
+                move_name: ContestMove::Fanout,
+                inputs: vec![],
+                assignments: [work_id, forged_step_work]
+                    .into_iter()
+                    .map(|work_id| ContestAssignment {
+                        target: Target::Member("member0".parse().unwrap()),
+                        context_id: ContextId("tune".into()),
+                        payload_refs: vec![],
+                        work_id: Some(work_id),
+                    })
+                    .collect(),
+            }),
+        );
+        let snapshot = super::super::ExportSnapshot {
+            events: vec![CommittedEnvelope {
+                commit: CommitFields {
+                    seq: Cursor::new(1).unwrap(),
+                    accepted_at: carrier.base.created_at,
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+                base: carrier.base,
+                content: carrier.content,
+            }],
+            ..Default::default()
+        };
+        let maps = json!({
+            "T1": {"A": candidate, "B": candidate, "C": "forged-candidate"},
+            "T999": {"A": "forged-case"}
+        });
         let completed = json!({
             "tuneArchive": {
                 "setup": private,
-                "sheets": [{"sheet": {"cases": [{"outputs": [{"scores": [{"score": 4, "password": "private-password"}]}]}]}}]
+                "candidates": [{"id": candidate}],
+                "suite": {"train": [{"label": "T1"}]},
+                "maps": maps,
+                "skipped": [work, forged_work, forged_step_work],
+                "skippedSteps": {
+                    work.clone(): ["member0", "tune.cases"],
+                    forged_work.clone(): ["member0", "tune.score"],
+                    forged_step_work.to_string(): ["member0", "opaque-forged-step"]
+                },
+                "generations": [{"scores": scores}],
+                "holdout": {"scores": scores, "finalists": [candidate, forged_candidate, "opaque-forged-finalist"]},
+                "sheets": [{
+                    "maps": maps,
+                    "sheet": {"cases": [{"caseLabel": "T1", "outputs": [
+                        {"label": "A", "scores": [{"score": 4, "password": "private-password"}]},
+                        {"label": "C", "scores": []}
+                    ]}]}
+                }]
             }
         });
-        let incomplete = json!([{"artifactKind": "tune.setup", "body": private}]);
+        let incomplete = json!([
+            {"artifactKind": "tune.setup", "body": private},
+            {"artifactKind": "tune.candidate", "body": {"id": candidate}},
+            {"artifactKind": "tune.generation", "body": {"scores": scores}},
+            {"artifactKind": "tune.holdout", "body": {"scores": scores, "finalists": [candidate, "opaque-forged-finalist"]}}
+        ]);
         let scrub = |archive| {
             let markdown = anonymous_references(
-                &public_archive(&archive).to_string(),
+                &public_archive(&archive, &snapshot, Some(id)).to_string(),
                 &BTreeSet::from([id.to_string()]),
             );
             for forbidden in [
@@ -576,6 +850,13 @@ mod human_result_tests {
                 "apiKey",
                 "unexpectedField",
                 "sk-opaque-fixture1234",
+                "T999",
+                "forged-case",
+                "forged-candidate",
+                "opaque-forged-step",
+                "opaque-forged-finalist",
+                &forged_work,
+                &forged_candidate,
                 &id.to_string(),
             ] {
                 assert!(!markdown.contains(forbidden), "{markdown}");
@@ -589,6 +870,29 @@ mod human_result_tests {
             completed["tuneArchive"]["sheets"][0]["sheet"]["cases"][0]["outputs"][0]["scores"][0]["score"],
             4
         );
+        assert_eq!(
+            completed["tuneArchive"]["maps"],
+            json!({"T1": {"A": candidate}})
+        );
+        assert_eq!(
+            completed["tuneArchive"]["sheets"][0]["maps"],
+            completed["tuneArchive"]["maps"]
+        );
+        assert_eq!(
+            completed["tuneArchive"]["skippedSteps"][work],
+            json!(["member0", "tune.cases"])
+        );
+        let retained_scores = json!({candidate: 1.0});
+        assert_eq!(
+            completed["tuneArchive"]["generations"][0]["scores"],
+            retained_scores
+        );
+        assert_eq!(
+            completed["tuneArchive"]["holdout"]["scores"],
+            retained_scores
+        );
+        assert_eq!(incomplete[2]["body"]["scores"], retained_scores);
+        assert_eq!(incomplete[3]["body"]["scores"], retained_scores);
         assert_eq!(incomplete[0]["artifactKind"], "tune.setup");
     }
 

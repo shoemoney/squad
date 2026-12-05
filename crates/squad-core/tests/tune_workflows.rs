@@ -515,6 +515,8 @@ async fn invalid_notes_repair_once_and_skipped_member_keeps_quorum() {
         } else {
             assert_eq!(run.proposals.len(), 5);
             assert_eq!(run.skipped.len(), 1);
+            let exported = room.export(ExportScope::Tune, Some(id)).await.unwrap();
+            assert!(exported.contains("Skipped member @member0 at tune.cases"));
             assert!(
                 squad_core::export::tune::report(&run)
                     .contains("Skipped member @member0 at tune.cases")
