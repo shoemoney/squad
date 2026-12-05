@@ -52,7 +52,7 @@ impl Respond for Answers {
                 .any(|i| model == format!("fixture/member{i}"))
                 || (self.retry_first_turn && model == "fixture/member0" && *count == 1))
         {
-            return provider_error(503).set_delay(Duration::from_millis(350));
+            return http_provider_error(503).set_delay(Duration::from_millis(350));
         }
         if turn {
             return streaming(&format!("CURRENT_TURN_{model}"), "length")

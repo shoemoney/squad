@@ -541,7 +541,7 @@ impl Respond for MissingMember {
                     .to_string()
                     .contains("reconsider selected claims"))
         {
-            return provider_error(503);
+            return http_provider_error(503);
         }
         Answers.respond(r)
     }
