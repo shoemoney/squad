@@ -216,6 +216,10 @@ pub(crate) fn within_limit(cost: &squad_protocol::DebateEstimate, limit: f64) ->
         && cost.reserved_usd <= limit
         && cost.reserved_usd <= cost.remaining_usd
 }
+pub(crate) fn free_followup(cost: &squad_protocol::DebateEstimate) -> bool {
+    cost.estimated_usd == 0. && cost.reserved_usd == 0.
+}
+
 impl App {
     pub(crate) fn followup_disclosure_id(&self) -> Option<ReviewId> {
         let action = self.now_what.confirmation?;
@@ -312,6 +316,7 @@ pub(crate) fn render_followup(
         return false;
     };
     Clear.render(area, buffer);
+    let free = free_followup(cost);
     let allowed = within_limit(cost, app.confirmation_limit_usd);
     let approve = menu
         .options
@@ -405,10 +410,14 @@ pub(crate) fn render_followup(
             theme,
             area,
             buffer,
-            "Paid quote needs more room",
+            if free {
+                "Free quote needs more room"
+            } else {
+                "Paid quote needs more room"
+            },
             &[("Enter/Esc/q", "Back (recommended)"), ("F1", "Help")],
         );
-        Paragraph::new(format!("Window needs {needed_width}×{height} to show the complete quote. Resize to read it; paid approval is disabled."))
+        Paragraph::new(format!("Window needs {needed_width}×{height} to show the complete quote. Resize to read it before approving."))
             .wrap(Wrap{trim:false}).render(body,buffer);
         return false;
     }
@@ -416,7 +425,11 @@ pub(crate) fn render_followup(
         theme,
         area,
         buffer,
-        "Review the paid follow-up quote",
+        if free {
+            "Review the free follow-up quote"
+        } else {
+            "Review the paid follow-up quote"
+        },
         &footer,
     );
     paragraph.render(body, buffer);

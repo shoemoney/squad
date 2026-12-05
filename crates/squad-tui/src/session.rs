@@ -1327,9 +1327,10 @@ impl Session {
         {
             match notice.code.as_str() {
                 "PROVIDER_LIMITS" => {
-                    self.work_started.insert(work, base.created_at);
+                    if !self.provider_limits.contains_key(&work) {
+                        self.work_started.insert(work, base.created_at);
+                    }
                     self.provider_limits.insert(work, notice.text.to_string());
-                    self.provider_retry.remove(&work);
                 }
                 "PROVIDER_RETRY" => {
                     self.provider_retry.insert(work, notice.text.to_string());
@@ -1358,6 +1359,7 @@ impl Session {
                     .is_none_or(|(_, old)| old.attempt != w.attempt || old.status != w.status)
                 {
                     self.work_started.insert(w.work_id, base.created_at);
+                    self.provider_limits.remove(&w.work_id);
                 }
             } else {
                 self.work_started.remove(&w.work_id);
@@ -3848,6 +3850,12 @@ impl Session {
             .iter()
             .rfind(|(id, _)| self.work_in_flight(**id))
             .map(|(_, (_, notice))| notice.clone())
+            .or_else(|| {
+                self.provider_retry
+                    .iter()
+                    .rfind(|(id, _)| self.work_in_flight(**id))
+                    .map(|(_, notice)| notice.clone())
+            })
     }
     pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
         let errors: Vec<_> = self
@@ -3926,8 +3934,14 @@ impl Session {
         let limit = self
             .provider_limits
             .get(work)
-            .and_then(|s| s.lines().next())
-            .and_then(|s| s.strip_prefix("each model has up to "))
+            .and_then(|s| {
+                s.lines()
+                    .find_map(|line| line.strip_prefix("Execution cutoff: "))
+                    .or_else(|| {
+                        s.lines()
+                            .find_map(|line| line.strip_prefix("each model has up to "))
+                    })
+            })
             .map(|s| format!(" / {s}"))
             .unwrap_or_default();
         if let Some(id) = self
@@ -3972,6 +3986,22 @@ impl Session {
 }
 
 impl Session {
+    pub(crate) fn provider_execution_cutoffs(&self) -> String {
+        let cutoffs = self.provider_limits.iter().filter_map(|(id, text)| {
+            if !self.work_in_flight(*id) {
+                return None;
+            }
+            let bound = text
+                .lines()
+                .find_map(|line| line.strip_prefix("Execution cutoff: "))?;
+            let actor = self.work_actor(*id).unwrap_or_else(|| "Model".into());
+            Some(format!(
+                "{actor} has an earlier execution cutoff of {bound}. "
+            ))
+        });
+        cutoffs.collect()
+    }
+
     pub fn provider_limit_details(&self) -> String {
         self.provider_limits
             .iter()
@@ -4016,7 +4046,10 @@ impl Session {
                     n.text
                         .as_str()
                         .lines()
-                        .skip(1)
+                        .enumerate()
+                        .filter_map(|(index, line)| {
+                            (index > 0 || line.starts_with("Execution cutoff: ")).then_some(line)
+                        })
                         .collect::<Vec<_>>()
                         .join("\n"),
                 );

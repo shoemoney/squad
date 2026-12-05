@@ -203,7 +203,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let mut notices: Vec<String> = notice.into_iter().collect();
     if let Some(replacement) = active_replacement {
         // Preserve failed-attempt details in F7 while current recovery leads.
-        notices.insert(0, replacement);
+        notices.insert(0, format!("New attempt · {replacement}"));
     }
     notices.extend(waits.iter().cloned());
     if app.search_open {
@@ -260,7 +260,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        if app.session.phase_notice.is_some()
+        if replacing
+            || text == crate::event_loop::THEME_HINT
+            || app.session.phase_notice.is_some()
             || app
                 .session
                 .error_payload

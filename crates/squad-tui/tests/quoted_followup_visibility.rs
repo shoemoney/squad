@@ -22,13 +22,14 @@ fn key(app: &mut App, code: KeyCode) {
     );
 }
 fn quoted(width: u16, height: u16, limit: f64, estimated: f64) -> (App, FollowupQuoteAuthority) {
-    quoted_with_disclosure(width, height, limit, estimated, None)
+    quoted_with_disclosure(width, height, limit, estimated, 1.25, None)
 }
 fn quoted_with_disclosure(
     width: u16,
     height: u16,
     limit: f64,
     estimated: f64,
+    reserved: f64,
     disclosure: Option<String>,
 ) -> (App, FollowupQuoteAuthority) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
@@ -106,7 +107,7 @@ fn quoted_with_disclosure(
         approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: estimated,
-            reserved_usd: 1.25,
+            reserved_usd: reserved,
             remaining_usd: 6.,
             model_calls: 9,
         },
@@ -334,7 +335,8 @@ fn saved_followup_names_session_limit_and_separate_ledgers() {
 
 fn capped_scope(width: u16, height: u16) {
     let raw = "Today's remaining budget is a hard remaining-budget cap; the daily spending limit applies.";
-    let (mut app, authority) = quoted_with_disclosure(width, height, 2., 0.5, Some(raw.into()));
+    let (mut app, authority) =
+        quoted_with_disclosure(width, height, 2., 0.5, 1.25, Some(raw.into()));
     let visible = draw(&mut app, width, height);
     let normalized = visible
         .replace('│', " ")
@@ -475,4 +477,26 @@ fn saved_quote_modified_y_rejected_80x24() {
 #[test]
 fn saved_quote_modified_y_rejected_120x36() {
     saved_quote_modified_y_rejected(120, 36);
+}
+
+#[test]
+fn free_quote_and_help_name_the_free_run_at_both_sizes() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let (mut app, _) = quoted_with_disclosure(width, height, 2., 0., 0., None);
+        let visible = draw(&mut app, width, height);
+        assert!(
+            visible.contains("Review the free follow-up quote"),
+            "{visible}"
+        );
+        assert!(visible.contains("Likely $0.00; at most $0.00"), "{visible}");
+        assert!(
+            visible.contains("[Y] Run") && visible.contains("(recommended)"),
+            "{visible}"
+        );
+        key(&mut app, KeyCode::F(1));
+        let help = draw(&mut app, width, height);
+        assert!(help.contains("Free follow-up"), "{help}");
+        assert!(help.contains("Y: Run this step"), "{help}");
+        assert!(!help.contains("paid work"), "{help}");
+    }
 }

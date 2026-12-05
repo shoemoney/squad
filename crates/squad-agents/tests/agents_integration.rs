@@ -2568,3 +2568,48 @@ async fn tournament_normal_stop_words_never_buy_a_reminder_or_forfeit() {
         assert_eq!(*f.status.lock().unwrap(), WorkStatus::Completed);
     }
 }
+
+#[tokio::test]
+async fn nancy_revision_discloses_the_granted_cutoff_before_streaming() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("The revised plan", "stop")])
+        .await;
+    let fixture = Fixture::new("ultra", "Revise the saved plan");
+    let (context, _mailbox) = fixture.context();
+    let mut grant = fixture.grant.lock().unwrap().clone();
+    grant.work.kind = WorkKind::NegativeNancyRevision;
+    grant.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+    grant.deadline = Some(chrono::Utc::now() + Duration::from_secs(180));
+    *fixture.grant.lock().unwrap() = grant.clone();
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    squad_agents::agents::stream_attempt(
+        &context,
+        &grant,
+        &client,
+        ChatRequest {
+            model: fake::MODEL.into(),
+            messages: vec![],
+            visible_ceiling: 8192,
+            published_output_limit: 32768,
+            supports_reasoning: false,
+            supports_structured_output: false,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::OrdinaryReply,
+        },
+        CancellationToken::new(),
+        false,
+    )
+    .await
+    .unwrap();
+    let requests = fixture.requests.lock().unwrap();
+    assert!(
+        requests.iter().any(
+            |r| matches!(r, ExecutorRequest::ProviderStatus { limits: true, text, .. }
+        if text.as_str().contains("Execution cutoff: 180 s") && text.as_str().contains("10 min"))
+        ),
+        "{requests:?}"
+    );
+}

@@ -55,15 +55,13 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Confirm the roster or choose Save my key and try again later to save the key. Paste your key privately; Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("squad setup", "Open guided setup")],
-    tips: &[
-        "No key is saved until you confirm the roster. It is then saved in your settings file, readable only by you.",
-    ],
+    tips: &["Squad saves the key in your private settings file."],
     see_also: &[HelpContext::ModelPicker],
 };
 #[allow(non_upper_case_globals)]
@@ -131,7 +129,7 @@ pub static ModelScan: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and returns to the prior step without saving.",
+        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help. During setup, Esc, q or Ctrl+C outside help goes back to key entry without saving.",
     ],
     see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
 };

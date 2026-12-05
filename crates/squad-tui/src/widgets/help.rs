@@ -229,7 +229,7 @@ impl HelpState {
                 .collect::<Vec<_>>()
                 .join(" · ");
             help.notice = Some(format!(
-                "Choose participants for {}.\nAvailable: {}\nCurrent choice: {}\nEnter: use these participants and review normal cost approval. Esc: return to the material. Close help first; this page never starts work.",
+                "Choose participants for {}.\nAvailable: {}\nCurrent choice: {}\nEnter starts eligible free work directly or opens the cost preview if a quote is required. Esc returns to the material. Close help first; this page never starts work.",
                 help::topic(help::mode_input_context(mode)).title,
                 choices,
                 if app.input.text().trim().is_empty() {
@@ -346,7 +346,17 @@ impl HelpState {
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {
                 format!(
-                    "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
+                    "{} follow-up: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
+                    if app
+                        .now_what
+                        .quoted_cost
+                        .as_ref()
+                        .is_some_and(crate::paid_disclosure::free_followup)
+                    {
+                        "Free"
+                    } else {
+                        "Review"
+                    },
                     help::menus::action_label(action),
                     if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
                         !crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
@@ -415,7 +425,11 @@ impl HelpState {
                     } else {
                         ""
                     },
-                    option.key,
+                    if option.key == 'y' && Some(option.action) == app.now_what.confirmation {
+                        'Y'
+                    } else {
+                        option.key
+                    },
                     option.label,
                     option
                         .price
@@ -530,10 +544,13 @@ impl HelpState {
                 HelpContext::AdmissionWaiting | HelpContext::ReadinessGate
             )
         {
-            let summary = "Provider calls have time and silence limits. F7 opens per-member call details; Esc closes help.";
+            let cutoffs = app.session.provider_execution_cutoffs();
+            let summary = format!(
+                "Provider calls have time and silence limits. {cutoffs}F7 opens per-member call details; Esc closes help."
+            );
             help.notice = Some(match help.notice.take() {
                 Some(text) => format!("{text}\n{summary}"),
-                None => summary.into(),
+                None => summary,
             });
         }
         if routed == HelpContext::Sessions {

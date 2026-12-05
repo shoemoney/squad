@@ -4694,3 +4694,66 @@ async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn first_run_key_and_budget_help_at_both_sizes() {
+    if pty_deadline::run_test("first_run_key_and_budget_help_at_both_sizes") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    for (width, height) in [(80, 24), (120, 36)] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_DAILY_MAX_USD", "150"),
+            ],
+            width,
+            height,
+        );
+        pty.wait_for("key entry", |s| s.contains("Creating a key is free"));
+        pty.send(b"\x1bOP");
+        pty.wait_for("key save routes", |s| {
+            s.contains("What can I do here?")
+                && s.replace('│', " ")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains("Save my key and try again later")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("key entry restored", |s| !s.contains("What can I do here?"));
+        pty.send(b"fixture-key\r");
+        finish_recognized_populated_setup_key_check(&mut pty);
+        pty.wait_for("scan consent", |s| {
+            s.contains("Optional paid scan (billed)")
+        });
+        pty.send(b"\x1bOP");
+        pty.wait_for("session limit in consent Help", |s| {
+            let flat = s
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            flat.contains("What can I do here?")
+                && flat.contains("Session limit: $150.00 for this session only")
+                && flat.contains("resets each local calendar day")
+                && flat.contains("have separate ledgers")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("scan consent restored", |s| {
+            s.contains("Optional paid scan (billed)")
+        });
+        pty.send(b"q");
+        pty.wait_for("key entry restored", |s| s.contains("OpenRouter key"));
+        pty.send(b"\x1b");
+        pty.wait_for("quit choices", |s| s.contains("Continue setup"));
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert!(!wizard_config_path(root.path()).exists());
+    }
+}

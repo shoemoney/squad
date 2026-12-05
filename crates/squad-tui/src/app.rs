@@ -185,7 +185,9 @@ impl App {
                 help.notice.take().unwrap_or_default()
             ));
         }
-        if let Some(menu) = &self.now_what.menu {
+        if help.display_context() != crate::help::HelpContext::FollowupConfirm
+            && let Some(menu) = &self.now_what.menu
+        {
             let keys = menu
                 .options
                 .iter()

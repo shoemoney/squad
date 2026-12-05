@@ -195,15 +195,6 @@ pub async fn stream_attempt(
         WorkKind::JudgeTournament => DeadlineClass::TournamentJudge,
         WorkKind::JudgeRound => DeadlineClass::RoundJudge,
     });
-    if let ExecutionPolicy::SingleAttempt(class) = request.policy {
-        provider_status(
-            context,
-            grant,
-            true,
-            class.footer(request.supports_reasoning),
-        )
-        .await?;
-    }
     request.model = grant.binding.model.to_string();
     let structured_judge = grant.work.kind.census_judge()
         || grant.work.kind.is_crosscheck_judge()
@@ -283,7 +274,15 @@ pub async fn stream_attempt(
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
-    let limits_text = class.footer(request.supports_reasoning);
+    let mut limits_text = class.footer(request.supports_reasoning);
+    if let Some(deadline) = grant.deadline {
+        let remaining_ms = (deadline - chrono::Utc::now()).num_milliseconds().max(0) as u64;
+        if remaining_ms < class.duration().as_millis() as u64 {
+            let seconds = remaining_ms.div_ceil(1000);
+            limits_text = format!("Execution cutoff: {seconds} s\nTransport policy: {limits_text}");
+        }
+    }
+    provider_status(context, grant, true, limits_text.clone()).await?;
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
     let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
     let mut last_activity = tokio::time::Instant::now();
@@ -314,7 +313,7 @@ pub async fn stream_attempt(
                     } else {
                         format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
                     };
-                    provider_status(context, grant, true, format!("{warning}\n{}", limits_text.lines().skip(1).collect::<Vec<_>>().join("\n"))).await?;
+                    provider_status(context, grant, true, format!("{warning}\n{limits_text}")).await?;
                     warned = true;
                 }
                 continue;
