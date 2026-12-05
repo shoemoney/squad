@@ -660,7 +660,7 @@ async fn round_judge_without_quoted_capability_gets_a_typed_refusal_before_send(
         .store
         .call(move |db| Ok(squad_store::work::record(db, id)?.unwrap().error.unwrap()))
         .unwrap();
-    assert_eq!(error.code, ErrorCode::COST_UNKNOWN);
+    assert_eq!(error.code, ErrorCode::INVALID_REFERENCE);
     assert!(error.text.as_str().contains("quote does not cover"));
     assert!(
         error
