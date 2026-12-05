@@ -149,7 +149,7 @@ pub enum TuneStatus {
 
 `@all $tune <prompt> -- <task>` improves a prompt or system instruction by measurement. The members first build a test set that no prompt author is ever shown. The app splits it into train cases and held-out cases. Then, for G generations, three members each write one blind mutation of the current champion, a fixed executor runs every candidate on the train cases, and a blind judge scores the outputs against the rubric. The best candidate of a generation replaces the champion only if it measurably beats it. The final pick is made on the held-out cases only. `TUNE_GENERATIONS` (G, default 3) bounds the loop.
 
-**The executor (D92).** By default the executor is the judge's resolved model, called bare as specified above. Every output in a contest comes from that one model, and the judge scores outputs without knowing which candidate produced them, so any preference the judge has for its own model's style is the same for every candidate and cannot move the comparison. A third segment `-- @nick` names a roster member as the executor instead; use it to tune a prompt for the model that will run it. A named executor is removed from the participants, is not counted in m, and writes no case and no mutation. The executor's model is frozen in `TuneSetup`.
+**The executor (D92).** By default the executor is the judge's resolved model, called bare as specified above. One executor model produces all candidate outputs in the contest. The judge scores those outputs under anonymous candidate labels. A third segment `-- @nick` names a roster member as the executor instead; use it to tune a prompt for the model that will run it. A named executor is removed from the participants, is not counted in m, and writes no case and no mutation. The executor's model is frozen in `TuneSetup`.
 
 **Cost caps (D93).** These are constants. None is a variable.
 
@@ -403,7 +403,7 @@ Provenance names, per section, the members whose trees it came from, with the ju
 
 **Report.** The saved path, or the save failure; the check line; the final PRD; the frozen definition of done with support counts; provenance per section resolved to nicks; the review log (lens, author, quote, comment, verdict, reason) and the count of comments dropped for a failed quote; the must-have log; the human's notes and what was applied; uncovered DoD items; single-source done items; skipped members. `/export bass_ackwards_prd [id]` returns the final PRD followed by the full record: every done list, the grouping, every tree, every PRD version, every comment including dropped ones, the readback builds, every decision, and the checks. `/export` works whether or not the automatic save succeeded.
 
-**TUI.** Banner `BASS ACKWARDS`; dividers `DONE FIRST`, `BACKWARD TREES`, `MERGED PRD`, `REVIEW`, `LAST MUST-HAVES`, `CHECKS`, `SAVED`. Trees are collapsed by default. Decisions render as a table with accept and reject marks. The last line reads `PRD saved to <path>`. The human step, when on, uses the shared human-step widget with the placeholder `/answer <note>, or /continue to save`.
+**TUI.** Banner `BASS ACKWARDS`; dividers `DONE FIRST`, `BACKWARD TREES`, `MERGED PRD`, `REVIEW`, `LAST MUST-HAVES`, `CHECKS`, `SAVED`. Trees are collapsed by default. Decisions render as a table with accept and reject marks. On successful save, the `SAVED` section shows `PRD saved to <path>`. The shared human-step widget prompts for `/answer your-note` followed by `/continue` to save.
 
 **Acceptance tests.**
 

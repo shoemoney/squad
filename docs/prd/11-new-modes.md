@@ -26,10 +26,10 @@ Vocabulary used below: m is the number of participating members; *accepted* mean
 | Need | Mode | Why not an existing mode |
 |---|---|---|
 | One finished artifact chosen from fused and original drafts | `$forge` | Tournament selects a winning entry. |
-| A dated probability with spread, cruxes and signposts | `$forecast` | Survey bands claims; it produces no number. |
-| A choice among two to four options on several criteria | `$decide` | Debate is two-sided and rewards rhetoric; tournament ranks answers, not options. |
-| Preparation and rehearsal for a negotiation | `$negotiate` | No existing mode has hidden private information or role play. |
-| Adversarial attack on a plan, spec, prompt, config or diff | `$blow_it_up` | Census and crosscheck find omissions; grill repairs one leader's plan. None attacks. |
+| A dated probability with spread, cruxes and signposts | `$forecast` | Survey groups claims by agreement and shows vote counts. |
+| A choice among two to four options on several criteria | `$decide` | Debate scores two sides on argument quality, concessions and responses to attacks. Tournament ranks submitted answers. |
+| Preparation and rehearsal for a negotiation | `$negotiate` | Negotiation gives counterpart roles private briefs for the rehearsal. |
+| Adversarial attack on a plan, spec, prompt, config or diff | `$blow_it_up` | Census and crosscheck find coverage gaps, and grill helps a plan author revise their plan. |
 | A spec that reads the same to every reader | `$readback` | Census finds what is missing; readback finds what is present but read differently. |
 | A stubborn failure, narrowed by tests the human actually runs | `$debug` | Probe is a one-shot decision tree with no evidence loop. |
 | A brief where every claim is tied to a quoted source span | `$trace` | Survey measures agreement between models, not support in sources. |
@@ -99,7 +99,7 @@ One scaffold worker lands every shared-file change first (milestone phase M8.P1)
 | `$forecast` | `forecast` | `forecast` | `Forecast` | |
 | `$decide` | `decide` | `decide` | `Decide` | |
 | `$negotiate` | `negotiate` | `negotiate` | `Negotiate` | |
-| `$blow_it_up` | `blow_it_up` | `blow_it_up` | `BlowItUp` | `rename_all = "lowercase"` would give `blowitup`, so every enum carries an explicit `#[serde(rename = "blow_it_up")]`. The lexer already accepts underscores in command names. |
+| `$blow_it_up` | `blow_it_up` | `blow_it_up` | `BlowItUp` | The serialized contest and export enums use `#[serde(rename = "blow_it_up")]`. The verb table spells the name `blow_it_up` directly. The lexer already accepts underscores in command names. |
 | `$readback` | `readback` | `readback` | `Readback` | |
 | `$debug` | `debug` | `debugging` | `Debugging` | Avoids `std::fmt::Debug` and the existing F12 pane in `squad-tui/src/widgets/debug.rs`. Enums carry `#[serde(rename = "debug")]`. |
 | `$trace` | `trace` | `trace` | `Trace` | |
@@ -146,7 +146,7 @@ One scaffold worker lands every shared-file change first (milestone phase M8.P1)
 | trace | `trace.extract`, *`trace.merge`*, `trace.verify`, *`trace.assemble`* |
 | rank | `rank.compare`, *`rank.explain`* |
 
-**Start grammar.** All forms use the existing grammar: recipients, one `$mode` verb, free text, and line-initial `--` separators. Each mode needs `@all` (exclusions allowed) or at least the stated number of named members. `PlanSource` forms (quote one message, paste text, or `@nick` for that member's latest reply) work as they do for census.
+**Start grammar.** All forms use the existing grammar: recipients, one `$mode` verb, free text, and line-initial `--` separators. Each mode needs `@all` (exclusions allowed) or at least the stated number of named members. `$blow_it_up` and `$readback` accept the Census-style `PlanSource` forms: one quoted message, pasted text, or `@nick` for that member's latest reply.
 
 | Mode | Forms | AST fields | Members |
 |---|---|---|---|
@@ -271,7 +271,7 @@ pub enum ForgeStatus {
 
 **Report.** Winner and gate line; the artifact; provenance table (element, source draft, author); Borda table; steal list; fatal flaws and how the winner handled them; judge reasons and seam issues; skipped members. `/export forge [id]` adds every draft, every ballot with its label map, both fusions and the judge's full output.
 
-**TUI.** Banner `FORGE`; dividers `DRAFTS`, `RANKING`, `FUSION`, `VERDICT`. Drafts are collapsed by default. The verdict line reads `Fusion by @nick beat the best draft.` or `The best draft by @nick stands. No fusion beat it.`
+**TUI.** Banner `FORGE`; dividers `DRAFTS`, `BALLOTS`, `FUSION`, `VERDICT`. Drafts are collapsed by default. The verdict line reads `Fusion by @nick beat the best draft.` or `The best draft by @nick stands. No fusion beat it.`
 
 **Acceptance tests.**
 
@@ -593,7 +593,7 @@ pub enum BlowItUpStatus {
 
 **Report.** Ranked findings with severity, likelihood, exploit, blast radius, mitigation, rebuttal status and residual risk; lone findings; additions; the killed appendix with tallies, defeating quotes and judge notes; unchallenged vectors; skipped members. `/export blow_it_up [id]` adds the target snapshot, the lens draw, every attack set, the pool with provenance, every ballot and the tallies.
 
-**TUI.** Banner `BLOW IT UP`; dividers `ATTACKS`, `CHALLENGE`, `WHAT SURVIVED`. Findings are colour-coded by severity. The killed appendix is collapsed by default.
+**TUI.** Banner `BLOW IT UP`. The committed report appears under `WHAT SURVIVED`. Findings are colour-coded by severity. The killed appendix is collapsed by default.
 
 **Acceptance tests.**
 
@@ -640,7 +640,7 @@ pub enum ReadbackStatus {
 | `DIFFING` | *Blind judge.* | The spec version and the labelled interpretations; `readback.diff.md`; up to 10 entries `{entryId, passage, question, readings: [2 to 4 {readingId, text, sourceLabels}], behaviourChange}`. | `passage` must pass `verbatim` against the spec; every reading needs at least one source label; no two readings of an entry may have identical source sets and text. An empty ledger ends the loop with reason `converged`. Judge exhaustion fails the mode. |
 | `AWAITING_HUMAN` | Human step. | Banner `READ IT BACK`. Each entry shows its passage, question and lettered readings with the number of members behind each. | See the answer rules below. |
 | `REWRITING` | `judge`. | The spec version, the ledger and the human's choices; `readback.rewrite.md`; `{spec, changes: [{entryId, before, after}]}`. | The app checks that each `before` passes `verbatim` against the old version, that every unresolved entry's passage still passes `verbatim` against the new version, and that `changes` covers exactly the resolved entries. Judge exhaustion fails the mode and keeps the last good version. |
-| `REPORTING` | `tally`, then `report`. No model call. | Final version, ledgers, choices, convergence table. | Commit `readback.report`, enter `COMPLETE`. |
+| Completion | Build the report locally. | Final version, ledgers, choices, convergence table. | Commit a `contest.artifact` of kind `readback.report` and enter `COMPLETE`. |
 
 **Ledger rule.** An entry exists only when the readings would lead to different behaviour or a different outcome, and `behaviourChange` states that difference. Differences of wording, emphasis or ordering are not entries. The cap is ten per round; the judge orders entries by impact and the app keeps the first ten, reporting the count cut.
 
