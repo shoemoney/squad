@@ -463,11 +463,12 @@ def patch(r, interrupt=False):
     assert len(saved_before) >= 2
     r.fixture.restart('stream-barrier')
     r.send('p', label='patch-the-holes')
-    def admission(s):
-        if s.get('id') == 'decision.admission':
-            r.tm('send-keys', '-t', 'review', 'Enter')
-        return s.get('patch_running', False)
-    r.wait(admission, 20)
+    state = r.wait(lambda s: s.get('patch_running') or
+                   s.get('id') == 'decision.admission' and not s.get('awaiting_ack'))
+    if not state.get('patch_running'):
+        visible(r, lambda text: '[Y] Run this step' in text and 'at most $' in text)
+        r.send('Y', label='approve-visible-patch-ceiling')
+    r.wait(lambda s: s.get('patch_running', False), 20)
     help_key(r, 'patch_running')
     r.send('Enter', label='keep-waiting')
     visible(r, 'FIRST_TOKEN')
