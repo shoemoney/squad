@@ -235,6 +235,7 @@ async fn zero_ceiling_refuses_paid_send_and_whole_chain_without_requests() {
         let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
             .await
             .unwrap();
+        let expected = if args[0] == "send" { 8 } else { 6 };
         let result = command(root.path(), &server)
             .env("SQUAD_PING", "on")
             .args(args)
@@ -243,7 +244,7 @@ async fn zero_ceiling_refuses_paid_send_and_whole_chain_without_requests() {
             .unwrap();
         assert_eq!(
             result.status.code(),
-            Some(6),
+            Some(expected),
             "{}",
             String::from_utf8_lossy(&result.stdout)
         );
@@ -672,7 +673,8 @@ try:
             elif key.fileobj==master:stderr.extend(chunk)
             else:stdout.extend(chunk)
     p.wait(timeout=1)
-    assert p.returncode==6,(p.returncode,stdout,stderr)
+    expected=8 if json.loads(sys.argv[3])[0]=="send" else 6
+    assert p.returncode==expected,(p.returncode,stdout,stderr)
     assert not stderr, ('machine stderr was not clean',stderr)
     records=[json.loads(line) for line in stdout.splitlines()]
     assert records and all(r.get('schemaVersion')==1 for r in records),records
@@ -696,8 +698,8 @@ finally:
     }
 }
 
-// Held with rows 16–18 until the coordinator supplies the final admission API.
-// Final ruling: --yes approves the forthcoming quote, subject to daily and run ceilings.
+// Ordinary Question approval and explicit paid chain approval both respect
+// the independently configured daily and run ceilings.
 // No authority means above-threshold work must stop before allocating provider work.
 #[tokio::test]
 async fn unapproved_above_threshold_prints_quote_and_continuation_without_work() {
@@ -774,7 +776,7 @@ async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() 
             "@all $tournament Design a durable queue",
             "--yes",
             "--max-usd",
-            "200",
+            "50000",
             "--json",
         ],
         vec![
@@ -783,7 +785,7 @@ async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() 
             "Design a durable queue",
             "--yes",
             "--max-usd",
-            "200",
+            "50000",
             "--json",
         ],
     ] {
@@ -796,6 +798,7 @@ async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() 
             std::time::Duration::from_secs(120),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
+                .env("SQUAD_DAILY_MAX_USD", "50000")
                 .args(&args)
                 .output(),
         )

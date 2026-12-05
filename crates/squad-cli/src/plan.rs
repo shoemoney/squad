@@ -589,7 +589,9 @@ async fn execute(
         }
         let mut limit = job.max_usd;
         let needs_pricing = future.is_none() && usd > 0.0 && limit.is_none() && !args.yes_paid;
-        let decision = if future.is_none()
+        let decision = if let Err(error) = cost::ceiling(previous + usd, limit) {
+            Err(error)
+        } else if future.is_none()
             && usd > 0.0
             && (limit.is_some() || !args.yes_paid || cost::terminal(output))
         {
