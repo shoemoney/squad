@@ -147,3 +147,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-9.md | core d6424aed7 | Forecast native gate, Crosscheck overbill latch, Ping typed causes still partly open |
 | fix-check-never-guess-6.md | never-guess a338d43d3 | High: follow-up Run recommended on estimate, not ceiling; refresh stall; hidden-Question cancel |
 | fix-check-never-guess-7.md | never-guess a41ac0dbb | High rows closed; 2 medium (small-screen Ctrl+C quits, refresh interrupt), 1 low |
+| fix-check-core-unit-10.md | core 5f14aac5e | Historical Survey auto-consent, Forecast overbill cap, streaming COST_UNKNOWN still open |
