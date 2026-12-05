@@ -870,6 +870,31 @@ pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Resul
         .map(|value| value.parse())
         .transpose()
         .map_err(|_| StoreError::Unavailable)?;
+    if record.outcome == UsageOutcome::Unknown
+        && db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w USING(work_id)
+             WHERE a.work_id=?1 AND a.attempt=?2 AND w.attempt=a.attempt
+               AND w.status='cancelled' AND w.provider_may_have_started=0
+               AND json_type(w.scheduling_meta,'$.nativeGenerations.'||a.attempt)='object'
+               AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0
+               AND a.unresolved=0 AND a.provider_request_id IS NULL
+               AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL
+               AND NOT EXISTS(SELECT 1 FROM admission_starts s
+                 WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                   AND (s.state IN ('sending','unknown','settled')
+                        OR s.sent_at IS NOT NULL OR s.provider_request_id IS NOT NULL)))",
+            params![record.work_id.to_string(), record.attempt],
+            |row| row.get(0),
+        )?
+    {
+        record.outcome = UsageOutcome::Cancelled;
+        record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        record.estimated_cost_usd = None;
+    }
     Ok(record)
 }
 
