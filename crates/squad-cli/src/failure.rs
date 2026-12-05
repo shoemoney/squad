@@ -14,6 +14,11 @@ pub enum PublicPhrase {
     StartOver,
     PlanPing,
     PlanQuestionReview,
+    PlanQuestionChanged,
+    PlanPricingReview,
+    PingQuestionReview,
+    ContestQuoteReview,
+    QuoteCeiling,
     BudgetPing,
     DeleteConfirmation,
     NoSessions,
@@ -54,8 +59,23 @@ impl PublicPhrase {
             StartOver => {
                 "Start over needs a goal and a new session. New job (recommended): squad run plan --start-over '<goal>'. Resume: squad -r run plan. Cancel: retain the saved job."
             }
+            QuoteCeiling => {
+                "The exact quote exceeds the available --max-usd ceiling. Review a smaller request (recommended) or set a ceiling you can approve with --max-usd. Cancel: retain the session."
+            }
+            ContestQuoteReview => {
+                "This contest needs approval for the shown maximum. Review and approve a fresh quote (recommended): repeat the same squad send command with --yes and the same --max-usd, if supplied. Cancel: keep the saved session."
+            }
+            PingQuestionReview => {
+                "The model checks need approval for the shown maximum. Review a fresh quote and approve once (recommended): squad -r ping --yes. Cancel: keep the session without running these checks."
+            }
             PlanQuestionReview => {
-                "This stage has an exact quote, but the saved plan cannot apply it to the whole-chain ceiling. Keep the plan paused (recommended). Inspect completed work: squad -r export room. Exit: retain the saved plan and quote."
+                "This stage needs approval for the exact quote. For a plan without a chain ceiling, resume and approve one quote (recommended): squad -r run plan --yes. Keep a capped plan paused until the stage can apply the remaining ceiling. Inspect completed work: squad -r export room."
+            }
+            PlanPricingReview => {
+                "The plan needs a reviewed price for the complete chain. Use a priced roster and resume with --max-usd <amount> (recommended). Explicit paid approval where the stage supports it: --yes-paid. Cancel: keep the saved plan paused."
+            }
+            PlanQuestionChanged => {
+                "This stage returned a second quote. Review it before resuming (recommended): squad -r run plan --yes. Inspect completed work: squad -r export room. Cancel: keep the plan paused."
             }
             PlanPing => {
                 "Planning holds paid work for whole-chain review. Omit --ping (recommended). Check provider metadata separately: squad doctor --online. Cancel: retain the saved job."

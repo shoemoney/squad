@@ -22,6 +22,8 @@ Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and 
 
 `run plan` saves a private atomic `cli-plan.json` beside the session database before dispatch. Rerun `squad -r run plan` with the same data directory to continue the next unfinished stage; a saved ceiling persists. Completed stages are read from committed session events. A completed job exports its PRD without new calls. `--start-over` requires a goal and creates a new session, keeping the old job. Changed prices, provider, roster, prompts or room settings require a new reviewed job. Interrupted calls retain conservative liability until their receipts are known. `cost.quote` reports a versioned bound (`worstCaseUsd`, `requiredUsd`, `maxUsd`); `plan.stage` names the stage and resume status.
 
+`squad ping` and `squad send /ping` use the ordinary confirmation threshold (`SQUAD_CONFIRM_USD`). A paid Ping above that threshold prints its exact maximum and exits 8 without starting a check. Repeat with `squad ping --yes` to approve one fresh quote. Free and below-threshold checks run without review. A Ping quote belongs to the open room.
+
 For offline examples use the loopback fixture recipe in [cli-offline-examples.md](cli-offline-examples.md). Interactive setup and screen commands require a terminal.
 
 ## `squad`
@@ -39,6 +41,7 @@ Commands:
   theme        List themes or create a custom TOML theme
   setup        Set up an OpenRouter key and choose a team of models
   mcp          Serve tools to MCP clients using standard input/output or authenticated HTTP
+  ping         Check model reachability and review paid checks before they start
   send         Send one message to a saved session without opening the screen
   export       Export saved conversation or contest results without starting model calls
   catalog      List free models from the local cache or public catalog
@@ -218,12 +221,13 @@ Options:
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --yes-paid               Explicitly approve paid headless stages above the threshold; ceilings still apply
       --quiet                  Suppress human command output and progress (JSON results remain available)
+      --yes                    Approve one exact Question review in this invocation
       --start-over             Start a new chain in a new session, retaining the previous job and its results
-      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
-  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --guided                 Show guided decision menus (default: saved preference)
+  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
       --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
   -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
@@ -500,6 +504,33 @@ Examples:
   squad -r <session-id> mcp
   squad mcp --http 127.0.0.1:8790 --token-file /private/token
   squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner
+```
+
+## `squad ping`
+
+```text
+Check model reachability and review paid checks before they start
+
+Usage: squad ping [OPTIONS]
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --yes                    Approve the exact quote shown for this run
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
 ```
 
 ## `squad send`
@@ -1741,6 +1772,7 @@ Commands:
   theme        List themes or create a custom TOML theme
   setup        Set up an OpenRouter key and choose a team of models
   mcp          Serve tools to MCP clients using standard input/output or authenticated HTTP
+  ping         Check model reachability and review paid checks before they start
   send         Send one message to a saved session without opening the screen
   export       Export saved conversation or contest results without starting model calls
   catalog      List free models from the local cache or public catalog

@@ -206,6 +206,11 @@
   },
   {
     "area": "cli",
+    "feature": "squad run plan --yes",
+    "id": "cli.arg.squad.run.plan.yes"
+  },
+  {
+    "area": "cli",
     "feature": "squad run plan --start-over",
     "id": "cli.arg.squad.run.plan.start_over"
   },
@@ -403,6 +408,26 @@
     "area": "mcp-data",
     "feature": "squad mcp --version / -V",
     "id": "cli.arg.squad.mcp.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping",
+    "id": "cli.command.squad.ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --yes",
+    "id": "cli.arg.squad.ping.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --help / -h",
+    "id": "cli.arg.squad.ping.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --version / -V",
+    "id": "cli.arg.squad.ping.version"
   },
   {
     "area": "cli",
@@ -1328,6 +1353,11 @@
     "area": "mcp-data",
     "feature": "squad help mcp",
     "id": "cli.command.squad.help.mcp"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help ping",
+    "id": "cli.command.squad.help.ping"
   },
   {
     "area": "cli",

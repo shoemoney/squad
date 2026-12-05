@@ -15,12 +15,13 @@ Options:
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --yes-paid               Explicitly approve paid headless stages above the threshold; ceilings still apply
       --quiet                  Suppress human command output and progress (JSON results remain available)
+      --yes                    Approve one exact Question review in this invocation
       --start-over             Start a new chain in a new session, retaining the previous job and its results
-      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
-  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --guided                 Show guided decision menus (default: saved preference)
+  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
       --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
   -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix

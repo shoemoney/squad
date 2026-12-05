@@ -1263,12 +1263,17 @@ async fn ping_question_review_only_confirms_one_shown_quote() {
         assert_eq!(records[1]["type"], "question.preflight");
         let error = &records.last().unwrap()["error"];
         assert_eq!(error["cause"], "approval_required");
-        let pending = if yes { next_run_id } else { run_id };
         assert!(
             error["message"]
                 .as_str()
                 .unwrap()
-                .contains(&format!("--confirm-question {pending}"))
+                .contains("squad -r ping --yes")
+        );
+        assert!(
+            !error["message"]
+                .as_str()
+                .unwrap()
+                .contains("--confirm-question")
         );
         let requests = room.requests.borrow();
         assert!(matches!(requests[0], Request::Ping));

@@ -14,6 +14,7 @@ Commands:
   theme        List themes or create a custom TOML theme
   setup        Set up an OpenRouter key and choose a team of models
   mcp          Serve tools to MCP clients using standard input/output or authenticated HTTP
+  ping         Check model reachability and review paid checks before they start
   send         Send one message to a saved session without opening the screen
   export       Export saved conversation or contest results without starting model calls
   catalog      List free models from the local cache or public catalog

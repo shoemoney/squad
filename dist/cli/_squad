@@ -168,6 +168,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--yes-paid[Explicitly approve paid headless stages above the threshold; ceilings still apply]' \
+'--yes[Approve one exact Question review in this invocation]' \
 '--start-over[Start a new chain in a new session, retaining the previous job and its results]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
@@ -375,6 +376,32 @@ _arguments "${_arguments_options[@]}" : \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--allow-self-confirm[Allow MCP clients to approve paid runs without human confirmation in the TUI]' \
 '--allow-remote[Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(ping)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes[Approve the exact quote shown for this run]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
@@ -1527,6 +1554,10 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(ping)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
 (send)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
@@ -1710,6 +1741,7 @@ _squad_commands() {
 'theme:List themes or create a custom TOML theme' \
 'setup:Set up an OpenRouter key and choose a team of models' \
 'mcp:Serve tools to MCP clients using standard input/output or authenticated HTTP' \
+'ping:Check model reachability and review paid checks before they start' \
 'send:Send one message to a saved session without opening the screen' \
 'export:Export saved conversation or contest results without starting model calls' \
 'catalog:List free models from the local cache or public catalog' \
@@ -2030,6 +2062,7 @@ _squad__subcmd__help_commands() {
 'theme:List themes or create a custom TOML theme' \
 'setup:Set up an OpenRouter key and choose a team of models' \
 'mcp:Serve tools to MCP clients using standard input/output or authenticated HTTP' \
+'ping:Check model reachability and review paid checks before they start' \
 'send:Send one message to a saved session without opening the screen' \
 'export:Export saved conversation or contest results without starting model calls' \
 'catalog:List free models from the local cache or public catalog' \
@@ -2213,6 +2246,11 @@ _squad__subcmd__help__subcmd__modes_commands() {
     local commands; commands=()
     _describe -t commands 'squad help modes commands' commands "$@"
 }
+(( $+functions[_squad__subcmd__help__subcmd__ping_commands] )) ||
+_squad__subcmd__help__subcmd__ping_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help ping commands' commands "$@"
+}
 (( $+functions[_squad__subcmd__help__subcmd__run_commands] )) ||
 _squad__subcmd__help__subcmd__run_commands() {
     local commands; commands=(
@@ -2302,6 +2340,11 @@ _squad__subcmd__models_commands() {
 _squad__subcmd__modes_commands() {
     local commands; commands=()
     _describe -t commands 'squad modes commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__ping_commands] )) ||
+_squad__subcmd__ping_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad ping commands' commands "$@"
 }
 (( $+functions[_squad__subcmd__run_commands] )) ||
 _squad__subcmd__run_commands() {

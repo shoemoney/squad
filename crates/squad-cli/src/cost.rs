@@ -236,12 +236,127 @@ pub async fn authorize(
     }
     Ok(true)
 }
+fn literal_contest_preview(request: &Request) -> Option<Request> {
+    use squad_protocol::parser::PlanSource;
+    let Request::UserMessage { input, parsed, .. } = request else {
+        return None;
+    };
+    if input.quote.is_some() || input.reply_to.is_some() {
+        return None;
+    }
+    let (material, focus) = match parsed {
+        ParsedInput::Tournament { prompt, .. } => (prompt, None),
+        ParsedInput::Forge {
+            brief, constraints, ..
+        } => (brief, constraints.clone()),
+        ParsedInput::NegativeNancy {
+            source: PlanSource::Pasted { text },
+            scope,
+            ..
+        }
+        | ParsedInput::BlowItUp {
+            source: PlanSource::Pasted { text },
+            scope,
+            ..
+        } => (text, scope.clone()),
+        _ => return None,
+    };
+    Some(Request::ContestPreview {
+        input: input.clone(),
+        parsed: parsed.clone(),
+        material: material.clone(),
+        focus,
+    })
+}
+
+async fn submit_contest_review(
+    room: &DeferredRoom,
+    preview: Request,
+    args: &Send,
+    output: &mut Output<'_>,
+) -> Result<Admission, RoomError> {
+    let ceiling = args
+        .max_usd
+        .map(squad_core::admission::ceiling_from_usd)
+        .transpose()
+        .map_err(|_| unknown())?;
+    let quote = match room.room.quote_contest(preview, ceiling).await {
+        Ok(quote) => quote,
+        Err(error) if error.code == ErrorCode::COST_EXCEEDED_APPROVAL => {
+            let code = ErrorCode::DAILY_MAX_REACHED;
+            output
+                .public_error(
+                    None,
+                    code,
+                    &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::QuoteCeiling),
+                )
+                .map_err(io_error)?;
+            return Ok(Admission::Stopped(crate::explain::exit_code(code)));
+        }
+        Err(error) => return Err(crate::adapter::error(error)),
+    };
+    let micros = quote.maximum_micros;
+    if output.json {
+        let mut record = serde_json::to_value(&quote).expect("contest quote serializes");
+        record["type"] = json!("cost.quote");
+        record["worstCaseUsd"] = json!(micros as f64 / 1_000_000.0);
+        output.record(record).map_err(io_error)?;
+    } else {
+        writeln!(
+            output.stdout,
+            "Contest maximum: ${}.{:06} USD. Review {}.",
+            micros / 1_000_000,
+            micros % 1_000_000,
+            quote.receipt_id
+        )
+        .map_err(io_error)?;
+    }
+    output.stdout.flush().map_err(io_error)?;
+    if micros > 0 && !(args.yes || args.yes_paid || ceiling.is_some()) {
+        match crate::confirmation::read_question(output)
+            .await
+            .map_err(io_error)?
+        {
+            Some(true) => {}
+            Some(false) => return Ok(Admission::Stopped(0)),
+            None => {
+                let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+                output
+                    .public_error(
+                        Some(quote.run_id),
+                        code,
+                        &crate::failure::PublicCause::fixed(
+                            crate::failure::PublicPhrase::ContestQuoteReview,
+                        ),
+                    )
+                    .map_err(io_error)?;
+                return Ok(Admission::Stopped(crate::explain::exit_code(code)));
+            }
+        }
+    }
+    let result = room.room.confirm_contest_quote(quote.receipt_id).await;
+    if matches!(result, RequestResult::Accepted { .. }) {
+        room.gate.allow(None);
+    }
+    Ok(Admission::submitted(result))
+}
+
 pub async fn bounded_send(
     room: &DeferredRoom,
     mut request: Request,
     args: &Send,
     output: &mut Output<'_>,
 ) -> Result<Admission, RoomError> {
+    if let Some(preview) = literal_contest_preview(&request) {
+        if !room.gate.idle()? {
+            return Err(error(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "An exact contest review needs an idle room. Finish or stop existing work before trying again.",
+            ));
+        }
+        room.gate.hold();
+        return submit_contest_review(room, preview, args, output).await;
+    }
     if args.max_usd.is_none()
         && !matches!(
             &request,
@@ -320,6 +435,20 @@ pub async fn bounded_send(
             },
         )
         .await;
+    if ceiling_micros.is_some()
+        && let RequestResult::Rejected { request_id, error } = &result
+        && error.code == ErrorCode::COST_EXCEEDED_APPROVAL
+    {
+        let code = ErrorCode::DAILY_MAX_REACHED;
+        output
+            .public_error(
+                Some(*request_id),
+                code,
+                &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::QuoteCeiling),
+            )
+            .map_err(io_error)?;
+        return Ok(Admission::Stopped(crate::explain::exit_code(code)));
+    }
     if matches!(result, RequestResult::Accepted { .. }) {
         room.gate.allow(None);
     }

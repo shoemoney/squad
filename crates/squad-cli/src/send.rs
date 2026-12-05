@@ -411,12 +411,15 @@ async fn execute<R: RoomApi>(
                     }
                     if answer.is_none() {
                         let code = ErrorCode::COST_EXCEEDED_APPROVAL;
-                        output
-                            .public_error(
-                                Some(pending_id),
-                                code,
-                                &crate::failure::PublicCause::question_review(review.run_id),
+                        let cause = if local_command.as_deref() == Some("ping") {
+                            crate::failure::PublicCause::fixed(
+                                crate::failure::PublicPhrase::PingQuestionReview,
                             )
+                        } else {
+                            crate::failure::PublicCause::question_review(review.run_id)
+                        };
+                        output
+                            .public_error(Some(pending_id), code, &cause)
                             .map_err(io_error)?;
                         return Ok(crate::explain::exit_code(code));
                     }

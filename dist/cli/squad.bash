@@ -43,6 +43,9 @@ _squad() {
             squad,modes)
                 cmd="squad__subcmd__modes"
                 ;;
+            squad,ping)
+                cmd="squad__subcmd__ping"
+                ;;
             squad,run)
                 cmd="squad__subcmd__run"
                 ;;
@@ -223,6 +226,9 @@ _squad() {
             squad__subcmd__help,modes)
                 cmd="squad__subcmd__help__subcmd__modes"
                 ;;
+            squad__subcmd__help,ping)
+                cmd="squad__subcmd__help__subcmd__ping"
+                ;;
             squad__subcmd__help,run)
                 cmd="squad__subcmd__help__subcmd__run"
                 ;;
@@ -389,7 +395,7 @@ _squad() {
 
     case "${cmd}" in
         squad)
-            opts="-r -h -V --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --mcp-http --help --version completions man modes run theme setup mcp send export catalog models sessions doctor help"
+            opts="-r -h -V --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --mcp-http --help --version completions man modes run theme setup mcp ping send export catalog models sessions doctor help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1903,7 +1909,7 @@ _squad() {
             return 0
             ;;
         squad__subcmd__help)
-            opts="completions man modes run theme setup mcp send export catalog models sessions doctor help"
+            opts="completions man modes run theme setup mcp ping send export catalog models sessions doctor help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2336,6 +2342,20 @@ _squad() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        squad__subcmd__help__subcmd__ping)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         squad__subcmd__help__subcmd__run)
             opts="plan"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
@@ -2688,6 +2708,44 @@ _squad() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        squad__subcmd__ping)
+            opts="-r -h -V --yes --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --theme)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --resume)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                -r)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --env-file)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --data-dir)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --bus-log)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         squad__subcmd__run)
             opts="-r -h -V --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version plan help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
@@ -2769,7 +2827,7 @@ _squad() {
             return 0
             ;;
         squad__subcmd__run__subcmd__plan)
-            opts="-o -r -h -V --max-usd --yes-paid --start-over --file --output --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
+            opts="-o -r -h -V --max-usd --yes-paid --yes --start-over --file --output --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

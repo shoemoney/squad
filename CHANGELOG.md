@@ -26,6 +26,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Added:** `squad ping` checks model reachability. For paid checks above the configured threshold, `--yes` approves one displayed quote.
+
 - **Fixed:** Terminal Question reviews label approval for the exact quote and select Cancel by default.
 
 - **Added:** Paid ordinary sends show the exact maximum and can resume or cancel the saved review by run ID. Headless sends that need approval exit with status 8.

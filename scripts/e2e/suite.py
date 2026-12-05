@@ -1232,6 +1232,20 @@ def plan(room):
     assert all(path.exists() for path in before)
 
 
+@case('plan_question_scope')
+def plan_question_scope(room):
+    child = room.fork('question-only', {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+    start = len(room.traffic())
+    records = child.invoke('run', 'plan', 'Design a durable queue', '--yes', '--json',
+                           code=2, json_output=True)
+    assert any(record['type'] == 'plan.stage' for record in records)
+    error = records[-1]['error']
+    assert '--max-usd' in error['message'] and '--yes-paid' in error['message'], error
+    assert not room.chat(start), '--yes admitted work from a whole-chain forecast'
+    with child.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+
+
 @case('cost_admission')
 def cost_admission(room):
     for name, args in [
@@ -1262,10 +1276,52 @@ def cost_admission(room):
     assert not room.chat(start)
 
 
+@case('contest_receipt')
+def contest_receipt(room):
+    for name, amount, code in (('refused', '0', 6), ('approved', '200', 0)):
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@all $tournament Design a bounded queue',
+                               '--max-usd', amount, '--yes', '--json', code=code, json_output=True)
+        with child.db() as db:
+            work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
+        if code != 0:
+            assert not room.chat(start) and work == 0
+        else:
+            quote = next(r for r in records if r['type'] == 'cost.quote')
+            assert quote['receiptId'] and quote['maximumMicros'] > 0
+            assert room.chat(start) and work
+            assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records)
+
+
+@case('ping_review')
+def ping_review(room):
+    for name, args, ceiling, exit_code in (
+        ('refused', ('ping',), '0', 8),
+        ('approved', ('ping', '--yes'), '0', 0),
+        ('below', ('send', '/ping'), '200', 0),
+    ):
+        child = room.fork(name, {'SQUAD_CONFIRM_USD': ceiling})
+        start = len(room.traffic())
+        records = child.invoke(*args, '--json', code=exit_code, json_output=True)
+        posts = room.chat(start)
+        reviews = [r for r in records if r['type'] == 'question.preflight']
+        if name == 'refused':
+            assert not posts
+            assert len(reviews) == 1 and reviews[0]['quote']['upperBoundMicros'] > 0
+            assert records[-1]['error']['cause'] == 'approval_required'
+            assert 'squad -r ping --yes' in records[-1]['error']['message']
+        else:
+            assert posts and all(r['body']['stream'] is False for r in posts), posts
+            assert len(posts) == len({r['body']['model'] for r in posts}), posts
+            assert len(reviews) == (name == 'approved')
+            assert records[-1]['result']['command'] == 'ping'
+
+
 @case('question_review')
 def question_review(room):
     for flag in ('--confirm-question', '--cancel-question'):
-        child = room.fork(flag[2:], {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        child = room.fork(flag[2:], {'SQUAD_CONFIRM_USD': '0'})
         start = len(room.traffic())
         records = child.invoke('send', '@member0 Quote this exact question', '--json',
                                code=8, json_output=True)
@@ -1343,7 +1399,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
             scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover', 'environment_debate': 'patch-five-failover', 'environment_plan': 'patch-five-failover'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'environment_debate', 'environment_plan', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review'}) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'environment_debate', 'environment_plan', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review', 'ping_review', 'contest_receipt', 'plan_question_scope'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)

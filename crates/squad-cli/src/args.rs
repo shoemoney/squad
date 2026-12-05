@@ -282,6 +282,12 @@ pub enum Command {
         after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"
     )]
     Mcp(Box<Mcp>),
+    /// Check model reachability and review paid checks before they start
+    Ping {
+        /// Approve the exact quote shown for this run
+        #[arg(long)]
+        yes: bool,
+    },
     /// Send one message to a saved session without opening the screen
     #[command(
         after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
@@ -1099,6 +1105,9 @@ pub struct Plan {
     /// Explicitly approve paid headless stages above the threshold; ceilings still apply
     #[arg(long)]
     pub yes_paid: bool,
+    /// Approve one exact Question review in this invocation
+    #[arg(long)]
+    pub yes: bool,
     /// Start a new chain in a new session, retaining the previous job and its results
     #[arg(long)]
     pub start_over: bool,

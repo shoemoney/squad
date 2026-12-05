@@ -267,6 +267,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         )?;
         return Ok(0);
     }
+    if let Some(Command::Ping { yes }) = &cli.command {
+        cli.command = Some(Command::Send(cli::Send {
+            message: "/ping".into(),
+            yes: *yes,
+            json: cli.json,
+            ..Default::default()
+        }));
+    }
     let mut plan = None;
     if matches!(cli.command, Some(Command::Run { .. })) {
         let Some(Command::Run {
@@ -1147,7 +1155,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                             });
                     }
                     let existing_review = args.confirm_question.is_some() || args.cancel_question.is_some();
-                    let exact_review = existing_review || ((args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
+                    let exact_review = existing_review || args.message.trim() == "/ping" || ((args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
                     if args.max_usd.is_some() || exact_review {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);

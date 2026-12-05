@@ -279,23 +279,61 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
         Ok(bound.max(records.values().flatten().copied().fold(0.0, |a, b| a + b)))
     }
 }
-fn pause_for_question(
+async fn review_question(
+    room: &DeferredRoom,
     output: &mut Output<'_>,
     review: &QuestionPreflight,
-) -> Result<u8, RoomError> {
+    approve: bool,
+) -> Result<Option<u8>, RoomError> {
     output
         .preflight(review.run_id, &PendingPreflight::Question(review.clone()))
         .map_err(io_error)?;
     output.stdout.flush().map_err(io_error)?;
+    let mut pending = review.clone();
+    if approve {
+        let result = room
+            .room
+            .submit(Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id: review.run_id,
+                confirm: true,
+            })
+            .await;
+        match result {
+            RequestResult::Accepted { .. } => {
+                let ids = room.gate.owned(&room.room, review.run_id).await?;
+                room.gate.allow(Some(&ids));
+                wait(&room.room, review.run_id).await?;
+                return Ok(None);
+            }
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Question(next),
+                ..
+            } => {
+                output
+                    .preflight(next.run_id, &PendingPreflight::Question(next.clone()))
+                    .map_err(io_error)?;
+                pending = next;
+            }
+            other => {
+                cost::accepted(&other)?;
+            }
+        }
+    }
     let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+    let phrase = if approve {
+        crate::failure::PublicPhrase::PlanQuestionChanged
+    } else {
+        crate::failure::PublicPhrase::PlanQuestionReview
+    };
     output
         .public_error(
-            Some(review.run_id),
+            Some(pending.run_id),
             code,
-            &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::PlanQuestionReview),
+            &crate::failure::PublicCause::fixed(phrase),
         )
         .map_err(io_error)?;
-    Ok(crate::explain::exit_code(code))
+    Ok(Some(crate::explain::exit_code(code)))
 }
 
 async fn execute(
@@ -349,6 +387,7 @@ async fn execute(
         ));
     }
     save(&path, &job)?;
+    let mut question_approval = args.yes;
     let mut stage = 0;
     while stage < 5 {
         room.gate.hold();
@@ -366,7 +405,13 @@ async fn execute(
                         _ => None,
                     })
             {
-                return pause_for_question(output, review);
+                let approve = std::mem::take(&mut question_approval)
+                    && args.max_usd.or(job.max_usd).is_none();
+                if let Some(code) = review_question(room, output, review, approve).await? {
+                    return Ok(code);
+                }
+                stage += 1;
+                continue;
             }
             if RoomHandle::progress(&state, id) == Progress::Succeeded {
                 stage += 1;
@@ -444,7 +489,13 @@ async fn execute(
             ..
         }) = &result
         {
-            return pause_for_question(output, review);
+            let approve =
+                std::mem::take(&mut question_approval) && args.max_usd.or(job.max_usd).is_none();
+            if let Some(code) = review_question(room, output, review, approve).await? {
+                return Ok(code);
+            }
+            stage += 1;
+            continue;
         }
         if let Some(result) = &result {
             cost::accepted(result)?;
@@ -491,6 +542,7 @@ async fn execute(
             .map_err(io_error)?;
         }
         let mut limit = args.max_usd.or(job.max_usd);
+        let needs_pricing = future.is_none() && usd > 0.0 && limit.is_none() && !args.yes_paid;
         let decision = if future.is_none()
             && usd > 0.0
             && (limit.is_some() || !args.yes_paid || cost::terminal(output))
@@ -539,6 +591,19 @@ async fn execute(
                 }
             }
             save(&path, &job)?;
+            if needs_pricing {
+                let code = ErrorCode::INVALID_COMMAND;
+                output
+                    .public_error(
+                        Some(id),
+                        code,
+                        &crate::failure::PublicCause::fixed(
+                            crate::failure::PublicPhrase::PlanPricingReview,
+                        ),
+                    )
+                    .map_err(io_error)?;
+                return Ok(crate::explain::exit_code(code));
+            }
             return decision.map(|_| 0);
         }
         job.max_usd = limit;

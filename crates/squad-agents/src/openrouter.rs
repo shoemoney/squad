@@ -627,7 +627,10 @@ impl fmt::Display for TransportError {
         }
         use squad_protocol::{ErrorCode, public_failure};
         let sentence = match self {
-            Self::AdmissionRefused { message, .. } | Self::AccountingFailed { message } => {
+            Self::NativeFailure { .. } => unreachable!("handled before general provider output"),
+            Self::AdmissionRefused { message, .. }
+            | Self::AccountingFailed { message }
+            | Self::ContestApprovalExceeded { message } => {
                 return f.write_str(message);
             }
             Self::RateLimitDeadline { seconds } => {

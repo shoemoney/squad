@@ -38,6 +38,10 @@ impl ConfigurationFailure {
                 "SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
                 Some("SQUAD_DAILY_MAX_USD"),
             ),
+            OrdinaryConfirm => (
+                "SQUAD_CONFIRM_USD must be a nonnegative finite amount in USD.",
+                Some("SQUAD_CONFIRM_USD"),
+            ),
             DebateConfirm => (
                 "SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.",
                 Some("SQUAD_DEBATE_CONFIRM_USD"),
