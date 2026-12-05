@@ -143,30 +143,18 @@ async fn resume_prefix_reopens_older_and_makes_it_newest() {
 }
 
 #[tokio::test]
-async fn unknown_id_returns_stable_code_and_recent_prompt() {
+async fn unknown_id_returns_stable_code_and_public_cause() {
     let root = tempfile::tempdir().unwrap();
     let first = launch(root.path(), &["squad"]);
     transcript(root.path(), &first.data_dir).await;
     let error = select(root.path(), Some("ffffffff"), true).unwrap_err();
     assert_eq!(error.code, ErrorCode::SESSION_NOT_FOUND);
-    assert!(error.message.contains(&first.id));
     assert!(
-        error.message.contains("Explain the fixture"),
+        error.message.contains("No such session"),
         "{}",
         error.message
     );
-    // The prompt describes when the session opened, which can be yesterday
-    // after the provider workflow crosses midnight.
-    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
-    let opened: i64 = index
-        .query_row(
-            "SELECT opened FROM sessions WHERE id=?",
-            [&first.id],
-            |row| row.get(0),
-        )
-        .unwrap();
-    let date = chrono::DateTime::from_timestamp_millis(opened).unwrap();
-    assert!(error.message.contains(&date.format("%Y-%m-%d").to_string()));
+    assert!(!error.message.contains(&first.id), "session id leaked: {}", error.message);
 }
 
 #[test]

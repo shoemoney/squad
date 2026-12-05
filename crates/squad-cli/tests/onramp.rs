@@ -1592,7 +1592,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &[if unpriced {
                     "Squad could not confirm the price of 1 model, so it cannot tell which are free and ticks none."
                 } else {
-                    "Esc: Recommended — leave and inspect the catalog without model calls: squad catalog."
+                    "press Esc to check your key"
                 }],
             );
         }

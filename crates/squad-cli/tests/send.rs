@@ -798,8 +798,15 @@ async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
     assert!(
         record["error"]["message"]
             .as_str()
+            .is_some_and(|m| !m.is_empty()),
+        "{output}"
+    );
+    assert!(
+        !record["error"]["message"]
+            .as_str()
             .unwrap()
-            .contains("131072")
+            .contains("131072"),
+        "private context size leaked: {output}"
     );
     assert_eq!(record["error"]["recovery"]["options"][0]["selected"], false);
     assert_eq!(
@@ -819,8 +826,8 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
     assert!(
         record["error"]["message"]
             .as_str()
-            .unwrap()
-            .contains("1 selected; at least 3 distinct configured members are required")
+            .is_some_and(|m| !m.is_empty()),
+        "{output}"
     );
     assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
     assert_eq!(

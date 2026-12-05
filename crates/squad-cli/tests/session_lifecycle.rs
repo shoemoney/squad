@@ -44,7 +44,7 @@ fn abandoned_start_cleanup_keeps_a_copied_empty_store_and_saved_files() {
     for interactive in [false, true] {
         let error = squad_cli::sessions::select(&root.path().join("data"), Some(&id), interactive)
             .unwrap_err();
-        assert!(error.message.contains("persisted session identity"));
+        assert!(error.message.contains("Session store is damaged or missing"));
         assert_eq!(std::fs::read(&db).unwrap(), before);
         assert_eq!(
             std::fs::read_to_string(&canary).unwrap(),
@@ -80,7 +80,7 @@ fn identity_copy_refusal(copy_directory: bool) {
         let error =
             squad_cli::sessions::select(&root.path().join("data"), Some(&selected.id), interactive)
                 .unwrap_err();
-        assert!(error.message.contains("persisted session identity"));
+        assert!(error.message.contains("Session store is damaged or missing"));
         assert_eq!(std::fs::read(&path).unwrap(), before);
     }
     assert!(
@@ -586,7 +586,7 @@ fn mutators_preserve_session_data_when_writer_metadata_is_invalid() {
         assert_eq!(out.status.code(), Some(4));
         assert!(
             String::from_utf8_lossy(&out.stderr)
-                .contains("Could not save data directory writer version")
+                .contains("Squad could not write to the saved-data folder")
         );
         assert!(session.data_dir.join("squad.db").exists());
     }
