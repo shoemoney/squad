@@ -927,6 +927,90 @@ mod tests {
         });
     }
 
+    fn write_fixture_record(writer: &mut impl Write, sequence: i64, body: &str) {
+        writeln!(
+            writer,
+            "<!-- squad-event {sequence} fixture {} -->\n{body}<!-- squad-end fixture -->",
+            body.len()
+        )
+        .unwrap();
+    }
+
+    // Run alone on Linux so process-wide I/O and RSS counters describe this fixture.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "performance measurement using Linux process counters"]
+    fn measure_large_tournament_scrollback() {
+        fn counter(path: &str, field: &str) -> u64 {
+            std::fs::read_to_string(path)
+                .unwrap()
+                .lines()
+                .find_map(|line| line.strip_prefix(field))
+                .unwrap()
+                .split_whitespace()
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap()
+        }
+
+        fn measure<T>(label: &str, operation: impl FnOnce() -> T) -> T {
+            let rss = counter("/proc/self/status", "VmRSS:");
+            std::fs::write("/proc/self/clear_refs", "5").unwrap();
+            let bytes = counter("/proc/self/io", "rchar:");
+            let start = Instant::now();
+            let result = operation();
+            let elapsed = start.elapsed();
+            let bytes = counter("/proc/self/io", "rchar:") - bytes;
+            let peak = counter("/proc/self/status", "VmHWM:");
+            eprintln!(
+                "{label}: {elapsed:?}, {bytes} read bytes, {peak} KiB peak RSS ({rss} KiB before)"
+            );
+            result
+        }
+
+        const PATCHES: i64 = 50_000;
+        const LINES: usize = 100_000;
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let mut writer = BufWriter::new(file.as_file());
+        let line = format!("{}\n", "evidence ".repeat(64));
+        let mut body = String::from("## Round 1\n");
+        body.push_str(&line.repeat(LINES));
+        write_fixture_record(&mut writer, 1, &body);
+        drop(body);
+        for patch in 0..PATCHES {
+            let body = format!(
+                "## Submission in progress · alpha · attempt 1\n<!-- squad-checkpoint fixture 1 replace-from {patch} -->\n\n````markdown\nx\n````\n\n"
+            );
+            write_fixture_record(&mut writer, patch + 2, &body);
+        }
+        write_fixture_record(
+            &mut writer,
+            PATCHES + 2,
+            &format!("## Round 2\n{}", "later\n".repeat(255)),
+        );
+        writer.flush().unwrap();
+        let through = PATCHES + 3;
+        let latest = measure("index and open latest", || {
+            LogPage::open(file.path(), through, None, None, 80).unwrap()
+        });
+        let regular = measure("page large record", || {
+            LogPage::open(file.path(), through, Some(LINES - 16), Some(&latest), 80).unwrap()
+        });
+        assert!(
+            regular
+                .source
+                .iter()
+                .all(|row| row == line.trim_end_matches('\n'))
+        );
+        let checkpoint = measure("page patched record", || {
+            LogPage::open(file.path(), through, Some(latest.first), Some(&latest), 80).unwrap()
+        });
+        assert!(checkpoint.source.iter().any(|row| row == &"x".repeat(4096)));
+        let retained_spans = latest.index.checkpoints[0].spans.len();
+        eprintln!("retained patch spans: {retained_spans}");
+    }
+
     #[test]
     fn backward_page_seeks_past_the_log_prefix() {
         let mut file = tempfile::NamedTempFile::new().unwrap();
