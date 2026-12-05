@@ -567,7 +567,7 @@ pub fn reserve_capped_plan(
     let cap = quoted_cap.min(available);
     let likely = reservation_micros(likely).map_err(|_| invalid("Invalid likely cost"))?;
     if likely > cap {
-        return Err(cannot_fund());
+        return Err(insufficient_plan_cash(likely, quoted_cap));
     }
     reserve(db, &format!("plan:{plan}"), None, day, cap, max)?;
     let raw: String = db.query_row(

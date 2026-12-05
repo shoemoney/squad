@@ -543,7 +543,7 @@ pub fn start_priced(
         {
             return Err(StoreError::Domain(
                 ErrorCode::COST_EXCEEDED_APPROVAL,
-                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+                "This fallback would exceed the step's previewed maximum. Review a fresh quote (recommended), choose cheaper models, or go back.",
             ));
         }
         start_inner(db, grant, now, day, max, bounded_input)
