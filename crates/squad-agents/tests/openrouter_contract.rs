@@ -726,10 +726,23 @@ async fn saving_a_raw_rejection_to_a_file_never_authorizes_another_post() {
 async fn raw_transport_requires_new_owned_authority_for_every_second_post() {
     for status in [400, 404, 429, 500, 502, 503, 504, 524, 599] {
         let server = MockServer::start().await;
-        Mock::given(method("POST")).respond_with(ResponseTemplate::new(status)
-            .insert_header("retry-after","0")
-            .set_body_json(json!({"error":{"code":status,"message":if status==404 {"No endpoints found that can handle the requested parameters."}else if status==400 {"Unsupported parameter: reasoning"}else {"upstream rejected"}}})))
-            .mount(&server).await;
+        let message = match status {
+            400 => "Unsupported parameter: reasoning",
+            404 => "No endpoints found that can handle the requested parameters.",
+            _ => "upstream rejected",
+        };
+        let mut body = json!({"error":{"code":status,"message":message}});
+        if status >= 500 {
+            body["id"] = json!("gen-gateway-without-usage");
+        }
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(status)
+                    .insert_header("retry-after", "0")
+                    .set_body_json(body),
+            )
+            .mount(&server)
+            .await;
         let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
         let mut req = request();
         req.policy = ExecutionPolicy::OrdinaryReply;

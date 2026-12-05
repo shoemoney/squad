@@ -1125,11 +1125,12 @@ impl OpenRouterClient {
                 .get("id")
                 .and_then(Value::as_str)
                 .is_some_and(|id| !id.trim().is_empty());
-            let no_charge = value
+            let cost = value
                 .get("usage")
                 .and_then(|usage| serde_json::from_value::<Usage>(usage.clone()).ok())
-                .is_some_and(|usage| usage.cost == Some(0.0));
-            if !envelope_complete || !(identified || no_charge) {
+                .and_then(|usage| usage.cost);
+            let settled = cost.is_some_and(|cost| cost == 0.0 || (identified && cost > 0.0));
+            if !envelope_complete || !settled {
                 return TransportError::NativeFailure {
                     disposition: NativeFailureDisposition::OutcomeUnknown,
                     cause: Box::new(error),

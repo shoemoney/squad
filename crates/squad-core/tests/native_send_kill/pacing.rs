@@ -223,7 +223,7 @@ async fn pacing_definite_rejection_child() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .respond_with(
-            ResponseTemplate::new(503)
+            ResponseTemplate::new(408)
                 .insert_header("retry-after", "30")
                 .set_body_json(serde_json::json!({"id": "gen-pacing-definite"})),
         )
@@ -242,7 +242,7 @@ async fn pacing_definite_rejection_child() {
                 assert!(matches!(
                     error,
                     TransportError::Failure {
-                        status: Some(503),
+                        status: Some(408),
                         ..
                     }
                 ));
@@ -270,7 +270,7 @@ async fn pacing_definite_rejection_child() {
                 std::process::exit(73);
             }
         }
-        panic!("the first generation must record a definite HTTP 503");
+        panic!("the first generation must record a definite HTTP 408");
     })
     .await
     .unwrap();
@@ -303,7 +303,7 @@ async fn pacing_reopen_inherits_definite_rejection_retry_after_in_next_generatio
         .call(move |db| {
             let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
             let pending = restore_admission_in(&tx).unwrap();
-            assert_eq!(pending.len(), 1, "503 retains its possible charge");
+            assert_eq!(pending.len(), 1, "408 retains its possible charge");
             let now = chrono::Utc::now();
             squad_store::leases::recover(&tx, true, now)?;
             let grant =
@@ -311,7 +311,7 @@ async fn pacing_reopen_inherits_definite_rejection_retry_after_in_next_generatio
                     .unwrap();
             assert_eq!(
                 grant.work.attempt, 2,
-                "503 consumed the first logical attempt"
+                "408 consumed the first logical attempt"
             );
             tx.commit()?;
             Ok(grant)
@@ -333,7 +333,7 @@ async fn pacing_reopen_inherits_definite_rejection_retry_after_in_next_generatio
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("content-type", "text/event-stream")
-                .set_body_string("data: {\"id\":\"after-503-reopen\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"),
+                .set_body_string("data: {\"id\":\"after-408-reopen\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"),
         )
         .mount(&server)
         .await;

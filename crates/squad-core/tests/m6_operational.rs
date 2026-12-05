@@ -53,15 +53,28 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
 
 #[tokio::test]
 async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
+    assert_gateway_failure_retains_hold(None).await;
+}
+
+#[tokio::test]
+async fn identified_gateway_failure_without_usage_surfaces_possible_charge() {
+    assert_gateway_failure_retains_hold(Some("gen-gateway-without-usage")).await;
+}
+
+async fn assert_gateway_failure_retains_hold(generation_id: Option<&str>) {
     for status in [502, 504, 524, 599] {
         let f = Fixture::new().await;
+        let response = ResponseTemplate::new(status).insert_header("retry-after", "0");
+        let response = if let Some(id) = generation_id {
+            response.set_body_json(serde_json::json!({
+                "id": id,
+                "error": {"code": status, "message": "Gateway failure"}
+            }))
+        } else {
+            response.set_body_string("Gateway failure")
+        };
         f.fake
-            .completions(vec![
-                ResponseTemplate::new(status)
-                    .insert_header("retry-after", "0")
-                    .set_body_string("Gateway failure"),
-                streaming("unexpected resend", "stop"),
-            ])
+            .completions(vec![response, streaming("unexpected resend", "stop")])
             .await;
         let room = f.open(OpenMode::Interactive).await;
         room.submit(f.request("@member0 check gateway failure"))
@@ -83,6 +96,20 @@ async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
         assert!(!error.retryable);
         assert!(error.retry_action.is_none());
         assert!(error.text.as_str().contains("possible charge"), "{error:?}");
+        let events = room.events_after(None, 500).await.unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.content,
+            EnvelopePayload::WorkState(state) if state.error.as_ref() == Some(&error)
+        )));
+        let held_id: Option<String> = f
+            .db()
+            .query_row(
+                "SELECT provider_request_id FROM admission_starts WHERE state='unknown'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(held_id.as_deref(), generation_id);
         assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
         assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
         let retry = room

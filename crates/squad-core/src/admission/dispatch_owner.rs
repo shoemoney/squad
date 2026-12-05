@@ -584,8 +584,9 @@ impl ScopeGuard {
                     return (400..600).contains(&proof.status())
                         && proof.body_received()
                         && (!proof.may_be_gateway_failure()
-                            || provider_id.as_ref().is_some_and(|id| !id.trim().is_empty())
-                            || proved_no_charge);
+                            || proved_no_charge
+                            || (receipt.is_some()
+                                && provider_id.as_ref().is_some_and(|id| !id.trim().is_empty())));
                 }
                 // A body error on an accepted response cannot establish a
                 // definite failure without a durable provider generation ID.
