@@ -1605,6 +1605,45 @@ mod tests {
             );
             assert_eq!(tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |row| row.get::<_, u32>(0))?,0);
             tx.commit()?;
+            for (event_contest, event_plan, accepted) in [
+                (ContestId::new(), plan, false),
+                (contest, PlanId::new(), false),
+                (contest, plan, true),
+            ] {
+                let id = EventId::new();
+                crate::commit::commit(db, id, "fixture", &id.to_string(), |tx, group| {
+                    group.push(tx, ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id,
+                            room_id: MainRoom::Main,
+                            correlation_id: id,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                            contest_id: event_contest,
+                            plan_id: event_plan,
+                            status: PreflightStatus::Confirmed,
+                            confirmation: Some(Confirmation::Explicit),
+                            error: None,
+                        }),
+                    })?;
+                    // Historical Survey wrote the result without a contest_events link.
+                    Ok(group.accepted(id))
+                })?;
+                let hold = GenerationHold::load(db, &grant, now)?;
+                if accepted {
+                    assert!(hold.has_funded_plan_consent(db, Some(0.0005))?);
+                } else {
+                    assert_eq!(
+                        hold.has_funded_plan_consent(db, Some(0.0005)).unwrap_err().domain_code(),
+                        Some(ErrorCode::INVALID_STATE_TRANSITION),
+                    );
+                }
+            }
             Ok(())
         }).unwrap();
     }
