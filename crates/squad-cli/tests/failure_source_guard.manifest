@@ -36,7 +36,7 @@ squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|f5387b892c237f57|1
-squad-cli/src/args.rs|3ef03467abe73362|1
+squad-cli/src/args.rs|4b0aff788069682a|1
 squad-cli/src/async_runtime.rs|185a95ada9755a30|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|a2fcf862ff83bbaa|1
@@ -58,12 +58,12 @@ squad-cli/src/logging.rs|3bd94e8510925dbf|1
 squad-cli/src/main.rs|a4deba37ab9d9f78|1
 squad-cli/src/material.rs|76e9070428f3dd2a|1
 squad-cli/src/mcp/backend.rs|5a3a21fdb08216ad|1
-squad-cli/src/mcp/backend/modes.rs|4e0be7bedee27636|1
+squad-cli/src/mcp/backend/modes.rs|0742f87ec25a5d2b|1
 squad-cli/src/mcp/http.rs|ef3475d9ee27897a|1
 squad-cli/src/mcp/http/oauth.rs|c1d2cdea592bc13d|1
-squad-cli/src/mcp/mod.rs|bce274e48f964bc5|1
+squad-cli/src/mcp/mod.rs|2bbc67ab9b691307|1
 squad-cli/src/mcp/tasks.rs|b6ba23ae865bf789|1
-squad-cli/src/mcp/types.rs|6b49f41e4ae36348|1
+squad-cli/src/mcp/types.rs|e948130528514a57|1
 squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|26130d463db7204c|1
@@ -117,7 +117,7 @@ squad-core/src/export/debugging.rs|0c68dfa84ffcdac5|1
 squad-core/src/export/decide.rs|f833309052fc1831|1
 squad-core/src/export/forecast.rs|032b9fcce40cadd7|1
 squad-core/src/export/forge.rs|812db33de9edd1c6|1
-squad-core/src/export/mod.rs|0348b10e19859ada|1
+squad-core/src/export/mod.rs|b30178bf6bd1a0f7|1
 squad-core/src/export/negative_nancy.rs|03e2e75aec396906|1
 squad-core/src/export/negotiate.rs|5101c9dcd389003b|1
 squad-core/src/export/owned.rs|0eb84b4676fd2480|1
@@ -247,8 +247,8 @@ squad-core/src/router/preflight.rs|eda69f4fd2731f22|1
 squad-core/src/router/prepared_action.rs|da0d2664a8357039|1
 squad-core/src/router/prepared_action/funding.rs|bc95b6cbe60cce21|1
 squad-core/src/router/probe.rs|cd1c970806cf1eeb|1
-squad-core/src/router/questions.rs|300f2043ec598529|1
-squad-core/src/router/questions/prepared.rs|bb7115c3e1142a3a|1
+squad-core/src/router/questions.rs|01a18231b247daf4|1
+squad-core/src/router/questions/prepared.rs|beb79bfc2430a57a|1
 squad-core/src/router/quota_limits.rs|2101fda355f310b1|1
 squad-core/src/router/quota_limits_tests.rs|ea081249d6fd57dc|1
 squad-core/src/router/quota_pause.rs|ebce977874f3cca0|1
@@ -547,7 +547,7 @@ squad-tui/src/widgets/rank.rs|e037da6ec6eb2d05|1
 squad-tui/src/widgets/readback.rs|3bab4858ebd1d6d1|1
 squad-tui/src/widgets/survey.rs|44a475dc14a54196|1
 squad-tui/src/widgets/tournament.rs|31e44609b55d5a6f|1
-squad-tui/src/widgets/tournament/exchange.rs|62a0cccb3878ab5a|1
+squad-tui/src/widgets/tournament/exchange.rs|cf393ab63baf19b1|1
 squad-tui/src/widgets/tournament/paint.rs|d15bfecc020164d7|1
 squad-tui/src/widgets/tournament/votes.rs|c6aec7fb9408ae01|1
 squad-tui/src/widgets/tournament_events.rs|4b94a52e8136a79d|1

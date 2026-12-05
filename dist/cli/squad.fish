@@ -229,7 +229,7 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -s r -l resume -d 'Resu
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand mcp" -l allow-self-confirm -d 'Allow MCP clients to approve paid runs without human confirmation in the TUI'
+complete -c squad -n "__fish_squad_using_subcommand mcp" -l allow-self-confirm -d 'Allow MCP clients to approve pending runs and dispatch direct reviews above the confirmation threshold'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l allow-remote -d 'Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'

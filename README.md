@@ -248,7 +248,7 @@ A peer ballot stays with its assigned voter, and Tune keeps its frozen executor.
 squad mcp
 ```
 
-Use the same roster and session budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
+Use the same roster and session budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd` cap. Direct reviews whose worst-case cost exceeds `SQUAD_CONFIRM_USD` (default $2) require the server to be started with `--allow-self-confirm`.
 
 [Server, cost authorization and limitations](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md).
 

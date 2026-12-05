@@ -345,7 +345,7 @@ pub enum Command {
 
 #[derive(Debug, Default, Args)]
 pub struct Mcp {
-    /// Allow MCP clients to approve paid runs without human confirmation in the TUI
+    /// Allow MCP clients to approve pending runs and dispatch direct reviews above the confirmation threshold
     #[arg(long)]
     pub allow_self_confirm: bool,
     /// Listen on this loopback HTTP address (default: standard input/output)

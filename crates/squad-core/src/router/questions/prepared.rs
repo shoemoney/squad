@@ -395,10 +395,19 @@ pub(crate) fn process(
             }),
         };
         let maximum = prepared.ordinary_immediate_quote(tx, &config)?.upper_bound_micros();
+        let costs = QuestionCosts {
+            maximum_micros: maximum,
+            expected_usd: match &action {
+                Request::QuestionStart { parsed: ParsedInput::Message { body, .. }, .. } => {
+                    estimate_question(tx, &prepared, body.as_str(), &config)?
+                }
+                _ => maximum as f64 / 1_000_000.0,
+            },
+        };
         match prepared.fund_ordinary_immediate_in(tx, group, &mut budget, &config, &policy, None)? {
             PreparedOrdinaryDecision::Run(_) => {
                 if matches!(action, Request::QuestionStart { .. }) {
-                    save_row(tx, id, &action, &prepared, maximum, "running", group.accepted_at)?;
+                    save_row(tx, id, &action, &prepared, costs, "running", group.accepted_at)?;
                 }
                 Ok(group.accepted(id))
             }
@@ -418,7 +427,7 @@ pub(crate) fn process(
                     reason: reviewed_reason(reason),
                 };
                 let saved = SavedReview { action: prepared.action().clone(), budget_run_id: budget.id().to_owned(), review: view.clone() };
-                save_row(tx, id, &saved, &prepared, maximum, "pending_confirmation", expires_at)?;
+                save_row(tx, id, &saved, &prepared, costs, "pending_confirmation", expires_at)?;
                 if let Some(run_id) = replacing {
                     retire_review(tx, run_id)?;
                     tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
@@ -442,12 +451,36 @@ pub(crate) fn process(
     }).map(Some)
 }
 
+struct QuestionCosts {
+    maximum_micros: u64,
+    expected_usd: f64,
+}
+
+fn estimate_question(
+    db: &Connection,
+    prepared: &crate::router::prepared_action::PreparedAction,
+    body: &str,
+    config: &SquadConfig,
+) -> Result<f64> {
+    let mut names = Vec::new();
+    let mut bindings = BTreeMap::new();
+    for work in prepared.work() {
+        let Target::Member(nick) = work.target() else {
+            return Err(invalid());
+        };
+        names.push(nick.clone());
+        bindings.insert(nick.to_string(), work.binding().clone());
+    }
+    let steps = question_steps(db, &names, body, config)?;
+    super::super::expected_cost::expected(db, &bindings, &steps)
+}
+
 fn save_row(
     tx: &Transaction<'_>,
     id: EventId,
     payload: &impl Serialize,
     prepared: &crate::router::prepared_action::PreparedAction,
-    maximum: u64,
+    costs: QuestionCosts,
     status: &str,
     expires: DateTime,
 ) -> Result<()> {
@@ -456,8 +489,8 @@ fn save_row(
         .iter()
         .map(|work| work.target().to_string())
         .collect();
-    let usd = maximum as f64 / 1_000_000.0;
+    let ceiling_usd = costs.maximum_micros as f64 / 1_000_000.0;
     tx.execute("INSERT INTO room_questions(run_id,request_json,participants_json,estimated_usd,worst_case_usd,status,expires_at) VALUES (?,?,?,?,?,?,?)",
-        params![id.to_string(),serde_json::to_string(payload)?,serde_json::to_string(&names)?,usd,usd,status,expires.to_rfc3339()])?;
+        params![id.to_string(),serde_json::to_string(payload)?,serde_json::to_string(&names)?,costs.expected_usd,ceiling_usd,status,expires.to_rfc3339()])?;
     Ok(())
 }

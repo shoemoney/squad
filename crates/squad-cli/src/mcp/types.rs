@@ -120,7 +120,7 @@ pub struct ModeArgs {
     /// Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.
     #[serde(alias = "entrants")]
     pub members: Option<Vec<String>>,
-    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.
+    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Confirmation threshold and daily cap also apply.
     #[schemars(range(min = 0))]
     #[schemars(with = "Option<f64>")]
     #[serde(default, deserialize_with = "decimal_amount")]

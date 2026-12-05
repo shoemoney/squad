@@ -849,7 +849,7 @@ fn render_document(
                         && (receipt
                             .usage
                             .as_ref()
-                            .and_then(|usage| usage.cost)
+                            .and_then(|usage| usage.cost_usd)
                             .is_some()
                             || receipt.estimated_cost_usd.is_some())
                 });

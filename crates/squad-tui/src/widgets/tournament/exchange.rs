@@ -439,7 +439,7 @@ pub(crate) fn cards(
                         || usage
                             .usage
                             .as_ref()
-                            .and_then(|receipt| receipt.cost)
+                            .and_then(|receipt| receipt.cost_usd)
                             .is_none()
                     {
                         message
