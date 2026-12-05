@@ -132,8 +132,13 @@ pub struct InProcessBus {
     ingress: mpsc::Sender<Ingress>,
     feed: broadcast::Sender<FeedItem>,
     mailboxes: Mailboxes,
+    accounting_day: Option<chrono::NaiveDate>,
 }
 impl InProcessBus {
+    pub(crate) fn accounting_day_override(&self) -> Option<chrono::NaiveDate> {
+        self.accounting_day
+    }
+
     pub fn start(mut router: Router) -> squad_store::Result<Self> {
         let unavailable = |error: std::io::Error| {
             squad_store::StoreError::DomainOwned(
@@ -157,6 +162,7 @@ impl InProcessBus {
             ingress: sender,
             feed: feed.clone(),
             mailboxes: mailboxes.clone(),
+            accounting_day: router.accounting_day,
         };
         std::thread::Builder::new()
             .name("squad-router".into())

@@ -23,7 +23,6 @@ pub struct AdmissionOwner {
     pub(super) contest_threshold_usd: Option<f64>,
     policy: Arc<Mutex<AdmissionPolicy>>,
     cleanup: Arc<Cleanup>,
-    #[cfg(test)]
     billing_day: Option<Arc<dyn Fn() -> String + Send + Sync>>,
 }
 enum CleanupJob {
@@ -117,12 +116,10 @@ impl AdmissionOwner {
             contest_threshold_usd: None,
             policy: Arc::new(Mutex::new(policy)),
             cleanup: Arc::new(Cleanup::new()),
-            #[cfg(test)]
             billing_day: None,
         }
     }
-    #[cfg(test)]
-    pub(super) fn with_billing_day(
+    pub(crate) fn with_billing_day(
         mut self,
         day: impl Fn() -> String + Send + Sync + 'static,
     ) -> Self {
@@ -434,7 +431,6 @@ impl SendGate {
         let id = self.id.clone();
         let expected = self.expected.clone();
         let binding = self.binding.clone();
-        #[cfg(test)]
         let billing_day = self.owner.billing_day.clone();
         let decision = self
             .owner
@@ -446,7 +442,6 @@ impl SendGate {
                 let policy = policy
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                #[cfg(test)]
                 if let Some(billing_day) = billing_day {
                     return Ok(send_gate_on_day(
                         db,
