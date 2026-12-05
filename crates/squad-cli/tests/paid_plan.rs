@@ -717,6 +717,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             std::time::Duration::from_secs(60),
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
+                .env("SQUAD_CONFIRM_USD", "0")
                 .args(&args)
                 .output(),
         )
@@ -875,7 +876,13 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
             "--yes",
             "--json",
         ],
-        vec!["run", "plan", "Design a durable queue", "--yes", "--json"],
+        vec![
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes-paid",
+            "--json",
+        ],
     ] {
         let root = tempfile::tempdir().unwrap();
         let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
@@ -936,7 +943,7 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
 #[tokio::test]
 async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
     for (verb, bound, expected) in [
-        ("send", "run", 6),
+        ("send", "run", 8),
         ("send", "day", 6),
         ("plan", "run", 6),
         ("plan", "day", 6),
