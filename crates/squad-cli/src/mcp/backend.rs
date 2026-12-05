@@ -428,7 +428,7 @@ impl Backend {
                     })
                     .await,
                 )?;
-            } else if previous["status"] == "running" {
+            } else if matches!(previous["status"].as_str(), Some("running" | "paused")) {
                 let request_id = stable_request_id("squad:mcp:question:cancel", &id.to_string())?;
                 check_submission(
                     room.submit(Request::QuestionCancel {
@@ -490,7 +490,10 @@ impl Backend {
         let slot = self.room().await?;
         let room = slot.handle();
         if let Some(summary) = question(room, id).await? {
-            if summary["status"] == "running" || summary["status"] == "pending_confirmation" {
+            if matches!(
+                summary["status"].as_str(),
+                Some("running" | "paused" | "pending_confirmation")
+            ) {
                 return Err(BackendError::new(
                     ErrorCode::NOT_READY,
                     "The question is still in progress.",

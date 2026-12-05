@@ -1430,6 +1430,94 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
 }
 
 #[tokio::test]
+async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
+    use squad_protocol::*;
+
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+    let run = EventId::new();
+    {
+        let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();
+        store
+            .commit(run, "quota fixture".into(), run.to_string(), move |tx, group| {
+                group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: run,
+                            room_id: MainRoom::Main,
+                            correlation_id: run,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::new("FIXTURE").unwrap(),
+                            text: Text::new("Question input").unwrap(),
+                            work_id: None,
+                            debate_id: None,
+                            case_id: None,
+                            contest_id: None,
+                        }),
+                    },
+                )?;
+                tx.execute(
+                    "INSERT INTO room_questions VALUES (?,'{}','[\"a\"]',0,0,'running','2099-01-01T00:00:00Z')",
+                    [run.to_string()],
+                )?;
+                let work = Work {
+                    work_id: WorkId::new(),
+                    message_id: MessageId::new(),
+                    in_reply_to_message_id: Some(MessageId::new()),
+                    kind: WorkKind::Reply,
+                    target: Target::Member("a".parse().unwrap()),
+                    context_id: ContextId("a".into()),
+                    trigger_event_id: run,
+                    history_through: HistoryPosition::new(1).unwrap(),
+                    attempt: 1,
+                    debate_id: None,
+                    round: None,
+                    replay: None,
+                    case_id: None,
+                    prompt_ref: None,
+                    max_output_tokens: None,
+                    contest_id: None,
+                    step_id: None,
+                };
+                let binding = ExecutorBinding {
+                    model: Text::new(MODEL).unwrap(),
+                    effort: ReasoningEffort::Low,
+                };
+                squad_store::work::insert(tx, &work, &binding, None)?;
+                tx.execute(
+                    "UPDATE work SET runnable=0,
+                     scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'))
+                     WHERE work_id=?",
+                    [work.work_id.to_string()],
+                )?;
+                Ok(group.accepted(run))
+            })
+            .unwrap();
+    }
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let args = json!({"run_id":run});
+    let status = session.tool("squad_contest_status", args.clone()).await;
+    assert_eq!(status["status"], "paused", "{status}");
+    session
+        .assert_tool_error("squad_contest_result", args.clone(), "NOT_READY")
+        .await;
+    let cancelled = session.tool("squad_contest_cancel", args.clone()).await;
+    assert_eq!(cancelled["status"], "cancelled", "{cancelled}");
+    assert_eq!(cancelled["work"]["cancelled"], 1);
+    assert_eq!(session.tool("squad_contest_cancel", args).await, cancelled);
+    session.finish().await;
+    assert!(provider.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
 async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
