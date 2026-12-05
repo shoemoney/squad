@@ -2757,6 +2757,19 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         Some((_, record)) => (record, None),
         None => (full, None),
     };
+    let with_exchange = |rendered: String| {
+        if let Some(exchange) = exchange
+            && let Some(details) = rendered.find("\n## Run details\n")
+        {
+            format!(
+                "{}\n{exchange}\n\n{}",
+                &rendered[..details],
+                &rendered[details + 1..]
+            )
+        } else {
+            rendered
+        }
+    };
     let full = strip_saved_line(strip_note(record));
     // The second line is an app-owned header field, never an answer body.
     // Authored prose, including fake metadata, stays in literal answer blocks.
@@ -2825,7 +2838,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let has_owned_meta = owned_meta.is_some();
     let mut display_meta = owned_meta.unwrap_or_else(|| meta.clone());
     if let Some(source_document) = display_meta.source_document.take() {
-        return render(&source_document, kind, &display_meta);
+        return with_exchange(render(&source_document, kind, &display_meta));
     }
     if kind == ContestKind::Debate && display_meta.judge.is_none() {
         display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
@@ -3053,17 +3066,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     } else {
         rendered
     };
-    let rendered = if let Some(exchange) = exchange
-        && let Some(details) = rendered.find("\n## Run details\n")
-    {
-        format!(
-            "{}\n{exchange}\n\n{}",
-            &rendered[..details],
-            &rendered[details + 1..]
-        )
-    } else {
-        rendered
-    };
+    let rendered = with_exchange(rendered);
     let rendered = if let Some(records) = retained_prd_records {
         format!(
             "{rendered}\n\n### Saved contest references\n\n{}",

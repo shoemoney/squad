@@ -229,7 +229,7 @@ async fn run(hostile: bool) -> Run {
     let db = f.db();
     let kinds = {
         let mut q = db
-            .prepare("SELECT kind, CASE WHEN kind IN ('budget.state','usage.record','work.state') THEN 0 ELSE COUNT(*) END FROM events GROUP BY kind")
+            .prepare("SELECT kind, CASE WHEN kind IN ('budget.state','usage.record','work.state') THEN 0 ELSE COUNT(*) END FROM events WHERE kind != 'contest.report' OR json_type(payload, '$.data.tournamentEntryChunk') IS NULL GROUP BY kind")
             .unwrap();
         q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
             .unwrap()
@@ -246,7 +246,19 @@ async fn run(hostile: bool) -> Run {
             .collect::<Result<Vec<_>, _>>()
             .unwrap()
     };
-    let events = room.page_events(None, 500).await.unwrap();
+    // Chunked stream evidence scales with the published answer length.
+    // Compare final event routing across every page and count all semantic
+    // reports, work claims and attempts independently of transport chunks.
+    let mut cursor = None;
+    let mut events = Vec::new();
+    loop {
+        let page = room.events_after(cursor, 500).await.unwrap();
+        if page.is_empty() {
+            break;
+        }
+        cursor = page.last().map(|event| event.commit.seq);
+        events.extend(page);
+    }
     let entry_routing: Vec<(String, String)> = events
         .iter()
         .filter(|e| matches!(e.content, EnvelopePayload::TournamentEntry(_)))

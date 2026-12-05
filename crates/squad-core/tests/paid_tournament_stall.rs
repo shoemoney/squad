@@ -444,7 +444,8 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     if scenario == "first-http-400" {
         let reason: String = db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
         assert!(
-            reason.contains("Native first paid seat rejected: invalid bridge request"),
+            reason.contains("its provider rejected the request")
+                && !reason.contains("Native first paid seat rejected"),
             "{reason}"
         );
         let error: String = db
@@ -457,11 +458,9 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         let error: ErrorPayload = serde_json::from_str(&error).unwrap();
         assert_eq!(error.provider_status, Some(400));
         assert!(!error.retryable);
-        assert!(
-            error
-                .provider_message
-                .unwrap()
-                .contains("Native first paid seat rejected")
+        assert_eq!(
+            error.provider_message.as_deref(),
+            Some("The provider rejected the request parameters.")
         );
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
     }
@@ -488,12 +487,12 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
             reason.contains("it was stopped"),
             "retain the lost-stream cause: {reason}"
         );
-        assert!(
-            error
-                .provider_message
-                .as_deref()
-                .is_some_and(|cause| cause.contains("Cancelled")),
-            "retain exact provider-stream diagnostic: {error:?}"
+        assert_eq!(
+            error.provider_message.as_deref(),
+            Some(
+                "The provider operation was cancelled; already started calls may remain billable."
+            ),
+            "retain public stream outcome and charge uncertainty: {error:?}"
         );
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
         assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='message.final' AND json_extract(payload,'$.generation.workId') IN (SELECT work_id FROM work WHERE target='member2')",[],|r|r.get::<_,i64>(0)).unwrap(),0);
