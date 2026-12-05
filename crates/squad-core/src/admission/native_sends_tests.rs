@@ -1749,7 +1749,9 @@ async fn native_send_uses_the_injected_start_day_for_admission_and_settlement() 
             .set_body_string("data: {\"id\":\"pinned-day\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n"))
             .mount(&mock).await;
         let client = OpenRouterClient::new(&format!("{}/api/v1/", mock.uri()), "fixture").unwrap();
-        let owner = AdmissionOwner::new(store, policy.clone());
+        let gate_day = yesterday.clone();
+        let owner =
+            AdmissionOwner::new(store, policy.clone()).with_billing_day(move || gate_day.clone());
         let events = send
             .start_provider(&owner, &client, CancellationToken::new())
             .collect::<Vec<_>>()
