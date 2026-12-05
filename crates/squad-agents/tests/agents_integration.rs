@@ -695,9 +695,20 @@ async fn long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accou
     );
 }
 
+#[derive(Clone, Copy, Debug)]
+enum AccountExit {
+    Complete,
+    Cancelled,
+    Transport,
+    Timeout,
+    Eof,
+    Checkpoint,
+    Progress,
+}
+
 struct ReadyCheckpointTail {
     sends: std::sync::atomic::AtomicUsize,
-    finish_first: bool,
+    exit: AccountExit,
 }
 
 impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
@@ -710,7 +721,7 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
         _: OpenRouterClient,
         _: ChatRequest,
         _: ExecutionGrant,
-        _: CancellationToken,
+        cancel: CancellationToken,
         _: Option<tokio::time::Instant>,
     ) -> EventStream {
         self.sends
@@ -723,12 +734,6 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
                 response_model: Some(fake::MODEL.into()),
             },
         ];
-        events.extend(
-            ["first", "second ", "third"].map(|text| StreamEvent::Delta {
-                attempt: 1,
-                text: text.into(),
-            }),
-        );
         let finish = StreamEvent::Finish {
             attempt: 1,
             reason: "stop".into(),
@@ -742,27 +747,64 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
                 ..Default::default()
             },
         };
-        events.extend(if self.finish_first {
-            [finish, usage]
-        } else {
-            [usage, finish]
-        });
-        events.push(StreamEvent::Complete { attempt: 1 });
-        Box::pin(futures::stream::iter(events))
+        events.extend([usage, finish]);
+        match self.exit {
+            AccountExit::Complete => events.push(StreamEvent::Complete { attempt: 1 }),
+            AccountExit::Transport => events.push(StreamEvent::AttemptFailed {
+                attempt: 1,
+                error: TransportError::Network,
+            }),
+            AccountExit::Timeout => events.push(StreamEvent::AttemptFailed {
+                attempt: 1,
+                error: TransportError::Deadline,
+            }),
+            AccountExit::Checkpoint => {
+                events.extend(
+                    ["first", "second ", "third"].map(|text| StreamEvent::Delta {
+                        attempt: 1,
+                        text: text.into(),
+                    }),
+                );
+                // A different accounting frame is peeked at the batch
+                // boundary. Rejection must retain the already consumed cost.
+                events.push(StreamEvent::Usage {
+                    attempt: 1,
+                    usage: squad_agents::openrouter::Usage {
+                        cost: Some(0.000090),
+                        ..Default::default()
+                    },
+                });
+            }
+            _ => {}
+        }
+        let exit = self.exit;
+        Box::pin(async_stream::stream! {
+            for event in events {
+                yield event;
+            }
+            if matches!(exit, AccountExit::Cancelled) {
+                cancel.cancel();
+            }
+            if matches!(exit, AccountExit::Cancelled | AccountExit::Progress) {
+                std::future::pending::<()>().await;
+            }
+        })
     }
 }
 
-async fn rejected_checkpoint_retains_provider_tail(finish_first: bool) {
+async fn streaming_exit_accounts_once(exit: AccountExit) {
     let server = fake::FakeOpenRouter::start().await;
     let mut fixture = Fixture::new("alice", "checkpoint tail");
-    Arc::get_mut(&mut fixture).unwrap().reject_checkpoint = Some(1);
+    let settings = Arc::get_mut(&mut fixture).unwrap();
+    settings.reject_checkpoint = matches!(exit, AccountExit::Checkpoint).then_some(1);
+    settings.reject_progress = matches!(exit, AccountExit::Progress);
     let (context, _mailbox) = fixture.context();
     let mut grant = fixture.grant.lock().unwrap().clone();
     grant.work.contest_id = Some(ContestId::new());
     grant.work.round = Some(1);
     let sender = Arc::new(ReadyCheckpointTail {
         sends: std::sync::atomic::AtomicUsize::new(0),
-        finish_first,
+        exit,
     });
     let client = OpenRouterClient::new(&server.base_url(), "fixture-key")
         .unwrap()
@@ -776,11 +818,21 @@ async fn rejected_checkpoint_retains_provider_tail(finish_first: bool) {
         true,
     )
     .await;
-    assert!(result.is_err());
+    assert_eq!(
+        result.is_ok(),
+        matches!(exit, AccountExit::Complete),
+        "{exit:?}"
+    );
     assert_eq!(sender.sends.load(std::sync::atomic::Ordering::Relaxed), 1);
     let requests = fixture.requests.lock().unwrap();
-    assert!(requests.iter().any(|request| matches!(request,
-        ExecutorRequest::Delta { delta, .. } if delta.chunk_index == 1 && delta.text == "second third")));
+    if matches!(exit, AccountExit::Checkpoint) {
+        assert!(requests.iter().any(|request| matches!(request,
+            ExecutorRequest::Delta { delta, .. } if delta.chunk_index == 1 && delta.text == "second third")));
+    }
+    if matches!(exit, AccountExit::Progress) {
+        assert!(requests.iter().any(|request| matches!(request,
+            ExecutorRequest::ProviderStatus { text, .. } if text.as_str().contains("no response for"))));
+    }
     let records: Vec<_> = requests
         .iter()
         .filter_map(|request| match request {
@@ -800,7 +852,15 @@ async fn rejected_checkpoint_retains_provider_tail(finish_first: bool) {
     let [record] = terminal.as_slice() else {
         panic!("expected exactly one terminal record: {terminal:?}");
     };
-    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(
+        record.outcome,
+        match exit {
+            AccountExit::Complete => UsageOutcome::Completed,
+            AccountExit::Cancelled | AccountExit::Checkpoint | AccountExit::Progress =>
+                UsageOutcome::Cancelled,
+            _ => UsageOutcome::Failed,
+        }
+    );
     assert_eq!(
         record.provider_request_id.as_deref(),
         Some(fake::GENERATION)
@@ -818,17 +878,45 @@ async fn rejected_checkpoint_retains_provider_tail(finish_first: bool) {
         Some(&serde_json::json!(FinishReason::Stop))
     );
     assert_eq!(billing::reported_cost_usd(record), Some(0.000045));
-    assert!(!record.provider_metadata.contains_key("providerResult"));
+    assert_eq!(
+        record.provider_metadata.contains_key("providerResult"),
+        matches!(exit, AccountExit::Complete)
+    );
 }
 
 #[tokio::test]
-async fn rejected_checkpoint_retains_deferred_usage() {
-    rejected_checkpoint_retains_provider_tail(false).await;
+async fn streaming_exit_accounts_once_on_complete() {
+    streaming_exit_accounts_once(AccountExit::Complete).await;
 }
 
 #[tokio::test]
-async fn rejected_checkpoint_retains_deferred_finish_and_following_usage() {
-    rejected_checkpoint_retains_provider_tail(true).await;
+async fn streaming_exit_accounts_once_on_cancelled() {
+    streaming_exit_accounts_once(AccountExit::Cancelled).await;
+}
+
+#[tokio::test]
+async fn streaming_exit_accounts_once_on_transport() {
+    streaming_exit_accounts_once(AccountExit::Transport).await;
+}
+
+#[tokio::test]
+async fn streaming_exit_accounts_once_on_timeout() {
+    streaming_exit_accounts_once(AccountExit::Timeout).await;
+}
+
+#[tokio::test]
+async fn streaming_exit_accounts_once_on_eof() {
+    streaming_exit_accounts_once(AccountExit::Eof).await;
+}
+
+#[tokio::test]
+async fn streaming_exit_accounts_once_on_checkpoint() {
+    streaming_exit_accounts_once(AccountExit::Checkpoint).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn streaming_exit_accounts_once_on_progress() {
+    streaming_exit_accounts_once(AccountExit::Progress).await;
 }
 
 #[tokio::test]

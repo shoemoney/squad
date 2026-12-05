@@ -95,6 +95,11 @@ pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
         attempt: grant.work.attempt,
     }
 }
+enum StreamEnd {
+    Complete(FinishReason),
+    Transport(TransportError),
+}
+
 fn visible_finish_reason(reason: &str) -> Option<FinishReason> {
     match reason {
         "stop" => Some(FinishReason::Stop),
@@ -293,9 +298,12 @@ pub async fn stream_attempt(
     }
     provider_status(context, grant, true, limits_text.clone()).await?;
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client
-        .stream_leased_native_generation(request, grant.clone(), cancel.clone())
-        .fuse();
+    let mut stream = Box::pin(
+        client
+            .stream_leased_native_generation(request, grant.clone(), cancel.clone())
+            .fuse()
+            .peekable(),
+    );
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;
@@ -311,368 +319,329 @@ pub async fn stream_attempt(
     let mut retry_after = None;
     // Transport emits this marker only after validation and model cooldown.
     let mut transport_started = false;
-    let mut error = TransportError::Disconnected;
-    let mut deferred = None;
     let checkpoint_bursts = forward_deltas
         && grant.work.contest_id.is_some()
         && grant.work.round.is_some()
         && grant.work.kind == WorkKind::Reply;
-    loop {
-        let event = if let Some(event) = deferred.take() {
-            event
-        } else {
-            tokio::select! {
-                biased;
-                event = stream.next() => { let Some(event) = event else { break; }; event },
-                _ = progress_tick.tick() => {
-                    let silent = last_activity.elapsed().as_secs();
-                    let bound = if got_activity { constants::IDLE_TIMEOUT_MS / 1000 } else { initial_silence };
-                    if silent >= bound / 2 {
-                        let warning = if grant.work.target.to_string().len() > 24 {
-                            format!("{}: silent for {silent}s; limit {bound}s", grant.work.target)
-                        } else {
-                            format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
-                        };
-                        provider_status(context, grant, true, format!("{warning}\n{limits_text}")).await?;
-                        warned = true;
+    // Reader errors from any operation inside this block also reach finalization.
+    let exit: Result<StreamEnd, ReaderError> = async {
+        loop {
+            let event = tokio::select! {
+                    biased;
+                    event = stream.next() => { let Some(event) = event else { break Ok(StreamEnd::Transport(TransportError::Disconnected)); }; event },
+                    _ = cancel.cancelled() => break Ok(StreamEnd::Transport(TransportError::Cancelled)),
+                    _ = progress_tick.tick() => {
+                        let silent = last_activity.elapsed().as_secs();
+                        let bound = if got_activity { constants::IDLE_TIMEOUT_MS / 1000 } else { initial_silence };
+                        if silent >= bound / 2 {
+                            let warning = if grant.work.target.to_string().len() > 24 {
+                                format!("{}: silent for {silent}s; limit {bound}s", grant.work.target)
+                            } else {
+                                format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
+                            };
+                            provider_status(context, grant, true, format!("{warning}\n{limits_text}")).await?;
+                            warned = true;
+                        }
+                        continue;
                     }
-                    continue;
+                };
+            if matches!(
+                event,
+                StreamEvent::Activity
+                    | StreamEvent::AttemptStarted { .. }
+                    | StreamEvent::RateLimitWait { .. }
+            ) {
+                last_activity = tokio::time::Instant::now();
+                if matches!(event, StreamEvent::AttemptStarted { .. }) {
+                    got_activity = false;
+                }
+                if matches!(event, StreamEvent::Activity) {
+                    got_activity = true;
+                }
+                if warned {
+                    provider_status(context, grant, true, limits_text.clone()).await?;
+                    warned = false;
                 }
             }
-        };
-        if matches!(
-            event,
-            StreamEvent::Activity
-                | StreamEvent::AttemptStarted { .. }
-                | StreamEvent::RateLimitWait { .. }
-        ) {
-            last_activity = tokio::time::Instant::now();
-            if matches!(event, StreamEvent::AttemptStarted { .. }) {
-                got_activity = false;
-            }
-            if matches!(event, StreamEvent::Activity) {
-                got_activity = true;
-            }
-            if warned {
-                provider_status(context, grant, true, limits_text.clone()).await?;
-                warned = false;
-            }
-        }
-        match event {
-            StreamEvent::AttemptStarted { attempt } if attempt != 1 => {
-                error = TransportError::InvalidConfiguration;
-                break;
-            }
-            StreamEvent::AttemptStarted { .. } => {
-                transport_started = true;
-                retry_after = None;
-            }
-            StreamEvent::Metadata {
-                generation_id,
-                response_model,
-                ..
-            } => {
-                if account.metadata(generation_id, response_model) {
-                    account.submit(context.submit.as_ref()).await?;
+            match event {
+                StreamEvent::AttemptStarted { attempt } if attempt != 1 => {
+                    break Ok(StreamEnd::Transport(TransportError::InvalidConfiguration));
                 }
-            }
-            StreamEvent::ResponseMetadata { fields } => {
-                // Coalesce source updates into the terminal accounting snapshot.
-                account.record.provider_metadata.extend(fields);
-            }
-            StreamEvent::Usage { usage, .. } => account.usage(&usage),
-            StreamEvent::RateLimitWait { elapsed_ms } => {
-                acknowledged(
-                    context
-                        .submit
-                        .submit(ExecutorRequest::CreditRateLimitWait {
-                            work_id: grant.work.work_id,
-                            attempt: grant.work.attempt,
-                            fence: grant.fence,
-                            epoch: grant.epoch,
-                            waited_ms: elapsed_ms,
-                        })
-                        .await,
-                )?;
-            }
-            StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
-            StreamEvent::Delta { mut text, attempt } => {
-                if forward_deltas && chunk_index == u64::MAX {
-                    error = TransportError::MalformedEvent;
-                    break;
+                StreamEvent::AttemptStarted { .. } => {
+                    transport_started = true;
+                    retry_after = None;
                 }
-                // Publish the first text immediately. Batch only already-ready
-                // deltas, allowing activity and unchanged identity between them.
-                // A kill before acknowledgement can lose up to four consumed text deltas.
-                if checkpoint_bursts && chunk_index != 0 {
-                    let mut deltas = 1;
-                    // Bound lookahead even if the stream contains only activity.
-                    for _ in 0..12 {
-                        match stream.next().now_or_never().flatten() {
-                            Some(StreamEvent::Delta {
-                                attempt: next,
-                                text: more,
-                            }) if attempt == next => {
-                                text.push_str(&more);
-                                deltas += 1;
-                                if deltas == 4 {
-                                    break;
-                                }
-                            }
-                            Some(StreamEvent::Activity) if !warned => {
-                                last_activity = tokio::time::Instant::now();
-                                got_activity = true;
-                            }
-                            Some(StreamEvent::Metadata {
-                                attempt: next,
-                                generation_id,
-                                response_model,
-                            }) if attempt == next
-                                && generation_id.as_ref().is_none_or(|id| {
-                                    account.record.provider_request_id.as_ref() == Some(id)
-                                })
-                                && response_model.as_deref().is_none_or(|model| {
-                                    account.record.response_model.as_ref().map(Text::as_str)
-                                        == Some(model)
-                                }) => {}
-                            other => {
-                                deferred = other;
+                StreamEvent::Metadata {
+                    generation_id,
+                    response_model,
+                    ..
+                } => {
+                    if account.metadata(generation_id, response_model) {
+                        account.submit(context.submit.as_ref()).await?;
+                    }
+                }
+                StreamEvent::ResponseMetadata { fields } => {
+                    // Coalesce source updates into the terminal accounting snapshot.
+                    account.record.provider_metadata.extend(fields);
+                }
+                StreamEvent::Usage { usage, .. } => account.usage(&usage),
+                StreamEvent::RateLimitWait { elapsed_ms } => {
+                    acknowledged(
+                        context
+                            .submit
+                            .submit(ExecutorRequest::CreditRateLimitWait {
+                                work_id: grant.work.work_id,
+                                attempt: grant.work.attempt,
+                                fence: grant.fence,
+                                epoch: grant.epoch,
+                                waited_ms: elapsed_ms,
+                            })
+                            .await,
+                    )?;
+                }
+                StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
+                StreamEvent::Delta { mut text, attempt } => {
+                    if forward_deltas && chunk_index == u64::MAX {
+                        break Ok(StreamEnd::Transport(TransportError::MalformedEvent));
+                    }
+                    // Publish the first text immediately. Batch only already-ready
+                    // deltas, allowing activity and unchanged identity between them.
+                    // A kill before acknowledgement can lose up to four consumed text deltas.
+                    if checkpoint_bursts && chunk_index != 0 {
+                        let mut deltas = 1;
+                        // Bound lookahead even if the stream contains only activity.
+                        for _ in 0..12 {
+                            let Some(event) = stream.as_mut().peek().now_or_never().flatten() else {
                                 break;
+                            };
+                            match event {
+                                StreamEvent::Delta { attempt: next, .. } if attempt == *next => {
+                                    let Some(StreamEvent::Delta { text: more, .. }) = stream.next().await else {
+                                        unreachable!("peeked text delta");
+                                    };
+                                    text.push_str(&more);
+                                    deltas += 1;
+                                    if deltas == 4 {
+                                        break;
+                                    }
+                                }
+                                StreamEvent::Activity if !warned => {
+                                    stream.next().await;
+                                    last_activity = tokio::time::Instant::now();
+                                    got_activity = true;
+                                }
+                                StreamEvent::Metadata { attempt: next, generation_id, response_model }
+                                    if attempt == *next
+                                    && generation_id.as_ref() == account.record.provider_request_id.as_ref()
+                                    && response_model.as_deref() == account.record.response_model.as_ref().map(Text::as_str) =>
+                                {
+                                    stream.next().await;
+                                }
+                                _ => break,
                             }
                         }
                     }
-                }
-                if forward_deltas {
-                    if chunk_index == 0
-                        && let ExecutorKey::Member(nick) = &context.executor
-                    {
+                    if forward_deltas {
+                        if chunk_index == 0
+                            && let ExecutorKey::Member(nick) = &context.executor
+                        {
+                            acknowledged(
+                                context
+                                    .submit
+                                    .submit(ExecutorRequest::Presence(Presence {
+                                        nick: nick.clone(),
+                                        status: PresenceStatus::Streaming,
+                                        work_id: Some(grant.work.work_id),
+                                        queue_depth: context
+                                            .work
+                                            .unfinished()
+                                            .await?
+                                            .len()
+                                            .saturating_sub(1)
+                                            .min(constants::AGENT_QUEUE_DEPTH)
+                                            as u32,
+                                        error_code: None,
+                                        observed_at: chrono::Utc::now(),
+                                    }))
+                                    .await,
+                            )?;
+                        }
                         acknowledged(
                             context
                                 .submit
-                                .submit(ExecutorRequest::Presence(Presence {
-                                    nick: nick.clone(),
-                                    status: PresenceStatus::Streaming,
-                                    work_id: Some(grant.work.work_id),
-                                    queue_depth: context
-                                        .work
-                                        .unfinished()
-                                        .await?
-                                        .len()
-                                        .saturating_sub(1)
-                                        .min(constants::AGENT_QUEUE_DEPTH)
-                                        as u32,
-                                    error_code: None,
-                                    observed_at: chrono::Utc::now(),
-                                }))
+                                .submit(ExecutorRequest::Delta {
+                                    fence: grant.fence,
+                                    epoch: grant.epoch,
+                                    delta: Delta {
+                                        generation: identity(grant),
+                                        chunk_index,
+                                        text: text.clone(),
+                                        debate_id: grant.work.debate_id,
+                                        round: grant.work.round,
+                                        case_id: grant.work.case_id,
+                                        contest_id: grant.work.contest_id,
+                                        step_id: grant.work.step_id,
+                                    },
+                                })
                                 .await,
                         )?;
+                        chunk_index += 1;
                     }
-                    if let Err(error) = acknowledged(
-                        context
-                            .submit
-                            .submit(ExecutorRequest::Delta {
-                                fence: grant.fence,
-                                epoch: grant.epoch,
-                                delta: Delta {
-                                    generation: identity(grant),
-                                    chunk_index,
-                                    text: text.clone(),
-                                    debate_id: grant.work.debate_id,
-                                    round: grant.work.round,
-                                    case_id: grant.work.case_id,
-                                    contest_id: grant.work.contest_id,
-                                    step_id: grant.work.step_id,
-                                },
-                            })
-                            .await,
-                    ) {
-                        // Retain an observed terminal frame and its ready accounting
-                        // tail before cancelling. A failed checkpoint cannot publish
-                        // a result or authorize any replacement call.
-                        if matches!(
-                            deferred,
-                            Some(StreamEvent::Usage { .. } | StreamEvent::Finish { .. })
-                        ) {
-                            for _ in 0..12 {
-                                let event = deferred
-                                    .take()
-                                    .or_else(|| stream.next().now_or_never().flatten());
-                                match event {
-                                    Some(StreamEvent::Usage { usage, .. }) => account.usage(&usage),
-                                    Some(StreamEvent::Finish { reason, .. }) => {
-                                        finish_observed = true;
-                                        finish = visible_finish_reason(&reason);
-                                    }
-                                    Some(StreamEvent::Activity) => {}
-                                    Some(StreamEvent::Metadata {
-                                        generation_id,
-                                        response_model,
-                                        ..
-                                    }) => {
-                                        account.metadata(generation_id, response_model);
-                                    }
-                                    Some(StreamEvent::ResponseMetadata { fields }) => {
-                                        account.record.provider_metadata.extend(fields);
-                                    }
-                                    _ => break,
-                                }
-                            }
-                        }
-                        if finish_observed {
-                            account.record.provider_metadata.insert(
-                                "providerFinishReason".into(),
-                                match finish {
-                                    Some(reason) => serde_json::json!(reason),
-                                    None => serde_json::json!("unrecognized"),
-                                },
-                            );
-                        }
-                        cancel.cancel();
-                        account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
-                        account.submit(context.submit.as_ref()).await?;
-                        return Err(error.into());
+                    content.push_str(&text);
+                }
+                StreamEvent::Finish { reason, .. } => {
+                    finish_observed = true;
+                    finish = visible_finish_reason(&reason);
+                }
+                StreamEvent::Complete { .. } => {
+                    break Ok(finish.clone().map_or(StreamEnd::Transport(TransportError::Disconnected), StreamEnd::Complete));
+                }
+                StreamEvent::AttemptFailed { error: failure, .. } => {
+                    if failure.provider_raw().is_some() || failure.http_status().is_some() {
+                        account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
+                            "status": failure.http_status(), "message": squad_protocol::public_failure::cause(ErrorCode::PROVIDER_ERROR, failure.http_status(), failure.failure_kind().map(|kind| kind.message()).unwrap_or("")), "sizeRejected": failure.size_rejected(),
+                        }));
                     }
-                    chunk_index += 1;
+                    break Ok(StreamEnd::Transport(failure));
                 }
-                content.push_str(&text);
+                _ => {}
             }
-            StreamEvent::Finish { reason, .. } => {
-                finish_observed = true;
-                finish = visible_finish_reason(&reason);
-            }
-            // This guard proves finish exists through the accounting awaits;
-            // no other task can mutate this local Option.
-            StreamEvent::Complete { .. } if finish.is_some() => {
-                // Persist only visible answer material, never reasoning. Accounting
-                // alone is not a saved result and must not authorize a reminder.
-                account.record.provider_metadata.insert(
-                    "providerResult".into(),
-                    serde_json::json!({"content":content,"finishReason":finish}),
-                );
-                account.finish(UsageOutcome::Completed, chrono::Utc::now());
-                account.submit(context.submit.as_ref()).await?;
-                if !cancel.is_cancelled() {
-                    // Failure to reconcile leaves a durable unknown-cost record.
-                    let previous = account.record.clone();
-                    tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
-                    if account.record != previous {
-                        account.submit(context.submit.as_ref()).await?;
-                    }
-                }
-                if grant.work.kind == WorkKind::Reply
-                    && let Some(urls) = account
-                        .record
-                        .provider_metadata
-                        .get("citations")
-                        .and_then(serde_json::Value::as_array)
-                {
-                    let sources = urls
-                        .iter()
-                        .filter_map(serde_json::Value::as_str)
-                        .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
-                        .map(|url| format!("- {url}"))
-                        .collect::<Vec<_>>();
-                    if !sources.is_empty() {
-                        content.push_str(&format!("\n\nSources\n{}", sources.join("\n")));
-                    }
-                }
-                return Ok(StreamOutput {
-                    content,
-                    finish_reason: finish.expect("checked finish"),
-                    usage: account.record.usage,
-                });
-            }
-            StreamEvent::AttemptFailed { error: failure, .. } => {
-                if failure.provider_raw().is_some() || failure.http_status().is_some() {
-                    account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
-                        "status": failure.http_status(), "message": squad_protocol::public_failure::cause(ErrorCode::PROVIDER_ERROR, failure.http_status(), failure.failure_kind().map(|kind| kind.message()).unwrap_or("")), "sizeRejected": failure.size_rejected(),
-                    }));
-                }
-                error = failure;
-                break;
-            }
-            _ => {}
         }
     }
-    use crate::openrouter::NativeFailureDisposition;
-    let native = error.native_failure();
-    let known_unsent =
-        native.is_none() && (!transport_started || matches!(error, TransportError::RequestNotSent));
-    let result_unknown = match native {
-        Some((disposition, _)) => disposition == NativeFailureDisposition::OutcomeUnknown,
-        None => {
-            transport_started
-                && !known_unsent
-                && matches!(
-                    error,
-                    TransportError::Network
-                        | TransportError::Disconnected
-                        | TransportError::MalformedEvent
-                        | TransportError::FirstTokenTimeout { .. }
-                        | TransportError::IdleTimeout
-                        | TransportError::Deadline
-                        | TransportError::AccountingFailed { .. }
-                        | TransportError::Cancelled
-                )
-        }
-    };
-    let cause = native.map_or(&error, |(_, cause)| cause);
-    if result_unknown {
-        account.record.provider_metadata.extend([
-            ("resultUnknown".into(), serde_json::json!(true)),
-            (
-                "resultUnknownCause".into(),
-                serde_json::json!(cause.to_string()),
-            ),
-            (
-                "resultUnknownCode".into(),
-                serde_json::json!(unknown_cause_code(cause)),
-            ),
-        ]);
-    } else if native.is_some() || (transport_started && !known_unsent) {
+    .await;
+    if finish_observed {
         account.record.provider_metadata.insert(
+            "providerFinishReason".into(),
+            finish.map_or_else(
+                || serde_json::json!("unrecognized"),
+                |reason| serde_json::json!(reason),
+            ),
+        );
+    }
+    let mut outcome_unknown = false;
+    let outcome = match &exit {
+        Ok(StreamEnd::Complete(reason)) => {
+            account.record.provider_metadata.insert(
+                "providerResult".into(),
+                serde_json::json!({"content":content,"finishReason":reason}),
+            );
+            UsageOutcome::Completed
+        }
+        Err(_) => {
+            cancel.cancel();
+            UsageOutcome::Cancelled
+        }
+        Ok(StreamEnd::Transport(error)) => {
+            use crate::openrouter::NativeFailureDisposition;
+            let native = error.native_failure();
+            let provider_evidence = finish_observed
+                || account.record.provider_request_id.is_some()
+                || account.record.usage.is_some()
+                || squad_protocol::billing::reported_cost_usd(&account.record).is_some();
+            let known_unsent = native.is_none()
+                && !provider_evidence
+                && (!transport_started || matches!(error, TransportError::RequestNotSent));
+            let result_unknown = match native {
+                Some((disposition, _)) => disposition == NativeFailureDisposition::OutcomeUnknown,
+                None => {
+                    (transport_started || provider_evidence)
+                        && !known_unsent
+                        && matches!(
+                            error,
+                            TransportError::RequestNotSent
+                                | TransportError::Network
+                                | TransportError::Disconnected
+                                | TransportError::MalformedEvent
+                                | TransportError::FirstTokenTimeout { .. }
+                                | TransportError::IdleTimeout
+                                | TransportError::Deadline
+                                | TransportError::AccountingFailed { .. }
+                                | TransportError::Cancelled
+                        )
+                }
+            };
+            let cause = native.map_or(error, |(_, cause)| cause);
+            if result_unknown {
+                account.record.provider_metadata.extend([
+                    ("resultUnknown".into(), serde_json::json!(true)),
+                    (
+                        "resultUnknownCause".into(),
+                        serde_json::json!(cause.to_string()),
+                    ),
+                    (
+                        "resultUnknownCode".into(),
+                        serde_json::json!(unknown_cause_code(cause)),
+                    ),
+                ]);
+            } else if native.is_some() || (transport_started && !known_unsent) {
+                account.record.provider_metadata.insert(
             "providerTerminalResponse".into(),
             serde_json::json!({"error": cause.to_string(), "status": cause.http_status(), "kind": format!("{:?}",cause.failure_kind())}),
         );
-    }
-    if known_unsent {
-        account
-            .record
-            .provider_metadata
-            .insert("knownUnsent".into(), serde_json::json!(true));
-        account.record.usage = Some(squad_protocol::Usage {
-            input_tokens: 0,
-            output_tokens: 0,
-            cost_usd: Some(0.0),
-        });
-    }
-    account.finish(
-        if matches!(cause, TransportError::Cancelled) {
-            UsageOutcome::Cancelled
-        } else {
-            UsageOutcome::Failed
-        },
-        chrono::Utc::now(),
-    );
-    account.submit(context.submit.as_ref()).await?;
+            }
+            if known_unsent {
+                account
+                    .record
+                    .provider_metadata
+                    .insert("knownUnsent".into(), serde_json::json!(true));
+                account.record.usage = Some(squad_protocol::Usage {
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    cost_usd: Some(0.0),
+                });
+            }
+
+            outcome_unknown = result_unknown;
+            if matches!(cause, TransportError::Cancelled) {
+                UsageOutcome::Cancelled
+            } else {
+                UsageOutcome::Failed
+            }
+        }
+    };
     if !cancel.is_cancelled() {
-        let previous = account.record.clone();
         tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
-        if account.record != previous {
-            account.submit(context.submit.as_ref()).await?;
+    }
+    account.finish(outcome, chrono::Utc::now());
+    account.submit(context.submit.as_ref()).await?;
+    match exit {
+        Err(error) => Err(error.into()),
+        Ok(StreamEnd::Transport(_)) if outcome_unknown => {
+            // The terminal record fenced the uncertain send against replacement.
+            Err(ExecutionError::Reader(ReaderError::NotRunnable))
+        }
+        Ok(StreamEnd::Transport(error)) => Err(if let Some(delay) = retry_after {
+            ExecutionError::RetryAfter(error, delay)
+        } else {
+            ExecutionError::Transport(error)
+        }),
+        Ok(StreamEnd::Complete(finish_reason)) => {
+            if grant.work.kind == WorkKind::Reply
+                && let Some(urls) = account
+                    .record
+                    .provider_metadata
+                    .get("citations")
+                    .and_then(serde_json::Value::as_array)
+            {
+                let sources = urls
+                    .iter()
+                    .filter_map(serde_json::Value::as_str)
+                    .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
+                    .map(|url| format!("- {url}"))
+                    .collect::<Vec<_>>();
+                if !sources.is_empty() {
+                    content.push_str(&format!("\n\nSources\n{}", sources.join("\n")));
+                }
+            }
+            Ok(StreamOutput {
+                content,
+                finish_reason,
+                usage: account.record.usage,
+            })
         }
     }
-    if result_unknown {
-        // Account atomically fenced and published this unknown work. Returning
-        // through the reader path prevents every adapter's retry/failover loop.
-        return Err(ExecutionError::Reader(ReaderError::NotRunnable));
-    }
-    Err(if let Some(delay) = retry_after {
-        ExecutionError::RetryAfter(error, delay)
-    } else {
-        ExecutionError::Transport(error)
-    })
 }
+
 /// Settle an attempt whose durable provider start was committed but whose call
 /// was never made (stopped or cleared first), so its reservation is released.
 pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {

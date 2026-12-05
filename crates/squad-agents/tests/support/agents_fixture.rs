@@ -8,6 +8,7 @@ struct Fixture {
     status: Mutex<WorkStatus>,
     reject_result: bool,
     reject_checkpoint: Option<u64>,
+    reject_progress: bool,
     reject_account_after_start: bool,
     explicit_account_rejection: bool,
 }
@@ -38,6 +39,7 @@ impl Fixture {
             status: Mutex::new(WorkStatus::Queued),
             reject_result: false,
             reject_checkpoint: None,
+            reject_progress: false,
             reject_account_after_start: false,
             explicit_account_rejection: false,
         })
@@ -167,6 +169,11 @@ impl ExecutorSubmit for Fixture {
                         fence: grant.fence,
                         lease_until: grant.lease_until,
                     })
+                }
+                ExecutorRequest::ProviderStatus { text, .. }
+                    if self.reject_progress && (text.as_str().contains("silent for") || text.as_str().contains("no response for")) =>
+                {
+                    RequestResult::Internal(InternalResult::NoWork)
                 }
                 ExecutorRequest::Delta { delta, .. }
                     if self.reject_checkpoint == Some(delta.chunk_index) =>
