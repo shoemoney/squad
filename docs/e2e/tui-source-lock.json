@@ -1,6 +1,6 @@
 {
   "crates/squad-cli/src/cli.rs": "f1a9c3c139b459475aa56a9fd0901c087d9d4cdcf7b8ccd2cda8ff458af721e9",
-  "crates/squad-cli/src/lib.rs": "27be339a018cf3387cce4b3df8b6af89535b271556b10ebb5d1f370eb968227c",
+  "crates/squad-cli/src/lib.rs": "2729f97097f51faa0908066e2d3ff5cb9747a684eb616ff88ce007d5251f822b",
   "crates/squad-cli/src/main.rs": "31bda60028b59ae2df5f4ccd314fe83451e014ef465ba59c7ff6c4033f4d0c42",
   "crates/squad-cli/src/models.rs": "8f72679fb7057928e7b5d3e5b127edf2df5767f4a711a645a2fe4460399d55fb",
   "crates/squad-cli/src/onboarding.rs": "5b6b974548f173caf9df9fa2314bd947d66cc89b27aa64a3042f30275aea26b8",
@@ -131,7 +131,7 @@
   "crates/squad-tui/src/widgets/forecast.rs": "e31244117c95bbca70bb75d388fb18c118ae16a8c587234b38d565f4e3b739ff",
   "crates/squad-tui/src/widgets/forge.rs": "f496c1cdec2ded5e53224f1f8222409a192c8a5779be5caacc82643fba01fe1c",
   "crates/squad-tui/src/widgets/grill.rs": "6b37b8d18a58a51919ba813d8a4229d41aa5637b986f0775090b99c47de3dce2",
-  "crates/squad-tui/src/widgets/help.rs": "1b5feb5ca5af7a147a676c9d6cd3402876c61fd13c13f95a73e6476689588b64",
+  "crates/squad-tui/src/widgets/help.rs": "ad270b03b9d3d6e03e427f241f5393f2b54712ab916129eb0b5a5b53313d1485",
   "crates/squad-tui/src/widgets/human_step.rs": "1e2f5a37010ce3791e5c1f5874e6f61034c25ba8fbd3159c91e2d9bd96f85248",
   "crates/squad-tui/src/widgets/input.rs": "74f76b0e2a510cccde72a06a6622a1fd052bce578a262f430130ed030ae1e51c",
   "crates/squad-tui/src/widgets/menu.rs": "e71cb2947e065d211f353016fc880a5fda6f53f053aef1e9a3260944bacb9664",
