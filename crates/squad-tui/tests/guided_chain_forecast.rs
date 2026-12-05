@@ -320,14 +320,15 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     .collect::<Vec<_>>()
                     .join("\n");
                 assert!(
-                    screen.lines().any(|line| line.contains("> 4/q")),
-                    "Back must be preselected above the configured stage ceiling: {class:?}, full={covers_full_path}: {screen}"
+                    screen.lines().any(|line| line.contains("> 3/t")),
+                    "Run stage by stage must be preselected when the stage ceiling is within the configured limit: {class:?}, full={covers_full_path}: {screen}"
                 );
                 for choice in [
                     "1/f Free models · $0.00; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
-                    "4/q Cancel · keep the brief",
-                    "Enter Back",
+                    "3/t/T",
+                    "Enter Use selected",
+                    "Esc/q Cancel",
                 ] {
                     assert!(
                         screen.contains(choice),

@@ -136,7 +136,7 @@ fn plan(case: PriceCase, guided: bool) -> PendingPreflight {
             case.estimated
         };
         // Five independently bounded stages, with a truthful summed full path.
-        serde_json::json!({"guidedChain":{
+        serde_json::json!({"worstCaseUsd":case.reserved,"guidedChain":{
             "stages":[
                 {"stage":"tournament","firstPassBoundUsd":first,"reservedUsd":case.reserved,"unavailable":null},
                 {"stage":"attack","firstPassBoundUsd":0.000001,"reservedUsd":0.000001,"unavailable":null},
@@ -147,7 +147,7 @@ fn plan(case: PriceCase, guided: bool) -> PendingPreflight {
             "affordable":case.reserved + 0.000004 <= case.remaining,
             "nextStageAffordable":true,"method":"Offline bounded stage fixture."}})
     } else {
-        serde_json::json!({})
+        serde_json::json!({"worstCaseUsd":case.reserved})
     };
     PendingPreflight::Contest(ContestPreflight {
         contest_id: ContestId::new(),
