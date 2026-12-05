@@ -462,7 +462,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             crate::widgets::menu::Choice::Prompt => return false,
         }
     }
-    let selected = selected_option(&recovery);
+    let selected = selected_option(app, &recovery);
     if matches!(key.code, KeyCode::Up | KeyCode::Down) {
         let len = recovery.options.len();
         if len == 0 {
@@ -791,12 +791,12 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     {
         return menu.clone();
     }
-    let selected = selected_option(recovery);
+    let selected = selected_option(app, recovery);
     let forward = recovery.options.get(selected).is_some_and(|option| {
         option.action == RecoveryAction::Submit
             && repair_enter_decision(app, option) != EnterPolicy::Back
     });
-    let mut menu = recovery_menu(recovery);
+    let mut menu = recovery_menu(recovery, selected);
     menu.folded_primary = Some(menu.selected);
     if recovery.details["budget"] != true
         && recovery.options[menu.exit].action == RecoveryAction::Cancel
@@ -812,14 +812,17 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     }
     menu
 }
-fn selected_option(recovery: &RecoveryDecision) -> usize {
+fn selected_option(app: &App, recovery: &RecoveryDecision) -> usize {
     let selected = recovery
         .options
         .iter()
         .position(|option| option.selected)
         .unwrap_or(0);
     if recovery.details["budget"] == true
-        && recovery.options[selected].action == RecoveryAction::Submit
+        && recovery.options.get(selected).is_some_and(|option| {
+            option.action == RecoveryAction::Submit
+                && repair_enter_decision(app, option) == EnterPolicy::Back
+        })
     {
         return recovery
             .options
@@ -829,7 +832,10 @@ fn selected_option(recovery: &RecoveryDecision) -> usize {
     }
     selected
 }
-fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
+fn recovery_menu(
+    recovery: &RecoveryDecision,
+    selected: usize,
+) -> crate::widgets::menu::Menu<usize> {
     use crate::widgets::menu::{Menu, OptionRow};
     let options = recovery
         .options
@@ -858,7 +864,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
-                label: if (recovery.details["budget"] == true && i == selected_option(recovery))
+                label: if (recovery.details["budget"] == true && i == selected)
                     || (recovery.details["budget"] != true && o.action == RecoveryAction::Cancel)
                 {
                     format!("Recommended: {label}")
@@ -884,7 +890,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .position(|o| o.action == RecoveryAction::Cancel)
         .unwrap_or_else(|| recovery.options.len().saturating_sub(1));
     let mut menu = Menu::new(vec![], options, exit);
-    menu.selected = selected_option(recovery);
+    menu.selected = selected;
     if let Some(disabled) = recovery.details["disabled"].as_object() {
         for (index, reason) in disabled {
             if let (Ok(index), Some(reason)) = (index.parse(), reason.as_str()) {
@@ -924,7 +930,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
             .iter()
             .enumerate()
             .map(|(index, o)| {
-                let selected = index == selected_option(recovery);
+                let selected = index == selected_option(app, recovery);
                 Line::from(format!(
                     "{} {}. {}",
                     if selected { ">" } else { " " },
@@ -1064,7 +1070,7 @@ mod presentation_tests {
     #[test]
     fn shared_recovery_labels_cancel_instead_of_paid_submission() {
         let recovery = serde_json::from_value(serde_json::json!({"options":[{"key":"s","label":"Submit request","selected":true,"action":"submit"},{"key":"q","label":"Keep draft","selected":false,"action":"cancel"}],"details":{}})).unwrap();
-        let menu = recovery_menu(&recovery);
+        let menu = recovery_menu(&recovery, 0);
         assert!(!menu.options[0].label.contains("Recommended"));
         assert!(menu.options[1].label.starts_with("Recommended:"));
     }

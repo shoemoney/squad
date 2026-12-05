@@ -2450,7 +2450,7 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         s.contains("Who takes part")
     });
     pty.send(b"\r");
-    pty.wait_for("captured-demo saved tournament", |s| {
+    wait_for_after_whole_path_review(&pty, "captured-demo saved tournament", true, |s| {
         s.contains("Congratulations!") && s.contains("Now what?") && s.contains("Saved to")
     });
     {
