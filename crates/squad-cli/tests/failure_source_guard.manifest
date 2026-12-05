@@ -410,7 +410,7 @@ squad-tui/src/clipboard.rs|a18cb92df276afe1|1
 squad-tui/src/composed.rs|1d11487e4655cee2|1
 squad-tui/src/event_loop.rs|cdeddd13a3052333|1
 squad-tui/src/failure_groups.rs|e3771b38adda3785|1
-squad-tui/src/failure_view.rs|e7b0656221efb80f|1
+squad-tui/src/failure_view.rs|6222c4a31d9d38f0|1
 squad-tui/src/followup_prices.rs|e2c86727c7529946|1
 squad-tui/src/followup_recovery.rs|e5b1305a2941ee8b|1
 squad-tui/src/followup_sources.rs|983edadf0242b73b|1

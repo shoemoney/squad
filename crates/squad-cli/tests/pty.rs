@@ -667,7 +667,9 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     assert!(!pty.contents().contains(&session.id));
     assert!(pty.contents().contains("SQUAD / New room"));
     pty.send(b"\x1b[18~");
-    pty.wait_for("status details panel in F7", |s| s.contains("Status details"));
+    pty.wait_for("full session identity in F7 details", |s| {
+        s.contains("Status details") && s.contains(&format!("Session: {}", session.id))
+    });
     pty.send(b"\x1b");
     pty.wait_for("F7 details closed", |s| {
         ready_screen(s) && !s.contains(&session.id)
@@ -2004,8 +2006,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 can_continue
             );
             assert!(
-                flat.contains("Enter/q/Esc: Recommended")
-                    && flat.contains("Enter/q/Esc Leave")
+                flat.contains("Enter/q/Esc: Recommended") && flat.contains("Enter/q/Esc Leave")
             );
             assert!(flat.contains("m Choose different models"));
             if !can_continue {

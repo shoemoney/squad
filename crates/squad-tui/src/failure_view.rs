@@ -135,8 +135,13 @@ pub fn prepare(app: &mut crate::app::App) {
         .as_deref()
         .is_some_and(|text| text.starts_with("Status details\n"))
     {
+        let identity = app
+            .session_id
+            .as_ref()
+            .map(|id| format!("Session: {id}\n"))
+            .unwrap_or_default();
         app.transient = Some(format!(
-            "Status details\n{}\n{}\nEsc: close; keep saved work.",
+            "Status details\n{identity}{}\n{}\nEsc: close; keep saved work.",
             app.session.provider_limit_details(),
             app.session.contest_call_details()
         ));
