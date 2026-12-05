@@ -263,7 +263,7 @@ squad-core/src/router/stop.rs|b85580b697bd1076|1
 squad-core/src/router/survey.rs|af4cf783b6495c7e|1
 squad-core/src/router/tournament_jury.rs|9c3835dd1673885a|1
 squad-core/src/router/tournament_recovery.rs|14e0d59d252ebfbe|1
-squad-core/src/router/tournaments.rs|6369141ac26bca23|1
+squad-core/src/router/tournaments.rs|f3dc57f0c9d8eabc|1
 squad-core/src/router/trace.rs|d0fe520c9f20ef60|1
 squad-core/src/router/tune.rs|10c1adbddd705b4d|1
 squad-core/src/router/variables.rs|02384cb3d21801ee|1

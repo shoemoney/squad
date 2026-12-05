@@ -649,11 +649,17 @@ pub fn prepare(
         .min(priced.reserved_micros);
     let reserve = reserve_micros as f64 / 1e6;
     let worst_case = priced.reserved_usd();
+    // The default-field picker requests a review even for a zero-cost field.
+    // That display-only review is distinct from an adjusted entry ceiling.
+    let free_field_review = default_field
+        && worst_case == 0.0
+        && input.tournament_entry_tokens == Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
     let confirmation_required = requires_confirmation(
         worst_case,
         threshold,
-        input.tournament_entry_tokens.is_some(),
+        input.tournament_entry_tokens.is_some() && !free_field_review,
     );
+    let needs_review = confirmation_required || free_field_review;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let used = squad_store::accounting::daily(tx, &day)?;
     let plan = TournamentPreflight {
@@ -715,7 +721,7 @@ pub fn prepare(
             1
         },
     };
-    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if confirmation_required {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
+    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if needs_review {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
     let e = emit(
         tx,
         group,
@@ -741,7 +747,7 @@ pub fn prepare(
             other => other,
         });
     }
-    if plan.base.confirmation_required && !preconfirmed {
+    if needs_review && !preconfirmed {
         return Ok(RequestResult::PendingConfirmation {
             request_id: id,
             preflight: PendingPreflight::Contest(plan.base),
