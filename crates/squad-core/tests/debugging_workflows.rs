@@ -215,6 +215,26 @@ impl Direct {
         let request =
             Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap();
         let result = router.process(request, None).unwrap().result;
+        let result = match result {
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(plan),
+                ..
+            } => {
+                assert_eq!(plan.kind, ContestKind::Debugging);
+                router
+                    .process(
+                        Request::ContestConfirm {
+                            request_id: EventId::new(),
+                            contest_id: plan.contest_id,
+                            plan_id: plan.plan_id,
+                        },
+                        None,
+                    )
+                    .unwrap()
+                    .result
+            }
+            result => result,
+        };
         assert!(
             matches!(result, RequestResult::Accepted { .. }),
             "{result:?}"
