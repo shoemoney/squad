@@ -287,6 +287,19 @@ fn approval_refusal(
     Ok(Admission::Stopped(crate::explain::exit_code(code)))
 }
 
+fn replay_ceiling(micros: u64) -> Option<String> {
+    use squad_core::admission::ceiling_from_usd;
+    let decimal = format!("{}.{:06}", micros / 1_000_000, micros % 1_000_000);
+    let value: f64 = decimal.parse().ok()?;
+    if ceiling_from_usd(value).ok() == Some(micros) {
+        return Some(decimal);
+    }
+    // The decimal can round just below its own microdollar boundary.
+    // Only offer automatic approval when parsing the flag recovers the exact ceiling.
+    let next = value.next_up();
+    (ceiling_from_usd(next).ok() == Some(micros)).then(|| next.to_string())
+}
+
 struct ContestDraft {
     id: EventId,
     path: std::path::PathBuf,
@@ -299,13 +312,9 @@ impl ContestDraft {
         output: &mut Output<'_>,
         reviewed_ceiling: Option<u64>,
     ) -> Result<(), RoomError> {
-        let command = match reviewed_ceiling {
-            Some(micros) => format!(
-                "{} --yes --max-usd {}.{:06}",
-                self.send_command,
-                micros / 1_000_000,
-                micros % 1_000_000
-            ),
+        let ceiling = reviewed_ceiling.and_then(replay_ceiling);
+        let command = match &ceiling {
+            Some(ceiling) => format!("{} --yes --max-usd {ceiling}", self.send_command),
             None => self.send_command.clone(),
         };
         if output.json {
@@ -314,7 +323,7 @@ impl ContestDraft {
                 "draftPath":self.path,"resumeCommand":command}))
                 .map_err(io_error)?;
         } else if !output.quiet {
-            let action = if reviewed_ceiling.is_some() {
+            let action = if ceiling.is_some() {
                 "Review and approve a fresh quote"
             } else {
                 "Request a fresh review"
@@ -622,6 +631,19 @@ async fn bounded_mode(
 #[cfg(test)]
 mod quote_refusal_tests {
     use super::*;
+
+    #[test]
+    fn draft_ceiling_round_trips_exact_microdollars() {
+        for micros in [1, 249, 10_000, 999_999] {
+            let flag = replay_ceiling(micros).unwrap();
+            let value = flag.parse().unwrap();
+            assert_eq!(
+                squad_core::admission::ceiling_from_usd(value).unwrap(),
+                micros
+            );
+        }
+        assert!(replay_ceiling(i64::MAX as u64).is_none());
+    }
 
     #[test]
     fn approval_refusal_keeps_its_code_with_or_without_caller_ceiling() {
