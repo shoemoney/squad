@@ -238,7 +238,7 @@ fn plain(text: &str) -> String {
 
 // Parse the ECMA-48 control grammar, including its UTF-8 encoded C1 forms.
 // LF and TAB are the only controls retained as Markdown whitespace.
-fn strip_controls(text: &str) -> String {
+pub(crate) fn strip_controls(text: &str) -> String {
     #[derive(Clone, Copy)]
     enum State {
         Ground,

@@ -639,7 +639,22 @@ fn complete(
         replay: s.replay,
         response: TournamentJudgeResponse { ranking: vec![] },
     };
-    crate::orchestrator::tournament::step(tx, group, id, s, ContestMove::Tally)?;
+    let step = crate::orchestrator::tournament::step(tx, group, id, s, ContestMove::Tally)?;
+    if let Some((_, labels)) = judge {
+        gate::emit(
+            tx,
+            group,
+            id,
+            s.contest_id,
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: s.contest_id,
+                step_id: step,
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"honoraryJudgeLabels":labels,"round":s.round,"replay":s.replay}),
+            }),
+        )?;
+    }
     gate::finish(tx, group, id, &w, &j, &ranking, pack, &mut s.clone())
 }
 

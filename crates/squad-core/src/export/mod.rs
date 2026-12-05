@@ -10,7 +10,9 @@ mod readable;
 pub mod result;
 pub mod survey;
 pub(crate) mod tournament;
-pub use tournament::{entry_diagnostics, entry_usage, rank_movement, revision_feedback_label};
+pub use tournament::{
+    entry_diagnostics, entry_usage, honorary_judge_labels, rank_movement, revision_feedback_label,
+};
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
@@ -176,7 +178,13 @@ pub fn export(
             readable::verbatim(&mut output, source);
         }
     }
-    Ok(squad_protocol::config::redact_credentials(&output))
+    Ok(canonical_markdown(&output))
+}
+
+pub fn canonical_markdown(markdown: &str) -> String {
+    let mut result = crate::session_log::strip_controls(markdown);
+    result.retain(|ch| !matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'));
+    squad_protocol::config::redact_credentials(&result)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.

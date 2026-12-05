@@ -1355,6 +1355,30 @@ async fn peer_below_quorum_is_labelled_as_judge_fallback() {
         .unwrap();
     let r: TournamentRanking = serde_json::from_str(&raw).unwrap();
     assert!(r.peer.unwrap().rule.starts_with("judge fallback"));
+    let events = committed_events(&room).await;
+    let labels = events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report) => {
+                squad_core::export::honorary_judge_labels(report)
+            }
+            _ => None,
+        })
+        .expect("the accepted honorary judgment records its blind labels");
+    assert_eq!(
+        labels
+            .lines()
+            .filter(|line| line.starts_with("Blind entry "))
+            .count(),
+        4
+    );
+    let markdown = room
+        .export(ExportScope::Tournament, Some(r.contest_id))
+        .await
+        .unwrap();
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    assert!(markdown.contains(&labels));
+    assert!(log.contains(&labels));
     assert!(
         r.ranking
             .iter()

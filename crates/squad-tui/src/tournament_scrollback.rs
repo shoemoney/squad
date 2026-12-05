@@ -7,7 +7,7 @@ use ratatui::{
 use std::{
     collections::VecDeque,
     fs::File,
-    io::{self, BufRead, BufReader, Read},
+    io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
     path::Path,
 };
 
@@ -55,6 +55,8 @@ pub(crate) struct LogPage {
     headings: Vec<bool>,
     pub(crate) line_starts: Vec<usize>,
     pub(crate) rows: Vec<Line<'static>>,
+    through: i64,
+    offsets: std::sync::Arc<Vec<(usize, u64)>>,
 }
 
 impl LogPage {
@@ -62,14 +64,29 @@ impl LogPage {
         path: &Path,
         through: i64,
         prior_end: Option<usize>,
-        known_total: Option<usize>,
+        previous: Option<&Self>,
         width: u16,
     ) -> io::Result<Self> {
         let mut reader = BufReader::new(File::open(path)?);
         let mut lines = VecDeque::new();
+        let previous = previous.filter(|page| page.through == through && prior_end.is_some());
+        let known_total = previous.map(|page| page.total);
+        let mut offsets = Vec::new();
         let mut total = 0;
+        if let (Some(page), Some(end)) = (previous, prior_end) {
+            let first = end.saturating_sub(TOURNAMENT_SCROLLBACK_LINES);
+            let count = page.offsets.partition_point(|&(line, _)| line <= first);
+            if let Some(&(line, offset)) = page.offsets.get(count.saturating_sub(1)) {
+                reader.seek(SeekFrom::Start(offset))?;
+                total = line;
+            }
+        }
         let mut header = String::new();
-        'frames: while reader.read_line(&mut header)? != 0 {
+        'frames: loop {
+            let offset = reader.stream_position()?;
+            if reader.read_line(&mut header)? == 0 {
+                break;
+            }
             if let Some(frame) = header
                 .strip_prefix("<!-- squad-event ")
                 .and_then(|line| line.strip_suffix(" -->\n"))
@@ -96,6 +113,9 @@ impl LogPage {
                         }
                         record.set_limit(0);
                         break;
+                    }
+                    if first && previous.is_none() {
+                        offsets.push((total, offset));
                     }
                     if line.ends_with('\n') {
                         line.pop();
@@ -148,6 +168,9 @@ impl LogPage {
             headings,
             rows: Vec::new(),
             line_starts: Vec::new(),
+            through,
+            offsets: previous
+                .map_or_else(|| std::sync::Arc::new(offsets), |page| page.offsets.clone()),
         };
         page.reflow(width);
         Ok(page)
@@ -465,8 +488,7 @@ mod tests {
         assert!(page.first > 0);
         while page.first > 0 {
             assert!(page.source.len() <= TOURNAMENT_SCROLLBACK_LINES);
-            page =
-                LogPage::open(file.path(), before, Some(page.first), Some(page.total), 80).unwrap();
+            page = LogPage::open(file.path(), before, Some(page.first), Some(&page), 80).unwrap();
         }
         assert!(page.source.iter().any(|line| line == "Round 1 @member0"));
         assert!(page.source.iter().any(|line| line == "TAIL 1/member0"));

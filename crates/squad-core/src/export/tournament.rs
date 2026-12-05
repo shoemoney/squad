@@ -357,6 +357,9 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
             }
         }
         EnvelopePayload::ContestReport(report) => {
+            if let Some(labels) = honorary_judge_labels(report) {
+                let _ = writeln!(out, "## {labels}\n");
+            }
             if let (Some(round), Some(ballot)) = (
                 report.data["round"].as_u64(),
                 report.data.get("peerBallot").and_then(|value| {
@@ -499,6 +502,19 @@ pub fn entry_diagnostics(attempt: u32, reason: Option<&FinishReason>) -> String 
         None => "unavailable",
     };
     format!("Attempt {attempt} · finish reason: {reason}")
+}
+
+pub fn honorary_judge_labels(report: &ContestReport) -> Option<String> {
+    let labels: Vec<(String, MemberNick)> =
+        serde_json::from_value(report.data.get("honoraryJudgeLabels")?.clone()).ok()?;
+    let mut text = format!(
+        "Round {} · honorary judge blind labels",
+        report.data["round"].as_u64()?
+    );
+    for (label, entrant) in labels {
+        let _ = write!(text, "\nBlind entry {label} · @{entrant}");
+    }
+    Some(text)
 }
 
 pub fn entry_usage(usage: &Usage) -> String {

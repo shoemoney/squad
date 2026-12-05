@@ -321,6 +321,17 @@ pub(crate) fn cards(
                 )));
                 message
             }
+            EnvelopePayload::ContestReport(report)
+                if setups.contains_key(&report.contest_id)
+                    && let Some(labels) = squad_core::export::honorary_judge_labels(report) =>
+            {
+                let (heading, lines) = labels.split_once('\n').unwrap_or((&labels, ""));
+                let mut message = card(event, heading.into(), "");
+                message
+                    .after_body
+                    .extend(lines.lines().map(|line| Line::raw(line.to_owned())));
+                message
+            }
             EnvelopePayload::ContestReport(report) if setups.contains_key(&report.contest_id) => {
                 let (Some(round), Some(ballot)) = (
                     report.data["round"]

@@ -26,7 +26,7 @@ pub fn run(
         })?;
         writeln!(stdout, "{}", path.display())
     } else {
-        write!(stdout, "{}", squad_tui::markdown::sanitize(&markdown))
+        write!(stdout, "{markdown}")
     }
     .map_err(|_| {
         squad_core::room::RoomError::new(
