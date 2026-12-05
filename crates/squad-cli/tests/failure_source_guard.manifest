@@ -365,7 +365,7 @@ squad-store/src/contests.rs|23ec52be83dd3b28|1
 squad-store/src/crosscheck.rs|e49e7e28de012f08|1
 squad-store/src/debugging.rs|af638d6fc1037aa8|1
 squad-store/src/decide.rs|cab44ef4486f0335|1
-squad-store/src/document.rs|00fae23946f6662f|1
+squad-store/src/document.rs|274c7de26730b752|1
 squad-store/src/error.rs|666b1eb4dba1d746|1
 squad-store/src/events.rs|f0b7a456d0d9ae01|1
 squad-store/src/export.rs|b714b791dafc6649|1

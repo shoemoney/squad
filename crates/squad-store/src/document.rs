@@ -28,12 +28,7 @@ pub fn write_export(
             "Export canceled; existing file kept.",
         ));
     }
-    if fs::symlink_metadata(path).is_ok_and(|m| !m.is_file() || m.file_type().is_symlink()) {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Export destination must be a regular file, not a symbolic link.",
-        ));
-    }
+    check_destination(path)?;
     if choice == ExportChoice::Replace {
         write_private(path, bytes, true)?;
         return Ok(path.to_owned());
@@ -83,6 +78,9 @@ fn parent(path: &Path) -> &Path {
 }
 fn check_destination(path: &Path) -> io::Result<()> {
     match fs::symlink_metadata(path) {
+        #[cfg(unix)]
+        Ok(meta) if meta.file_type().is_symlink() => Err(io::Error::from_raw_os_error(libc::ELOOP)),
+        Ok(meta) if meta.is_dir() => Err(io::Error::from(io::ErrorKind::IsADirectory)),
         Ok(meta) if !meta.is_file() || meta.file_type().is_symlink() => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "destination must be a regular file, never a symbolic link",

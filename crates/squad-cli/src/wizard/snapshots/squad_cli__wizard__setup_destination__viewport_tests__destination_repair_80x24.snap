@@ -16,8 +16,8 @@ starts a new potentially billable call.
   2. [p] Choose a writable settings file                                        
   3. [q] Exit setup                                                             
                                                                                 
-                                                                                
-                                                                                
+    Keep the key in memory; save only nonsecret model IDs in this session.      
+    Supply the key again after exit.                                            
                                                                                 
                                                                                 
                                                                                 
