@@ -15,6 +15,7 @@ use std::{
 
 pub(crate) const TOURNAMENT_SCROLLBACK_LINES: usize = 256;
 const SCROLLBACK_SEGMENT_BYTES: usize = 4096;
+const CHECKPOINT_SPAN_LIMIT: usize = 256;
 
 #[cfg(test)]
 thread_local! {
@@ -119,7 +120,7 @@ impl LogPage {
                 let mut bytes = Vec::new();
                 for span in &line.spans {
                     if position != span.start {
-                        reader.seek(SeekFrom::Start(span.start))?;
+                        seek_from(&mut reader, position, span.start)?;
                     }
                     let start = bytes.len();
                     bytes.resize(start + (span.end - span.start) as usize, 0);
@@ -256,14 +257,16 @@ impl LogPage {
     }
 }
 
-// Regular evidence uses one source anchor per page. Resolved checkpoints
-// carry their surviving patch ranges and sparse anchors into that logical text.
+// Regular evidence uses one source anchor per page. Checkpoint anchors
+// point into the resolved text, with a bounded cache of recent source ranges.
 #[derive(Default)]
 struct PageIndex {
     anchors: Vec<RecordAnchor>,
     checkpoints: Vec<CheckpointView>,
     regular: usize,
     total: usize,
+    cached_spans: usize,
+    oldest_cached: usize,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -282,6 +285,29 @@ enum RecordPart {
 type RecentLines = VecDeque<IndexedLine>;
 
 impl PageIndex {
+    fn push_checkpoint(&mut self, view: CheckpointView) {
+        self.cached_spans += view
+            .source
+            .recent
+            .as_ref()
+            .map_or(0, |spans| spans.ranges.len());
+        self.checkpoints.push(view);
+        while self.cached_spans > CHECKPOINT_SPAN_LIMIT {
+            let recent = &mut self.checkpoints[self.oldest_cached].source.recent;
+            if let Some(spans) = recent {
+                let excess = self.cached_spans - CHECKPOINT_SPAN_LIMIT;
+                let count = excess.min(spans.ranges.len());
+                spans.evict_front(count);
+                self.cached_spans -= count;
+                if !spans.ranges.is_empty() {
+                    break;
+                }
+                *recent = None;
+            }
+            self.oldest_cached += 1;
+        }
+    }
+
     fn read(
         &self,
         reader: &mut BufReader<File>,
@@ -350,24 +376,70 @@ impl PageIndex {
                 return Ok(());
             }
         }
-        let page = range.start / TOURNAMENT_SCROLLBACK_LINES;
-        let anchor = self.anchors.get(page).ok_or_else(invalid_frame)?;
-        reader.seek(SeekFrom::Start(anchor.frame))?;
-        let mut part = anchor.part;
-        let mut row = page * TOURNAMENT_SCROLLBACK_LINES;
-        while row < range.end {
-            let record = read_record(reader, through)?.ok_or_else(invalid_frame)?;
-            if record.is_checkpoint() && checkpoint_patch(&record.body)?.is_some() {
-                continue;
-            }
-            record.visit_lines(part, |line, _| {
-                if range.contains(&row) {
-                    visit(&line)?;
+        let first_page = range.start / TOURNAMENT_SCROLLBACK_LINES;
+        let mut row = first_page * TOURNAMENT_SCROLLBACK_LINES;
+        for page in first_page..range.end.div_ceil(TOURNAMENT_SCROLLBACK_LINES) {
+            let anchor = self.anchors.get(page).ok_or_else(invalid_frame)?;
+            let next = self.anchors.get(page + 1);
+            let end = range.end.min((page + 1) * TOURNAMENT_SCROLLBACK_LINES);
+            reader.seek(SeekFrom::Start(anchor.frame))?;
+            let mut part = anchor.part;
+            while row < end {
+                let frame = read_frame(reader, through)?.ok_or_else(invalid_frame)?;
+                if !is_tournament_record(&frame.heading) {
+                    frame.check_trailer(reader)?;
+                    continue;
                 }
-                row += 1;
-                Ok(row < range.end)
-            })?;
-            part = RecordPart::Heading;
+                let body = if frame.is_checkpoint() {
+                    match frame.checkpoint_body(reader)? {
+                        CheckpointBody::Patch { .. } => {
+                            frame.check_trailer(reader)?;
+                            continue;
+                        }
+                        CheckpointBody::Legacy(body) => body,
+                    }
+                } else {
+                    frame.body.clone()
+                };
+                let location = frame.location();
+                if matches!(part, RecordPart::Heading) {
+                    if range.contains(&row) {
+                        visit(&IndexedLine {
+                            record: location,
+                            heading: frame.heading.starts_with("## "),
+                            spans: vec![frame.heading_span()],
+                        })?;
+                    }
+                    row += 1;
+                }
+                if row < end {
+                    let start = match part {
+                        RecordPart::Heading => body.start,
+                        RecordPart::Body(byte) => body.start + byte as u64,
+                    };
+                    let stop = match next {
+                        Some(next) if next.frame == frame.offset => match next.part {
+                            RecordPart::Body(byte) => body.start + byte as u64,
+                            RecordPart::Heading => return Err(invalid_frame()),
+                        },
+                        _ => body.end,
+                    };
+                    if start > stop || stop > body.end {
+                        return Err(invalid_frame());
+                    }
+                    let span = start..stop;
+                    let text = read_source(reader, &span)?;
+                    index_lines(&text, std::slice::from_ref(&span), location, |line, _| {
+                        if range.contains(&row) {
+                            visit(&line)?;
+                        }
+                        row += 1;
+                        Ok(row < end)
+                    })?;
+                }
+                frame.check_trailer(reader)?;
+                part = RecordPart::Heading;
+            }
         }
         Ok(())
     }
@@ -400,11 +472,12 @@ struct IndexedLine {
 #[derive(Default)]
 struct Checkpoint {
     frame: u64,
+    first_frame: u64,
     regular_before: usize,
     title: Arc<str>,
     heading: Range<u64>,
     text: String,
-    spans: Vec<Range<u64>>,
+    spans: CheckpointSpans,
 }
 
 struct CheckpointView {
@@ -412,13 +485,32 @@ struct CheckpointView {
     added_after: usize,
     heading: Range<u64>,
     anchors: Vec<usize>,
-    spans: Vec<PatchSpan>,
+    source: CheckpointSource,
     bytes: usize,
 }
 
-struct PatchSpan {
-    logical: usize,
-    source: Range<u64>,
+// Keep recent contiguous coverage for the common case (including the
+// initial view of an active submission). Older fragmented pages can replay
+// the original patches without keeping an entry for each historical patch.
+#[derive(Default)]
+struct CheckpointSpans {
+    start: usize,
+    ranges: VecDeque<Range<u64>>,
+}
+
+impl CheckpointSpans {
+    fn evict_front(&mut self, count: usize) {
+        for span in self.ranges.drain(..count) {
+            self.start += (span.end - span.start) as usize;
+        }
+    }
+}
+
+struct CheckpointSource {
+    recent: Option<CheckpointSpans>,
+    key: String,
+    first: u64,
+    last: u64,
 }
 
 impl CheckpointView {
@@ -450,31 +542,20 @@ impl CheckpointView {
             .get(body.end.div_ceil(TOURNAMENT_SCROLLBACK_LINES))
             .copied()
             .unwrap_or(self.bytes);
-        let mut text = Vec::with_capacity(end - start);
-        let mut spans = Vec::new();
-        let first = self.spans.partition_point(|patch| {
-            patch.logical + (patch.source.end - patch.source.start) as usize <= start
-        });
-        for patch in &self.spans[first..] {
-            if patch.logical >= end {
-                break;
-            }
-            let source_start = patch.source.start + start.saturating_sub(patch.logical) as u64;
-            let source_end = patch
-                .source
-                .end
-                .min(patch.source.start + (end - patch.logical) as u64);
-            reader.seek(SeekFrom::Start(source_start))?;
+        let window = start..end;
+        let mut spans = self.source.window(reader, window.clone())?;
+        let mut text = Vec::with_capacity(window.len());
+        for span in &spans {
+            seek_to(reader, span.start)?;
             let base = text.len();
-            text.resize(base + (source_end - source_start) as usize, 0);
+            text.resize(base + (span.end - span.start) as usize, 0);
             reader
                 .read_exact(&mut text[base..])
                 .map_err(invalid_log_text)?;
-            spans.push(source_start..source_end);
         }
         let text = std::str::from_utf8(&text).map_err(|_| invalid_frame())?;
         let mut row = page * TOURNAMENT_SCROLLBACK_LINES;
-        index_lines(text, &spans, location, |line, _| {
+        index_lines(text, spans.make_contiguous(), location, |line, _| {
             if body.contains(&row) {
                 visit(&line)?;
             }
@@ -484,22 +565,120 @@ impl CheckpointView {
     }
 }
 
-struct LogRecord {
-    frame: u64,
-    seq: i64,
-    heading: String,
-    heading_span: Range<u64>,
-    body: String,
-    body_start: u64,
+impl CheckpointSource {
+    fn window(
+        &self,
+        reader: &mut BufReader<File>,
+        window: Range<usize>,
+    ) -> io::Result<VecDeque<Range<u64>>> {
+        let mut spans = VecDeque::new();
+        if let Some(recent) = &self.recent
+            && window.start >= recent.start
+        {
+            let mut logical = recent.start;
+            for span in &recent.ranges {
+                append_overlap(&mut spans, &window, logical, span);
+                logical += (span.end - span.start) as usize;
+            }
+            return Ok(spans);
+        }
+
+        reader.seek(SeekFrom::Start(self.first))?;
+        let mut length = 0;
+        loop {
+            let frame = read_frame(reader, i64::MAX)?.ok_or_else(invalid_frame)?;
+            if frame.offset > self.last {
+                return Err(invalid_frame());
+            }
+            if frame.is_checkpoint()
+                && let CheckpointBody::Patch { key, keep, suffix } =
+                    frame.checkpoint_body(reader)?
+                && key == self.key
+            {
+                if keep > length {
+                    return Err(invalid_frame());
+                }
+                trim_spans(
+                    &mut spans,
+                    length.clamp(window.start, window.end) - keep.clamp(window.start, window.end),
+                )?;
+                append_overlap(&mut spans, &window, keep, &suffix);
+                length = keep + (suffix.end - suffix.start) as usize;
+            }
+            frame.check_trailer(reader)?;
+            if frame.offset == self.last {
+                break;
+            }
+        }
+        Ok(spans)
+    }
 }
 
-impl LogRecord {
-    fn title(&self) -> &str {
-        self.heading.trim().trim_start_matches("## ")
+fn append_overlap(
+    spans: &mut VecDeque<Range<u64>>,
+    window: &Range<usize>,
+    logical: usize,
+    source: &Range<u64>,
+) {
+    let start = logical.max(window.start);
+    let end = (logical + (source.end - source.start) as usize).min(window.end);
+    if start < end {
+        spans.push_back(
+            source.start + (start - logical) as u64..source.start + (end - logical) as u64,
+        );
     }
+}
 
+fn trim_spans(spans: &mut VecDeque<Range<u64>>, mut remove: usize) -> io::Result<()> {
+    while remove > 0 {
+        let span = spans.back_mut().ok_or_else(invalid_frame)?;
+        let len = (span.end - span.start) as usize;
+        if remove < len {
+            span.end -= remove as u64;
+            break;
+        }
+        remove -= len;
+        spans.pop_back();
+    }
+    Ok(())
+}
+
+struct Frame {
+    offset: u64,
+    seq: i64,
+    heading: String,
+    body: Range<u64>,
+    trailer: String,
+}
+
+enum CheckpointBody {
+    Patch {
+        key: String,
+        keep: usize,
+        suffix: Range<u64>,
+    },
+    Legacy(Range<u64>),
+}
+
+impl Frame {
     fn is_checkpoint(&self) -> bool {
         self.heading.starts_with("## Submission in progress ·")
+    }
+
+    fn heading_span(&self) -> Range<u64> {
+        let start = self.body.start - self.heading.len() as u64;
+        start..start + self.heading.trim_end_matches(['\r', '\n']).len() as u64
+    }
+
+    fn location(&self) -> RecordLocation {
+        RecordLocation {
+            offset: self.heading_span().start,
+            sequence: self.is_checkpoint().then_some(self.seq),
+        }
+    }
+
+    fn title(&self) -> &str {
+        self.heading.trim().trim_start_matches("## ")
     }
 
     fn starts_round(&self) -> bool {
@@ -508,52 +687,152 @@ impl LogRecord {
     }
     fn visit_lines(
         &self,
-        part: RecordPart,
+        body: &str,
         mut visit: impl FnMut(IndexedLine, RecordPart) -> io::Result<bool>,
     ) -> io::Result<()> {
-        let location = RecordLocation {
-            offset: self.heading_span.start,
-            sequence: self.is_checkpoint().then_some(self.seq),
+        let location = self.location();
+        if !visit(
+            IndexedLine {
+                record: location,
+                heading: self.heading.starts_with("## "),
+                spans: vec![self.heading_span()],
+            },
+            RecordPart::Heading,
+        )? {
+            return Ok(());
+        }
+        let fragment = if self.is_checkpoint() {
+            legacy_fragment(body)
+        } else {
+            body
         };
-        if matches!(part, RecordPart::Heading) {
-            let heading = self.heading.trim_end_matches(['\r', '\n']);
-            if !visit(
-                IndexedLine {
-                    record: location,
-                    heading: heading.starts_with("## "),
-                    spans: vec![self.heading_span.clone()],
-                },
-                RecordPart::Heading,
-            )? {
-                return Ok(());
+        let start = self.body.start + (fragment.as_ptr() as usize - body.as_ptr() as usize) as u64;
+        let span = start..start + fragment.len() as u64;
+        index_lines(
+            fragment,
+            std::slice::from_ref(&span),
+            location,
+            |line, byte| visit(line, RecordPart::Body(byte)),
+        )
+    }
+    fn check_trailer(&self, reader: &mut BufReader<File>) -> io::Result<()> {
+        seek_to(reader, self.body.end)?;
+        let mut trailer = String::new();
+        reader.read_line(&mut trailer).map_err(invalid_log_text)?;
+        if trailer != self.trailer {
+            return Err(invalid_frame());
+        }
+        Ok(())
+    }
+
+    fn checkpoint_body(&self, reader: &mut BufReader<File>) -> io::Result<CheckpointBody> {
+        let mut body = (&mut *reader).take(self.body.end - self.body.start);
+        const PATCH_PREFIX: &str = "<!-- squad-checkpoint ";
+        let mut prefix = [0; PATCH_PREFIX.len()];
+        let prefix_len = prefix.len().min(body.limit() as usize);
+        body.read_exact(&mut prefix[..prefix_len])
+            .map_err(invalid_log_text)?;
+        let patch = prefix == PATCH_PREFIX.as_bytes();
+        let (key, frame_start) = if patch {
+            let mut metadata = String::new();
+            body.read_line(&mut metadata).map_err(invalid_log_text)?;
+            let (key, keep) = parse_patch_metadata(&metadata)?;
+            let mut separator = String::new();
+            body.read_line(&mut separator).map_err(invalid_log_text)?;
+            if separator != "\n" {
+                return Err(invalid_frame());
+            }
+            (Some((key.to_owned(), keep)), self.body.end - body.limit())
+        } else {
+            (
+                None,
+                self.body.start + u64::from(prefix_len > 0 && prefix[0] == b'\n'),
+            )
+        };
+
+        // The opening fence is backticks followed by "markdown". Stop as
+        // soon as a legacy payload cannot be a fence, even on a huge line.
+        if !patch {
+            reader.seek_relative((frame_start - self.body.start) as i64 - prefix_len as i64)?;
+        }
+        let mut opening = (&mut *reader).take(self.body.end - frame_start);
+        let mut backticks = 0u64;
+        loop {
+            let bytes = opening.fill_buf().map_err(invalid_log_text)?;
+            let ticks = bytes.iter().take_while(|&&byte| byte == b'`').count();
+            let at_end = ticks == bytes.len();
+            opening.consume(ticks);
+            backticks += ticks as u64;
+            if !at_end || ticks == 0 {
+                break;
             }
         }
-        let body = if self.is_checkpoint() {
-            legacy_fragment(&self.body)
-        } else {
-            &self.body
+        let mut marker = [0; b"markdown\n".len()];
+        let fenced = backticks >= 4 && opening.limit() >= marker.len() as u64 && {
+            opening.read_exact(&mut marker).map_err(invalid_log_text)?;
+            marker == *b"markdown\n"
         };
-        let skip = match part {
-            RecordPart::Heading => 0,
-            RecordPart::Body(byte) => byte,
-        };
-        let start =
-            self.body_start + (body.as_ptr() as usize - self.body.as_ptr() as usize + skip) as u64;
-        let body = body.get(skip..).ok_or_else(invalid_frame)?;
-        let span = start..start + body.len() as u64;
-        index_lines(body, std::slice::from_ref(&span), location, |line, byte| {
-            visit(line, RecordPart::Body(skip + byte))
-        })
+        if fenced {
+            let suffix_start = self.body.end - opening.limit();
+            let closing_len = backticks + 3;
+            if let Some(suffix_end) = self.body.end.checked_sub(closing_len)
+                && suffix_end >= suffix_start
+            {
+                let closing = read_source(reader, &(suffix_end..self.body.end))?;
+                if let Some(fence) = closing
+                    .strip_prefix('\n')
+                    .and_then(|text| text.strip_suffix("\n\n"))
+                    && fence.bytes().all(|byte| byte == b'`')
+                {
+                    let suffix = suffix_start..suffix_end;
+                    return Ok(match key {
+                        Some((key, keep)) => CheckpointBody::Patch { key, keep, suffix },
+                        None => CheckpointBody::Legacy(suffix),
+                    });
+                }
+            }
+        }
+        if patch {
+            return Err(invalid_frame());
+        }
+        Ok(CheckpointBody::Legacy(frame_start..self.body.end))
     }
 }
 
-fn read_record(reader: &mut BufReader<File>, through: i64) -> io::Result<Option<LogRecord>> {
+fn seek_to(reader: &mut BufReader<File>, offset: u64) -> io::Result<()> {
+    let position = reader.stream_position()?;
+    seek_from(reader, position, offset)
+}
+
+fn seek_from(reader: &mut BufReader<File>, position: u64, offset: u64) -> io::Result<()> {
+    if let Ok(delta) = i64::try_from(i128::from(offset) - i128::from(position)) {
+        reader.seek_relative(delta)
+    } else {
+        reader.seek(SeekFrom::Start(offset)).map(drop)
+    }
+}
+
+fn read_source(reader: &mut BufReader<File>, span: &Range<u64>) -> io::Result<String> {
+    seek_to(reader, span.start)?;
+    let len = span.end - span.start;
+    let mut text = String::new();
+    (&mut *reader)
+        .take(len)
+        .read_to_string(&mut text)
+        .map_err(invalid_log_text)?;
+    if text.len() as u64 != len {
+        return Err(invalid_frame());
+    }
+    Ok(text)
+}
+
+fn read_frame(reader: &mut BufReader<File>, through: i64) -> io::Result<Option<Frame>> {
     #[cfg(test)]
     RECORD_READS.set(RECORD_READS.get() + 1);
     let mut header = String::new();
     loop {
         header.clear();
-        let frame = reader.stream_position()?;
+        let offset = reader.stream_position()?;
         if reader.read_line(&mut header).map_err(invalid_log_text)? == 0 {
             return Ok(None);
         }
@@ -570,39 +849,21 @@ fn read_record(reader: &mut BufReader<File>, through: i64) -> io::Result<Option<
         }
         let id = fields.next().ok_or_else(invalid_frame)?;
         let bytes = number::<u64>(fields.next())?;
-        let start = reader.stream_position()?;
-        let mut payload = (&mut *reader).take(bytes);
+        let start = offset + header.len() as u64;
+        let end = start.checked_add(bytes).ok_or_else(invalid_frame)?;
         let mut heading = String::new();
-        payload.read_line(&mut heading).map_err(invalid_log_text)?;
-        let tournament = is_tournament_record(&heading);
-        let mut body = String::new();
-        if tournament {
-            payload
-                .read_to_string(&mut body)
-                .map_err(invalid_log_text)?;
-        } else {
-            let remaining = i64::try_from(payload.limit()).map_err(|_| invalid_frame())?;
-            payload.get_mut().seek_relative(remaining)?;
-            payload.set_limit(0);
-        }
-        if payload.limit() != 0 {
-            return Err(invalid_frame());
-        }
-        let mut trailer = String::new();
-        reader.read_line(&mut trailer).map_err(invalid_log_text)?;
-        if trailer != format!("<!-- squad-end {id} -->\n") {
-            return Err(invalid_frame());
-        }
-        if tournament {
-            return Ok(Some(LogRecord {
-                frame,
-                seq,
-                body_start: start + heading.len() as u64,
-                heading_span: start..start + heading.trim_end_matches(['\r', '\n']).len() as u64,
-                heading,
-                body,
-            }));
-        }
+        (&mut *reader)
+            .take(bytes)
+            .read_line(&mut heading)
+            .map_err(invalid_log_text)?;
+        let trailer = format!("<!-- squad-end {id} -->\n");
+        return Ok(Some(Frame {
+            offset,
+            seq,
+            body: start + heading.len() as u64..end,
+            heading,
+            trailer,
+        }));
     }
 }
 
@@ -610,27 +871,38 @@ fn index_log(reader: &mut BufReader<File>, through: i64) -> io::Result<(PageInde
     let mut index = PageIndex::default();
     let mut tail = VecDeque::with_capacity(TOURNAMENT_SCROLLBACK_LINES);
     let mut checkpoints = BTreeMap::<String, Checkpoint>::new();
-    while let Some(record) = read_record(reader, through)? {
+    while let Some(record) = read_frame(reader, through)? {
+        if !is_tournament_record(&record.heading) {
+            record.check_trailer(reader)?;
+            continue;
+        }
+        let body = read_source(reader, &record.body)?;
+        record.check_trailer(reader)?;
         if record.starts_round() {
             finish_round(&mut index, &mut checkpoints)?;
         }
         if record.is_checkpoint()
-            && let Some((key, keep, suffix)) = checkpoint_patch(&record.body)?
+            && let Some((key, keep, suffix)) = checkpoint_patch(&body)?
         {
-            let checkpoint = checkpoints.entry(key.to_owned()).or_default();
-            let start = record.body_start
-                + (suffix.as_ptr() as usize - record.body.as_ptr() as usize) as u64;
+            let checkpoint = checkpoints
+                .entry(key.to_owned())
+                .or_insert_with(|| Checkpoint {
+                    first_frame: record.offset,
+                    ..Checkpoint::default()
+                });
+            let start =
+                record.body.start + (suffix.as_ptr() as usize - body.as_ptr() as usize) as u64;
             checkpoint.replace(keep, suffix, start)?;
-            checkpoint.frame = record.frame;
+            checkpoint.frame = record.offset;
             checkpoint.regular_before = index.regular;
             checkpoint.title = record.title().into();
-            checkpoint.heading = record.heading_span;
+            checkpoint.heading = record.heading_span();
         } else {
-            omit_repeated_settled_checkpoint(&mut checkpoints, record.title(), &record.body);
-            record.visit_lines(RecordPart::Heading, |line, part| {
+            omit_repeated_settled_checkpoint(&mut checkpoints, record.title(), &body);
+            record.visit_lines(&body, |line, part| {
                 if index.regular.is_multiple_of(TOURNAMENT_SCROLLBACK_LINES) {
                     index.anchors.push(RecordAnchor {
-                        frame: record.frame,
+                        frame: record.offset,
                         part,
                     });
                 }
@@ -652,17 +924,15 @@ fn finish_round(
     index: &mut PageIndex,
     checkpoints: &mut BTreeMap<String, Checkpoint>,
 ) -> io::Result<()> {
-    let mut settled = std::mem::take(checkpoints)
-        .into_values()
-        .collect::<Vec<_>>();
-    settled.sort_unstable_by_key(|checkpoint| checkpoint.frame);
-    for checkpoint in settled {
+    let mut settled = std::mem::take(checkpoints).into_iter().collect::<Vec<_>>();
+    settled.sort_unstable_by_key(|(_, checkpoint)| checkpoint.frame);
+    for (key, mut checkpoint) in settled {
         let added = index.checkpoints.last().map_or(0, |view| view.added_after);
         let mut anchors = Vec::new();
         let mut count: usize = 0;
         index_lines(
             &checkpoint.text,
-            &checkpoint.spans,
+            std::slice::from_ref(&(0..checkpoint.text.len() as u64)),
             RecordLocation::default(),
             |_, byte| {
                 if count.is_multiple_of(TOURNAMENT_SCROLLBACK_LINES) {
@@ -672,23 +942,20 @@ fn finish_round(
                 Ok(true)
             },
         )?;
-        let mut logical = 0;
-        let spans = checkpoint
-            .spans
-            .into_iter()
-            .map(|source| {
-                let patch = PatchSpan { logical, source };
-                logical += (patch.source.end - patch.source.start) as usize;
-                patch
-            })
-            .collect();
+        checkpoint.spans.ranges.shrink_to_fit();
+        let source = CheckpointSource {
+            recent: Some(checkpoint.spans),
+            key,
+            first: checkpoint.first_frame,
+            last: checkpoint.frame,
+        };
         let start = checkpoint.regular_before + added;
-        index.checkpoints.push(CheckpointView {
+        index.push_checkpoint(CheckpointView {
             rows: start..start + count + 1,
             added_after: added + count + 1,
             heading: checkpoint.heading,
             anchors,
-            spans,
+            source,
             bytes: checkpoint.text.len(),
         });
     }
@@ -745,22 +1012,21 @@ impl Checkpoint {
         if !self.text.is_char_boundary(keep) {
             return Err(invalid_frame());
         }
-        let mut remove = self.text.len() - keep;
-        while remove > 0 {
-            let span = self.spans.last_mut().ok_or_else(invalid_frame)?;
-            let len = (span.end - span.start) as usize;
-            if remove < len {
-                span.end -= remove as u64;
-                break;
+        let spans = &mut self.spans;
+        if keep < spans.start {
+            spans.ranges.clear();
+            spans.start = keep;
+        } else {
+            trim_spans(&mut spans.ranges, self.text.len() - keep)?;
+        }
+        if !suffix.is_empty() {
+            if spans.ranges.len() == CHECKPOINT_SPAN_LIMIT {
+                spans.evict_front(1);
             }
-            remove -= len;
-            self.spans.pop();
+            spans.ranges.push_back(start..start + suffix.len() as u64);
         }
         self.text.truncate(keep);
         self.text.push_str(suffix);
-        if !suffix.is_empty() {
-            self.spans.push(start..start + suffix.len() as u64);
-        }
         Ok(())
     }
 }
@@ -769,13 +1035,19 @@ fn checkpoint_patch(body: &str) -> io::Result<Option<(&str, usize, &str)>> {
     let Some(metadata) = body.strip_prefix("<!-- squad-checkpoint ") else {
         return Ok(None);
     };
-    let (metadata, frame) = metadata.split_once(" -->\n\n").ok_or_else(invalid_frame)?;
-    let (key, keep) = metadata
-        .split_once(" replace-from ")
-        .ok_or_else(invalid_frame)?;
-    let keep = number(Some(keep))?;
+    let (metadata, frame) = metadata.split_once("\n\n").ok_or_else(invalid_frame)?;
+    let (key, keep) = parse_patch_metadata(metadata)?;
     let suffix = fenced_fragment(frame).ok_or_else(invalid_frame)?;
     Ok(Some((key, keep, suffix)))
+}
+
+fn parse_patch_metadata(metadata: &str) -> io::Result<(&str, usize)> {
+    let (key, keep) = metadata
+        .trim_end_matches('\n')
+        .strip_suffix(" -->")
+        .and_then(|metadata| metadata.split_once(" replace-from "))
+        .ok_or_else(invalid_frame)?;
+    Ok((key, number(Some(keep))?))
 }
 
 fn legacy_fragment(body: &str) -> &str {
@@ -1007,8 +1279,112 @@ mod tests {
             LogPage::open(file.path(), through, Some(latest.first), Some(&latest), 80).unwrap()
         });
         assert!(checkpoint.source.iter().any(|row| row == &"x".repeat(4096)));
-        let retained_spans = latest.index.checkpoints[0].spans.len();
+        let retained_spans = latest.index.cached_spans;
+        assert!(retained_spans <= CHECKPOINT_SPAN_LIMIT);
         eprintln!("retained patch spans: {retained_spans}");
+    }
+
+    #[test]
+    fn regular_page_reads_only_anchored_record_segments() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let segment = format!("é{}", "a".repeat(SCROLLBACK_SEGMENT_BYTES - 3));
+        let large = format!("## Round 1\n{}\n", segment.repeat(900));
+        write_fixture_record(&mut file, 1, &large);
+        write_fixture_record(&mut file, 2, "## Judge · fixture\nLater verdict\n");
+        let latest = LogPage::open(file.path(), 3, None, None, 80).unwrap();
+        assert_eq!(latest.total, 903);
+
+        // Damage the start of the same body, outside the requested page.
+        let offset = format!(
+            "<!-- squad-event 1 fixture {} -->\n## Round 1\n",
+            large.len()
+        )
+        .len() as u64;
+        file.as_file_mut().seek(SeekFrom::Start(offset)).unwrap();
+        file.as_file_mut().write_all(&[0xff]).unwrap();
+
+        let page = LogPage::open(file.path(), 3, Some(800), Some(&latest), 80).unwrap();
+        assert_eq!(page.source.len(), TOURNAMENT_SCROLLBACK_LINES);
+        assert!(page.source.iter().all(|row| row == &segment));
+        assert!(page.record_titles.iter().all(|title| &**title == "Round 1"));
+    }
+
+    #[test]
+    fn checkpoint_replay_recovers_interleaved_replacements_older_than_the_cache() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let frame = |key: &str, keep: usize, fragment: &str| {
+            format!(
+                "## Submission in progress · {key} · attempt 1\n<!-- squad-checkpoint {key} replace-from {keep} -->\n\n````markdown\n{fragment}\n````\n\n"
+            )
+        };
+        let fragment = "é\n";
+        let count = CHECKPOINT_SPAN_LIMIT + 50;
+        for n in 0..count {
+            write_fixture_record(
+                &mut file,
+                n as i64 + 1,
+                &frame("alpha", n * fragment.len(), fragment),
+            );
+        }
+        write_fixture_record(&mut file, count as i64 + 1, &frame("beta", 0, "other"));
+        write_fixture_record(
+            &mut file,
+            count as i64 + 2,
+            &frame("alpha", 2, "\nreplacement\n"),
+        );
+        let through = count as i64 + 3;
+        let latest = LogPage::open(file.path(), through, None, None, 80).unwrap();
+        let checkpoint = &latest.index.checkpoints[1];
+        let recent = checkpoint.source.recent.as_ref().unwrap();
+        assert_eq!(recent.start, 2);
+        assert_eq!(recent.ranges.len(), 1);
+        assert_eq!(
+            latest.source,
+            [
+                "## Submission in progress · beta · attempt 1",
+                "other",
+                "## Submission in progress · alpha · attempt 1",
+                "é",
+                "replacement",
+            ]
+        );
+        let reopened =
+            LogPage::open(file.path(), through, Some(latest.total), Some(&latest), 80).unwrap();
+        assert_eq!(reopened.source, latest.source);
+    }
+
+    #[test]
+    fn checkpoint_span_cache_is_bounded_across_rounds() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let mut sequence = 1;
+        for round in 1..=CHECKPOINT_SPAN_LIMIT * 2 {
+            write_fixture_record(
+                &mut file,
+                sequence,
+                &format!("## Tournament · Round {round} · answering\n"),
+            );
+            write_fixture_record(
+                &mut file,
+                sequence + 1,
+                &format!(
+                    "## Submission in progress · alpha · attempt 1\n<!-- squad-checkpoint work replace-from 0 -->\n\n````markdown\nround {round}\n````\n\n"
+                ),
+            );
+            sequence += 2;
+        }
+        let latest = LogPage::open(file.path(), sequence, None, None, 80).unwrap();
+        assert_eq!(latest.index.checkpoints.len(), CHECKPOINT_SPAN_LIMIT * 2);
+        assert_eq!(latest.index.cached_spans, CHECKPOINT_SPAN_LIMIT);
+        assert!(latest.index.checkpoints[0].source.recent.is_none());
+        let first = LogPage::open(file.path(), sequence, Some(3), Some(&latest), 80).unwrap();
+        assert_eq!(
+            first.source,
+            [
+                "## Tournament · Round 1 · answering",
+                "## Submission in progress · alpha · attempt 1",
+                "round 1",
+            ]
+        );
     }
 
     #[test]
@@ -1087,14 +1463,9 @@ mod tests {
 
     #[test]
     fn mismatched_checkpoint_spans_are_invalid() {
-        let checkpoint = Checkpoint {
-            text: "abc".into(),
-            spans: std::iter::once(0..2).collect(),
-            ..Checkpoint::default()
-        };
         let error = index_lines(
-            &checkpoint.text,
-            &checkpoint.spans,
+            "abc",
+            std::slice::from_ref(&(0..2)),
             RecordLocation::default(),
             |_, _| Ok(true),
         )
