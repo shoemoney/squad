@@ -483,6 +483,15 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
     drop(room);
     let before_calls = f.fake.captured_bodies().await;
     let before = grill_saved_restart_evidence(&f.db());
+    let witness: String = f.db().query_row(
+        "SELECT json_object(
+            'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
+            'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
+            'reservations',(SELECT json_group_array(json_array(attempt,day,amount_micros,unresolved)) FROM reservations WHERE work_id=?1),
+            'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+        [&unknown], |row| row.get(0),
+    ).unwrap();
+    eprintln!("PHASE_HOLD_WITNESS {witness}");
     let held_before:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
     assert!(
         held_before > 0,

@@ -640,6 +640,15 @@ async fn stop_reopened_unknown(
             1,
             "first interrupted request is sent once"
         );
+        let witness: String = db.query_row(
+            "SELECT json_object(
+                'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
+                'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
+                'reservations',(SELECT json_group_array(json_array(attempt,day,amount_micros,unresolved)) FROM reservations WHERE work_id=?1),
+                'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+            [id], |row| row.get(0),
+        ).unwrap();
+        eprintln!("PHASE_HOLD_WITNESS {witness}");
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
     }
@@ -890,6 +899,15 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
         assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind LIKE 'tune.%' AND status IN ('queued','running'))", [], |r| r.get::<_, bool>(0)).unwrap());
         // A cancelled in-flight call may still be billed. Keep unknown-attempt
         // holds, but release every unstarted reservation and conserve the ledger.
+        let witness: String = f.db().query_row(
+            "SELECT json_object(
+              'reservations',(SELECT json_group_array(json_array(r.attempt,r.amount_micros,r.unresolved,
+                            (SELECT json_group_array(s.state) FROM admission_starts s WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
+                            FROM reservations r WHERE r.unresolved=0),
+              'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+            [], |row| row.get(0),
+        ).unwrap();
+        eprintln!("TERMINAL_HOLD_WITNESS {witness}");
         assert!(
             !f.db()
                 .query_row(
