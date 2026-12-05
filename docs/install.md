@@ -110,7 +110,7 @@ bash install.sh --uninstall --dir "$HOME/bin"
 
 ## 🍺 Homebrew
 
-With Homebrew already installed on a supported platform:
+Verify that the published tap formula targets the release you want, then use Homebrew on a supported platform:
 
 ```bash
 brew install shoemoney/tap/squad

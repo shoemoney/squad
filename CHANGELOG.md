@@ -23,11 +23,6 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Command results are readable text by default, including export, model proof and plan output; scripts must request `--json` for machine-readable records.
 - **Changed:** `squad send` exits with code 7 when the account-wide free quota is exhausted, without cycling through free members; wait for the displayed local reset time and resume the saved session.
 
-### Coming with the next batch
-
-- Approval requires a fresh press of the printed key; modified Enter does nothing on a spending review. <!-- pending: next-batch-approval -->
-- On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. <!-- pending: next-batch-approval -->
-
 ### PRD quality
 
 - **Fixed:** Limit PRD repairs to the retries already allowed.

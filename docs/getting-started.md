@@ -6,7 +6,6 @@ The daily limit applies to one saved session and resets each local calendar day;
 
 ## 🧰 Ready to begin
 
-> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
 
 - 📦 Install Squad and check `squad --version`. These instructions describe the 1.0 branch; earlier published releases can differ.
 - 🖥️ Use an interactive terminal at least **80 columns × 24 rows**.
@@ -71,7 +70,7 @@ Setup tests the **settings-file destination before model information is download
 
 A validated key stays in memory until you **finish setup**, or explicitly select **Save my key and try again later**. Esc, quit and Ctrl+C do not save it. A quit confirmation defaults to continuing setup; choose its labelled exit to leave. Session-only setup never writes the credential and asks for it again after exit; it can retain nonsecret model IDs in the session.
 
-A free-only key can proceed directly into free checks without the optional paid-scan consent screen. For a paid scan, read its **at most** price and checked scope before pressing `a`. After scanning, `1` chooses **Cheap**, `2` **Mid-price**, `3` **Premium**, and `f` **Free**. Fresh paid setup starts at Mid-price. Enter accepts the displayed selection; it does not choose a different price class. If the preset cannot supply its required ready models, setup explains that and waits for a deliberate alternative.
+A free-only key can proceed directly into free checks without the optional paid-scan consent screen. For a paid scan, read its **at most** price and checked scope before pressing `a`. After scanning, `1` chooses **Cheap**, `2` **Mid-price**, `3` **Premium**, and `f` **Free**. Fresh paid setup starts at Mid-price. Each paid preset selects three eligible models when enough qualify. Enter accepts the displayed selection; it does not choose a different price class. If the preset cannot supply its required ready models, setup explains that and waits for a deliberate alternative.
 
 ## 🆓 When the free daily quota runs out
 
@@ -90,7 +89,7 @@ These are three action rows plus help on this branch. There is no automatic paid
 
 1. 🧱 In the room choose **Build a plan**, then **Tournament**, using arrows and `Enter`.
 2. ✍️ Type a small question, for example “Design a local checklist app for one person.” Submit it and review the participant selection.
-3. 💰 Read the checked summary, **likely** cost, **maximum** cost and remaining budget. In guided review, `Enter` accepts the highlighted run choice; `Esc` goes back. A limit refusal offers a smaller/cheaper choice or an explicitly selected limit change. Enter never approves admission estimates or reservations above the limit.
+3. 💰 Read the checked summary, **likely** cost, **maximum** cost and remaining budget. Follow the printed key. Above the confirmation threshold, the first guided Tournament requires `3` or `T` to keep the roster and approve. Enter backs out when Enter approval is unavailable. A limit refusal offers a smaller/cheaper choice or an explicitly selected limit change. Enter never approves admission estimates or reservations above the limit.
    Ordinary expert cost review preselects cancellation: Enter cancels and `y` approves. Guided checked review can select Run for Enter. See [what Enter approves](pricing-and-limits.md#price-controls).
 4. ⏳ Let the contest finish. The result menu saves the result and shows its filename. If saving fails, use the offered retry or choose a writable path with `/save <path>`; do not treat an error as a saved file.
 5. 📖 Choose the labelled read action to inspect the saved result. You already have your first saved output; continuing the chain is optional.

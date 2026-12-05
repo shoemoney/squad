@@ -10,7 +10,7 @@ Squad uses your OpenRouter key and credit. A free roster still needs a key and w
 
 Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 
-The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> `--max-usd` for `squad run plan` and `squad send` is pending and is not available in the checked trunk. <!-- pending: spend-admission -->
+Direct MCP reviews accept a per-call `max_usd`. `squad send` and `squad run plan` have no `--max-usd` flag.
 
 ## 💰 Read the quote
 
@@ -20,7 +20,7 @@ The terminal app and `squad send` have a daily limit and confirmation threshold,
 | 🧱 **At most / reserve** | Bounded work allowance, including supported retries and replacements |
 | 🧮 **Remaining** | Today's limit minus known spend and pending reservations in this session |
 | 🧾 **Actual** | Provider-reported cost used to settle the ledger |
-| ⏳ **Pending / unknown** | Unsettled work; see the current-trunk no-ID exception below |
+| ⏳ **Pending / unknown** | Unsettled work can retain a possible charge even without a provider request ID |
 
 ### 💵 How amounts are displayed
 
@@ -43,9 +43,8 @@ flowchart TD
 
 ## ⌨️ What Enter approves
 
-> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
 
-- ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
+- ▶️ **Guided review and follow-ups:** Follow the printed key once the quote is ready. Above the threshold, the first guided Tournament uses `3` or `T` to keep the roster and approve. Enter backs out when Enter approval is unavailable.
 - 🛑 **Ordinary expert cost confirmation:** Enter/Esc/`n` cancels; `y` approves. Checked guided review can preselect Run, so Enter approves the displayed plan. Above the confirmation threshold, the ordinary footer says **Enter: Back to edit the request**. This approval threshold is separate from the daily admission cap; neither Enter nor Y bypasses that cap.
 - 🧱 **Daily cap:** the run action does not raise it; a limit change requires its labelled choice. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
 - 🎛️ **Price class:** Enter keeps the selected class. Cheap, Mid-price, Premium and Free changes require their labelled selection. An unavailable preset is not silently replaced by another class.
@@ -72,7 +71,8 @@ in the same stage admission tests pin these cases.
 | Setting | Default | Scope |
 |:--|:--|:--|
 | `SQUAD_DAILY_MAX_USD` | `$150` | Local-day cap in the session ledger, including pending work; not an account-wide OpenRouter cap |
-| `SQUAD_DEBATE_CONFIRM_USD` | `$2` | Expected-cost threshold above which normal admission requires confirmation |
+| `SQUAD_CONFIRM_USD` | `$2` | Common admission compares the upper bound. Legacy MCP ask compares expected cost. |
+| `SQUAD_DEBATE_CONFIRM_USD` | `$2` | Legacy Tournament compares worst-case cost. |
 
 For a deliberately smaller limit, launch from the shell:
 
@@ -82,7 +82,7 @@ SQUAD_DAILY_MAX_USD=5 squad
 
 > 👀 **You should see:** a $5 daily limit for this launch's session, unless an effective persisted limit takes precedence. Free scanning does not erase your original paid limit. Read the actual budget display before approving work.
 
-`--yes` in headless use approves confirmation; it does not bypass admission, pricing or the daily cap. On the checked trunk, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release their hold. Other unresolved receipts can retain holds. **Coming with 1.0, pending integration:** retain uncertainty and possible charges for the no-ID case too. <!-- pending: fix/v1.0.0-one-admission -->
+`--yes` in headless use approves confirmation; it does not bypass admission, pricing or the daily cap. On the billing RC, a durably started request without a committed result can retain an unknown charge even without a provider request ID. A request proven unsent is handled separately.
 
 A reservation is headroom, not an extra charge: do not add it to actual spend. Failed attempts can cost money, and unknown receipts can retain a hold.
 

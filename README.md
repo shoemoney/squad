@@ -68,7 +68,9 @@ squad setup
 squad
 ```
 
-> 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` identifies the installed release. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
+> 👀 **Stable install:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` identifies the installed release.
+
+> 🆕 **1.0 candidate walkthrough:** The following setup and start-menu screens are from the candidate. The installed stable version may show different screens. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
 
 <details>
 <summary>🧪 What the install checks covered</summary>
@@ -89,11 +91,11 @@ The 1.0.0 publication checks are still pending. [Linux install evidence](docs/in
 2. **Session only:** use the [hidden prompt](docs/getting-started.md#-keep-your-key-out-of-shell-history), never a key pasted into a command.
 3. **Private settings file:** create it through `squad setup --env-file /absolute/private/squad.conf`; reuse the path, not the key, in client commands.
 
-**Your first plan:** choose **Build a plan**, pick **Tournament**, type a question, choose participants, read the checked summary and press Enter. The reader shows the saved file name. `/save [path]` saves the result somewhere you choose; a finished PRD gets a `-prd.md` name. Sessions live under `~/.local/share/squad` on Linux and `~/Library/Application Support/squad` on macOS. `squad -r` resumes the newest session; a bare `squad` starts a new one. [Walkthrough](docs/getting-started.md)
+**Your first plan:** choose **Build a plan**, pick **Tournament**, type a question, choose participants, read the checked summary and follow its printed approval key. For the first guided Tournament above the confirmation threshold, press `3` or `T` to keep the roster and approve. Enter backs out when Enter approval is unavailable. The reader shows the saved file name. `/save [path]` saves the result somewhere you choose; a finished PRD gets a `-prd.md` name. Sessions live under `~/.local/share/squad` on Linux and `~/Library/Application Support/squad` on macOS. `squad -r` resumes the newest session; a bare `squad` starts a new one. [Walkthrough](docs/getting-started.md)
 
 | 📥 Other ways to install | Command or page |
 |:--|:--|
-| 🍺 Homebrew, after the release-day tap update | `brew install shoemoney/tap/squad` |
+| 🍺 Homebrew, after verifying the published tap version | `brew install shoemoney/tap/squad` |
 | 🧪 The tagged beta, in its own folder (optional) | To install the beta, select its tag with the commands below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 
@@ -114,7 +116,7 @@ prefix of at least eight characters. `squad sessions` lists the saved IDs.
 |:--|:--|:--|
 | 🚪 **First run** | Interactive `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new session has a valid key but only implicit default member models |
 | 🔑 **Key** | Key entry screen and model picker | Masked key entry, a key check, then roster choice. The key is saved only when you finish setup or explicitly choose to save it |
-| 🎚️ **Paid presets** | Choose models yourself | **Cheap**, **Mid** (default) and **Premium** presets, prices shown |
+| 🎚️ **Paid presets** | Choose models yourself | **Cheap**, **Mid-price** (default) and **Premium** presets, prices shown |
 | 💸 **Price prompt** | A cost preview before paid contests | A likely and a maximum price before each paid chain step ([details](#-pricing-and-limits)) |
 
 **🆕 What a fresh `squad` does on the 1.0 candidate:**
@@ -199,7 +201,7 @@ flowchart TD
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: each model writes an entry without seeing the others, every model scores the others' entries blind, the lowest score is eliminated each round, and the last one standing is saved as champion.</sub>
+<sub>In words: each model writes an entry without seeing the others, every model scores the others' entries blind, valid ballots or honorary judging determine the elimination. If quorum fails and the honorary judge is unavailable, the run can stop without a champion.</sub>
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/hero-close.gif">
@@ -361,7 +363,7 @@ The saved document leads with the answer. Supporting evidence and Run details st
 </details>
 
 <details>
-<summary>🆘 Help: F1 on any screen</summary>
+<summary>🆘 Help: F1 where context help is available</summary>
 
 ![Terminal recording of context help and the global key reference. Synthetic offline fixture.](docs/media/v1.0.0/help.gif)
 
@@ -384,38 +386,37 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 ### 🔒 The price rules
 
-> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
 
-🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** Not true of v0.8.0 or the beta (see [Coming in 1.0](#-coming-in-10)). Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
+🆕 **1.0 candidate behavior, observed in the dated live acceptance runs on 2026-12-03.** The release is still in qualification (see [Coming in 1.0](#-coming-in-10)). Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
 
 ```mermaid
 flowchart TD
-    A[Quote: likely, maximum] --> B{Fits remaining limit?}
-    B -->|Yes| C[Enter runs it]
-    B -->|No| D[Capped run, or Back]
-    C --> E[Estimate must fit before starting]
+    A[Quote: likely, maximum] --> B{Maximum fits daily balance?}
+    B -->|Yes| C[Follow printed approval key]
+    B -->|No| D[Offered cap, repair or Back]
+    C --> E[Admission checks the bound]
     D --> E
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; estimates must fit before dispatch. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.</sub>
+<sub>In words: when likely cost fits but the maximum does not, some stages offer a capped run that may stop with a partial result. If likely cost does not fit, choose an offered repair, explicitly change the limit, or go back. The confirmation threshold is separate from the daily cap.</sub>
 
 | 🔒 Rule | What it means |
 |:--|:--|
 | 🏷️ **Quote first** | Every paid guided-chain stage shows a likely price and a maximum price before it runs |
-| ⏎ **Guided Enter approves fitting estimates** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
+| ⏎ **Follow the printed approval key** | Above the confirmation threshold, the first guided Tournament uses `3` or `T` to keep the roster and approve. Enter backs out when Enter approval is unavailable. Ordinary expert confirmation uses `y` to approve |
 | 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
 | 🆓 **Catalog-priced free** | OpenRouter determines free-model account eligibility, subject to provider rate limits |
 
 | 🎚️ Paid preset | Idea |
 |:--|:--|
-| 🪙 **Cheap** | Three proven models at the lower end of the price range |
-| 💰 **Mid** (default) | Three proven models around the middle of the price range |
-| 💎 **Premium** | Three proven models at the upper end of the price range |
+| 🪙 **Cheap** | Three eligible models at the lower end of the price range |
+| 💰 **Mid-price** (default) | Three eligible models around the middle of the price range |
+| 💎 **Premium** | Three eligible models at the upper end of the price range |
 
-The sets can overlap; their prices are shown before you pick.
+Each preset selects three eligible models when enough qualify. The sets can overlap, and prices are shown before you pick.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/price-prompt-close.gif">
@@ -460,15 +461,16 @@ One run each; prices move, so the quote the app shows before each step is the nu
 | Setting | Default | Effect |
 |:--|:--|:--|
 | `SQUAD_CONFIRM_USD` | `2` | Billing RC: ordinary confirmation compares the worst-case cost to this threshold. Above it, review and explicitly approve the quote. |
+| `SQUAD_DEBATE_CONFIRM_USD` | `2` | Legacy Tournament worst-case confirmation threshold |
 | `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |
 
-These confirmation settings describe the billing RC at `f07469d3d`. Earlier builds may show the legacy setting name.
+The billing RC recognizes both settings. Common admission compares the upper bound with `SQUAD_CONFIRM_USD`. Legacy MCP ask compares expected cost with that same setting. Legacy Tournament uses `SQUAD_DEBATE_CONFIRM_USD` and compares the worst case.
 
 🛟 **Result unknown:** if a request started but no local result was saved, Squad keeps saved answers and the possible charge. The recommended **Enter** action returns without sending another request. **s** stops the saved run and keeps its answers and charges. After stopping, choose models and submit a fresh request for a new price review. Waiting may settle the bill but cannot retrieve an unsaved answer.
 
-The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. The printed approval key authorizes the displayed quote. Admission checks the daily balance independently. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 
-The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> A `--max-usd` flag for `squad run plan` and `squad send` is being added; it is not available in the checked trunk. <!-- pending: spend-admission -->
+Direct MCP review tools accept `max_usd` for a per-call limit. `squad send` and `squad run plan` have no `--max-usd` flag.
 
 Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.
 
@@ -478,7 +480,7 @@ A reservation is headroom, not a charge. A run can start and later stop at the d
 
 ## 🛟 Member fail-over
 
-For supported failures, an eligible member can take over the role automatically, and the room shows the take-over as it happens. Some roles and quota failures cannot use ordinary substitution. Naming the member who took over inside the saved document is a fix in 1.0 qualification; the recording below was made before it.
+For supported failures, an eligible member can take over the role automatically, and the room shows the take-over as it happens. Some roles and quota failures cannot use ordinary substitution. The recorded saved result does not name the replacement member.
 
 ```mermaid
 flowchart TD
@@ -497,7 +499,7 @@ flowchart TD
   <img src="docs/media/v1.0.0/member-failover.gif" alt="Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.">
 </picture>
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the room shows it, while the saved patch reader does not yet name who took over (a 1.0 qualification fix). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the room shows it, while the saved patch reader does not yet name who took over (the room is the evidence for who took over). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>
 
 Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)
 
@@ -520,11 +522,11 @@ flowchart TD
 
 <sub>In words: your coding agent calls Squad's server, the server runs the room, the room asks the models, and the result goes back to the agent.</sub>
 
-Your coding client connects over stdio or authenticated Streamable HTTP and uses the same roster and daily budget. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
+Your coding client connects over stdio or authenticated Streamable HTTP and uses the same roster and daily budget. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in. HTTP generates a private token file by default when valid room configuration is available. Otherwise supply a token file or configure OAuth.
 
 ![Terminal recording of a scripted client starting the tool server, listing 13 tools and reading the roster. Synthetic offline fixture.](docs/media/v1.0.0/tool-server.gif)
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture: a small script initializes the server, lists 13 tools and calls the roster tool. [Open the GIF file](docs/media/v1.0.0/tool-server.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture: a small script initializes the server, lists 13 tools and calls the roster tool. For authenticated captures, use masked fixture values and keep the bearer token and client configuration off screen. [Open the GIF file](docs/media/v1.0.0/tool-server.gif)</sub>
 
 [Server, cost authorization and limits](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md)
 
@@ -557,12 +559,12 @@ Your coding client connects over stdio or authenticated Streamable HTTP and uses
 
 | Key | Effect |
 |:--|:--|
-| F1 | Context help |
+| F1 | Open context help where available |
 | Ctrl+P | Command palette |
 | Ctrl+G | Toggle expert and guided presentation |
 | Ctrl+C while working | Cancel current work, then follow the recovery choices |
 | Ctrl+C while idle | Exit |
-| Esc | Return to the previous choice |
+| Esc | Follow the current screen’s Back, Close or Stay action |
 
 Headless: `squad send '@all What should this release include?' --yes --json`. `--yes` approves the cost confirmation, not unlimited spending; the daily cap still applies.
 
@@ -588,7 +590,9 @@ The repository contains a Homebrew formula template; check the tap’s current f
 | Room already open | Close the process using that session, or start a separate session |
 | Context too large | Choose an offered summary or staged recovery, or reduce the supplied material |
 | `Terminal too small` | Resize to at least **80×24** |
-| Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; plain mode is not the full interactive wizard |
+| Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; bare `TERM=dumb` prints alternatives and exits 0. An unsupported fullscreen request without plain mode exits 2 |
+
+Headless exit **7** reports the account’s daily free-model quota refusal.
 
 [Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md)
 
@@ -598,7 +602,7 @@ The repository contains a Homebrew formula template; check the tap’s current f
 |:--|:--|:--|
 | 🧭 **Journey** | Start menu, guided chain from Tournament to a saved PRD, checked recovery | Same chain, with a price quote at every paid step |
 | 🛟 **Recovery** | Member fail-over, state-preserving help, clearer saved results | Setup keeps your key out of the file unless you choose to save it |
-| 💸 **Money** | Cost preview, daily limit, free roster | Cheap, Mid and Premium presets; likely and maximum price before every paid step |
+| 💸 **Money** | Cost preview, daily limit, free roster | Cheap, Mid-price and Premium presets; likely and maximum price before paid guided-chain stages |
 | 🚪 **First run** | Interactive `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new session has a valid key but only implicit default member models |
 | 🛠️ **Installer** | macOS arm64 and Linux x64 | Hardened for a stock machine, checked in CI |
 

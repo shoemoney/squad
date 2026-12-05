@@ -12,7 +12,7 @@ Squad can run without the full-screen terminal UI. The headless commands are
 | `NO_COLOR` | Any non-empty value disables all colour SGR sequences, including default colour resets. Empty has no effect. Bold, underline and reverse remain available, preserving selection and emphasis. Names, status labels and symbols remain visible. |
 | `CLICOLOR_FORCE` / `FORCE_COLOR` | Non-empty values other than `0` force colour capability. `FORCE_COLOR=1`, `2`, `3` select ANSI-16, 256 colours, and true colour respectively; `CLICOLOR_FORCE` enables the detected tier. `FORCE_COLOR=0` disables colour even on a TTY. `NO_COLOR` wins. Forcing colour never forces fullscreen startup. |
 | `CLICOLOR=0` | Disable automatic colour unless forced. |
-| `TERM=dumb` or redirected stdin/stdout | Never enter raw mode, probe the terminal, create a session or open the full-screen UI for a bare launch/resume. Print headless alternatives and exit 2 because the requested UI cannot be served. Explicit headless commands continue normally. |
+| `TERM=dumb` or redirected stdin/stdout | Never enter raw mode, probe the terminal, create a session or open the full-screen UI for a bare launch/resume. Bare `TERM=dumb` prints plain help and exits 0. An unsupported fullscreen request without plain mode exits 2. Explicit headless commands continue normally. |
 | `SQUAD_FX=off` | Disable animation; render settled state. |
 | `SQUAD_REDUCED_MOTION=1` | Disable animation, overriding even `SQUAD_FX=full`. Empty or `0` has no effect. On macOS, the local `com.apple.universalaccess reduceMotion` preference is read once with `defaults`; an unavailable preference falls back to the environment setting. |
 | `LC_ALL`, then `LC_CTYPE`, then `LANG` | A non-UTF-8 locale such as `LC_ALL=C` selects ASCII for every TUI cell and human headless output, including borders and future/provider glyphs. Known symbols have readable equivalents; other characters become `?`, preserving cell width. With no locale override, assume UTF-8. JSON and saved documents preserve Unicode. |
@@ -100,6 +100,7 @@ bare array.
 | 4 | Storage, data directory or session failure. |
 | 5 | Provider/unavailable failure without useful results. |
 | 6 | Daily budget refusal or unknown cost preventing admission. |
+| 7 | Account daily free-model quota refusal. |
 | 130 | SIGINT cancelled the one-shot command. |
 
 For `send`, a completed reply/result plus a failure exits 1. With no completed

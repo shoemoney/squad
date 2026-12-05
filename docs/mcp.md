@@ -8,7 +8,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per local day per session**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
+For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Legacy ask compares expected cost with `SQUAD_CONFIRM_USD` (default **$2**). Legacy Tournament compares worst-case cost with `SQUAD_DEBATE_CONFIRM_USD` (also **$2**). Above the respective threshold, approval is required. Declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per local day per session**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
 ## 📚 Local clients over stdio
 
@@ -296,8 +296,8 @@ A dropped request does not abort the cleanup worker.
 
 `squad --mcp-http 127.0.0.1:8790` starts the same Streamable HTTP service as
 `squad mcp --http 127.0.0.1:8790`. If neither `--token-file` nor OAuth settings are
-provided, Squad generates `mcp-http.token` in its session directory with mode 0600,
-prints the private token-file path without the token and reuses the file thereafter. Explicit
+provided and valid room configuration is available, Squad generates `mcp-http.token` in its session directory with mode 0600,
+prints the private token-file path without the token and reuses the file thereafter. Without valid configuration, supply a token file or configure OAuth. Explicit
 `--token-file` continues to enforce private permissions and reject symlinks.
 Non-loopback binds require `mcp --allow-remote`, an HTTPS public endpoint, and
 authentication. Loopback remains the default binding policy.
