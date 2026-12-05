@@ -74,7 +74,7 @@
   "crates/squad-tui/src/help/mcp.rs": "5b08a7ad16830378f90cd310ec852d42bc74d8f6041d1543194ecfeb76f086a0",
   "crates/squad-tui/src/help/menus.rs": "8b93cba6310ae12c5d284feef9b4119390b21a07b2f570c8e818c09236ffc7b1",
   "crates/squad-tui/src/help/mod.rs": "fb7db42767f7b92ef6c95350250119efc4fbc243fd311a4aa703da9d6ab78760",
-  "crates/squad-tui/src/help/recovery.rs": "f334a78bfd008a9b2390c38915a75b764a1dfe02da4fe969817ecd10b2b20e7a",
+  "crates/squad-tui/src/help/recovery.rs": "021600f47939f54a37f416b6275c81ec5845f6360e67d86c14adf945046e009d",
   "crates/squad-tui/src/help/setup.rs": "7f2ab2568348bc4a576dfcb95a5c6c95f0eb7e3e16174bd4b894e1c01038ebc0",
   "crates/squad-tui/src/help/states.rs": "7eb83837e5999a4047eb3cb9bfddff1d7cfdaffb2cd46a462531fb7113894fd5",
   "crates/squad-tui/src/input_events.rs": "6451223146e3c97140e902a9aec3f506af9c40758c0d8829597db64dcbf692cd",

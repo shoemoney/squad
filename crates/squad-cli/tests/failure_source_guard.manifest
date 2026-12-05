@@ -469,7 +469,7 @@ squad-tui/src/help/details.rs|4aba2b6510757639|1
 squad-tui/src/help/mcp.rs|423999230e5ee902|1
 squad-tui/src/help/menus.rs|9009e81478489dd8|1
 squad-tui/src/help/mod.rs|775bbcae091ab473|1
-squad-tui/src/help/recovery.rs|a8db76c75f30dfd1|1
+squad-tui/src/help/recovery.rs|a29a4215b800ba20|1
 squad-tui/src/help/setup.rs|b7c4d8cdba88eb15|1
 squad-tui/src/help/states.rs|5db381add9d83cfd|1
 squad-tui/src/input_events.rs|308541b6c2467467|1

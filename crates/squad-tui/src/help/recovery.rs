@@ -169,10 +169,10 @@ pub fn repair(code: ErrorCode) -> &'static str {
             "This work exceeds the approved amount. Return to the result or review a new quote before starting more work."
         }
         COST_UNKNOWN => {
-            "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."
+            "The final cost is unavailable or missing prices prevent a future quote. Recommended: inspect accounting details and wait for receipts. Choose models with published prices before starting new work. Esc: keep the draft and go back."
         }
         DAILY_MAX_REACHED => {
-            "The selected step cannot fit the available session funds. Choose a fitting option below, reduce the request, or wait until the next local calendar day. Approval cannot bypass the session limit. Applies to this session only; resets each local calendar day. New sessions have separate ledgers."
+            "The selected step cannot fit the available session funds. Recommended: inspect the remaining balance without submitting. Choose a fitting option below, reduce the request, or wait until the next local calendar day. Approval cannot bypass the session limit. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Esc: keep the draft and go back."
         }
         STORAGE_LIMIT | DATA_DIR_NOT_WRITABLE => {
             "Storage could not accept the change. Keep your draft, free space or repair directory permissions, then retry. Reopen the session if work was interrupted."
