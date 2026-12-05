@@ -125,7 +125,7 @@ squad-core/src/export/probe.rs|260bf96cf17042d6|1
 squad-core/src/export/rank.rs|ed9dfcffb3e71bd0|1
 squad-core/src/export/readable.rs|00a5600800071f16|1
 squad-core/src/export/readback.rs|fea07ef066503ab9|1
-squad-core/src/export/result.rs|1d629cc821e669a0|1
+squad-core/src/export/result.rs|ce3f22bcc3c23b71|1
 squad-core/src/export/survey.rs|de43e75bbb382333|1
 squad-core/src/export/tournament.rs|87b8d509ba8cc122|1
 squad-core/src/export/tournament_votes.rs|c731921043b46df6|1

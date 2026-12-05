@@ -2784,6 +2784,12 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let mut doc = parse(strip_saved_line(strip_note(&named)));
     doc.secs
         .retain(|section| section.title != "Managed session provenance");
+    let retained_prd_records = if kind == ContestKind::BassAckwardsPrd {
+        doc.index("Saved contest references")
+            .map(|index| doc.secs.remove(index).body)
+    } else {
+        None
+    };
     if recovered_prd
         && !super::bass_ackwards_prd::has_input_coverage(&named)
         && let Some(title) = doc.secs.first_mut()
@@ -3054,6 +3060,14 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             "{}\n{exchange}\n\n{}",
             &rendered[..details],
             &rendered[details + 1..]
+        )
+    } else {
+        rendered
+    };
+    let rendered = if let Some(records) = retained_prd_records {
+        format!(
+            "{rendered}\n\n### Saved contest references\n\n{}",
+            records.trim()
         )
     } else {
         rendered
