@@ -170,6 +170,7 @@ enum PublicFact {
     Reservation(crate::send::ReservationBalance),
     ProofRetirement { id: String, listed: bool },
     MissingQuote(u64),
+    NewerStore(std::path::PathBuf),
 }
 #[derive(Clone, Debug)]
 /// Arbitrary diagnostics have no promotion constructor.
@@ -198,6 +199,9 @@ impl PublicCause {
             id: id.into(),
             listed,
         })))
+    }
+    pub(crate) fn newer_store(path: &std::path::Path) -> Self {
+        Self(Box::new(PublicFact::NewerStore(path.to_owned())))
     }
     pub fn missing_quote(sequence: u64) -> Self {
         Self(Box::new(PublicFact::MissingQuote(sequence)))
@@ -278,6 +282,11 @@ impl PublicCause {
             PublicFact::Arguments(facts) => facts.report(),
             PublicFact::Runtime(fact) => fact.report(),
             PublicFact::Session { id, issue } => format!("Session {id}: {}", issue.text()),
+            PublicFact::NewerStore(path) => squad_store::StoreError::from(
+                rusqlite::Error::InvalidParameterName("squad-newer-schema".into()),
+            )
+            .at_path(path)
+            .to_string(),
             PublicFact::Configuration(fact) => fact.report(),
             PublicFact::Theme(fact) => fact.report(),
         }
