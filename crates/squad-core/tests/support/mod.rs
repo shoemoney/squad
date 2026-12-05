@@ -111,10 +111,16 @@ impl Fixture {
             },
         );
         let store = Store::open(dir.path().join("room.sqlite")).unwrap();
-        store.call(|db| {
-            db.execute("INSERT INTO catalog VALUES (?,131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[\"reasoning\"]','2026-11-25T00:00:00Z')", [MODEL])?;
-            Ok(())
-        }).unwrap();
+        let supported_parameters = serde_json::to_string(&model.supported_parameters).unwrap();
+        store
+            .call(move |db| {
+                db.execute(
+                    "INSERT INTO catalog VALUES (?,131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}',?,'2026-11-25T00:00:00Z')",
+                    rusqlite::params![MODEL, supported_parameters],
+                )?;
+                Ok(())
+            })
+            .unwrap();
         let mut router = Router::new(
             store.clone(),
             config.agents.iter().map(|a| a.nick.clone()).collect(),

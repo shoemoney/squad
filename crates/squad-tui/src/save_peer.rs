@@ -1,20 +1,25 @@
-//! Peer saves count attempt identities, not repeated accounting snapshots.
+//! Saved costs count attempt identities using the ledger's per-attempt rounding.
 use squad_protocol::*;
 pub(super) fn cost(events: &[CommittedEnvelope], id: ContestId) -> Option<f64> {
     let mut costs = std::collections::BTreeMap::new();
     for event in events {
         if let EnvelopePayload::UsageRecord(u) = &event.content
             && u.contest_id == Some(id)
-            && let Some(cost) = u
-                .usage
-                .as_ref()
-                .and_then(|u| u.cost_usd)
-                .or(u.estimated_cost_usd)
+            && let Some(cost) = u.usage.as_ref().and_then(|u| u.cost_usd)
+            && cost.is_finite()
+            && cost >= 0.0
+            && cost * 1_000_000.0 < i64::MAX as f64
         {
-            costs.insert((u.work_id, u.attempt), cost);
+            costs.insert((u.work_id, u.attempt), (cost * 1_000_000.0).round() as i64);
         }
     }
-    (!costs.is_empty()).then(|| costs.values().sum())
+    if costs.is_empty() {
+        return None;
+    }
+    costs
+        .values()
+        .try_fold(0i64, |total, cost| total.checked_add(*cost))
+        .map(|micros| micros as f64 / 1_000_000.0)
 }
 #[cfg(test)]
 mod tests {
@@ -35,7 +40,11 @@ mod tests {
                 started_at: std::time::SystemTime::now().into(),
                 ended_at: None,
                 outcome: UsageOutcome::Completed,
-                usage: None,
+                usage: Some(Usage {
+                    input_tokens: 1,
+                    output_tokens: 1,
+                    cost_usd: Some(cost),
+                }),
                 estimated_cost_usd: Some(cost),
                 debate_id: None,
                 case_id: None,
@@ -64,5 +73,21 @@ mod tests {
             }
         };
         assert_eq!(cost(&[make(0.2), make(0.1), make(0.1)], id), Some(0.1));
+        let mut other = make(0.2);
+        if let EnvelopePayload::UsageRecord(record) = &mut other.content {
+            record.attempt = 2;
+        }
+        assert_eq!(cost(&[make(0.1), make(0.1), other], id), Some(0.3));
+        let mut unknown = make(10.0);
+        if let EnvelopePayload::UsageRecord(record) = &mut unknown.content {
+            record.usage = None;
+            record.estimated_cost_usd = Some(999.0);
+        }
+        assert_eq!(cost(&[make(0.1), unknown], id), Some(0.1));
+        // Recorded receipt updates can differ below the ledger's micro-dollar unit.
+        assert_eq!(
+            cost(&[make(0.0106269), make(0.0106269)], id),
+            Some(0.010627)
+        );
     }
 }

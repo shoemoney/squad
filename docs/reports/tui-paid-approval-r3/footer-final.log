@@ -1,0 +1,64 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.62s
+     Running tests/guided_chain_forecast.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_chain_forecast-5e5d04b7b9fb5d25)
+
+running 5 tests
+test guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_threshold ... ok
+test captured_paid_tournament_cannot_spend_before_explicit_free_repair ... ok
+test completed_external_confirmation_retires_only_its_stale_chain_review ... ok
+test first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair ... ok
+test cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_below_full_path_bound ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/guided_confirmation_limit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_confirmation_limit-2f853606e979b7e2)
+
+running 9 tests
+test moving_to_run_does_not_let_enter_bypass_confirmation_limit ... ok
+test hidden_guided_enter_cancels_even_after_selecting_a_different_price_class ... ok
+test guided_inside_limit_80x24 ... ok
+test guided_no_limit_80x24 ... ok
+test guided_above_limit_80x24 ... ok
+test covered_guided_review_leaves_escape_to_visible_session_picker ... ok
+test guided_no_limit_120x36 ... ok
+test guided_above_limit_120x36 ... ok
+test guided_inside_limit_120x36 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/guided_footer.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_footer-3dad14cdefafb188)
+
+running 2 tests
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_footer__guided_safe_footer_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_footer__guided_safe_footer_120x36.snap
+test guided_footer_80x24 ... ok
+test guided_footer_120x36 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/guided_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_visibility-d51ccccfb4a7254d)
+
+running 5 tests
+test hidden_guided_enter_chooses_safe_back ... ok
+test invisible_guided_quote_cannot_approve ... ok
+test overflowing_guided_prices_require_a_larger_window ... ok
+test guided_resize_invalidates_approval_before_redraw ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_visibility__guided_full_price_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_visibility__guided_full_price_120x36.snap
+test guided_complete_prices_and_controls_share_supported_frames ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/owned_limit_scope.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/owned_limit_scope-35a1bf100f71f97e)
+
+running 5 tests
+test preflight_scope_precedes_optional_long_roster ... ok
+test preflight_session_scope_80x24 ... ok
+test preflight_session_scope_120x36 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__guided_scope_80x24.snap
+test guided_session_scope_80x24 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__guided_scope_120x36.snap
+test guided_session_scope_120x36 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

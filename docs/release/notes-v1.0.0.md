@@ -6,6 +6,8 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 ## 🔑 First run and setup
 
+- Recognize retired selections before health checks and runtime calls, and require an explicit replacement or run-local decision for retired catalog proofs.
+
 - Find cost and budget help more easily and avoid duplicate checks when a member and judge use the same model.
 - Start guided setup with an existing environment key, choose a writable or session-only settings destination, and see current model availability instead of stale successes.
 - Approve paid model checks before they run and save your key only by completing setup or choosing the explicit save-for-later action.
@@ -70,3 +72,9 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 - Failover remains selective, with peer ballots retaining their assigned voter and Tune retaining its executor.
 - Interactive plain mode and Linux ARM64 or static musl archives are reserved for a release after 1.0.
 - Human screen-reader and broader native-terminal verification remain incomplete.
+
+## Quota and recorded outcomes
+
+- Pause at the account-wide daily free quota with saved work and a separate paid-continuation review.
+- Retain the funded price ceiling across retries and report each billed attempt once.
+- Keep substantive numbers in anonymous Tournament evidence and align attack status instructions with the schema.

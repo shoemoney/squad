@@ -26,6 +26,18 @@ fn build() -> Vec<DetailHelp> {
     group!(grill::GrillPassReason, [Grill, Reports, Detail], {Pass => "The reviewer supplied no further question for this pass. Read the revised plan before continuing.",Timeout => "This participant missed the response deadline. Remaining work may continue. Check the final outcome before starting again.",Error => "This participant reported a problem. Read its diagnostic before choosing another model or retrying a failed ordinary reply."});
     group!(negative_nancy::ReasonStatus, [NegativeNancy, Reports, Detail], {FixedByRevision => "The revision addressed this reason. Check the change before treating the risk as resolved.",Survived => "This concern survived review. Read its supporting evidence before patching or accepting the risk.",NewAfterRevision => "This reason first appeared after the rewrite. Review it together with the revised plan."});
     group!(trace::TraceClaimStatus, [Trace, TraceClaim, Reports, Detail], {Supported => "The source supports this claim. Read the quotation in its original context before relying on it.",Disputed => "Sources or reviewers disagree about this claim. Compare quotations and qualify your conclusion.",Unsupported => "The supplied source does not support this claim. Remove it or supply better source material.",Unverified => "This claim has not been verified. Keep it uncertain until a source check succeeds."});
+    group!(contest::QuestionReviewReason, [Confirm, Transcript, Detail], {
+        Requested => "This request has a saved price review. Read the upper bound, then press Y to send or Enter or Esc to go back.",
+        AboveThreshold => "The upper bound exceeds your confirmation limit. Press Y only if you want to approve this exact quote, or Enter or Esc to go back.",
+        Changed => "The original quote no longer covers the request. Read the replacement price before approving, or go back and keep your draft.",
+        Expired => "This quote expired before dispatch. Return to the draft and submit again for an updated quote.",
+        PriceClassChange => "The request would use a different price class. Read the new bound before approving, or go back and choose another model."
+    });
+    group!(free_quota::FreeQuotaReleaseReason, [Detail, Transcript], {
+        ManualReopen => "The saved quota pause was reopened manually. Inspect the next attempt and its price before proceeding.",
+        PaidApproval => "The exact paid continuation was approved. It applies to the held work listed on that quote.",
+        ProviderReset => "The provider quota reset released the hold. Wait for resumed replies or stop the remaining work."
+    });
     rows
 }
 pub fn contains(value: &serde_json::Value, wire: &str) -> bool {

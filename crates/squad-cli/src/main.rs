@@ -125,25 +125,31 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
     Ok(())
 }
 
+fn runtime_error(error: std::io::Error) -> CliFailure {
+    CliFailure {
+        code: if error.kind() == std::io::ErrorKind::InvalidInput {
+            ErrorCode::CONFIG_INVALID
+        } else {
+            ErrorCode::INTERNAL_ERROR
+        },
+        message: format!("Cannot start async runtime: {error}"),
+    }
+}
+
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    if let Some(Command::Completions { shell }) = cli.command.as_ref() {
+        use clap::CommandFactory;
+        let mut bytes = Vec::new();
+        clap_complete::generate(*shell, &mut Cli::command(), "squad", &mut bytes);
+        let text = String::from_utf8(bytes).map_err(|_| "Cannot encode shell completions")?;
+        emit(cli.json, cli.quiet, "completions", &text)?;
+        return Ok(0);
+    }
     if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
         return Err(CliFailure {
             code: ErrorCode::INVALID_COMMAND,
             message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
         });
-    }
-    if let Some(Command::Completions { shell }) = &cli.command {
-        use clap::CommandFactory;
-        let shell = match shell {
-            cli::CompletionShell::Bash => clap_complete::Shell::Bash,
-            cli::CompletionShell::Zsh => clap_complete::Shell::Zsh,
-            cli::CompletionShell::Fish => clap_complete::Shell::Fish,
-        };
-        let mut script = Vec::new();
-        clap_complete::generate(shell, &mut Cli::command(), "squad", &mut script);
-        let script = String::from_utf8(script).map_err(|_| "Cannot encode shell completions.")?;
-        emit(cli.json, cli.quiet, "completions", &script)?;
-        return Ok(0);
     }
     if matches!(cli.command, Some(Command::Man)) {
         use clap::CommandFactory;
@@ -182,7 +188,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             )
         };
         if plain && cli.command.is_none() {
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 println!("{message}");
             }
             return Ok(0);
@@ -255,14 +261,18 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     "theme.list",
                     &format!("{}\n", squad_tui::theme::data::names(&dir).join("\n")),
                 )?;
-                if !cli.quiet {
+                if !cli.quiet && !cli.json {
                     eprintln!(
                         "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
                     );
                 }
             }
             cli::ThemeCommand::New { name, from } => {
-                let path = squad_tui::theme::data::starter(name, from, &dir)?;
+                let path =
+                    squad_cli::themes::create(name, from, &dir).map_err(|error| CliFailure {
+                        code: error.code(),
+                        message: error.message(),
+                    })?;
                 emit(
                     cli.json,
                     cli.quiet,
@@ -351,15 +361,20 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let config = effective
                 .validate(&options)
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 eprintln!(
                     "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the model check results (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
                 );
             }
             let output = squad_cli::async_runtime::build()
-                .map_err(|_| "Cannot start async runtime.")?
-                .block_on(squad_cli::catalog::prove(
-                    &config, *free, *cheap, model_ids, *max_usd,
+                .map_err(runtime_error)?
+                .block_on(squad_cli::catalog::prove_with_progress(
+                    &config,
+                    *free,
+                    *cheap,
+                    model_ids,
+                    *max_usd,
+                    !cli.quiet && !cli.json,
                 ))?;
             let human = output
                 .split("\nRFC 7396 JSON merge patch for catalog.json:")
@@ -377,11 +392,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
-        if !cli.quiet {
+        if !cli.quiet && !cli.json {
             eprintln!("Loading model catalog");
         }
         let catalog = squad_cli::async_runtime::build()
-            .map_err(|_| "Cannot start async runtime.")?
+            .map_err(runtime_error)?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
                 &environment,
@@ -449,7 +464,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             environment.insert("OPENROUTER_API_KEY".into(), key.to_owned());
         }
         let saved = squad_cli::async_runtime::build()
-            .map_err(|_| "Cannot start setup runtime.")?
+            .map_err(runtime_error)?
             .block_on(squad_cli::wizard::run(
                 &options,
                 &environment,
@@ -514,6 +529,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         _ => None,
     };
     if !cli.quiet
+        && !cli.json
         && !writing_data
         && let Some(notice) = &writer_notice
     {
@@ -524,6 +540,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let root = root.map_err(|error| error.to_string())?;
         use squad_cli::args::SessionCommand;
         let outcome = match command {
+            Some(SessionCommand::Recover {id,action,with_files}) => squad_cli::sessions::recover_with_files(&root,id,action,*with_files),
             Some(SessionCommand::Rename { id, name }) => {
                 squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
             }
@@ -547,8 +564,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !outcome.is_empty() {
             // Lifecycle commands also write data. The advisory read above has
             // already displayed any downgrade notice; retain the highest writer.
-            squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
-                .map_err(|_| "Could not record data directory writer version.")?;
+            if !matches!(command,Some(SessionCommand::Recover{action,..}) if action=="later") {
+                squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
+                    .map_err(|_| "Could not record data directory writer version.")?;
+            }
             if *json {
                 println!(
                     "{}",
@@ -559,7 +578,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             return Ok(0);
         }
-        let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
+        let listed = if cli.quiet {
+            squad_cli::sessions::list_silent(&root)
+        } else if *json {
+            squad_cli::sessions::list_json(&root)
+        } else {
+            squad_cli::sessions::list(&root)
+        };
+        let sessions = listed.map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
         })?;
@@ -591,6 +617,15 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Doctor { .. }))
         && let Ok(root) = &root
     {
+        squad_cli::sessions::preflight_format(
+            root,
+            cli.resume.as_deref(),
+            cli.resume.is_none() && cli.command.is_none(),
+        )
+        .map_err(|error| CliFailure {
+            code: error.code,
+            message: error.message,
+        })?;
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
@@ -628,6 +663,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     };
+    if !diagnostic && let Some(session) = &session {
+        squad_store::session_lifecycle::ensure_resumable(&session.data_dir).map_err(|error| {
+            CliFailure {
+                code: error.domain_code().unwrap_or(ErrorCode::NOT_READY),
+                message: error.to_string(),
+            }
+        })?;
+    }
     let mut startup_allocation = if cli.command.is_none() && cli.resume.is_none() {
         log_dir
             .as_ref()
@@ -651,6 +694,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 message: "Could not save data directory writer version. Retry or use --data-dir /path/to/separate-folder.".into(),
             })?;
         if !cli.quiet
+            && !cli.json
             && let Some(notice) = &writer_notice
         {
             eprintln!("{}", human_text(notice));
@@ -658,7 +702,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     if let Some(session) = &session {
         for notice in &session.notices {
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 eprintln!("{}", human_text(notice));
             }
         }
@@ -713,6 +757,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         };
     if let Some(notice) = &upgrade_notice
         && !cli.quiet
+        && !cli.json
     {
         eprintln!("{}", human_text(notice));
     }
@@ -727,10 +772,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
         let mut bytes = Vec::new();
-        squad_cli::export::run(&data_dir, export, &mut bytes).map_err(|error| CliFailure {
-            code: error.code,
-            message: error.message,
-        })?;
+        squad_cli::export::run_with_prompt(&data_dir, export, &mut bytes, !cli.json && !cli.quiet)
+            .map_err(|error| CliFailure {
+                code: error.code,
+                message: error.message,
+            })?;
         // A saved filename is a filesystem value, not a protocol reference.
         // Keep it copyable even when it contains UUIDs or non-ASCII characters.
         if !cli.json && export.output.is_some() {
@@ -818,7 +864,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
             let catalog = squad_cli::async_runtime::build()
-                .map_err(|_| "Cannot start async runtime.")?
+                .map_err(runtime_error)?
                 .block_on(squad_cli::catalog::load_catalog(
                     &catalog_options,
                     &environment,
@@ -844,7 +890,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .replace("Online checks not run (use --online).\n", "");
             if let Ok(config) = &config {
                 let checks = squad_cli::async_runtime::build()
-                    .map_err(|_| "Cannot start async runtime.")?
+                    .map_err(runtime_error)?
                     .block_on(doctor::online(
                         config,
                         effective.catalog_enabled() && !cli.no_catalog_update,
@@ -895,8 +941,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let config =
             config.map_err(|errors| squad_cli::onboarding::config_errors(&errors, &options));
         let stdio = args.http.is_none();
-        let runtime =
-            squad_cli::async_runtime::build().map_err(|_| "Cannot start async runtime.")?;
+        let runtime = squad_cli::async_runtime::build().map_err(runtime_error)?;
         let result = runtime.block_on(squad_cli::mcp::run(config, *args));
         if stdio {
             // The blocking stdio fallback can leave a read pending until EOF.
@@ -961,7 +1006,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let interactive = cli.command.is_none();
     let mut exit_session = session.as_ref().map(|s| s.id.clone());
     let result = squad_cli::async_runtime::build()
-        .map_err(|_| "Cannot start async runtime.")?
+        .map_err(runtime_error)?
         .block_on(async {
             if let Some(startup) = &mut startup {
                 startup.set_catalog_status(Some("Loading model catalog".into()));

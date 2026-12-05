@@ -331,6 +331,35 @@ fn precedence_table() {
     );
 }
 #[test]
+fn debate_repair_fits_one_two_and_three_selected_members() {
+    for count in 1..=3 {
+        let mut ctx = context();
+        ctx.roster.truncate(count);
+        let error = parse("$debate Question", &ctx).unwrap_err().to_string();
+        assert!(
+            error.contains("Name exactly two existing members before $debate"),
+            "{error}"
+        );
+        assert!(
+            error.contains("only if the room has fewer than two"),
+            "{error}"
+        );
+        if count >= 2 {
+            assert!(matches!(
+                parse("@claude @fable $debate Question", &ctx),
+                Ok(ParsedInput::Debate { .. })
+            ));
+        }
+    }
+    // Naming three candidates deliberately invokes the existing question-first
+    // selection workflow; the bare command's refusal must not remove that path.
+    assert!(matches!(
+        parse("@claude @fable @openai $debate Question", &context()),
+        Ok(ParsedInput::QuestionFirst { candidates, .. }) if candidates.len() == 3
+    ));
+}
+
+#[test]
 fn decision_table_boundaries() {
     let mut ctx = context();
     ctx.roster = vec![nick("grok")];
@@ -350,7 +379,7 @@ fn decision_table_boundaries() {
         ("@grok $grill", "$grill needs at least one griller."),
         (
             "@grok @grok $debate",
-            "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.",
+            "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
         ),
         (
             "$survey Question",

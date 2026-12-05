@@ -521,7 +521,7 @@ impl App {
                 let mut file = options.open(&temp)?;
                 file.write_all(&serde_json::to_vec_pretty(&manifest)?)?;
                 file.sync_all()?;
-                std::fs::rename(&temp, path)?;
+                squad_store::document::replace_synced(&temp, path)?;
                 Ok(())
             })();
             if result.is_err() {
@@ -543,11 +543,8 @@ impl App {
         };
         let request_id: EventId = message_id.to_string().parse().expect("same UUID");
         if self
-            .session
-            .snapshot
-            .preflights
-            .iter()
-            .any(|plan| self.restored_followup_review_matches(plan))
+            .cost_review()
+            .is_some_and(|plan| self.restored_followup_review_matches(plan))
         {
             self.recovery_review = true;
             return;

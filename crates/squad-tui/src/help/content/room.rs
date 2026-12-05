@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Enter runs work inside your limit and never approves work above it. Above your limit, Enter goes back to edit the request; Y approves. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
+    summary: "Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to edit the request; Y explicitly approves the selected plan. Enter never changes the price class you picked. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the session limit.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -188,7 +188,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Session spending is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &[],
@@ -324,4 +324,45 @@ pub static PatchRunning: HelpTopic = HelpTopic {
         "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
+};
+
+#[allow(non_upper_case_globals)]
+pub static FreeQuota: HelpTopic = HelpTopic {
+    id: "free-quota",
+    title: "Account free quota exhausted",
+    summary: "The account free quota is exhausted until the displayed reset. Your saved session and any paid quote are kept while you read help. Close help before choosing an action.",
+    keys: &[
+        (
+            "Enter",
+            "When idle: exit now; wait and resume the saved session later",
+        ),
+        (
+            "p",
+            "Review paid switching; requests a quote without approval",
+        ),
+        (
+            "c",
+            "Approve only the exact displayed paid quote, when available",
+        ),
+        (
+            "Esc",
+            "Close help; on the quota screen stay without quitting",
+        ),
+        (
+            "q",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        (
+            "Ctrl+C",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        ("F1", "Open or close quota help"),
+    ],
+    commands: &[],
+    tips: &[
+        "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation.",
+        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the spending cap.",
+        "Esc never quits, changes the saved session, or approves paid switching.",
+    ],
+    see_also: &[HelpContext::Confirm],
 };

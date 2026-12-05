@@ -1,0 +1,19 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running tests/setup_vocabulary.rs (/data/cache/targets/blind-c-words/debug/deps/setup_vocabulary-7645b93578b5d015)
+
+running 1 test
+
+thread 'setup_vocabulary_is_plain_and_keeps_technical_evidence_at_both_sizes' (1539087) panicked at crates/squad-tui/tests/setup_vocabulary.rs:38:13:
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────┐ │ FREE  no cost; limited and not always reliable                               │ │ > [x] m0             FREE ✓ ready            vendor                          │ │   [x] m1             FREE ✓ ready            vendor                          │ │   [x] m2             FREE ✓ ready            vendor                          │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │                                                                              │ │ m0  OpenRouter ID: vendor/model-0                                            │ │ Strict ballot JSON and labels passed                                         │ │ 3 ticked. You can tick up to 12.                                             │ │ Debate judge: m0 (FREE); full catalog proof incomplete (contest-chain        │ │ evidence only)                                                               │ │ Using free models. Have fun, but they are limited and not reliable.          │ │                                                                              │ │ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help │ └──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test setup_vocabulary_is_plain_and_keeps_technical_evidence_at_both_sizes ... FAILED
+
+failures:
+
+failures:
+    setup_vocabulary_is_plain_and_keeps_technical_evidence_at_both_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_vocabulary`

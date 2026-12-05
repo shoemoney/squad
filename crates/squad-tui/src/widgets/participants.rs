@@ -7,6 +7,7 @@ use ratatui::{
     text::Line,
     widgets::Widget,
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{Actor, Model, Presence, PresenceStatus};
 
 /// Accounting updates replace the same attempt; contest replies need not emit
@@ -61,6 +62,7 @@ pub struct ParticipantView {
     pub model: String,
     pub slot: usize,
     pub presence: PresenceStatus,
+    pub replaced_by: Option<String>,
     pub queue_depth: u32,
     pub contest: Option<String>,
     pub tokens: Option<u64>,
@@ -88,6 +90,7 @@ impl ParticipantView {
             model: model.resolved_slug.to_string(),
             slot: model.roster_order.unwrap_or(0) as usize,
             presence: PresenceStatus::Offline,
+            replaced_by: None,
             queue_depth: 0,
             contest: None,
             tokens: None,
@@ -110,13 +113,20 @@ impl ParticipantView {
         sanitize(&self.model)
     }
     pub fn lines(&self, palette: &Palette) -> Vec<Line<'static>> {
-        let status = match self.presence {
-            PresenceStatus::Idle => "ready",
-            PresenceStatus::Thinking => "thinking",
-            PresenceStatus::Streaming => "streaming",
-            PresenceStatus::Error => "reply failed",
-            PresenceStatus::Offline => "offline",
-        };
+        let status = self
+            .replaced_by
+            .as_ref()
+            .map(|member| format!("replaced by {member}"))
+            .unwrap_or_else(|| {
+                match self.presence {
+                    PresenceStatus::Idle => "ready",
+                    PresenceStatus::Thinking => "thinking",
+                    PresenceStatus::Streaming => "streaming",
+                    PresenceStatus::Error => "reply failed",
+                    PresenceStatus::Offline => "offline",
+                }
+                .to_owned()
+            });
         let mut lines = vec![
             Line::styled(
                 format!(
@@ -184,8 +194,9 @@ impl ParticipantView {
                         self.tokens
                             .map_or("not reported by the provider".into(), |n| n.to_string()),
                         self.cost_usd
-                            .map_or("not reported by the provider".into(), |n| format!(
-                                "${n:.6}"
+                            .map_or("not reported by the provider".into(), |n| human_usd(
+                                n,
+                                MoneyRounding::Nearest
                             ))
                     )
                 },
@@ -202,13 +213,20 @@ impl ParticipantView {
         lines
     }
     fn compact_rows(&self, width: u16, palette: &Palette) -> Vec<Line<'static>> {
-        let status = match self.presence {
-            PresenceStatus::Idle => "ready",
-            PresenceStatus::Thinking => "thinking",
-            PresenceStatus::Streaming => "replying",
-            PresenceStatus::Error => "reply failed",
-            PresenceStatus::Offline => "not connected",
-        };
+        let status = self
+            .replaced_by
+            .as_ref()
+            .map(|member| format!("replaced by {member}"))
+            .unwrap_or_else(|| {
+                match self.presence {
+                    PresenceStatus::Idle => "ready",
+                    PresenceStatus::Thinking => "thinking",
+                    PresenceStatus::Streaming => "replying",
+                    PresenceStatus::Error => "reply failed",
+                    PresenceStatus::Offline => "not connected",
+                }
+                .to_owned()
+            });
         let heading = format!(
             "{}{}",
             sanitize(&self.nick),
@@ -268,7 +286,8 @@ impl ParticipantView {
                 format!(
                     "{} tok · {}",
                     self.tokens.map_or("n/a".into(), |n| n.to_string()),
-                    self.cost_usd.map_or("n/a".into(), |n| format!("${n:.3}"))
+                    self.cost_usd
+                        .map_or("n/a".into(), |n| human_usd(n, MoneyRounding::Nearest))
                 )
             };
             rows.push(Line::styled(
@@ -421,6 +440,88 @@ pub fn pick_marker(nick: &str, eligible: &[String]) -> &'static str {
     } else {
         ""
     }
+}
+
+/// A queued future job does not replace the seat's last started reply. Once
+/// that job runs (or completes/fails), its own identity supersedes the old label.
+pub(crate) fn latest_started_member_work<'a>(
+    events: &'a [squad_protocol::CommittedEnvelope],
+    nick: &squad_protocol::MemberNick,
+) -> Option<&'a squad_protocol::WorkStateEvent> {
+    events.iter().rev().find_map(|event| match &event.content {
+        squad_protocol::EnvelopePayload::WorkState(work)
+            if work.target == squad_protocol::Target::Member(nick.clone())
+                && work.status != squad_protocol::WorkStatus::Queued =>
+        {
+            Some(work)
+        }
+        _ => None,
+    })
+}
+
+/// Project durable automatic replacements without changing session accounting
+/// or reducing historical failures. The notice and queued successor are emitted
+/// together by Core failover; Patch may change the physical target and context.
+pub(crate) fn replacement_work(
+    events: &[squad_protocol::CommittedEnvelope],
+    predecessor: squad_protocol::WorkId,
+) -> Option<&squad_protocol::WorkStateEvent> {
+    use squad_protocol::{EnvelopePayload, WorkStatus};
+    let mut current = predecessor;
+    let mut result = None;
+    let mut visited = std::collections::BTreeSet::new();
+    while visited.insert(current) {
+        let Some((index, notice)) = events.iter().enumerate().rev().find(|(_, event)| {
+            matches!(&event.content, EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == "MODEL_FAILOVER" && n.work_id == Some(current))
+        }) else {
+            return result;
+        };
+        let group = notice.commit.seq.get() - i64::from(notice.commit.commit_index);
+        let same_commit = |event: &&squad_protocol::CommittedEnvelope| {
+            event.commit.seq.get() - i64::from(event.commit.commit_index) == group
+                && event.commit.commit_size == notice.commit.commit_size
+                && event.base.sender == squad_protocol::Actor::System
+        };
+        let failed = events[..index]
+            .iter()
+            .filter(same_commit)
+            .find_map(|event| match &event.content {
+                EnvelopePayload::WorkState(work)
+                    if work.work_id == current && work.status == WorkStatus::Failed =>
+                {
+                    Some(work)
+                }
+                _ => None,
+            })?;
+        let mut queued =
+            events[..index]
+                .iter()
+                .filter(same_commit)
+                .filter_map(|event| match &event.content {
+                    EnvelopePayload::WorkState(work)
+                        if work.work_id != current
+                            && work.status == WorkStatus::Queued
+                            && work.trigger_event_id == failed.trigger_event_id
+                            && work.contest_id == failed.contest_id
+                            && work.case_id == failed.case_id
+                            && work.debate_id == failed.debate_id =>
+                    {
+                        Some(work)
+                    }
+                    _ => None,
+                });
+        let successor = queued.next()?;
+        if queued.next().is_some() {
+            return None;
+        }
+        current = successor.work_id;
+        result = events.iter().rev().find_map(|event| match &event.content {
+            EnvelopePayload::WorkState(work) if work.work_id == current => Some(work),
+            _ => None,
+        });
+    }
+    None
 }
 
 #[cfg(test)]

@@ -33,7 +33,8 @@ fn populated_v23_upgrade_preserves_work_indexes_triggers_and_foreign_keys() {
     let managed = |name: &str| {
         matches!(
             name,
-            "work_round_judge_idx"
+            "tournament_work_slot"
+                | "work_round_judge_idx"
                 | "tournament_jury_case_slot"
                 | "tournament_judge_round_slot"
                 | "tournament_judge_round_slot_update"
@@ -43,7 +44,7 @@ fn populated_v23_upgrade_preserves_work_indexes_triggers_and_foreign_keys() {
         )
     };
     // Historical/custom objects survive byte-for-byte; schema 26's managed judge
-    // constraints must match a fresh database exactly, including the new guards.
+    // constraints and schema 28's replacement-aware slot index match a fresh store.
     let mut fresh = Connection::open_in_memory().unwrap();
     squad_store::schema::migrate(&mut fresh).unwrap();
     let mut expected = before
@@ -54,7 +55,7 @@ fn populated_v23_upgrade_preserves_work_indexes_triggers_and_foreign_keys() {
         .into_iter()
         .filter(|(name, _)| managed(name))
         .collect::<Vec<_>>();
-    assert_eq!(canonical.len(), 7);
+    assert_eq!(canonical.len(), 8);
     expected.extend(canonical);
     expected.sort();
     assert_eq!(expected, dependents(&db));

@@ -204,7 +204,7 @@ impl Rule {
             Self::UnknownExclusion => "Unknown recipient: @{nick}.",
             Self::AllEmpty => "@all exclusions must leave at least one recipient.",
             Self::DebatersRequired => {
-                "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge."
+                "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge."
             }
             Self::RecipientRequired => "Add at least one recipient: @nick or @all.",
             Self::BodyRequired => "Enter message text after the recipients.",
@@ -237,7 +237,7 @@ impl Rule {
                 "Not enough answers to start. {n} of {m} members answered."
             }
             Self::DailyMax => {
-                "Daily max of ${max} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow."
+                "This session limit of ${max} cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back."
             }
             Self::CensusPasses => "CENSUS_PASSES must be an integer from 1 to 5.",
             Self::CensusCount => "$census needs at least three participants.",
@@ -479,7 +479,13 @@ impl std::error::Error for ParseError {}
 
 /// The execution layer shares parser-owned exact diagnostics without formatting its own strings.
 pub fn daily_max(max: f64, span: Span) -> ParseError {
-    Rule::DailyMax.error(span, &[("max", &format!("{max:.2}"))])
+    let amount = crate::human_money::usd(max, crate::human_money::Rounding::Up);
+    let max = amount.strip_prefix('$').unwrap_or(&amount);
+    let mut error = Rule::DailyMax.error(span, &[("max", max)]);
+    // The rule owns its dollar prefix; bounded/unknown displays already own
+    // their complete notation and must not acquire a second currency marker.
+    error.message = error.message.replacen(&format!("${max}"), &amount, 1);
+    error
 }
 pub fn insufficient_answers(answered: usize, candidates: usize, span: Span) -> ParseError {
     Rule::InsufficientAnswers.error(

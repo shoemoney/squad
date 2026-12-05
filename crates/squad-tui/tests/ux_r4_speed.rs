@@ -646,6 +646,68 @@ fn wrapping_paired_samples() {
     }
 }
 
+fn assert_wrapped_text_matches_safe_reference(lines: &[Line<'_>], width: usize) {
+    use ratatui::{
+        buffer::Buffer,
+        layout::Rect,
+        widgets::{Paragraph, Widget},
+    };
+    let actual = squad_tui::markdown::wrap_lines(lines, width);
+    let expected = safe_wrap_lines(lines, width, true);
+    let text_rows = |rows: &[Line<'_>]| {
+        rows.iter()
+            .map(|row| {
+                row.spans
+                    .iter()
+                    .map(|span| span.content.as_ref())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        text_rows(&actual),
+        text_rows(&expected),
+        "width={width} source={lines:?}"
+    );
+    assert_safe_rows(&actual, lines, width);
+    let area = Rect::new(0, 0, width as u16, expected.len() as u16);
+    let mut left = Buffer::empty(area);
+    let mut right = Buffer::empty(area);
+    Paragraph::new(actual).render(area, &mut left);
+    Paragraph::new(expected).render(area, &mut right);
+    assert_eq!(left, right);
+}
+
+#[test]
+fn soft_wrap_feff_tab_seed_9002242d_preserves_thirteen_rows() {
+    // Fixed minimum from the retained proptest seed. FEFF occupies a row but
+    // no terminal cells; the following expanded tab must still consume space.
+    let lines = [Line::from(vec![
+        Span::raw("0क़¡ः a0A0a\u{3fffe}\u{3fffe} \u{3fffe} \u{feff}"),
+        Span::raw("\tͰ"),
+    ])];
+    assert_eq!(safe_wrap_lines(&lines, 1, true).len(), 13);
+    assert_eq!(squad_tui::markdown::wrap_lines(&lines, 1).len(), 13);
+    assert_wrapped_text_matches_safe_reference(&lines, 1);
+}
+
+#[test]
+fn soft_wrap_keeps_spaces_after_zero_width_content() {
+    use ratatui::style::Color;
+    for zero_width in ["\u{feff}", "\u{200d}", "\u{fe0f}", "\u{301}", "\u{200b}"] {
+        // The tab forces a grapheme boundary before even a standalone combining
+        // mark, variation selector or joiner at the start of a continuation row.
+        let source = format!("aa \t{zero_width} b");
+        let lines = [Line::from(vec![
+            Span::raw("aa \t"),
+            Span::styled(zero_width, Style::default().fg(Color::Red)),
+            Span::raw(" b"),
+        ])];
+        assert_wrapped_text_matches_safe_reference(&lines, 2);
+        assert_wrapped_text_matches_safe_reference(&[Line::raw(source)], 2);
+    }
+}
+
 proptest::proptest! {
     #[test]
     fn wrapping_matches_original_for_arbitrary_styled_unicode(

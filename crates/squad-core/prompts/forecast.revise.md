@@ -1,4 +1,4 @@
-Revise your own first forecast once after reading the anonymous peer reasons.
+Revise your own first forecast after reading the anonymous peer reasons.
 Peer numbers have deliberately been withheld. Do not infer their probabilities,
 base rates or identities. Your own numeric first forecast is supplied. Return ONLY
 the supplied strict JSON object, within 200 prose words. probabilityPct must be an

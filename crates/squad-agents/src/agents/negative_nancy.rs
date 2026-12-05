@@ -85,7 +85,7 @@ pub async fn execute(
             match super::tournament::remind_completed_answer(
                 context,
                 &grant,
-                Some(crate::context::estimate(&request.messages)),
+                Some(crate::context::estimate_request(&request)),
             )
             .await
             {

@@ -2,11 +2,14 @@
 use super::types::{CallBound, ContestRouter, DebatePlan, FrozenModel};
 use squad_protocol::*;
 
+/// Public quote disclosure: future provider text is not byte-bounded by words.
+pub const INPUT_ESTIMATE_NOTICE: &str = "Prompt sizes, including future replies and judge prompts, are planning estimates. Quoted per-call and total amounts stay fixed. A costlier rendered request stops before sending and needs a fresh quote.";
+
 #[derive(Debug, Clone, Copy)]
 pub struct ContextBounds {
     /// Includes each participant's admitted private history and setup exactly once.
     pub members: [u64; 2],
-    /// Topic, solutions, instruction, rubric and case system prompt.
+    /// Planning allowance for topic, solutions, instruction, rubric and judge prompt.
     pub judge: u64,
 }
 fn cost(model: &FrozenModel, input: u64, output: u64) -> Result<f64, ErrorCode> {
@@ -107,7 +110,8 @@ fn call(
         estimated_usd,
     })
 }
-/// Freeze all invocation bounds. `remaining_usd` is a display snapshot only;
+/// Freeze input estimates and fixed monetary reservations.
+/// `remaining_usd` is a display snapshot only;
 /// the router must recheck/reserve the live daily ledger atomically on admission.
 pub fn freeze(
     plan: &mut DebatePlan,
@@ -174,8 +178,9 @@ pub fn freeze(
     }
     let mut calls = Vec::new();
     // Prior turns are re-sent in the same unit as ordinary dispatch (UTF-8 bytes
-    // plus framing), so each is bounded by its word limit or four bytes per
-    // visible token, whichever is lower, exactly like the other modes' artifacts.
+    // plus framing). Word/token ratios below are planning allowances, not byte
+    // limits on arbitrary future provider text. Larger rendered requests must
+    // stop at the fixed quote rather than enlarge its authorized amounts.
     let turn = crate::router::bounds::limited(
         constants::DEBATE_TURN_VISIBLE_TOKENS,
         plan.prompts.turn_words.max(plan.prompts.final_turn_words),
@@ -248,7 +253,7 @@ pub fn freeze(
         )?);
     }
     let estimated_usd = calls.iter().map(|c| c.estimated_usd).sum::<f64>();
-    let mut reserved_usd = 0.0;
+    let mut reserved_micros = 0i64;
     for bound in &calls {
         let model = match &bound.actor {
             Target::Judge => plan.judge.as_ref().ok_or(ErrorCode::MODEL_UNAVAILABLE)?,
@@ -263,14 +268,24 @@ pub fn freeze(
         } else {
             u64::from(bound.visible_tokens)
         };
-        reserved_usd += bound.estimated_usd
-            + f64::from(bound.attempts - 1)
-                * cost(
-                    model,
-                    bound.input_tokens.saturating_add(repair_input),
-                    u64::from(bound.visible_tokens) + u64::from(bound.reasoning_tokens),
-                )?;
+        let first = squad_store::accounting::reservation_micros(bound.estimated_usd)
+            .map_err(|_| ErrorCode::CONFIG_INVALID)?;
+        let repair = squad_store::accounting::reservation_micros(cost(
+            model,
+            bound.input_tokens.saturating_add(repair_input),
+            u64::from(bound.visible_tokens) + u64::from(bound.reasoning_tokens),
+        )?)
+        .map_err(|_| ErrorCode::CONFIG_INVALID)?;
+        reserved_micros = reserved_micros
+            .checked_add(first)
+            .and_then(|value| {
+                repair
+                    .checked_mul(i64::from(bound.attempts - 1))
+                    .and_then(|extra| value.checked_add(extra))
+            })
+            .ok_or(ErrorCode::CONFIG_INVALID)?;
     }
+    let reserved_usd = reserved_micros as f64 / 1_000_000.0;
     if !estimated_usd.is_finite() || !reserved_usd.is_finite() {
         return Err(ErrorCode::CONFIG_INVALID);
     }

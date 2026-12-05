@@ -1,7 +1,8 @@
 //! Plain-language explanations for every CLI error exit.
 //!
-//! Each failure prints what happened in one sentence, a `Fix:` line with a
-//! concrete command or setting, and never raw debug formatting. The fix table is
+//! Each failure explains what happened and gives a concrete command or setting.
+//! Rich labelled choices are preserved; other failures receive a `Fix:` line.
+//! Raw debug formatting is removed. The fallback fix table is
 //! an exhaustive `match`, so a new `ErrorCode` cannot compile without a fix.
 use squad_protocol::ErrorCode;
 
@@ -12,7 +13,7 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     use ErrorCode::*;
     match code {
         INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
-        DAILY_MAX_REACHED | COST_UNKNOWN => 6,
+        DAILY_MAX_REACHED | COST_UNKNOWN | COST_EXCEEDED_APPROVAL => 6,
         WORK_CANCELLED => 130,
         CONFIG_INVALID | CREDENTIALS_MISSING => 3,
         DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
@@ -102,6 +103,7 @@ pub fn fix(code: ErrorCode) -> String {
         }
         REGEN_NOT_ALLOWED => "send a new message instead of regenerating this reply.".into(),
         NOTHING_TO_STOP => "nothing is running; send a message to start work.".into(),
+        COST_EXCEEDED_APPROVAL => "review a new quote or choose work that fits the approved amount.".into(),
         COST_UNKNOWN => {
             "wait for pending receipts to settle, or choose models with published prices; raising the daily cap does not fix missing prices.".into()
         }
@@ -368,7 +370,7 @@ pub fn retry_command(args: &[String]) -> String {
 }
 
 /// The text a person sees for a failed command: one sentence, a `Fix:` line,
-/// no debug formatting. Messages that already carry a `Fix:` line are kept.
+/// no debug formatting. Owned fix lines and labelled recommendations are kept.
 pub fn human(code: ErrorCode, message: &str, retry: &str) -> String {
     let message = scrub(message);
     if let Some(text) = catalog(&message, retry) {
@@ -377,7 +379,7 @@ pub fn human(code: ErrorCode, message: &str, retry: &str) -> String {
     let message = message.trim_end();
     if message
         .lines()
-        .any(|line| line.trim_start().starts_with("Fix:"))
+        .any(|line| line.trim_start().starts_with("Fix:") || line.contains("(recommended):"))
     {
         message.to_owned()
     } else {
@@ -422,6 +424,12 @@ mod tests {
             .into_iter()
             .map(|name| serde_json::from_value(serde_json::json!(name)).unwrap())
             .collect()
+    }
+
+    #[test]
+    fn labelled_recovery_is_not_followed_by_a_generic_fix() {
+        let message = "Receipt already exists.\nKeep data (recommended): choose another session.\nRecover: restore this session from backup.";
+        assert_eq!(human(ErrorCode::UNAVAILABLE, message, "squad"), message);
     }
 
     #[test]

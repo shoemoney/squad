@@ -341,9 +341,9 @@ fn default_roster_upgrade_notice_is_visible_once_and_explicit_rosters_are_untouc
         .expect("default roster upgrade must be announced");
     for word in [
         "@perplexity",
-        "$0.018",
-        "$3",
-        "$15",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
         "@all",
         "remove",
         "SQUAD_MODEL_CLAUDE",
@@ -432,7 +432,14 @@ fn release_notice_uses_current_version_and_old_notice_does_not_suppress_it() {
         "{notice}"
     );
     assert!(!notice.contains("Squad 0.6.0"), "{notice}");
-    for disclosure in ["@perplexity", "$0.018", "$3", "$15", "@all", "remove"] {
+    for disclosure in [
+        "@perplexity",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
+        "@all",
+        "remove",
+    ] {
         assert!(
             notice.contains(disclosure),
             "current notice must retain {disclosure}: {notice}"

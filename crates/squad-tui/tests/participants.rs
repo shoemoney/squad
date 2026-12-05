@@ -12,6 +12,7 @@ fn roster() -> Vec<ParticipantView> {
             model: "provider/full-concrete-model-version".into(),
             slot: i,
             presence: PresenceStatus::Streaming,
+            replaced_by: None,
             queue_depth: 2,
             contest: Some("debate round 3".into()),
             tokens: Some(12345),

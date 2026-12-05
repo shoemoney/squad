@@ -793,9 +793,9 @@ For crosscheck, `--yes` does not accept residual risks. Those require the explic
 
 #### JSON lines output
 
-`--json` emits one JSON object per line on standard output. Diagnostics go to standard error. Each record has a string `type`.
+`--json` emits versioned JSON objects on standard output and no human progress or diagnostics on standard error. Errors use JSON error records. Each record has a string `type`. Damaged rows from `squad sessions --json` include a `diagnostic` with the session ID, store path, and labelled Restore (recommended) and Start fresh choices; healthy rows omit it. Listing retains exit 0 when an individual store is damaged.
 
-These are the complete record shapes. Shared payload types are referenced by name and retain their owning schemas:
+The send record shapes below use shared payload types by name and retain their owning schemas:
 
 | `type` | Required fields | Optional fields |
 |---|---|---|
@@ -803,7 +803,7 @@ These are the complete record shapes. Shared payload types are referenced by nam
 | `event` | `cursor: Cursor`, `event: CommittedEnvelope` | None |
 | `debate.preflight` | `requestId: EventId`, all fields of `DebatePreflight` at the top level | Only fields optional in `DebatePreflight` |
 | `debate.cancelled` | `requestId: EventId`, `debateId: EventId`, `planId: EventId` | None |
-| `command.result` | `requestId: EventId`, `result: {"command":"help","text":string} \| {"command":"who","state":RoomState}` | None |
+| `command.result` | `requestId: EventId`, `result: {"command":string,"text":string} \| {"command":"who","state":RoomState}` | None |
 | `export.ready` | `requestId: EventId`, `scope: "room" \| "debate" \| "tournament" \| "grill" \| "census" \| "crosscheck" \| "survey" \| "probe"`, `filename: string`, `path: string` | `id: EventId`, required for non-room scope |
 | `error` | `error: {"code": ErrorCode, "message": string, "retryable": boolean}` | `requestId: EventId` |
 | `tournament.preflight` | `requestId: EventId`, all fields of the shared tournament preflight payload at the top level | Only fields optional in that payload |
@@ -824,7 +824,7 @@ JSON mode prints completed durable content rather than ephemeral token deltas. I
 
 Emit preflight before acceptance when a contest is automatically admitted. A pending preflight is not an `ack`. Local results and pending cancellation do not receive a fabricated durable cursor.
 
-End of output and the process exit status indicate command completion. There is no additional completion record. Failure before request creation may omit `requestId`. Argument-syntax failures use standard error and exit code 2.
+End of output and the process exit status indicate command completion. There is no additional completion record. Failure before request creation may omit `requestId`. Argument-syntax failures use exit code 2: text diagnostics on standard error in text mode, or a JSON error record on standard output when `--json` is requested.
 
 #### `squad export`
 
@@ -938,8 +938,13 @@ These are the complete v1 slash forms accepted through the shared parser. Their 
 | Code | Meaning |
 |---|---|
 | `0` | Requested operation succeeded; a waiting send completed successfully, or a no-wait send obtained a successful submission result |
-| `1` | Configuration, startup, lock, provider, execution, confirmation, export, storage, or required diagnostic failure |
+| `1` | Operation failed or human intervention required |
 | `2` | Invalid command-line syntax or flag combination |
+| `3` | Configuration or credentials |
+| `4` | Storage or session failure |
+| `5` | Unavailable provider or runtime |
+| `6` | Budget refusal |
+| `7` | Daily free-request quota paused the operation; completed work is retained; JSON includes reset and resume information |
 | `130` | Interrupted with Ctrl+C after cleanup |
 
 A waiting send exits 1 if any addressed execution ends in terminal failure, even when other addressed replies succeed. Report the successful replies before exiting. Shared command errors retain their exact messages. A round recorded as unscored after exhausted `judge.round` attempts is not by itself a terminal execution failure.

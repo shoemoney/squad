@@ -1,0 +1,30 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.44s
+     Running tests/guided_confirmation_limit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_confirmation_limit-2f853606e979b7e2)
+
+running 9 tests
+test moving_to_run_does_not_let_enter_bypass_confirmation_limit ... ok
+test covered_guided_review_leaves_escape_to_visible_session_picker ... FAILED
+test hidden_guided_enter_cancels_even_after_selecting_a_different_price_class ... ok
+test guided_inside_limit_80x24 ... ok
+test guided_above_limit_80x24 ... ok
+test guided_no_limit_80x24 ... ok
+test guided_inside_limit_120x36 ... ok
+test guided_above_limit_120x36 ... ok
+test guided_no_limit_120x36 ... ok
+
+failures:
+
+---- covered_guided_review_leaves_escape_to_visible_session_picker stdout ----
+
+thread 'covered_guided_review_leaves_escape_to_visible_session_picker' (2981262) panicked at crates/squad-tui/tests/guided_confirmation_limit.rs:140:9:
+visible picker must receive Escape
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    covered_guided_review_leaves_escape_to_visible_session_picker
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_confirmation_limit`

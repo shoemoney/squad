@@ -1,0 +1,68 @@
+warning: variants `Preflight` and `Guided` are never constructed
+ --> crates/squad-tui/src/paid_disclosure.rs:7:5
+  |
+6 | pub(crate) enum ReviewId {
+  |                 -------- variants in this enum
+7 |     Preflight(PlanId),
+  |     ^^^^^^^^^
+8 |     Guided(PlanId),
+  |     ^^^^^^
+  |
+  = note: `ReviewId` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-tui` (lib) generated 1 warning
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+warning: unused imports: `KeyCode`, `KeyEvent`, and `KeyModifiers`
+ --> crates/squad-tui/tests/resize_modal_redraw.rs:1:31
+  |
+1 | use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+  |                               ^^^^^^^  ^^^^^^^^  ^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-tui` (test "resize_modal_redraw") generated 1 warning (run `cargo fix --test "resize_modal_redraw" -p squad-tui` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running tests/resize_modal_redraw.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/resize_modal_redraw-e8d2ece0d9bd599f)
+
+running 4 tests
+test delete_resize_keeps_choice_and_requests_redraw ... FAILED
+test session_browser_resize_requests_redraw ... FAILED
+test rename_resize_keeps_bytes_and_cursor_and_requests_redraw ... FAILED
+test guided_modal_resize_updates_geometry_and_requests_redraw ... FAILED
+
+failures:
+
+---- delete_resize_keeps_choice_and_requests_redraw stdout ----
+
+thread 'delete_resize_keeps_choice_and_requests_redraw' (2146097) panicked at crates/squad-tui/tests/resize_modal_redraw.rs:41:70:
+2, (80, 15)
+
+---- session_browser_resize_requests_redraw stdout ----
+
+thread 'session_browser_resize_requests_redraw' (2146100) panicked at crates/squad-tui/tests/resize_modal_redraw.rs:41:70:
+0, (80, 15)
+
+---- rename_resize_keeps_bytes_and_cursor_and_requests_redraw stdout ----
+
+thread 'rename_resize_keeps_bytes_and_cursor_and_requests_redraw' (2146099) panicked at crates/squad-tui/tests/resize_modal_redraw.rs:41:70:
+1, (80, 15)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- guided_modal_resize_updates_geometry_and_requests_redraw stdout ----
+
+thread 'guided_modal_resize_updates_geometry_and_requests_redraw' (2146098) panicked at crates/squad-tui/tests/resize_modal_redraw.rs:35:235:
+assertion `left == right` failed
+  left: Size { width: 120, height: 36 }
+ right: Size { width: 80, height: 15 }
+
+
+failures:
+    delete_resize_keeps_choice_and_requests_redraw
+    guided_modal_resize_updates_geometry_and_requests_redraw
+    rename_resize_keeps_bytes_and_cursor_and_requests_redraw
+    session_browser_resize_requests_redraw
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test resize_modal_redraw`

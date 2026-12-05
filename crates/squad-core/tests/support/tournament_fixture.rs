@@ -1,6 +1,10 @@
 //! Shared real-router tournament fixture; no provider traffic leaves loopback.
 #[path = "committed_progress.rs"]
 mod committed_progress;
+#[path = "ledger.rs"]
+pub(super) mod ledger;
+#[path = "tournament_review.rs"]
+mod tournament_review;
 use super::*;
 
 pub(super) struct Fixture {
@@ -72,32 +76,7 @@ impl Fixture {
         Self::assert_ledger_on(&self.db());
     }
     pub(super) fn assert_ledger_on(db: &rusqlite::Connection) {
-        // One statement observes the same snapshot for all six totals. Reusing
-        // this prepared read avoids schema/connection churn in parallel polling.
-        let (spent, reserved, unknown, actual, held, pending): (i64, i64, i64, i64, i64, i64) = db
-            .prepare_cached(
-                "SELECT spent,reserved,unknown,actual,held,pending FROM
-                 (SELECT COALESCE(SUM(spent_micros),0) spent,
-                  COALESCE(SUM(reserved_micros),0) reserved,
-                  COALESCE(SUM(unknown_calls),0) unknown FROM spend_daily) CROSS JOIN
-                 (SELECT COALESCE(SUM(reported_cost_micros),0) actual,
-                  COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts) CROSS JOIN
-                 (SELECT COALESCE(SUM(amount_micros),0) held FROM reservations)",
-            )
-            .unwrap()
-            .query_row([], |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            })
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(db, 0);
     }
     pub(super) async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -191,4 +170,22 @@ impl Fixture {
     pub(super) fn terminal(&self, status: &str) -> bool {
         self.db().query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.state')=?)",[status],|r|r.get(0)).unwrap()
     }
+}
+
+#[allow(dead_code)]
+pub(super) async fn confirm_tournament_review(f: &Fixture, room: &RoomHandle, brief: &str) {
+    let preview = room.submit(request(&f.config, brief)).await;
+    let confirm = tournament_review::exact_confirmation(
+        preview,
+        f.config.budget.debate_confirm_usd,
+        f.db()
+            .query_row("SELECT COUNT(*) FROM work", [], |row| row.get(0))
+            .unwrap(),
+        f.fake.captured_bodies().await.len(),
+    );
+    let result = room.submit(confirm).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
 }

@@ -693,5 +693,96 @@
       }
     },
     "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "UnsupportedParameters",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "No endpoints found that can handle the requested parameters."
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "UnsupportedParameters",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "No endpoints found. Filter by Parameters"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "UnsupportedParameters",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "No endpoints found after filtering by parameters"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "UnsupportedParameters",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "Provider returned error",
+        "metadata": {
+          "raw": "{\"error\": {\"message\": \"No endpoints found that can handle the requested parameters.\"}}"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 429,
+    "kind": "FreeQuotaExhausted",
+    "recovery": "WaitForReset",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Rate limit exceeded: free-models-per-day-high-balance.",
+        "metadata": {
+          "limit_source": "openrouter_free_tier_daily",
+          "headers": {
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": "1796342400000"
+          }
+        }
+      }
+    },
+    "headers": {
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": "1796342400000"
+    }
+  },
+  {
+    "status": 429,
+    "kind": "FreeQuotaExhausted",
+    "recovery": "WaitForReset",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Rate limit exceeded",
+        "metadata": {
+          "limit_source": "openrouter_free_tier_daily"
+        }
+      }
+    },
+    "headers": {
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": "1796342400000"
+    }
   }
 ]

@@ -55,6 +55,18 @@ impl Plain {
         setup: bool,
         flags: (bool, bool, Option<&str>),
     ) -> Self {
+        Self::start_parameters_with_free_member(root, base, resume, budget, setup, flags, false)
+    }
+
+    fn start_parameters_with_free_member(
+        root: &Path,
+        base: &str,
+        resume: bool,
+        budget: &str,
+        setup: bool,
+        flags: (bool, bool, Option<&str>),
+        free_member: bool,
+    ) -> Self {
         let (human_review, ping, threshold) = flags;
         let pair = native_pty_system()
             .openpty(PtySize {
@@ -87,14 +99,19 @@ impl Plain {
             command.env("SQUAD_PRD_HUMAN_REVIEW", "1");
         }
         command.env("SQUAD_DAILY_MAX_USD", budget);
-        if let Some(threshold) = threshold {
-            command.env("SQUAD_DEBATE_CONFIRM_USD", threshold);
-        }
+        // Navigation journeys can accept the disclosed operation bound. The
+        // financial-policy journeys supply a specific lower threshold.
+        command.env("SQUAD_CONFIRM_USD", threshold.unwrap_or("20000"));
+        command.env("SQUAD_DEBATE_CONFIRM_USD", threshold.unwrap_or("20000"));
         command.env("SQUAD_JUDGE_MODEL", "fixture/judge");
         for i in 0..6 {
             command.env(
                 format!("SQUAD_MODEL_MEMBER{i}"),
-                format!("fixture/member{i}"),
+                if i == 0 && free_member {
+                    "fixture/member0:free".into()
+                } else {
+                    format!("fixture/member{i}")
+                },
             );
         }
         command.cwd(root);
@@ -454,7 +471,14 @@ async fn guided_chain_enter_only_and_resume() {
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
-        let mut p = Plain::start(root.path(), &base, false, "200");
+        let mut p = Plain::start_parameters(
+            root.path(),
+            &base,
+            false,
+            "200",
+            false,
+            (false, false, Some("200")),
+        );
         p.until("Choice:");
         p.send("\n");
         p.until("Choice:");
@@ -506,7 +530,14 @@ async fn guided_chain_enter_only_and_resume() {
         assert_eq!(patch_numbers, std::collections::BTreeSet::from([106]));
         assert!(transcript.contains("Negative Nancy"));
         assert_saved_chain(root.path());
-        let mut resumed = Plain::start(root.path(), &base, true, "200");
+        let mut resumed = Plain::start_parameters(
+            root.path(),
+            &base,
+            true,
+            "200",
+            false,
+            (false, false, Some("200")),
+        );
         resumed.until("Choice:");
         resumed.send("quit\n");
         resumed.finish(0);
@@ -991,7 +1022,14 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
-        let mut p = Plain::start(root.path(), &base, false, "200");
+        let mut p = Plain::start_parameters(
+            root.path(),
+            &base,
+            false,
+            "200",
+            false,
+            (false, false, Some("200")),
+        );
         p.until("Choice:");
         p.send("\n");
         p.until("Choice:");
@@ -1009,7 +1047,14 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
             p.send("\n");
         }
         p.finish(0);
-        let mut resumed = Plain::start(root.path(), &base, true, "200");
+        let mut resumed = Plain::start_parameters(
+            root.path(),
+            &base,
+            true,
+            "200",
+            false,
+            (false, false, Some("200")),
+        );
         let menu = resumed.until("Choice:");
         assert!(
             menu.contains("Next step") && menu.contains("Patch."),
@@ -2761,3 +2806,5 @@ include!("support/plain_fix_action_cases.rs");
 include!("support/plain_fix_prompt_cases.rs");
 
 include!("support/plain_fix_chain_cases.rs");
+
+include!("support/plain_fix_quota_cases.rs");

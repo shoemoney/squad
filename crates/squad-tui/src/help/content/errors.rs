@@ -14,7 +14,7 @@ pub static Error: HelpTopic = HelpTopic {
         "401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected --env-file (default .env) or environment.",
         "429: rate limited; wait for any provider retry-after detail before retrying.",
         "5xx or network: temporary provider problem; retry or ask another member.",
-        "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
+        "Session limit: raise SQUAD_DAILY_MAX_USD and restart, or wait for the next local calendar day.",
         "Malformed contest output: wait while remaining work runs; rerun the contest command after it ends.",
         "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays.",
     ],

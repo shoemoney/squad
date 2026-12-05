@@ -1,3 +1,5 @@
+#[path = "support/quota_fixture.rs"]
+mod quota_fixture;
 #[path = "support/saved_followups.rs"]
 mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -26,6 +28,26 @@ fn text(t: &Terminal<TestBackend>) -> String {
         .map(|c| c.symbol())
         .collect()
 }
+fn registered_help_keys(label: &str) -> bool {
+    help::bindings::parse(label).is_some()
+        || (label.contains(" / ")
+            && label
+                .split(" / ")
+                .all(|key| !key.is_empty() && help::bindings::parse(key).is_some()))
+}
+#[test]
+fn help_key_groups_validate_every_advertised_key() {
+    for valid in [
+        "Left / Right / Home / End",
+        "Backspace / Delete",
+        "Up / Down",
+    ] {
+        assert!(registered_help_keys(valid), "{valid}");
+    }
+    for invalid in ["Left / unknown", "unknown / Right", "Left / ", " / Right"] {
+        assert!(!registered_help_keys(invalid), "{invalid}");
+    }
+}
 #[test]
 fn help_coverage_every_context_renders_and_keys_resolve() {
     for &ctx in HelpContext::ALL {
@@ -40,7 +62,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             "{ctx:?}"
         );
         for (key, _) in topic.keys {
-            assert!(help::bindings::parse(key).is_some(), "{ctx:?}: {key}");
+            assert!(registered_help_keys(key), "{ctx:?}: {key}");
         }
         for (w, h) in [(80, 24), (120, 40)] {
             let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
@@ -385,6 +407,35 @@ fn every_binding_drives_real_dispatch() {
     {
         let mut a = app();
         a.focus_input = false;
+        if binding.context == Some(HelpContext::FreeQuota) {
+            a = quota_fixture::app(
+                squad_protocol::free_quota::now().timestamp_millis() + 3_600_000,
+            );
+            let quoted = quota_fixture::quote(&mut a);
+            assert_eq!(a.help_context(), HelpContext::FreeQuota);
+            let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
+            a.handle(
+                Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+                Duration::ZERO,
+            );
+            match binding.key {
+                "p" => assert!(matches!(
+                    a.pending,
+                    Some(Request::FreeQuotaPaid { quote_id: None, .. })
+                )),
+                "c" => assert!(matches!(
+                    a.pending,
+                    Some(Request::FreeQuotaPaid { quote_id: Some(id), .. }) if id == quoted
+                )),
+                "q" => assert!(a.quit && a.pending.is_none()),
+                _ => panic!("unexercised quota binding: {}", binding.key),
+            }
+            assert!(a.help.is_none());
+            continue;
+        }
         if binding.context == Some(HelpContext::ResultReader) {
             use squad_tui::widgets::menu::{Menu, OptionRow};
             a.now_what.menu = Some(Menu::new(
@@ -557,6 +608,12 @@ fn every_binding_drives_real_dispatch() {
                         opening_round_required: false,
                     }));
             }
+        }
+        if matches!(binding.action, Action::Confirm | Action::Cancel) {
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
         }
         let before_selected = a.help.as_ref().map(|h| h.selected);
         a.handle(
@@ -1579,13 +1636,91 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
         assert_eq!(h.context, phase.context);
         let notice = h.notice.as_deref().unwrap();
         if running {
-            assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
+            let normalized = phase.wire.replace('_', "").to_ascii_lowercase();
+            if matches!(
+                normalized.as_str(),
+                "waitingforplan" | "awaitinghuman" | "waitingforhuman" | "humanreview"
+            ) {
+                assert!(
+                    notice.starts_with("Waiting for you:"),
+                    "{phase:?}: {notice}"
+                );
+            } else {
+                assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
+                assert!(notice.contains("Next:"), "{phase:?}: {notice}");
+            }
             assert!(notice.contains(phase.answer), "{phase:?}: {notice}");
         } else {
             assert!(notice.contains("Latest result:"), "{phase:?}: {notice}");
         }
     }
     assert_eq!(modes.len(), 19);
+}
+
+#[test]
+fn human_waiting_without_typed_continuation_agrees_on_screen_help_and_default() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let mut checked = Vec::new();
+    for phase in help::states::mode_phases() {
+        if !matches!(
+            phase.wire.replace('_', "").to_ascii_lowercase().as_str(),
+            "waitingforplan" | "awaitinghuman" | "waitingforhuman" | "humanreview"
+        ) {
+            continue;
+        }
+        checked.push(help::topic(phase.context).id);
+        let mut a = app();
+        a.guided.screen = None;
+        a.focus_input = true;
+        let id = squad_protocol::ContestId::new();
+        let state = squad_protocol::ContestState::Generic(squad_protocol::GenericContestState {
+            contest_id: id,
+            kind: serde_json::from_value(serde_json::json!(help::topic(phase.context).id)).unwrap(),
+            state_version: 1,
+            status: squad_protocol::Text::new(&phase.wire).unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        });
+        a.session.snapshot.context.active_contest = Some(state.clone());
+        a.session.contests.insert(
+            id,
+            ContestView {
+                state: Some(state),
+                ..Default::default()
+            },
+        );
+        let lifecycle = a.session.latest_lifecycle().unwrap();
+        assert_eq!(lifecycle.status, LifecycleStatus::HumanWaiting, "{phase:?}");
+        assert!(lifecycle.context_line().starts_with("Waiting for you:"));
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let frame = text(&terminal);
+        assert!(frame.contains("waiting for you"), "{phase:?}: {frame}");
+        assert!(
+            frame.contains("recommended") && frame.contains("/stop"),
+            "{phase:?}: {frame}"
+        );
+        assert!(!frame.contains("Choose participants"), "{phase:?}: {frame}");
+        press(&mut a, KeyCode::F(1));
+        let notice = a.help.as_ref().unwrap().notice.as_deref().unwrap();
+        assert!(
+            notice.starts_with("Waiting for you:"),
+            "{phase:?}: {notice}"
+        );
+        assert!(notice.contains(phase.answer));
+        assert!(!notice.contains("Enter waits"));
+        press(&mut a, KeyCode::Esc);
+        // Missing review data cannot silently accept a plan or authorize more work.
+        let default = squad_tui::pause::continuation(&a.session.snapshot.context).unwrap();
+        assert_eq!(default.command, "/stop");
+    }
+    assert_eq!(
+        checked,
+        ["census", "readback", "debug", "bass_ackwards_prd"]
+    );
 }
 
 #[test]
@@ -1629,7 +1764,7 @@ fn mode_prices_are_exact_observations_from_the_cost_study() {
             "Free models:",
             "Paid models:",
             "historical",
-            "daily cap",
+            "session limit",
             "If this went wrong",
             "Related:",
         ] {
@@ -1747,7 +1882,9 @@ async fn every_starter_runs_to_completion_against_the_offline_fixture() {
                                 .unwrap();
                             assert!(
                                 matches!(status, "COMPLETE" | "COMPLETED"),
-                                "{command}: {raw}"
+                                "{command}: {raw}; work: {:?}; recent events: {:?}",
+                                db.prepare("SELECT kind,status,error_json FROM work ORDER BY rowid DESC LIMIT 16").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<String>>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap(),
+                                db.prepare("SELECT kind,substr(payload,1,4000) FROM events ORDER BY seq DESC LIMIT 12").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
                             );
                             break;
                         }
@@ -1886,8 +2023,8 @@ fn representative_help_frames_answer_before_the_fold() {
             assert!(prose.contains("A PRD is a product requirements document"));
         }
         if context == HelpContext::ModelPicker {
-            assert!(prose.contains("Proven passed recorded ballot"));
-            assert!(prose.contains("ready passed your recent ballot check"));
+            assert!(prose.contains("Proven passed the full recorded model check"));
+            assert!(prose.contains("Ready passed a short ranking check"));
             assert!(help::topic(context).tips.iter().any(|tip| {
                 tip.contains("SQUAD_MODEL_<NICK>=<OpenRouter model ID>")
                     && tip.contains("only the members you list")
@@ -1899,7 +2036,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
-            assert!(prose.contains("The daily budget is per session"));
+            assert!(prose.contains("The session limit is this session’s spending budget"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
@@ -2779,6 +2916,7 @@ fn audited_picker_cause(category: &str, variant: &str) {
             "NeedsCredits" => "no access; needs credits",
             "NotFound" => "not found",
             "PriceUnavailable" => "price unavailable; no current price is known",
+            "NoProviderWithinPrice" => "no provider within selected price; [r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.",
             "TimedOut" => "timed out",
             "NotChecked" => "provider error; paid scan not approved",
             "CheckBlocked" => "budget/accounting refused",

@@ -445,10 +445,12 @@ fn missing_store_is_listed_with_id_path_and_recovery() {
     assert_eq!(value["schemaVersion"], 1);
     assert_eq!(value["sessions"][0]["id"], session.id);
     assert_eq!(value["sessions"][0]["damaged"], true);
-    let diagnostic = String::from_utf8_lossy(&out.stderr);
+    assert!(out.stderr.is_empty(), "{}", text(&out));
+    let diagnostic = value["sessions"][0]["diagnostic"].as_str().unwrap();
     assert!(diagnostic.contains(&session.id));
     assert!(diagnostic.contains(session.data_dir.join("squad.db").to_str().unwrap()));
-    assert!(diagnostic.contains("Fix: restore"));
+    assert!(diagnostic.contains("Restore (recommended):"));
+    assert!(diagnostic.contains("Start fresh:"));
 }
 #[tokio::test]
 async fn fresh_mcp_completes_handshake_without_provider_io() {
@@ -838,4 +840,26 @@ fn doctor_reports_a_damaged_newest_store() {
     assert!(text.contains(&session.id), "{text}");
     assert!(text.contains(path.to_str().unwrap()), "{text}");
     assert!(text.contains("restore"), "{text}");
+}
+
+#[test]
+fn newer_writer_notice_keeps_json_sessions_clean() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::create_dir(temp.path().join("data")).unwrap();
+    let marker = temp.path().join("data/writer-version.json");
+    std::fs::write(&marker, r#"{"version":"999.0.0"}"#).unwrap();
+    let out = invoke(temp.path(), &["sessions", "--json"], "offline-fixture-key");
+    assert!(out.status.success());
+    assert!(
+        out.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()["type"],
+        "sessions"
+    );
+    let human = invoke(temp.path(), &["sessions"], "offline-fixture-key");
+    assert!(String::from_utf8_lossy(&human.stderr).contains("999.0.0"));
+    assert!(std::fs::read_to_string(marker).unwrap().contains("999.0.0"));
 }

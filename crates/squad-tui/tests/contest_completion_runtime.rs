@@ -149,10 +149,26 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
                 parsed,
                 &meta,
                 &session.snapshot.context,
-                true,
+                false,
             )
             .unwrap(),
         )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected exact contest review: {result:?}");
+    };
+    assert_eq!(plan.kind, kind);
+    assert!(fake.captured_bodies().await.is_empty());
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
         .await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
@@ -203,7 +219,7 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
                             .as_ref()
                             .is_some_and(squad_tui::session::contest_active)
                     });
-                if active && interactive.session.snapshot.preflights.is_empty() {
+                if active && interactive.cost_review().is_none() {
                     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
                     active_phases.insert(format!("{:?}", interactive.session.contests));
                     for code in [KeyCode::F(8), KeyCode::Esc] {

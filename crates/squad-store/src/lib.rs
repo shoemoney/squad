@@ -14,6 +14,7 @@ pub mod schema;
 
 pub mod open;
 pub use open::open;
+pub mod free_quota;
 pub mod leases;
 
 pub mod cases;
@@ -69,3 +70,11 @@ pub mod bass_ackwards_prd;
 pub mod model_ping;
 
 pub mod session_lifecycle;
+
+pub mod document;
+
+mod migration_recovery;
+
+pub mod format_guard;
+
+pub mod upgrade_notice;

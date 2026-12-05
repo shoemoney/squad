@@ -86,6 +86,7 @@ mod tests {
     fn decide_fallback_uses_replacement_output_and_reasoning_capabilities() {
         let case = CaseId::new();
         let grant = ExecutionGrant {
+            price_ceiling: None,
             work: Work {
                 work_id: WorkId::new(),
                 message_id: MessageId::new(),

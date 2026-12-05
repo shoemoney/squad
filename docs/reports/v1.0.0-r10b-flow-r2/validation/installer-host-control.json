@@ -1,0 +1,15 @@
+{
+  "ldd_header": "ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43",
+  "musl_loader_exists": true,
+  "musl_loader_target": "x86_64-linux-musl/libc.so",
+  "baseline": "c1d41a628",
+  "unchanged_blob_ids": {
+    "install.sh": "b60999e372532547b3c682b1d22edbd216d772fc",
+    "setup.sh": "e8b059f14366bf3927c8ce7e453ef83e0f0f1aa3",
+    "scripts/test-installer-unit.sh": "14c33b83f33af5971340a2ba1e7ca02a9ced8054",
+    "scripts/test-setup.sh": "fd111ae842d76c81140c218614c57b2a7ac5df52",
+    "crates/squad-cli/tests/m6_setup.rs": "df2808202626251bfec02051ea3003ca52f440e5",
+    "crates/squad-cli/tests/ux_r5_install.rs": "cea2ca2c063d3278a4bb2165b3d493b27fd7f09a",
+    "README.md": "38ca49dcdea5a623976ee980330e2f879ea569bf"
+  }
+}

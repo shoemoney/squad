@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/room_limit_scope.rs
+expression: "screen.join(\"\\n\")"
+---
+ SQUAD / New room
+Session limit: ~$3.42 / $20.00 · pending $1.50 · remaining $15.08 · 1 unknown ▱▱
+No members · /models to choose
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Cost unknown · Esc dismiss · F7: reserves and pending … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

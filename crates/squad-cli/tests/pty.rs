@@ -747,6 +747,32 @@ fn work_statuses(root: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
+fn wait_for_unknown_results(pty: &Pty, expected: i64) {
+    pty.wait_for(
+        "interrupted work retained without automatic resend",
+        |screen| {
+            if !screen.contains("possible charge are unknown")
+                || !screen.contains("will not be submitted again automatically")
+                || !screen.contains("fresh request for price review")
+                || !screen.contains("Ctrl+C quit")
+            {
+                return false;
+            }
+            let db = rusqlite::Connection::open(session_dir(&pty.root).join("squad.db")).unwrap();
+            let count: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM work WHERE status='failed' AND runnable=0
+                 AND json_extract(error_json,'$.recovery.details.resultUnknown')=1
+                 AND json_extract(error_json,'$.recovery.details.automaticResubmission')=0",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            count == expected
+        },
+    );
+}
+
 fn integrity_ok(root: &Path) -> bool {
     let connection = rusqlite::Connection::open(session_dir(root).join("squad.db")).unwrap();
     connection.busy_timeout(Duration::from_secs(5)).unwrap();
@@ -843,35 +869,19 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         "interrupted work stays unfinished in the store: {interrupted:?}"
     );
 
-    // Next start: a fresh provider answers, and the interrupted work completes.
-    let fresh = provider(vec![
-        fake_openrouter::streaming("Recovered alpha answer", "stop"),
-        fake_openrouter::streaming("Recovered beta answer", "stop"),
-    ])
-    .await;
+    let fresh = provider(vec![]).await;
     let mut pty = Pty::spawn(root.path(), Some(&fresh), &[]);
-    pty.wait_for("recovered replies", |s| s.matches("Recovered").count() >= 2);
-    // Visible deltas precede the provider finish/usage and durable result commit.
-    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs recovered work commit");
-    while work_statuses(root.path())
-        .iter()
-        .any(|(_, status)| status != "completed")
-    {
-        deadline.check("recovered work never committed");
-        std::thread::sleep(POLL);
-    }
-    // The commit can precede delivery of its final WorkState to the view.
-    pty.wait_for("recovered room exposes idle quit", |screen| {
-        screen.contains("Ctrl+C quit") && !screen.contains("Ctrl+C stop")
-    });
+    wait_for_unknown_results(&pty, 2);
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
     let recovered = work_statuses(root.path());
-    assert!(
-        recovered.iter().all(|(_, status)| status == "completed"),
-        "interrupted work completed after restart: {recovered:?}"
+    assert_eq!(
+        recovered,
+        [("a".into(), "failed".into()), ("b".into(), "failed".into())]
     );
+    assert_eq!(server.captured_bodies().await.len(), 2);
+    assert!(fresh.captured_bodies().await.is_empty());
     assert!(integrity_ok(root.path()));
     // A clean shutdown leaves no write-ahead log behind.
     assert!(!session_dir(root.path()).join("squad.db-wal").exists());
@@ -1081,7 +1091,13 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
         matchers::{body_partial_json, method, path},
     };
     let provider = FakeOpenRouter::start().await;
-    provider.catalog(fake_openrouter::catalog()).await;
+    let mut catalog = fake_openrouter::catalog();
+    for alias in ["~fixture/fast", "~fixture/slow"] {
+        let mut model = catalog["data"][0].clone();
+        model["id"] = serde_json::json!(alias);
+        catalog["data"].as_array_mut().unwrap().push(model);
+    }
+    provider.catalog(catalog).await;
     for (alias, delay) in [("~fixture/fast", 20), ("~fixture/slow", 1200)] {
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -1262,10 +1278,13 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     let upstream = catalog.base_url();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
+    let original_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let proxy_calls = original_calls.clone();
     let proxy = tokio::spawn(async move {
         loop {
             let (mut socket, _) = listener.accept().await.unwrap();
             let upstream = upstream.clone();
+            let calls = proxy_calls.clone();
             tokio::spawn(async move {
                 let mut bytes = Vec::new();
                 let mut buf = [0; 4096];
@@ -1278,6 +1297,7 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
                 }
                 let header = String::from_utf8_lossy(&bytes);
                 if header.starts_with("POST ") {
+                    calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     let chunk = fake_openrouter::event(
                         serde_json::json!({"id":"signal-original","model":MODEL,"choices":[{"delta":{"content":"PARTIAL_BEFORE_SIGNAL"}}]}),
                     );
@@ -1315,11 +1335,14 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
         s.contains("PARTIAL_BEFORE_SIGNAL")
     });
     pty.signal("KILL");
-    pty.wait_exit();
+    use std::os::unix::process::ExitStatusExt;
+    let killed = portable_pty::ExitStatus::from(std::process::ExitStatus::from_raw(libc::SIGKILL));
+    assert_eq!(pty.wait_exit().signal(), killed.signal());
     drop(pty);
     proxy.abort();
+    assert_eq!(original_calls.load(std::sync::atomic::Ordering::SeqCst), 1);
     let fresh = provider(vec![fake_openrouter::streaming(
-        "RECOVERED_SIGNAL_REPLY",
+        "FRESH_SIGNAL_REPLY",
         "stop",
     )])
     .await;
@@ -1329,48 +1352,81 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
             serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000045}),
         )
         .await;
-    let mut resumed = Pty::spawn(root.path(), Some(&fresh), &[]);
-    resumed.wait_for("recovered signal reply", |s| {
-        s.contains("RECOVERED_SIGNAL_REPLY")
+    let channel = root.path().join("signal-review.jsonl");
+    let extra = [
+        ("SQUAD_CONFIRM_USD", "0"),
+        ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+    ];
+    let mut resumed = Pty::spawn(root.path(), Some(&fresh), &extra);
+    wait_for_unknown_results(&resumed, 1);
+    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
+    db.busy_timeout(Duration::from_secs(5)).unwrap();
+    let scalar = |sql: &str| -> i64 { db.query_row(sql, [], |row| row.get(0)).unwrap() };
+    resumed.wait_for("original charge reconciled without a new request", |_| {
+        scalar("SELECT COALESCE(SUM(spent_micros), 0) FROM spend_daily") == 45
     });
-    resumed.wait_for("recovered billing work committed and idle", |screen| {
-        work_statuses(root.path())
-            .iter()
-            .all(|(_, status)| status == "completed")
-            && screen.contains("Ctrl+C quit")
-            && !screen.contains("Ctrl+C stop")
+    assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert!(fresh.captured_bodies().await.is_empty());
+
+    // Dismiss the restored guided entry so ordinary room commands reach the composer.
+    resumed.send(b"\x1b");
+    canonical_pty_audit::submit(&resumed, &channel, "/stop");
+    resumed.wait_for("stop acknowledged", |screen| {
+        screen.contains("Nothing is running")
+    });
+    resumed.send(b"\x1b");
+    resumed.wait_for("stop status dismissed and composer ready", |_| {
+        let state = review_latest(&channel);
+        state["id"] == "room.ready" && state["focus_input"] == true
+    });
+    resumed.send(b"\x1b[200~@a fresh-signal-question \x1b[201~");
+    resumed.wait_for("complete fresh request draft", |screen| {
+        screen
+            .lines()
+            .any(|line| line.starts_with('>') && line.contains("@a fresh-signal-question"))
+    });
+    resumed.send(b"\r");
+    resumed.wait_for("fresh request price review", |screen| {
+        screen.contains("Exact room quote")
+            && screen.contains("Upper bound:")
+            && screen.contains("Y Run · Enter/Esc Back")
+    });
+    assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert!(fresh.captured_bodies().await.is_empty());
+    resumed.send(b"y");
+    resumed.wait_for("fresh reply rendered and committed", |screen| {
+        screen.contains("FRESH_SIGNAL_REPLY")
+            && scalar("SELECT COUNT(*) FROM work WHERE status='completed'") == 1
+    });
+    resumed.wait_for("confirmed quote retires and room can quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Exact room quote")
     });
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
-    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
-    let calls: i64 = db
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(calls, 2, "original call and the authorized recovery call");
-    let rows: i64 = db
-        .query_row(
-            "SELECT COUNT(*) FROM attempts WHERE reported_cost_micros IS NOT NULL",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
+    assert_restored(&resumed);
     assert_eq!(
-        rows, 2,
-        "each provider call has exactly one durable accounting row"
+        scalar("SELECT COUNT(*) FROM attempts"),
+        2,
+        "original call and the separately approved fresh call"
     );
-    let spent: i64 = db
-        .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
-            r.get(0)
-        })
-        .unwrap();
     assert_eq!(
-        spent, 90,
+        scalar(
+            "SELECT COUNT(DISTINCT provider_request_id) FROM attempts
+                WHERE reported_cost_micros = 45
+                  AND provider_request_id IN ('signal-original', 'gen-fixture-1')"
+        ),
+        2,
+        "each provider call has one 45-microdollar accounting row"
+    );
+    assert_eq!(
+        scalar("SELECT SUM(spent_micros) FROM spend_daily"),
+        90,
         "two distinct calls charged once each, with no duplicate settlement"
     );
     assert_eq!(
         fresh.captured_bodies().await.len(),
         1,
-        "one recovery dispatch"
+        "one explicitly approved fresh dispatch"
     );
 }
 
@@ -1635,11 +1691,10 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     let root = tempfile::tempdir().unwrap();
     let channel = root.path().join("paid-scan-review.jsonl");
     // setup_catalog exposes all packaged free IDs with tools; the packaged
-    // hint deliberately hides Liquid. Explicit All free selects these nine.
+    // hints hide Liquid and vanished Flint. Explicit All free selects these eight.
     let expected_free = std::collections::BTreeSet::from([
         "baidu/ernie-5.5-flash-preview:free".to_owned(),
         "particle-ai/particle-1:free".to_owned(),
-        "recursive/flint-v1.0:free".to_owned(),
         "nvidia/nemotron-3.5-super-vl:free".to_owned(),
         "nvidia/nemotron-3.5-lightning:free".to_owned(),
         "nvidia/nemotron-3-ultra-550b-a55b:free".to_owned(),
@@ -1743,7 +1798,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     // test's original free-room contract explicitly under the new Mid preset.
     pty.send(b"f");
     pty.wait_for("free-only default selection", |s| {
-        s.contains("9 ticked.") && s.contains("tick up to 12")
+        s.contains("8 ticked.") && s.contains("tick up to 12")
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -1774,7 +1829,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     );
     pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("9 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -1964,16 +2019,16 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    // The judge is one of the nine advertised free models. Scan each model
+    // The judge is one of the eight advertised free models. Scan each model
     // once, and reuse those passes when the selected room starts.
     let requests = server.ping_requests();
-    assert_eq!(requests.len(), 9);
+    assert_eq!(requests.len(), 8);
     assert_eq!(
         requests
             .iter()
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
-        9
+        8
     );
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");
@@ -2009,9 +2064,9 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
         ],
     );
     const EXPECTED: [&str; 7] = [
-        "$0.018",
-        "$3/M",
-        "$15/M",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
         "@all",
         "remove",
         "SQUAD_MODEL_CLAUDE",
@@ -2439,7 +2494,8 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
             && s.contains("q Quit")
-            && s.contains("7 models answered; 1 did not.")
+            && s.contains("0 models answered; 8 did not.")
+            && s.contains("Paid models were not checked")
     });
     assert!(pty.child.try_wait().unwrap().is_none());
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
@@ -2895,7 +2951,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             let screen = pty.contents();
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains("> 3/t Continue to the paid tournament"),
+                flat.contains("> 3/t/T Run the paid tournament"),
                 "only a covered preselected forward review may advance: {screen}"
             );
             assert!(
@@ -3312,8 +3368,8 @@ async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn session_picker_rename_delete_at_both_terminal_sizes() {
-    if pty_deadline::run_test("session_picker_rename_delete_at_both_terminal_sizes") {
+async fn session_picker_rename_delete_at_both_terminal_sizes_lane_frame() {
+    if pty_deadline::run_test("session_picker_rename_delete_at_both_terminal_sizes_lane_frame") {
         return;
     }
     for (cols, rows) in [(80, 24), (120, 36)] {
@@ -3636,6 +3692,145 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_picker_rename_delete_at_both_terminal_sizes() {
+    if pty_deadline::run_test("session_picker_rename_delete_at_both_terminal_sizes") {
+        return;
+    }
+    for (cols, rows) in [(80, 24), (120, 36)] {
+        let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 2]).await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            Some(&server),
+            &[("SQUAD_FX", "off")],
+            cols,
+            rows,
+        );
+        pty.wait_for("initial room", ready_screen);
+        pty.send(b"\x1b");
+        let current = session_dir(root.path());
+        let other = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+        squad_cli::sessions::rename(&root.path().join("data"), &other.id, "Saved fixture").unwrap();
+        std::fs::write(other.data_dir.join("result.md"), "Keep this result").unwrap();
+        pty.send(b"/sessions\r");
+        pty.wait_for("session actions", |s| {
+            s.contains("r rename") && s.contains("d delete") && s.contains("Saved fixture")
+        });
+        pty.send(b"r");
+        pty.wait_for("prefilled rename", |s| {
+            s.contains("Rename session") && s.contains("Saved fixture")
+        });
+        pty.send(b"\x15abc\x1b[H\x1b[C\x1b[3~\x1b[DX\x1b[F\x7fq");
+        pty.send("\x1b[200~λ\x1b[201~".as_bytes());
+        pty.wait_for("Unicode rename cursor editing", |s| s.contains("Xaqλ"));
+        pty.send(b"\x1bOP");
+        pty.wait_for("rename help", |s| s.contains("Help"));
+        pty.send(b"\x1b");
+        pty.wait_for("rename help returns to field", |s| {
+            s.contains("Rename session") && s.contains("Xaqλ")
+        });
+        pty.send(b"\x15\r");
+        pty.wait_for("empty name refused", |s| s.contains("Name cannot be empty"));
+        pty.send(b"Cancelled name\x1b");
+        pty.wait_for("cancelled rename", |s| {
+            s.contains("Saved fixture") && s.contains("r rename")
+        });
+        pty.send(b"r\x15Renamed fixture\r");
+        pty.wait_for("saved rename", |s| {
+            s.contains("Renamed fixture") && s.contains("Session renamed")
+        });
+        assert_eq!(
+            squad_cli::sessions::list(&root.path().join("data"))
+                .unwrap()
+                .iter()
+                .find(|s| s.id == other.id)
+                .unwrap()
+                .name,
+            "Renamed fixture"
+        );
+        pty.send(b"\x1b[3~");
+        pty.wait_for("safe delete confirmation", |s| {
+            s.contains("Delete session: Renamed fixture")
+                && s.contains("> Keep")
+                && s.contains("Recovery copies can contain earlier conversations")
+                && s.contains("Daily spend is retained.")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("delete Escape keeps session", |s| {
+            s.contains("r rename") && s.contains("Renamed fixture")
+        });
+        pty.send(b"d");
+        pty.wait_for("delete reopens with Keep", |s| s.contains("> Keep"));
+        pty.send(b"\t");
+        pty.wait_for("delete Tab chooses conversation", |s| {
+            s.contains("> Delete conversation; keep files")
+        });
+        pty.send(b"\x1b[A");
+        pty.wait_for("delete Up chooses Keep", |s| s.contains("> Keep"));
+        pty.send(b"\x1b[C");
+        pty.wait_for("delete Right chooses conversation", |s| {
+            s.contains("> Delete conversation; keep files")
+        });
+        pty.send(b"\x1b[D");
+        pty.wait_for("delete Left chooses Keep", |s| s.contains("> Keep"));
+        pty.send(b"\r");
+        pty.wait_for("keep returns to list", |s| {
+            s.contains("r rename") && s.contains("Renamed fixture")
+        });
+        assert!(other.data_dir.join("squad.db").exists());
+        pty.send(b"d\x1b[B\r");
+        pty.wait_for("conversation removed", |s| {
+            s.contains("Session deleted") && !s.contains("Renamed fixture")
+        });
+        assert_eq!(
+            std::fs::read_to_string(other.data_dir.join("result.md")).unwrap(),
+            "Keep this result"
+        );
+        assert!(!other.data_dir.join("squad.db").exists());
+        assert!(current.join("squad.db").exists());
+        pty.send(b"\x1b");
+        let disposable =
+            squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+        squad_cli::sessions::rename(
+            &root.path().join("data"),
+            &disposable.id,
+            "Disposable files",
+        )
+        .unwrap();
+        std::fs::write(
+            disposable.data_dir.join("result.md"),
+            "Remove only by explicit choice",
+        )
+        .unwrap();
+        pty.send(b"/sessions\r");
+        pty.wait_for("disposable session listed", |s| {
+            s.contains("Disposable files")
+        });
+        pty.send(b"d");
+        pty.wait_for("disposable confirmation", |s| {
+            s.contains("Delete session: Disposable files") && s.contains("> Keep")
+        });
+        pty.send(b"\t\t");
+        pty.wait_for("explicit files option", |s| {
+            s.contains("> Delete conversation and session files")
+        });
+        pty.send(b"\r");
+        pty.wait_for("explicit files deletion completes", |s| {
+            s.contains("Session deleted") && !s.contains("Disposable files")
+        });
+        assert!(!disposable.data_dir.exists());
+        pty.send(b"d");
+        pty.wait_for("current room protected", |s| {
+            s.contains("Cannot delete the currently open session")
+        });
+        pty.send(b"\x1b\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        assert!(server.captured_bodies().await.is_empty());
     }
 }
 
@@ -4548,8 +4743,8 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
     assert_eq!(server.ping_requests().len(), ping_before);
     assert_eq!(server.probe_requests().len(), probe_before);
     assert!(
-        pty.contents().contains("Daily budget: $17.00"),
-        "the free scan must not erase the original approved daily limit"
+        pty.contents().contains("Session limit: $17.00"),
+        "the free scan must not erase the original approved session limit"
     );
     pty.send(b"\r");
     pty.wait_for("approved paid roster", |s| {
@@ -4611,7 +4806,7 @@ async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
     pty.wait_for("mixed quota offers the one actually ready model", |s| {
         s.contains("Fewer than three ready models")
             && s.contains("1 models are ready for contests.")
-            && s.contains("> Enter/u Use the ones that are ready (default)")
+            && s.contains("> Enter/u Use the ones that are ready (recommended)")
     });
     assert!(!pty.contents().contains("No usable models right now"));
     // Accept only the displayed free, ready-model selection. This acknowledges

@@ -30,7 +30,8 @@ pub async fn execute(
             prompt,
             input,
             model.output_limit,
-            model.supported_parameters.iter().any(|p| p == "reasoning"),
+            model.supports_reasoning(),
+            model.supports_structured_output(),
         )
         .map_err(ExecutionError::Transport)?
     } else {
@@ -117,7 +118,7 @@ pub async fn execute(
     let max = request.body().map_err(ExecutionError::Transport)?["max_tokens"]
         .as_u64()
         .ok_or(ReaderError::NotRunnable)?;
-    if squad_agents::context::estimate(&request.messages)
+    if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(u64::from(model.context_length), max)
     {
         return squad_agents::agents::failed(context, grant, ErrorCode::CONTEXT_TOO_LARGE)

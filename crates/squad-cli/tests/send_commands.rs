@@ -191,6 +191,37 @@ async fn export_commands_report_ready_files_with_scope_and_id_without_touching_t
             room.requests.borrow().is_empty(),
             "export is not a room mutation"
         );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let path = temp.path().join(record["filename"].as_str().unwrap());
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            std::fs::remove_file(&path).unwrap();
+            let target = temp.path().join(format!("sentinel-{scope}"));
+            std::fs::write(&target, "keep sentinel").unwrap();
+            std::os::unix::fs::symlink(&target, &path).unwrap();
+            let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+            let result = squad_cli::send::run(
+                &room,
+                &args(&text, true, false),
+                &mut squad_cli::output::Output {
+                    quiet: false,
+                    json: true,
+                    stdout: &mut stdout,
+                    stderr: &mut stderr,
+                },
+                || None,
+            )
+            .await;
+            assert!(result.is_err(), "symlink export must fail");
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "keep sentinel");
+            std::fs::remove_file(&path).unwrap();
+            let (code, _, _) = send(&room, &args(&text, true, false), None).await;
+            assert_eq!(code, 0);
+        }
         seen.push(record["filename"].as_str().unwrap().to_owned());
     }
     std::env::set_current_dir(previous).unwrap();

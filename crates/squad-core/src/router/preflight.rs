@@ -12,6 +12,20 @@ pub fn propose(
     threshold: f64,
 ) -> Result<RequestResult> {
     plan.validate().map_err(|_| super::debates::invalid())?;
+    // Disclose estimates in the public quote without changing the engine's
+    // judge-substitution warning, which also participates in DebateSetup.
+    let notice = crate::orchestrator::preflight::INPUT_ESTIMATE_NOTICE;
+    let previous = plan.warning.as_ref().map_or("", Text::as_str);
+    if !previous.contains(notice) {
+        plan.warning = Some(
+            Text::new(if previous.is_empty() {
+                notice.to_owned()
+            } else {
+                format!("{previous}\n{notice}")
+            })
+            .map_err(|_| StoreError::Unavailable)?,
+        );
+    }
     let mut state = squad_store::contests::debate(tx, plan.debate_id)?;
     if state.state != DebateStatus::Preparing
         || plan.debaters != state.debaters
@@ -52,7 +66,7 @@ pub fn propose(
             PreflightStatus::Expired,
         );
     }
-    plan.confirmation_required = plan.estimate.estimated_usd > threshold;
+    plan.confirmation_required = plan.estimate.reserved_usd > threshold;
     plan.estimate.remaining_usd = (daily_max.saturating_sub(used)) as f64 / 1_000_000.0;
     let seq = group.push(
         tx,
@@ -109,7 +123,7 @@ pub fn propose(
                 }
             )
         });
-    if plan.estimate.estimated_usd <= threshold || preconfirmed {
+    if !plan.confirmation_required || preconfirmed {
         return resolve(tx, group, id, plan.debate_id, plan.plan_id, false);
     }
     Ok(RequestResult::PendingConfirmation {
@@ -212,11 +226,7 @@ pub fn resolve(
         });
     let confirmation = if preconfirmed {
         Confirmation::Preconfirmed
-    } else if plan.estimate.estimated_usd
-        <= frozen["confirmationThreshold"]
-            .as_f64()
-            .unwrap_or(constants::DEFAULT_DEBATE_CONFIRM_USD)
-    {
+    } else if !plan.confirmation_required {
         Confirmation::Automatic
     } else {
         Confirmation::Explicit
@@ -258,6 +268,13 @@ pub fn resolve(
                 format!("plan:{plan_id}")
             ],
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![amount, debate.to_string(), plan_id.to_string()],
+            )?;
+        }
         if let Some(raw) = pending
             && let Ok(Request::UserMessage { input, parsed, .. }) =
                 serde_json::from_str::<Request>(&raw)

@@ -1,0 +1,38 @@
+{
+  "squad-protocol": {
+    "passed": 1190,
+    "failed": 0,
+    "ignored": 0,
+    "command": "cargo test -p squad-protocol --no-fail-fast"
+  },
+  "squad-tui": {
+    "passed": 1345,
+    "failed": 1,
+    "ignored": 13,
+    "command": "cargo test -p squad-tui --no-fail-fast",
+    "blocking_test": "e2e_inventory::every_interactive_source_change_requires_an_inventory_review",
+    "reason": "Generated inventory files are reserved by other lanes; proposed refresh supplied separately."
+  },
+  "squad-cli": {
+    "passed": 781,
+    "failed": 0,
+    "ignored": 1,
+    "command": "cargo test -p squad-cli --no-fail-fast"
+  },
+  "required_checks": {
+    "cargo fmt --all --check": "passed",
+    "cargo clippy --workspace --all-targets -- -D warnings": "passed"
+  },
+  "branch": "fix/v1.0.0-tui-blind-c",
+  "source_head": "50cddf7",
+  "reserved_file_overlaps": [],
+  "target_directory": "/Users/shoemoney/squad-build-internal/tui-blind-c",
+  "unset_test_variables": [
+    "NO_COLOR",
+    "COLORTERM",
+    "SQUAD_THEME",
+    "COLORFGBG"
+  ],
+  "build_folder_removed": true,
+  "internal_disk_available_after_cleanup": "130 GiB"
+}

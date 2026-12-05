@@ -1,0 +1,23 @@
+{
+  "source": "19eeafd413602c8855311de4751a9edb68b29ad9",
+  "words": "21191b11b",
+  "repair": "1b40eec76",
+  "scope": "doctor configuration focused only; not qualification",
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "configuration",
+    "--no-fail-fast"
+  ],
+  "started_utc": "2026-12-04T16:42:08.142287+00:00",
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T16:42:17.735009+00:00",
+  "passed": 2,
+  "failed": 0,
+  "ignored": 0,
+  "log_sha256": "fb587ec819671fa1a28fa918140fadb2e8f2194c629d797101481f335fbb01ea"
+}

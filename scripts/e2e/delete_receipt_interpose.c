@@ -19,6 +19,9 @@ __attribute__((constructor)) static void loaded(void) {
 static void receipt_barrier(const char *path, int flags) {
     const char *root = getenv("SQUAD_E2E_DELETE_RECEIPT_BARRIER");
     if (!root || !path || observing) return;
+    /* Discovery may read receipts from earlier retired sessions. Observe every
+       mutating open, including broken writes without O_CREAT or O_EXCL. */
+    if ((flags & O_ACCMODE) == O_RDONLY && !(flags & (O_CREAT | O_TRUNC))) return;
     size_t length = strlen(path);
     if (strcmp(path, ".deleted") != 0 &&
         (length < 9 || strcmp(path + length - 9, "/.deleted") != 0)) return;

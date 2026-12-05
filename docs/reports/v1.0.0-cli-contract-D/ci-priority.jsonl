@@ -1,0 +1,2 @@
+{"event": "suspended_owned_tree", "time": 1796377573.312379, "pids": [6593, 68957], "ci": ["3956 /Users/shoemoney/actions-runner-squad/bin/Runner.Worker spawnclient 156 161", "7993 /Users/shoemoney/.cargo/bin/cargo-nextest nextest run --workspace --locked --profile ci --partition count:1/2", "7994 tee ci-evidence/nextest.log"]}
+{"event": "resumed_owned_tree", "time": 1796378502.0092869, "pids": [6593, 68957]}

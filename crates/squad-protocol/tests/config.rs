@@ -993,3 +993,41 @@ fn hand_written_roster_supplies_its_own_judge_substitutes_by_default() {
             .all(|n| cfg.agents.iter().any(|a| &a.nick == n))
     );
 }
+
+#[test]
+fn ordinary_confirmation_loads_and_truncates_decimal_micros() {
+    let fixture = Fixture::new();
+    assert_eq!(
+        fixture.load(&[]).unwrap().budget.ordinary_confirm_micros,
+        2_000_000
+    );
+    for (raw, micros) in [
+        ("0", 0),
+        ("0.50", 500_000),
+        ("0.5000009", 500_000),
+        ("0.000249", 249),
+    ] {
+        let budget = fixture
+            .load(&[
+                ("SQUAD_CONFIRM_USD", raw),
+                ("SQUAD_DEBATE_CONFIRM_USD", "17"),
+            ])
+            .unwrap()
+            .budget;
+        assert_eq!(budget.ordinary_confirm_micros, micros);
+        assert_eq!(budget.debate_confirm_usd, 17.0);
+    }
+    for raw in [
+        "",
+        "-0.01",
+        "NaN",
+        "inf",
+        "malformed",
+        "9999999999999999999999999",
+    ] {
+        assert!(matches!(
+            fixture.load(&[("SQUAD_CONFIRM_USD", raw)]),
+            Err(ConfigError::OrdinaryConfirm)
+        ));
+    }
+}

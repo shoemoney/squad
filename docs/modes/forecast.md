@@ -21,7 +21,7 @@ The usual cost confirmation and daily budget apply before work starts.
    three factors and a rationale. Fewer than three accepted forecasts fails.
 3. Each accepted forecaster sees its own first estimate and anonymous peer
    reasons. Peer probabilities/base-rate fields are absent, and numeric
-   probability/odds forms in prose are withheld. Members revise exactly once.
+   probability/odds forms in prose are withheld. Each member has one admitted revision; a started revision with no committed local result is not automatically resubmitted.
    A missing revision carries the first estimate forward as `not revised`.
 4. The app pools forecasts using a trimmed mean of log-odds, trimming
    `floor(n / 5)` entries at each end. It shows one sample standard deviation

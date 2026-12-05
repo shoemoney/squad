@@ -24,12 +24,24 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    let normalized = super::quota_pause::normalize(failure, group.accepted_at);
+    let failure = &normalized;
+    let quota_reset =
+        squad_protocol::free_quota::reset_at(failure, group.accepted_at.timestamp_millis());
+    let quota = quota_reset.is_some();
+    let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     // Tune compares prompt versions using one frozen executor. Substituting a
     // different model would change the experiment and misattribute its outputs.
-    if work.kind == WorkKind::TuneExecute {
+    if work.kind == WorkKind::TuneExecute && !quota {
         return Ok(false);
     }
-    if work.kind == WorkKind::JudgeTournament
+    // The contest owns the ruling sequence: one primary repair, then one
+    // participant ruling. Generic fallback must not create extra ruling seats.
+    if !quota && work.kind == WorkKind::BlowItUpRule {
+        return Ok(false);
+    }
+    if !quota
+        && work.kind == WorkKind::JudgeTournament
         && let Some(contest) = work.contest_id
     {
         // A peer ballot belongs to one entrant. Another entrant cannot vote in
@@ -58,7 +70,7 @@ pub(crate) fn try_next(
     } else {
         false
     };
-    if !patch
+    if !quota && !patch
         && !matches!(
             work.kind,
             WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
@@ -119,9 +131,23 @@ pub(crate) fn try_next(
         ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
     }
     ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let paid_map: Option<String> = if let Some(contest) = work.contest_id {
+        tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'", [contest.to_string()], |r| r.get(0)).optional()?
+    } else {
+        None
+    };
+    let paid_map: serde_json::Value = paid_map
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
     let mut eligible = Vec::new();
     let mut budget_blocked = 0usize;
-    for (recent, nick, model) in ranked {
+    for (mut recent, nick, mut model) in ranked {
+        // A paid continuation uses its approved variants for replacement seats
+        // too; their free counterparts still share the exhausted account quota.
+        if !quota && let Some(paid) = paid_map.get(&model).and_then(|value| value.as_str()) {
+            model = paid.to_owned();
+            recent = recently_failed(tx, &model, group.accepted_at)?;
+        }
         if tried.contains(&model) {
             continue;
         }
@@ -188,6 +214,15 @@ pub(crate) fn try_next(
         };
         eligible.push((recent, nick, model, fallback_budget));
     }
+    if quota {
+        eligible = vec![(false, work.target.to_string(), binding.model.to_string(), 0)];
+    } else if quota_announced {
+        eligible.retain(|(_, _, model, _)| {
+            !squad_store::free_quota::blocked(tx, model, group.accepted_at).unwrap_or(true)
+        });
+    }
+    eligible
+        .sort_by_key(|(recent, nick, ..)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
     let fresh_available = eligible.iter().any(|(recent, ..)| !recent);
     for (recent, nick, model, fallback_budget) in eligible {
         if recent && fresh_available {
@@ -201,7 +236,7 @@ pub(crate) fn try_next(
         replacement.work_id = WorkId::new();
         replacement.message_id = MessageId::new();
         replacement.attempt = 1;
-        if patch {
+        if patch && !quota {
             let alternate: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
             replacement.target = Target::Member(alternate.clone());
             replacement.context_id =
@@ -299,14 +334,8 @@ pub(crate) fn try_next(
                 }
             }
         }
-        let fallback_data = if work.kind == WorkKind::BlowItUpRule {
-            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
-            tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
-            Some(super::blow_it_up::stage_input(
-                tx,
-                &super::blow_it_up::load_state(tx, contest)?,
-                &Target::Judge,
-            )?)
+        let fallback_data = if quota {
+            meta.get("fallbackData").cloned()
         } else {
             None
         };
@@ -333,6 +362,22 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        // Fresh ordinary replies defer their boundary until claim. This is an
+        // already admitted request: its replacement must retain the exact input
+        // snapshot even if more messages arrive while it waits for quota.
+        tx.execute(
+            "UPDATE work SET history_through=? WHERE work_id=?",
+            params![
+                replacement.history_through.get(),
+                replacement.work_id.to_string()
+            ],
+        )?;
+        // A pending question-first answer follows the retained logical reply.
+        // Move it only after the replacement exists, preserving the foreign key.
+        tx.execute(
+            "UPDATE contest_answers SET work_id=? WHERE work_id=? AND outcome='pending'",
+            params![replacement.work_id.to_string(), work.work_id.to_string()],
+        )?;
         tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
             tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
@@ -368,10 +413,27 @@ pub(crate) fn try_next(
                 "Saved work metadata is damaged; start a new run",
             ));
         }
+        super::quota_limits::copy_episode(&meta, &mut replacement_meta, quota, group.accepted_at);
         if let Some(bound) = meta.get("frozenInputBound") {
             replacement_meta["frozenInputBound"] = bound.clone();
         }
-        replacement_meta["failedModels"] = serde_json::json!(tried);
+        // The granted substitution is an execution capability, not evidence
+        // that the account-quota failure exhausted this physical model.
+        if !quota {
+            replacement_meta["substitutedModel"] = serde_json::json!(model);
+            replacement_meta["failedModels"] = serde_json::json!(tried);
+        } else {
+            if let Some(substituted) = meta.get("substitutedModel") {
+                replacement_meta["substitutedModel"] = substituted.clone();
+            } else if meta.get("failedModels").is_some() || meta.get("fallbackData").is_some() {
+                // Upgrade retained pre-marker fallbacks using their already
+                // admitted current binding, without changing that binding.
+                replacement_meta["substitutedModel"] = serde_json::json!(binding.model);
+            }
+            if let Some(failed) = meta.get("failedModels") {
+                replacement_meta["failedModels"] = failed.clone();
+            }
+        }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {
             replacement_meta["fallbackData"] = data;
@@ -387,6 +449,9 @@ pub(crate) fn try_next(
             ],
         )?;
         super::contests::queued(tx, group, &replacement)?;
+        if quota {
+            super::quota_limits::park_if_expired(tx, group, id, &replacement)?;
+        }
         let failed_nick: Option<String> = tx
             .query_row(
                 "SELECT nick FROM models WHERE resolved_slug=? LIMIT 1",
@@ -394,6 +459,32 @@ pub(crate) fn try_next(
                 |r| r.get(0),
             )
             .optional()?;
+        if let Some(reset) = quota_reset {
+            crate::orchestrator::watchdog::suspend_quota_deadlines_in(tx, group.accepted_at)?;
+            if !quota_announced {
+                group.push(
+                    tx,
+                    envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::new("FREE_QUOTA_EXHAUSTED").expect("code"),
+                            text: Text::diagnostic(if super::quota_pause::fallback(failure) {
+                                failure.text.to_string()
+                            } else {
+                                squad_protocol::free_quota::line(reset)
+                            }),
+                            work_id: Some(replacement.work_id),
+                            debate_id: work.debate_id,
+                            case_id: work.case_id,
+                            contest_id: work.contest_id,
+                        }),
+                    ),
+                )?;
+            }
+            return Ok(true);
+        }
         group.push(
             tx,
             envelope(
@@ -481,3 +572,11 @@ mod tests {
 #[cfg(test)]
 #[path = "failover_tests.rs"]
 mod coverage;
+
+#[cfg(test)]
+#[path = "failover_resume_tests.rs"]
+mod resume_coverage;
+
+#[cfg(test)]
+#[path = "quota_limits_tests.rs"]
+mod quota_limit_coverage;

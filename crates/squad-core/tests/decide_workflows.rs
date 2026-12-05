@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -71,32 +73,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -505,16 +482,21 @@ async fn owned_run(generated: bool, fault: Fault) -> (Fixture, squad_store::Stor
                 render: std::sync::Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
-                })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+            // Native execution renders its frozen request before sizing and
+            // admitting it. Starting here would freeze input=None, then discard
+            // the priced Started grant and attempt a conflicting second start.
+            assert!(grant.price_ceiling.is_none());
+            let ordinal = grant.work.attempt;
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                0
+            );
             squad_core::runtime::decide::execute(
                 &context,
                 &grant,
@@ -525,6 +507,17 @@ async fn owned_run(generated: bool, fault: Fault) -> (Fixture, squad_store::Stor
             )
             .await
             .unwrap();
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                1,
+                "native renderer admits this physical ordinal once"
+            );
         }
     }
     panic!("owned script did not finish")
@@ -743,5 +736,66 @@ async fn stop_and_startup_recovery_preserve_frozen_evidence() {
         squad_store::decide::state(&f.db(), c).unwrap().state,
         DecideStatus::Complete
     );
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn account_quota_after_accepted_scores_reopens_at_the_saved_explanation() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    f.fake.server.reset().await;
+    let models = f.config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(f.config.judge.model.clone())).map(|id| serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0"}})).collect::<Vec<_>>();
+    f.fake.catalog(serde_json::json!({"data":models})).await;
+    let resumed = Arc::new(AtomicBool::new(false));
+    let explanations = Arc::new(AtomicUsize::new(0));
+    let allow = resumed.clone();
+    let calls = explanations.clone();
+    Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(move |r: &HttpRequest| {
+        let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let text = body["messages"][1]["content"].as_str().unwrap_or_default();
+        if text.starts_with("Explain only") {
+            calls.fetch_add(1, Ordering::SeqCst);
+            if !allow.load(Ordering::SeqCst) {
+                let reset = (chrono::Utc::now()+chrono::Duration::seconds(2)).timestamp_millis();
+                return ResponseTemplate::new(429).set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}));
+            }
+        }
+        Answers.respond(r)
+    }).mount(&f.fake.server).await;
+    let room = f.start("@all $decide Select service\n--\nBuild\nBuy").await;
+    f.wait(|| f.db().query_row("SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='FREE_QUOTA_EXHAUSTED'",[],|r|r.get::<_,i64>(0)).unwrap()==1).await;
+    assert_eq!(
+        explanations.load(Ordering::SeqCst),
+        1,
+        "no transport retry or free-member failover"
+    );
+    let scores: Vec<(String,i64)> = f.db().prepare("SELECT work_id,completed_event_seq FROM work WHERE kind='decide.score' AND status='completed' ORDER BY work_id").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
+    assert_eq!(scores.len(), 6);
+    room.shutdown().await.unwrap();
+    resumed.store(true, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let reopened = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.status() == "COMPLETE").await;
+    let after: Vec<(String,i64)> = f.db().prepare("SELECT work_id,completed_event_seq FROM work WHERE kind='decide.score' AND status='completed' ORDER BY work_id").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
+    assert_eq!(
+        scores, after,
+        "accepted scores are not regenerated on resume"
+    );
+    assert_eq!(explanations.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='MODEL_FAILOVER'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    reopened.shutdown().await.unwrap();
     f.assert_ledger();
 }

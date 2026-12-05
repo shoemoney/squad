@@ -169,10 +169,11 @@ async fn over_cap_tournament_is_refused_without_creating_a_contest() {
     let text = error.text.as_str();
     assert!(
         text.starts_with("This step may cost up to $")
-            && text.contains("$0.05 is left of today's $0.05 limit")
+            && text.contains("$0.05 is left of this session limit of $0.05")
             && text.contains("Expected cost $")
             && text.contains("reservation $")
-            && text.contains("daily limit $0.050000")
+            && text.contains("session limit $0.05.")
+            && text.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers.")
             && text.contains("Choose fewer or cheaper members"),
         "{text}"
     );

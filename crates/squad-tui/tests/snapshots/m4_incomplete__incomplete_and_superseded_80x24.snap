@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/m4_incomplete.rs
 expression: screen
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 No members · /models to choose
  claude · superseded
    ⟳ Replaced by @claude. This earlier attempt is kept for reference.

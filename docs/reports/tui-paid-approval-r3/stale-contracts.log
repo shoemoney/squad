@@ -1,0 +1,84 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.36s
+     Running tests/guided_confirmation_limit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_confirmation_limit-2f853606e979b7e2)
+
+running 9 tests
+test moving_to_run_does_not_let_enter_bypass_confirmation_limit ... ok
+test hidden_guided_enter_cancels_even_after_selecting_a_different_price_class ... ok
+test guided_inside_limit_80x24 ... ok
+test guided_above_limit_80x24 ... ok
+test guided_no_limit_80x24 ... ok
+test guided_no_limit_120x36 ... ok
+test guided_above_limit_120x36 ... ok
+test guided_inside_limit_120x36 ... ok
+test covered_guided_review_leaves_escape_to_visible_session_picker ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/guided_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_visibility-d51ccccfb4a7254d)
+
+running 5 tests
+test hidden_guided_enter_chooses_safe_back ... ok
+test invisible_guided_quote_cannot_approve ... ok
+test overflowing_guided_prices_require_a_larger_window ... ok
+test guided_resize_invalidates_approval_before_redraw ... ok
+test guided_complete_prices_and_controls_share_supported_frames ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/paid_dispatch.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_dispatch-70bc40dd1ddf1ef7)
+
+running 7 tests
+test pending_confirmation_notice_agrees_with_selected_default ... ok
+test contract_above_80x24 ... ok
+test contract_no_limit_80x24 ... ok
+test contract_inside_80x24 ... ok
+test contract_above_120x36 ... ok
+test contract_inside_120x36 ... ok
+test contract_no_limit_120x36 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/preflight_cancel.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight_cancel-2f43ad7bb8d46e02)
+
+running 7 tests
+test repeated_interrupt_during_preview_cancellation_never_stops_nonexistent_work ... ok
+test approved_admission_keeps_new_edits_and_uses_normal_attachment_cleanup ... ok
+test cancelled_admission_has_no_result_detour_in_live_or_replayed_feed ... ok
+test escaping_genuine_running_work_still_requires_the_stop_guard ... ok
+test cancelling_judge_only_preview_keeps_the_existing_unjudged_result ... ok
+test cancelled_guided_admission_restores_participant_editor_with_literal_material ... ok
+test cancelling_preview_restores_exact_composer_and_attachments_for_both_keys ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/stale_preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/stale_preflight-8993c86745540940)
+
+running 24 tests
+test same_owner_ack_80x24 ... ok
+test live_second_80x24 ... ok
+test unrelated_fresh_80x24 ... ok
+test same_cursor_ack_80x24 ... ok
+test same_owner_replay_80x24 ... ok
+test retired_guided_80x24 ... ok
+test same_cursor_ack_120x36 ... ok
+test opaque_terminal_80x24 ... ok
+test unrelated_fresh_120x36 ... ok
+test retired_guided_120x36 ... ok
+test live_second_120x36 ... ok
+test opaque_unchanged_80x24 ... ok
+test finished_result_80x24 ... ok
+test same_owner_ack_120x36 ... ok
+test same_owner_replay_120x36 ... ok
+test resolved_80x24 ... ok
+test opaque_unchanged_120x36 ... ok
+test finished_keys_80x24 ... ok
+test judge_only_80x24 ... ok
+test finished_result_120x36 ... ok
+test opaque_terminal_120x36 ... ok
+test judge_only_120x36 ... ok
+test resolved_120x36 ... ok
+test finished_keys_120x36 ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

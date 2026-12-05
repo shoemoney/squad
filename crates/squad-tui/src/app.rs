@@ -13,6 +13,7 @@ use crate::{
     },
 };
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 use std::time::Duration;
 
@@ -50,6 +51,8 @@ impl EscapeAction {
 }
 pub struct App {
     pub confirmation_limit_usd: f64,
+    pub(crate) paid_disclosure: Option<crate::paid_disclosure::Receipt>,
+    pub(crate) acknowledged_preflight: Option<crate::paid_disclosure::AcknowledgedPreflight>,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -65,6 +68,9 @@ pub struct App {
     prd_admission_source: Option<SavedFollowup>,
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
+    pub debate_repair: Option<crate::recovery::debate::Picker>,
+    pub key_repair_requested: bool,
+    pub key_repair_available: bool,
     pub prd_free_scan_requested: bool,
     pub prd_judge_repair: Option<Vec<String>>,
     pub guided_chain_review: Option<crate::guided_chain_review::Review>,
@@ -120,6 +126,7 @@ pub struct App {
     pub pending_save: Option<crate::save::SaveJob>,
     export_inflight: bool,
     pub awaiting_ack: bool,
+    pub(crate) quota_quote_pending: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub status_notices: Vec<String>,
@@ -148,6 +155,7 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
     pub(crate) preflight_restore_pending: bool,
@@ -156,6 +164,15 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if matches!(
+            help.display_context(),
+            crate::help::HelpContext::Sessions | crate::help::HelpContext::Search
+        ) {
+            return;
+        }
+        if help.opened_from() == crate::help::HelpContext::FreeQuota {
+            return;
+        }
         if let Some(recovery) = crate::recovery::decision(self) {
             let keys = recovery
                 .options
@@ -228,13 +245,20 @@ impl App {
                 .as_ref()
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
-    /// A returned admission plan always needs its own explicit decision.
-    /// Exact quoted follow-ups use the fingerprinted FollowupApprove request;
-    /// a changed plan must never be hidden or approved by a price comparison.
+    /// Only a live exact plan owns paid review; stale restored rows do not.
+    /// Fresh changed-plan acknowledgements bridge feed lag. Price comparisons
+    /// never retire or approve a plan; quoted follow-ups keep their fingerprint.
     pub fn cost_review(&self) -> Option<&PendingPreflight> {
-        self.session.snapshot.preflights.first()
+        self.session
+            .snapshot
+            .preflights
+            .iter()
+            .find(|plan| self.preflight_is_live(plan))
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if crate::free_quota::reset(self).is_some() {
+            return crate::help::HelpContext::FreeQuota;
+        }
         if self.guided_chain_review.is_some() {
             return crate::help::HelpContext::GuidedMenus;
         }
@@ -254,6 +278,12 @@ impl App {
             return crate::help::HelpContext::ModelCheck;
         }
         use crate::help::HelpContext as H;
+        if self.session_picker.is_some() {
+            return H::Sessions;
+        }
+        if self.search_open {
+            return H::Search;
+        }
         if self.guided.screen.is_some() || self.now_what.menu.is_some() {
             return H::GuidedMenus;
         }
@@ -444,6 +474,7 @@ impl App {
             pending_save: None,
             export_inflight: false,
             awaiting_ack: false,
+            quota_quote_pending: false,
             pending_updates: vec![],
             notice: None,
             status_notices: Vec::new(),
@@ -462,8 +493,13 @@ impl App {
             clock,
             now_what: Default::default(),
             confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+            paid_disclosure: None,
+            acknowledged_preflight: None,
             readiness_admission: Default::default(),
             picker_requested: false,
+            debate_repair: None,
+            key_repair_requested: false,
+            key_repair_available: false,
             prd_free_scan_requested: false,
             prd_judge_repair: None,
             guided_chain_review: None,
@@ -476,6 +512,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
             submitted_recipients: vec![],
@@ -519,6 +556,7 @@ impl App {
             && !matches!(
                 request,
                 Request::Stop { .. }
+                    | Request::QuestionCancel { .. }
                     | Request::DebateCancel { .. }
                     | Request::ContestCancel { .. }
                     | Request::ContestStop { .. }
@@ -536,6 +574,8 @@ impl App {
             self.track_prd_admission(&request);
             self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
+            self.quota_quote_pending =
+                matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -591,7 +631,7 @@ impl App {
             return;
         }
         let meta = self.quotes.metadata();
-        match validation::validate(self.input.text(), &meta, &self.session.snapshot.context) {
+        match validation::validate(self.input.text(), &meta, &self.session.command_context()) {
             Err(e) => {
                 let error = squad_core::router::error(e.code, e.message.clone());
                 if error.recovery.is_some() {
@@ -606,7 +646,7 @@ impl App {
                     id,
                     valid.parsed,
                     &meta,
-                    &self.session.snapshot.context,
+                    &self.session.command_context(),
                     false,
                 ) {
                     Err(e) => self.notice = Some(e.message),
@@ -657,6 +697,9 @@ impl App {
                             self.export_path = Some(path);
                             self.export_scope = Some((scope, id));
                         } else {
+                            if self.submitted_editor.is_none() {
+                                self.submitted_editor = Some(self.input.clone());
+                            }
                             self.queue(request);
                             self.clear_submitted_input();
                             self.working = Some(self.sending_label());
@@ -725,6 +768,7 @@ impl App {
             self.observe_prd_refusal();
         }
         self.awaiting_ack = false;
+        self.quota_quote_pending = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
         let cancelled_preflight = std::mem::take(&mut self.preflight_cancel_pending);
@@ -801,18 +845,22 @@ impl App {
             RequestResult::PendingConfirmation {
                 request_id,
                 preflight,
-                ..
+                cursor,
             } => {
+                self.acknowledge_preflight(&preflight, cursor);
                 self.recovery_review =
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(if guided_initial_review {
-                    "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
-                } else if self.recovery_review {
-                    "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+                self.paid_disclosure = None;
+                let view = crate::widgets::preflight::PreflightView {
+                    plan: self.session.snapshot.preflights[0].clone(),
+                    pending: false,
+                };
+                self.notice = Some(if view.enter_runs(self.confirmation_limit_usd) {
+                    "Run (recommended): Enter/y runs this exact plan; Esc/n goes back. The selected price class stays unchanged.".into()
                 } else {
-                    bindings::admission_hint()
+                    "Back (recommended): Enter/Esc/n goes back; Y explicitly approves this exact plan. The selected price class stays unchanged.".into()
                 });
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
@@ -827,6 +875,7 @@ impl App {
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+                self.paid_disclosure = None;
                 let disclosure = approval
                     .as_ref()
                     .and_then(|authority| authority.disclosure.clone());
@@ -850,7 +899,8 @@ impl App {
                 let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
                     && self.now_what.confirmation.is_some();
                 self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
-                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
+                let over_limit =
+                    !crate::paid_disclosure::within_limit(&estimate, self.confirmation_limit_usd);
                 if quote_expected
                     && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
@@ -865,17 +915,33 @@ impl App {
                         capped.to_owned()
                     } else if estimate.reserved_usd == 0.0 {
                         format!(
-                            "Free with free models. Remaining today: ${:.2}.",
-                            estimate.remaining_usd
+                            "Free with free models. Session remaining: {}.",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2]
                         )
                     } else {
                         format!(
-                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
-                            estimate.estimated_usd,
-                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
-                            estimate.remaining_usd,
+                            "Likely {}; at most {}. Session remaining: {}.{}",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[0],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2],
                             if estimate.reserved_usd > estimate.remaining_usd {
-                                " This exceeds the remaining daily limit; choose a smaller version at admission."
+                                " This exceeds available session funds; choose a smaller version at admission."
                             } else {
                                 ""
                             }
@@ -898,6 +964,15 @@ impl App {
                     {
                         menu.title.push(disclosure);
                     }
+                    for title in &mut menu.title {
+                        *title = crate::widgets::preflight::session_limit_words(title);
+                    }
+                    menu.title
+                        .retain(|title| title != "The session limit still applies.");
+                    menu.title.push(format!(
+                        "Session limit: {}",
+                        crate::widgets::preflight::SESSION_LIMIT_SCOPE
+                    ));
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
                         "Run this step".into()
                     } else {
@@ -908,21 +983,33 @@ impl App {
                         "free".into()
                     } else {
                         format!(
-                            "at most ${:.2}",
-                            (estimate.reserved_usd * 100.0).ceil() / 100.0
+                            "at most {}",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1]
                         )
                     });
                     menu.unavailable.remove(&0);
                     menu.selected = 0;
                     if over_limit {
-                        menu.title.push(format!(
-                            "Approval needs Y: above your ${} limit.",
-                            self.confirmation_limit_usd
-                        ));
+                        menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
+                            "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
+                        } else if estimate.reserved_usd > self.confirmation_limit_usd {
+                            {
+                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.reserved_usd,MoneyRounding::Up),(self.confirmation_limit_usd,MoneyRounding::Up));
+                                if estimate_display != human_usd(estimate.reserved_usd,MoneyRounding::Up) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
+                                    format!("Approval needs Y: ceiling {estimate_display} is above your {limit_display} confirmation limit.")
+                                } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
+                            }
+                        } else {
+                            "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
+                        });
                         menu.selected = 1;
                         menu.options[1].label = "Back to the result".into();
                         menu.options[1].compact_label = Some("Back to the result".into());
-                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].label = "Run this step".into();
                         menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     }
                     menu.hint = if over_limit {
@@ -969,6 +1056,7 @@ impl App {
         }
         self.export_inflight = false;
         self.submitted_draft = None;
+        self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
         if std::mem::take(&mut self.interrupt_pending) {
@@ -981,6 +1069,7 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        let editor_snapshot = self.submitted_editor.take();
         if let Some((result, _)) = self.now_what.lineage.take() {
             self.now_what.result = Some(result);
             self.now_what.pending_reply = None;
@@ -991,11 +1080,22 @@ impl App {
             self.dirty = true;
             return;
         }
-        if self.input.text().is_empty() {
+        if self.input.text().is_empty()
+            && !matches!(
+                self.guided.screen,
+                Some(crate::guided::Screen::Participants(..))
+            )
+        {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
-                self.input.restore_submission(&recipients);
+                if let Some(editor) = editor_snapshot {
+                    self.input = editor;
+                } else {
+                    self.input.restore_submission(&recipients);
+                }
                 self.guided.screen =
                     Some(crate::guided::Screen::Participants(door, mode, material));
+            } else if let Some(editor) = editor_snapshot {
+                self.input = editor;
             } else if let Some(draft) = draft {
                 self.input.restore_submission(draft);
             }
@@ -1316,6 +1416,24 @@ impl App {
             });
         squad_protocol::room_title(self.session_name.as_deref(), prompt.as_deref())
     }
+    fn open_error_details(&mut self) -> bool {
+        let Some(error) = &self.session.error_payload else {
+            return false;
+        };
+        self.status_scroll = 0;
+        self.transient = Some(format!(
+            "Status details\n{}\nWork: {}\nEvent: {}\nEsc: close",
+            error.text.as_str(),
+            error
+                .work_id
+                .map_or_else(|| "unknown".into(), |id| id.to_string()),
+            error
+                .related_event_id
+                .map_or_else(|| "unknown".into(), |id| id.to_string())
+        ));
+        self.dirty = true;
+        true
+    }
     fn open_followup_details(&mut self) -> bool {
         let focused = self
             .msg_focus
@@ -1545,7 +1663,7 @@ impl App {
             Export
         } else if self.transient.is_some() {
             Transient
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.cost_review().is_some() {
             if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
@@ -1596,12 +1714,11 @@ impl App {
             }
             Transient => self.transient = None,
             Plan => {
+                let plan = self.cost_review().expect("live review selected").clone();
                 self.preflight_cancel_pending = true;
-                self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
-                self.queue(actions::preflight(
-                    &self.session.snapshot.preflights[0],
-                    false,
-                ));
+                self.preflight_restore_pending =
+                    !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
+                self.queue(actions::preflight(&plan, false));
             }
             Participants => self.participant_details = false,
             Actions => {
@@ -1790,7 +1907,7 @@ impl App {
         } else if self.participant_details {
             bindings::matches(key, Action::Participants)
                 || matches!(key.code, KeyCode::Up | KeyCode::Down)
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.cost_review().is_some() {
             bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
@@ -1833,7 +1950,7 @@ impl App {
             || self.participant_details
             || self.transient.is_some()
             || self.action_menu
-            || !self.session.snapshot.preflights.is_empty()
+            || self.cost_review().is_some()
     }
     /// The composer is the surface that receives editing keys right now.
     pub fn composer_active(&self) -> bool {
@@ -1899,6 +2016,54 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if matches!(&event, Event::Key(key)
+            if key.code == KeyCode::Enter && !key.modifiers.is_empty())
+        {
+            // Follow the renderer's modal priority before any handler mutates
+            // a quote, recovery default, editor, or navigation state.
+            let global_owner = self.help.is_some() || self.quit_confirmation;
+            let quota_owner = crate::free_quota::reset(self).is_some();
+            let common_higher = self.palette.is_some()
+                || self.transient.is_some()
+                || self.theme_picker.is_some()
+                || self.readiness_admission.pending.is_some()
+                || self.debate_repair.is_some();
+            let visible_recovery = crate::recovery::decision(self);
+            let recovery_paid_owner = visible_recovery.is_some_and(|recovery| {
+                recovery
+                    .options
+                    .iter()
+                    .any(|option| option.action == RecoveryAction::Submit)
+            });
+            let room_modal =
+                self.session_picker.is_some() || self.debug_open || self.export_path.is_some();
+            let native_owner = !room_modal
+                && visible_recovery.is_none()
+                && (self.cost_review().is_some() || self.guided_chain_review.is_some());
+            let saved_owner = !room_modal
+                && visible_recovery.is_none()
+                && !self.participant_details
+                && !self.action_menu
+                && !self.search_open
+                && !self.now_what.reading
+                && self.now_what.confirmation.is_some()
+                && self.now_what.menu.is_some();
+            if !global_owner
+                && (quota_owner
+                    || (!common_higher && (recovery_paid_owner || native_owner || saved_owner)))
+            {
+                return;
+            }
+        }
+        if let Event::Resize(width, height) = &event {
+            self.viewport_size = (*width, *height).into();
+            self.paid_disclosure = None;
+            self.dirty = true;
+        }
+        if crate::free_quota::reset(self).is_some() {
+            self.handle_review_inner(event, now);
+            return;
+        }
         self.ensure_guided_chain_review();
         if self.guided_chain_event(&event) {
             return;
@@ -1929,18 +2094,23 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
+        if crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self) {
+            // Waiting out an account quota keeps queued native work resumable.
+            // A read-only quote is not paid approval or provider execution.
+            self.help = None;
+            self.request_quit();
+            return;
+        }
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.
             self.request_quit();
             return;
         }
-        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
+        if let Some(plan) = self.cost_review().filter(|_| !self.awaiting_ack).cloned() {
             self.preflight_cancel_pending = true;
-            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
-            self.queue(actions::preflight(
-                &self.session.snapshot.preflights[0],
-                false,
-            ));
+            self.preflight_restore_pending =
+                !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
+            self.queue(actions::preflight(&plan, false));
         } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
             // Let the settled cancellation and its recovery menu own the room.
             if self.theme_picker.is_some() {
@@ -2034,13 +2204,38 @@ impl App {
             && let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Help)
-            && (key.code == bindings::HELP_FUNCTION || !self.text_entry_focused())
+            && (key.code == bindings::HELP_FUNCTION
+                || crate::free_quota::reset(self).is_some()
+                || !self.text_entry_focused())
         {
             let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
             self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.dirty = true;
             return;
+        }
+        // Quota pauses use the same help reader and global interrupt/quit guard.
+        // Keep underlying menus and editors paused while the quota surface owns input.
+        if crate::free_quota::reset(self).is_some() {
+            if let Some(help) = &mut self.help {
+                match &event {
+                    Event::Key(key) if key.kind == KeyEventKind::Press => {
+                        if help.key(key) {
+                            self.help = None;
+                        }
+                    }
+                    Event::Resize(width, height) => {
+                        self.viewport_size = (*width, *height).into();
+                    }
+                    _ => {}
+                }
+                self.dirty = true;
+                return;
+            }
+            if crate::free_quota::handle(self, &event) {
+                self.dirty = true;
+                return;
+            }
         }
         if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
             return;
@@ -2082,7 +2277,10 @@ impl App {
             self.dirty = true;
             return;
         }
-        if self.help.is_none() && self.palette.is_none() && self.now_what_event(&event) {
+        if self.help.is_none()
+            && self.palette.is_none()
+            && (self.paid_followup_event(&event) || self.now_what_event(&event))
+        {
             return;
         }
         if let Event::Resize(width, height) = event {
@@ -2208,6 +2406,20 @@ impl App {
                 return;
             }
             if self.help.is_none() && crate::recovery::key(self, key) {
+                return;
+            }
+            if self.help.is_none() && key.code == KeyCode::F(7) && self.open_error_details() {
+                return;
+            }
+            if self.help.is_none()
+                && key.code == KeyCode::Esc
+                && self
+                    .transient
+                    .as_ref()
+                    .is_some_and(|t| t.starts_with("Status details\n"))
+            {
+                self.transient = None;
+                self.dirty = true;
                 return;
             }
             if bindings::matches(key, Action::Redraw) {
@@ -2539,7 +2751,7 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.open_followup_details() {
+                        if self.open_error_details() || self.open_followup_details() {
                             return;
                         }
                         if !self.status_notices.is_empty() {
@@ -2632,22 +2844,33 @@ impl App {
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
-                        || key.code == KeyCode::Enter)
-                        && !self.session.snapshot.preflights.is_empty()
+                        || (key.code == KeyCode::Enter && key.modifiers.is_empty()))
+                        && self.cost_review().is_some()
                         && !self.awaiting_ack =>
                     {
-                        let confirm = bindings::matches(key, Action::Confirm)
-                            || (key.code == KeyCode::Enter && self.recovery_review);
+                        let plan = self.cost_review().expect("live review selected").clone();
+                        let view = crate::widgets::preflight::PreflightView {
+                            plan: plan.clone(),
+                            pending: self.awaiting_ack,
+                        };
+                        let wants_confirm = bindings::matches(key, Action::Confirm)
+                            || (key.code == KeyCode::Enter
+                                && view.enter_runs(self.confirmation_limit_usd));
+                        let drawn = self.price_was_drawn(view.disclosure_id());
+                        if wants_confirm && !drawn && key.code != KeyCode::Enter {
+                            self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/n Back · F1 Help.".into());
+                            self.dirty = true;
+                            return;
+                        }
+                        let confirm = wants_confirm && drawn;
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {
                             self.preflight_cancel_pending = true;
-                            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
+                            self.preflight_restore_pending =
+                                !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
                         }
-                        self.queue(actions::preflight(
-                            &self.session.snapshot.preflights[0],
-                            confirm,
-                        ));
+                        self.queue(actions::preflight(&plan, confirm));
                         return;
                     }
                     _ => {}
@@ -2705,7 +2928,7 @@ impl App {
         {
             if action == EditorAction::Submit {
                 if self.input.text().trim().is_empty()
-                    && crate::pause::continuation(&self.session.snapshot.context).is_none()
+                    && crate::pause::continuation(&self.session.command_context()).is_none()
                     && (self.session.execution_in_flight() || self.open_followup_details())
                 {
                     return;
@@ -2757,7 +2980,7 @@ impl App {
         self.preview = validation::validate(
             source,
             &self.quotes.metadata(),
-            &self.session.snapshot.context,
+            &self.session.command_context(),
         );
     }
     fn edit(&mut self, action: EditorAction) {
@@ -2842,5 +3065,28 @@ impl App {
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod cancelled_editor_tests {
+    #[test]
+    fn repeated_feed_recovery_keeps_the_empty_everyone_participant_field() {
+        let mut app = super::App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.guided.screen = Some(crate::guided::Screen::Participants(
+            crate::guided::Door::Build,
+            "$tournament".into(),
+            "Original plan".into(),
+        ));
+        app.restore_cancelled_admission(Some("@all $tournament Original plan"));
+        assert!(app.input.text().is_empty());
+        assert_eq!(app.input.cursor(), 0);
+        assert!(matches!(
+            app.guided.screen,
+            Some(crate::guided::Screen::Participants(..))
+        ));
+        assert!(app.now_what.menu.is_none());
     }
 }

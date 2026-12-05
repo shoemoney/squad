@@ -105,8 +105,9 @@ impl HelpState {
         )
     }
     fn prompt_available(app: &crate::app::App) -> bool {
-        !(app.awaiting_ack
-            || !app.session.snapshot.preflights.is_empty()
+        !(crate::free_quota::reset(app).is_some()
+            || app.awaiting_ack
+            || app.cost_review().is_some()
             || app.guided.screen.is_some()
             || app.now_what.menu.is_some()
             || app.session_picker.is_some()
@@ -144,6 +145,7 @@ impl HelpState {
             && app.palette.is_none()
             && app.theme_picker.is_none()
             && !app.quit_confirmation
+            && routed != HelpContext::FreeQuota
         {
             HelpContext::Transcript
         } else {
@@ -239,35 +241,67 @@ impl HelpState {
         }
         if context == HelpContext::Confirm
             && !app.awaiting_ack
-            && let Some(plan) = app.session.snapshot.preflights.first()
+            && let Some(plan) = app.cost_review()
         {
-            let (kind, participants, estimate) = match plan {
-                squad_protocol::PendingPreflight::Debate(plan) => (
+            if let squad_protocol::PendingPreflight::Question(plan) = plan {
+                help.notice = Some(format!(
+                    "Exact room quote: up to {}. Back (recommended): Enter or Esc. Run: close help, then press Y on the visible quote.",
+                    squad_protocol::human_money::micros(
+                        plan.quote.upper_bound_micros,
+                        squad_protocol::human_money::Rounding::Up
+                    ),
+                ));
+            } else if let Some((kind, participants, estimate)) = match plan {
+                squad_protocol::PendingPreflight::Question(_) => None,
+                squad_protocol::PendingPreflight::Debate(plan) => Some((
                     squad_protocol::ContestKind::Debate,
                     plan.debaters
                         .iter()
                         .map(ToString::to_string)
                         .collect::<Vec<_>>(),
                     &plan.estimate,
-                ),
-                squad_protocol::PendingPreflight::Contest(plan) => (
+                )),
+                squad_protocol::PendingPreflight::Contest(plan) => Some((
                     plan.kind,
                     plan.participants
                         .iter()
                         .map(ToString::to_string)
                         .collect::<Vec<_>>(),
                     &plan.estimate,
-                ),
-            };
-            let topic = help::topic(help::kind_context(kind));
-            help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nBack to edit the request is preselected: Enter / Esc / n / q goes back; y approves.",
-                topic.title,
-                participants.join(", "),
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd
-            ));
+                )),
+            } {
+                let topic = help::topic(help::kind_context(kind));
+                let choices = if crate::paid_disclosure::within_limit(
+                    estimate,
+                    app.confirmation_limit_usd,
+                ) {
+                    "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
+                } else {
+                    "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
+                };
+                help.notice = Some(format!(
+                    "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
+                    topic.title,
+                    participants.join(", "),
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[0],
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[1],
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[2],
+                    crate::widgets::preflight::SESSION_LIMIT_SCOPE,
+                    choices,
+                ));
+            }
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
             let admission = &app.readiness_admission;
@@ -314,13 +348,10 @@ impl HelpState {
                 format!(
                     "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
                     help::menus::action_label(action),
-                    if app
-                        .now_what
-                        .quoted_cost
-                        .as_ref()
-                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
-                    {
-                        "Enter goes back to the result; Y approves above your limit"
+                    if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                        !crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
+                    }) {
+                        "Outside your confirmation limit or available session funds, or with no confirmation limit set: Enter goes back; Y explicitly approves this plan."
                     } else {
                         "Enter chooses the highlighted option"
                     }
@@ -403,7 +434,7 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+            *notice = notice.replace("Run (recommended): Enter runs this exact plan inside your allowance. Above it or with no allowance, Back (recommended): Enter / Esc / n / q goes back; Y explicitly approves. Enter never changes the selected price class. The session limit still applies.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
@@ -505,6 +536,13 @@ impl HelpState {
                 None => summary.into(),
             });
         }
+        if routed == HelpContext::Sessions {
+            help.notice = app.session_picker.as_ref().map(|picker| match picker.edit {
+                crate::session_picker::PickerEdit::Browse => "Sessions: Up/Down choose; Enter switches; r renames; d deletes; Esc returns.",
+                crate::session_picker::PickerEdit::Rename { .. } => "Rename session: Enter saves; Esc cancels; Ctrl+U clears. Close help to edit the preserved name.",
+                crate::session_picker::PickerEdit::Delete { .. } => "Delete session: Keep is recommended. Up/Down chooses; Enter confirms the selected choice; Esc keeps the session.",
+            }.into());
+        }
         help
     }
     /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
@@ -561,14 +599,10 @@ impl HelpState {
             lines.push(row);
         }
         lines.push("Example above: replace the text with your own observation or decision.".into());
-        lines.push(match p.kind {
-            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
-            K::Debugging => "/continue records an unknown test result and advances the investigation.",
-            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
-            _ => "/continue resumes the pending step.",
-        }.into());
+        lines.push(crate::pause::continuation_explanation(p.kind).into());
         lines.push(format!(
-            "/stop stops this contest · {} exits the room",
+            "/stop or {} cancels this contest; after it settles, {} exits the room",
+            bindings::key(Action::Quit),
             bindings::key(Action::Quit)
         ));
         if p.prompt.contains('\n') {
@@ -666,8 +700,14 @@ impl HelpState {
         if !query.is_empty() {
             topics.sort_by_key(|c| {
                 let t = help::topic(*c);
-                if t.id.eq_ignore_ascii_case(&query) {
+                if t.title.eq_ignore_ascii_case(&query) {
                     return 0;
+                }
+                if t.id.eq_ignore_ascii_case(&query) {
+                    return 1;
+                }
+                if t.title.to_lowercase().starts_with(&query) {
+                    return 2;
                 }
                 let exact = |s: &str| s.eq_ignore_ascii_case(&query);
                 if bindings::BINDINGS
@@ -677,19 +717,16 @@ impl HelpState {
                     || (*c == HelpContext::Composer
                         && bindings::composer_rows().any(|b| exact(b.key)))
                 {
-                    return 1;
+                    return 3;
                 }
                 if t.commands.iter().any(|(command, _)| {
                     command
                         .split_whitespace()
                         .any(|token| exact(token) || exact(token.trim_start_matches(['/', '$'])))
                 }) {
-                    return 2;
+                    return 4;
                 }
-                if t.title.eq_ignore_ascii_case(&query) {
-                    return 3;
-                }
-                4
+                5
             });
         }
         topics
@@ -938,7 +975,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         Line::styled("What can I do here?", theme.chrome()),
     ];
     let mut details = Vec::new();
-    if let Some(notice) = &state.notice {
+    if state.display_context() != HelpContext::ResultReader
+        && let Some(notice) = &state.notice
+    {
         let mut notice_lines = notice.lines().peekable();
         while let Some(line) = notice_lines.next() {
             if state.context == HelpContext::HumanStep
@@ -1019,6 +1058,27 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             .map(|line| Line::raw(line.to_owned())),
     );
     lines.extend(details);
+    if state.display_context() == HelpContext::ResultReader
+        && let Some(notice) = &state.notice
+        && !notice.trim().is_empty()
+    {
+        lines.push(Line::styled(
+            "After returning to result options",
+            theme.chrome(),
+        ));
+        lines.push(Line::raw("Close help, then Esc returns to the menu. These actions belong to that menu; their keys do not run them in the reader."));
+        // The app supplies the live menu inventory. Its menu-only introduction
+        // must not suggest that those shortcuts act in this reader.
+        lines.extend(
+            notice
+                .lines()
+                .filter(|line| {
+                    !line.trim().is_empty()
+                        && !line.starts_with("Tab expands or folds More actions.")
+                })
+                .map(|line| Line::raw(line.to_owned())),
+        );
+    }
     lines.push(Line::styled("Related topics", theme.chrome()));
     for related in t.see_also {
         lines.push(Line::raw(format!(

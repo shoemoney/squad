@@ -564,7 +564,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
     let mut lines = if let Some(pick) = &app.session.pick {
         let request = &pick.request;
         let mut lines = vec![format!(
-            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop cancels selection; Ctrl+C exits.",
+            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop or Ctrl+C cancels selection.",
             request.required_picks
         )];
         if request.eligible.is_empty() {
@@ -587,7 +587,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
         let wire = serde_json::to_value(&state.state).ok()?;
         let phase = phase_help(HelpContext::Pick, wire.as_str()?)?;
         vec![
-            format!("{}: {} Ctrl+C exits.", phase.label, phase.answer),
+            format!("{}: {} Ctrl+C cancels work.", phase.label, phase.answer),
             format!(
                 "{} of {} addressed members have supplied answers. The room will name eligible participants when selection opens.",
                 state.answers.len(),
@@ -603,7 +603,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
             crate::markdown::sanitize(feedback)
         ));
     }
-    if let Some(row) = crate::pause::default_row(&app.session.snapshot.context) {
+    if let Some(row) = crate::pause::default_row(&app.session.command_context()) {
         lines.insert(0, row);
     }
     Some(lines.join("\n"))

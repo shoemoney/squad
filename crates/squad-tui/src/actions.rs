@@ -3,6 +3,15 @@ use squad_protocol::*;
 pub fn preflight(plan: &PendingPreflight, confirm: bool) -> Request {
     let request_id = EventId::new();
     match plan {
+        PendingPreflight::Question(p) if confirm => Request::QuestionConfirm {
+            request_id,
+            run_id: p.run_id,
+            confirm: true,
+        },
+        PendingPreflight::Question(p) => Request::QuestionCancel {
+            request_id,
+            run_id: p.run_id,
+        },
         PendingPreflight::Debate(p) if confirm => Request::DebateConfirm {
             request_id,
             debate_id: p.debate_id,
@@ -230,8 +239,7 @@ pub struct ExportJob {
 pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) -> RequestResult {
     let result = match room.export(job.scope, job.id).await {
         Ok(markdown) => tokio::task::spawn_blocking(move || {
-            let mut file = crate::save::create_new(&job.path)?;
-            save_export(&mut file, &markdown)?;
+            crate::save::write_document(&job.path, &markdown)?;
             Ok::<_, std::io::Error>(format!(
                 "Exported to {}",
                 crate::startup::path_line(&job.path, 60)

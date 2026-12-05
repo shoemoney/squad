@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/snapshots.rs
 expression: screen
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 claude               ╭ Start here ──────────────────────────────────────────────────────────────╮
 ready                │ Ask everyone: @all <question>                                            │
 gemini               │ Ask one: @claude …                                                       │

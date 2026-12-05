@@ -1,0 +1,212 @@
+{
+  "sourceReview": "origin/review/v1.0.0-readthroughs:docs/reports/v1.0.0-readthroughs/batch19-D.md",
+  "productCommit": "37350f5bdbf50104296e5eab67ab9691376a96a8",
+  "testCommit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+  "findings": {
+    "D1": {
+      "side": "product",
+      "confirmed": true,
+      "path": "send::execute quota exits; Output::free_quota",
+      "fix": "Route all recognized quota failures through text/JSON/quiet policy; preserve UTC reset and resume command; document and test exit 7 in help, CLI reference, PRD and changelog.",
+      "commit": "37350f5bdbf50104296e5eab67ab9691376a96a8",
+      "red": "D1-red.log.gz",
+      "documentationCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+      "generatedDocumentation": "Help snapshots, dist/cli/squad.1 and the reference generator were regenerated/fixed after the full crate run exposed stale exit documentation."
+    },
+    "D2": {
+      "side": "product",
+      "confirmed": true,
+      "path": "main::run theme new; themes::create",
+      "fix": "Typed CLI input/storage errors preserve usage 2 for duplicate/invalid names and return DATA_DIR_NOT_WRITABLE/4 for filesystem failures, with destination and writable-directory remedy. Shared editor source was outside territory; byte-equality tests guard all shared built-in templates.",
+      "commit": "37350f5bdbf50104296e5eab67ab9691376a96a8",
+      "red": "D2-red.log.gz"
+    },
+    "D3": {
+      "side": "product",
+      "confirmed": true,
+      "path": "main::run writer and legacy-roster notice branches",
+      "fix": "All three human notice branches require !quiet && !json. Process cases seed writer-version 999 and verify the legacy-roster notice marker, clean JSON stderr, retained writer marker and human/quiet behavior.",
+      "commit": "37350f5bdbf50104296e5eab67ab9691376a96a8",
+      "red": "D3-red.log.gz"
+    },
+    "D4": {
+      "side": "test",
+      "confirmed": true,
+      "fix": "Add cli.exit.7 and cli.quota.pause-resume; inject real loopback quota HTTP 429 after a saved successful reply; assert all four channel combinations, unchanged saved replies, no-call retained-output export and documented resume guidance. The actual fullscreen resume journey remains delegated to its TUI owner.",
+      "commit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "mutants": [
+        "D4-quota-status"
+      ]
+    },
+    "D5": {
+      "side": "test",
+      "confirmed": true,
+      "fix": "Check saved quote UUID and cross-member provider context, verbose usage streaming order versus deferred nonverbose usage, saved tournament entryTokens and actual dispatched 256-token entry ceiling. Verbose has a timing/order effect rather than a different event repertoire.",
+      "commit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "mutants": [
+        "D5-quote",
+        "D5-verbose",
+        "D5-tournament-tokens"
+      ]
+    },
+    "D6": {
+      "side": "test",
+      "confirmed": true,
+      "fix": "Enable ping/catalog for suppression controls; seed still-fresh ping/catalog caches; count startup, force, TTL and refresh calls; require suppressors and both aliases to prevent corresponding calls. Distinguish a delayed ping succeeding at five seconds from timing out at one.",
+      "commit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "mutants": [
+        "D6-skip-ping",
+        "D6-force-ping",
+        "D6-no-catalog-update",
+        "D6-refresh"
+      ]
+    },
+    "D7": {
+      "side": "test",
+      "confirmed": true,
+      "fix": "Observe username, persona, global/member reasoning budgets, judge model and ordered conflict fallback, room/turn/final/plan prompt limits, alias/ping TTL, ping timeout, logging and enabled/disabled network consumers. Grill targets half the plan ceiling; separate fresh rooms avoid legitimate debate-topic mismatch. Fixtures encode reasoning as token budgets.",
+      "commit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "mutantPrefix": "D7-"
+    },
+    "D8": {
+      "side": "test",
+      "confirmed": true,
+      "fix": "Require exact paid IDs, all four successful proof flags and exactly four HTTP 200 probes per model. Check ledger delta equals known synthetic bill and is positive within cap. Boundary cap 0.00085 permits only fixture/judge, bills 180 micros and skips all six others without calls. Cheap cap 0.25 bills 1260 micros; explicit member2/member4 cap 0.05 bills 360 micros. Accepted assertions run before legacy rejection checks.",
+      "commit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "mutantPrefix": "D8-"
+    }
+  },
+  "mutations": {
+    "distinct": 29,
+    "killed": 29,
+    "attempts": 33,
+    "sourceRestored": true,
+    "committedMutants": false,
+    "summary": "mutation-summary.json",
+    "runs": "mutation-runs.json.gz"
+  },
+  "inventory": {
+    "before": 387,
+    "after": 390,
+    "added": [
+      "cli.exit.7",
+      "cli.quota.pause-resume",
+      "cli.output.notices"
+    ],
+    "removed": []
+  },
+  "preliminaryChecks": {
+    "productFocusedPassed": 199,
+    "inventoryRustPassed": 4,
+    "runnerPythonPassed": 21,
+    "recorderPythonPassed": 1
+  },
+  "ciPriority": {
+    "target": "$HOME/squad-build/cli-contract",
+    "jobs": 4,
+    "nice": 15,
+    "externalCargoCommandsCheckedBeforeStart": true,
+    "nestedReleaseTestException": "The existing release integration helper launched a low-priority nested Cargo build while a CI job was active. This was discovered during the run, reported, and subsequent local helper commands force a guarded CARGO launcher. The owned Cargo/test tree was suspended during the next CI job; no CI service or other worker was signalled.",
+    "guardedLocalHelperCommand": "cargo --config env.CARGO.value=\"/tmp/squad-d-cargo-guard\" --config env.CARGO.force=true",
+    "guardEvidence": "ci-priority.jsonl",
+    "suspensionEvents": [
+      {
+        "event": "suspended_owned_tree",
+        "time": 1796377573.312379,
+        "pids": [
+          6593,
+          68957
+        ],
+        "ci": [
+          "3956 /Users/shoemoney/actions-runner-squad/bin/Runner.Worker spawnclient 156 161",
+          "7993 /Users/shoemoney/.cargo/bin/cargo-nextest nextest run --workspace --locked --profile ci --partition count:1/2",
+          "7994 tee ci-evidence/nextest.log"
+        ]
+      },
+      {
+        "event": "resumed_owned_tree",
+        "time": 1796378502.0092869,
+        "pids": [
+          6593,
+          68957
+        ]
+      }
+    ]
+  },
+  "verificationSourceCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+  "documentationCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+  "checks": {
+    "fmtExit": 0,
+    "workspaceClippyExit": 0,
+    "initialFullCrate": {
+      "sourceCommit": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "exit": 101,
+      "passed": 789,
+      "failed": 2,
+      "ignored": 1,
+      "failures": [
+        "cli_surface::every_help_output_is_snapshotted",
+        "cli_surface::generated_reference_is_current"
+      ]
+    },
+    "afterGeneratedDocs": {
+      "sourceCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+      "cliSurfacePassed": 8,
+      "inventoryPassed": 4,
+      "uniqueCrateTestsPassed": 791,
+      "unresolvedFailures": 0,
+      "ignored": 1,
+      "ignoredReason": "Explicit manual release performance measurement; not an inventory row."
+    },
+    "releaseBuild": {
+      "sourceCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+      "exit": 0,
+      "target": "aarch64-apple-darwin"
+    },
+    "cliSuite": {
+      "sourceCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+      "binarySha256": "2670bdd95a4b66122738d2893374344d88ea26bb8f72ef5b08b70b3e7ff37c37",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit 87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a; built 1796370000 UTC Unix seconds; target aarch64-apple-darwin)",
+      "cases": 54,
+      "counts": {
+        "PASS": 388,
+        "FAIL": 0,
+        "GAP": 0,
+        "NOT_RUN": 0,
+        "DELEGATED": 447,
+        "NOT_APPLICABLE": 2,
+        "NEEDS_DEV_BUILD": 0
+      },
+      "runValid": true,
+      "identityValid": true,
+      "evidence": "cli-final.json.gz"
+    },
+    "receipt": {
+      "sourceCommit": "87dc032d8b4adadc6a3fe7cb63fa7d1f3091b71a",
+      "passed": 2,
+      "failed": 0,
+      "xfailed": 0,
+      "scope": "prerequisite and required data-session-delete-receipt-exclusive collision proof only",
+      "evidence": "receipt-final.json.gz",
+      "note": "Exclusive reservation, collision refusal, competing-receipt preservation, unchanged live conversation/accounting data and actual O_CREAT|O_EXCL flags remain required assertions. This is not a full MCP/data suite claim.",
+      "deleteSafetyEvidence": [
+        {
+          "feature": "data-session-delete-receipt-exclusive",
+          "openFlags": 16780033,
+          "exclusiveCreate": true,
+          "dataUnchangedBeforeOpen": true,
+          "exitCode": 5,
+          "existingReceiptPreserved": true
+        }
+      ]
+    },
+    "validationScope": "Initial full crate run completed every target; only two generated-document assertions failed. All eight surface tests and four inventory guards pass after the documentation fix. No production Rust changed between the full crate run and this rerun. Workspace Clippy ran before these documentation-only edits.",
+    "cleanup": {
+      "ownedTarget": "/Users/shoemoney/squad-build/cli-contract",
+      "removed": true,
+      "activeOwnedExecutablesBeforeRemoval": []
+    },
+    "rustSourceIdenticalAcrossDocumentationFix": true
+  },
+  "evidenceProvenance": "Final test/source commit is recorded separately from the subsequent report-only commit. Evidence files were untracked when helper source fingerprints were captured, to avoid hashing their own results."
+}

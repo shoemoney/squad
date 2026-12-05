@@ -1,0 +1,187 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.99s
+     Running tests/quota_quote_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quota_quote_visibility-4e3d89a3bff7de8a)
+
+running 9 tests
+
+thread 'quota_hidden_quote_60x10' (2059643) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 60x10: ╭ Account free quota exhausted ────────────────────────────╮
+│ Account daily free-request quota exhausted; completed    │
+│ work is saved. Resets 2099-12-31 18:00:00 -06:00         │
+│ (-06:00). Wait and resume this session later with squad  │
+│ -r, review a quote for paid members in the resumed       │
+│ session, or quit.                                        │
+│                                                          │
+│ > Enter: wait and resume this saved session later (exit  │
+│ now)                                                     │
+╰──────────────────────────────────────────────────────────╯
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'quota_hidden_quote_80x10' (2059645) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 80x10: ╭ Account free quota exhausted ────────────────────────────────────────────────╮
+│ Account daily free-request quota exhausted; completed work is saved. Resets  │
+│ 2099-12-31 18:00:00 -06:00 (-06:00). Wait and resume this session later with │
+│ squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                              │
+│ > Enter: wait and resume this saved session later (exit now)                 │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                    │
+│ [p] Review paid switching                                                    │
+│ [c] Approve the exact displayed paid quote                                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+test quota_hidden_quote_60x10 ... FAILED
+test quota_hidden_quote_80x10 ... FAILED
+
+thread 'quota_hidden_quote_40x24' (2059642) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 40x24: ╭ Account free quota exhausted ────────╮
+│ Account daily free-request quota     │
+│ exhausted; completed work is saved.  │
+│ Resets 2099-12-31 18:00:00 -06:00    │
+│ (-06:00). Wait and resume this       │
+│ session later with squad -r, review  │
+│ a quote for paid members in the      │
+│ resumed session, or quit.            │
+│                                      │
+│ > Enter: wait and resume this saved  │
+│ session later (exit now)             │
+│ [q] Quit; keep the saved session ·   │
+│ Ctrl+C quits when idle               │
+│ [p] Review paid switching            │
+│ [c] Approve the exact displayed paid │
+│ quote                                │
+│ [Esc] Stay here; keep session and    │
+│ quote                                │
+│ [F1 / ?] Quota help                  │
+│                                      │
+│ Paid continuation quote: up to       │
+│ $123.456789. Paid members:           │
+│ member0-vendor/paid-model-0-long-ide │
+╰──────────────────────────────────────╯
+
+thread 'quota_hidden_quote_60x20' (2059644) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 60x20: ╭ Account free quota exhausted ────────────────────────────╮
+│ Account daily free-request quota exhausted; completed    │
+│ work is saved. Resets 2099-12-31 18:00:00 -06:00         │
+│ (-06:00). Wait and resume this session later with squad  │
+│ -r, review a quote for paid members in the resumed       │
+│ session, or quit.                                        │
+│                                                          │
+│ > Enter: wait and resume this saved session later (exit  │
+│ now)                                                     │
+│ [q] Quit; keep the saved session · Ctrl+C quits when     │
+│ idle                                                     │
+│ [p] Review paid switching                                │
+│ [c] Approve the exact displayed paid quote               │
+│ [Esc] Stay here; keep session and quote                  │
+│ [F1 / ?] Quota help                                      │
+│                                                          │
+│ Paid continuation quote: up to $123.456789. Paid         │
+│ members:                                                 │
+│ member0-vendor/paid-model-0-long-identity-long-identity- │
+╰──────────────────────────────────────────────────────────╯
+test quota_hidden_quote_40x24 ... FAILED
+
+thread 'quota_hidden_quote_80x15' (2059646) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 80x15: ╭ Account free quota exhausted ────────────────────────────────────────────────╮
+│ Account daily free-request quota exhausted; completed work is saved. Resets  │
+│ 2099-12-31 18:00:00 -06:00 (-06:00). Wait and resume this session later with │
+│ squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                              │
+│ > Enter: wait and resume this saved session later (exit now)                 │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                    │
+│ [p] Review paid switching                                                    │
+│ [c] Approve the exact displayed paid quote                                   │
+│ [Esc] Stay here; keep session and quote                                      │
+│ [F1 / ?] Quota help                                                          │
+│                                                                              │
+│ Paid continuation quote: up to $123.456789. Paid members:                    │
+│ member0-vendor/paid-model-0-long-identity-long-identity-long-identity-long-i │
+╰──────────────────────────────────────────────────────────────────────────────╯
+test quota_hidden_quote_60x20 ... FAILED
+test quota_hidden_quote_80x15 ... FAILED
+
+thread 'quota_hidden_quote_80x24' (2059647) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 80x24: ╭ Account free quota exhausted ────────────────────────────────────────────────╮
+│ Account daily free-request quota exhausted; completed work is saved. Resets  │
+│ 2099-12-31 18:00:00 -06:00 (-06:00). Wait and resume this session later with │
+│ squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                              │
+│ > Enter: wait and resume this saved session later (exit now)                 │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                    │
+│ [p] Review paid switching                                                    │
+│ [c] Approve the exact displayed paid quote                                   │
+│ [Esc] Stay here; keep session and quote                                      │
+│ [F1 / ?] Quota help                                                          │
+│                                                                              │
+│ Paid continuation quote: up to $123.456789. Paid members:                    │
+│ member0-vendor/paid-model-0-long-identity-long-identity-long-identity-long-i │
+│ dentity-long-identity-long-identity-long-identity-long-identity-,            │
+│ member1-vendor/paid-model-1-long-identity-long-identity-long-identity-long-i │
+│ dentity-long-identity-long-identity-long-identity-long-identity-,            │
+│ member2-vendor/paid-model-2-long-identity-long-identity-long-identity-long-i │
+│ dentity-long-identity-long-identity-long-identity-long-identity-,            │
+│ member3-vendor/paid-model-3-long-identity-long-identity-long-identity-long-i │
+│ dentity-long-identity-long-identity-long-identity-long-identity-,            │
+│ member4-vendor/paid-model-4-long-identity-long-identity-long-identity-long-i │
+│ dentity-long-identity-long-identity-long-identity-long-identity-,            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+test quota_hidden_quote_80x24 ... FAILED
+
+thread 'quota_resize_blocks_quote_before_another_draw_and_larger_window_restores_it' (2059648) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:59:5:
+resize must suspend approval before redraw
+test quota_resize_blocks_quote_before_another_draw_and_larger_window_restores_it ... FAILED
+
+thread 'quota_hidden_quote_120x36' (2059641) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:30:5:
+hidden quote approved at 120x36: ╭ Account free quota exhausted ────────────────────────────────────────────────────────────────────────────────────────╮
+│ Account daily free-request quota exhausted; completed work is saved. Resets 2099-12-31 18:00:00 -06:00 (-06:00).     │
+│ Wait and resume this session later with squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                                                                      │
+│ > Enter: wait and resume this saved session later (exit now)                                                         │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                                                            │
+│ [p] Review paid switching                                                                                            │
+│ [c] Approve the exact displayed paid quote                                                                           │
+│ [Esc] Stay here; keep session and quote                                                                              │
+│ [F1 / ?] Quota help                                                                                                  │
+│                                                                                                                      │
+│ Paid continuation quote: up to $123.456789. Paid members:                                                            │
+│ member0-vendor/paid-model-0-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member1-vendor/paid-model-1-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member2-vendor/paid-model-2-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member3-vendor/paid-model-3-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member4-vendor/paid-model-4-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member5-vendor/paid-model-5-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member6-vendor/paid-model-6-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member7-vendor/paid-model-7-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member8-vendor/paid-model-8-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member9-vendor/paid-model-9-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-long │
+│ -identity-long-identity-,                                                                                            │
+│ member10-vendor/paid-model-10-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-lo │
+│ ng-identity-long-identity-,                                                                                          │
+│ member11-vendor/paid-model-11-long-identity-long-identity-long-identity-long-identity-long-identity-long-identity-lo │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+test quota_hidden_quote_120x36 ... FAILED
+test complete_quota_quote_approves_its_identity_at_supported_sizes ... ok
+
+failures:
+
+failures:
+    quota_hidden_quote_120x36
+    quota_hidden_quote_40x24
+    quota_hidden_quote_60x10
+    quota_hidden_quote_60x20
+    quota_hidden_quote_80x10
+    quota_hidden_quote_80x15
+    quota_hidden_quote_80x24
+    quota_resize_blocks_quote_before_another_draw_and_larger_window_restores_it
+
+test result: FAILED. 1 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test quota_quote_visibility`

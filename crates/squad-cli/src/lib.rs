@@ -44,3 +44,4 @@ pub mod plan;
 pub mod writer_version;
 
 pub mod plain;
+pub mod themes;

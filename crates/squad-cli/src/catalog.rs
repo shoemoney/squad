@@ -1,5 +1,6 @@
 //! Plain terminal output for credential-free discovery; no interactive screen.
 use squad_agents::catalog::LoadedCatalog;
+use squad_protocol::human_money::{Rounding, usd};
 use std::fmt::Write;
 
 pub fn render(catalog: &LoadedCatalog) -> String {
@@ -289,6 +290,17 @@ pub async fn prove(
     ids: &[String],
     max_usd: Option<f64>,
 ) -> Result<String, String> {
+    prove_with_progress(config, free, cheap, ids, max_usd, true).await
+}
+
+pub async fn prove_with_progress(
+    config: &squad_protocol::config::SquadConfig,
+    free: bool,
+    cheap: bool,
+    ids: &[String],
+    max_usd: Option<f64>,
+    progress: bool,
+) -> Result<String, String> {
     use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
     if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
         return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
@@ -301,13 +313,19 @@ pub async fn prove(
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
-        let model = inventory.get(id).ok_or_else(|| {
+        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress)?;
+        let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;
         models.push(model);
     }
     if free || cheap {
         models.extend(inventory.values().filter(|m| {
+            // Bulk discovery never selects built-in retirements. Explicit IDs
+            // pass through the labelled choice above, before any proof call.
+            if squad_agents::catalog::retirement::reason(&m.id).is_some() {
+                return false;
+            }
             if free {
                 return m.is_free();
             }
@@ -322,7 +340,8 @@ pub async fn prove(
     let mut ledger = squad_core::ping::ProofLedger::open(config, &inventory).map_err(|e| format!("Proof accounting unavailable: {e}. Run squad doctor, choose a different data directory, or leave."))?;
     let mut remaining = max_usd.unwrap_or(0.0).min(config.budget.daily_max_usd);
     let mut output = format!(
-        "Proof budget: at most ${remaining:.6}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n"
+        "Proof budget: at most {}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n",
+        usd(remaining, Rounding::Up)
     );
     let mut calls = 0usize;
     let mut known_cost = 0.0;
@@ -347,7 +366,9 @@ pub async fn prove(
             );
             continue;
         }
-        eprintln!("Checking ballot, attack, ruling and revise: {}", model.id);
+        if progress {
+            eprintln!("Checking ballot, attack, ruling and revise: {}", model.id);
+        }
         let mut passed = [false; 4];
         let mut stop_after_model = false;
         for (index, probe) in Probe::ALL.into_iter().enumerate() {
@@ -422,7 +443,8 @@ pub async fn prove(
     }
     let _ = writeln!(
         output,
-        "\nUsage: {calls} calls; known cost ${known_cost:.6}; unknown-cost calls: {unknown_cost_calls}"
+        "\nUsage: {calls} calls; known cost {}; unknown-cost calls: {unknown_cost_calls}",
+        usd(known_cost, Rounding::Nearest)
     );
     output.push_str("\nRFC 7396 JSON merge patch for catalog.json:\n");
     output.push_str(

@@ -100,22 +100,22 @@ bare array.
 | 4 | Storage, data directory or session failure. |
 | 5 | Provider/unavailable failure without useful results. |
 | 6 | Daily budget refusal or unknown cost preventing admission. |
+| 7 | Account-wide daily free-request quota exhausted; the session is saved for resume. |
 | 130 | SIGINT cancelled the one-shot command. |
 
 For `send`, a completed reply/result plus a failure exits 1. With no completed
-result, budget refusal exits 6 and other member failures exit 5.
+result, budget refusal exits 6 and other member failures exit 5. Account-wide free quota exhaustion
+exits 7 even after partial progress: completed results and the unfinished step
+remain saved. One plain line gives the reset in local time. After reset, use
+`squad -r` to continue the saved session. The terminal quota screen also offers
+a quote for paid continuation before any paid request, or quitting while keeping
+the session.
 
 SIGINT is handled during model startup as well as generation and shuts down the
 room before exiting. Real-binary fixture tests verify exit 130, reacquisition of `main.lock`, and no work left `running`. Partial
 committed results remain exportable; the CLI does not launch detached workers.
 
 ## Plain mode
-
-The post-1.0 development lane is awaiting shared financial-admission integration.
-The latest review found unsafe Enter defaults for initial and unquoted paid
-work, and for a follow-up ceiling above the confirmation threshold. The repair
-is not release-ready; the acceptance report separates these failing regressions
-from historical passing journeys.
 
 `squad --plain` runs a line-oriented session, including first-run setup, mode
 selection, cost approvals, human pauses, saved results, follow-on choices and
@@ -140,10 +140,14 @@ Raising a limit is never the default recovery choice. Startup model checks,
 preliminary Debate/Grill replies and ordinary chat, including chat from a human
 pause, show a numerical bound and remaining budget before fresh approval. For
 these operations the disclosed bound is the whole remaining daily cap, not a
-model-price estimate. The prompt says so and offers Cancel; a zero remaining
-budget recommends Cancel. An explicit numbered Run can approve
-a displayed follow-up quote above the confirmation threshold; Enter keeps the
-safe Back default when that threshold requires explicit approval.
+model-price estimate. The prompt explains the bound. When a paid ceiling exceeds the configured
+confirmation threshold, Back is recommended and Run requires a typed choice.
+Ordinary work uses the ordinary confirmation setting and contest estimates use
+the contest setting. A model price class change also needs explicit approval.
+If a provider outcome is unknown, its possible charge remains recorded and
+plain mode does not resend that work. Runtime free-quota holds offer a recorded
+reset, wait and cancel routes, and an exact paid quote where available.
+
 
 Progress is emitted in appended batches at most once per second, with member
 names, stage and work status. Type `stop` during work to stop it without leaving

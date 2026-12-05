@@ -9,6 +9,7 @@
 )]
 //! Squad core: bus, router, contest engine, prompts, export and the room handle.
 // Vendored font rendering is screen code outside this audit.
+pub mod admission;
 #[allow(
     clippy::unwrap_used,
     clippy::panic,
@@ -32,6 +33,7 @@ pub use room::{RoomError, RoomHandle, export_offline};
 pub use state::{DailySpend, RoomState, RoomVars};
 
 mod resolution;
+mod startup_consent;
 
 /// Active provider cooldowns for the room waiting notice.
 pub use squad_agents::openrouter::waiting_notices;

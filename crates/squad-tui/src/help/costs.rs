@@ -1,6 +1,7 @@
 //! Historical observations, never a quote for the current roster.
 //! Every numeric observation is checked against docs/costs.md.
 use super::HelpContext;
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 
 /// A historical paid run from docs/costs.md, or no measurement.
 pub fn paid_observation(context: HelpContext) -> Option<&'static str> {
@@ -38,9 +39,26 @@ pub fn reference(context: HelpContext) -> String {
     }
     let paid = paid_observation(context).map_or_else(
         || "Paid models: no measured total in the cost study.".to_owned(),
-        |amount| format!("Paid models: historical six-member study {amount} per run (cost study)."),
+        |amount| {
+            // Preserve paid_observation's exact study data; normalize only the
+            // controlled USD endpoints as they become human reference text.
+            let amount = amount
+                .split('–')
+                .map(|endpoint| {
+                    endpoint
+                        .strip_prefix('$')
+                        .and_then(|number| number.parse::<f64>().ok())
+                        .map_or_else(
+                            || endpoint.to_owned(),
+                            |number| human_usd(number, MoneyRounding::Nearest),
+                        )
+                })
+                .collect::<Vec<_>>()
+                .join("–");
+            format!("Paid models: historical six-member study {amount} per run (cost study).")
+        },
     );
     format!(
-        "Cost before you start\n{paid}\nFree models: no measured run totals in that study. A paid judge or rewriter can still add cost.\nThese are historical observations, not current prices or limits. Review the current model and cost preview before approving.\nExpected cost is a forecast; the upper bound includes retries. The daily cap still applies after approval.\nIf this went wrong\nKeep your draft. Read the refusal before changing participants or models. Wait while other work runs; after a failed contest, start again from its example. Reply retry does not restart a contest.\nRelated: /help error · /help participants · /help commands"
+        "Cost before you start\n{paid}\nFree models: no measured run totals in that study. A paid judge or rewriter can still add cost.\nThese are historical observations, not current prices or limits. Review the current model and cost preview before approving.\nExpected cost is a forecast; the upper bound includes retries. The session limit still applies after approval.\nIf this went wrong\nKeep your draft. Read the refusal before changing participants or models. Wait while other work runs; after a failed contest, start again from its example. Reply retry does not restart a contest.\nRelated: /help error · /help participants · /help commands"
     )
 }

@@ -83,7 +83,8 @@
         "revise": true,
         "ruling": true,
         "squad_version": "0.8.0"
-      }
+      },
+      "hidden": true
     },
     "google/lyria-3-pro-preview": {
       "hidden": true,
@@ -144,15 +145,18 @@
     },
     "anthropic/claude-opus-latest": {
       "note": "general reasoning",
-      "recommended_judge": false
+      "recommended_judge": false,
+      "hidden": true
     },
     "anthropic/claude-fable-latest": {
       "note": "built for coding",
-      "recommended_judge": false
+      "recommended_judge": false,
+      "hidden": true
     },
     "openai/gpt-sol-latest": {
       "note": "general chat and reasoning",
-      "recommended_judge": false
+      "recommended_judge": false,
+      "hidden": true
     },
     "google/gemini-4-neon": {
       "note": "reads images and text",
@@ -168,7 +172,8 @@
     },
     "x-ai/grok-latest": {
       "note": "general chat and reasoning",
-      "recommended_judge": false
+      "recommended_judge": false,
+      "hidden": true
     },
     "meta/muse-wonder": {
       "note": "open model, creative writing",

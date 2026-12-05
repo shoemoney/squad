@@ -831,10 +831,12 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
                 records[2]["event"]["payload"]["providerRequestId"],
                 "provider-private-id"
             );
+            assert_eq!(records[2]["event"]["payload"]["usage"]["costUsd"], 0.001);
+            assert_eq!(records.last().unwrap()["knownCostUsd"], 0.001);
             assert_eq!(records.last().unwrap()["calls"], 2);
             assert_eq!(records.last().unwrap()["unknownCostCalls"], 1);
         } else {
-            assert!(stdout.contains("Usage: 2 calls; known cost $0.001000; unknown-cost calls: 1"));
+            assert!(stdout.contains("Usage: 2 calls; known cost $0.0010; unknown-cost calls: 1"));
             assert!(stdout.contains("Completed."));
             for field in [
                 ID,
@@ -845,6 +847,102 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
             ] {
                 assert!(!stdout.contains(field), "{field}: {stdout}");
             }
+        }
+    }
+}
+
+#[tokio::test]
+async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
+    for (json_output, quiet, valid_reset) in [
+        (false, false, true),
+        (true, false, true),
+        (false, true, true),
+        (true, true, true),
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+    ] {
+        let reset_ms = if valid_reset {
+            "2026-11-24T01:00:00Z"
+                .parse::<DateTime>()
+                .unwrap()
+                .timestamp_millis()
+        } else {
+            4102444800000_i64
+        };
+        let room = FakeRoom::default();
+        room.progress.set(Progress::Running);
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset_ms.to_string()}}}}).to_string();
+        room.emitted.borrow_mut().extend([
+            reply(2, "Accepted matrix is retained."),
+            event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
+        ]);
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        let options = args("@all hello", json_output, false);
+        let mut sink = std::io::sink();
+        let code = squad_cli::send::run(
+            &room,
+            &options,
+            &mut squad_cli::output::Output {
+                quiet,
+                json: json_output,
+                stdout: if quiet && !json_output {
+                    &mut sink
+                } else {
+                    &mut stdout
+                },
+                stderr: &mut stderr,
+            },
+            || None,
+        )
+        .await
+        .unwrap();
+        let output = String::from_utf8(stdout).unwrap();
+        let errors = String::from_utf8(stderr).unwrap();
+        assert_eq!(code, 7);
+        assert_eq!(room.shutdowns.get(), 1);
+        if json_output {
+            assert!(errors.is_empty(), "{errors}");
+            let records = lines(&output);
+            let error = records.last().unwrap();
+            assert_eq!(error["type"], "error");
+            assert_eq!(error["schemaVersion"], 1);
+            assert_eq!(error["error"]["code"], "RATE_LIMITED");
+            assert_eq!(error["error"]["retryable"], false);
+            assert_eq!(error["error"]["resumeCommand"], "squad -r");
+            if valid_reset {
+                assert_eq!(
+                    chrono::DateTime::parse_from_rfc3339(
+                        error["error"]["quotaResetAt"].as_str().unwrap()
+                    )
+                    .unwrap()
+                    .timestamp_millis(),
+                    reset_ms,
+                );
+            } else {
+                assert!(error["error"]["quotaResetAt"].is_null());
+                assert!(
+                    records
+                        .iter()
+                        .any(|record| record["code"] == "FREE_QUOTA_RESET_IGNORED")
+                );
+            }
+            assert!(output.contains("Accepted matrix is retained."));
+        } else if quiet {
+            assert!(output.is_empty() && errors.is_empty(), "{output} {errors}");
+        } else {
+            assert!(output.contains("Accepted matrix is retained."));
+            assert_eq!(
+                errors
+                    .matches("Account daily free-request quota exhausted;")
+                    .count(),
+                1
+            );
+            assert!(errors.contains("resume this session"));
+            assert_eq!(errors.contains("Resets"), valid_reset);
+            assert_eq!(errors.contains("ignored an implausible"), !valid_reset);
+            assert!(!errors.contains("failed; no result"), "{errors}");
         }
     }
 }

@@ -1,6 +1,7 @@
 use std::{ffi::OsString, fmt::Write};
 
 use squad_protocol::config::{ConfigError, EffectiveEnvironment, LoadOptions, SquadConfig};
+use squad_protocol::human_money::{Rounding, usd};
 
 #[derive(Debug, PartialEq)]
 pub enum Colour {
@@ -110,7 +111,7 @@ pub fn run(
                 "  rounds: {}; grill rounds: {}; daily max USD: {}; judge model: {}",
                 config.defaults.rounds,
                 config.defaults.grill_rounds,
-                config.budget.daily_max_usd,
+                usd(config.budget.daily_max_usd, Rounding::Up),
                 config.judge.model
             );
             text.push_str(&environment_lines(config, effective));
@@ -145,6 +146,20 @@ pub fn run(
                 text.push_str(&squad_cli::onboarding::setup(options));
             }
             other_failed = !missing_key_only;
+        }
+    }
+    if let Ok(config) = config {
+        match squad_core::prompts::PromptPack::from_override_dir(
+            config.prompts.directory.as_deref(),
+        ) {
+            Ok(_) => text.push_str("Prompt pack: PASS\n"),
+            Err(error) => {
+                other_failed = true;
+                let _ = writeln!(
+                    text,
+                    "Prompt pack: FAIL - {error}\nFix: use embedded prompts or repair the override.\nEmbedded prompts (recommended): remove SQUAD_PROMPTS_DIR from your selected environment file and run unset SQUAD_PROMPTS_DIR.\nRepair override: set SQUAD_PROMPTS_DIR to a readable, valid prompt-pack directory."
+                );
+            }
         }
     }
     let _ = writeln!(
@@ -412,6 +427,8 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
 /// Default, effective value and source for the display, budget and prompt variables.
 fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> String {
     use squad_protocol::config::{BannerMode, EffectsMode, VariableSource};
+    let ordinary_default =
+        (squad_protocol::constants::DEFAULT_ORDINARY_CONFIRMATION_MICROS / 1_000_000).to_string();
     let source = |name: &str| match effective.source(name) {
         VariableSource::Default => "built-in default".to_owned(),
         VariableSource::File(path) => format!("environment file {}", path.display()),
@@ -472,6 +489,12 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             config.budget.daily_max_usd.to_string(),
             "150",
             "nonnegative finite number",
+        ),
+        (
+            "SQUAD_CONFIRM_USD",
+            (config.budget.ordinary_confirm_micros as f64 / 1_000_000.0).to_string(),
+            ordinary_default.as_str(),
+            "nonnegative finite decimal, rounded down to microdollars",
         ),
         (
             "SQUAD_PLAN_WORDS",

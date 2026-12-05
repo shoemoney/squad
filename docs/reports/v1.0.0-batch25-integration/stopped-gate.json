@@ -1,0 +1,41 @@
+{
+  "source": "646ceba5613141dca3243d87dd869be44b98c11f",
+  "status": "INTERRUPTED after observed failures; not completed gate receipt",
+  "reason": "coordinator withdrew words pending product repairs; free box for core",
+  "actual_lock_release_utc": "2026-12-04T13:30:38Z",
+  "unique_failures_observed": [
+    "send::diagnostic_tests::low_spend_reservation_refusal_does_not_claim_cap_was_spent",
+    "stdio_preconfirmation_still_obeys_the_daily_cap",
+    "default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes",
+    "every_onramp_state_keeps_warnings_and_controls_at_80_columns",
+    "blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls",
+    "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+    "guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+    "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+    "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+    "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+    "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+    "help_coverage_live_results_and_reader_roundtrip",
+    "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+    "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+    "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "mixed_free_quota_keeps_the_actual_usable_model_selectable",
+    "guided_paid_tournament_review_already_approves_its_exact_plan_once",
+    "every_stage_second_review_is_forward_only_with_correlated_prior_approval",
+    "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+    "d_shaped_nancy_quote_continue_is_the_only_stage_approval",
+    "run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_budget",
+    "confirmation_rechecks_daily_cap_after_restart",
+    "daily_max_refuses_before_dispatch"
+  ],
+  "root_cargo_queued": false,
+  "execution_inventory": "execution-targets.json",
+  "never_started_crates": [
+    "squad-protocol",
+    "squad-store",
+    "squad-test-support",
+    "squad-tui"
+  ],
+  "review": "5cfa14b70: adaptations sound, runtime unverified; support-crate omission corrected"
+}

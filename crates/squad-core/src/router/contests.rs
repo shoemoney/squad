@@ -844,6 +844,11 @@ impl Router {
 }
 
 pub(crate) fn queued(tx: &Transaction<'_>, group: &mut CommitGroup, work: &Work) -> Result<()> {
+    let attempt: u32 = tx.query_row(
+        "SELECT attempt FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
     group.push(
         tx,
         super::envelope(
@@ -855,7 +860,7 @@ pub(crate) fn queued(tx: &Transaction<'_>, group: &mut CommitGroup, work: &Work)
                 trigger_event_id: work.trigger_event_id,
                 target: work.target.clone(),
                 context_id: work.context_id.clone(),
-                attempt: 0,
+                attempt,
                 status: WorkStatus::Queued,
                 error: None,
                 debate_id: work.debate_id,

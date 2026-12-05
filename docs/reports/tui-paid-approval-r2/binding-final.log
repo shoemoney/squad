@@ -1,0 +1,9 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.23s
+     Running tests/help_coverage.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/help_coverage-ef541678091990cb)
+
+running 1 test
+test every_binding_drives_real_dispatch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.18s
+

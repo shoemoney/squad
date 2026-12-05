@@ -374,15 +374,45 @@ async fn settle(
     (spent, reserved - left, unknown)
 }
 #[tokio::test]
-async fn calls_that_never_received_a_generation_id_release_their_share_at_once() {
-    // HTTP 4xx/5xx before streaming and network errors finish as Failed; a
-    // stop finishes as Cancelled. None of them was billed.
+async fn started_calls_without_generation_id_keep_unknown_charge_until_resolved() {
+    // A missing generation ID is not proof that a started request was unsent or
+    // free. Keep its possible charge even when the local stream failed/stopped.
     for outcome in [UsageOutcome::Failed, UsageOutcome::Cancelled] {
         let f = priced(20_000_000).await;
-        let id = f.send("@member0 refused by the provider").await[0];
-        let (_, released, unknown) = settle(&f, outcome, id, None).await;
-        assert!(released > 0, "the attempt's share is released");
-        assert_eq!(unknown, 0, "and no unknown call is left behind");
+        let id = f.send("@member0 started without a receipt").await[0];
+        let (_, _, unknown) = settle(&f, outcome, id, None).await;
+        let held = totals(&f).1;
+        assert!(
+            held > 0,
+            "a started missing-ID call keeps a positive possible-charge hold"
+        );
+        assert_eq!(
+            unknown, 1,
+            "no receipt means one unresolved call, not a known zero"
+        );
+        assert_eq!(
+            f.counts().1,
+            1,
+            "accounting replay cannot create another provider attempt"
+        );
+        assert!(
+            f.fake.captured_bodies().await.is_empty(),
+            "this accounting fixture makes no real request"
+        );
+        assert!(matches!(
+            f.bus
+                .send(Request::Stop {
+                    request_id: EventId::new(),
+                    target: None
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+        assert!(
+            totals(&f).1 > 0,
+            "explicit Stop cannot forgive the already-started unknown charge"
+        );
+        assert_eq!(totals(&f).2, 1);
     }
 }
 #[tokio::test]
@@ -417,7 +447,7 @@ async fn unfinished_calls_are_not_released_by_a_pending_snapshot() {
 }
 
 #[tokio::test]
-async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
+async fn terminal_failure_releases_only_unused_reserve_and_keeps_missing_id_unknown() {
     for unknown in [false, true] {
         let f = priced(20_000_000).await;
         let id = f.send("@member0 auth failure").await[0];
@@ -455,11 +485,24 @@ async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
             RequestResult::Accepted { .. }
         ));
         assert_eq!(f.status(id), WorkStatus::Failed);
-        let expected = if unknown {
-            (0, reserved / 2, 1)
-        } else {
-            (0, 0, 0)
-        };
+        // A provider ID is a reconciliation handle, not evidence that a
+        // missing ID means the started request was free. Release only the
+        // unstarted retry share in both cases; preserve this attempt's hold.
+        let expected = (0, reserved / 2, 1);
+        assert!(expected.1 > 0);
+        f.store.call(move |db| {
+            let (count, held, unknown_cost): (i64, i64, bool) = db.query_row(
+                "SELECT COUNT(*),(SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1 AND unresolved=1),COUNT(settled_cost_micros)=0 FROM attempts WHERE work_id=?1",
+                [id.to_string()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            assert_eq!(count, 1, "terminal result never buys a second request");
+            assert_eq!(held, expected.1);
+            assert!(unknown_cost, "neither missing nor known IDs invent a zero receipt");
+            let cause: String = db.query_row("SELECT error_json FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0))?;
+            let cause: ErrorPayload = serde_json::from_str(&cause)?;
+            assert_eq!(cause.code,ErrorCode::PROVIDER_ERROR);
+            assert!(cause.provider_message.as_deref().unwrap_or("").contains("fixture 401") || cause.text.as_str().contains("fixture 401"));
+            Ok(())
+        }).unwrap();
         assert_eq!(
             totals(&f),
             expected,

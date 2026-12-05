@@ -1,0 +1,8 @@
+---
+source: crates/squad-tui/tests/paid_visibility.rs
+expression: visible
+---
+Window too small for paid approval: needs 80×24; has 60×20.
+Resize to read the complete price.
+> [Enter/Esc/q] Back (recommended)
+[F1] Help · [Ctrl+C] Cancel preview

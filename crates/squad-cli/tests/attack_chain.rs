@@ -477,10 +477,98 @@ async fn singleton_smoke(mode: &str, command: &str) {
     .await;
     let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
     assert!(replacements > 0, "{mode} must use a replacement");
-    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
-    assert!(completed > 0, "{mode} must accept replacement output");
+    let completed: i64 = f
+        .db
+        .query_row(
+            "SELECT COUNT(*) FROM work old JOIN work replacement
+               ON replacement.work_id=json_extract(old.scheduling_meta,'$.replacedBy')
+             WHERE old.status='failed' AND replacement.status='completed'
+               AND json_extract(old.scheduling_meta,'$.binding.model')
+                   <> json_extract(replacement.scheduling_meta,'$.binding.model')
+               AND json_extract(old.scheduling_meta,'$.planId')
+                   IS json_extract(replacement.scheduling_meta,'$.planId')
+               AND json_extract(old.scheduling_meta,'$.attemptReservationMicros')
+                   IS json_extract(replacement.scheduling_meta,'$.attemptReservationMicros')
+               AND json_extract(old.scheduling_meta,'$.selectedPriceClass')
+                   IS json_extract(replacement.scheduling_meta,'$.selectedPriceClass')
+               AND (SELECT COUNT(*) FROM admission_starts s
+                    WHERE s.generation_work_id=old.work_id
+                      AND s.generation_attempt=json_extract(old.scheduling_meta,'$.knownResponseAttempt')
+                      AND s.state<>'abandoned')=?1
+               AND (SELECT COUNT(*) FROM admission_starts s
+                    WHERE s.generation_work_id=old.work_id
+                      AND s.generation_attempt=json_extract(old.scheduling_meta,'$.knownResponseAttempt')
+                      AND s.state='settled' AND s.outcome_status=429
+                      AND s.estimated=0 AND s.settled_cost_micros=0
+                      AND s.generation_no_charge=1)=?1",
+            [constants::MAX_RATE_LIMIT_SENDS],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        completed > 0,
+        "{mode} must accept output from a different model under the original admission after exhausting the rejected sends"
+    );
+    let successor_counts: Vec<i64> =
+        f.db.prepare(
+            "SELECT COUNT(candidate.work_id)
+           FROM work old
+           JOIN work chosen ON chosen.work_id=json_extract(old.scheduling_meta,'$.replacedBy')
+           JOIN work candidate ON candidate.kind=chosen.kind AND candidate.target=chosen.target
+             AND candidate.step_id IS chosen.step_id AND candidate.context_id=chosen.context_id
+             AND candidate.round IS chosen.round AND candidate.replay IS chosen.replay
+             AND candidate.trigger_event_id=chosen.trigger_event_id AND candidate.rowid>old.rowid
+          WHERE old.status='failed' AND chosen.status='completed'
+          GROUP BY old.work_id",
+        )
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert!(
+        !successor_counts.is_empty(),
+        "{mode} had no successful successor"
+    );
+    assert!(
+        successor_counts.iter().all(|count| *count == 1),
+        "{mode}: {successor_counts:?}"
+    );
     f.room.shutdown().await.unwrap();
 }
+#[tokio::test]
+async fn singleton_uncertain_429_history_never_posts_a_replacement() {
+    let f = Fixture::open("singleton-429").await;
+    f.command("@all $forecast UNCERTAIN_429_WITNESS: Will the project launch by 2027-12-31?")
+        .await;
+    f.until("accepted idless failure records an unknown native wire", || {
+        f.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE state='unknown' AND generation_work_id IS NOT NULL)",
+            [], |row| row.get::<_, bool>(0),
+        ).unwrap()
+    }).await;
+    f.room.shutdown().await.unwrap();
+    let (zeros, unknown, work): (i64, i64, i64) = f.db.query_row(
+        "SELECT SUM(state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND generation_no_charge=1),
+                SUM(state='unknown' AND provider_request_id IS NULL),
+                COUNT(DISTINCT generation_work_id)
+           FROM admission_starts WHERE generation_work_id IS NOT NULL",
+        [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    ).unwrap();
+    assert_eq!((zeros, unknown, work), (3, 1, 1));
+    assert_eq!(f.db.query_row(
+        "SELECT COUNT(*) FROM work WHERE json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",
+        [], |row| row.get::<_, i64>(0),
+    ).unwrap(), 0);
+    let requests = f.server.chat_bodies();
+    assert_eq!(requests.len(), 4);
+    assert!(
+        requests
+            .iter()
+            .all(|request| request["model"] == "fixture/judge")
+    );
+}
+
 macro_rules! singleton_smoke_test {
     ($name:ident, $mode:literal, $command:literal) => {
         #[tokio::test]

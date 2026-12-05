@@ -1,0 +1,90 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use squad_protocol::*;
+use squad_tui::{app::App, fx::TerminalCaps, widgets::preflight::PreflightView};
+fn estimate(calls: u32) -> DebateEstimate {
+    DebateEstimate {
+        estimated_usd: 0.1234,
+        reserved_usd: 0.5,
+        remaining_usd: 20.0,
+        model_calls: calls,
+    }
+}
+fn debate(rounds: u32, judge: bool, opening: bool, judge_only: bool, calls: u32) -> PreflightView {
+    PreflightView {
+        pending: false,
+        plan: PendingPreflight::Debate(DebatePreflight {
+            judge_only,
+            debate_id: DebateId::new(),
+            plan_id: PlanId::new(),
+            expires_at: "2026-11-25T00:00:00Z".parse().unwrap(),
+            estimate: estimate(calls),
+            judge_model: judge.then(|| "judge/model".into()),
+            warning: None,
+            confirmation_required: true,
+            debaters: [Nick::new("grok").unwrap(), Nick::new("gemini").unwrap()],
+            rounds,
+            judge_requested: judge,
+            opening_round_required: opening,
+        }),
+    }
+}
+
+fn contract(limit: f64, runs: bool, size: (u16, u16)) {
+    for recovery in [false, true] {
+        for code in [
+            KeyCode::Enter,
+            KeyCode::Esc,
+            KeyCode::Char('n'),
+            KeyCode::Char('y'),
+        ] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            app.guided.screen = None;
+            app.confirmation_limit_usd = limit;
+            app.recovery_review = recovery;
+            let plan = debate(3, true, false, false, 10).plan;
+            let identity = match &plan {
+                PendingPreflight::Debate(p) => p.plan_id,
+                _ => unreachable!(),
+            };
+            app.session.snapshot.preflights.push(plan);
+            app.handle(
+                Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            let approve = code == KeyCode::Char('y') || (code == KeyCode::Enter && runs);
+            assert!(
+                if approve {
+                    matches!(app.pending,Some(Request::DebateConfirm {plan_id,..}) if plan_id==identity)
+                } else {
+                    matches!(app.pending,Some(Request::DebateCancel {plan_id,..}) if plan_id==identity)
+                },
+                "{size:?}, limit {limit}, recovery {recovery}, {code:?}: {:?}",
+                app.pending
+            );
+        }
+    }
+}
+#[test]
+fn contract_inside_80x24() {
+    contract(1.0, true, (80, 24));
+}
+#[test]
+fn contract_inside_120x36() {
+    contract(1.0, true, (120, 36));
+}
+#[test]
+fn contract_above_80x24() {
+    contract(0.01, false, (80, 24));
+}
+#[test]
+fn contract_above_120x36() {
+    contract(0.01, false, (120, 36));
+}
+#[test]
+fn contract_no_limit_80x24() {
+    contract(0.0, false, (80, 24));
+}
+#[test]
+fn contract_no_limit_120x36() {
+    contract(0.0, false, (120, 36));
+}

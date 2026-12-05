@@ -136,7 +136,7 @@ impl Palette {
             {
                 unavailable = Some("Focus or select a reply first".into());
             }
-            if binding.action == Action::Cancel && app.session.snapshot.preflights.is_empty() {
+            if binding.action == Action::Cancel && app.cost_review().is_none() {
                 unavailable = Some("No plan awaiting confirmation".into());
             }
             // Printable shortcuts are literal text in an editor.
@@ -441,7 +441,7 @@ impl App {
     pub(crate) fn palette_insert_blocked(&self) -> Option<&'static str> {
         if self.awaiting_ack {
             Some("Waiting for the previous request to finish")
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.cost_review().is_some() {
             Some("Confirm or cancel the pending plan first")
         } else {
             None

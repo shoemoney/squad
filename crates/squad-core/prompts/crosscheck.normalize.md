@@ -38,7 +38,14 @@ Return one JSON object containing items and priorityOrder.
 Each normalized item contains id, lens, item, and sourceItemIds.
 priorityOrder orders candidate cell keys by their importance to the
 goal and constraints, using the canonical single-item and cross-lens
-pair key format supplied in the schema.
+pair key format supplied in the schema. Use exactly `single:ID` and
+`pair:LOWER_ID+HIGHER_ID`, comparing the literal IDs lexically (not by
+inventory order). Example: IDs `z`, `a`, `b` with lenses X, Y, Y require
+exactly `single:z`, `single:a`, `single:b`, `pair:a+z`, `pair:b+z`.
+There is no `pair:a+b`: those two items share a lens. Never concatenate
+three or more IDs, invent a new ID, or use an ID without its prefix.
+Before returning, check every single and every eligible unordered pair
+occurs once, and no other key occurs.
 
 Squad builds a cell for every normalized single item and every pair
 whose items belong to different lenses. Prioritize all candidates;

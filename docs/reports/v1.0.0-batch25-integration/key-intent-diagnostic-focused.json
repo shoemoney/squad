@@ -1,0 +1,34 @@
+{
+  "source": "c85ca19470fc850c39cd64f50b7d05602a40d232",
+  "words": "3abe094ad",
+  "scope": "3PTYchecksONLY-notqualifier",
+  "tests": [
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "pty",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work"
+  ],
+  "started_utc": "2026-12-04T17:59:03.831432+00:00",
+  "exit_code": 101,
+  "finished_utc": "2026-12-04T17:59:44.265541+00:00",
+  "counts": {
+    "passed": 0,
+    "failed": 3,
+    "ignored": 0
+  },
+  "log_sha256": "ea26a35f5dfc878657086e611db5279ac319ce38f3704572eed9e2efb7913458"
+}

@@ -45,6 +45,7 @@ pub const ERRORS: &[ErrorCode] = &[
     ErrorCode::STALE_WORK_ATTEMPT,
     ErrorCode::WORK_CANCELLED,
     ErrorCode::COST_UNKNOWN,
+    ErrorCode::COST_EXCEEDED_APPROVAL,
     ErrorCode::DAILY_MAX_REACHED,
     ErrorCode::STORAGE_LIMIT,
     ErrorCode::DATA_DIR_NOT_WRITABLE,
@@ -164,11 +165,14 @@ pub fn repair(code: ErrorCode) -> &'static str {
         WORK_CANCELLED => {
             "The reply was cancelled. Up recalls your previous message so you can send it again."
         }
+        COST_EXCEEDED_APPROVAL => {
+            "This work exceeds the approved amount. Return to the result or review a new quote before starting more work."
+        }
         COST_UNKNOWN => {
             "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."
         }
         DAILY_MAX_REACHED => {
-            "The selected configuration exceeds the remaining funds. Choose a fitting option below, reduce the request, or wait for the next daily reset. Approval cannot bypass the daily limit."
+            "The selected step cannot fit the available session funds. Choose a fitting option below, reduce the request, or wait until the next local calendar day. Approval cannot bypass the session limit. Applies to this session only; resets each local calendar day. New sessions have separate ledgers."
         }
         STORAGE_LIMIT | DATA_DIR_NOT_WRITABLE => {
             "Storage could not accept the change. Keep your draft, free space or repair directory permissions, then retry. Reopen the session if work was interrupted."

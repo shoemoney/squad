@@ -1,0 +1,33 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `squad-cli` (bin "squad") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/e2e_inventory.rs (/Users/shoemoney/squad-build/cli-contract/debug/build/squad-cli/3c691b7fc33a0404/out/e2e_inventory-3c691b7fc33a0404)
+
+running 3 tests
+test every_parser_command_and_argument_has_an_inventory_row ... ok
+834 code-derived features
+test source_inventory_is_current ... ok
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 15.404s
+
+OK
+test installed_runner_selects_the_supplied_artifact_and_reports_missing_support ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.63s
+

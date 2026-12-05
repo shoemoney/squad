@@ -2736,7 +2736,8 @@ async def main():
         await case(feature,path_refusal_case,module,identifier)
     for feature,function in (('data-session-delete-receipt-exclusive',receipt_exclusive_case),
                              ('data-session-delete-confirmation-clean',clean_confirmation_case)):
-        EXPECTED_FAILURES[feature]='E2E-DATA-005'
+        if feature != 'data-session-delete-receipt-exclusive':
+            EXPECTED_FAILURES[feature]='E2E-DATA-005'
         await case(feature,function,module)
     await case("data-config-storage", configuration_case)
     await case("data-credential-storage", credential_storage_case)

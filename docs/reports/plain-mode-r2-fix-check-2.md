@@ -45,3 +45,22 @@ Focused run on the source in this change:
 - The two existing recovery journeys check general navigation and retained results. The exact paid-subset and frozen-disclosure journeys from rows 4 and 7 still need targeted runtime evidence.
 - Eight focused CLI library tests passed, including `native_preview_preserves_subcent_precision`. The same name filter matched zero TUI tests.
 - Rustfmt on the changed Rust files and `git diff --check` passed.
+
+## Main integration
+
+Main at `bad0fc581` is merged into the published r2 lane. Conflicts in the CLI
+module exports, terminal PTYs, preflight text, Fish completions and terminal
+inventory were reconciled. Both protected Tournament widgets match main.
+
+| Review rows | Disposition after the merge |
+|---|---|
+| 1, 18, 19 | Native initial and restored quotes use reserved cost. Above-threshold Enter cancels the quote, and a fresh numbered Run remains available. |
+| 2, 20–24, 28, 29 | Startup and preliminary collection use the disclosed cap for conservative default selection. Setup uses the shared scan plan's capped worst case. Ordinary chat and Retry/Regen also pass through the core's bounded Question admission. |
+| 3, 25, 26 | Both plain and the reused follow-up controller check the reserved amount. Back is the recommended choice above threshold. |
+| 4, 7, 27 | Submit requires a fresh typed choice after the selected frozen recovery disclosure. Recovery checks remain owned by the engine. |
+| 5 | The shared whole-chain forecast is spoken before the first stage. Free or cheaper paid roster switching has a stated full-terminal route. |
+| 6 | Runtime holds show the recorded reset and offer wait, cancel and an exact paid quote. Scope and quote identity are passed back to core. Waiting or Enter at the paid quote leaves the class unchanged. |
+| 8 | Native previews use the same money formatter and disclosures as full-screen. |
+| 9 | The funded setup scenario now checks the real paid-consent boundary. |
+| 10–17, 31–32 | Existing action routes, text and error choices, counts and evidence qualifications stand. EOF cancels native price reviews and never approves work. |
+| 30 | Ordinary requests use native Question admission. The legacy adapters reuse the integer threshold comparator for presentation and retain the native engine as the final authority. Unknown started work is not retried in plain mode. |

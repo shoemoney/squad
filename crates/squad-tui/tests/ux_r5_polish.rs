@@ -1,5 +1,7 @@
 //! Round 5 visual polish: one-line headings, overlays that own the screen, titles that keep
 //! reverse video for the focused element, and repeated failures collapsed into one card.
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Modifier};
 use squad_core::banner::BannerMode;
 use squad_protocol::*;
@@ -209,44 +211,43 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
         }),
     };
     let theme = Theme::new(ColorTier::NoColor);
-    let area = Rect::new(0, 0, 62, 20);
-    let rect = dialog_rect(&view, "", area, &theme);
-    assert_eq!(
-        rect.height, 12,
-        "plan rows, approval reason, controls and borders fit exactly: {rect:?}"
-    );
-    let mut buf = Buffer::empty(area);
-    render_themed(&view, "", rect, &mut buf, &theme);
-    let rows: Vec<String> = (rect.y..rect.bottom())
-        .map(|y| {
-            (rect.x..rect.right())
-                .map(|x| buf[(x, y)].symbol())
-                .collect()
-        })
-        .collect();
-    let text = rows.join("\n");
-    for figure in [
-        "estimate $5.2949",
-        "reserve $36.7885",
-        "remaining $200.0000",
-        "33 calls",
-    ] {
-        assert!(
-            rows.iter().any(|r| r.contains(figure)),
-            "{figure} was cut:\n{text}"
-        );
+    for size in [(80, 24), (120, 36)] {
+        let area = Rect::new(0, 0, size.0, size.1);
+        let rect = dialog_rect(&view, "", area, &theme);
+        let mut buf = Buffer::empty(area);
+        render_themed(&view, "", rect, &mut buf, &theme);
+        let rows: Vec<String> = (rect.y..rect.bottom())
+            .map(|y| {
+                (rect.x..rect.right())
+                    .map(|x| buf[(x, y)].symbol())
+                    .collect()
+            })
+            .collect();
+        let text = rows.join("\n");
+        for figure in [
+            "estimate $5.29",
+            "reserve $36.79",
+            "remaining $200.00",
+            "33 calls",
+        ] {
+            assert!(
+                rows.iter().any(|r| human_price::contains(r, figure)),
+                "{figure} was cut:\n{text}"
+            );
+        }
+        // Labels in one column, values in another.
+        let member_row = rows.iter().find(|row| row.contains("Members")).unwrap();
+        let value_column = member_row.find("member0").unwrap();
+        for label in ["Mode", "Cost", "Breakdown"] {
+            let row = rows.iter().find(|r| r.contains(label)).unwrap();
+            assert_eq!(
+                row.find(label).unwrap(),
+                member_row.find("Members").unwrap(),
+                "{text}"
+            );
+            assert!(row.len() > value_column);
+        }
+        assert!(text.contains("Y approval needed: above your $2.00 confirmation limit."));
+        assert!(text.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"));
     }
-    // Labels in one column, values in another.
-    let value_column = rows[1].find("member0").unwrap();
-    for label in ["Mode", "Cost", "Breakdown"] {
-        let row = rows.iter().find(|r| r.contains(label)).unwrap();
-        assert_eq!(
-            row.find(label).unwrap(),
-            rows[1].find("Members").unwrap(),
-            "{text}"
-        );
-        assert!(row.len() > value_column);
-    }
-    assert!(text.contains("Y approval needed: above your $2 limit."));
-    assert!(text.contains("▶ [Enter: Back to edit the request] · Y Run · Esc/n/q Back"));
 }

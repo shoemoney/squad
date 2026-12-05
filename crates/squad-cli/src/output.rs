@@ -91,6 +91,39 @@ impl Output<'_> {
             terminal_json(serde_json::to_string(&value)?)
         )
     }
+    /// Account-wide daily quota is a paused operation, not an ordinary retry.
+    pub fn free_quota(
+        &mut self,
+        id: EventId,
+        error: &ErrorPayload,
+        reset: Option<DateTime>,
+    ) -> io::Result<()> {
+        let reset_line = reset.map_or_else(
+            || "The provider did not supply a reliable reset time.".to_owned(),
+            |reset| {
+                format!(
+                    "Resets {}.",
+                    reset
+                        .with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+                )
+            },
+        );
+        let message = format!(
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+        );
+        if self.json {
+            self.record(json!({"type":"error","requestId":id,"error":{
+                "code":error.code,"message":message,"retryable":false,
+                "quotaResetAt":reset,"resumeCommand":"squad -r"
+            }}))
+        } else if !self.quiet {
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        } else {
+            Ok(())
+        }
+    }
+
     pub fn error(
         &mut self,
         id: Option<EventId>,
@@ -169,6 +202,7 @@ impl Output<'_> {
         preflight: &PendingPreflight,
     ) -> io::Result<()> {
         let (kind, mut value) = match preflight {
+            PendingPreflight::Question(p) => ("question".to_owned(), json!(p)),
             PendingPreflight::Debate(p) => ("debate".to_owned(), json!(p)),
             PendingPreflight::Contest(p) => (
                 serde_json::to_value(p.kind)?
@@ -182,24 +216,47 @@ impl Output<'_> {
             value["type"] = json!(format!("{kind}.preflight"));
             value["requestId"] = json!(request_id);
             self.record(value)
+        } else if let PendingPreflight::Question(p) = preflight {
+            writeln!(
+                self.stdout,
+                "Room preflight: exact quote up to {}",
+                squad_protocol::human_money::micros(
+                    p.quote.upper_bound_micros,
+                    squad_protocol::human_money::Rounding::Up
+                ),
+            )
         } else {
             let estimate = match preflight {
+                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
                 PendingPreflight::Debate(p) => &p.estimate,
                 PendingPreflight::Contest(p) => &p.estimate,
             };
             writeln!(
                 self.stdout,
-                "{kind} preflight: {} model calls; estimate ${:.2}; reserved ${:.2}; remaining ${:.2}",
+                "{kind} preflight: {} model calls; estimate {}; reserved {}; remaining {}",
                 estimate.model_calls,
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[0],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[1],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[2]
             )?;
             writeln!(
                 self.stdout,
                 "Search fees: Sonar Pro Search per request; unbounded fees refused."
             )?;
             match preflight {
+                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
                 PendingPreflight::Debate(p) => {
                     writeln!(
                         self.stdout,
@@ -266,6 +323,16 @@ impl Output<'_> {
         latest_round: Option<u32>,
         context: &mut HumanContext,
     ) -> io::Result<()> {
+        if let EnvelopePayload::SystemNotice(notice) = &event.content
+            && squad_protocol::billing::is_notice(notice.code.as_str())
+        {
+            // Money warnings stay visible even when ordinary progress is quiet.
+            return writeln!(
+                self.stderr,
+                "{}",
+                crate::presentation::text(notice.text.as_str())
+            );
+        }
         // Fast work can already be terminal when the durable page is read.
         // We still collect its result; do not require observing a transient state.
         if matches!(event.content, EnvelopePayload::WorkState(_))

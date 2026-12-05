@@ -1,5 +1,6 @@
 //! One unbilled metadata snapshot determines both scan consent and probe targets.
 use squad_agents::resolver::{CatalogSnapshot, PinnedModel, ResolutionSnapshot};
+use squad_protocol::human_money::{Rounding, usd};
 use squad_protocol::roster::PickerCandidate;
 use std::collections::BTreeSet;
 
@@ -112,9 +113,10 @@ impl ScanPlan {
     }
 
     pub fn consent(&self, budget: f64) -> String {
-        let bound = (self.bound_usd.min(budget) * 100.).ceil() / 100.;
+        let bound = usd(self.bound_usd.min(budget), Rounding::Up);
+        let budget = usd(budget, Rounding::Up);
         format!(
-            "Paid option only: at most ${bound:.2} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them. Daily budget: ${budget:.2}; its limit can stop checks early.",
+            "Paid option only: at most {bound} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them. Daily budget: {budget}; its limit can stop checks early.",
             self.paid_models.len(),
             self.paid_roles,
             self.skipped.len()

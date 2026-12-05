@@ -161,11 +161,21 @@ async fn execute<R: RoomApi>(
                     |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                let _validated_path = output
+                    .json
+                    .then(|| crate::export::json_path(&path))
+                    .transpose()?;
+                let path = crate::export::write_private_with_prompt(
+                    &path,
+                    markdown.as_bytes(),
+                    !output.json && !output.quiet,
+                )
+                .map_err(io_error)?;
+                let filename = path.file_name().unwrap_or_default().to_string_lossy();
                 let json_path = output
                     .json
                     .then(|| crate::export::json_path(&path))
                     .transpose()?;
-                std::fs::write(&path, markdown).map_err(io_error)?;
                 if output.json {
                     let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {
@@ -191,13 +201,13 @@ async fn execute<R: RoomApi>(
             _ => {}
         }
     }
-    let is_help = matches!(
-        &parsed,
-        ParsedInput::Slash {
-            action: SlashAction::Help,
-            ..
-        }
-    );
+    let local_command = match &parsed {
+        ParsedInput::Slash { raw, .. } => raw
+            .split_whitespace()
+            .next()
+            .map(|name| name.trim_start_matches('/').to_owned()),
+        _ => None,
+    };
     let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes)
     {
         Ok(request) => request,
@@ -226,6 +236,16 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
+                if squad_protocol::free_quota::is_allowance_refusal(&error) {
+                    let reset = squad_protocol::free_quota::reset_at(
+                        &error,
+                        squad_protocol::free_quota::now().timestamp_millis(),
+                    );
+                    output
+                        .free_quota(request_id, &error, reset)
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
                     reservation_diagnostic(
                         &serde_json::to_value(room.state().await).unwrap_or_default(),
@@ -241,8 +261,10 @@ async fn execute<R: RoomApi>(
                 return Ok(crate::explain::exit_code(error.code));
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
-                if output.json && is_help {
-                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":"help","text":text}})).map_err(io_error)?;
+                if output.json
+                    && let Some(command) = &local_command
+                {
+                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":command,"text":text}})).map_err(io_error)?;
                 } else if output.json {
                     return Err(RoomError {
                         code: ErrorCode::INVALID_ENVELOPE,
@@ -260,6 +282,9 @@ async fn execute<R: RoomApi>(
                 ..
             } => {
                 requested_reserve = Some(match &preflight {
+                    PendingPreflight::Question(p) => {
+                        p.quote.upper_bound_micros as f64 / 1_000_000.0
+                    }
                     PendingPreflight::Debate(p) => p.estimate.reserved_usd,
                     PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                 });
@@ -277,6 +302,10 @@ async fn execute<R: RoomApi>(
                     // PRD 05: a noninteractive refusal never admits the contest. Cancel the
                     // stored pending plan so the --yes re-run is not rejected as busy.
                     let cancel = match &preflight {
+                        PendingPreflight::Question(p) => Request::QuestionCancel {
+                            request_id: EventId::new(),
+                            run_id: p.run_id,
+                        },
                         PendingPreflight::Debate(p) => Request::DebateCancel {
                             request_id: EventId::new(),
                             debate_id: p.debate_id,
@@ -302,10 +331,19 @@ async fn execute<R: RoomApi>(
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
                 let request = match &preflight {
+                    PendingPreflight::Question(p) if yes => Request::QuestionConfirm {
+                        request_id: next_id,
+                        run_id: p.run_id,
+                        confirm: true,
+                    },
                     PendingPreflight::Debate(p) if yes => Request::DebateConfirm {
                         request_id: next_id,
                         debate_id: p.debate_id,
                         plan_id: p.plan_id,
+                    },
+                    PendingPreflight::Question(p) => Request::QuestionCancel {
+                        request_id: next_id,
+                        run_id: p.run_id,
                     },
                     PendingPreflight::Debate(p) => Request::DebateCancel {
                         request_id: next_id,
@@ -331,6 +369,9 @@ async fn execute<R: RoomApi>(
                 if !yes && !matches!(result, RequestResult::Rejected { .. }) {
                     if output.json {
                         let value = match preflight {
+                            PendingPreflight::Question(p) => {
+                                json!({"type":"question.cancelled","requestId":next_id,"runId":p.run_id})
+                            }
                             PendingPreflight::Debate(p) => {
                                 json!({"type":"debate.cancelled","requestId":next_id,"debateId":p.debate_id,"planId":p.plan_id})
                             }
@@ -414,6 +455,44 @@ async fn execute<R: RoomApi>(
                     EnvelopePayload::WorkState(work) => work.error.as_ref(),
                     _ => None,
                 };
+                if let Some(error) = event_error
+                    && squad_protocol::free_quota::implausible_reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                {
+                    if output.json {
+                        output.record(serde_json::json!({
+                            "type":"system.notice", "code":"FREE_QUOTA_RESET_IGNORED",
+                            "text":squad_protocol::free_quota::IGNORED_RESET_LINE,
+                            "workId":error.work_id, "contestId":error.contest_id, "sourceCode":error.code,
+                            "options":[
+                                {"id":"retry_later","label":"Retry later with the same limits","selected":true},
+                                {"id":"review_paid_quote","label":"Resume with squad -r and review a paid quote"},
+                                {"id":"cancel","label":"Cancel and keep the saved session"}
+                            ]
+                        })).map_err(io_error)?;
+                    } else if !output.quiet {
+                        writeln!(
+                            output.stderr,
+                            "{}",
+                            squad_protocol::free_quota::IGNORED_RESET_LINE
+                        )
+                        .map_err(io_error)?;
+                    }
+                }
+                if let Some(error) = event_error
+                    && squad_protocol::free_quota::is_allowance_refusal(error)
+                {
+                    let reset = squad_protocol::free_quota::reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    );
+                    output
+                        .free_quota(request_id, error, reset)
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 if let Some(error) = event_error
                     && (failure.is_none()
                         || matches!(
@@ -502,8 +581,12 @@ async fn execute<R: RoomApi>(
                 } else {
                     writeln!(
                         output.stdout,
-                        "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-                        usage.len()
+                        "Usage: {} calls; known cost {}; unknown-cost calls: {unknown}",
+                        usage.len(),
+                        squad_protocol::human_money::usd(
+                            total,
+                            squad_protocol::human_money::Rounding::Nearest
+                        )
                     )
                     .map_err(io_error)?;
                 }
@@ -596,13 +679,19 @@ fn reservation_diagnostic(
     requested: Option<f64>,
     fallback: &str,
 ) -> String {
-    // Core admission rejections already carry spent, cap and required reservation.
-    if fallback.starts_with("Daily max of $") && fallback.contains("(Spent $") {
-        return fallback.to_owned();
-    }
+    // Recompute from the fresh ledger; older refusal text can omit active holds.
     let spend = &state["dailySpend"];
     let (Some(spent), Some(limit)) = (spend["spentUsd"].as_f64(), spend["limitUsd"].as_f64())
     else {
+        return fallback.to_owned();
+    };
+    // Older snapshots omitted reservedUsd; retain their zero-hold compatibility.
+    // A present damaged value cannot be treated as an empty reservation ledger.
+    let held = match spend.get("reservedUsd") {
+        None => Some(0.0),
+        Some(value) => value.as_f64(),
+    };
+    let Some(held_micros) = held.and_then(diagnostic_micros) else {
         return fallback.to_owned();
     };
     let (Some(max_micros), Some(spent_micros)) =
@@ -618,12 +707,15 @@ fn reservation_diagnostic(
         None => None,
     };
     match requested {
-        Some(amount) => {
-            squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, amount)))
-        }
+        Some(amount) => squad_store::accounting::daily_max_text_with_held(
+            max_micros,
+            Some((spent_micros, amount)),
+            held_micros,
+        ),
         None => format!(
-            "{} (Spent ${spent:.6} today; this request's conservative reservation will not fit.)",
-            squad_store::accounting::daily_max_text(max_micros, None)
+            "{} (Spent {} today; this request's conservative reservation will not fit.)",
+            squad_store::accounting::daily_max_text_with_held(max_micros, None, held_micros,),
+            squad_protocol::human_money::usd(spent, squad_protocol::human_money::Rounding::Nearest)
         ),
     }
 }
@@ -636,6 +728,88 @@ fn diagnostic_micros(usd: f64) -> Option<i64> {
         Some(micros as i64)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod held_diagnostic_tests {
+    fn state() -> serde_json::Value {
+        serde_json::json!({"dailySpend":{
+            "spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5,"unknownCalls":0
+        }})
+    }
+    fn assert_truth(text: &str) {
+        assert!(text.contains("$0.32") && text.contains("left"), "{text}");
+        assert!(
+            text.contains("$2.00") && text.to_ascii_lowercase().contains("held"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("$2.32"),
+            "pre-hold balance must not be called left: {text}"
+        );
+        let lower = text.to_ascii_lowercase();
+        for misleading in [
+            "exhausted",
+            "limit reached",
+            "limit has been reached",
+            "daily cap was spent",
+            "daily_max_reached",
+        ] {
+            assert!(
+                !lower.contains(misleading),
+                "reservation refusal is not spent-cap exhaustion: {text}"
+            );
+        }
+    }
+    #[test]
+    fn current_holds_are_subtracted_from_cli_left_without_mutating_state() {
+        let state = state();
+        let before = state.clone();
+        let text = super::reservation_diagnostic(&state, Some(0.5), "DAILY_MAX_REACHED");
+        assert_truth(&text);
+        assert!(text.contains("$0.50"), "{text}");
+        assert_eq!(state, before);
+    }
+    #[test]
+    fn fresh_ledger_replaces_legacy_refusal_that_omits_other_holds() {
+        let legacy = "Daily max of $2.50 reached. (Spent $0.18 today; this request needs up to $0.50 reserved.)";
+        let text = super::reservation_diagnostic(&state(), Some(0.5), legacy);
+        assert_ne!(text, legacy);
+        assert_truth(&text);
+    }
+    #[test]
+    fn explicit_zero_holds_preserve_existing_no_hold_diagnostic() {
+        let absent = serde_json::json!({"dailySpend":{"spentUsd":0.18,"limitUsd":2.5}});
+        let explicit =
+            serde_json::json!({"dailySpend":{"spentUsd":0.18,"reservedUsd":0.0,"limitUsd":2.5}});
+        for requested in [Some(3.0), None] {
+            assert_eq!(
+                super::reservation_diagnostic(&absent, requested, "DAILY_MAX_REACHED"),
+                super::reservation_diagnostic(&explicit, requested, "DAILY_MAX_REACHED")
+            );
+        }
+    }
+    #[test]
+    fn damaged_hold_does_not_silently_become_zero() {
+        for reserved in [
+            serde_json::json!(-1),
+            serde_json::Value::Null,
+            serde_json::json!("damaged"),
+        ] {
+            let mut state = state();
+            state["dailySpend"]["reservedUsd"] = reserved;
+            let before = state.clone();
+            assert_eq!(
+                super::reservation_diagnostic(
+                    &state,
+                    Some(0.5),
+                    "Cannot read current reservations."
+                ),
+                "Cannot read current reservations."
+            );
+            assert_eq!(state, before);
+        }
     }
 }
 
@@ -664,6 +838,19 @@ mod diagnostic_tests {
             Some(3.0),
             "DAILY_MAX_REACHED",
         );
-        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of today's $2.50 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of this session limit of $2.50. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        let lower = text.to_ascii_lowercase();
+        for false_claim in [
+            "exhausted",
+            "limit reached",
+            "limit has been reached",
+            "daily cap was spent",
+            "daily_max_reached",
+        ] {
+            assert!(
+                !lower.contains(false_claim),
+                "a reservation refusal must not claim the cap was spent: {text}"
+            );
+        }
     }
 }

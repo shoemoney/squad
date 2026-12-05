@@ -39,6 +39,10 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 This version adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
 
+Updates on this branch keep the **0.9.0-beta.1** version until 1.0 is tagged. Paid approval requires a fresh press of the key printed beside Run, with the complete quote visible. Markdown readers also preserve spaces after wrapped zero-width content, including indented lists.
+
+Paid room work is reviewed against its reserved ceiling when it exceeds your confirmation limit. The review covers the whole planned action, including model checks that need approval. The session ledger distinguishes reported charges, conservative estimates and money still held for unfinished calls. Existing sessions upgrade to saved-data version 28 with a recovery copy before migration.
+
 ## 🗺️ Contents
 
 <details open>
@@ -194,15 +198,17 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
-| **Daily limit** | Default **$150**; each attempt must fit its reservation before dispatch |
+| **Confirmation** | By default, prepared ordinary and contest quote ceilings above **$2** require approval |
+| **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
 
-Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
+Settings include `SQUAD_CONFIRM_USD` for ordinary confirmation (default $2), `SQUAD_DEBATE_CONFIRM_USD` for contest confirmation, and `SQUAD_DAILY_MAX_USD` for the session limit. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
 
-Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
+Press the printed approval key once (`y` or Shift+`Y` on a cost review). Held keys, unprinted number shortcuts and Ctrl/Alt combinations do not approve. **Modified Enter does nothing while a spending review is open.** Enter runs work only when the displayed confirmation limit permits it; a recovery choice that only opens the required cost review can remain the default without spending. On a review above the limit, Enter goes Back and Run needs its explicit key. Resizing or covering the quote requires it to be shown again before approval.
+
+Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the session limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
@@ -230,7 +236,7 @@ A peer ballot stays with its assigned voter, and Tune keeps its frozen executor.
 squad mcp
 ```
 
-Use the same roster and daily budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
+Use the same roster and session budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
 
 [Server, cost authorization and limitations](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md).
 
@@ -256,6 +262,8 @@ Concrete fallback IDs are listed in the [configuration example](.env.example). T
 The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
 
 [First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. Use `squad -r <session-id>` or `squad --resume <session-id>` to select a known session. A bare `squad` starts a new session.
+
+There is no offline demo in the installed app yet. The recordings use developer fixtures from this repository. Interactive use needs an OpenRouter key, including for free models. Squad compares independent model answers, lets models review them, and saves the result. A first contest using only catalog-priced free models costs **$0**; provider availability and rate limits still apply.
 
 ## ⌨️ Command reference
 
@@ -347,6 +355,7 @@ flowchart TD
 | ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
 | 🔨 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
 | ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
+| ⬜ Planned | A runnable no-key offline demo for installed-app users |
 
 </details>
 

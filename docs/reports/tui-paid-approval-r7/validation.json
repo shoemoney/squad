@@ -1,0 +1,7770 @@
+{
+  "status": "unverified",
+  "count_method": "Last libtest result per Cargo section per command; disjoint partitions summed; filtered-out tests excluded.",
+  "ignored_policy": "Default libtest behavior; no ignored/live tests enabled.",
+  "cold_compile_log": "/tmp/paid-r7-cli-compile.log",
+  "cold_compile_receipt": "Owned separately by root; not inferred from execution logs.",
+  "prior_failed_gate_receipts": "/tmp/paid-r7-checks/clippy-first-attempt-receipts.json",
+  "planned_driver_commands": 122,
+  "expected_supplement_targets": [
+    "ordinary_replacement",
+    "picker_footer_count"
+  ],
+  "completed_commands": 123,
+  "missing_commands": [],
+  "failed_commands": [
+    "cli-m6_setup",
+    "cli-pty-part-04",
+    "cli-stage_admission",
+    "cli-ux_r5_install",
+    "tui-workflows-isolated-menu",
+    "tui-workflows-isolated-large",
+    "tui-tests-15"
+  ],
+  "gates": {
+    "fmt-tui": 0,
+    "clippy-tui": 0
+  },
+  "inventory": {
+    "cli_expected": 49,
+    "cli_observed": 49,
+    "cli_missing": [],
+    "tui_expected": 187,
+    "tui_observed": 187,
+    "tui_inventory_source": {
+      "metadata": 185,
+      "supplements": [
+        "ordinary_replacement",
+        "picker_footer_count"
+      ]
+    },
+    "tui_missing": [],
+    "unattempted_coverage": [],
+    "unverified_coverage": [
+      "squad-cli:test:m6_setup",
+      "squad-cli:test:pty:case:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+      "squad-cli:test:pty:case:guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+      "squad-cli:test:pty:case:guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+      "squad-cli:test:pty:case:guided_pty::keyboard_contract_root_exits_restore_terminal",
+      "squad-cli:test:pty:case:guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+      "squad-cli:test:pty:case:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+      "squad-cli:test:pty:case:guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+      "squad-cli:test:pty:case:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers",
+      "squad-cli:test:stage_admission",
+      "squad-cli:test:ux_r5_install",
+      "squad-tui:test:guided_visibility",
+      "squad-tui:test:help_coverage",
+      "squad-tui:test:help_live_review",
+      "squad-tui:test:help_paid_words",
+      "squad-tui:test:now_what_workflows:exact:offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "squad-tui:test:now_what_workflows:exact:realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+    ]
+  },
+  "packages": {
+    "squad-cli": {
+      "target_count": 52,
+      "passed": 791,
+      "failed": 5,
+      "ignored": 2,
+      "categories": {
+        "lib": {
+          "target_count": 1,
+          "passed": 144,
+          "failed": 0,
+          "ignored": 0
+        },
+        "bin": {
+          "target_count": 1,
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        "integration": {
+          "target_count": 49,
+          "passed": 638,
+          "failed": 5,
+          "ignored": 2
+        },
+        "doc": {
+          "target_count": 1,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-core": {
+      "target_count": 5,
+      "passed": 60,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {
+        "integration": {
+          "target_count": 5,
+          "passed": 60,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-test-support": {
+      "target_count": 2,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {
+        "lib": {
+          "target_count": 1,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        "integration": {
+          "target_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-tui": {
+      "target_count": 189,
+      "passed": 1564,
+      "failed": 3,
+      "ignored": 14,
+      "categories": {
+        "lib": {
+          "target_count": 1,
+          "passed": 78,
+          "failed": 0,
+          "ignored": 0
+        },
+        "integration": {
+          "target_count": 187,
+          "passed": 1486,
+          "failed": 3,
+          "ignored": 14
+        },
+        "doc": {
+          "target_count": 1,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    }
+  },
+  "special_targets": {
+    "squad-cli": {
+      "onramp": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "onramp",
+        "passed": 54,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-onramp"
+        ],
+        "complete": true
+      },
+      "mcp": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "mcp",
+        "passed": 41,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-mcp"
+        ],
+        "complete": true
+      },
+      "mcp_shutdown": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "mcp_shutdown",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-mcp_shutdown"
+        ],
+        "complete": true
+      }
+    },
+    "squad-core": {
+      "contest_reservations": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "contest_reservations",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "core-contest_reservations"
+        ],
+        "complete": true
+      },
+      "grill_workflows": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "grill_workflows",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "core-grill_workflows"
+        ],
+        "complete": true
+      },
+      "probe_workflows": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "probe_workflows",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "core-probe_workflows"
+        ],
+        "complete": true
+      },
+      "survey_workflows": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "survey_workflows",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "core-survey_workflows"
+        ],
+        "complete": true
+      },
+      "tournament_scoped_stop": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "tournament_scoped_stop",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "core-tournament_scoped_stop"
+        ],
+        "complete": true
+      }
+    },
+    "squad-test-support": {
+      "lib": {
+        "package": "squad-test-support",
+        "kind": "lib",
+        "target": "lib",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "support-lib"
+        ],
+        "complete": true
+      },
+      "multiplier": {
+        "package": "squad-test-support",
+        "kind": "integration",
+        "target": "multiplier",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "support-multiplier"
+        ],
+        "complete": true
+      }
+    }
+  },
+  "issues": [],
+  "targets": [
+    {
+      "package": "squad-cli",
+      "kind": "lib",
+      "target": "lib",
+      "passed": 144,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-lib"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "bin",
+      "target": "src/main.rs",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-bin"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "accessibility_scripting",
+      "passed": 60,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-accessibility_scripting"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "admission_recovery",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-admission_recovery"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "alias_cache_offline",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-alias_cache_offline"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "attack_chain",
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-attack_chain"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "catalog",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-catalog"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "cli_errors",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-cli_errors"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "cli_surface",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-cli_surface"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "commands",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-commands"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "configuration",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-configuration"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "doctor",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-doctor"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "e2e_inventory",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-e2e_inventory"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "e2e_mcp_data_inventory",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-e2e_mcp_data_inventory"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "export",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-export"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "foundations_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-foundations_audit"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "free_judge",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-free_judge"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "lifecycle",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-lifecycle"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m3_diagnostics_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-m3_diagnostics_audit"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m3_output_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-m3_output_audit"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m6_credential_safety",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-m6_credential_safety"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m6_observability",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-m6_observability"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m6_output_safety",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-m6_output_safety"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m6_performance",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "cli-m6_performance"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "m6_setup",
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "commands": [
+        "cli-m6_setup"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "mcp",
+      "passed": 41,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-mcp"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "mcp_shutdown",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-mcp_shutdown"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "models",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-models"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "offline_fixture",
+      "passed": 68,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-offline_fixture"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "offline_launcher",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-offline_launcher"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "onboarding",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-onboarding"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "onramp",
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-onramp"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "output",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-output"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "property_arguments",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-property_arguments"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "pty",
+      "passed": 80,
+      "failed": 2,
+      "ignored": 0,
+      "commands": [
+        "cli-pty-part-00",
+        "cli-pty-part-01",
+        "cli-pty-part-02",
+        "cli-pty-part-03",
+        "cli-pty-part-04",
+        "cli-pty-part-05",
+        "cli-pty-part-06",
+        "cli-pty-part-07",
+        "cli-pty-part-08",
+        "cli-pty-part-09",
+        "cli-pty-part-10"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "real_room",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-real_room"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "release",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-release"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "retired_proof",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-retired_proof"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "save_artifacts",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-save_artifacts"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "send",
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-send"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "send_commands",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-send_commands"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "send_no_wait",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-send_no_wait"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "session_lifecycle",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-session_lifecycle"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "sessions",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-sessions"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "stage_admission",
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0,
+      "commands": [
+        "cli-stage_admission"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "streaming_memory_audit",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "cli-streaming_memory_audit"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "themes",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-themes"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "ux_r4_cli",
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-ux_r4_cli"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "ux_r4_recovery",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-ux_r4_recovery"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "ux_r4_setup",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-ux_r4_setup"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "integration",
+      "target": "ux_r5_install",
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "commands": [
+        "cli-ux_r5_install"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-cli",
+      "kind": "doc",
+      "target": "doc",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "cli-doc"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-core",
+      "kind": "integration",
+      "target": "contest_reservations",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "core-contest_reservations"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-core",
+      "kind": "integration",
+      "target": "grill_workflows",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "core-grill_workflows"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-core",
+      "kind": "integration",
+      "target": "probe_workflows",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "core-probe_workflows"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-core",
+      "kind": "integration",
+      "target": "survey_workflows",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "core-survey_workflows"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-core",
+      "kind": "integration",
+      "target": "tournament_scoped_stop",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "core-tournament_scoped_stop"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-test-support",
+      "kind": "lib",
+      "target": "lib",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "support-lib"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-test-support",
+      "kind": "integration",
+      "target": "multiplier",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "support-multiplier"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "now_what_workflows",
+      "passed": 15,
+      "failed": 2,
+      "ignored": 0,
+      "commands": [
+        "tui-workflows-isolated-menu",
+        "tui-workflows-isolated-large",
+        "tui-workflows-rest"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "lib",
+      "target": "lib",
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-lib"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "accessibility",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-00"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "actions_retry_stop",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-00"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "actions_shell",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-00"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "app_shell",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-00"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "banners",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-01"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "bass_ackwards_prd_view",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-01"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "blind_c",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-01"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "blind_c_r2",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-01"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "blow_it_up_view",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-02"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "budget",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-02"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "census",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-02"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "chain_b",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-02"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "chain_d",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-03"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "clipboard",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-03"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "composer_editor",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-03"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "composer_grow",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-03"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "contest_actions",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-04"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "contest_completion_runtime",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-04"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "context_recovery",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-04"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "crosscheck",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-04"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "dead_end",
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-05"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "debugging_view",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-05"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "decide_view",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-05"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "dirty_cards",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-05"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "e2e_inventory",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-06"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "event_loop_shell",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 2,
+      "commands": [
+        "tui-tests-06"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "failed_work",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-06"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "forecast_view",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-06"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "forge_view",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-07"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "frame_scheduling",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "tui-tests-07"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "free_quota",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-07"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "free_room_wording",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-07"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_banner",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-08"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_bubble",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-08"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_caps",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-08"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_census",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-08"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_chrome",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-09"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_command",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-09"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_crosscheck",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-09"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_debate",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-09"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_dispatch",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-10"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_filter",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-10"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_governor",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-10"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_grill",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-10"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_invariants",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-11"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_meter",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-11"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_palette",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-11"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_particles",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-11"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_pick",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-12"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_probe",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-12"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_status",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-12"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_survey",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-12"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_tournament",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-13"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "fx_verdict",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-13"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "grill_runtime",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-13"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_chain_forecast",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-13"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_confirmation_limit",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-14"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_footer",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-14"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_menus",
+      "passed": 41,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-14"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_safe_highlight",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-14"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "guided_visibility",
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-15"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "help_coverage",
+      "passed": 94,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-15"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "help_live_review",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-15"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "help_paid_words",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-15"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "input",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-16"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "layout",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-16"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "legacy_theme_snapshot",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-16"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "live_review_navigation",
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-16"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4_expansion",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-17"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4_incomplete",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-17"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4_paging",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-17"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4_reply_keys",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-17"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4_search_copy",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-18"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4a_audit",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-18"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4a_conversation_audit",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-18"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_conversation_audit",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-18"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_debate_audit",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-19"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_export_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-19"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_fx_input_audit",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-19"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_fx_integration_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-19"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_pty_e2e_audit",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "tui-tests-20"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_recovery_audit",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-20"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_session_audit",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-20"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m4b_tournament_runtime_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-20"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m6_effects",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-21"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "m6_terminal_safety",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-21"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "markdown",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-21"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "memory_audit",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "tui-tests-21"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "mode_summaries",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-22"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "negative_nancy_view",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-22"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "negotiate_view",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-22"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "no_debug_leaks",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-22"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "now_what",
+      "passed": 79,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-23"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ordinary_failure_choices",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-23"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "owned_limit_scope",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-23"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "paid_dispatch",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-23"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "paid_visibility",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-24"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "palette",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-24"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "palette_safety",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-24"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "participants",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-24"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "peer_display",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-25"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "pick_live_roster",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-25"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "picker_current_status",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-25"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "plan_chains",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-25"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "polish_d",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-26"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "polish_e",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-26"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "polish_f",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-26"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "polish_g",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-26"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "prd_stage_retirement",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-27"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "preflight",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-27"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "preflight_cancel",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-27"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "preflight_warning_words",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-27"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "probe",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-28"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "property_markdown",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-28"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "property_theme",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-28"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "proven_models",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-28"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "quota_completed_preflight",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-29"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "quota_help_contract",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-29"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "quota_quote_visibility",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-29"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "quoted_followup_visibility",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-29"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "rank_view",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-30"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "readback_view",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-30"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "refusal_precision",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-30"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "render_budget",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-30"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "render_path",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-31"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "replacement_identity",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-31"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "resize_modal_redraw",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-31"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "review_chain_recovery",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-31"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "review_help_views",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-32"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "review_r2",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-32"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "room_adapter",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-32"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "room_ux",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-32"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "round6_status",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-33"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "save",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-33"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "screens",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-33"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "search",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-33"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "selection",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-34"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "session_lifecycle",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-34"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "session_limit_words",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-34"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "session_shell",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-34"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "setup_small_terminals",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-35"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "setup_vocabulary",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-35"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "setup_words",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-35"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "shutdown_signal",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "commands": [
+        "tui-tests-35"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "snapshots",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-36"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "stage_bound_meaning",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-36"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "stale_preflight",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-36"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "startup_cleanup",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-36"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "survey",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-37"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "terminal",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-37"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "terminal_states",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-37"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "text_cell_columns",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-37"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "text_menu_handoff",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-38"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "text_safety",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-38"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "text_surfaces",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-38"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "theme_contrast",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-38"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "theme_detection",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-39"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "theme_render",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-39"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "tournament",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-39"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "trace_view",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-39"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "transcript",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-40"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "tui_expected_failures",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-40"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "tune_view",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-40"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "typeahead",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-40"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ui_composed",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-41"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "untrusted_render_paths",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-41"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_c_layout",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-41"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r10_flow",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-41"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_help",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-42"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_interactions",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-42"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_modes",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-42"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_outcomes",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-42"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_speed",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 4,
+      "commands": [
+        "tui-tests-43"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r4_terminal",
+      "passed": 37,
+      "failed": 0,
+      "ignored": 4,
+      "commands": [
+        "tui-tests-43"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r5_findings",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-43"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ux_r5_polish",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-43"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "validation_shell",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-44"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_banner",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-44"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_case",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-44"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_debate",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-44"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_grill",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-45"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_pick",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-45"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_tournament",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-45"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "widget_verdict",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-tests-45"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "doc",
+      "target": "doc",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-doc"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "ordinary_replacement",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-supplements"
+      ],
+      "complete": true
+    },
+    {
+      "package": "squad-tui",
+      "kind": "integration",
+      "target": "picker_footer_count",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "commands": [
+        "tui-supplements"
+      ],
+      "complete": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "fmt-tui",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/fmt-tui.log",
+      "coverage": [],
+      "seconds": 2.32,
+      "summaries": [],
+      "failed_test_lines": []
+    },
+    {
+      "name": "clippy-tui",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/clippy-tui.log",
+      "coverage": [],
+      "seconds": 12.34,
+      "summaries": [],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-lib",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-lib.log",
+      "coverage": [
+        "squad-cli:lib"
+      ],
+      "seconds": 25.51,
+      "summaries": [
+        {
+          "kind": "lib",
+          "target": "lib",
+          "status": "ok",
+          "passed": 144,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 154
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-bin",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-bin.log",
+      "coverage": [
+        "squad-cli:bin"
+      ],
+      "seconds": 8.78,
+      "summaries": [
+        {
+          "kind": "bin",
+          "target": "src/main.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 18
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-accessibility_scripting",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-accessibility_scripting.log",
+      "coverage": [
+        "squad-cli:test:accessibility_scripting"
+      ],
+      "seconds": 66.28,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "accessibility_scripting",
+          "status": "ok",
+          "passed": 60,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 69
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-admission_recovery",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-admission_recovery.log",
+      "coverage": [
+        "squad-cli:test:admission_recovery"
+      ],
+      "seconds": 3.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "admission_recovery",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-alias_cache_offline",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-alias_cache_offline.log",
+      "coverage": [
+        "squad-cli:test:alias_cache_offline"
+      ],
+      "seconds": 1.12,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "alias_cache_offline",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-attack_chain",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-attack_chain.log",
+      "coverage": [
+        "squad-cli:test:attack_chain"
+      ],
+      "seconds": 56.76,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "attack_chain",
+          "status": "ok",
+          "passed": 25,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-catalog",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-catalog.log",
+      "coverage": [
+        "squad-cli:test:catalog"
+      ],
+      "seconds": 1.77,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "catalog",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-cli_errors",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-cli_errors.log",
+      "coverage": [
+        "squad-cli:test:cli_errors"
+      ],
+      "seconds": 2.97,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "cli_errors",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-cli_surface",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-cli_surface.log",
+      "coverage": [
+        "squad-cli:test:cli_surface"
+      ],
+      "seconds": 2.47,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "cli_surface",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 17
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-commands",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-commands.log",
+      "coverage": [
+        "squad-cli:test:commands"
+      ],
+      "seconds": 3.42,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "commands",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-configuration",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-configuration.log",
+      "coverage": [
+        "squad-cli:test:configuration"
+      ],
+      "seconds": 0.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "configuration",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-doctor",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-doctor.log",
+      "coverage": [
+        "squad-cli:test:doctor"
+      ],
+      "seconds": 3.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "doctor",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 25
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-e2e_inventory",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-e2e_inventory.log",
+      "coverage": [
+        "squad-cli:test:e2e_inventory"
+      ],
+      "seconds": 18.24,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "e2e_inventory",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 24
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-e2e_mcp_data_inventory",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-e2e_mcp_data_inventory.log",
+      "coverage": [
+        "squad-cli:test:e2e_mcp_data_inventory"
+      ],
+      "seconds": 1.12,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "e2e_mcp_data_inventory",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-export",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-export.log",
+      "coverage": [
+        "squad-cli:test:export"
+      ],
+      "seconds": 5.27,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "export",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-foundations_audit",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-foundations_audit.log",
+      "coverage": [
+        "squad-cli:test:foundations_audit"
+      ],
+      "seconds": 0.66,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "foundations_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-free_judge",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-free_judge.log",
+      "coverage": [
+        "squad-cli:test:free_judge"
+      ],
+      "seconds": 18.14,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "free_judge",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-lifecycle",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-lifecycle.log",
+      "coverage": [
+        "squad-cli:test:lifecycle"
+      ],
+      "seconds": 1.57,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "lifecycle",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m3_diagnostics_audit",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m3_diagnostics_audit.log",
+      "coverage": [
+        "squad-cli:test:m3_diagnostics_audit"
+      ],
+      "seconds": 1.42,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m3_diagnostics_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m3_output_audit",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m3_output_audit.log",
+      "coverage": [
+        "squad-cli:test:m3_output_audit"
+      ],
+      "seconds": 1.57,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m3_output_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m6_credential_safety",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m6_credential_safety.log",
+      "coverage": [
+        "squad-cli:test:m6_credential_safety"
+      ],
+      "seconds": 0.61,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_credential_safety",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m6_observability",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m6_observability.log",
+      "coverage": [
+        "squad-cli:test:m6_observability"
+      ],
+      "seconds": 1.52,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_observability",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m6_output_safety",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m6_output_safety.log",
+      "coverage": [
+        "squad-cli:test:m6_output_safety"
+      ],
+      "seconds": 1.87,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_output_safety",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m6_performance",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-m6_performance.log",
+      "coverage": [
+        "squad-cli:test:m6_performance"
+      ],
+      "seconds": 1.87,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_performance",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-m6_setup",
+      "package": "squad-cli",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/cli-m6_setup.log",
+      "coverage": [
+        "squad-cli:test:m6_setup"
+      ],
+      "seconds": 1.12,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_setup",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "m6_setup"
+          ],
+          "test": "shipped_example_is_exactly_foundations_and_setup_preserves_private_credentials",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "cli-mcp",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-mcp.log",
+      "coverage": [
+        "squad-cli:test:mcp"
+      ],
+      "seconds": 24.21,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "mcp",
+          "status": "ok",
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 50
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-mcp_shutdown",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-mcp_shutdown.log",
+      "coverage": [
+        "squad-cli:test:mcp_shutdown"
+      ],
+      "seconds": 1.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "mcp_shutdown",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-models",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-models.log",
+      "coverage": [
+        "squad-cli:test:models"
+      ],
+      "seconds": 1.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "models",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-offline_fixture",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-offline_fixture.log",
+      "coverage": [
+        "squad-cli:test:offline_fixture"
+      ],
+      "seconds": 294.73,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "offline_fixture",
+          "status": "ok",
+          "passed": 68,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 81
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-offline_launcher",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-offline_launcher.log",
+      "coverage": [
+        "squad-cli:test:offline_launcher"
+      ],
+      "seconds": 0.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "offline_launcher",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-onboarding",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-onboarding.log",
+      "coverage": [
+        "squad-cli:test:onboarding"
+      ],
+      "seconds": 2.17,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "onboarding",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-onramp",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-onramp.log",
+      "coverage": [
+        "squad-cli:test:onramp"
+      ],
+      "seconds": 11.68,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "onramp",
+          "status": "ok",
+          "passed": 54,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 63
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-output",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-output.log",
+      "coverage": [
+        "squad-cli:test:output"
+      ],
+      "seconds": 4.52,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "output",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 18
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-property_arguments",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-property_arguments.log",
+      "coverage": [
+        "squad-cli:test:property_arguments"
+      ],
+      "seconds": 1.42,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "property_arguments",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-00",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-00.log",
+      "coverage": [
+        "squad-cli:test:pty:case:a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer",
+        "squad-cli:test:pty:case:a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden",
+        "squad-cli:test:pty:case:an_explicit_theme_or_no_color_never_asks_the_terminal_anything",
+        "squad-cli:test:pty:case:at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal",
+        "squad-cli:test:pty:case:bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice",
+        "squad-cli:test:pty:case:blocked_free_setup_cannot_use_an_unfunded_key_to_skip_paid_consent",
+        "squad-cli:test:pty:case:blocked_free_setup_explicit_key_save_preserves_all_model_settings",
+        "squad-cli:test:pty:case:blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls"
+      ],
+      "seconds": 8.88,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 17
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-01",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-01.log",
+      "coverage": [
+        "squad-cli:test:pty:case:blocked_free_setup_quit_or_interrupt_never_saves_the_validated_key",
+        "squad-cli:test:pty:case:blocked_free_setup_saves_key_and_enter_can_try_later",
+        "squad-cli:test:pty:case:c_locale_tui_draws_only_ascii_glyphs",
+        "squad-cli:test:pty:case:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+        "squad-cli:test:pty:case:default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+        "squad-cli:test:pty:case:dumb_terminal_refuses_fullscreen_before_configuration",
+        "squad-cli:test:pty:case:explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings",
+        "squad-cli:test:pty:case:foreground_browser_opener_does_not_block_wizard_quit"
+      ],
+      "seconds": 3.52,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-02",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-02.log",
+      "coverage": [
+        "squad-cli:test:pty:case:fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+        "squad-cli:test:pty:case:fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls",
+        "squad-cli:test:pty:case:guided_offline::readback::review_tests::rewrites_preserve_each_selected_meaning",
+        "squad-cli:test:pty:case:guided_offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts",
+        "squad-cli:test:pty:case:guided_offline::tournament::tests::chaos_preference_survives_blind_label_permutation",
+        "squad-cli:test:pty:case:guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+        "squad-cli:test:pty:case:guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+        "squad-cli:test:pty:case:guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only"
+      ],
+      "seconds": 11.38,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-03",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-03.log",
+      "coverage": [
+        "squad-cli:test:pty:case:guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+        "squad-cli:test:pty:case:guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+        "squad-cli:test:pty:case:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+        "squad-cli:test:pty:case:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+        "squad-cli:test:pty:case:guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+        "squad-cli:test:pty:case:guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+        "squad-cli:test:pty:case:guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+        "squad-cli:test:pty:case:guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back"
+      ],
+      "seconds": 34.02,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-04",
+      "package": "squad-cli",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-04.log",
+      "coverage": [
+        "squad-cli:test:pty:case:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+        "squad-cli:test:pty:case:guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+        "squad-cli:test:pty:case:guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+        "squad-cli:test:pty:case:guided_pty::keyboard_contract_root_exits_restore_terminal",
+        "squad-cli:test:pty:case:guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+        "squad-cli:test:pty:case:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+        "squad-cli:test:pty:case:guided_pty::whole_path_review_waits_for_choices_across_split_terminal_draws",
+        "squad-cli:test:pty:case:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers"
+      ],
+      "seconds": 38.93,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "FAILED",
+          "passed": 6,
+          "failed": 2,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 118
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "line": 13
+        },
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "line": 14
+        },
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+          "line": 54
+        },
+        {
+          "section": [
+            "integration",
+            "pty"
+          ],
+          "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "name": "cli-pty-part-05",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-05.log",
+      "coverage": [
+        "squad-cli:test:pty:case:help_coverage_live_results_and_reader_roundtrip",
+        "squad-cli:test:pty:case:help_coverage_live_setup_topics_and_origin_roundtrip",
+        "squad-cli:test:pty:case:help_coverage_live_topics_and_origin_roundtrip",
+        "squad-cli:test:pty:case:help_setup_key_and_picker_restore_exact_input_and_selection",
+        "squad-cli:test:pty:case:invalid_setup_parent_offers_choices_before_any_http_request",
+        "squad-cli:test:pty:case:key_only_settings_file_is_not_a_saved_model_roster",
+        "squad-cli:test:pty:case:key_validation_finishes_inside_help_without_dismissing_the_answer",
+        "squad-cli:test:pty:case:keyboard_contract_interrupt_retains_completed_sibling_output"
+      ],
+      "seconds": 5.62,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-06",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-06.log",
+      "coverage": [
+        "squad-cli:test:pty:case:keyboard_contract_setup_root_routes_and_terminal_restoration",
+        "squad-cli:test:pty:case:malformed_writer_marker_does_not_leave_an_empty_startup_session",
+        "squad-cli:test:pty:case:master_close_during_startup_exits",
+        "squad-cli:test:pty:case:master_close_idle_and_overlay_exit_without_a_signal",
+        "squad-cli:test:pty:case:missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving",
+        "squad-cli:test:pty:case:mixed_free_quota_keeps_the_actual_usable_model_selectable",
+        "squad-cli:test:pty:case:no_color_renders_without_colour_and_colour_is_the_default",
+        "squad-cli:test:pty:case:onramp_provider::readback::review_tests::rewrites_preserve_each_selected_meaning"
+      ],
+      "seconds": 2.47,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-07",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-07.log",
+      "coverage": [
+        "squad-cli:test:pty:case:onramp_provider::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts",
+        "squad-cli:test:pty:case:onramp_provider::tournament::tests::chaos_preference_survives_blind_label_permutation",
+        "squad-cli:test:pty:case:session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config",
+        "squad-cli:test:pty:case:session_only_quota_try_later_never_claims_or_writes_a_saved_key",
+        "squad-cli:test:pty:case:session_picker_rename_delete_at_both_terminal_sizes",
+        "squad-cli:test:pty:case:session_switch_then_models_keeps_destination_and_scan_ledger",
+        "squad-cli:test:pty:case:setup_command_with_a_valid_key_opens_the_picker_then_the_room",
+        "squad-cli:test:pty:case:sigint_exits_130_after_restoring_the_terminal"
+      ],
+      "seconds": 4.77,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-08",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-08.log",
+      "coverage": [
+        "squad-cli:test:pty:case:signal_mid_stream_restart_accounts_each_provider_call_once",
+        "squad-cli:test:pty:case:signals_during_stream_leave_work_resumable",
+        "squad-cli:test:pty:case:startup_draws_before_catalog_and_ctrl_c_cancels_and_restores",
+        "squad-cli:test:pty:case:startup_picker_back_returns_to_recovery_instead_of_exiting",
+        "squad-cli:test:pty:case:startup_ping_recovery_cases_at_both_sizes",
+        "squad-cli:test:pty:case:startup_reports_each_seat_before_the_last_probe_finishes",
+        "squad-cli:test:pty:case:startup_signals_discard_empty_new_sessions",
+        "squad-cli:test:pty:case:stdin_eof_from_start_exits"
+      ],
+      "seconds": 5.97,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-09",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-09.log",
+      "coverage": [
+        "squad-cli:test:pty:case:terminating_signals_after_master_close_are_bounded",
+        "squad-cli:test:pty:case:too_small_terminal_shows_the_resize_message_and_recovers_on_resize",
+        "squad-cli:test:pty:case:typed_destination_parent_is_rechecked_without_provider_requests_or_shell_exit",
+        "squad-cli:test:pty:case:typed_key_saved_after_quota_restarts_bare_without_authorizing_a_roster",
+        "squad-cli:test:pty:case:unreadable_existing_setup_input_can_continue_session_only_into_a_free_room",
+        "squad-cli:test:pty:case:validated_key_cancel_keeps_existing_credentials_and_model_settings_unchanged",
+        "squad-cli:test:pty:case:wizard_all_failed_picker_has_retry_back_and_quit",
+        "squad-cli:test:pty:case:wizard_free_path_and_room_picker_work_at_both_sizes"
+      ],
+      "seconds": 11.18,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 74,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-pty-part-10",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-pty-part-10.log",
+      "coverage": [
+        "squad-cli:test:pty:case:wizard_paid_scan_needs_consent_and_explicit_free_fallback",
+        "squad-cli:test:pty:case:wizard_rejected_key_retries_and_quit_leaves_no_config"
+      ],
+      "seconds": 2.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "pty",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 80,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-real_room",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-real_room.log",
+      "coverage": [
+        "squad-cli:test:real_room"
+      ],
+      "seconds": 4.87,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "real_room",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-release",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-release.log",
+      "coverage": [
+        "squad-cli:test:release"
+      ],
+      "seconds": 165.63,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "release",
+          "status": "ok",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 400
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-retired_proof",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-retired_proof.log",
+      "coverage": [
+        "squad-cli:test:retired_proof"
+      ],
+      "seconds": 1.62,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "retired_proof",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-save_artifacts",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-save_artifacts.log",
+      "coverage": [
+        "squad-cli:test:save_artifacts"
+      ],
+      "seconds": 50.0,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "save_artifacts",
+          "status": "ok",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 35
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-send",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-send.log",
+      "coverage": [
+        "squad-cli:test:send"
+      ],
+      "seconds": 2.57,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "send",
+          "status": "ok",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 33
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-send_commands",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-send_commands.log",
+      "coverage": [
+        "squad-cli:test:send_commands"
+      ],
+      "seconds": 1.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "send_commands",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-send_no_wait",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-send_no_wait.log",
+      "coverage": [
+        "squad-cli:test:send_no_wait"
+      ],
+      "seconds": 1.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "send_no_wait",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-session_lifecycle",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-session_lifecycle.log",
+      "coverage": [
+        "squad-cli:test:session_lifecycle"
+      ],
+      "seconds": 11.64,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "session_lifecycle",
+          "status": "ok",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-sessions",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-sessions.log",
+      "coverage": [
+        "squad-cli:test:sessions"
+      ],
+      "seconds": 5.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "sessions",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 28
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-stage_admission",
+      "package": "squad-cli",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/cli-stage_admission.log",
+      "coverage": [
+        "squad-cli:test:stage_admission"
+      ],
+      "seconds": 4.47,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "stage_admission",
+          "status": "FAILED",
+          "passed": 6,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 29
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "stage_admission"
+          ],
+          "test": "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "name": "cli-streaming_memory_audit",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-streaming_memory_audit.log",
+      "coverage": [
+        "squad-cli:test:streaming_memory_audit"
+      ],
+      "seconds": 1.87,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "streaming_memory_audit",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-themes",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-themes.log",
+      "coverage": [
+        "squad-cli:test:themes"
+      ],
+      "seconds": 1.17,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "themes",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-ux_r4_cli",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-ux_r4_cli.log",
+      "coverage": [
+        "squad-cli:test:ux_r4_cli"
+      ],
+      "seconds": 3.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r4_cli",
+          "status": "ok",
+          "passed": 31,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 40
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-ux_r4_recovery",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-ux_r4_recovery.log",
+      "coverage": [
+        "squad-cli:test:ux_r4_recovery"
+      ],
+      "seconds": 13.59,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r4_recovery",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-ux_r4_setup",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-ux_r4_setup.log",
+      "coverage": [
+        "squad-cli:test:ux_r4_setup"
+      ],
+      "seconds": 0.72,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r4_setup",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "cli-ux_r5_install",
+      "package": "squad-cli",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/cli-ux_r5_install.log",
+      "coverage": [
+        "squad-cli:test:ux_r5_install"
+      ],
+      "seconds": 0.56,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r5_install",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 27
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "ux_r5_install"
+          ],
+          "test": "latest_installer_and_readme_explain_published_version_independently_of_candidate",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "cli-doc",
+      "package": "squad-cli",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/cli-doc.log",
+      "coverage": [
+        "squad-cli:doc"
+      ],
+      "seconds": 0.82,
+      "summaries": [
+        {
+          "kind": "doc",
+          "target": "doc",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 8
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "core-contest_reservations",
+      "package": "squad-core",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/core-contest_reservations.log",
+      "coverage": [
+        "squad-core:test:contest_reservations"
+      ],
+      "seconds": 10.48,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "contest_reservations",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 18
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "core-grill_workflows",
+      "package": "squad-core",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/core-grill_workflows.log",
+      "coverage": [
+        "squad-core:test:grill_workflows"
+      ],
+      "seconds": 12.74,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "grill_workflows",
+          "status": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 25
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "core-probe_workflows",
+      "package": "squad-core",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/core-probe_workflows.log",
+      "coverage": [
+        "squad-core:test:probe_workflows"
+      ],
+      "seconds": 23.41,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "probe_workflows",
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 24
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "core-survey_workflows",
+      "package": "squad-core",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/core-survey_workflows.log",
+      "coverage": [
+        "squad-core:test:survey_workflows"
+      ],
+      "seconds": 31.07,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "survey_workflows",
+          "status": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 92
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "core-tournament_scoped_stop",
+      "package": "squad-core",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/core-tournament_scoped_stop.log",
+      "coverage": [
+        "squad-core:test:tournament_scoped_stop"
+      ],
+      "seconds": 3.17,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "tournament_scoped_stop",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "support-lib",
+      "package": "squad-test-support",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/support-lib.log",
+      "coverage": [
+        "squad-test-support:lib"
+      ],
+      "seconds": 3.42,
+      "summaries": [
+        {
+          "kind": "lib",
+          "target": "lib",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "support-multiplier",
+      "package": "squad-test-support",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/support-multiplier.log",
+      "coverage": [
+        "squad-test-support:test:multiplier"
+      ],
+      "seconds": 0.72,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "multiplier",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-workflows-isolated-menu",
+      "package": "squad-tui",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/tui-workflows-isolated-menu.log",
+      "coverage": [
+        "squad-tui:test:now_what_workflows:exact:offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
+      ],
+      "seconds": 108.76,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "now_what_workflows",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 16,
+          "summary_line": 22
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "now_what_workflows"
+          ],
+          "test": "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "tui-workflows-isolated-large",
+      "package": "squad-tui",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/tui-workflows-isolated-large.log",
+      "coverage": [
+        "squad-tui:test:now_what_workflows:exact:realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+      ],
+      "seconds": 77.55,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "now_what_workflows",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 16,
+          "summary_line": 21
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "now_what_workflows"
+          ],
+          "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "name": "tui-workflows-rest",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-workflows-rest.log",
+      "coverage": [
+        "squad-tui:test:now_what_workflows:rest-excluding-two"
+      ],
+      "seconds": 133.86,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "now_what_workflows",
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 2,
+          "summary_line": 24
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-lib",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-lib.log",
+      "coverage": [
+        "squad-tui:lib"
+      ],
+      "seconds": 17.79,
+      "summaries": [
+        {
+          "kind": "lib",
+          "target": "lib",
+          "status": "ok",
+          "passed": 78,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 89
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-00",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-00.log",
+      "coverage": [
+        "squad-tui:test:accessibility",
+        "squad-tui:test:actions_retry_stop",
+        "squad-tui:test:actions_shell",
+        "squad-tui:test:app_shell"
+      ],
+      "seconds": 1.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "accessibility",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 15
+        },
+        {
+          "kind": "integration",
+          "target": "actions_retry_stop",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 26
+        },
+        {
+          "kind": "integration",
+          "target": "actions_shell",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 36
+        },
+        {
+          "kind": "integration",
+          "target": "app_shell",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 52
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-01",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-01.log",
+      "coverage": [
+        "squad-tui:test:banners",
+        "squad-tui:test:bass_ackwards_prd_view",
+        "squad-tui:test:blind_c",
+        "squad-tui:test:blind_c_r2"
+      ],
+      "seconds": 1.77,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "banners",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "bass_ackwards_prd_view",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        },
+        {
+          "kind": "integration",
+          "target": "blind_c",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 33
+        },
+        {
+          "kind": "integration",
+          "target": "blind_c_r2",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 42
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-02",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-02.log",
+      "coverage": [
+        "squad-tui:test:blow_it_up_view",
+        "squad-tui:test:budget",
+        "squad-tui:test:census",
+        "squad-tui:test:chain_b"
+      ],
+      "seconds": 4.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "blow_it_up_view",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "budget",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "census",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        },
+        {
+          "kind": "integration",
+          "target": "chain_b",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-03",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-03.log",
+      "coverage": [
+        "squad-tui:test:chain_d",
+        "squad-tui:test:clipboard",
+        "squad-tui:test:composer_editor",
+        "squad-tui:test:composer_grow"
+      ],
+      "seconds": 2.07,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "chain_d",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 18
+        },
+        {
+          "kind": "integration",
+          "target": "clipboard",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 25
+        },
+        {
+          "kind": "integration",
+          "target": "composer_editor",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 50
+        },
+        {
+          "kind": "integration",
+          "target": "composer_grow",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 67
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-04",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-04.log",
+      "coverage": [
+        "squad-tui:test:contest_actions",
+        "squad-tui:test:contest_completion_runtime",
+        "squad-tui:test:context_recovery",
+        "squad-tui:test:crosscheck"
+      ],
+      "seconds": 6.63,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "contest_actions",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "contest_completion_runtime",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        },
+        {
+          "kind": "integration",
+          "target": "context_recovery",
+          "status": "ok",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 66
+        },
+        {
+          "kind": "integration",
+          "target": "crosscheck",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 74
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-05",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-05.log",
+      "coverage": [
+        "squad-tui:test:dead_end",
+        "squad-tui:test:debugging_view",
+        "squad-tui:test:decide_view",
+        "squad-tui:test:dirty_cards"
+      ],
+      "seconds": 7.33,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "dead_end",
+          "status": "ok",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 37
+        },
+        {
+          "kind": "integration",
+          "target": "debugging_view",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "decide_view",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 56
+        },
+        {
+          "kind": "integration",
+          "target": "dirty_cards",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 66
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-06",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-06.log",
+      "coverage": [
+        "squad-tui:test:e2e_inventory",
+        "squad-tui:test:event_loop_shell",
+        "squad-tui:test:failed_work",
+        "squad-tui:test:forecast_view"
+      ],
+      "seconds": 8.23,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "e2e_inventory",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        },
+        {
+          "kind": "integration",
+          "target": "event_loop_shell",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 2,
+          "filtered_out": 0,
+          "summary_line": 34
+        },
+        {
+          "kind": "integration",
+          "target": "failed_work",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 62
+        },
+        {
+          "kind": "integration",
+          "target": "forecast_view",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 71
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-07",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-07.log",
+      "coverage": [
+        "squad-tui:test:forge_view",
+        "squad-tui:test:frame_scheduling",
+        "squad-tui:test:free_quota",
+        "squad-tui:test:free_room_wording"
+      ],
+      "seconds": 11.94,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "forge_view",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        },
+        {
+          "kind": "integration",
+          "target": "frame_scheduling",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 26
+        },
+        {
+          "kind": "integration",
+          "target": "free_quota",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        },
+        {
+          "kind": "integration",
+          "target": "free_room_wording",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 44
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-08",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-08.log",
+      "coverage": [
+        "squad-tui:test:fx_banner",
+        "squad-tui:test:fx_bubble",
+        "squad-tui:test:fx_caps",
+        "squad-tui:test:fx_census"
+      ],
+      "seconds": 4.13,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_banner",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        },
+        {
+          "kind": "integration",
+          "target": "fx_bubble",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 27
+        },
+        {
+          "kind": "integration",
+          "target": "fx_caps",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 40
+        },
+        {
+          "kind": "integration",
+          "target": "fx_census",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 49
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-09",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-09.log",
+      "coverage": [
+        "squad-tui:test:fx_chrome",
+        "squad-tui:test:fx_command",
+        "squad-tui:test:fx_crosscheck",
+        "squad-tui:test:fx_debate"
+      ],
+      "seconds": 2.02,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_chrome",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        },
+        {
+          "kind": "integration",
+          "target": "fx_command",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "fx_crosscheck",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        },
+        {
+          "kind": "integration",
+          "target": "fx_debate",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 40
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-10",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-10.log",
+      "coverage": [
+        "squad-tui:test:fx_dispatch",
+        "squad-tui:test:fx_filter",
+        "squad-tui:test:fx_governor",
+        "squad-tui:test:fx_grill"
+      ],
+      "seconds": 1.72,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_dispatch",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "fx_filter",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 20
+        },
+        {
+          "kind": "integration",
+          "target": "fx_governor",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 32
+        },
+        {
+          "kind": "integration",
+          "target": "fx_grill",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 41
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-11",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-11.log",
+      "coverage": [
+        "squad-tui:test:fx_invariants",
+        "squad-tui:test:fx_meter",
+        "squad-tui:test:fx_palette",
+        "squad-tui:test:fx_particles"
+      ],
+      "seconds": 2.17,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_invariants",
+          "status": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        },
+        {
+          "kind": "integration",
+          "target": "fx_meter",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 52
+        },
+        {
+          "kind": "integration",
+          "target": "fx_palette",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 70
+        },
+        {
+          "kind": "integration",
+          "target": "fx_particles",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 80
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-12",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-12.log",
+      "coverage": [
+        "squad-tui:test:fx_pick",
+        "squad-tui:test:fx_probe",
+        "squad-tui:test:fx_status",
+        "squad-tui:test:fx_survey"
+      ],
+      "seconds": 2.52,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_pick",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        },
+        {
+          "kind": "integration",
+          "target": "fx_probe",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "fx_status",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        },
+        {
+          "kind": "integration",
+          "target": "fx_survey",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 41
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-13",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-13.log",
+      "coverage": [
+        "squad-tui:test:fx_tournament",
+        "squad-tui:test:fx_verdict",
+        "squad-tui:test:grill_runtime",
+        "squad-tui:test:guided_chain_forecast"
+      ],
+      "seconds": 3.47,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "fx_tournament",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 17
+        },
+        {
+          "kind": "integration",
+          "target": "fx_verdict",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 35
+        },
+        {
+          "kind": "integration",
+          "target": "grill_runtime",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 42
+        },
+        {
+          "kind": "integration",
+          "target": "guided_chain_forecast",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 53
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-14",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-14.log",
+      "coverage": [
+        "squad-tui:test:guided_confirmation_limit",
+        "squad-tui:test:guided_footer",
+        "squad-tui:test:guided_menus",
+        "squad-tui:test:guided_safe_highlight"
+      ],
+      "seconds": 3.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "guided_confirmation_limit",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        },
+        {
+          "kind": "integration",
+          "target": "guided_footer",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 29
+        },
+        {
+          "kind": "integration",
+          "target": "guided_menus",
+          "status": "ok",
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 76
+        },
+        {
+          "kind": "integration",
+          "target": "guided_safe_highlight",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 84
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-15",
+      "package": "squad-tui",
+      "exit_code": 101,
+      "log": "/tmp/paid-r7-checks/tui-tests-15.log",
+      "coverage": [
+        "squad-tui:test:guided_visibility",
+        "squad-tui:test:help_coverage",
+        "squad-tui:test:help_live_review",
+        "squad-tui:test:help_paid_words"
+      ],
+      "seconds": 71.64,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "guided_visibility",
+          "status": "FAILED",
+          "passed": 4,
+          "failed": 1,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 63
+        },
+        {
+          "kind": "integration",
+          "target": "help_coverage",
+          "status": "ok",
+          "passed": 94,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 165
+        },
+        {
+          "kind": "integration",
+          "target": "help_live_review",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 175
+        },
+        {
+          "kind": "integration",
+          "target": "help_paid_words",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 185
+        }
+      ],
+      "failed_test_lines": [
+        {
+          "section": [
+            "integration",
+            "guided_visibility"
+          ],
+          "test": "guided_complete_prices_and_controls_share_supported_frames",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "name": "tui-tests-16",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-16.log",
+      "coverage": [
+        "squad-tui:test:input",
+        "squad-tui:test:layout",
+        "squad-tui:test:legacy_theme_snapshot",
+        "squad-tui:test:live_review_navigation"
+      ],
+      "seconds": 2.97,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "input",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        },
+        {
+          "kind": "integration",
+          "target": "layout",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 28
+        },
+        {
+          "kind": "integration",
+          "target": "legacy_theme_snapshot",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 35
+        },
+        {
+          "kind": "integration",
+          "target": "live_review_navigation",
+          "status": "ok",
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 61
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-17",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-17.log",
+      "coverage": [
+        "squad-tui:test:m4_expansion",
+        "squad-tui:test:m4_incomplete",
+        "squad-tui:test:m4_paging",
+        "squad-tui:test:m4_reply_keys"
+      ],
+      "seconds": 4.62,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m4_expansion",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "m4_incomplete",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "m4_paging",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        },
+        {
+          "kind": "integration",
+          "target": "m4_reply_keys",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 46
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-18",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-18.log",
+      "coverage": [
+        "squad-tui:test:m4_search_copy",
+        "squad-tui:test:m4a_audit",
+        "squad-tui:test:m4a_conversation_audit",
+        "squad-tui:test:m4b_conversation_audit"
+      ],
+      "seconds": 6.88,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m4_search_copy",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        },
+        {
+          "kind": "integration",
+          "target": "m4a_audit",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 24
+        },
+        {
+          "kind": "integration",
+          "target": "m4a_conversation_audit",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 33
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_conversation_audit",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 41
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-19",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-19.log",
+      "coverage": [
+        "squad-tui:test:m4b_debate_audit",
+        "squad-tui:test:m4b_export_audit",
+        "squad-tui:test:m4b_fx_input_audit",
+        "squad-tui:test:m4b_fx_integration_audit"
+      ],
+      "seconds": 4.27,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m4b_debate_audit",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_export_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_fx_input_audit",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 27
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_fx_integration_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-20",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-20.log",
+      "coverage": [
+        "squad-tui:test:m4b_pty_e2e_audit",
+        "squad-tui:test:m4b_recovery_audit",
+        "squad-tui:test:m4b_session_audit",
+        "squad-tui:test:m4b_tournament_runtime_audit"
+      ],
+      "seconds": 6.63,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m4b_pty_e2e_audit",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_recovery_audit",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_session_audit",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        },
+        {
+          "kind": "integration",
+          "target": "m4b_tournament_runtime_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 37
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-21",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-21.log",
+      "coverage": [
+        "squad-tui:test:m6_effects",
+        "squad-tui:test:m6_terminal_safety",
+        "squad-tui:test:markdown",
+        "squad-tui:test:memory_audit"
+      ],
+      "seconds": 54.45,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "m6_effects",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        },
+        {
+          "kind": "integration",
+          "target": "m6_terminal_safety",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "markdown",
+          "status": "ok",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 49
+        },
+        {
+          "kind": "integration",
+          "target": "memory_audit",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 57
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-22",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-22.log",
+      "coverage": [
+        "squad-tui:test:mode_summaries",
+        "squad-tui:test:negative_nancy_view",
+        "squad-tui:test:negotiate_view",
+        "squad-tui:test:no_debug_leaks"
+      ],
+      "seconds": 2.02,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "mode_summaries",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 28
+        },
+        {
+          "kind": "integration",
+          "target": "negative_nancy_view",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 37
+        },
+        {
+          "kind": "integration",
+          "target": "negotiate_view",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "no_debug_leaks",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 55
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-23",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-23.log",
+      "coverage": [
+        "squad-tui:test:now_what",
+        "squad-tui:test:ordinary_failure_choices",
+        "squad-tui:test:owned_limit_scope",
+        "squad-tui:test:paid_dispatch"
+      ],
+      "seconds": 36.33,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "now_what",
+          "status": "ok",
+          "passed": 79,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 88
+        },
+        {
+          "kind": "integration",
+          "target": "ordinary_failure_choices",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 98
+        },
+        {
+          "kind": "integration",
+          "target": "owned_limit_scope",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 109
+        },
+        {
+          "kind": "integration",
+          "target": "paid_dispatch",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 122
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-24",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-24.log",
+      "coverage": [
+        "squad-tui:test:paid_visibility",
+        "squad-tui:test:palette",
+        "squad-tui:test:palette_safety",
+        "squad-tui:test:participants"
+      ],
+      "seconds": 38.38,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "paid_visibility",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        },
+        {
+          "kind": "integration",
+          "target": "palette",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "palette_safety",
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 68
+        },
+        {
+          "kind": "integration",
+          "target": "participants",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 79
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-25",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-25.log",
+      "coverage": [
+        "squad-tui:test:peer_display",
+        "squad-tui:test:pick_live_roster",
+        "squad-tui:test:picker_current_status",
+        "squad-tui:test:plan_chains"
+      ],
+      "seconds": 6.08,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "peer_display",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "pick_live_roster",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        },
+        {
+          "kind": "integration",
+          "target": "picker_current_status",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 35
+        },
+        {
+          "kind": "integration",
+          "target": "plan_chains",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 55
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-26",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-26.log",
+      "coverage": [
+        "squad-tui:test:polish_d",
+        "squad-tui:test:polish_e",
+        "squad-tui:test:polish_f",
+        "squad-tui:test:polish_g"
+      ],
+      "seconds": 4.93,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "polish_d",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 17
+        },
+        {
+          "kind": "integration",
+          "target": "polish_e",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 27
+        },
+        {
+          "kind": "integration",
+          "target": "polish_f",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 37
+        },
+        {
+          "kind": "integration",
+          "target": "polish_g",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-27",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-27.log",
+      "coverage": [
+        "squad-tui:test:prd_stage_retirement",
+        "squad-tui:test:preflight",
+        "squad-tui:test:preflight_cancel",
+        "squad-tui:test:preflight_warning_words"
+      ],
+      "seconds": 2.67,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "prd_stage_retirement",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        },
+        {
+          "kind": "integration",
+          "target": "preflight",
+          "status": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        },
+        {
+          "kind": "integration",
+          "target": "preflight_cancel",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 53
+        },
+        {
+          "kind": "integration",
+          "target": "preflight_warning_words",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 67
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-28",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-28.log",
+      "coverage": [
+        "squad-tui:test:probe",
+        "squad-tui:test:property_markdown",
+        "squad-tui:test:property_theme",
+        "squad-tui:test:proven_models"
+      ],
+      "seconds": 9.78,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "probe",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 15
+        },
+        {
+          "kind": "integration",
+          "target": "property_markdown",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 27
+        },
+        {
+          "kind": "integration",
+          "target": "property_theme",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 35
+        },
+        {
+          "kind": "integration",
+          "target": "proven_models",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-29",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-29.log",
+      "coverage": [
+        "squad-tui:test:quota_completed_preflight",
+        "squad-tui:test:quota_help_contract",
+        "squad-tui:test:quota_quote_visibility",
+        "squad-tui:test:quoted_followup_visibility"
+      ],
+      "seconds": 3.38,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "quota_completed_preflight",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        },
+        {
+          "kind": "integration",
+          "target": "quota_help_contract",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 24
+        },
+        {
+          "kind": "integration",
+          "target": "quota_quote_visibility",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 44
+        },
+        {
+          "kind": "integration",
+          "target": "quoted_followup_visibility",
+          "status": "ok",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 71
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-30",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-30.log",
+      "coverage": [
+        "squad-tui:test:rank_view",
+        "squad-tui:test:readback_view",
+        "squad-tui:test:refusal_precision",
+        "squad-tui:test:render_budget"
+      ],
+      "seconds": 1.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "rank_view",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "readback_view",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "refusal_precision",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        },
+        {
+          "kind": "integration",
+          "target": "render_budget",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-31",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-31.log",
+      "coverage": [
+        "squad-tui:test:render_path",
+        "squad-tui:test:replacement_identity",
+        "squad-tui:test:resize_modal_redraw",
+        "squad-tui:test:review_chain_recovery"
+      ],
+      "seconds": 39.08,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "render_path",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        },
+        {
+          "kind": "integration",
+          "target": "replacement_identity",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 20
+        },
+        {
+          "kind": "integration",
+          "target": "resize_modal_redraw",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        },
+        {
+          "kind": "integration",
+          "target": "review_chain_recovery",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 38
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-32",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-32.log",
+      "coverage": [
+        "squad-tui:test:review_help_views",
+        "squad-tui:test:review_r2",
+        "squad-tui:test:room_adapter",
+        "squad-tui:test:room_ux"
+      ],
+      "seconds": 5.53,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "review_help_views",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "review_r2",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "room_adapter",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        },
+        {
+          "kind": "integration",
+          "target": "room_ux",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 58
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-33",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-33.log",
+      "coverage": [
+        "squad-tui:test:round6_status",
+        "squad-tui:test:save",
+        "squad-tui:test:screens",
+        "squad-tui:test:search"
+      ],
+      "seconds": 2.07,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "round6_status",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "save",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        },
+        {
+          "kind": "integration",
+          "target": "screens",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "search",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 55
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-34",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-34.log",
+      "coverage": [
+        "squad-tui:test:selection",
+        "squad-tui:test:session_lifecycle",
+        "squad-tui:test:session_limit_words",
+        "squad-tui:test:session_shell"
+      ],
+      "seconds": 1.87,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "selection",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "session_lifecycle",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 20
+        },
+        {
+          "kind": "integration",
+          "target": "session_limit_words",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 30
+        },
+        {
+          "kind": "integration",
+          "target": "session_shell",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 43
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-35",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-35.log",
+      "coverage": [
+        "squad-tui:test:setup_small_terminals",
+        "squad-tui:test:setup_vocabulary",
+        "squad-tui:test:setup_words",
+        "squad-tui:test:shutdown_signal"
+      ],
+      "seconds": 9.63,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "setup_small_terminals",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        },
+        {
+          "kind": "integration",
+          "target": "setup_vocabulary",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 39
+        },
+        {
+          "kind": "integration",
+          "target": "setup_words",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "shutdown_signal",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1,
+          "filtered_out": 0,
+          "summary_line": 55
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-36",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-36.log",
+      "coverage": [
+        "squad-tui:test:snapshots",
+        "squad-tui:test:stage_bound_meaning",
+        "squad-tui:test:stale_preflight",
+        "squad-tui:test:startup_cleanup"
+      ],
+      "seconds": 2.82,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "snapshots",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 11
+        },
+        {
+          "kind": "integration",
+          "target": "stage_bound_meaning",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        },
+        {
+          "kind": "integration",
+          "target": "stale_preflight",
+          "status": "ok",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 51
+        },
+        {
+          "kind": "integration",
+          "target": "startup_cleanup",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 58
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-37",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-37.log",
+      "coverage": [
+        "squad-tui:test:survey",
+        "squad-tui:test:terminal",
+        "squad-tui:test:terminal_states",
+        "squad-tui:test:text_cell_columns"
+      ],
+      "seconds": 11.99,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "survey",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 12
+        },
+        {
+          "kind": "integration",
+          "target": "terminal",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 22
+        },
+        {
+          "kind": "integration",
+          "target": "terminal_states",
+          "status": "ok",
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 60
+        },
+        {
+          "kind": "integration",
+          "target": "text_cell_columns",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 71
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-38",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-38.log",
+      "coverage": [
+        "squad-tui:test:text_menu_handoff",
+        "squad-tui:test:text_safety",
+        "squad-tui:test:text_surfaces",
+        "squad-tui:test:theme_contrast"
+      ],
+      "seconds": 50.91,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "text_menu_handoff",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 10
+        },
+        {
+          "kind": "integration",
+          "target": "text_safety",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 24
+        },
+        {
+          "kind": "integration",
+          "target": "text_surfaces",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 34
+        },
+        {
+          "kind": "integration",
+          "target": "theme_contrast",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 44
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-39",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-39.log",
+      "coverage": [
+        "squad-tui:test:theme_detection",
+        "squad-tui:test:theme_render",
+        "squad-tui:test:tournament",
+        "squad-tui:test:trace_view"
+      ],
+      "seconds": 2.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "theme_detection",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "theme_render",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 40
+        },
+        {
+          "kind": "integration",
+          "target": "tournament",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 47
+        },
+        {
+          "kind": "integration",
+          "target": "trace_view",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 57
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-40",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-40.log",
+      "coverage": [
+        "squad-tui:test:transcript",
+        "squad-tui:test:tui_expected_failures",
+        "squad-tui:test:tune_view",
+        "squad-tui:test:typeahead"
+      ],
+      "seconds": 2.32,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "transcript",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "tui_expected_failures",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 23
+        },
+        {
+          "kind": "integration",
+          "target": "tune_view",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        },
+        {
+          "kind": "integration",
+          "target": "typeahead",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 59
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-41",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-41.log",
+      "coverage": [
+        "squad-tui:test:ui_composed",
+        "squad-tui:test:untrusted_render_paths",
+        "squad-tui:test:ux_c_layout",
+        "squad-tui:test:ux_r10_flow"
+      ],
+      "seconds": 3.27,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ui_composed",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        },
+        {
+          "kind": "integration",
+          "target": "untrusted_render_paths",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 20
+        },
+        {
+          "kind": "integration",
+          "target": "ux_c_layout",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 36
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r10_flow",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 51
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-42",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-42.log",
+      "coverage": [
+        "squad-tui:test:ux_r4_help",
+        "squad-tui:test:ux_r4_interactions",
+        "squad-tui:test:ux_r4_modes",
+        "squad-tui:test:ux_r4_outcomes"
+      ],
+      "seconds": 2.42,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r4_help",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 19
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r4_interactions",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 33
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r4_modes",
+          "status": "ok",
+          "passed": 36,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 75
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r4_outcomes",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 100
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-43",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-43.log",
+      "coverage": [
+        "squad-tui:test:ux_r4_speed",
+        "squad-tui:test:ux_r4_terminal",
+        "squad-tui:test:ux_r5_findings",
+        "squad-tui:test:ux_r5_polish"
+      ],
+      "seconds": 14.34,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ux_r4_speed",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 4,
+          "filtered_out": 0,
+          "summary_line": 16
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r4_terminal",
+          "status": "ok",
+          "passed": 37,
+          "failed": 0,
+          "ignored": 4,
+          "filtered_out": 0,
+          "summary_line": 63
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r5_findings",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 82
+        },
+        {
+          "kind": "integration",
+          "target": "ux_r5_polish",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 94
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-44",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-44.log",
+      "coverage": [
+        "squad-tui:test:validation_shell",
+        "squad-tui:test:widget_banner",
+        "squad-tui:test:widget_case",
+        "squad-tui:test:widget_debate"
+      ],
+      "seconds": 22.76,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "validation_shell",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 13
+        },
+        {
+          "kind": "integration",
+          "target": "widget_banner",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 21
+        },
+        {
+          "kind": "integration",
+          "target": "widget_case",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 31
+        },
+        {
+          "kind": "integration",
+          "target": "widget_debate",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 48
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-tests-45",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-tests-45.log",
+      "coverage": [
+        "squad-tui:test:widget_grill",
+        "squad-tui:test:widget_pick",
+        "squad-tui:test:widget_tournament",
+        "squad-tui:test:widget_verdict"
+      ],
+      "seconds": 1.92,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "widget_grill",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 14
+        },
+        {
+          "kind": "integration",
+          "target": "widget_pick",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 25
+        },
+        {
+          "kind": "integration",
+          "target": "widget_tournament",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 38
+        },
+        {
+          "kind": "integration",
+          "target": "widget_verdict",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 50
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-doc",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-doc.log",
+      "coverage": [
+        "squad-tui:doc"
+      ],
+      "seconds": 1.12,
+      "summaries": [
+        {
+          "kind": "doc",
+          "target": "doc",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 8
+        }
+      ],
+      "failed_test_lines": []
+    },
+    {
+      "name": "tui-supplements",
+      "package": "squad-tui",
+      "exit_code": 0,
+      "log": "/tmp/paid-r7-checks/tui-supplements.log",
+      "coverage": [
+        "squad-tui:test:ordinary_replacement",
+        "squad-tui:test:picker_footer_count"
+      ],
+      "seconds": 0,
+      "summaries": [
+        {
+          "kind": "integration",
+          "target": "ordinary_replacement",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 16
+        },
+        {
+          "kind": "integration",
+          "target": "picker_footer_count",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "filtered_out": 0,
+          "summary_line": 26
+        }
+      ],
+      "failed_test_lines": []
+    }
+  ],
+  "source_head": "3ba9f3101",
+  "scope": "Full squad-cli and squad-tui, five adapted core targets, support lib and multiplier; no workspace-wide claim."
+}

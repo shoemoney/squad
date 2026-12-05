@@ -300,6 +300,7 @@ fn storage_ceiling_refuses_new_work_but_not_reads_exports_or_reconciliation() {
             // Spending reconciliation of already-accepted work is never gated by storage.
             let work = WorkId::new();
             let grant = ExecutionGrant {
+                price_ceiling: None,
                 binding: ExecutorBinding {
                     model: Text::new("test/model").unwrap(),
                     effort: ReasoningEffort::Low,

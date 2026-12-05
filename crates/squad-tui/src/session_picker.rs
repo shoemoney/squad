@@ -120,6 +120,7 @@ impl App {
             ));
             return;
         }
+        let pending_review = self.cost_review().is_some();
         if let Some(picker) = &mut self.session_picker {
             match &mut picker.edit {
                 PickerEdit::Rename { text, cursor } => {
@@ -299,7 +300,7 @@ impl App {
                             ))
                             .is_some()
                         || self.session.snapshot.context.active_contest.is_some()
-                        || !self.session.snapshot.preflights.is_empty()
+                        || pending_review
                     {
                         picker.notice = Some("Finish or /stop active work and cancel pending plans before switching. Esc returns to the room.".into());
                     } else {
@@ -325,9 +326,21 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         area.height.saturating_sub(2),
     );
     Clear.render(area, buffer);
-    let block = Block::bordered()
-        .title("Sessions · Esc / q close")
-        .title_bottom("↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit");
+    let (title, footer) = match picker.edit {
+        PickerEdit::Browse => (
+            "Sessions · Esc / q close",
+            "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
+        ),
+        PickerEdit::Rename { .. } => (
+            "Rename session",
+            "Enter saves · Esc cancels · Ctrl+U clears · F1 help · Ctrl+C exit",
+        ),
+        PickerEdit::Delete { .. } => (
+            "Delete session",
+            "↑/↓ choose · Enter confirms · Esc keeps · F1 help · Ctrl+C exit",
+        ),
+    };
+    let block = Block::bordered().title(title).title_bottom(footer);
     let inner = block.inner(rect);
     block.render(rect, buffer);
     if let PickerEdit::Rename { text, cursor } = &picker.edit {
@@ -364,7 +377,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .unwrap_or("");
         let mut text = format!("Delete session: {name}\nID: {id}\n\n{files}\n\n");
         for (i, label) in [
-            "Keep",
+            "Keep (recommended)",
             "Delete conversation; keep files",
             "Delete conversation and session files",
         ]

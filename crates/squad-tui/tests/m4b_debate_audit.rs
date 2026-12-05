@@ -97,7 +97,7 @@ fn core_threshold_boundaries_and_ui_confirmation_cancel_and_expiry() {
         assert!(view.text().ends_with(if automatic {
             "Core auto-confirmed"
         } else {
-            "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
+            "▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"
         }));
         let yes = actions::preflight(&view.plan, true);
         assert_eq!(

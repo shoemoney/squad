@@ -6,6 +6,7 @@ use crate::{
 };
 use serde_json::json;
 use squad_core::room::RoomHandle;
+use squad_protocol::human_money::{Rounding, usd};
 use squad_protocol::*;
 
 fn failure(code: ErrorCode, message: &str) -> RoomError {
@@ -82,8 +83,9 @@ pub async fn run_until(
         }
         writeln!(
             output.stdout,
-            "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-            usage.len()
+            "Usage: {} calls; known cost {}; unknown-cost calls: {unknown}",
+            usage.len(),
+            usd(total, Rounding::Nearest)
         )
         .map_err(io_error)
     } else {
@@ -111,6 +113,18 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
                 // Running the chain explicitly authorizes its plans, within the
                 // configured daily budget. Admission still enforces that budget.
                 let request = match preflight {
+                    PendingPreflight::Question(p) => {
+                        let _ = room
+                            .submit_commit_only(Request::QuestionCancel {
+                                request_id: EventId::new(),
+                                run_id: p.run_id,
+                            })
+                            .await;
+                        return Err(failure(
+                            ErrorCode::INVALID_COMMAND,
+                            "This chain requires a separate room quote. Open the saved room to review it.",
+                        ));
+                    }
                     PendingPreflight::Contest(p) => Request::ContestConfirm {
                         request_id: EventId::new(),
                         contest_id: p.contest_id,
@@ -220,7 +234,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     let parsed = parse(&message, &meta, &context).map_err(|e| failure(e.code, &e.message))?;
     let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
         .map_err(|e| failure(e.code, &e.message))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(
             output.stderr,
             "Participants: {}",
@@ -232,6 +246,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
                 .join(", ")
         )
         .map_err(io_error)?;
+
         writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
     }
     let state = wait(room, submit(room, request).await?).await?;
@@ -255,17 +270,17 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         })
         .map(|e| e.base.id)
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
     }
     let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
     let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
     }
     let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
     let patch = latest(&state, "message.final", None)?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
     }
     let state = follow(
@@ -278,7 +293,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     .await?;
     let nancy = latest(&state, "negative_nancy.state", None)?;
     let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
     }
     let state = follow(
@@ -305,16 +320,16 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        crate::export::write_private(path, markdown.as_bytes()).map_err(|_| {
+        let saved_path = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
             failure(
                 ErrorCode::DATA_DIR_NOT_WRITABLE,
                 &format!(
-                    "Cannot write plan output to {}. The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
+                    "Cannot write plan output to {}. {error} The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
                     path.display()
                 ),
             )
         })?;
-        path.to_string_lossy().into_owned()
+        saved_path.to_string_lossy().into_owned()
     } else {
         saved.into()
     };

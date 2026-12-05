@@ -17,7 +17,17 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: Test offline comparison
-        run: python3 scripts/test-model-catalog.py
+        run: |
+          python3 scripts/test-model-catalog.py
+          python3 scripts/test-catalog-audit.py
+      - name: Audit shipped prices, capabilities and provider availability
+        run: python3 scripts/audit-model-catalog.py --raw /tmp/catalog-audit/raw --fetch
+      - name: Preserve public audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: model-catalog-audit
+          path: /tmp/catalog-audit/
       # PR denial is handled by the script; fetch, validation and push errors still fail.
       - name: Fetch public list and propose changes
         env:

@@ -145,6 +145,29 @@ async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accountin
     room.submit(f.request("@member0 second")).await;
     f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='running'") == 1)
         .await;
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "room_clear::second request accepted before clear",
+        async {
+            loop {
+                if f.fake.captured_bodies().await.len() == 2 {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let original: (String, i64) = f
+        .db()
+        .query_row(
+            "SELECT work_id,attempt FROM work WHERE status='running'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(original.1, 1);
     accepted(room.submit(clear()).await);
     tokio::time::sleep(Duration::from_millis(2200)).await;
     // The stale attempt's late result never lands, and nothing provisional survives.
@@ -161,9 +184,28 @@ async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accountin
     );
     // Daily spend is shared accounting, not conversation: it is untouched by the clear.
     assert!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily") >= spent);
-    // The stale attempt's hold is released once its provider call settles.
-    f.wait(|| f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily") == 0)
+    // Clear cancels a started stream without a committed provider result.
+    // Missing receipt is not known zero: keep the original possible charge.
+    f.wait(|| f.scalar("SELECT SUM(unknown_calls) FROM spend_daily") == 1)
         .await;
+    assert!(f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily") > 0);
+    let (ordinal,id,unresolved,cost):(i64,Option<String>,bool,Option<i64>)=f.db().query_row("SELECT attempt,provider_request_id,unresolved,reported_cost_micros FROM attempts WHERE work_id=?",[&original.0],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?))).unwrap();
+    assert_eq!(ordinal, 1);
+    assert!(id.is_none());
+    assert!(unresolved);
+    assert!(cost.is_none());
+    // Clear intentionally removes the work/error and raw result proof. The
+    // retained original attempt and unresolved charge are the surviving facts.
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        2,
+        "clear/reconciliation never sends a replacement request"
+    );
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM attempts"),
+        2,
+        "one physical attempt for each of the two original questions"
+    );
     let state = room.state().await;
     f.assert_daily_projection(&state);
     // A clear cannot remove the captured day's charges, even if the wall clock
@@ -177,13 +219,33 @@ async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accountin
         )
         .unwrap();
     assert!(original_day_spent as f64 / 1e6 >= before.spent_usd);
-    assert_eq!(state.daily_spend.reserved_usd, 0.);
+    assert!(state.daily_spend.reserved_usd > 0.);
+    assert_eq!(state.daily_spend.unknown_calls, 1);
+    assert!(
+        !serde_json::to_string(&events)
+            .unwrap()
+            .contains("paid answer")
+    );
+    assert!(
+        !serde_json::to_string(&events)
+            .unwrap()
+            .contains("\"content\":\"late\"")
+    );
     // No committed or delta item for the cleared reply arrives after the marker.
     let mut after_marker = false;
     while let Ok(item) = feed.try_recv() {
         match item {
             FeedItem::Committed(e) if matches!(e.content, EnvelopePayload::RoomCleared(_)) => {
                 after_marker = true
+            }
+            FeedItem::Delta(delta) if after_marker => {
+                if let EnvelopePayload::Delta(delta) = delta.content {
+                    assert_ne!(
+                        delta.generation.work_id.to_string(),
+                        original.0,
+                        "stale provisional text leaked after clear"
+                    );
+                }
             }
             FeedItem::Committed(e) if after_marker => {
                 assert!(

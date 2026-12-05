@@ -1,0 +1,44 @@
+{
+  "source": "87baf07f7a5576a323f9ef50b0023d1452b55a6f",
+  "words": "3abe094ad",
+  "scope": "6focusedkeyintentchecksONLY-notqualifier",
+  "tests": [
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work",
+    "paid_scan_rejects_modified_and_repeat_a_80x24",
+    "paid_scan_rejects_modified_and_repeat_a_120x36",
+    "human_usage_and_verbose_hide_records_while_json_retains_them"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "pty",
+    "--test",
+    "paid_scan_intent",
+    "--test",
+    "send",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work",
+    "paid_scan_rejects_modified_and_repeat_a_80x24",
+    "paid_scan_rejects_modified_and_repeat_a_120x36",
+    "human_usage_and_verbose_hide_records_while_json_retains_them"
+  ],
+  "started_utc": "2026-12-04T17:56:24.593347+00:00",
+  "exit_code": 101,
+  "finished_utc": "2026-12-04T17:57:33.893406+00:00",
+  "counts": {
+    "passed": 3,
+    "failed": 3,
+    "ignored": 0
+  },
+  "log_sha256": "e8cf9d7d78aeaffa1cf6b9630e4b4ed378b653ca482f680c0e998077bce8e5a9"
+}

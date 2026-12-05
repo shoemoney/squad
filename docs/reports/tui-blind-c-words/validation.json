@@ -1,0 +1,29 @@
+{
+  "product_head": "95e0b7baf52f30aad4a6d32442637cb4ab6d7c9a",
+  "fmt": "passed",
+  "clippy_changed_crates_all_targets": "passed",
+  "store_full": {
+    "passed": 168,
+    "failed": 0,
+    "ignored": 1
+  },
+  "tui_full_before_final_setup_label_followup": {
+    "passed": 1370,
+    "failed": 1,
+    "ignored": 14,
+    "failure": "e2e_inventory::every_interactive_source_change_requires_an_inventory_review"
+  },
+  "final_setup_and_proven_focused": {
+    "passed": 18,
+    "failed": 0
+  },
+  "pf03_actual_dispatch_contract": {
+    "expected_failures": 6,
+    "status": "requires reserved app integration"
+  },
+  "forbidden_file_overlaps": 0,
+  "generated_inventory_committed": false,
+  "target_directory": "/data/cache/targets/blind-c-words",
+  "target_deleted": true,
+  "outcome": "blocked"
+}

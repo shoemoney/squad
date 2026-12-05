@@ -2,12 +2,12 @@
 source: crates/squad-cli/tests/cli_surface.rs
 expression: "String::from_utf8(output.stdout).unwrap()"
 ---
-Print a shell completion script without loading configuration
+Generate a shell completion script without configuration or provider calls
 
 Usage: squad completions [OPTIONS] <SHELL>
 
 Arguments:
-  <SHELL>  Shell to generate completions for [possible values: bash, zsh, fish]
+  <SHELL>  Shell whose completion script will be printed [possible values: bash, elvish, fish, powershell, zsh]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -30,4 +30,3 @@ Options:
 Examples:
   squad completions bash > squad.bash
   squad completions zsh > _squad
-  squad completions fish > squad.fish

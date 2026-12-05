@@ -9,7 +9,8 @@ Pass 1 · plan version 1 · hunting
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
@@ -23,7 +24,8 @@ Pass 1 · plan version 1 · rating
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
@@ -37,7 +39,8 @@ Pass 1 · plan version 1 · waiting for plan
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
@@ -53,7 +56,8 @@ Pass 1 · plan version 1 · stopped
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
@@ -67,7 +71,8 @@ Pass 1 · plan version 1 · failed
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
@@ -82,7 +87,8 @@ Pass limit reached
 Plan 1: Build a database.
 Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
-Nothing found yet.
+Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 0. @member0
+did not contribute: gap search.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · gap search
 Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate

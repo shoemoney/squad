@@ -1,0 +1,45 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.31s
+     Running tests/guided_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_visibility-d51ccccfb4a7254d)
+
+running 1 test
+test hidden_guided_enter_chooses_safe_back ... FAILED
+
+failures:
+
+---- hidden_guided_enter_chooses_safe_back stdout ----
+
+thread 'hidden_guided_enter_chooses_safe_back' (2300466) panicked at crates/squad-tui/tests/guided_visibility.rs:156:3:
+(60, 20): None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    hidden_guided_enter_chooses_safe_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_visibility`
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 1 test
+test hidden_preflight_enter_chooses_safe_back ... FAILED
+
+failures:
+
+---- hidden_preflight_enter_chooses_safe_back stdout ----
+
+thread 'hidden_preflight_enter_chooses_safe_back' (2300468) panicked at crates/squad-tui/tests/paid_visibility.rs:193:3:
+(60, 20): None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    hidden_preflight_enter_chooses_safe_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`
+error: 2 targets failed:
+    `-p squad-tui --test guided_visibility`
+    `-p squad-tui --test paid_visibility`

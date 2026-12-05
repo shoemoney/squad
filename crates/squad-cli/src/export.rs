@@ -4,6 +4,7 @@ use rusqlite::{Connection, OpenFlags};
 use std::{io::Write, path::Path};
 
 pub fn open_readonly(data_dir: &Path) -> rusqlite::Result<Connection> {
+    squad_store::format_guard::check(&data_dir.join("squad.db"))?;
     let db = Connection::open_with_flags(
         data_dir.join("squad.db"),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -16,15 +17,28 @@ pub fn run(
     args: &Export,
     stdout: &mut dyn Write,
 ) -> Result<(), squad_core::room::RoomError> {
+    run_with_prompt(data_dir, args, stdout, false)
+}
+pub fn run_with_prompt(
+    data_dir: &Path,
+    args: &Export,
+    stdout: &mut dyn Write,
+    prompt: bool,
+) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        write_private(path, markdown.as_bytes()).map_err(|_| {
+        let saved = (if prompt {
+            write_private_with_prompt(path, markdown.as_bytes(), true)
+        } else {
+            write_private(path, markdown.as_bytes())
+        })
+        .map_err(|error| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
-                format!("Could not write export: {}.", path.display()),
+                format!("Could not write export: {}. {error}", path.display()),
             )
         })?;
-        writeln!(stdout, "{}", path.display())
+        writeln!(stdout, "{}", saved.display())
     } else {
         write!(stdout, "{}", squad_tui::markdown::sanitize(&markdown))
     }
@@ -36,24 +50,41 @@ pub fn run(
     })
 }
 
-pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(false);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::path::PathBuf> {
+    write_private_with_prompt(path, bytes, false)
+}
+pub(crate) fn write_private_with_prompt(
+    path: &Path,
+    bytes: &[u8],
+    prompt: bool,
+) -> std::io::Result<std::path::PathBuf> {
+    use squad_store::document::{EXPORT_CHOICES, ExportChoice};
+    use std::io::IsTerminal;
+    let mut choice = ExportChoice::KeepBoth;
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink()) {
+        eprintln!("{}\nDestination: {}", EXPORT_CHOICES, path.display());
+        if prompt && std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
+            eprintln!("Choose 1, 2 or 3; Enter keeps both:");
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer)?;
+            choice = match answer.trim() {
+                "" | "1" => ExportChoice::KeepBoth,
+                "2" => ExportChoice::Replace,
+                "3" => ExportChoice::Cancel,
+                _ => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "Choose keep both (recommended), replace, or cancel.",
+                    ));
+                }
+            };
+        } else {
+            eprintln!(
+                "Noninteractive export: keeping both (recommended). To choose replace or cancel, run this export in a terminal."
+            );
+        }
     }
-    let mut file = options.open(path)?;
-    // Tighten an existing destination before private content reaches its inode.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-    }
-    file.set_len(0)?;
-    file.write_all(bytes)?;
-    file.flush()
+    squad_store::document::write_export(path, bytes, choice)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics
@@ -69,13 +100,43 @@ pub(crate) fn json_path(path: &Path) -> Result<&str, crate::room_api::RoomError>
 #[cfg(all(test, unix))]
 mod path_tests {
     #[test]
-    fn private_export_tightens_existing_permissions_and_refuses_symlinks() {
+    fn private_export_preserves_original_and_secures_numbered_copy() {
         use std::os::unix::fs::{PermissionsExt, symlink};
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("report.md");
         std::fs::write(&path, "old longer content").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        super::write_private(&path, b"private").unwrap();
+        let saved = super::write_private(&path, b"private").unwrap();
+        assert_ne!(saved, path);
+        assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        assert_eq!(std::fs::read(&saved).unwrap(), b"private");
+        assert_eq!(
+            std::fs::metadata(&saved).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let link = root.path().join("link.md");
+        symlink(&path, &link).unwrap();
+        assert!(super::write_private(&link, b"replaced").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
+        assert_eq!(std::fs::read(&saved).unwrap(), b"private");
+    }
+
+    #[test]
+    fn explicit_replace_export_tightens_permissions_and_refuses_symlinks() {
+        use squad_store::document::{ExportChoice, write_export};
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("report.md");
+        std::fs::write(&path, b"old longer content").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            write_export(&path, b"private", ExportChoice::Replace).unwrap(),
+            path
+        );
         assert_eq!(std::fs::read(&path).unwrap(), b"private");
         assert_eq!(
             std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
@@ -83,7 +144,7 @@ mod path_tests {
         );
         let link = root.path().join("link.md");
         symlink(&path, &link).unwrap();
-        assert!(super::write_private(&link, b"replaced").is_err());
+        assert!(write_export(&link, b"replacement", ExportChoice::Replace).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"private");
     }
 

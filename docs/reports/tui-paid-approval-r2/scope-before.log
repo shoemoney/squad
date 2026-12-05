@@ -1,0 +1,50 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running tests/owned_limit_scope.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/owned_limit_scope-35a1bf100f71f97e)
+
+running 5 tests
+test preflight_session_scope_80x24 ... FAILED
+test preflight_scope_precedes_optional_long_roster ... FAILED
+test guided_session_scope_80x24 ... FAILED
+test preflight_session_scope_120x36 ... FAILED
+test guided_session_scope_120x36 ... FAILED
+
+failures:
+
+---- preflight_session_scope_80x24 stdout ----
+
+thread 'preflight_session_scope_80x24' (2981713) panicked at crates/squad-tui/tests/owned_limit_scope.rs:68:5:
+(80, 24): SQUAD / New room Free · paid requests disabled · request limits apply No members · /models to choose Preflight Cost 9 calls · estimate $2.349800 · reserve $3.524600 · remaining $4.000000 Members a vs b vs c Mode tournament Search Search fees: Sonar Pro Search per request; unbounded fees refused. Breakdown 3 entrants · 5 answer calls · 2 judge calls ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back Input · To squad > @all your question… PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- preflight_scope_precedes_optional_long_roster stdout ----
+
+thread 'preflight_scope_precedes_optional_long_roster' (2981711) panicked at crates/squad-tui/tests/owned_limit_scope.rs:148:9:
+(80, 24): Preflight Cost 9 calls · estimate $2.349800 · reserve $3.524600 · remaining $4.000000 Members m0000000000000000000000000000000 vs m0000000000000000000000000000001 vs m0000000000000000000000000000002 vs m0000000000000000000000000000003 vs m0000000000000000000000000000004 vs m0000000000000000000000000000005 vs m0000000000000000000000000000006 vs m0000000000000000000000000000007 vs m0000000000000000000000000000008 vs m0000000000000000000000000000009 vs m0000000000000000000000000000010 vs m0000000000000000000000000000011 Mode tournament Search Search fees: Sonar Pro Search per request; unbounded fees refused. Breakdown 12 entrants · 77 answer calls · 11 judge calls Y approval needed: above your $2 limit. ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+
+---- guided_session_scope_80x24 stdout ----
+
+thread 'guided_session_scope_80x24' (2981710) panicked at crates/squad-tui/tests/owned_limit_scope.rs:68:5:
+(80, 24): Whole guided path · before paid work Tournament: Likely $2.349800; at most $3.524600 Remaining $4.000000. Planned full-attempt bounds: $17.384600. The whole chain's worst case, $17.384600, is above your $4.000000 limit; running one stage at a time. 1/f Free models · $0; keep the brief 2/c Choose cheaper paid models; keep the brief > 3/t Keep chosen models · run stage by stage (recommended) 4/q Cancel · keep the brief tournament: first-pass $2.349800; all attempts $3.524600 attack: first-pass $4.740000; all attempts $12.660000 patch: first-pass $0.100000; all attempts $0.200000 nancy: first-pass $0.200000; all attempts $0.400000 prd: first-pass $0.300000; all attempts $0.600000 F1: price assumptions and source projections. Each later stage is quoted again. ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help
+
+---- preflight_session_scope_120x36 stdout ----
+
+thread 'preflight_session_scope_120x36' (2981712) panicked at crates/squad-tui/tests/owned_limit_scope.rs:68:5:
+(120, 36): SQUAD / New room Free · paid requests disabled · request limits apply Preflight Cost 9 calls · estimate $2.349800 · reserve $3.524600 · remaining $4.000000 Members a vs b vs c Mode tournament Search Search fees: Sonar Pro Search per request; unbounded fees refused. Breakdown 3 entrants · 5 answer calls · 2 judge calls ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back Input · To squad > @all your question… PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+
+---- guided_session_scope_120x36 stdout ----
+
+thread 'guided_session_scope_120x36' (2981709) panicked at crates/squad-tui/tests/owned_limit_scope.rs:68:5:
+(120, 36): Whole guided path · before paid work Tournament: Likely $2.349800; at most $3.524600 Remaining $4.000000. Planned full-attempt bounds: $17.384600. The whole chain's worst case, $17.384600, is above your $4.000000 limit; running one stage at a time. 1/f Free models · $0; keep the brief 2/c Choose cheaper paid models; keep the brief > 3/t Keep chosen models · run stage by stage (recommended) 4/q Cancel · keep the brief tournament: first-pass $2.349800; all attempts $3.524600 attack: first-pass $4.740000; all attempts $12.660000 patch: first-pass $0.100000; all attempts $0.200000 nancy: first-pass $0.200000; all attempts $0.400000 prd: first-pass $0.300000; all attempts $0.600000 F1: price assumptions and source projections. Each later stage is quoted again. ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help
+
+
+failures:
+    guided_session_scope_120x36
+    guided_session_scope_80x24
+    preflight_scope_precedes_optional_long_roster
+    preflight_session_scope_120x36
+    preflight_session_scope_80x24
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test owned_limit_scope`

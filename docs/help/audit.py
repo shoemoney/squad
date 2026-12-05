@@ -77,6 +77,18 @@ def message_literals(expression):
     return re.findall(r'"((?:[^"\\]|\\.)*)"', expression)[:1]
 
 
+def topic_source(registry, area):
+    """Read a registered help module, whether declared inline or in a file."""
+    inline = re.search(
+        r"^(?P<indent>[ \t]*)pub mod " + re.escape(area)
+        + r" \{\n(?P<body>.*?)^(?P=indent)\}",
+        registry, re.M | re.S,
+    )
+    if inline:
+        return inline.group("body"), "help/mod.rs: content::" + area
+    return read(f"crates/squad-tui/src/help/content/{area}.rs"), f"help/content/{area}.rs"
+
+
 def discover():
     rows = []
     def add(state, reached, before, after, keys, exit):
@@ -87,9 +99,10 @@ def discover():
     additions = {"GuidedStart", "GuidedBuild", "GuidedBreak", "GuidedMaterial", "GuidedParticipants", "GuidedOffer", "ResultMenu"}
     no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked", "AdmissionWaiting", "KeyCheck", "ModelScan", "CatalogWait", "CreditsLink", "ResultReader", "ThemePicker", "FollowupConfirm", "ReadinessGate"}
     for context, area in contexts:
-        topic = re.search(r"pub static " + context + r": HelpTopic = HelpTopic \{(.*?)\n\};", read(f"crates/squad-tui/src/help/content/{area}.rs"), re.S).group(1)
+        source, site = topic_source(registry, area)
+        topic = re.search(r"pub static " + context + r": HelpTopic = HelpTopic \{(.*?)\n\s*\};", source, re.S).group(1)
         identity = re.search(r'id: "(.*?)"', topic).group(1)
-        add(f"surface/{context}", f"F1 routing or /help {identity}; help/content/{area}.rs",
+        add(f"surface/{context}", f"F1 routing or /help {identity}; {site}",
             "guided-menus (generic)" if context in additions else ("none/generic; registered " + identity if context in no_hooks else identity),
             "none/generic; registered " + identity if context in no_hooks else identity, "Partial: context footer plus global help/exit; see widget handoff", "Esc closes help; Ctrl+C exits room. Startup exceptions in handoff")
 

@@ -352,7 +352,7 @@ pub fn prepare(
             model_calls: calls,
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold,
+        confirmation_required: priced.requires_confirmation(a.confirmation_threshold),
         warning: None,
         settings,
     };

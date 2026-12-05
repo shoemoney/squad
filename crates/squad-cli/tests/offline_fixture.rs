@@ -5,6 +5,68 @@ use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+
+#[tokio::test]
+async fn quota_reset_fixture_replays_recorded_refusal_then_succeeds() {
+    let server = offline::OfflineServer::start("quota-reset", 0, 0)
+        .await
+        .unwrap();
+    let client = reqwest::Client::new();
+    let request = serde_json::json!({"model":"fixture/judge:free","stream":true,"messages":[{"role":"system","content":"Synthetic fixture"},{"role":"user","content":include_str!("../../squad-core/prompts/decide.explain.md").replace("{{mode_data_json}}","{}").replace("{{mode_schema_json}}","{}")}]});
+    let response = client
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&request)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 429);
+    let reset = response.headers()["X-RateLimit-Reset"]
+        .to_str()
+        .unwrap()
+        .parse::<i64>()
+        .unwrap();
+    assert_eq!(response.headers()["X-RateLimit-Remaining"], "0");
+    let mut actual: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(
+        actual["error"]["metadata"]["headers"]["X-RateLimit-Reset"],
+        reset.to_string()
+    );
+    let recorded: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../squad-agents/tests/fixtures/openrouter/errors.json"
+    ))
+    .unwrap();
+    let recorded = recorded
+        .iter()
+        .find(|row| {
+            row["kind"] == "FreeQuotaExhausted"
+                && row["body"]["error"]["metadata"]["limit_source"] == "openrouter_free_tier_daily"
+        })
+        .unwrap();
+    actual["error"]["metadata"]["headers"]["X-RateLimit-Reset"] =
+        recorded["body"]["error"]["metadata"]["headers"]["X-RateLimit-Reset"].clone();
+    assert_eq!(
+        actual, recorded["body"],
+        "only the recorded reset timestamp may change"
+    );
+    let delay = reset - chrono::Utc::now().timestamp_millis() + 20;
+    tokio::time::sleep(Duration::from_millis(u64::try_from(delay).unwrap())).await;
+    let response = client
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&request)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(response.text().await.unwrap().contains("flipConditions"));
+    assert_eq!(
+        server.chat_log(),
+        vec![
+            ("fixture/judge:free".into(), 429),
+            ("fixture/judge:free".into(), 200)
+        ]
+    );
+}
+
 async fn run(command: &str) {
     run_scenario(command, "happy").await;
 }
@@ -12,9 +74,15 @@ async fn run_scenario(command: &str, scenario: &str) {
     run_expected(command, scenario, false).await;
 }
 async fn run_expected(command: &str, scenario: &str, malformed: bool) {
-    run_roster(command, scenario, malformed, false).await;
+    run_roster(command, scenario, malformed, false, None).await;
 }
-async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster: bool) {
+async fn run_roster(
+    command: &str,
+    scenario: &str,
+    malformed: bool,
+    full_roster: bool,
+    expect_pending: Option<bool>,
+) {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -50,7 +118,12 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
     }
     config.judge.model = "fixture/judge".into();
     config.budget.daily_max_usd = 200.;
-    config.budget.debate_confirm_usd = 100.;
+    let allowance = if expect_pending == Some(false) {
+        200.
+    } else {
+        100.
+    };
+    config.budget.debate_confirm_usd = allowance;
     let room = RoomHandle::open_with_client(
         config.clone(),
         "main",
@@ -68,14 +141,74 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
     let parsed = parse(command, &meta, &ctx).unwrap();
     let result = room
         .submit(
-            Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap(),
+            Request::from_parsed_with_context(
+                EventId::new(),
+                parsed,
+                &meta,
+                &ctx,
+                expect_pending.is_none(),
+            )
+            .unwrap(),
         )
         .await;
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let result =
+        if let Some(must_review) = expect_pending {
+            let quote_json: String = db.query_row(
+            "SELECT payload FROM events WHERE kind='tournament.preflight' ORDER BY seq LIMIT 1",
+            [], |row| row.get(0),
+        ).unwrap();
+            let quote: tournament::TournamentPreflight = serde_json::from_str(&quote_json).unwrap();
+            let price = &quote.base.estimate;
+            let ceiling = quote.base.settings["worstCaseUsd"].as_f64().unwrap();
+            let micros = |usd: f64| (usd * 1_000_000.).round() as u64;
+            assert_eq!(
+                (
+                    micros(price.estimated_usd),
+                    micros(price.reserved_usd),
+                    micros(ceiling),
+                    price.model_calls
+                ),
+                (3_912_100, 5_868_150, 166_040_748, 75)
+            );
+            assert!(price.estimated_usd < allowance);
+            assert_eq!(ceiling > allowance, must_review);
+            assert_eq!(quote.base.confirmation_required, must_review);
+            if must_review {
+                let RequestResult::PendingConfirmation {
+                    preflight: PendingPreflight::Contest(plan),
+                    ..
+                } = result
+                else {
+                    panic!("{command}: expected pending confirmation, got {result:?}");
+                };
+                assert_eq!(plan, quote.base);
+                assert!(
+                    server.chat_bodies().is_empty(),
+                    "review cannot send generation requests"
+                );
+                room.submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: plan.contest_id,
+                    plan_id: plan.plan_id,
+                })
+                .await
+            } else {
+                result
+            }
+        } else {
+            result
+        };
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{command}: {result:?}"
     );
-    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    if expect_pending == Some(false) {
+        // This separate control ends after proving direct admission. The
+        // reviewed fixture still exercises the complete help-example workflow.
+        room.shutdown().await.unwrap();
+        return;
+    }
     let mut human_steps = 0;
     let done=squad_test_support::timeout(Duration::from_secs(90), "offline_fixture.rs::run_expected",async {
         loop {
@@ -260,6 +393,7 @@ fn list_names_every_scenario() {
         "attack-unusable",
         "auth-401",
         "catalog-down",
+        "quota-reset",
         "chaos-chain",
         "chaos-chain-paid",
         "chain-paid-8192",
@@ -648,6 +782,15 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     .await
     .unwrap();
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let (startup_spent, startup_reserved, startup_unknown): (i64, i64, i64) = db
+        .query_row(
+            "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0),
+                    COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((startup_reserved, startup_unknown), (0, 0));
     for (command, count) in [
         ("@all Give a release tip", 7_i64),
         ("@perplexity Give a source", 8),
@@ -707,10 +850,27 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
         }
     }
     assert_eq!(per_work.len(), 8);
-    assert!(per_work.values().all(|count| *count == 4), "{per_work:?}");
+    assert!(per_work.values().all(|count| *count == 3), "{per_work:?}");
+
+    room.shutdown().await.unwrap();
+    let (physical, jobs, actual, estimated): (i64, i64, i64, i64) = db.query_row(
+        "SELECT COUNT(*), COUNT(DISTINCT generation_work_id), COALESCE(SUM(settled_cost_micros),0), COALESCE(SUM(estimated),0)
+         FROM admission_starts WHERE state='settled' AND generation_work_id IS NOT NULL",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+    ).unwrap();
+    assert_eq!((physical, jobs, estimated), (8, 8, 0));
+    let (spent, reserved, unknown): (i64, i64, i64) = db
+        .query_row(
+            "SELECT SUM(spent_micros), SUM(reserved_micros), SUM(unknown_calls) FROM spend_daily",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert!(actual > 0);
+    assert_eq!((spent, reserved, unknown), (startup_spent + actual, 0, 0));
 
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
-    room.shutdown().await.unwrap();
 }
 
 // Use the actual shipped help inventory; copied fixture recipes missed these regressions.
@@ -724,14 +884,33 @@ macro_rules! help_mode {
                 .find(|(command, _)| command.starts_with('@'))
                 .unwrap()
                 .0;
-            run_roster(example, "happy", false, true).await;
+            run_roster(example, "happy", false, true, None).await;
         }
     };
 }
 help_mode!(help_example_debate, Debate);
 help_mode!(help_example_grill, Grill);
-help_mode!(help_example_tournament, Tournament);
 help_mode!(help_example_census, Census);
+
+async fn tournament_help_case(must_review: bool) {
+    let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
+        .commands
+        .iter()
+        .find(|(command, _)| command.starts_with('@'))
+        .unwrap()
+        .0;
+    run_roster(example, "happy", false, true, Some(must_review)).await;
+}
+
+#[tokio::test]
+async fn help_example_tournament() {
+    tournament_help_case(true).await;
+}
+
+#[tokio::test]
+async fn help_example_tournament_admits_directly_when_under_allowance() {
+    tournament_help_case(false).await;
+}
 help_mode!(help_example_crosscheck, Crosscheck);
 help_mode!(help_example_survey, Survey);
 help_mode!(help_example_probe, Probe);

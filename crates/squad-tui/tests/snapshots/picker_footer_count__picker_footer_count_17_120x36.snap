@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/picker_footer_count.rs
+expression: visible
+---
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────────────────────────────────────────────┐
+│ FREE  no cost; limited and not always reliable                                                                       │
+│ > [x] model0         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model1         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model2         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model3         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model4         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model5         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model6         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model7         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model8         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model9         FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model10        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [x] model11        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [ ] model12        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [ ] model13        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [ ] model14        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [ ] model15        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│   [ ] model16        FREE ✓ answered         A long catalog note should not hide the model identity                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ model0  OpenRouter ID: provider/a-very-long-model-name-with-a-distinctive-suffix-0:free                              │
+│ A long catalog note should not hide the model identity. Answered in 0 ms.                                            │
+│ 12 ticked. You can tick up to 12. Enter saves (recommended).                                                         │
+│ Selected 12 free models; limited and unreliable. No reply cost.                                                      │
+│                                                                                                                      │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

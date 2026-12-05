@@ -184,3 +184,30 @@ schema rejection reasons. The driver fails if any indexed case is unreached.
 The overrides also apply to the credential-free `squad catalog --refresh` command.
 A partial or invalid override pair disables catalog networking, rather than
 silently falling through to public endpoints.
+
+## 1.0 release metadata audit
+
+The public metadata audit is reproducible with
+`python3 scripts/audit-model-catalog.py --raw /tmp/squad-catalog-NEW/raw --fetch`.
+Choose a new empty directory each time, inspect the evidence, then run
+`python3 scripts/audit-model-catalog.py --raw /tmp/squad-catalog-NEW/raw --write`.
+Regeneration refuses captures older than 24 hours or future timestamps. It always
+uses current repository hints and snapshot, never saved historical shipped files.
+`catalog-baseline.json` records numeric metadata and acknowledged availability
+conditions for every hint and snapshot ID, including hint-only entries. Acknowledged
+conditions pass; a metadata or availability change fails. Supported parameters
+are compared as a sorted set-like list to avoid ordering-only alerts.
+It refreshes existing snapshot IDs only, removes unavailable rows, and sets the
+schema-supported `hidden` flag on unavailable hints while retaining historical proof.
+It never adds or qualifies a replacement. The daily workflow independently runs
+this audit with `--fetch` and without `--write`: any new price, capability, expiry,
+missing-ID or empty-provider drift fails the job and uploads its evidence, even
+when an additive catalog proposal already exists. Review the artifact and use
+`--write` locally after inspecting the public responses. The additive proposal
+writer still preserves human opinions and its mass-disappearance guard.
+
+The release audit found five missing hint IDs and no provider endpoints for the
+free router; none is a current built-in entrant or judge. The release snapshot
+now has 20 served IDs (9 free, 11 paid). See
+[the complete audit](reports/v1.0.0-catalog-check/report.md) for all 38 distinct
+IDs across hints and snapshot, live limits, supported parameters and prices.

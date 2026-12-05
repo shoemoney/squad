@@ -8,8 +8,12 @@ Every finding must cite at least one supplied vector. NEVER cite a killed vector
 a finding; you cannot reinstate it. You may write one short killedNotes entry per
 killed vector if its kill appears wrong. For contested sources use weakened, or
 supply challengeRejection explaining why the challenges fail; otherwise set
-challengeRejection=null. rebuttalStatus is survived or weakened. Do not invent a
-finding, compute counts, supply finder identities, or change application tallies.
+challengeRejection=null. rebuttalStatus is unruled_kept, survived or weakened.
+Use unruled_kept when a finding has no challenge verdicts: it is retained without
+rebuttal evidence, not verified. Use survived or weakened when ruling on supplied
+challenge evidence. This per-finding status does not set the whole-report judge
+fallback state; the application controls that separately. Do not invent a finding,
+compute counts, supply finder identities, or change application tallies.
 The application ranks findings by severity times likelihood. Preserve additions and
 uncertainty: fewer than two verdicts means the false-positive filter did not run.
 

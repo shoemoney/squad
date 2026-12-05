@@ -13,7 +13,14 @@ async fn review_f2_explicit_run_can_approve_above_two_dollars_but_enter_cannot()
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
-        let mut p = Plain::start(root.path(), &base, false, "20000");
+        let mut p = Plain::start_parameters(
+            root.path(),
+            &base,
+            false,
+            "20000",
+            false,
+            (false, false, Some("2")),
+        );
         p.until("Choice:");
         p.send("\n");
         p.until("Choice:");

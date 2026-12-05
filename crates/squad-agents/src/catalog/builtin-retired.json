@@ -1,0 +1,12 @@
+{
+  "anthropic/claude-fable-latest": "gone",
+  "anthropic/claude-opus-latest": "gone",
+  "google/lyria-3-clip-preview": "excluded from chat discovery: not a supported chat candidate",
+  "google/lyria-3-pro-preview": "no operational provider endpoints",
+  "liquid/lfm-3-1.7b:free": "excluded from chat discovery: not a supported chat candidate",
+  "openai/gpt-sol-latest": "gone",
+  "openrouter/free": "no provider endpoints",
+  "recursive/flint-v1.0:free": "gone",
+  "scaledown/toolcall:free": "no operational provider endpoints",
+  "x-ai/grok-latest": "gone"
+}

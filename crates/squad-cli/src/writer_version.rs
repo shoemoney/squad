@@ -122,7 +122,7 @@ pub fn observe(root: &Path, current: &str, writing: bool) -> io::Result<Option<S
                     .as_bytes(),
             )?;
             file.sync_all()?;
-            std::fs::rename(&temporary, root.join(MARKER))
+            squad_store::document::replace_synced(&temporary, &root.join(MARKER))
         })();
         if result.is_err() {
             let _ = std::fs::remove_file(temporary);

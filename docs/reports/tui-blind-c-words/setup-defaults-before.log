@@ -1,0 +1,323 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
+     Running tests/setup_vocabulary.rs (/data/cache/targets/blind-c-words/debug/deps/setup_vocabulary-7645b93578b5d015)
+
+running 12 tests
+test setup_no_models_default_80x24 ... FAILED
+test setup_ready_default_80x24 ... FAILED
+test setup_paid_key_default_80x24 ... FAILED
+test setup_shaky_default_80x24 ... FAILED
+test setup_no_models_default_120x36 ... FAILED
+test setup_paid_key_default_120x36 ... FAILED
+test setup_ready_default_120x36 ... FAILED
+test setup_shaky_default_120x36 ... FAILED
+test setup_vocabulary_free_80x24 ... ok
+test setup_vocabulary_paid_80x24 ... ok
+test setup_vocabulary_free_120x36 ... ok
+test setup_vocabulary_paid_120x36 ... ok
+
+failures:
+
+---- setup_no_models_default_80x24 stdout ----
+
+thread 'setup_no_models_default_80x24' (1831715) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Squad setup · 3 of 3 · No models answered ───────────────────────────────────┐
+│ > [r] Retry scan                                                             │
+│   [k] Change key                                                             │
+│   [f] Use free models ($0)                                                   │
+│   [b] Back                                                                   │
+│                                                                              │
+│ ✗ There are no models to choose from yet.                                    │
+│                                                                              │
+│                                                                              │
+│ Press r to fetch the list again. If it keeps happening, press Esc to check   │
+│ your key.                                                                    │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key   │
+│ q Back · ? Help                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- setup_ready_default_80x24 stdout ----
+
+thread 'setup_ready_default_80x24' (1831719) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────┐
+│ 1 models are ready for contests.                                             │
+│ Tournaments need three entrants. Chat works with one.                        │
+│                                                                              │
+│ > Enter/u Use the ones that are ready (default)                              │
+│   s       Include shaky ones; they may fumble contests                       │
+│   a       Add a key for paid models                                          │
+│   e       Expert: choose not-ready models                                    │
+│   Esc/q  Back                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key       │
+│ Esc/q Back                                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_paid_key_default_80x24 stdout ----
+
+thread 'setup_paid_key_default_80x24' (1831717) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────┐
+│ 0 models are ready for contests.                                             │
+│ Tournaments need three entrants. Chat works with one.                        │
+│                                                                              │
+│   u       Use the ones that are ready (none available)                       │
+│   s       Include shaky ones; they may fumble contests                       │
+│ > Enter/a Add a key for paid models (default)                                │
+│   e       Expert: choose not-ready models                                    │
+│   Esc/q  Back                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key       │
+│ Esc/q Back                                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_shaky_default_80x24 stdout ----
+
+thread 'setup_shaky_default_80x24' (1831721) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────┐
+│ 0 models are ready for contests.                                             │
+│ Tournaments need three entrants. Chat works with one.                        │
+│                                                                              │
+│   u       Use the ones that are ready (none available)                       │
+│ > Enter/s Include shaky ones (default); may fumble contests                  │
+│   a       Add a key for paid models                                          │
+│   e       Expert: choose not-ready models                                    │
+│   Esc/q  Back                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key       │
+│ Esc/q Back                                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_no_models_default_120x36 stdout ----
+
+thread 'setup_no_models_default_120x36' (1831714) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Squad setup · 3 of 3 · No models answered ───────────────────────────────────────────────────────────────────────────┐
+│ > [r] Retry scan                                                                                                     │
+│   [k] Change key                                                                                                     │
+│   [f] Use free models ($0)                                                                                           │
+│   [b] Back                                                                                                           │
+│                                                                                                                      │
+│ ✗ There are no models to choose from yet.                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Press r to fetch the list again. If it keeps happening, press Esc to check your key.                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key · q Back · ? Help                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_paid_key_default_120x36 stdout ----
+
+thread 'setup_paid_key_default_120x36' (1831716) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────────────────────────────────────────────┐
+│ 0 models are ready for contests.                                                                                     │
+│ Tournaments need three entrants. Chat works with one.                                                                │
+│                                                                                                                      │
+│   u       Use the ones that are ready (none available)                                                               │
+│   s       Include shaky ones; they may fumble contests                                                               │
+│ > Enter/a Add a key for paid models (default)                                                                        │
+│   e       Expert: choose not-ready models                                                                            │
+│   Esc/q  Back                                                                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key · Esc/q Back                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_ready_default_120x36 stdout ----
+
+thread 'setup_ready_default_120x36' (1831718) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────────────────────────────────────────────┐
+│ 1 models are ready for contests.                                                                                     │
+│ Tournaments need three entrants. Chat works with one.                                                                │
+│                                                                                                                      │
+│ > Enter/u Use the ones that are ready (default)                                                                      │
+│   s       Include shaky ones; they may fumble contests                                                               │
+│   a       Add a key for paid models                                                                                  │
+│   e       Expert: choose not-ready models                                                                            │
+│   Esc/q  Back                                                                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key · Esc/q Back                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+---- setup_shaky_default_120x36 stdout ----
+
+thread 'setup_shaky_default_120x36' (1831720) panicked at crates/squad-tui/tests/setup_vocabulary.rs:210:5:
+assertion `left == right` failed: ┌ Fewer than three ready models ───────────────────────────────────────────────────────────────────────────────────────┐
+│ 0 models are ready for contests.                                                                                     │
+│ Tournaments need three entrants. Chat works with one.                                                                │
+│                                                                                                                      │
+│   u       Use the ones that are ready (none available)                                                               │
+│ > Enter/s Include shaky ones (default); may fumble contests                                                          │
+│   a       Add a key for paid models                                                                                  │
+│   e       Expert: choose not-ready models                                                                            │
+│   Esc/q  Back                                                                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key · Esc/q Back                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: 0
+ right: 1
+
+
+failures:
+    setup_no_models_default_120x36
+    setup_no_models_default_80x24
+    setup_paid_key_default_120x36
+    setup_paid_key_default_80x24
+    setup_ready_default_120x36
+    setup_ready_default_80x24
+    setup_shaky_default_120x36
+    setup_shaky_default_80x24
+
+test result: FAILED. 4 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_vocabulary`

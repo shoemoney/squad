@@ -51,7 +51,25 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
-    render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    app.paid_disclosure = None;
+    app.viewport_size = frame.area().as_size();
+    let quota_screen = crate::free_quota::render(app, frame);
+    if quota_screen {
+        let area = frame.area();
+        paint_quit_confirmation(app, area, frame, &app.theme);
+        paint_help(app, area, frame, &app.theme);
+        app.theme.palette.finish_buffer(frame.buffer_mut());
+    } else {
+        render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    }
+    let covered = if quota_screen {
+        app.help.is_some() || app.quit_confirmation
+    } else {
+        app.paid_review_covered()
+    };
+    if covered {
+        app.paid_disclosure = None;
+    }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
@@ -91,13 +109,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             "Quit"
         };
-        crate::screens::terminal_too_small_with_controls(
-            area,
-            frame.buffer_mut(),
-            &app.session.snapshot.daily_spend.label(),
-            action,
-            app.quit_confirmation,
-        );
+        if (app.cost_review().is_some() || app.now_what.confirmation.is_some()) && !app.awaiting_ack
+        {
+            crate::paid_disclosure::render_too_small(area, frame.buffer_mut());
+        } else {
+            crate::screens::terminal_too_small_with_controls(
+                area,
+                frame.buffer_mut(),
+                &app.session.snapshot.daily_spend.label(),
+                action,
+                app.quit_confirmation,
+            );
+        }
         if let Some(help) = &app.help {
             crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
         }
@@ -140,11 +163,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         notice = None;
     }
     // The confirm panel names the keys that answer it; saying so again underneath is noise.
-    if !app.session.snapshot.preflights.is_empty()
-        && notice
-            .as_deref()
-            .is_some_and(|text| text.contains("Confirm") && text.contains("Cancel"))
-    {
+    if app.cost_review().is_some() || app.guided_chain_review.is_some() {
         notice = None;
     }
     if notice.is_none()
@@ -458,9 +477,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
-        actual: Some((spend.spent_usd * 1_000_000.) as u64),
-        pending: Some((spend.reserved_usd * 1_000_000.) as u64),
-        max: Some((spend.limit_usd * 1_000_000.) as u64),
+        actual: crate::widgets::budget::micros(spend.spent_usd),
+        pending: crate::widgets::budget::micros(spend.reserved_usd),
+        max: crate::widgets::budget::micros(spend.limit_usd),
         unknown_calls: spend.unknown_calls,
         refusal: None,
     };
@@ -539,7 +558,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 "Members · {}",
                 members
                     .iter()
-                    .map(|m| m.nick.as_str())
+                    .map(|m| if m.replaced_by.is_some() {
+                        format!("{} (replaced)", m.nick)
+                    } else {
+                        m.nick.clone()
+                    })
                     .collect::<Vec<_>>()
                     .join(" · ")
             )
@@ -720,6 +743,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 },
             },
         );
+    }
+    // Financial disclosure must stay byte-for-byte readable through effect passes.
+    if app.cost_review().is_some() || app.guided_chain_review.is_some() {
+        protected.push(area);
     }
     let mut context = app.fx_context(protected);
     app.fx.pre(&mut context);
@@ -997,30 +1024,44 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
-    if let Some(plan) = app.cost_review() {
+    if app.guided_chain_review.is_none()
+        && let Some(plan) = app.cost_review()
+    {
         let view = PreflightView {
             plan: plan.clone(),
             pending: app.awaiting_ack,
         };
         let source = preflight::source_preview(plan, &app.session);
-        let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
+        let rect = preflight::dialog_rect_with_limit(
+            &view,
+            &source,
+            area,
+            &theme,
+            app.confirmation_limit_usd,
+        );
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        preflight::render_themed_with_limit(
+        let price_visible = preflight::render_themed_with_limit(
             &view,
             &source,
             rect,
             frame.buffer_mut(),
             &theme,
-            app.recovery_review,
+            view.enter_runs(app.confirmation_limit_usd),
             app.confirmation_limit_usd,
         );
+        if price_visible && !view.pending {
+            app.mark_price_drawn(view.disclosure_id());
+        }
     }
     if let Some(review) = &app.guided_chain_review {
         let rect = crate::guided_chain_review::rect(area);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut());
+        let id = review.disclosure_id();
+        if crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut()) {
+            app.mark_price_drawn(id);
+        }
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
@@ -1326,6 +1367,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     frame.buffer_mut(),
                 );
             }
+        } else if app.now_what.confirmation.is_some() && app.now_what.quoted_cost.is_some() {
+            let id = app.followup_disclosure_id();
+            if crate::paid_disclosure::render_followup(app, area, frame.buffer_mut(), &theme)
+                && let Some(id) = id
+            {
+                app.mark_price_drawn(id);
+            }
         } else {
             menu.render(
                 area,
@@ -1378,6 +1426,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     paint_theme_picker(app, area, outcome_area, frame, &theme);
+    paint_quit_confirmation(app, area, frame, &theme);
+    // Help owns input and the final visual layer above every room modal.
+    paint_help(app, area, frame, &theme);
+    theme.palette.finish_buffer(frame.buffer_mut());
+}
+
+fn paint_quit_confirmation(
+    app: &App,
+    area: Rect,
+    frame: &mut Frame<'_>,
+    theme: &crate::theme::Theme,
+) {
     if app.quit_confirmation {
         let rect = Rect::new(
             area.x + area.width.saturating_sub(66) / 2,
@@ -1392,9 +1452,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());
     }
-    // Help owns input and the final visual layer above every room modal.
-    paint_help(app, area, frame, &theme);
-    theme.palette.finish_buffer(frame.buffer_mut());
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {
@@ -1446,6 +1503,63 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 .participants
                 .iter()
                 .find(|p| &p.nick == nick);
+            let durable_work = crate::widgets::participants::latest_started_member_work(
+                &app.session.snapshot.events,
+                nick,
+            );
+            // Core snapshots intentionally clear terminal Presence.work_id.
+            // Read the committed work lineage instead; an unrelated current
+            // call on this physical seat takes precedence over old history.
+            let other_active_work = presence.and_then(|p| p.work_id).is_some_and(|id| {
+                app.session.work_in_flight(id) && durable_work.is_none_or(|work| work.work_id != id)
+            });
+            let replaced_by = if other_active_work {
+                None
+            } else {
+                durable_work
+                    .and_then(|work| {
+                        crate::widgets::participants::replacement_work(
+                            &app.session.snapshot.events,
+                            work.work_id,
+                        )
+                    })
+                    .map(|work| work.target.to_string())
+            };
+            let durable_presence = if other_active_work {
+                None
+            } else {
+                durable_work.and_then(|work| match work.status {
+                    squad_protocol::WorkStatus::Running
+                        if presence.is_some_and(|p| p.work_id == Some(work.work_id))
+                            && app.session.work_in_flight(work.work_id) =>
+                    {
+                        Some(
+                            if presence.is_some_and(|p| {
+                                p.work_id == Some(work.work_id)
+                                    && p.status == squad_protocol::PresenceStatus::Streaming
+                            }) {
+                                squad_protocol::PresenceStatus::Streaming
+                            } else {
+                                squad_protocol::PresenceStatus::Thinking
+                            },
+                        )
+                    }
+                    squad_protocol::WorkStatus::Failed
+                        if app
+                            .session
+                            .error_payload
+                            .as_ref()
+                            .is_some_and(|e| e.work_id == Some(work.work_id)) =>
+                    {
+                        Some(squad_protocol::PresenceStatus::Error)
+                    }
+                    squad_protocol::WorkStatus::Completed
+                    | squad_protocol::WorkStatus::Cancelled => {
+                        Some(squad_protocol::PresenceStatus::Idle)
+                    }
+                    _ => None,
+                })
+            };
             let score = app
                 .session
                 .snapshot
@@ -1528,19 +1642,26 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
-                    if matches!(
-                        p.status,
-                        squad_protocol::PresenceStatus::Thinking
-                            | squad_protocol::PresenceStatus::Streaming
-                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
-                    {
-                        squad_protocol::PresenceStatus::Idle
-                    } else {
-                        p.status.clone()
-                    }
-                }),
+                presence: if replaced_by.is_some() {
+                    squad_protocol::PresenceStatus::Idle
+                } else if let Some(status) = durable_presence {
+                    status
+                } else {
+                    presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                        if matches!(
+                            p.status,
+                            squad_protocol::PresenceStatus::Thinking
+                                | squad_protocol::PresenceStatus::Streaming
+                        ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                        {
+                            squad_protocol::PresenceStatus::Idle
+                        } else {
+                            p.status.clone()
+                        }
+                    })
+                },
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
+                replaced_by,
                 contest: app.session.probe_participant_status(nick),
                 tokens,
                 cost_usd,

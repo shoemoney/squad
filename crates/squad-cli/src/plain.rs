@@ -2,7 +2,7 @@
 #[path = "plain_document.rs"]
 mod reading;
 use crate::room_api::{Progress, RoomApi, RoomError};
-use squad_core::room::RoomHandle;
+use squad_core::{admission, room::RoomHandle};
 use squad_protocol::{config::*, *};
 use squad_tui::{app::App, now_what::Action};
 use std::{
@@ -17,6 +17,8 @@ A quoted reply or focused reply action is unavailable here. Include the source t
 The grid, trace overlay and diagnostic overlay are unavailable here. Read saved results with the document choices or /export; run squad doctor for setup diagnostics. The Trace contest remains available in mode choices.
 To use these full-screen actions, type quit, unset SQUAD_PLAIN, and run squad without --plain in a capable terminal. In a saved room, /sessions gives exact resume commands.";
 
+const PRICE_REVIEW_CANCELLED: &str =
+    "Price review cancelled. No work was approved and no new charge was made.";
 const SESSION_BUDGET_SCOPE: &str = "This limit applies to this saved session only and resets each local calendar day. Other sessions have separate ledgers.";
 
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
@@ -141,6 +143,9 @@ enum Answer {
 }
 #[derive(Default)]
 struct Input {
+    contest_threshold_usd: f64,
+    free_roster: bool,
+    ordinary_threshold_micros: u64,
     quitting: bool,
     ended: bool,
     returning: bool,
@@ -348,6 +353,22 @@ impl Input {
             return Ok(answer);
         }
     }
+    fn menu_option(id: usize, description: &str, recommended: bool) -> String {
+        let spoken = narration(description);
+        let (label, details) = spoken.split_once('\n').unwrap_or((&spoken, ""));
+        let marker = if recommended {
+            " (default) (recommended)"
+        } else {
+            ""
+        };
+        let mut option = format!("{id}. {label}{marker}");
+        if !details.is_empty() {
+            option.push('\n');
+            option.push_str(details);
+        }
+        option
+    }
+
     async fn menu(
         &mut self,
         title: &str,
@@ -378,16 +399,9 @@ impl Input {
         let prefix = self.help_prefix.take().unwrap_or_default();
         self.help_context = format!("Help for {title}.\n{prefix}\n");
         for (index, option) in options.iter().enumerate() {
-            self.help_context.push_str(&format!(
-                "{}. {}{}\n",
-                ids[index],
-                narration(option),
-                if index == default {
-                    " (default) (recommended)"
-                } else {
-                    ""
-                }
-            ));
+            self.help_context
+                .push_str(&Self::menu_option(ids[index], option, index == default));
+            self.help_context.push('\n');
         }
         self.help_context
             .push_str(&format!("{back}. {back_label}{back_default}\n{quit}. Quit"));
@@ -401,16 +415,10 @@ impl Input {
                 order.sort_by_key(|index| ids[*index]);
             }
             for index in order {
-                let option = &options[index];
-                say(&format!(
-                    "{}. {}{}",
+                say(&Self::menu_option(
                     ids[index],
-                    narration(option),
-                    if index == default {
-                        " (default) (recommended)"
-                    } else {
-                        ""
-                    }
+                    &options[index],
+                    index == default,
                 ))?;
             }
             say(&format!("{back}. {back_label}{back_default}"))?;
@@ -672,9 +680,6 @@ pub async fn run(
         "Plain mode uses line input and separate approval and document steps.\nFull-screen multiline editing, mouse controls, live layout and model-repair overlays\nrequire the terminal interface.\nTo use them, type quit, then run squad without --plain in a capable terminal.\nFor scripts, use squad send, squad run plan, or MCP.",
     )?;
     say(ACTION_LIMITS)?;
-    say(
-        "A paid switch after runtime free quota is unavailable here. Keep your saved work and resume in the full terminal interface on a version that offers free-quota recovery. For setup quota, use the choices shown at setup.",
-    )?;
 
     say(
         "Input limit: 65536 bytes per line.\nTask and content prompts accept file: followed by a regular UTF-8 file path.\nFile limit: one mebibyte.\nText is confirmed after Enter.\nBackspace edits the current line.",
@@ -782,6 +787,8 @@ async fn launch(
             crate::sessions::remember_config(&config).map_err(crate::adapter::error)?;
             changed_models = false;
         }
+        input.contest_threshold_usd = config.budget.debate_confirm_usd;
+        input.ordinary_threshold_micros = config.budget.ordinary_confirm_micros;
         let room = loop {
             if startup_can_spend(&config)
                 && !bound_approval(input, "Startup checks", startup_remaining(&config)?).await?
@@ -1036,17 +1043,28 @@ async fn setup_plain(
                     !free,
                 );
                 say(&narration(&plan.consent(scan.budget.daily_max_usd)))?;
+                let scan_bound = plan.bound_usd.min(scan.budget.daily_max_usd);
+                let scan_threshold = scan.budget.ordinary_confirm_micros;
+                let explicit = !free
+                    && admission::upper_bound_from_usd(scan_bound).map_or(true, |bound| {
+                        admission::exceeds_confirmation_threshold(bound, scan_threshold)
+                    });
                 match input
                     .menu(
                         "Model checks",
                         &choices(&["Check models", "Cancel setup without saving"]),
-                        0,
+                        if explicit { 2 } else { 0 },
                     )
                     .await?
                 {
                     Answer::Text(n) if n == "0" => {}
                     Answer::Back => continue 'prices,
-                    _ => return Ok(false),
+                    _ => {
+                        if input.ended {
+                            say(PRICE_REVIEW_CANCELLED)?;
+                        }
+                        return Ok(false);
+                    }
                 }
                 if free {
                     scan.budget.daily_max_usd = 0.0;
@@ -1473,17 +1491,20 @@ async fn session_loop(
     let state = RoomApi::state(room).await;
     let snapshot = squad_tui::room_adapter::snapshot(&state.room, state.events.clone());
     app.session.restore(snapshot);
+    input.free_roster = app.free_room();
     app.restore_plan_chain_intent();
     app.refresh_chain_references();
     if app.now_what.chain_error.is_none() {
         app.restore_now_what();
     }
     if let Some(preflight) = app.session.snapshot.preflights.last().cloned() {
-        next = approve(input, &preflight).await?;
+        next = approve(input, room, &preflight).await?;
     } else if RoomHandle::parse_context(&state).pending_human.is_some()
         || RoomHandle::parse_context(&state).pending_pick.is_some()
     {
         next = human(input, &state).await?;
+    } else if let Some((work, _)) = plain_quota_hold(state.events.iter()) {
+        wait(input, room, work.trigger_event_id).await?;
     } else if let Some((_, request)) = app.now_what.pending_reply {
         wait(input, room, request).await?;
     } else if app.session.active_contest() {
@@ -1513,9 +1534,11 @@ async fn session_loop(
                 }
                 let cancelled = matches!(
                     request,
-                    Request::ContestCancel { .. } | Request::DebateCancel { .. }
+                    Request::ContestCancel { .. }
+                        | Request::DebateCancel { .. }
+                        | Request::QuestionCancel { .. }
                 );
-                let result = room.submit(request).await;
+                let result = submit_plain(room, request).await;
                 app.acknowledge(result.clone());
                 match result {
                     RequestResult::Accepted { request_id, .. } => {
@@ -1548,7 +1571,7 @@ async fn session_loop(
                         break;
                     }
                     RequestResult::PendingConfirmation { preflight, .. } => {
-                        match approve(input, &preflight).await? {
+                        match approve(input, room, &preflight).await? {
                             Some(next_request) => request = next_request,
                             None => return Ok(0),
                         }
@@ -1685,25 +1708,30 @@ async fn session_loop(
                 .unwrap_or(menu.selected)
                 .min(rows.len().saturating_sub(1));
             let default = if app.now_what.confirmation.is_some()
-                && app
-                    .now_what
-                    .quoted_cost
-                    .as_ref()
-                    .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
-            {
+                && app.now_what.quoted_cost.as_ref().is_none_or(|cost| {
+                    admission::needs_explicit_confirmation(
+                        cost.reserved_usd,
+                        app.confirmation_limit_usd,
+                    )
+                }) {
                 say(&format!(
-                    "This quote exceeds your {} dollar confirmation threshold. Enter goes back. Choose the numbered Run option to approve it explicitly within your daily limit.",
+                    "Enter goes back when the price is unavailable or needs explicit approval under your price class, {} dollar confirmation threshold, or remaining daily limit.",
                     money(app.confirmation_limit_usd)
                 ))?;
                 rows.iter()
                     .position(|row| row.action == Action::Back)
-                    .unwrap_or(default)
+                    .unwrap_or(labels.len())
             } else {
                 default
             };
             input.ids = Some(rows.iter().map(|row| 101 + row.action as usize).collect());
             match input.menu("Next step", &labels, default).await? {
-                Answer::Quit => return Ok(0),
+                Answer::Quit => {
+                    if input.ended && app.now_what.confirmation.is_some() {
+                        say(PRICE_REVIEW_CANCELLED)?;
+                    }
+                    return Ok(0);
+                }
                 Answer::Back => {
                     if let Some(index) = rows
                         .iter()
@@ -2192,6 +2220,45 @@ fn select_result(app: &mut App, index: usize, explicit: bool) -> Option<Request>
     app.pending.take()
 }
 
+async fn submit_plain(room: &RoomHandle, request: Request) -> RequestResult {
+    match &request {
+        Request::UserMessage {
+            parsed: ParsedInput::Message { .. },
+            ..
+        }
+        | Request::Retry { .. }
+        | Request::Regen { .. } => {
+            room.submit_bounded_question(
+                request,
+                squad_core::room::QuestionAdmissionOptions {
+                    ceiling_micros: None,
+                    force_review: false,
+                },
+            )
+            .await
+        }
+        _ => room.submit(request).await,
+    }
+}
+
+async fn submit_plain_with_review(
+    input: &mut Input,
+    room: &RoomHandle,
+    mut request: Request,
+) -> Result<Option<RequestResult>, RoomError> {
+    loop {
+        match submit_plain(room, request).await {
+            RequestResult::PendingConfirmation { preflight, .. } => {
+                let Some(reviewed) = approve(input, room, &preflight).await? else {
+                    return Ok(None);
+                };
+                request = reviewed;
+            }
+            result => return Ok(Some(result)),
+        }
+    }
+}
+
 // These operations dispatch before a native contest preflight exists. The daily
 // cap is a conservative disclosed bound, not an invented model-price estimate.
 fn unquoted_work(request: &Request) -> Option<&'static str> {
@@ -2226,7 +2293,28 @@ async fn approve_unquoted(
     let Some(title) = unquoted_work(request) else {
         return Ok(true);
     };
-    let spend = RoomApi::state(room).await.room.daily_spend;
+    let state = RoomApi::state(room).await;
+    if let Request::Retry { work_id, .. } = request
+        && state.events.iter().any(|event| {
+            matches!(&event.content, EnvelopePayload::WorkState(work)
+            if work.work_id == *work_id && work.error.as_ref().is_some_and(|error| {
+                error.recovery.as_ref().is_some_and(|r| r.details["resultUnknown"] == true)
+            }))
+        })
+    {
+        say(
+            "The provider outcome is unknown. This work will not be resent. Use squad doctor to review possible charges.",
+        )?;
+        let _ = input
+            .menu(
+                "Unknown provider outcome",
+                &choices(&["Keep saved work"]),
+                0,
+            )
+            .await?;
+        return Ok(false);
+    }
+    let spend = state.room.daily_spend;
     if spend.has_unreconciled_charges {
         say(
             "Unresolved charges prevent a reliable new spending bound. No new work was approved. Use squad doctor to reconcile charges, or choose Back or Quit.",
@@ -2302,13 +2390,21 @@ async fn bound_approval(input: &mut Input, title: &str, remaining: f64) -> Resul
         &format!("Run this operation within {} dollars", money(remaining)),
         "Cancel this operation",
     ]);
-    let answer = input
-        .menu(title, &labels, usize::from(remaining <= 0.0))
-        .await?;
+    let explicit = admission::upper_bound_from_usd(remaining).map_or(true, |bound| {
+        admission::exceeds_confirmation_threshold(bound, input.ordinary_threshold_micros)
+    });
+    let default = if remaining <= 0.0 {
+        1
+    } else if explicit {
+        labels.len()
+    } else {
+        0
+    };
+    let answer = input.menu(title, &labels, default).await?;
     if input.ended {
-        say("Price review cancelled. No work was approved and no new charge was made.")?;
+        say(PRICE_REVIEW_CANCELLED)?;
     }
-    Ok(answer == Answer::Text("0".into()))
+    Ok(remaining > 0.0 && answer == Answer::Text("0".into()))
 }
 
 fn full_resume_command(config: &SquadConfig, id: &str) -> String {
@@ -2422,21 +2518,58 @@ fn guided_chain_price_review(preflight: &PendingPreflight) -> Result<(), RoomErr
 
 async fn approve(
     input: &mut Input,
+    room: &RoomHandle,
     preflight: &PendingPreflight,
 ) -> Result<Option<Request>, RoomError> {
+    if let PendingPreflight::Question(question) = preflight {
+        say(SESSION_BUDGET_SCOPE)?;
+        let spend = room.state().await.daily_spend;
+        let remaining = (spend.limit_usd - spend.spent_usd - spend.reserved_usd).max(0.0);
+        let price_class = match question.quote.price_class {
+            AdmissionPriceClass::Free => "Free",
+            AdmissionPriceClass::Paid => "Paid",
+        };
+        say(&narration(&format!(
+            "Exact room quote. Upper bound {}. Remaining daily limit {}. Price class {price_class}.",
+            human_money::micros(question.quote.upper_bound_micros, human_money::Rounding::Up),
+            human_money::usd(remaining, human_money::Rounding::Down),
+        )))?;
+        let labels = choices(&["Run work", "Cancel work"]);
+        let answer = input.menu("Approve work", &labels, labels.len()).await?;
+        if input.ended {
+            say(PRICE_REVIEW_CANCELLED)?;
+        }
+        return Ok(if answer == Answer::Text("0".into()) {
+            Some(Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id: question.run_id,
+                confirm: true,
+            })
+        } else if answer != Answer::Quit || input.ended {
+            Some(Request::QuestionCancel {
+                request_id: EventId::new(),
+                run_id: question.run_id,
+            })
+        } else {
+            None
+        });
+    }
     let estimate = match preflight {
         PendingPreflight::Contest(p) => &p.estimate,
         PendingPreflight::Debate(p) => &p.estimate,
+        PendingPreflight::Question(_) => return Ok(None),
     };
     guided_chain_price_review(preflight)?;
     say(SESSION_BUDGET_SCOPE)?;
-    say(&format!(
-        "Cost preview.\nEstimated cost {} dollars.\nReserved cost {} dollars.\nRemaining daily limit {} dollars.\nModel calls {}.\nThe daily spending limit applies.",
-        quote_money(estimate.estimated_usd),
-        quote_money(estimate.reserved_usd),
-        quote_money(estimate.remaining_usd),
+    let [estimated, reserved, remaining] = human_money::quote_usd(
+        estimate.estimated_usd,
+        estimate.reserved_usd,
+        estimate.remaining_usd,
+    );
+    say(&narration(&format!(
+        "Cost preview.\nEstimated cost {estimated}.\nReserved cost {reserved}.\nRemaining daily limit {remaining}.\nModel calls {}.\nThe daily spending limit applies.",
         estimate.model_calls
-    ))?;
+    )))?;
     let view = squad_tui::widgets::preflight::PreflightView {
         plan: preflight.clone(),
         pending: false,
@@ -2446,8 +2579,18 @@ async fn approve(
             say(&detail.replace(" · ", ". "))?;
         }
     }
+    let labels = choices(&["Run work", "Cancel work"]);
+    let explicit = (input.free_roster && estimate.reserved_usd != 0.0)
+        || admission::needs_explicit_confirmation(
+            estimate.reserved_usd,
+            input.contest_threshold_usd,
+        );
     let answer = input
-        .menu("Approve work", &choices(&["Run work", "Cancel work"]), 0)
+        .menu(
+            "Approve work",
+            &labels,
+            if explicit { labels.len() } else { 0 },
+        )
         .await?;
     let yes = answer == Answer::Text("0".into());
     let id = EventId::new();
@@ -2467,6 +2610,7 @@ async fn approve(
             debate_id: p.debate_id,
             plan_id: p.plan_id,
         },
+        PendingPreflight::Question(_) => return Ok(None),
         PendingPreflight::Debate(p) => Request::DebateCancel {
             request_id: id,
             debate_id: p.debate_id,
@@ -2474,7 +2618,7 @@ async fn approve(
         },
     };
     if input.ended {
-        say("Price review cancelled. No work was approved and no new charge was made.")?;
+        say(PRICE_REVIEW_CANCELLED)?;
     }
     // Explicit Quit retains a resumable quote; EOF cancels its durable approval.
     Ok(if answer == Answer::Quit && !input.ended {
@@ -2704,15 +2848,212 @@ fn work_commands(input: &mut Input) -> Result<Vec<String>, RoomError> {
     }
     Ok(commands)
 }
+/// Project only the latest durable quota facts for still-queued work.
+fn plain_quota_hold<'a>(
+    events: impl DoubleEndedIterator<Item = &'a CommittedEnvelope> + Clone,
+) -> Option<(
+    &'a WorkStateEvent,
+    squad_protocol::free_quota::FreeQuotaHoldFacts,
+)> {
+    use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaHoldState};
+
+    let mut latest_work = BTreeMap::new();
+    for event in events.clone().rev() {
+        if let EnvelopePayload::WorkState(work) = &event.content {
+            latest_work.entry(work.work_id).or_insert(work);
+        }
+    }
+    let mut seen = BTreeSet::new();
+    for event in events.rev() {
+        let EnvelopePayload::Error(refusal) = &event.content else {
+            continue;
+        };
+        let Some(hold) = FreeQuotaHoldFacts::from_error(refusal) else {
+            continue;
+        };
+        if !seen.insert(hold.work_id) || hold.state != FreeQuotaHoldState::Held {
+            continue;
+        }
+        if let Some(work) = latest_work.get(&hold.work_id)
+            && work.status == WorkStatus::Queued
+        {
+            return Some((*work, hold));
+        }
+    }
+    None
+}
+
+async fn review_quota_switch(
+    input: &mut Input,
+    room: &RoomHandle,
+    work: &WorkStateEvent,
+) -> Result<(), RoomError> {
+    let request = |quote_id| Request::FreeQuotaPaidFor {
+        request_id: EventId::new(),
+        quote_id,
+        contest_id: work.contest_id,
+        work_id: Some(work.work_id),
+    };
+    let event_ids = match room.submit(request(None)).await {
+        RequestResult::Accepted { event_ids, .. } => event_ids,
+        RequestResult::Rejected { error, .. } => return say(&narration(error.text.as_str())),
+        _ => return say("No paid quote is available. Saved work is kept."),
+    };
+    let state = RoomApi::state(room).await;
+    let quote = state.events.iter().find_map(|event| {
+        if !event_ids.contains(&event.base.id) {
+            return None;
+        }
+        let EnvelopePayload::SystemNotice(notice) = &event.content else {
+            return None;
+        };
+        let quote_id: EventId = notice
+            .code
+            .as_str()
+            .strip_prefix("FREE_QUOTA_PAID_QUOTE:")?
+            .parse()
+            .ok()?;
+        let text = notice.text.as_str();
+        // The engine's quote includes a full-screen key hint. Keep the priced
+        // disclosure verbatim and offer the controls for this frontend below.
+        let text = text
+            .strip_suffix(" Press c to accept this quote, or Enter to wait for the free reset.")
+            .unwrap_or(text);
+        Some((quote_id, text))
+    });
+    let Some((quote_id, disclosure)) = quote else {
+        return say("The paid quote could not be read. No paid switch was approved.");
+    };
+    let disclosure = narration(disclosure);
+    say(&disclosure)?;
+    say(SESSION_BUDGET_SCOPE)?;
+    let spend = &state.room.daily_spend;
+    say(&format!(
+        "Remaining daily limit: {} dollars.",
+        quote_money((spend.limit_usd - spend.spent_usd - spend.reserved_usd).max(0.0))
+    ))?;
+    let options = choices(&[
+        "Approve this exact paid quote",
+        "Stay here and keep this quote",
+    ]);
+    loop {
+        input.help_prefix = Some(disclosure.clone());
+        match input.menu("Approve recovery work", &options, 1).await? {
+            Answer::Text(choice) if choice == "0" => break,
+            Answer::Text(_) => say(&disclosure)?,
+            Answer::Back => return Ok(()),
+            Answer::Quit => {
+                if input.ended {
+                    say(
+                        "Price review cancelled. No work was approved and no new charge was made.",
+                    )?;
+                }
+                return Ok(());
+            }
+        }
+    }
+    match room.submit(request(Some(quote_id))).await {
+        RequestResult::Accepted { .. } => {
+            say("Paid continuation approved. Resuming the saved work within the quote.")
+        }
+        RequestResult::Rejected { error, .. } => say(&narration(error.text.as_str())),
+        _ => say("The paid switch was not accepted. Saved work is kept."),
+    }
+}
+
+async fn quota_hold_menu(
+    input: &mut Input,
+    room: &RoomHandle,
+    work: &WorkStateEvent,
+    hold: squad_protocol::free_quota::FreeQuotaHoldFacts,
+) -> Result<(), RoomError> {
+    say("Account daily free-request quota exhausted. Completed work is saved.")?;
+    let local_time = |at: DateTime| {
+        at.with_timezone(&chrono::Local)
+            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+            .to_string()
+    };
+    if let Some(reset) = hold.expected_reset_at {
+        say(&format!("Recorded provider reset: {}.", local_time(reset)))?;
+    } else if let Some(check) = hold.check_after {
+        say(&format!(
+            "Provider reset time is unknown. Next saved fallback check: {}.",
+            local_time(check)
+        ))?;
+    } else {
+        say("Provider reset time is unknown.")?;
+    }
+    let wait = "Wait and resume this saved session later";
+    let stay = "Stay here and check the hold again";
+    let cancel = "Cancel the selected held work and keep saved results";
+    let mut labels = choices(&[wait, stay, cancel]);
+    if work.contest_id.is_some() {
+        labels.push("Review paid switching".into());
+    } else {
+        say(
+            "This held work has no contest quote for paid switching. Keep it saved or cancel this work.",
+        )?;
+    }
+    match input.menu("Free model quota exhausted", &labels, 0).await? {
+        Answer::Text(n) if n == "0" => {
+            input.quitting = true;
+            say(
+                "Work remains saved. Resume with squad --plain -r after the free allowance resets.",
+            )?;
+        }
+        Answer::Text(n) if n == "2" => {
+            let request_id = EventId::new();
+            let request = match work.contest_id {
+                Some(contest_id) if work.debate_id != work.contest_id => Request::ContestStop {
+                    request_id,
+                    contest_id,
+                },
+                _ => Request::CancelHeldWork {
+                    request_id,
+                    work_id: work.work_id,
+                    marker_seq: hold.marker_seq,
+                },
+            };
+            match room.submit(request).await {
+                RequestResult::Accepted { .. } => {
+                    say("Stopping held work. Saved evidence is kept.")?
+                }
+                RequestResult::Rejected { error, .. } => say(&narration(error.text.as_str()))?,
+                _ => say("The held work was not cancelled. Saved work is kept.")?,
+            }
+        }
+        Answer::Text(n) if n == "3" => review_quota_switch(input, room, work).await?,
+        _ => {}
+    }
+    Ok(())
+}
+
 async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(), RoomError> {
     const WORK_CONTROLS: &str = "1. Continue working [Enter] (default) (recommended)\n2. Stop work [stop]\n3. Quit [quit]\nType ? for help. Other input during work is discarded.";
     let mut seen = BTreeSet::new();
     let mut stage = String::new();
-    say("Models are working.")?;
-    say(WORK_CONTROLS)?;
+    let mut working_controls_printed = false;
     loop {
         let state = RoomApi::state(room).await;
         let related = crate::adapter::related(&state, id);
+        if let Some((work, hold)) = plain_quota_hold(
+            state
+                .events
+                .iter()
+                .filter(|event| related.contains(&event.base.id)),
+        ) {
+            working_controls_printed = false;
+            quota_hold_menu(input, room, work, hold).await?;
+            if input.quitting {
+                return Ok(());
+            }
+            continue;
+        }
+        if !working_controls_printed {
+            say("Models are working.")?;
+            say(WORK_CONTROLS)?;
+            working_controls_printed = true;
+        }
         let mut updates = Vec::new();
         let mut ignored = false;
         for command in work_commands(input)? {
@@ -2820,13 +3161,13 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                     }
                     break;
                 }
-                match room.submit(request).await {
+                match submit_plain(room, request).await {
                     RequestResult::Accepted { request_id, .. } => {
                         id = request_id;
                         break;
                     }
                     RequestResult::PendingConfirmation { preflight, .. } => {
-                        let Some(confirmed) = approve(input, &preflight).await? else {
+                        let Some(confirmed) = approve(input, room, &preflight).await? else {
                             return Ok(());
                         };
                         request = confirmed;
@@ -2850,9 +3191,9 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                         }
                         continue;
                     }
-                    match room.submit(request).await {
-                        RequestResult::Accepted { request_id, .. } => id = request_id,
-                        RequestResult::Rejected { error: refusal, .. } => {
+                    match submit_plain_with_review(input, room, request).await? {
+                        Some(RequestResult::Accepted { request_id, .. }) => id = request_id,
+                        Some(RequestResult::Rejected { error: refusal, .. }) => {
                             say(refusal.text.as_str())?
                         }
                         _ => {}
@@ -2904,8 +3245,8 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                             if !approve_unquoted(input, room, &retry).await? {
                                 return Ok(());
                             }
-                            if let RequestResult::Accepted { request_id, .. } =
-                                room.submit(retry).await
+                            if let Some(RequestResult::Accepted { request_id, .. }) =
+                                submit_plain_with_review(input, room, retry).await?
                             {
                                 id = request_id;
                                 continue;
@@ -3059,7 +3400,7 @@ async fn recover(
             != Answer::Text("0".into())
         {
             if input.ended {
-                say("Price review cancelled. No work was approved and no new charge was made.")?;
+                say(PRICE_REVIEW_CANCELLED)?;
             }
             return Ok(None);
         }

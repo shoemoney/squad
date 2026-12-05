@@ -57,6 +57,9 @@ pub fn reason(error: &ErrorPayload) -> String {
         ) => "its answer could not be used for this step".into(),
         (ErrorCode::WORK_CANCELLED, _) => "it was stopped".into(),
         (ErrorCode::DAILY_MAX_REACHED, _) => "the daily spending limit was reached".into(),
+        (ErrorCode::COST_EXCEEDED_APPROVAL, _) => {
+            "its provider charged more than the contest approved".into()
+        }
         _ => "its provider could not complete the request".into(),
     }
 }
@@ -95,6 +98,12 @@ mod tests {
                 None,
                 "sent no provider activity for 30 seconds",
                 "no response for 30 seconds",
+            ),
+            (
+                "COST_EXCEEDED_APPROVAL",
+                None,
+                "",
+                "provider charged more than the contest approved",
             ),
             (
                 "PROVIDER_NETWORK_ERROR",

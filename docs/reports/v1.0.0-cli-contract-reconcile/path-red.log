@@ -1,0 +1,24 @@
+FF
+======================================================================
+FAIL: test_room_paths_use_real_directory_before_comparing_product_output (test_runner.InstalledRunner.test_room_paths_use_real_directory_before_comparing_product_output)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-cli-red-source-7v2nm6qg/scripts/e2e/test_runner.py", line 44, in test_room_paths_use_real_directory_before_comparing_product_output
+    self.assertEqual(room.root, target.resolve())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Posix[60 chars]/T/squad runner with spaces _k7gi4mp/temporary alias') != Posix[60 chars]/T/squad runner with spaces _k7gi4mp/real temporary directory')
+
+======================================================================
+FAIL: test_pinned_artifact_accepts_an_alias_for_the_same_executable (test_runner.InstalledRunner.test_pinned_artifact_accepts_an_alias_for_the_same_executable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-cli-red-source-7v2nm6qg/scripts/e2e/test_runner.py", line 53, in test_pinned_artifact_accepts_an_alias_for_the_same_executable
+    artifact = Artifact(str(self.binary), supplied=identity)
+  File "/private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-cli-red-source-7v2nm6qg/scripts/e2e/artifact.py", line 31, in __init__
+    raise IdentityError('candidate path differs from the pinned execution copy')
+artifact.IdentityError: candidate path differs from the pinned execution copy
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=2)

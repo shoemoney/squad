@@ -52,7 +52,27 @@ pub fn canonicalize(db: &Connection, score: &mut DebateRoundScore) -> Result<()>
 pub fn insert(db: &Connection, work: &Work, score: &DebateRoundScore, seq: Cursor) -> Result<()> {
     let state = crate::contests::debate(db, score.debate_id)?;
     let valid_case:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM cases WHERE case_id=? AND contest_id=? AND epoch=(SELECT epoch FROM room_meta))",params![score.case_id.to_string(),score.debate_id.to_string()],|r|r.get(0))?;
-    let terminal_transport = crate::work::record(db, work.work_id)?.is_some_and(|r| {
+    let retained = crate::work::record(db, work.work_id)?;
+    // A refused price is a decision for the person, never an exhausted judge
+    // result. Preserve its complete code and labelled recovery before the
+    // unscored-round path can replace it with a generic invariant error.
+    if valid_case
+        && score.scores.is_none()
+        && work.kind == WorkKind::JudgeRound
+        && work.debate_id == Some(score.debate_id)
+        && work.case_id == Some(score.case_id)
+        && work.round == Some(score.round)
+        && let Some(record) = &retained
+        && record.status == WorkStatus::Failed
+        && let Some(error) = &record.error
+        && matches!(
+            error.code,
+            ErrorCode::COST_UNKNOWN | ErrorCode::COST_EXCEEDED_APPROVAL
+        )
+    {
+        return Err(crate::StoreError::Refusal(Box::new(error.clone())));
+    }
+    let terminal_transport = retained.is_some_and(|r| {
         r.status == WorkStatus::Failed
             && r.error.is_some_and(|e| {
                 matches!(

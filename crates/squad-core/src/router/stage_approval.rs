@@ -173,7 +173,7 @@ fn normalize_allocations(value: &mut serde_json::Value, plan: &ContestPreflight)
     }
 }
 
-fn plan_digest(plan: &ContestPreflight) -> Result<String> {
+pub(super) fn plan_digest(plan: &ContestPreflight) -> Result<String> {
     let mut settings = plan.settings.clone();
     if let Some(settings) = settings.as_object_mut() {
         // Available balance is rechecked at admission. It does not change an

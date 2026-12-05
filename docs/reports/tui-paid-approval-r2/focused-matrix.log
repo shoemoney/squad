@@ -1,0 +1,224 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.66s
+     Running tests/free_quota.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/free_quota-dede5211d8e759c2)
+
+running 2 tests
+test paid_quote_and_a_spending_refusal_are_both_visible ... ok
+test quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/guided_chain_forecast.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_chain_forecast-5e5d04b7b9fb5d25)
+
+running 5 tests
+test guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_threshold ... ok
+test captured_paid_tournament_cannot_spend_before_explicit_free_repair ... ok
+test completed_external_confirmation_retires_only_its_stale_chain_review ... ok
+test first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair ... ok
+test cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_below_full_path_bound ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/guided_confirmation_limit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_confirmation_limit-2f853606e979b7e2)
+
+running 9 tests
+test moving_to_run_does_not_let_enter_bypass_confirmation_limit ... ok
+test hidden_guided_enter_cancels_even_after_selecting_a_different_price_class ... ok
+test guided_inside_limit_80x24 ... ok
+test guided_above_limit_80x24 ... ok
+test guided_no_limit_80x24 ... ok
+test covered_guided_review_leaves_escape_to_visible_session_picker ... ok
+test guided_above_limit_120x36 ... ok
+test guided_no_limit_120x36 ... ok
+test guided_inside_limit_120x36 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/guided_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_visibility-d51ccccfb4a7254d)
+
+running 5 tests
+test hidden_guided_enter_chooses_safe_back ... ok
+test invisible_guided_quote_cannot_approve ... ok
+test overflowing_guided_prices_require_a_larger_window ... ok
+test guided_resize_invalidates_approval_before_redraw ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_visibility__guided_full_price_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/guided_visibility__guided_full_price_120x36.snap
+test guided_complete_prices_and_controls_share_supported_frames ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/owned_limit_scope.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/owned_limit_scope-35a1bf100f71f97e)
+
+running 5 tests
+test preflight_scope_precedes_optional_long_roster ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__guided_scope_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__preflight_scope_80x24.snap
+test guided_session_scope_80x24 ... ok
+test preflight_session_scope_80x24 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__guided_scope_120x36.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/owned_limit_scope__preflight_scope_120x36.snap
+test preflight_session_scope_120x36 ... ok
+test guided_session_scope_120x36 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/paid_dispatch.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_dispatch-70bc40dd1ddf1ef7)
+
+running 7 tests
+test pending_confirmation_notice_agrees_with_selected_default ... ok
+test contract_inside_80x24 ... ok
+test contract_no_limit_80x24 ... ok
+test contract_above_80x24 ... ok
+test contract_above_120x36 ... ok
+test contract_inside_120x36 ... ok
+test contract_no_limit_120x36 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 10 tests
+test hidden_preflight_enter_chooses_safe_back ... ok
+test preflight_uses_its_actual_padded_width_for_money_tokens ... ok
+test covered_preflight_leaves_export_filename_keys_to_visible_editor ... ok
+test a_long_confirmation_limit_is_not_split_mid_number ... ok
+test oversized_money_is_refused_without_a_partial_number ... ok
+test advertised_size_recovers_a_long_actual_confirmation_limit ... ok
+test dismissing_a_covering_recovery_still_needs_the_price_redrawn ... ok
+test latest_price_needs_a_draw_after_resize_or_new_plan ... ok
+test invisible_preflight_never_approves_at_report_sizes ... ok
+test supported_preflight_keeps_all_price_fields_before_long_roster_and_draft ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight-598cc8ccd33fc0e8)
+
+running 17 tests
+test cancel_and_expiry_restore_prior_status_but_confirmation_does_not ... ok
+test enter_policy_respects_exact_allowance_and_reservation_boundaries ... ok
+test census_shows_passes_and_reserved_attempts ... ok
+test crosscheck_shows_optional_extraction_call ... ok
+test controls_bind_to_plan_identity_and_pending_state_blocks_them ... ok
+test enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations ... ok
+test probe_shows_adjusted_participant_count_and_estimate ... ok
+test debate_shows_core_count_with_round_scoring_per_configured_round ... ok
+test grill_shows_rounds_times_two_grillers_plus_one ... ok
+test over_limit_review_explains_y_and_keeps_enter_as_editing ... ok
+test survey_distinguishes_new_and_existing_answers ... ok
+test post_pick_shows_selected_sources_default_judging_and_excluded_billing ... ok
+test judge_only_preflight_has_no_round_scoring ... ok
+test tournament_shows_k_plus_down_to_two_answers_and_k_minus_one_judges ... ok
+test zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap ... ok
+test confirmation_policy_inside_above_and_without_limit_at_both_sizes ... ok
+test enter_confirmation_contract_inside_above_and_without_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/preflight_cancel.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight_cancel-2f43ad7bb8d46e02)
+
+running 7 tests
+test repeated_interrupt_during_preview_cancellation_never_stops_nonexistent_work ... ok
+test approved_admission_keeps_new_edits_and_uses_normal_attachment_cleanup ... ok
+test escaping_genuine_running_work_still_requires_the_stop_guard ... ok
+test cancelled_admission_has_no_result_detour_in_live_or_replayed_feed ... ok
+test cancelling_judge_only_preview_keeps_the_existing_unjudged_result ... ok
+test cancelled_guided_admission_restores_participant_editor_with_literal_material ... ok
+test cancelling_preview_restores_exact_composer_and_attachments_for_both_keys ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/quota_help_contract.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quota_help_contract-a0aaaa5b9488277b)
+
+running 7 tests
+test paid_approval_only_releases_the_matching_contests_quota_pause ... ok
+test quota_help_never_submits_and_paid_review_still_needs_a_quote ... ok
+test escape_keeps_quota_session_draft_and_exact_quote ... ok
+test quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_first ... ok
+test quota_exit_retains_the_shared_interrupt_and_unsaved_draft_guards ... ok
+test quota_help_filters_and_closes_without_changing_the_paused_decision ... ok
+test quota_paused_native_contest_quits_without_cancelling_queued_resume ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/quota_quote_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quota_quote_visibility-4e3d89a3bff7de8a)
+
+running 14 tests
+test quota_measures_actual_padded_body_80x24 ... ok
+test quota_measures_actual_padded_body_120x36 ... ok
+test complete_quota_quote_approves_its_identity_at_supported_sizes ... ok
+test a_quote_must_be_drawn_and_the_latest_quote_needs_its_own_draw ... ok
+test quota_resize_blocks_quote_before_another_draw_and_larger_window_restores_it ... ok
+test a_large_window_exposes_every_paid_model_and_final_term_before_approval ... ok
+test quota_never_breaks_a_money_token_to_make_approval_fit ... ok
+test quota_hidden_quote_120x36 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_80x15.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_40x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_60x10.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_60x20.snap
+test quota_hidden_quote_80x15 ... ok
+test quota_hidden_quote_60x20 ... ok
+test quota_hidden_quote_40x24 ... ok
+test quota_hidden_quote_60x10 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quota_quote_visibility__quota_resize_80x10.snap
+test quota_hidden_quote_80x10 ... ok
+test quota_hidden_quote_80x24 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/quoted_followup_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quoted_followup_visibility-1af006c67ab3fddf)
+
+running 19 tests
+test saved_quote_no_draw_80x24 ... ok
+test saved_quote_tiny_60x20 ... ok
+test saved_quote_above_limit_explicit_y_80x24 ... ok
+test saved_quote_resize_80x24 ... ok
+test saved_quote_resize_120x36 ... ok
+test saved_quote_no_draw_120x36 ... ok
+test saved_quote_long_title_120x36 ... ok
+test saved_quote_tiny_40x24 ... ok
+test saved_quote_tiny_80x15 ... ok
+test saved_quote_long_title_80x24 ... ok
+test saved_quote_no_allowance_explicit_y_80x24 ... ok
+test saved_quote_no_allowance_explicit_y_120x36 ... ok
+test saved_quote_above_limit_explicit_y_120x36 ... ok
+test saved_quote_zero_estimate_no_allowance_80x24 ... ok
+test paid_followup_owns_screen_and_keys_over_retained_start_screen ... ok
+test saved_quote_zero_estimate_no_allowance_120x36 ... ok
+test saved_followup_names_session_limit_and_separate_ledgers ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quoted_followup_visibility__saved_quote_120x36.snap
+test saved_quote_visible_120x36 ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/quoted_followup_visibility__saved_quote_80x24.snap
+test saved_quote_visible_80x24 ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/ux_r5_polish.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/ux_r5_polish-d3eb6b0088167a29)
+
+running 6 tests
+test a_heading_is_one_sentence_case_line_with_a_rule_to_the_edge ... ok
+test panel_titles_are_bold_and_only_selected_rows_are_reversed_in_mono ... ok
+test preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half ... FAILED
+test failures_with_the_same_text_collapse_behind_the_first ... ok
+test dimming_the_backdrop_spares_the_overlay_in_every_theme ... ok
+test the_room_shows_one_failure_card_with_a_count_until_f7 ... ok
+
+failures:
+
+---- preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half stdout ----
+
+thread 'preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half' (3065281) panicked at crates/squad-tui/tests/ux_r5_polish.rs:214:5:
+assertion `left == right` failed: plan rows, approval reason, controls and borders fit exactly: Rect { x: 0, y: 1, width: 62, height: 18 }
+  left: 18
+ right: 12
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r5_polish`
+error: 1 target failed:
+    `-p squad-tui --test ux_r5_polish`

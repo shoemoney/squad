@@ -1,0 +1,219 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.60s
+     Running tests/grill_runtime.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/grill_runtime-54be20f57f610340)
+
+running 1 test
+test real_runtime_preflight_actions_committed_snapshots_and_export ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/guided_menus.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_menus-861fa9a6f6ef4534)
+
+running 39 tests
+test discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press ... ok
+test doors_build_parser_checked_contest_requests ... ok
+test back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns ... ok
+test crosscheck_guidance_preserves_plan_then_goal_at_admission ... ok
+test expert_offer_defaults_to_keep_guidance_and_explains_the_change ... ok
+test expert_offer_waits_for_ordinary_replies_to_finish ... ok
+test expert_toggle_answers_an_open_expert_offer ... ok
+test back_and_escape_at_each_step_and_normal_command_escape ... ok
+test every_mode_appears_once_and_can_submit_valid_input ... ok
+test expert_toggle_palette_and_persistence_and_flags ... ok
+test explicit_result_return_restores_guided_start_after_room_recovery ... ok
+test free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward ... ok
+test guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack ... ok
+test guided_documented_separator_forms_use_the_ordinary_parser ... ok
+test guided_initial_review_correlation_is_consumed_by_the_exact_acknowledgement ... ok
+test guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native_preflights ... ok
+test guided_participants_use_display_names_and_numbers_resolve_to_roster_members ... ok
+test input_file_and_invalid_path_recovery_and_participant_selection ... ok
+test keyboard_contract_capture_80x24 ... ok
+test keyboard_contract_draft_quit_is_safe_and_back_restores_selected_rows ... ok
+test focus_shortcut_still_opens_the_normal_transcript_from_guided_steps ... ok
+test keyboard_contract_interrupt_and_escape_running_contest_under_every_overlay ... ok
+test keyboard_contract_interrupt_waits_for_admission_acknowledgement ... ok
+test keyboard_contract_overlay_focus_and_palette_filter ... ok
+test keyboard_contract_palette_pops_back_to_its_parent_help ... ok
+test every_supported_guided_mode_correlates_only_its_exact_initial_preflight ... ok
+test new_sessions_share_menu_preferences_and_pending_work_skips_start ... ok
+test offer_after_three_successes_once_for_every_answer_and_reopen ... ok
+test pasted_cr_material_keeps_negotiate_sections_separate_through_admission ... ok
+test process_overrides_do_not_change_the_saved_mode_when_counting_contests ... ok
+test repeated_interrupt_does_not_bypass_cancellation ... ok
+test keyboard_contract_table_for_overlay_and_text_owners ... ok
+test resumed_history_keeps_start_choices_compact_and_new_work_dismisses_them ... ok
+test resumed_compact_start_keeps_idle_exit_and_active_cancel_visible ... ok
+test status_drawer_is_visible_above_the_preserved_guided_menu ... ok
+test three_member_modes_offer_the_roster_picker_and_keep_material ... ok
+test keyboard_contract_drawers_return_to_the_same_guided_row_and_step ... ok
+test snapshots_every_screen_size_and_theme ... ok
+test keyboard_contract_at_every_guided_journey_step ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/m4a_audit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/m4a_audit-8554b4910702c506)
+
+running 5 tests
+test four_mode_completion_protected_text_and_rejected_drafts_use_the_parser ... ok
+test census_pass_assignment_and_lookup_use_authoritative_parser ... ok
+test source_references_and_shared_script_progress_reach_the_ui ... ok
+test census_report_search_reveals_copy_and_quote_without_delivering ... ok
+test expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/m4b_conversation_audit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/m4b_conversation_audit-ecd7970e51df3dc3)
+
+running 2 tests
+test survey_existing_answer_preflight_uses_m5_boolean_and_omits_collection_calls ... ok
+test new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim ... FAILED
+
+failures:
+
+---- new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim stdout ----
+
+thread 'new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim' (3180133) panicked at crates/squad-tui/tests/m4b_conversation_audit.rs:104:13:
+Census  SQUAD / Design a database service.                                                                                     $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00                                                              m0 · model            CENSUS                                                                                            ready                 Members: m0, m1, m2, m3 · 2 passes · 20 normal calls · 44 reserved attempts                       m1 · model            Pass 1 · plan version 1 · preflight                                                               ready                 Plan 1: Design a database service.                                                                m2 · model            Sources: 0 committed events                                                                       ready                                                                                                                   m3 · model                                                                                                              ready                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐                    │ Cost           20 calls · estimate $0.437678 · reserve $1.600010 · session remaining $200.000000 │                    │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │                    │                separate ledgers.                                                                 │                    │ Members        m0 vs m1 vs m2 vs m3                                                              │                    │ Mode           census · 2 passes · 44 reserved attempts                                          │                    │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │                    │ Breakdown      2 passes × (4 members × 2 + 2) calls · 44 reserved attempts                       │                    │ Context        Plan v1 · sources  · Design a database service.                                   │                    │                                                                                                  │                    │                                                                                                  │                    │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                             │                    └──────────────────────────────────────────────────────────────────────────────────────────────────┘                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────> @all your question…                                                                                                   PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands                                               
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+error: test failed, to rerun pass `-p squad-tui --test m4b_conversation_audit`
+     Running tests/now_what.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/now_what-5dfb4fd84c6fd906)
+
+running 79 tests
+test a_disabled_menu_option_never_dispatches_on_enter_or_its_shortcut ... ok
+test a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authoritative_quote ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu ... ok
+test attack_warning_prose_is_not_a_usable_partial_finding ... ok
+test captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test backing_out_of_an_authoritative_refusal_returns_to_an_executable_default ... ok
+test champion_preview_cannot_forge_participation_failures ... ok
+test changing_the_physical_judge_is_a_new_recovery_request ... ok
+test captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_reference_commands ... ok
+test enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage ... ok
+test failed_attack_retry_changes_saved_material_instead_of_replaying_original_setup ... ok
+test failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_findings ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and_after_model_repair ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test folded_result_help_lists_direct_keys_and_context_notice_wraps ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test followup_authorization_is_one_review_inside_and_above_the_limit ... ok
+test fresh_grill_debate_and_forge_trails_name_the_completed_mode ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop ... ok
+test historical_refused_prd_preflight_cannot_trap_saved_reader_idle_exit_or_reopen ... ok
+test keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action ... ok
+test layout_review_captures ... ok
+test every_stage_failure_menu_moves_forward_after_an_identical_failed_request ... ok
+test menu_keys_preselection_and_escape_exit ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test nested_authored_run_details_stays_in_result_before_generated_provenance ... ok
+test new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bindings ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers ... ok
+test patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_nick ... ok
+test prd_failures_explain_the_cause_without_reason_codes ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test r10_champion_menu_discloses_failed_participation_from_saved_reader ... ok
+test r10_participation_counts_distinct_members_from_reader_details ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_resume ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test provenance_heading_detection_preserves_fenced_literals_and_later_result_sections ... ok
+test review_results_default_to_read_with_their_own_trail_and_failure_recovery ... ok
+test run13_patch_author_failure_binding_survives_resume_without_usage_record ... ok
+test saved_reader_end_hides_provenance_until_explicit_details_without_changing_export ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test selecting_rematch_does_not_reset_a_stages_failure_history ... ok
+test session_c_failed_prd_offers_a_direct_judge_only_repair ... ok
+test startup_defers_paid_prices_until_material_admission ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test technical_details_restore_result_scroll_help_origin_and_menu_selection ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+test keyboard_contract_result_journeys_keep_menu_reader_and_selection ... ok
+
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.40s
+
+     Running tests/now_what_workflows.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/now_what_workflows-57783cd0434114f2)
+
+running 17 tests
+test dead_end_event_loop_automatically_opens_the_saved_contest_menu ... ok
+test cancelled_rematch_keeps_original_final_entries_for_forge ... ok
+test failed_offline_contest_has_recovery_menu_and_no_impossible_save_option ... ok
+test offline::readback::review_tests::rewrites_preserve_each_selected_meaning ... ok
+test offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts ... ok
+test offline::tournament::tests::chaos_preference_survives_blind_label_permutation ... ok
+test failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state ... ok
+test offline_debate_rematch_collects_fresh_answers_from_the_same_models ... ok
+test every_patch_member_rate_limited_returns_to_failure_menu ... ok
+test full_and_short_plan_chains_write_prd_from_saved_context_after_resume ... ok
+test rate_limited_champion_fails_over_and_guided_chain_saves_prd ... ok
+test saved_budget_refusal_offers_a_computed_roster_raise_and_back ... ok
+test offline_each_menu_option_chains_saves_and_uses_fresh_provider_context has been running for over 60 seconds
+test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts has been running for over 60 seconds
+test standalone_native_prd_can_be_revised_and_admitted_intent_survives_resume ... ok
+test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts ... FAILED
+test unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot ... ok
+test offline_each_menu_option_chains_saves_and_uses_fresh_provider_context ... FAILED
+test standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup has been running for over 60 seconds
+test standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup ... ok
+
+failures:
+
+---- realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts stdout ----
+
+thread 'realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts' (3187962) panicked at crates/squad-tui/tests/now_what_workflows.rs:197:14:
+called `Result::unwrap()` on an `Err` value: timed out waiting for menu follow-up terminal after 45s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- offline_each_menu_option_chains_saves_and_uses_fresh_provider_context stdout ----
+
+thread 'offline_each_menu_option_chains_saves_and_uses_fresh_provider_context' (3186973) panicked at crates/squad-tui/tests/now_what_workflows.rs:197:14:
+called `Result::unwrap()` on an `Err` value: timed out waiting for menu follow-up terminal after 45s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+
+
+failures:
+    offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+    realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 182.46s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what_workflows`
+error: 2 targets failed:
+    `-p squad-tui --test m4b_conversation_audit`
+    `-p squad-tui --test now_what_workflows`

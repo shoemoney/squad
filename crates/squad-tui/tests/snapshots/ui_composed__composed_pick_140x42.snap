@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
-$1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
+Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
 claude · 5.5            responsive presentation should share one test harness.
 ready                   Round 3 · @claude
 1 win, 0 losses         Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
@@ -40,7 +40,7 @@ ready                 │claude 8.00 : 7.00 openai                              
                       ▸ @grok · answered · eligible
 
 grill · waiting for you · Choose participants
-│ [Enter] Use @grok · or type @grok · /stop cancels · F1 help
+│ [Enter] Use @grok (recommended) · or type @grok · /stop cancels · F1 help
 ─ Input · To squad · Pick: @grok ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

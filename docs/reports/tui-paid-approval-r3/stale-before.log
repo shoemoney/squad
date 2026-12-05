@@ -1,0 +1,293 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.64s
+     Running tests/stale_preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/stale_preflight-8993c86745540940)
+
+running 20 tests
+test live_second_80x24 ... FAILED
+test finished_result_80x24 ... FAILED
+test resolved_80x24 ... FAILED
+test retired_guided_80x24 ... FAILED
+test same_owner_replay_80x24 ... ok
+test same_cursor_ack_80x24 ... FAILED
+test finished_keys_80x24 ... FAILED
+test unrelated_fresh_80x24 ... ok
+test resolved_120x36 ... FAILED
+test retired_guided_120x36 ... FAILED
+test same_owner_ack_80x24 ... FAILED
+test same_cursor_ack_120x36 ... FAILED
+test unrelated_fresh_120x36 ... ok
+test same_owner_ack_120x36 ... FAILED
+test live_second_120x36 ... FAILED
+test finished_result_120x36 ... FAILED
+test same_owner_replay_120x36 ... ok
+test finished_keys_120x36 ... FAILED
+test judge_only_80x24 ... ok
+test judge_only_120x36 ... ok
+
+failures:
+
+---- live_second_80x24 stdout ----
+
+thread 'live_second_80x24' (3462374) panicked at crates/squad-tui/tests/stale_preflight.rs:202:5:
+live second quote must be selected:  SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+No members · /models to choose                                                  
+ TUNE                                                                           
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost           3 calls · estimate $0.123456 · reserve $0.750000 ·            │
+│                session remaining $10.000000                                  │
+│ Session limit  Applies to this session only; resets each local calendar      │
+│                day. New sessions have separate ledgers.                      │
+│ Members        alpha vs beta vs gamma                                        │
+│ Mode           tune                                                          │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees     │
+│                refused.                                                      │
+│ Breakdown      3 members · null member calls · null executor calls ·         │
+│                null judge calls                                              │
+│                                                                              │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+                                                                                
+tune · Complete · No final result produced                                      
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit        
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- finished_result_80x24 stdout ----
+
+thread 'finished_result_80x24' (3462370) panicked at crates/squad-tui/tests/stale_preflight.rs:155:9:
+terminal result covered by retired quote:  SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+No members · /models to choose                                                  
+ TUNE                                                                           
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost           3 calls · estimate $0.123456 · reserve $0.750000 ·            │
+│                session remaining $10.000000                                  │
+│ Session limit  Applies to this session only; resets each local calendar      │
+│                day. New sessions have separate ledgers.                      │
+│ Members        alpha vs beta vs gamma                                        │
+│ Mode           tune                                                          │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees     │
+│                refused.                                                      │
+│ Breakdown      3 members · null member calls · null executor calls ·         │
+│                null judge calls                                              │
+│                                                                              │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+tune · Complete · No final result produced                                      
+/save · /export tune · Esc dismiss                                              
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…                                                           
+                                                                                
+
+---- resolved_80x24 stdout ----
+
+thread 'resolved_80x24' (3462376) panicked at crates/squad-tui/tests/stale_preflight.rs:424:9:
+resolved exact plan must retire before terminal state arrives
+
+---- retired_guided_80x24 stdout ----
+
+thread 'retired_guided_80x24' (3462378) panicked at crates/squad-tui/tests/stale_preflight.rs:398:5:
+retired guided review still owns screen: ┌ Whole guided path · before paid work ────────────────────────────────────────┐
+│ Tournament: Likely $0.123456; at most $0.750000                              │
+│ Session remaining $10.000000 · full path at most $0.750000.                  │
+│ Session limit: Applies to this session only; resets each local calendar day. │
+│ New sessions have separate ledgers.                                          │
+│   1/f Free models · $0; keep the brief                                       │
+│   2/c Choose cheaper paid models; keep the brief                             │
+│ > 3/t Continue to the paid tournament (recommended)                          │
+│   4/q Cancel · keep the brief                                                │
+│ F1: assumptions and projections; each later stage is quoted again.           │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+---- same_cursor_ack_80x24 stdout ----
+
+thread 'same_cursor_ack_80x24' (3462380) panicked at crates/squad-tui/tests/stale_preflight.rs:254:5:
+newer terminal state must retire the once-fresh ack
+
+---- finished_keys_80x24 stdout ----
+
+thread 'finished_keys_80x24' (3462368) panicked at crates/squad-tui/tests/stale_preflight.rs:178:9:
+Enter dispatched a retired plan
+
+---- resolved_120x36 stdout ----
+
+thread 'resolved_120x36' (3462375) panicked at crates/squad-tui/tests/stale_preflight.rs:424:9:
+resolved exact plan must retire before terminal state arrives
+
+---- retired_guided_120x36 stdout ----
+
+thread 'retired_guided_120x36' (3462377) panicked at crates/squad-tui/tests/stale_preflight.rs:398:5:
+retired guided review still owns screen: ┌ Whole guided path · before paid work ────────────────────────────────────────────────────────────────────────────────┐
+│ Tournament: Likely $0.123456; at most $0.750000                                                                      │
+│ Session remaining $10.000000 · full path at most $0.750000.                                                          │
+│ Session limit: Applies to this session only; resets each local calendar day. New sessions have separate ledgers.     │
+│   1/f Free models · $0; keep the brief                                                                               │
+│   2/c Choose cheaper paid models; keep the brief                                                                     │
+│ > 3/t Continue to the paid tournament (recommended)                                                                  │
+│   4/q Cancel · keep the brief                                                                                        │
+│ F1: assumptions and projections; each later stage is quoted again.                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help                                                             │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+---- same_owner_ack_80x24 stdout ----
+
+thread 'same_owner_ack_80x24' (3462382) panicked at crates/squad-tui/tests/stale_preflight.rs:254:5:
+newer terminal state must retire the once-fresh ack
+
+---- same_cursor_ack_120x36 stdout ----
+
+thread 'same_cursor_ack_120x36' (3462379) panicked at crates/squad-tui/tests/stale_preflight.rs:254:5:
+newer terminal state must retire the once-fresh ack
+
+---- same_owner_ack_120x36 stdout ----
+
+thread 'same_owner_ack_120x36' (3462381) panicked at crates/squad-tui/tests/stale_preflight.rs:254:5:
+newer terminal state must retire the once-fresh ack
+
+---- live_second_120x36 stdout ----
+
+thread 'live_second_120x36' (3462373) panicked at crates/squad-tui/tests/stale_preflight.rs:202:5:
+live second quote must be selected:  SQUAD / New room                                                                                                       
+Free · paid requests disabled · request limits apply                                                                    
+                      TUNE                                                                                              
+                        Complete                                                                                        
+                        finished                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+          ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐          
+          │ Cost           3 calls · estimate $0.123456 · reserve $0.750000 · session remaining $10.000000   │          
+          │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │          
+          │                separate ledgers.                                                                 │          
+          │ Members        alpha vs beta vs gamma                                                            │          
+          │ Mode           tune                                                                              │          
+          │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │          
+          │ Breakdown      3 members · null member calls · null executor calls · null judge calls            │          
+          │                                                                                                  │          
+          │                                                                                                  │          
+          │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                             │          
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘          
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+tune · Complete · No final result produced                                                                              
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                                                                       
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit                                                
+
+---- finished_result_120x36 stdout ----
+
+thread 'finished_result_120x36' (3462369) panicked at crates/squad-tui/tests/stale_preflight.rs:155:9:
+terminal result covered by retired quote:  SQUAD / New room                                                                                                       
+Free · paid requests disabled · request limits apply                                                                    
+                      TUNE                                                                                              
+                        Complete                                                                                        
+                        finished                                                                                        
+                        Save the result: /save                                                                          
+                        /save · /export tune                                                                            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+          ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐          
+          │ Cost           3 calls · estimate $0.123456 · reserve $0.750000 · session remaining $10.000000   │          
+          │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │          
+          │                separate ledgers.                                                                 │          
+          │ Members        alpha vs beta vs gamma                                                            │          
+          │ Mode           tune                                                                              │          
+          │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │          
+          │ Breakdown      3 members · null member calls · null executor calls · null judge calls            │          
+          │                                                                                                  │          
+          │                                                                                                  │          
+          │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                             │          
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘          
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+tune · Complete · No final result produced                                                                              
+/save · /export tune · Esc dismiss                                                                                      
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+                                                                                                                        
+
+---- finished_keys_120x36 stdout ----
+
+thread 'finished_keys_120x36' (3462367) panicked at crates/squad-tui/tests/stale_preflight.rs:178:9:
+Enter dispatched a retired plan
+
+
+failures:
+    finished_keys_120x36
+    finished_keys_80x24
+    finished_result_120x36
+    finished_result_80x24
+    live_second_120x36
+    live_second_80x24
+    resolved_120x36
+    resolved_80x24
+    retired_guided_120x36
+    retired_guided_80x24
+    same_cursor_ack_120x36
+    same_cursor_ack_80x24
+    same_owner_ack_120x36
+    same_owner_ack_80x24
+
+test result: FAILED. 6 passed; 14 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test stale_preflight`
