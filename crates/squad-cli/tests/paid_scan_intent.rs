@@ -904,7 +904,8 @@ async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
     let repair = pty.contents();
     let normalized = repair.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        normalized.contains("forecast $0.02"),
+        normalized
+            .contains("> 1. [1] Shorter plans for all 4 entrants (recommended) · forecast $0.04"),
         "the real context-repair row is a forecast, not paid authority: {repair}"
     );
     let db = native_session_db(root.path());

@@ -1687,6 +1687,9 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Examples:
+  squad sessions rename-member <short-id> old-name new-name
 ```
 
 ## `squad sessions delete`
