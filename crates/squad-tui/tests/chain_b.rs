@@ -152,11 +152,12 @@ fn run08_round_two_answer_replay_retires_old_judge_clock() {
     );
     let hint = a.session.provider_wait_hint(at(98)).unwrap();
     assert!(
-        hint.starts_with("ernie: this attempt 0:01 / 10 min"),
+        hint.starts_with("Revising · 0 of 2 in · 0:01 / 10 min"),
         "{hint}"
     );
     assert!(!a.session.work_in_flight(judge));
     assert!(!a.session.provider_limit_details().contains("2 min"));
+    assert!(!hint.contains("judge:"));
     // Render uses wall time, so rebase both clocks without changing their order.
     let shift: Duration = std::time::SystemTime::now()
         .duration_since(at(98).into())
@@ -168,8 +169,9 @@ fn run08_round_two_answer_replay_retires_old_judge_clock() {
     a.session = Session::default();
     a.session.restore(snapshot);
     let screen = capture(&mut a, "answer-replay");
-    assert!(screen.contains("ernie: this attempt"));
+    assert!(screen.contains("Revising") && screen.contains("of 2 in"));
     assert!(!screen.contains("judge: this attempt"));
+    assert!(!screen.contains("ernie: this attempt"));
     commit(
         &mut a.session,
         state(id, TournamentStatus::Failed, 8, 1),
@@ -231,9 +233,9 @@ fn committed_ranking_settles_the_exact_judge_card() {
     );
     let screen = capture(&mut a, "judged-round");
     assert!(
-        screen.contains("Judged")
-            && screen.contains("@ernie · advanced · score 9")
-            && screen.contains("@super · cut · score 6"),
+        screen.contains("Round 1 results")
+            && screen.contains("#1 @ernie · 9/10")
+            && screen.contains("✂ Cut @super"),
         "{screen}"
     );
     assert!(!screen.contains("awaiting ruling"));
@@ -598,7 +600,9 @@ fn terminal_peer_vote_details_never_wait_for_missing_ballots() {
         "{screen}"
     );
     assert!(
-        screen.contains("voting ended") || screen.contains("ballot unavailable"),
+        screen.contains("voting ended")
+            || screen.contains("ballot unavailable")
+            || screen.contains("Tournament · stopped"),
         "{screen}"
     );
 }

@@ -2734,10 +2734,30 @@ fn partial_public_artifacts(doc: &Doc, details: usize, kind: ContestKind) -> Vec
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let recovered_prd =
         kind == ContestKind::BassAckwardsPrd && super::bass_ackwards_prd::has_input_coverage(full);
-    let full = full
-        .split_once(RECORD_HEADING)
-        .map_or(full, |(_, record)| record);
-    let full = strip_saved_line(strip_note(full));
+    let (record, exchange) = match full.split_once(RECORD_HEADING) {
+        Some((summary, record)) if kind == ContestKind::Tournament => {
+            // The export owns this heading. Ignore matching text inside a
+            // fenced answer or quoted source.
+            let exchange = pulldown_cmark::Parser::new(summary)
+                .into_offset_iter()
+                .find_map(|(event, range)| {
+                    use pulldown_cmark::{Event, HeadingLevel, Tag};
+                    (matches!(
+                        event,
+                        Event::Start(Tag::Heading {
+                            level: HeadingLevel::H3,
+                            ..
+                        })
+                    ) && summary[range.clone()].trim()
+                        == super::TOURNAMENT_EXCHANGE_HEADING.trim())
+                    .then(|| summary[range.start..].trim_end())
+                });
+            (record, exchange)
+        }
+        Some((_, record)) => (record, None),
+        None => (full, None),
+    };
+    let full = strip_saved_line(strip_note(record));
     // The second line is an app-owned header field, never an answer body.
     // Authored prose, including fake metadata, stays in literal answer blocks.
     let mut header = full.splitn(3, '\n');
@@ -3024,6 +3044,17 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             rendered
         };
         super::bass_ackwards_prd::top_input_coverage(&rendered)
+    } else {
+        rendered
+    };
+    let rendered = if let Some(exchange) = exchange
+        && let Some(details) = rendered.find("\n## Run details\n")
+    {
+        format!(
+            "{}\n{exchange}\n\n{}",
+            &rendered[..details],
+            &rendered[details + 1..]
+        )
     } else {
         rendered
     };

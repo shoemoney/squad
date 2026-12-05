@@ -583,7 +583,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\nRecommended: review retained evidence before another call.\n\n▶ Enter: send the edited draft as chat; new calls may cost money.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\nRecommended: review retained evidence before another call.\n\n▶ Enter: send the edited draft as chat; new calls may cost money.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit\nCost unknown: unknown counts calls without a final cost. Already started provider calls may remain billable. Check the accompanying usage total or OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call."
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
@@ -1743,12 +1743,8 @@ async fn terminal_tournament_ignores_stale_provider_clock() {
     );
     let mut session = Session::default();
     session.restore(room.state().await);
-    assert!(
-        session
-            .provider_wait_hint(chrono_now())
-            .unwrap()
-            .starts_with("openai: this attempt ")
-    );
+    let hint = session.provider_wait_hint(chrono_now()).unwrap();
+    assert!(hint.starts_with("Revising · 0 of 0 in"), "{hint}");
     // The terminal event arrives before the final work/presence update.
     room.commit(
         Actor::System,

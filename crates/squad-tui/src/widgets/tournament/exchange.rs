@@ -417,16 +417,37 @@ pub(crate) fn cards(
             }
             EnvelopePayload::UsageRecord(usage)
                 if usage.contest_id.is_some_and(|id| setups.contains_key(&id))
-                    && let Some(raw) = usage
-                        .provider_metadata
-                        .get("provider_error")
-                        .and_then(|error| error["raw"].as_str()) =>
+                    && let Some(provider) = usage.provider_metadata.get("provider_error") =>
             {
-                card(
+                let mut message = card(
                     event,
                     format!("Provider diagnostics · {} · F7 details", usage.model),
-                    if compact { raw } else { "" },
-                )
+                    "",
+                );
+                if !compact {
+                    let status = provider["status"]
+                        .as_u64()
+                        .and_then(|n| u16::try_from(n).ok());
+                    message
+                        .before_body
+                        .push(Line::raw(squad_protocol::public_failure::cause(
+                            ErrorCode::PROVIDER_ERROR,
+                            status,
+                            "",
+                        )));
+                    if usage.outcome == UsageOutcome::Unknown
+                        || usage
+                            .usage
+                            .as_ref()
+                            .and_then(|receipt| receipt.cost)
+                            .is_none()
+                    {
+                        message
+                            .before_body
+                            .push(Line::raw(squad_protocol::public_failure::UNKNOWN_CHARGE));
+                    }
+                }
+                message
             }
             EnvelopePayload::CaseRuling(ruling) if !compact && cases.contains(&ruling.case_id) => {
                 card(

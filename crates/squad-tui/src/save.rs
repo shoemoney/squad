@@ -543,7 +543,7 @@ async fn prepare_artifact(
             }
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
-            render_saved_export(&md, kind, &meta)
+            result::render(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
             return Err(SaveFailure {
@@ -556,7 +556,7 @@ async fn prepare_artifact(
                 ),
             });
         }
-        (SaveSource::Export { .. }, Some(Ok(md))) => render_saved_export(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
         (SaveSource::Export { .. }, Some(Err(e))) => {
             return Err(SaveFailure {
                 cause: squad_protocol::PublicCause::Code { code: e.code },
@@ -573,19 +573,6 @@ async fn prepare_artifact(
         prompt,
         partial,
     ))
-}
-
-fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -> String {
-    let mut rendered = result::render(md, kind, meta);
-    if kind == ContestKind::Tournament
-        && let Some(start) = md.find(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
-    {
-        let end = md.rfind("\n## Complete record\n").unwrap_or(md.len());
-        if let Some(exchange) = md.get(start..end) {
-            rendered.push_str(exchange);
-        }
-    }
-    rendered
 }
 
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
@@ -763,12 +750,17 @@ mod tournament_exchange_tests {
             "{}## Round 1\n\n```markdown\n  First | line  \n\tsecond\n```\n",
             squad_core::export::TOURNAMENT_EXCHANGE_HEADING
         );
-        let export = format!("# Tournament\n{exchange}\n## Complete record\n");
-        let saved = super::render_saved_export(
+        let export = format!(
+            "# Tournament\n{exchange}\n## Complete record\n\n# Tournament\n\nSaved result.\n"
+        );
+        let saved = squad_core::export::result::render(
             &export,
             squad_protocol::ContestKind::Tournament,
             &Default::default(),
         );
-        assert!(saved.ends_with(&exchange));
+        let exchange_at = saved.find(exchange.trim()).expect("saved exchange");
+        let details_at = saved.find("\n## Run details\n").expect("run details");
+        assert!(exchange_at < details_at, "{saved}");
+        assert_eq!(saved.matches("Tournament exchange (verbatim)").count(), 1);
     }
 }
