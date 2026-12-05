@@ -778,11 +778,12 @@ fn resolve_preflight(
         } else {
             None
         };
-        let reserved_micros = match approved_cap {
-            Some(cap) => cap,
-            None => squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
-                .map_err(|_| invalid())?,
-        };
+        // A rolling quote approves a whole-run ceiling, while the displayed
+        // initial pool is drawn against today's limit and can grow only within
+        // both the cap and the available daily headroom.
+        let reserved_micros =
+            squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
+                .map_err(|_| invalid())?;
         if let Err(failure) = squad_store::accounting::reserve(
             tx,
             &format!("plan:{plan_id}"),

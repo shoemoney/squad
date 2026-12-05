@@ -2060,6 +2060,29 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                         contest.to_string()
                     ],
                 )?;
+                let confirmation = group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: EventId::new(),
+                            room_id: MainRoom::Main,
+                            correlation_id: seed,
+                            causation_id: Some(seed),
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::DebatePreflightResult(DebatePreflightResult {
+                            debate_id: contest,
+                            plan_id: plan,
+                            status: PreflightStatus::Confirmed,
+                            confirmation: Some(Confirmation::Explicit),
+                            error: None,
+                        }),
+                    },
+                )?;
+                squad_store::contests::associate(tx, contest, ContestKind::Debate, confirmation)?;
                 accounting::reserve(tx, &pool, None, &day, 500_000, 1_000_000)?;
                 tx.execute(
                     "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",

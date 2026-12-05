@@ -1505,10 +1505,22 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
                 Duration::from_secs(5),
             )
             .await;
-        assert!(
-            matches!(result, Err(ProviderStartError::Admission(reason)) if reason == expected),
-            "{result:?}"
-        );
+        match (expected, result) {
+            (
+                Refusal::DailyLimitReached,
+                Err(ProviderStartError::Admission(Refusal::DailyLimitReached)),
+            ) => {}
+            (
+                Refusal::ApprovalRequired,
+                Err(ProviderStartError::AdmissionReview { receipt_id }),
+            ) => {
+                assert_eq!(db.query_row(
+                    "SELECT COUNT(*) FROM admission_approvals WHERE approval_id=? AND accepted=0 AND consumed=0",
+                    [receipt_id], |row| row.get::<_, u32>(0),
+                ).unwrap(), 1);
+            }
+            (expected, actual) => panic!("expected {expected:?}, got {actual:?}"),
+        }
         owner.flush_cleanup().unwrap();
         assert!(server.received_requests().await.unwrap().is_empty());
         assert_eq!(

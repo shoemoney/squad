@@ -317,6 +317,13 @@ impl AdmissionOwner {
                     .admission_refusal;
                 guard.observe_error(&error);
                 guard.finish(true).map_err(ProviderStartError::Transport)?;
+                if let TransportError::AdmissionRefused {
+                    receipt_id: Some(receipt_id),
+                    ..
+                } = error
+                {
+                    return Err(ProviderStartError::AdmissionReview { receipt_id });
+                }
                 Err(refusal.map_or_else(|| error.into(), ProviderStartError::Admission))
             }
         }

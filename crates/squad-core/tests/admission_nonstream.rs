@@ -198,41 +198,25 @@ async fn stale_prices_exhausted_daily_limit_and_cancel_send_no_nonstream_request
             .unwrap_err();
         match (failure, error) {
             ("cancelled", ProviderStartError::Transport(TransportError::Cancelled)) => {}
-            (
-                "repriced",
-                ProviderStartError::Transport(TransportError::AdmissionRefused {
-                    message,
-                    receipt_id: Some(receipt),
-                }),
-            ) => {
+            ("repriced", error @ ProviderStartError::AdmissionReview { .. }) => {
+                let message = error.to_string();
                 assert!(
                     message.contains("quote") || message.contains("review"),
                     "{message}"
                 );
-                let pending:i64=db.query_row("SELECT count(*) FROM admission_approvals WHERE approval_id=? AND accepted=0 AND consumed=0",[receipt],|r|r.get(0)).unwrap();
+                let ProviderStartError::AdmissionReview { receipt_id } = error else {
+                    unreachable!()
+                };
+                let pending:i64=db.query_row("SELECT count(*) FROM admission_approvals WHERE approval_id=? AND accepted=0 AND consumed=0",[receipt_id],|r|r.get(0)).unwrap();
                 assert_eq!(
                     pending, 1,
                     "repricing must expose a durable fresh-review action"
                 );
             }
-            (
-                "daily exhausted",
-                ProviderStartError::Transport(TransportError::AdmissionRefused {
-                    message,
-                    receipt_id: None,
-                }),
-            ) => {
-                assert!(
-                    message.contains(Refusal::DailyLimitReached.message()),
-                    "{message}"
-                );
-            }
+            ("daily exhausted", ProviderStartError::Admission(Refusal::DailyLimitReached)) => {}
             (
                 "invalid price",
-                ProviderStartError::Transport(TransportError::AdmissionRefused {
-                    receipt_id: None,
-                    ..
-                }),
+                ProviderStartError::Admission(Refusal::InvalidQuote | Refusal::InvalidAmount),
             ) => {}
             (failure, other) => panic!("{failure}: wrong financial/transport routing: {other:?}"),
         }

@@ -269,6 +269,12 @@ impl Sweep {
                 .await;
             let response = match response {
                 Err(ProviderStartError::Admission(error)) => return Err(refusal(error)),
+                Err(error @ ProviderStartError::AdmissionReview { .. }) => {
+                    return Err(RoomError::new(
+                        Refusal::ApprovalRequired.public_code(),
+                        error.to_string(),
+                    ));
+                }
                 Err(ProviderStartError::Transport(error)) => Err(error),
                 Ok(response) => Ok(response),
             };

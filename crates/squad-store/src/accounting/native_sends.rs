@@ -441,9 +441,11 @@ impl GenerationHold {
                       json_extract(plan_json,'$.settings.worstCaseUsd'),
                       json_extract(plan_json,'$.base.estimate.reservedUsd'),
                       json_extract(plan_json,'$.estimate.reservedUsd')),
-                    EXISTS(SELECT 1 FROM contest_events ce JOIN events e ON e.seq=ce.event_seq
-                      WHERE ce.contest_id=contests.contest_id AND e.epoch=?3
+                    EXISTS(SELECT 1 FROM events e
+                      WHERE e.epoch=?3
                         AND e.kind IN ('contest.preflight.result','debate.preflight.result')
+                        AND COALESCE(json_extract(e.payload,'$.contestId'),
+                          json_extract(e.payload,'$.debateId'))=contests.contest_id
                         AND json_extract(e.payload,'$.planId')=contests.plan_id
                         AND json_extract(e.payload,'$.status')='confirmed'
                         AND json_extract(e.payload,'$.confirmation')='explicit')
