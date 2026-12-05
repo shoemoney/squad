@@ -17,26 +17,36 @@ use tournament_fixture::*;
 
 #[tokio::test]
 async fn idless_partial_stream_keeps_unknown_hold_without_retry_or_reopen_send() {
-    assert_idless_partial_stream_is_parked(false).await;
+    assert_idless_partial_stream_is_parked(false, false).await;
 }
 
 #[tokio::test]
 async fn post_send_failure_classification_write_error_keeps_one_unknown_hold() {
-    assert_idless_partial_stream_is_parked(true).await;
+    assert_idless_partial_stream_is_parked(true, false).await;
 }
 
-async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
+#[tokio::test]
+async fn idless_in_band_503_keeps_unknown_wire_without_retry_or_reopen_send() {
+    assert_idless_partial_stream_is_parked(false, true).await;
+}
+
+async fn assert_idless_partial_stream_is_parked(fail_classification: bool, in_band_error: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
-    // Higher priority than the default completed-answer fixture. A clean EOF
-    // without [DONE]/finish is still an incomplete accepted HTTP response.
+    // Override the default complete reply with an accepted partial response.
     let value = serde_json::json!({"choices":[{"index":0,"delta":{"content":"A partial paid answer"},"finish_reason":null}]});
+    let mut stream = format!("data: {value}\n\n");
+    if in_band_error {
+        let failure =
+            serde_json::json!({"error":{"code":503,"message":"Fixture upstream failure"}});
+        stream.push_str(&format!("event: error\ndata: {failure}\n\n"));
+    }
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("content-type", "text/event-stream")
-                .set_body_string(format!("data: {value}\n\n")),
+                .set_body_string(stream),
         )
         .with_priority(1)
         .mount(&f.fake.server)
@@ -107,12 +117,12 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
     );
     assert_eq!(
         error.code,
-        if fail_classification {
+        if fail_classification || in_band_error {
             ErrorCode::PROVIDER_ERROR
         } else {
             ErrorCode::PROVIDER_NETWORK_ERROR
         },
-        "an incomplete EOF retains its network cause separately from result uncertainty"
+        "the original failure cause is separate from result uncertainty"
     );
     assert!(!error.retryable);
     assert!(
@@ -121,6 +131,43 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
             .as_str()
             .contains("will not be submitted again automatically")
     );
+    let holds = unknown_exposure::unresolved_holds(&db, &work_id);
+    if in_band_error {
+        let (start, day, amount, state, generation_id): (
+            String,
+            String,
+            i64,
+            String,
+            Option<String>,
+        ) = db
+            .query_row(
+                "SELECT start_id,day,amount_micros,state,provider_request_id
+                 FROM admission_starts WHERE generation_work_id=? AND sent_at IS NOT NULL",
+                [&work_id],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
+            )
+            .unwrap();
+        assert_eq!((state.as_str(), generation_id), ("unknown", None));
+        assert!(amount > 0, "the accepted wire must be priced");
+        let daily = squad_store::accounting::daily(&db, &day).unwrap();
+        assert_eq!(
+            (
+                daily.spent_micros,
+                daily.reserved_micros,
+                daily.unknown_calls
+            ),
+            (0, amount, 1)
+        );
+        assert_eq!(holds, vec![(format!("wire:{start}"), 1, day, amount)]);
+    }
     assert_eq!(f.count("message.final"), 0);
     let calls = || f.fake.server.received_requests();
     let first = calls()
@@ -148,6 +195,9 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
         1,
         "reopen cannot resend the unknown request"
     );
+    if in_band_error {
+        assert_eq!(unknown_exposure::unresolved_holds(&db, &work_id), holds);
+    }
     assert_eq!(
         db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
             .unwrap(),

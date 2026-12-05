@@ -159,7 +159,7 @@ fn assert_quoted_amounts_unchanged(f: &Fixture, before: &DebatePlan) {
         quote.estimate.reserved_usd,
         before.preflight.estimate.reserved_usd
     );
-    assert!(f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.code')='COST_UNKNOWN' AND error_json LIKE '%fresh quote%'") > 0);
+    assert!(f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.code')='COST_EXCEEDED_APPROVAL' AND error_json LIKE '%fresh quote%'") > 0);
 }
 
 #[tokio::test]

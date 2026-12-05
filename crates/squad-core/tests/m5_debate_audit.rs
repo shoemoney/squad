@@ -627,3 +627,66 @@ async fn restart_keeps_frozen_word_limits_and_final_composition_provenance() {
     drop(tx);
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn approved_debate_real_wire_overbill_blocks_later_turns() {
+    let mut f = Fixture::new().await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(|request: &HttpRequest| {
+            let body: Value = serde_json::from_slice(&request.body).unwrap();
+            let model = body["model"].as_str().unwrap();
+            let overbill = model == "fixture/member0";
+            let body = stream_body_chunked_with_identity(
+                "A concrete design with bounded storage and explicit rollback.",
+                "stop",
+                1024,
+                model,
+                model,
+            );
+            if overbill {
+                let billed = body.replace("\"cost\":0.000045", "\"cost\":3.0");
+                assert_ne!(body, billed);
+                raw_sse(billed)
+            } else {
+                raw_sse(body)
+            }
+        })
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let preview = room
+        .submit(f.request("@member0 @member1 $debate $ROUNDS=2 Compare bounded designs"))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Debate(plan),
+        ..
+    } = preview
+    else {
+        panic!("expected Debate quote: {preview:?}");
+    };
+    let cap = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(cap > 0 && cap < 3_000_000);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    accepted(
+        room.submit(Request::DebateConfirm {
+            request_id: EventId::new(),
+            debate_id: plan.debate_id,
+            plan_id: plan.plan_id,
+        })
+        .await,
+    );
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM contests WHERE active=0") == 1)
+        .await;
+    assert_eq!(f.scalar("SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='fixture/member0'"), 3_000_000);
+    assert_eq!(f.scalar("SELECT json_extract(map_json,'$.approvedMicros') FROM contest_private_maps WHERE scope_key='billing.approval.exceeded' AND json_extract(map_json,'$.code')='COST_EXCEEDED_APPROVAL'"), cap);
+    assert_eq!(
+        f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
+        0
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id WHERE w.round>0 AND s.sent_at IS NOT NULL"), 0);
+    let posts = f.fake.captured_bodies().await;
+    assert!(matches!(posts.len(), 1 | 2), "{posts:?}");
+    room.shutdown().await.unwrap();
+}

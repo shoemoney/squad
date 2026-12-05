@@ -1309,7 +1309,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                     StreamEvent::AttemptFailed {
                         error: squad_agents::openrouter::TransportError::ContestApprovalExceeded { message },
                         ..
-                    } if message.contains("charged more than this contest approved")
+                    } if message.contains("No provider call was started") && !message.contains("provider charged")
                 )), "{events:?}");
             }
             continue;
@@ -1881,5 +1881,232 @@ async fn prepared_native_send_checks_the_new_day_at_the_http_gate() {
                 (max, 0, 0)
             );
         }
+    }
+}
+
+#[tokio::test]
+async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{NativeFailureDisposition, OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for fault in [
+        "BEFORE UPDATE OF provider_request_id ON admission_starts WHEN NEW.provider_request_id IS NOT NULL",
+        "BEFORE UPDATE OF state ON admission_starts WHEN OLD.state='sending' AND NEW.state IN ('settled','unknown')",
+    ] {
+        let (dir, store, mut db, mut grant) = fixture();
+        let request = request();
+        let day = chrono::Local::now().date_naive().to_string();
+        let max = 1_000_000;
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            max,
+        )
+        .unwrap();
+        let run = RunBudget::open_in(&tx, "native-accounting-fault", Some(max as u64)).unwrap();
+        tx.execute_batch(&format!(
+            "CREATE TRIGGER test_native_write_failure {fault}
+             BEGIN SELECT RAISE(ABORT,'fixture accounting fault'); END;"
+        ))
+        .unwrap();
+        tx.commit().unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"id\":\"sent-once\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n"))
+            .mount(&server).await;
+        let owner = AdmissionOwner::new(
+            store,
+            AdmissionPolicy {
+                daily_limit_micros: max as u64,
+                confirmation_threshold_micros: max as u64,
+                force_review: false,
+            },
+        );
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let sender = owner.native_generation_sender(run);
+        let work_id = grant.work.work_id;
+        let events = sender
+            .stream(client, request, grant, CancellationToken::new(), None)
+            .collect::<Vec<_>>()
+            .await;
+        assert!(events.iter().any(|event| matches!(event, StreamEvent::AttemptFailed {error,..}
+            if error.native_failure().is_some_and(|(disposition, _)| disposition == NativeFailureDisposition::OutcomeUnknown))), "{fault}: {events:?}");
+        owner.flush_cleanup().unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        let exposure: (i64, i64) = db
+            .query_row(
+                "SELECT COUNT(*),COALESCE(SUM(amount_micros),0) FROM admission_starts
+             WHERE sent_at IS NOT NULL AND state IN ('sending','unknown')",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(exposure.0, 1);
+        assert!(exposure.1 > 0);
+        let unstarted: i64 = db.query_row(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=0",
+            [work_id.to_string()], |row| row.get(0),
+        ).unwrap();
+        let daily = squad_store::accounting::daily(&db, &day).unwrap();
+        assert_eq!(
+            (
+                daily.spent_micros,
+                daily.reserved_micros,
+                daily.unknown_calls
+            ),
+            (0, exposure.1 + unstarted, 1),
+            "{fault}"
+        );
+
+        // The interrupted write never authorizes replay. Once the writer can
+        // commit again, normal reopen releases the unstarted remainder only.
+        db.execute_batch("DROP TRIGGER test_native_write_failure")
+            .unwrap();
+        drop(sender);
+        drop(owner);
+        drop(db);
+        let reopened = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let recovered = crate::router::recovery::recover_on_open(&reopened).unwrap();
+        assert!(
+            recovered
+                .eligible
+                .iter()
+                .all(|entry| entry.work_id != work_id)
+        );
+        let day_after = day.clone();
+        reopened
+            .call(move |db| {
+                let daily = squad_store::accounting::daily(db, &day_after)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (0, exposure.1, 1)
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn native_final_start_separates_stale_work_and_unreadable_accounting() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+
+    for (mutation, expected) in [
+        ("late-predecessor-receipt", ErrorCode::STALE_WORK_ATTEMPT),
+        (
+            "UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1",
+            ErrorCode::STALE_WORK_ATTEMPT,
+        ),
+        (
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.nativeGenerations.1.owner',json('null'))",
+            ErrorCode::INTERNAL_ERROR,
+        ),
+    ] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let request = request();
+        let day = chrono::Local::now().date_naive().to_string();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "typed-final-refusal", None).unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("prepared control must admit before the saved state changes");
+        };
+        let start = send.start_id().to_owned();
+        tx.commit().unwrap();
+        if mutation == "late-predecessor-receipt" {
+            db.execute(
+                "UPDATE admission_starts SET attempt_no=2 WHERE start_id=?",
+                [&start],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
+                    state,prepared_at,sent_at,generation_work_id,generation_attempt,generation_no_charge,
+                    settled_cost_micros,attempt_no,outcome_status,outcome_reason)
+                 SELECT 'older-429',run_id,job_id,'earlier-physical-scope',fingerprint,amount_micros,day,
+                    'settled',prepared_at,prepared_at,generation_work_id,generation_attempt,1,0,1,429,'RateLimited'
+                 FROM admission_starts WHERE start_id=?",
+                [&start],
+            ).unwrap();
+            let late = ProviderReceipt::from_usage(
+                Some("older-billed-id"),
+                &squad_agents::openrouter::Usage {
+                    cost: Some(0.000007),
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert!(settle(&mut db, "older-429", &late).unwrap().changed);
+            assert_eq!(
+                squad_store::accounting::daily(&db, &day)
+                    .unwrap()
+                    .spent_micros,
+                7
+            );
+        } else {
+            db.execute(mutation, []).unwrap();
+        }
+
+        let server = wiremock::MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::AttemptFailed {
+            error: TransportError::AdmissionRefused {code, ..}, ..
+        } if *code == expected)),
+            "{mutation}: {events:?}"
+        );
+        assert!(server.received_requests().await.unwrap().is_empty());
+        assert!(
+            db.query_row(
+                "SELECT sent_at IS NULL FROM admission_starts WHERE start_id=?",
+                [&start],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&db, &day)
+                .unwrap()
+                .unknown_calls,
+            0
+        );
     }
 }

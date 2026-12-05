@@ -481,7 +481,7 @@ fn split_plan_reservation(
         let current = dispatch_unit(db, grant, input_tokens)?;
         if current > amount {
             return Err(StoreError::DomainOwned(
-                ErrorCode::COST_UNKNOWN,
+                ErrorCode::COST_EXCEEDED_APPROVAL,
                 format!(
                     "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
                     current as f64 / 1e6,
@@ -497,10 +497,11 @@ fn split_plan_reservation(
             amount = dispatch_unit(db, grant, input_tokens)?;
         }
         if amount > remaining {
-            return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This call exceeds the request's remaining hard cap; no provider call was started",
-            ));
+            let headroom = cap
+                .amount
+                .saturating_sub(capped_budget::cap_exposure(db, cap.contest)?)
+                .max(0);
+            return Err(capped_budget::insufficient_plan_cash(amount, headroom));
         }
     } else if rolling {
         // The exact assembled prompt plus complete output/reasoning allowance
@@ -595,8 +596,8 @@ pub fn start_priced(
             && dispatch_unit(db, grant, bounded_input)? > remaining
         {
             return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                "This fallback would exceed the step's previewed maximum. Review a fresh quote (recommended), choose cheaper models, or go back.",
             ));
         }
         start_inner(db, grant, now, day, max, bounded_input)
@@ -615,7 +616,7 @@ fn enforce_selected_price_class(
 ) -> Result<()> {
     let refuse = |message: &str| {
         StoreError::DomainOwned(
-            ErrorCode::COST_UNKNOWN,
+            ErrorCode::INVALID_STATE_TRANSITION,
             format!(
                 "{message} Review a fresh quote (recommended), choose a free model, or cancel; no provider call was started."
             ),
@@ -665,19 +666,21 @@ fn enforce_selected_price_class(
     match choice {
         Some("paid") => Ok(()),
         _ => {
-            let raw: Option<String> = db
+            let catalog: Option<(String, String)> = db
                 .query_row(
-                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
                     [grant.binding.model.as_str()],
-                    |row| row.get(0),
+                    |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            let free = raw
-                .as_deref()
-                .and_then(|raw| serde_json::from_str(raw).ok())
-                .as_ref()
-                .is_some_and(pricing_is_free);
-            if free {
+            let (pricing, supported) = catalog.ok_or(StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Resolved model pricing is unavailable",
+            ))?;
+            let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
+            if pricing_is_free(&pricing) {
                 return Ok(());
             }
             Err(refuse(if choice == Some("free") {
@@ -794,7 +797,7 @@ fn reserve_dispatch(
     let needed = fallback_remaining(db, grant)?.map_or(needed, |remaining| needed.min(remaining));
     if needed < unit {
         return Err(StoreError::Domain(
-            ErrorCode::DAILY_MAX_REACHED,
+            ErrorCode::COST_EXCEEDED_APPROVAL,
             "This fallback exceeds the step's previewed maximum. Choose cheaper models or go back.",
         ));
     }

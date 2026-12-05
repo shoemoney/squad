@@ -1358,3 +1358,63 @@ fn contest_receipt_pool_latch_and_unsent_revocation_share_one_commit() {
         }
     }
 }
+
+#[test]
+fn daily_limited_pool_does_not_latch_an_approval_after_a_late_correction() {
+    const FIRST: &str = "2026-12-04";
+    const TIGHT: &str = "2026-12-05";
+    const NEXT: &str = "2026-12-06";
+    const LIMIT: i64 = 100_000;
+    let mut db = Connection::open_in_memory().unwrap();
+    squad_store::schema::migrate(&mut db).unwrap();
+    let (contest, plan) = contest_receipt_fixture(&db, 64_000, true, false);
+    db.execute(
+        "INSERT INTO spend_daily VALUES(?, ?, 0, 0)",
+        params![TIGHT, LIMIT - 10],
+    )
+    .unwrap();
+
+    let tx = db.transaction().unwrap();
+    assert_eq!(
+        squad_store::accounting::refresh_capped_plan_pool(&tx, contest, plan, TIGHT, LIMIT)
+            .unwrap(),
+        10
+    );
+    settle_in(&tx, "send-5", &receipt(45, "send-5")).unwrap();
+    let earlier = squad_store::accounting::daily(&tx, FIRST).unwrap();
+    let tight = squad_store::accounting::daily(&tx, TIGHT).unwrap();
+    assert_eq!(
+        (
+            earlier.spent_micros,
+            earlier.reserved_micros,
+            earlier.unknown_calls
+        ),
+        (225, 0, 0)
+    );
+    assert_eq!(
+        (
+            tight.spent_micros,
+            tight.reserved_micros,
+            tight.unknown_calls
+        ),
+        (LIMIT - 10, 0, 0)
+    );
+    let latched: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded')",
+        [contest.to_string()], |row| row.get(0),
+    ).unwrap();
+    assert!(
+        !latched,
+        "a daily funding shortfall cannot consume the unused approval"
+    );
+    let daily_error = squad_store::accounting::admit(&tx, TIGHT, 19, LIMIT).unwrap_err();
+    assert_eq!(
+        daily_error.domain_code(),
+        Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED)
+    );
+    assert_eq!(
+        squad_store::accounting::refresh_capped_plan_pool(&tx, contest, plan, NEXT, LIMIT).unwrap(),
+        64_000 - 225
+    );
+    tx.commit().unwrap();
+}

@@ -1174,3 +1174,193 @@ async fn tournament_terminal_paths_release_prepared_cash_and_preserve_the_sendin
         assert_eq!(f.fake.captured_bodies().await.len(), 1);
     }
 }
+
+#[tokio::test]
+async fn tournament_judge_final_daily_refusal_is_terminal_without_a_post() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{
+        ChatMessage, ChatRequest, ExecutionPolicy, OpenRouterClient, StreamEvent, TransportError,
+    };
+    use squad_core::admission::*;
+
+    const MAX: i64 = 20_000_000;
+    let (f, mut router, works) = tournament_with_prices(true).await;
+    for (work, owner) in &works {
+        let grant = start(&mut router, work, owner);
+        assert!(matches!(
+            executor(
+                &mut router,
+                owner.clone(),
+                ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: account(&grant, Some(0.000001)),
+                },
+            ),
+            RequestResult::Accepted { .. }
+        ));
+        let Target::Member(entrant) = &work.target else {
+            unreachable!()
+        };
+        assert!(matches!(
+            executor(
+                &mut router,
+                owner.clone(),
+                ExecutorRequest::Result {
+                    work_id: work.work_id,
+                    attempt: grant.work.attempt,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    output: EnvelopePayload::TournamentEntry(TournamentEntry {
+                        generation: squad_agents::agents::identity(&grant),
+                        contest_id: work.contest_id.unwrap(),
+                        round: work.round.unwrap(),
+                        replay: work.replay.unwrap(),
+                        entrant: entrant.clone(),
+                        outcome: DebateTurnOutcome::Completed {
+                            content: "A finished tournament entry.".into(),
+                            model: grant.binding.model.clone(),
+                            finish_reason: FinishReason::Stop,
+                            usage: None,
+                        },
+                    }),
+                },
+            ),
+            RequestResult::Accepted { .. }
+        ));
+    }
+    router.drive_contests().unwrap();
+    let judge = f
+        .store
+        .call(|db| {
+            let raw: String = db.query_row(
+                "SELECT work_id FROM work WHERE kind='judge.tournament'",
+                [],
+                |row| row.get(0),
+            )?;
+            Ok(squad_store::work::template(db, raw.parse().unwrap())?
+                .unwrap()
+                .0)
+        })
+        .unwrap();
+    f.store
+        .call(|db| {
+            RunBudget::open(db, "native-room", None).unwrap();
+            Ok(())
+        })
+        .unwrap();
+    let executor_key = ExecutorKey::Case(judge.case_id.unwrap());
+    let grant = start(&mut router, &judge, &executor_key);
+    let policy = AdmissionPolicy {
+        daily_limit_micros: MAX as u64,
+        confirmation_threshold_micros: 0,
+        force_review: false,
+    };
+    let request = ChatRequest {
+        model: grant.binding.model.as_str().to_owned(),
+        messages: vec![ChatMessage {
+            role: "user".into(),
+            name: None,
+            content: "Rank the three tournament entries.".into(),
+        }],
+        visible_ceiling: 16,
+        published_output_limit: 65_536,
+        supports_reasoning: true,
+        supports_structured_output: true,
+        reasoning_effort: grant.binding.effort,
+        reasoning_explicit: false,
+        response_format: None,
+        policy: ExecutionPolicy::OrdinaryReply,
+    };
+    let send = f
+        .store
+        .call({
+            let policy = policy.clone();
+            let grant = grant.clone();
+            move |db| {
+                let tx = db.transaction()?;
+                let mut run = RunBudget::open_in(&tx, "native-room", None).unwrap();
+                let decision = decide_native_send_in(&tx, &mut run, &grant, request, &policy, None);
+                let NativeSendDecision::Run(send) = decision else {
+                    panic!("Judge must reach the final gate: {decision:?}");
+                };
+                tx.commit()?;
+                db.execute(
+                    "UPDATE spend_daily SET spent_micros=? WHERE day=(
+                    SELECT day FROM admission_starts WHERE start_id=?
+                )",
+                    rusqlite::params![MAX, send.start_id()],
+                )?;
+                Ok(send)
+            }
+        })
+        .unwrap();
+    let owner = AdmissionOwner::new(f.store.clone(), policy);
+    let client = OpenRouterClient::new(&f.fake.base_url(), "fixture-key").unwrap();
+    let events = send
+        .start_provider(&owner, &client, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    let message = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed {
+                error:
+                    TransportError::AdmissionRefused {
+                        code: ErrorCode::DAILY_MAX_REACHED,
+                        message,
+                        ..
+                    },
+                ..
+            } => Some(message.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("Expected final-gate daily refusal: {events:?}"));
+    assert!(f.fake.captured_bodies().await.is_empty());
+
+    // Report the transport failure across the same executor boundary the judge uses.
+    let mut error = squad_core::router::error(ErrorCode::DAILY_MAX_REACHED, &message);
+    error.work_id = Some(judge.work_id);
+    error.contest_id = judge.contest_id;
+    error.case_id = judge.case_id;
+    assert!(matches!(
+        executor(
+            &mut router,
+            executor_key.clone(),
+            ExecutorRequest::Failed {
+                work_id: judge.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                error,
+                repair: None,
+            },
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    let work_id = judge.work_id;
+    let (status, attempt, published) = f.store.call(move |db| {
+        let (status, attempt): (String, u32) = db.query_row(
+            "SELECT status,attempt FROM work WHERE work_id=?",
+            [work_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let published = squad_store::events::page(db, None, usize::MAX)?.iter().any(|event| {
+            matches!(&event.content, EnvelopePayload::WorkState(state)
+                if state.work_id == work_id && state.status == WorkStatus::Failed
+                && state.error.as_ref().is_some_and(|error| error.code == ErrorCode::DAILY_MAX_REACHED))
+        });
+        Ok((status, attempt, published))
+    }).unwrap();
+    assert_eq!((status.as_str(), attempt, published), ("failed", 1, true));
+    assert!(!matches!(
+        executor(
+            &mut router,
+            executor_key,
+            ExecutorRequest::Claim { work_id }
+        ),
+        RequestResult::Internal(InternalResult::Claimed(_))
+    ));
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

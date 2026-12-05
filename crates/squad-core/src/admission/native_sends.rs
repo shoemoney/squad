@@ -175,7 +175,14 @@ pub(super) fn confirmation_for_prepared_send(
             Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
                 Refusal::ContestApprovalExceeded
             }
-            _ => Refusal::StaleWork,
+            Some(squad_protocol::ErrorCode::STALE_WORK_ATTEMPT) => Refusal::StaleWork,
+            Some(squad_protocol::ErrorCode::PRODUCER_FORBIDDEN) => Refusal::ProducerForbidden,
+            Some(squad_protocol::ErrorCode::INVALID_STATE_TRANSITION) => Refusal::ApprovalRequired,
+            Some(
+                squad_protocol::ErrorCode::INVALID_REFERENCE
+                | squad_protocol::ErrorCode::INVALID_COMMAND,
+            ) => Refusal::InvalidQuote,
+            _ => Refusal::InvalidDailyState,
         },
     )?;
     let saved: bool = tx
@@ -772,7 +779,13 @@ impl AdmissionOwner {
                     return;
                 }
                 let previous=start_id.clone();
-                let retry_safe=owner.store.call(move|db|Ok(db.query_row("SELECT state='settled' AND outcome_status=429 AND outcome_reason='RateLimited' AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1 FROM admission_starts WHERE start_id=?",[previous],|r|r.get::<_,bool>(0)).optional()?.unwrap_or(false))).unwrap_or(false);
+                let (sealed_zero_rejection, ordinary_rate_limit)=owner.store.call(move|db|Ok(db.query_row(
+                    "SELECT state='settled' AND outcome_status IS 429 AND settled_cost_micros IS 0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
+                            outcome_reason IS 'RateLimited'
+                     FROM admission_starts WHERE start_id=?",
+                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?))
+                ).optional()?.unwrap_or((false,false)))).unwrap_or((false,false));
+                let retry_safe=sealed_zero_rejection && ordinary_rate_limit;
                 if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
                         message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
@@ -785,6 +798,12 @@ impl AdmissionOwner {
                         let start = start_id.clone();
                         move |db| squad_store::accounting::native_failure_outcome(db, &start)
                     }) {
+                        // A typed pre-wire refusal is authoritative even if the
+                        // accounting row cannot be read to classify a wire.
+                        _ if matches!(error,
+                            TransportError::AdmissionRefused { .. }
+                            | TransportError::ContestApprovalExceeded { .. }
+                            | TransportError::RequestNotSent) => None,
                         Ok(Some(squad_store::accounting::NativeFailureOutcome::Unconfirmed)) | Err(_) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         // Ordinary HTTP rejections already carry their complete status.
@@ -796,6 +815,8 @@ impl AdmissionOwner {
                                 | TransportError::Deadline | TransportError::IdleTimeout
                                 | TransportError::FirstTokenTimeout { .. }) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
+                        Ok(None) if !sealed_zero_rejection =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         _ => None,
                     };
                     if let Some(disposition) = disposition {

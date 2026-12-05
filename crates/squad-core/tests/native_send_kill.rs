@@ -2002,6 +2002,15 @@ async fn executor_account_uses_the_older_physical_day_without_replacing_latest_i
 }
 #[tokio::test]
 async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_settles() {
+    legacy_debate_closing_wire(false).await;
+}
+
+#[tokio::test]
+async fn historical_debate_late_overbill_restores_cap_without_new_admission() {
+    legacy_debate_closing_wire(true).await;
+}
+
+async fn legacy_debate_closing_wire(legacy_late_overbill: bool) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
     use tokio::sync::Notify;
@@ -2133,7 +2142,33 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
         .unwrap();
     let grant = prepare(&store, grant);
     let send = admit(&store, grant.clone());
+    store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT json_extract(plan_json,'$.settings.remainingBudgetCapMicros')
+                     FROM contests WHERE contest_id=? AND plan_id=?",
+                    rusqlite::params![contest.to_string(), plan.to_string()],
+                    |row| row.get::<_, i64>(0),
+                )?,
+                500_000,
+                "the saved explicit legacy Debate quote restores its exact cap before the wire"
+            );
+            Ok(())
+        })
+        .unwrap();
     let start_id = send.start_id().to_owned();
+    if legacy_late_overbill {
+        // Reconstruct the predecessor's persisted closing wire with no cap.
+        store.call(move |db| {
+            assert_eq!(db.execute(
+                "UPDATE contests SET plan_json=json_remove(plan_json,'$.settings.remainingBudgetCapMicros') WHERE contest_id=?",
+                [contest.to_string()],
+            )?, 1);
+            Ok(())
+        }).unwrap();
+    }
+    let charge = if legacy_late_overbill { 500_011 } else { 11 };
     let wire = send.quote().upper_bound_micros() as i64;
 
     // Expose the ID first, then retain the HTTP response until terminal
@@ -2180,7 +2215,7 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
             "data: {}\n\ndata: [DONE]\n\n",
             json!({"id":"late-closing-wire","model":"fixture/native",
             "choices":[{"index":0,"delta":{"content":" completed"},"finish_reason":"stop"}],
-            "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":0.000011}})
+            "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":charge as f64 / 1_000_000.0}})
         );
         socket
             .write_all(format!("{:x}\r\n{last}\r\n0\r\n\r\n", last.len()).as_bytes())
@@ -2276,7 +2311,7 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
         )),
         "{events:?}"
     );
-    let mut record = captured_native_receipt(&grant, "late-closing-wire", Some(&start_id), 11);
+    let mut record = captured_native_receipt(&grant, "late-closing-wire", Some(&start_id), charge);
     record.outcome = UsageOutcome::Completed;
     record.debate_id = Some(contest);
     record.contest_id = Some(contest);
@@ -2299,7 +2334,7 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                     daily.reserved_micros,
                     daily.unknown_calls
                 ),
-                (11, 0, 0)
+                (charge, 0, 0)
             );
             assert!(!db.query_row(
                 "SELECT EXISTS(SELECT 1 FROM reservations WHERE reservation_id=?)",
@@ -2320,8 +2355,16 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                     [grant.work.work_id.to_string()],
                     |row| row.get::<_, i64>(0)
                 )?,
-                11
+                charge
             );
+            if legacy_late_overbill {
+                let latch: (i64, i64, String) = db.query_row(
+                    "SELECT json_extract(map_json,'$.approvedMicros'),json_extract(map_json,'$.exposureMicros'),json_extract(map_json,'$.startId')
+                     FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded'",
+                    [contest.to_string()], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?)),
+                )?;
+                assert_eq!(latch, (500_000, charge, start_id));
+            }
             Ok(())
         })
         .unwrap();

@@ -42,6 +42,7 @@ fn material_digest(
     contest: &str,
     mapping: &BTreeMap<String, String>,
     targeted: bool,
+    semantic: bool,
 ) -> Result<String> {
     let mut snapshot = BTreeMap::new();
     let mut query = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")?;
@@ -74,9 +75,9 @@ fn material_digest(
         } else {
             continue;
         };
-        snapshot.insert(table, canonical_rows(tx, &sql, contest)?);
+        snapshot.insert(table, canonical_rows(tx, &sql, contest, semantic)?);
     }
-    snapshot.insert("accepted-events".into(), canonical_rows(tx, "SELECT e.* FROM events e JOIN contest_events c ON c.event_seq=e.seq WHERE c.contest_id=? AND COALESCE(json_extract(e.payload,'$.code'),'') NOT GLOB 'FREE_QUOTA_PAID_*'", contest)?);
+    snapshot.insert("accepted-events".into(), canonical_rows(tx, "SELECT e.* FROM events e JOIN contest_events c ON c.event_seq=e.seq WHERE c.contest_id=? AND COALESCE(json_extract(e.payload,'$.code'),'') NOT GLOB 'FREE_QUOTA_PAID_*'", contest, semantic)?);
     if !targeted {
         snapshot.insert(
             "reviewed-roster".into(),
@@ -85,6 +86,7 @@ fn material_digest(
                 "SELECT nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json
                  FROM models WHERE ? IS NOT NULL",
                 contest,
+                semantic,
             )?,
         );
     }
@@ -97,6 +99,7 @@ fn material_digest(
                 "SELECT slug,context_length,max_output,pricing_json,supported_params_json
                  FROM catalog WHERE slug=?",
                 model,
+                semantic,
             )?,
         );
     }
@@ -107,15 +110,25 @@ fn canonical_rows(
     tx: &rusqlite::Transaction<'_>,
     sql: &str,
     parameter: &str,
+    semantic: bool,
 ) -> Result<Vec<String>> {
     use rusqlite::types::ValueRef;
     let mut query = tx.prepare(sql)?;
-    let count = query.column_count();
+    let columns: Vec<_> = query
+        .column_names()
+        .into_iter()
+        .map(|name| {
+            (
+                name.ends_with("_json") || matches!(name, "payload" | "scheduling_meta"),
+                name == "supported_params_json",
+            )
+        })
+        .collect();
     let mut rows = query.query([parameter])?;
     let mut result = Vec::new();
     while let Some(row) = rows.next()? {
         let mut values = Vec::new();
-        for index in 0..count {
+        for (index, (is_json, unordered)) in columns.iter().copied().enumerate() {
             let value = match row.get_ref(index)? {
                 ValueRef::Null => serde_json::Value::Null,
                 ValueRef::Integer(n) => serde_json::json!(n),
@@ -126,7 +139,16 @@ fn canonical_rows(
                     serde_json::json!(n)
                 }
                 ValueRef::Text(text) => {
-                    serde_json::json!(std::str::from_utf8(text).map_err(|_| stale())?)
+                    let text = std::str::from_utf8(text).map_err(|_| stale())?;
+                    if semantic && is_json {
+                        let mut value: serde_json::Value = serde_json::from_str(text)?;
+                        if unordered && let Some(values) = value.as_array_mut() {
+                            values.sort_by_key(serde_json::Value::to_string);
+                        }
+                        value
+                    } else {
+                        serde_json::json!(text)
+                    }
                 }
                 ValueRef::Blob(bytes) => serde_json::json!({"blob":bytes}),
             };
@@ -505,12 +527,14 @@ pub fn paid_targeted(
         .filter(|q| *q > 0)
         .ok_or_else(unavailable)?;
 
-    let digest = material_digest(tx, &contest, &mapping, targeted)?;
+    let digest = material_digest(tx, &contest, &mapping, targeted, true)?;
     let quote_id = if let Some(accepted) = reviewed {
         if accepted.amount_micros != quote
             || accepted.unit_micros != unit
             || accepted.mapping != mapping
-            || accepted.material_digest != digest
+            || (accepted.material_digest != digest
+                && accepted.material_digest
+                    != material_digest(tx, &contest, &mapping, targeted, false)?)
         {
             return Err(stale());
         }
@@ -666,3 +690,27 @@ mod tests;
 #[cfg(test)]
 #[path = "held_quote_tests.rs"]
 mod held_quote_tests;
+
+#[cfg(test)]
+#[test]
+fn paid_quote_digest_uses_semantic_json_without_reordering_prompt_material() {
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    let tx = db.transaction().unwrap();
+    let select = "SELECT ? AS pricing_json,'[\"reasoning\",\"response_format\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered_prompt = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"two\",\"one\"]' AS scheduling_meta";
+    let original = canonical_rows(&tx, select, r#"{"prompt":"1","completion":"2"}"#, true).unwrap();
+    let same_price = r#"{ "completion" : "2", "prompt": "1" }"#;
+    assert_eq!(
+        original,
+        canonical_rows(&tx, reordered, same_price, true).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered_prompt, same_price, true).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered, r#"{"prompt":"2","completion":"2"}"#, true).unwrap()
+    );
+}

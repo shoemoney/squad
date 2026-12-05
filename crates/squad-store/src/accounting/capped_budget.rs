@@ -69,6 +69,45 @@ fn saved_cap(raw: &str) -> Result<Option<i64>> {
         .ok_or_else(|| invalid("Invalid remaining-budget cap"))
 }
 
+/// Restore the ceiling from a matching legacy human confirmation before a send
+/// or receipt consumes the approval. The event's epoch must match the saved work.
+pub(super) fn restore_legacy_approved_cap(
+    db: &Connection,
+    contest: &str,
+    plan: &str,
+    epoch: i64,
+) -> Result<Option<i64>> {
+    let saved: Option<(String, f64)> = db.query_row(
+        "SELECT c.kind,json_extract(c.plan_json,'$.estimate.reservedUsd')
+         FROM contests c WHERE c.contest_id=?1 AND c.plan_id=?2 AND c.epoch=?3
+           AND c.kind IN ('debate','forecast')
+           AND json_extract(c.plan_json,'$.confirmationRequired')=1
+           AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=?3
+              AND e.kind=CASE c.kind WHEN 'debate' THEN 'debate.preflight.result'
+                  ELSE 'contest.preflight.result' END
+              AND COALESCE(json_extract(e.payload,'$.debateId'),json_extract(e.payload,'$.contestId'))=c.contest_id
+              AND json_extract(e.payload,'$.planId')=c.plan_id
+              AND json_extract(e.payload,'$.status')='confirmed'
+              AND json_extract(e.payload,'$.confirmation')='explicit')",
+        params![contest, plan, epoch], |row| Ok((row.get(0)?,row.get(1)?)),
+    ).optional()?;
+    let Some((kind, maximum)) = saved else {
+        return Ok(None);
+    };
+    let amount = if kind == "debate" {
+        reservation_micros(maximum)
+    } else {
+        reported_micros(maximum)
+    }
+    .map_err(|_| invalid("Invalid saved contest approval amount"))?;
+    db.execute(
+        "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+         WHERE contest_id=? AND plan_id=? AND json_type(plan_json,'$.settings.remainingBudgetCapMicros') IS NULL",
+        params![amount, contest, plan],
+    )?;
+    Ok(Some(amount))
+}
+
 /// Refresh the saved contest plan's pool and return its available microdollars.
 /// Call within the transaction that admits work against the returned balance.
 /// An absent or mismatched plan, missing cap, or missing pool is an error.
@@ -177,7 +216,7 @@ pub fn trim_native_contest_pool_after_receipt(
 ) -> Result<Option<ContestId>> {
     let facts = db
         .query_row(
-            "SELECT c.contest_id,c.plan_id,c.plan_json,
+            "SELECT c.contest_id,c.plan_id,c.plan_json,a.epoch,
                 CASE WHEN json_extract(w.scheduling_meta,'$.planId')=c.plan_id
                      THEN json_extract(w.scheduling_meta,'$.quotaPaidApproval.capMicros') END
          FROM admission_starts s
@@ -192,15 +231,19 @@ pub fn trim_native_contest_pool_after_receipt(
                     r.get::<_, String>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, Option<String>>(2)?,
-                    r.get::<_, Option<i64>>(3)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, Option<i64>>(4)?,
                 ))
             },
         )
         .optional()?;
-    let Some((contest, plan, plan_json, mapping_cap)) = facts else {
+    let Some((contest, plan, plan_json, epoch, mapping_cap)) = facts else {
         return Ok(None);
     };
-    let saved = plan_json.as_deref().map(saved_cap).transpose()?.flatten();
+    let saved = match plan_json.as_deref().map(saved_cap).transpose()?.flatten() {
+        Some(amount) => Some(amount),
+        None => restore_legacy_approved_cap(db, &contest, &plan, epoch)?,
+    };
     let Some(amount) = saved.into_iter().chain(mapping_cap).min() else {
         return Ok(None);
     };
@@ -216,14 +259,11 @@ pub fn trim_native_contest_pool_after_receipt(
         params![key, plan, contest],
         |row| Ok((row.get::<_, String>(0)?,row.get::<_, i64>(1)?)),
     ).optional()?;
-    let exhausted = if let Some((day, before)) = pool {
+    if let Some((day, before)) = pool {
         let remaining = before.saturating_sub(increase).max(0);
         trim_pool(db, &key, &day, before, permitted.min(remaining))?;
-        increase > before
-    } else {
-        false
-    };
-    if exhausted || used > amount {
+    }
+    if used > amount {
         db.execute(
             "INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES(?,?,json_object(
                 'code','COST_EXCEEDED_APPROVAL','startId',?,'approvedMicros',?,'exposureMicros',?))
@@ -282,7 +322,7 @@ pub fn accept_contest_paid_receipt_in(
 pub(super) fn exceeded_approval() -> StoreError {
     StoreError::Domain(
         ErrorCode::COST_EXCEEDED_APPROVAL,
-        "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
+        "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
     )
 }
 pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
@@ -306,10 +346,13 @@ pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
     }
     Ok(spent.saturating_add(started))
 }
-fn cannot_fund() -> StoreError {
+pub(super) fn insufficient_plan_cash(needed: i64, approval_headroom: i64) -> StoreError {
+    if needed > approval_headroom {
+        return exceeded_approval();
+    }
     StoreError::Domain(
         ErrorCode::DAILY_MAX_REACHED,
-        "The remaining budget cap cannot fund this call's input, reasoning and fixed fees. No provider call was started; the saved material is kept.",
+        "Today's remaining budget cannot fund this call. No provider call was started; the saved material is kept.",
     )
 }
 fn fit_output(
@@ -342,15 +385,19 @@ fn fit_output(
         return Ok(());
     }
     let available = refresh_pool(db, &cap, day, max)?;
-    if cap_exposure(db, cap.contest)? > cap.amount && dispatch_unit(db, grant, input)? > 0 {
+    let exposure = cap_exposure(db, cap.contest)?;
+    if exposure > cap.amount && dispatch_unit(db, grant, input)? > 0 {
         return Err(exceeded_approval());
     }
-    let available =
-        match crate::free_quota::work_paid_approval(db, &grant.work, grant.binding.model.as_str())?
-        {
-            Some(approval) => available.min(approval.unit_micros),
-            None => available,
-        };
+    let approved_unit =
+        crate::free_quota::work_paid_approval(db, &grant.work, grant.binding.model.as_str())?
+            .map_or(i64::MAX, |approval| approval.unit_micros);
+    let approval_headroom = cap
+        .amount
+        .saturating_sub(exposure)
+        .max(0)
+        .min(approved_unit);
+    let available = available.min(approved_unit);
     let (context,published,raw,supported):(i64,Option<u32>,String,String)=db.query_row("SELECT context_length,max_output,pricing_json,supported_params_json FROM catalog WHERE slug=?",[grant.binding.model.as_str()],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))?;
     let context = u64::try_from(context)
         .ok()
@@ -416,7 +463,13 @@ fn fit_output(
         && grant.work.kind != WorkKind::TuneExecute)
         || matches!(grant.work.kind, WorkKind::Judge);
     let Some(input) = input.filter(|_| immutable) else {
-        return Err(cannot_fund());
+        if !fits_context(visible) {
+            return Err(StoreError::Domain(
+                ErrorCode::CONTEXT_TOO_LARGE,
+                "The saved request exceeds the model context. No provider call was started.",
+            ));
+        }
+        return Err(insufficient_plan_cash(full_cost, approval_headroom));
     };
     let mut low = 1;
     let mut high = visible;
@@ -425,7 +478,10 @@ fn fit_output(
         let mid = low + (high - low) / 2;
         let cost = reservation_micros(prices.cost(input, u64::from(mid) + u64::from(reasoning)))
             .map_err(|_| {
-                StoreError::Domain(ErrorCode::COST_UNKNOWN, "Invalid capped call price")
+                StoreError::Domain(
+                    ErrorCode::CONFIG_INVALID,
+                    "Capped call price does not fit the accounting range",
+                )
             })?;
         if fits_context(mid) && cost <= available {
             fitted = Some(mid);
@@ -434,7 +490,25 @@ fn fit_output(
             high = mid.saturating_sub(1);
         }
     }
-    let visible = fitted.ok_or_else(cannot_fund)?;
+    let visible = match fitted {
+        Some(visible) => visible,
+        None if !fits_context(1) => {
+            return Err(StoreError::Domain(
+                ErrorCode::CONTEXT_TOO_LARGE,
+                "The saved request exceeds the model context. No provider call was started.",
+            ));
+        }
+        None => {
+            let minimum = reservation_micros(prices.cost(input, u64::from(reasoning) + 1))
+                .map_err(|_| {
+                    StoreError::Domain(
+                        ErrorCode::CONFIG_INVALID,
+                        "Capped call price does not fit the accounting range",
+                    )
+                })?;
+            return Err(insufficient_plan_cash(minimum, approval_headroom));
+        }
+    };
     db.execute("UPDATE work SET max_output_tokens=?,scheduling_meta=json_set(scheduling_meta,'$.capVisibleTokens',?,'$.capInputTokens',?) WHERE work_id=?",params![visible,visible,i64::try_from(input).map_err(|_|invalid("Capped input overflow"))?,grant.work.work_id.to_string()])?;
     grant.work.max_output_tokens = Some(visible);
     Ok(())
@@ -451,6 +525,12 @@ pub fn start_budgeted(
     if plan_cap(db, grant)?.is_none() {
         return start_priced(db, grant, now, day, input, max);
     }
+    // Native workers can prepare before rendering. Use the same frozen input
+    // bound for fitting the approved cap and for reserving the priced start.
+    let input = match input {
+        Some(tokens) => Some(tokens),
+        None => frozen_input_bound(db, &grant.work)?,
+    };
     db.execute_batch("SAVEPOINT capped_start")?;
     let result = fit_output(db, grant, day, input, max)
         .and_then(|()| start_priced(db, grant, now, day, input, max));
@@ -484,7 +564,7 @@ pub fn reserve_capped_plan(
     let cap = quoted_cap.min(available);
     let likely = reservation_micros(likely).map_err(|_| invalid("Invalid likely cost"))?;
     if likely > cap {
-        return Err(cannot_fund());
+        return Err(insufficient_plan_cash(likely, quoted_cap));
     }
     reserve(db, &format!("plan:{plan}"), None, day, cap, max)?;
     let raw: String = db.query_row(

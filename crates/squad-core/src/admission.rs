@@ -192,6 +192,7 @@ pub enum Refusal {
     AcceptedQuoteExhausted,
     SessionRetired,
     StaleWork,
+    ProducerForbidden,
     ApprovalRequired,
 }
 impl Refusal {
@@ -210,6 +211,7 @@ impl Refusal {
             | Self::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
             Self::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
             Self::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+            Self::ProducerForbidden => ErrorCode::PRODUCER_FORBIDDEN,
         }
     }
 
@@ -224,6 +226,9 @@ impl Refusal {
             }
             Self::ApprovalRequired => {
                 "A new explicit approval is required before sending. Review the exact quote (recommended), choose cheaper models, or cancel."
+            }
+            Self::ProducerForbidden => {
+                "This executor no longer owns the work. Refresh the room (recommended), or stop this request."
             }
             Self::StaleWork => {
                 "This work changed before sending. Refresh the work (recommended), review a new quote, or cancel."
@@ -241,7 +246,7 @@ impl Refusal {
                 "The saved budget cannot safely admit this request. Review the ledger, reopen the room, or stop."
             }
             Self::ContestApprovalExceeded => {
-                "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel."
+                "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel."
             }
             Self::DailyLimitReached => {
                 "This request does not fit the daily limit. Choose cheaper or free models, review a separately approved limit change, or stop."
