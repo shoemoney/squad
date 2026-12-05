@@ -163,7 +163,7 @@ pub fn cause(code: ErrorCode, status: Option<u16>, hint: &str) -> &'static str {
     ] {
         // A complete known classifier sentence plus its fixed remedy is accepted;
         // arbitrary text beginning with it must not be treated as trusted metadata.
-        if trusted_hints().iter().any(|known| hint == *known) && hint.starts_with(prefix) {
+        if trusted_hints().contains(&hint) && hint.starts_with(prefix) {
             return sentence;
         }
     }
@@ -314,24 +314,21 @@ pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
     ) {
         return (code, None);
     }
-    if text.len() <= 65_536 {
-        if let Some(found) = serde_json::from_str::<Value>(text)
+    if text.len() <= 65_536
+        && let Some(found) = serde_json::from_str::<Value>(text)
             .ok()
             .and_then(|v| visit(&v, 0))
-        {
-            if code != ErrorCode::PROVIDER_ERROR
-                || matches!(
-                    found.0,
-                    ErrorCode::PROVIDER_ERROR
-                        | ErrorCode::PROVIDER_TIMEOUT
-                        | ErrorCode::PROVIDER_NETWORK_ERROR
-                        | ErrorCode::CONTEXT_TOO_LARGE
-                        | ErrorCode::MODE_INVALID_OUTPUT
-                )
-            {
-                return found;
-            }
-        }
+        && (code != ErrorCode::PROVIDER_ERROR
+            || matches!(
+                found.0,
+                ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::PROVIDER_NETWORK_ERROR
+                    | ErrorCode::CONTEXT_TOO_LARGE
+                    | ErrorCode::MODE_INVALID_OUTPUT
+            ))
+    {
+        return found;
     }
     (code, None)
 }
@@ -607,15 +604,14 @@ pub fn redact_text(text: &str) -> String {
     {
         return "[private request body withheld]".into();
     }
-    if let (Some(start), Some(end)) = (text.find('{'), text.rfind('}')) {
-        if start <= end
-            && end - start < 1_048_576
-            && serde_json::from_str::<Value>(&text[start..=end])
-                .ok()
-                .is_some_and(|v| request(&v, 0))
-        {
-            return "[private request body withheld]".into();
-        }
+    if let (Some(start), Some(end)) = (text.find('{'), text.rfind('}'))
+        && start <= end
+        && end - start < 1_048_576
+        && serde_json::from_str::<Value>(&text[start..=end])
+            .ok()
+            .is_some_and(|v| request(&v, 0))
+    {
+        return "[private request body withheld]".into();
     }
     if text.to_ascii_lowercase().contains("request body:") {
         return "[private request body withheld]".into();
