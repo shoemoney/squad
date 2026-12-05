@@ -508,12 +508,12 @@ fn unavailable_stage_keeps_price_identity_120x36() {
 fn threshold_relation(size: (u16, u16)) {
     let case = PriceCase {
         estimated: 0.009999,
-        reserved: 0.010001,
+        reserved: 0.010002,
         remaining: 1.,
         shown: ["$0.01", "$0.02", "$1.00"],
     };
     let mut app = app(size);
-    app.confirmation_limit_usd = 0.01;
+    app.confirmation_limit_usd = 0.010001;
     let frozen = plan(case, false);
     app.acknowledge(RequestResult::PendingConfirmation {
         request_id: EventId::new(),
@@ -533,7 +533,7 @@ fn threshold_relation(size: (u16, u16)) {
         .collect();
     let plain = unbordered.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        plain.contains("ceiling $0.010001 is above your $0.01 confirmation limit"),
+        plain.contains("ceiling $0.010002 is above your $0.010001 confirmation limit"),
         "{screen}"
     );
     assert_eq!(app.cost_review(), Some(&frozen));
