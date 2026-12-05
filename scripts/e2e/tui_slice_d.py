@@ -19,6 +19,8 @@ def settle(r, timeout=80):
         elif state.get('id')=='decision.admission' and not state.get('awaiting_ack'):
             if '[Y] Run this step' in text and 'at most $' in text:
                 r.send('Y', label='approve-visible-recovery-ceiling')
+            elif '> 1. [y] Run this step' in text and 'quote at start' in text:
+                r.send('y', label='continue-to-recovery-quote')
             elif 'Enter Use selected' in text:
                 r.send('Enter', label='admit-recovery')
         elif not state.get('awaiting_ack') and (state.get('pending_human') or state.get('pending_pick') or 'census · waiting for you' in text.lower()) and '[Enter]' in text:
