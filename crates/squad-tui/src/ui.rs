@@ -269,14 +269,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     || text
                         .strip_prefix(notice)
                         .is_some_and(|suffix| suffix.starts_with("\nNext: "))
-            }) || app
-                .session
-                .phase_notice
-                .as_ref()
-                .is_some_and(|(_, notice)| notice == text)
+            })
         });
         if let Some(error) = failure {
-            crate::failure_view::compact(error, area.width)
+            let mut rows = crate::failure_view::compact(error, area.width);
+            if error.contest_id.is_some()
+                && let Some(row) = rows.first_mut()
+            {
+                *row = crate::widgets::menu::compact_text(
+                    &format!("{} failed: {row}", app.session.failure_phase(error)),
+                    usize::from(area.width),
+                );
+            }
+            rows
         } else if replacing
             || text == crate::event_loop::THEME_HINT
             || app.session.phase_notice.is_some()
