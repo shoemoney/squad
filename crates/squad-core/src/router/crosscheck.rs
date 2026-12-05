@@ -425,8 +425,12 @@ pub fn resolve(
         next.status = CrosscheckStatus::Failed;
         PreflightStatus::Expired
     } else {
-        let reserve = squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
+        let quoted = squad_store::accounting::reported_micros(plan.base.estimate.reserved_usd)
             .map_err(|_| invalid())?;
+        let reserve = plan.base.settings["remainingBudgetCapMicros"]
+            .as_i64()
+            .filter(|cap| *cap >= 0)
+            .map_or(quoted, |cap| cap.min(quoted));
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{plan_id}"),
@@ -435,6 +439,13 @@ pub fn resolve(
             reserve,
             max,
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.base.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![reserve, contest.to_string(), plan_id.to_string()],
+            )?;
+        }
         tx.execute(
             "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
             params![

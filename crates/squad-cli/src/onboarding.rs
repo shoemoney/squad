@@ -1,5 +1,6 @@
 //! Copyable recovery instructions shared by launch and doctor.
 use squad_protocol::config::{ConfigError, LoadOptions};
+use squad_protocol::human_money::{Rounding, usd};
 use std::path::Path;
 
 pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor. Run squad run plan for a saved PRD.";
@@ -166,8 +167,11 @@ pub fn perplexity_upgrade_notice(
         Err(error) => return Err(error),
     }
     let mut notice = format!(
-        "Squad {} default roster includes @perplexity in every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the same roster without Perplexity:\n",
+        "Squad {} default roster includes @perplexity in every @all reply.\nSonar Pro Search: up to {} per request (internal searches included), plus {}/M input and {}/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the same roster without Perplexity:\n",
         env!("CARGO_PKG_VERSION"),
+        usd(0.018, Rounding::Up),
+        usd(3., Rounding::Up),
+        usd(15., Rounding::Up),
     );
     for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
         if nick != "PERPLEXITY" {

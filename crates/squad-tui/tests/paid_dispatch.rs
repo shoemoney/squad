@@ -1,0 +1,199 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use squad_protocol::*;
+use squad_tui::{app::App, fx::TerminalCaps, widgets::preflight::PreflightView};
+fn estimate(calls: u32) -> DebateEstimate {
+    DebateEstimate {
+        estimated_usd: 0.1234,
+        reserved_usd: 0.5,
+        remaining_usd: 20.0,
+        model_calls: calls,
+    }
+}
+fn debate(rounds: u32, judge: bool, opening: bool, judge_only: bool, calls: u32) -> PreflightView {
+    PreflightView {
+        pending: false,
+        plan: PendingPreflight::Debate(DebatePreflight {
+            judge_only,
+            debate_id: DebateId::new(),
+            plan_id: PlanId::new(),
+            expires_at: "2026-11-25T00:00:00Z".parse().unwrap(),
+            estimate: estimate(calls),
+            judge_model: judge.then(|| "judge/model".into()),
+            warning: None,
+            confirmation_required: true,
+            debaters: [Nick::new("grok").unwrap(), Nick::new("gemini").unwrap()],
+            rounds,
+            judge_requested: judge,
+            opening_round_required: opening,
+        }),
+    }
+}
+
+fn contract(limit: f64, runs: bool, size: (u16, u16)) {
+    for recovery in [false, true] {
+        for code in [
+            KeyCode::Enter,
+            KeyCode::Esc,
+            KeyCode::Char('n'),
+            KeyCode::Char('y'),
+        ] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            app.guided.screen = None;
+            app.confirmation_limit_usd = limit;
+            app.recovery_review = recovery;
+            let plan = debate(3, true, false, false, 10).plan;
+            let identity = match &plan {
+                PendingPreflight::Debate(p) => p.plan_id,
+                _ => unreachable!(),
+            };
+            app.session.snapshot.preflights.push(plan);
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                .unwrap();
+            app.handle(
+                Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            let approve = code == KeyCode::Char('y') || (code == KeyCode::Enter && runs);
+            assert!(
+                if approve {
+                    matches!(app.pending,Some(Request::DebateConfirm {plan_id,..}) if plan_id==identity)
+                } else {
+                    matches!(app.pending,Some(Request::DebateCancel {plan_id,..}) if plan_id==identity)
+                },
+                "{size:?}, limit {limit}, recovery {recovery}, {code:?}: {:?}",
+                app.pending
+            );
+        }
+    }
+}
+#[test]
+fn contract_inside_80x24() {
+    contract(1.0, true, (80, 24));
+}
+#[test]
+fn contract_inside_120x36() {
+    contract(1.0, true, (120, 36));
+}
+#[test]
+fn contract_above_80x24() {
+    contract(0.01, false, (80, 24));
+}
+#[test]
+fn contract_above_120x36() {
+    contract(0.01, false, (120, 36));
+}
+#[test]
+fn contract_no_limit_80x24() {
+    contract(0.0, false, (80, 24));
+}
+#[test]
+fn contract_no_limit_120x36() {
+    contract(0.0, false, (120, 36));
+}
+
+#[test]
+fn pending_confirmation_notice_agrees_with_selected_default() {
+    for size in [(80, 24), (120, 36)] {
+        for (limit, default) in [
+            (1.0, "Run (recommended)"),
+            (0.01, "Back (recommended)"),
+            (0.0, "Back (recommended)"),
+        ] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            app.guided.screen = None;
+            app.confirmation_limit_usd = limit;
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id: EventId::new(),
+                preflight: debate(3, true, false, false, 10).plan,
+                cursor: Cursor::new(1).unwrap(),
+            });
+            assert!(
+                app.notice.as_deref().unwrap_or("").contains(default),
+                "{size:?}, {limit}: {:?}",
+                app.notice
+            );
+        }
+    }
+}
+
+#[test]
+fn room_quote_requires_the_visible_exact_receipt() {
+    let size = (80, 24);
+    for (key, modifiers, draw, replace, confirm) in [
+        (KeyCode::Char('y'), KeyModifiers::NONE, false, false, None),
+        (KeyCode::Char('y'), KeyModifiers::NONE, true, true, None),
+        (KeyCode::Enter, KeyModifiers::CONTROL, true, false, None),
+        (KeyCode::Enter, KeyModifiers::NONE, true, false, Some(false)),
+        (
+            KeyCode::Char('Y'),
+            KeyModifiers::SHIFT,
+            true,
+            false,
+            Some(true),
+        ),
+    ] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        app.guided.screen = None;
+        app.confirmation_limit_usd = 10.0;
+        let run_id = EventId::new();
+        let mut quote = QuestionPreflight {
+            run_id,
+            receipt_id: "first".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "first-fingerprint".into(),
+                upper_bound_micros: 2_340_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![WorkId::new()],
+            expires_at: DateTime::from(
+                std::time::SystemTime::now() + std::time::Duration::from_secs(120),
+            ),
+            reason: QuestionReviewReason::Requested,
+        };
+        app.session.snapshot.preflights = vec![PendingPreflight::Question(quote.clone())];
+        if draw {
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                .unwrap();
+            let frame: String = terminal
+                .backend()
+                .buffer()
+                .content()
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            assert!(frame.contains("$2.34"), "{frame}");
+        }
+        if replace {
+            quote.receipt_id = "replacement".into();
+            quote.quote.fingerprint = "replacement-fingerprint".into();
+            app.session.snapshot.preflights = vec![PendingPreflight::Question(quote)];
+        }
+        app.handle(
+            Event::Key(KeyEvent::new(key, modifiers)),
+            std::time::Duration::ZERO,
+        );
+        match (confirm, app.pending) {
+            (
+                Some(true),
+                Some(Request::QuestionConfirm {
+                    run_id: actual,
+                    confirm: true,
+                    ..
+                }),
+            )
+            | (Some(false), Some(Request::QuestionCancel { run_id: actual, .. })) => {
+                assert_eq!(actual, run_id);
+            }
+            (None, None) => {}
+            (expected, actual) => {
+                panic!("{key:?} {modifiers:?}: expected {expected:?}, got {actual:?}")
+            }
+        }
+    }
+}

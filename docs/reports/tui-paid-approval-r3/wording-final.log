@@ -1,0 +1,119 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.39s
+     Running tests/owned_limit_scope.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/owned_limit_scope-35a1bf100f71f97e)
+
+running 5 tests
+test preflight_scope_precedes_optional_long_roster ... ok
+test guided_session_scope_80x24 ... ok
+test preflight_session_scope_80x24 ... ok
+test guided_session_scope_120x36 ... ok
+test preflight_session_scope_120x36 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 10 tests
+test hidden_preflight_enter_chooses_safe_back ... ok
+test preflight_uses_its_actual_padded_width_for_money_tokens ... ok
+test covered_preflight_leaves_export_filename_keys_to_visible_editor ... ok
+test oversized_money_is_refused_without_a_partial_number ... ok
+test a_long_confirmation_limit_is_not_split_mid_number ... ok
+test advertised_size_recovers_a_long_actual_confirmation_limit ... ok
+test dismissing_a_covering_recovery_still_needs_the_price_redrawn ... ok
+test latest_price_needs_a_draw_after_resize_or_new_plan ... ok
+test invisible_preflight_never_approves_at_report_sizes ... ok
+test supported_preflight_keeps_all_price_fields_before_long_roster_and_draft ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight-598cc8ccd33fc0e8)
+
+running 17 tests
+test cancel_and_expiry_restore_prior_status_but_confirmation_does_not ... ok
+test enter_policy_respects_exact_allowance_and_reservation_boundaries ... ok
+test enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations ... ok
+test controls_bind_to_plan_identity_and_pending_state_blocks_them ... ok
+test census_shows_passes_and_reserved_attempts ... ok
+test crosscheck_shows_optional_extraction_call ... ok
+test debate_shows_core_count_with_round_scoring_per_configured_round ... ok
+test over_limit_review_explains_y_and_keeps_enter_as_editing ... ok
+test grill_shows_rounds_times_two_grillers_plus_one ... ok
+test probe_shows_adjusted_participant_count_and_estimate ... ok
+test survey_distinguishes_new_and_existing_answers ... ok
+test judge_only_preflight_has_no_round_scoring ... ok
+test tournament_shows_k_plus_down_to_two_answers_and_k_minus_one_judges ... ok
+test post_pick_shows_selected_sources_default_judging_and_excluded_billing ... ok
+test zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap ... ok
+test confirmation_policy_inside_above_and_without_limit_at_both_sizes ... ok
+test enter_confirmation_contract_inside_above_and_without_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/preflight_warning_words.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight_warning_words-5aba0577e9f77715)
+
+running 2 tests
+test warning_scope_80x24 ... ok
+test warning_scope_120x36 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/quoted_followup_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quoted_followup_visibility-1af006c67ab3fddf)
+
+running 21 tests
+test saved_quote_no_draw_120x36 ... ok
+test saved_quote_tiny_40x24 ... ok
+test saved_quote_tiny_60x20 ... ok
+test saved_quote_no_draw_80x24 ... ok
+test saved_quote_above_limit_explicit_y_80x24 ... ok
+test saved_quote_long_title_80x24 ... ok
+test capped_scope_120x36 ... ok
+test saved_quote_long_title_120x36 ... ok
+test saved_quote_tiny_80x15 ... ok
+test saved_quote_resize_80x24 ... ok
+test capped_scope_80x24 ... ok
+test saved_quote_resize_120x36 ... ok
+test saved_quote_no_allowance_explicit_y_80x24 ... ok
+test saved_quote_above_limit_explicit_y_120x36 ... ok
+test saved_quote_no_allowance_explicit_y_120x36 ... ok
+test saved_followup_names_session_limit_and_separate_ledgers ... ok
+test saved_quote_zero_estimate_no_allowance_120x36 ... ok
+test saved_quote_zero_estimate_no_allowance_80x24 ... ok
+test paid_followup_owns_screen_and_keys_over_retained_start_screen ... ok
+test saved_quote_visible_80x24 ... ok
+test saved_quote_visible_120x36 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/stale_preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/stale_preflight-8993c86745540940)
+
+running 26 tests
+test live_second_80x24 ... ok
+test same_cursor_ack_80x24 ... ok
+test same_owner_replay_80x24 ... ok
+test same_owner_ack_80x24 ... ok
+test unrelated_fresh_80x24 ... ok
+test retired_guided_80x24 ... ok
+test opaque_terminal_80x24 ... ok
+test same_cursor_ack_120x36 ... ok
+test opaque_same_head_80x24 ... ok
+test live_second_120x36 ... ok
+test opaque_unchanged_80x24 ... ok
+test unrelated_fresh_120x36 ... ok
+test same_owner_replay_120x36 ... ok
+test same_owner_ack_120x36 ... ok
+test retired_guided_120x36 ... ok
+test finished_result_80x24 ... ok
+test opaque_terminal_120x36 ... ok
+test opaque_same_head_120x36 ... ok
+test opaque_unchanged_120x36 ... ok
+test finished_result_120x36 ... ok
+test resolved_80x24 ... ok
+test judge_only_80x24 ... ok
+test finished_keys_80x24 ... ok
+test judge_only_120x36 ... ok
+test finished_keys_120x36 ... ok
+test resolved_120x36 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

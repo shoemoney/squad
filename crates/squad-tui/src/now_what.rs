@@ -1795,6 +1795,9 @@ impl App {
             }
             return false;
         };
+        if self.now_what.confirmation.is_some() && key.kind != KeyEventKind::Press {
+            return true;
+        }
         if key.kind == KeyEventKind::Release {
             return true;
         }
@@ -1806,19 +1809,23 @@ impl App {
             self.dirty = true;
             return false;
         }
+        let shifted_paid_approval = self.now_what.confirmation.is_some()
+            && self.now_what.quoted_cost.is_some()
+            && key.modifiers == crossterm::event::KeyModifiers::SHIFT
+            && matches!(key.code, KeyCode::Char('y' | 'Y'));
         if matches!(key.code, KeyCode::F(_))
             || !(key.modifiers.is_empty()
-                || (self.now_what.reading
+                || shifted_paid_approval
+                || (self.now_what.confirmation.is_none()
+                    && self.now_what.reading
                     && key.modifiers == crossterm::event::KeyModifiers::SHIFT))
         {
             return false;
         }
         if self.now_what.confirmation.is_some()
-            && self
-                .now_what
-                .quoted_cost
-                .as_ref()
-                .is_some_and(|cost| cost.estimated_usd > self.confirmation_limit_usd)
+            && self.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                !crate::paid_disclosure::within_limit(cost, self.confirmation_limit_usd)
+            })
             && key.code == KeyCode::Enter
         {
             self.choose_now_what(Action::Back);
@@ -2424,8 +2431,13 @@ impl App {
                 }
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
-                menu.title
-                    .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
+                menu.title.push(format!(
+                    "Remaining today: {}.",
+                    squad_protocol::human_money::usd(
+                        remaining.max(0.0),
+                        squad_protocol::human_money::Rounding::Down
+                    )
+                ));
             }
             self.now_what.menu.as_mut().unwrap().hint =
                 "Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit".into();

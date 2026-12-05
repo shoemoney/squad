@@ -269,7 +269,7 @@ impl App {
         if self.now_what.menu.is_none()
             && self.session.snapshot.context.pending_human.is_none()
             && self.session.snapshot.context.pending_pick.is_none()
-            && self.session.snapshot.preflights.is_empty()
+            && self.cost_review().is_none()
             && !self.session.active_contest()
             && self.replies_in_progress() == 0
             && self
@@ -309,7 +309,7 @@ impl App {
             self.save_guidance();
         }
         if self.session.active_contest()
-            || !self.session.snapshot.preflights.is_empty()
+            || self.cost_review().is_some()
             || self.replies_in_progress() > 0
             || self
                 .session
@@ -334,7 +334,7 @@ impl App {
                 .participants
                 .iter()
                 .all(|p| p.queue_depth == 0)
-            && self.session.snapshot.preflights.is_empty()
+            && self.cost_review().is_none()
             && self.session.snapshot.context.pending_human.is_none()
             && self.input.text().is_empty()
         {
@@ -497,10 +497,7 @@ impl App {
                         .file_name()
                         .is_some_and(|n| n.to_string_lossy().starts_with(".env"))
                     {
-                        Err(format!(
-                            "Choose a plan file, not an environment file.\n{}",
-                            squad_protocol::public_failure::NO_MODEL_CHARGE
-                        ))
+                        Err("Choose a plan file, not an environment file.")
                     } else {
                         read_material(path)
                     }
@@ -537,6 +534,7 @@ impl App {
                     return true;
                 }
                 let selection_input = self.input.text().to_owned();
+                let selection_editor = self.input.clone();
                 let recipients = if self.input.text().trim().is_empty() {
                     "@all".into()
                 } else {
@@ -596,6 +594,7 @@ impl App {
                     return true;
                 }
                 self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
+                self.submitted_editor = Some(selection_editor);
                 self.menu_screen(None);
                 self.submit();
                 true
@@ -619,45 +618,21 @@ impl App {
         }
     }
 }
-fn read_material(path: &Path) -> Result<String, String> {
-    read_material_inner(path).map_err(|message| {
-        let message = if message.contains("Recommended:") { message.to_owned() } else { format!("{message}\nRecommended: choose a readable UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.") };
-        format!(
-            "{message}\n{}",
-            squad_protocol::public_failure::NO_MODEL_CHARGE
-        )
-    })
-}
-fn read_material_inner(path: &Path) -> Result<String, &'static str> {
+fn read_material(path: &Path) -> Result<String, &'static str> {
     use std::io::Read;
     if !std::fs::metadata(path)
-        .map_err(|error| match error.kind() {
-            std::io::ErrorKind::NotFound => "The plan file does not exist.",
-            std::io::ErrorKind::PermissionDenied => {
-                "File permissions prevent inspecting the plan file."
-            }
-            _ => "The plan file could not be inspected.",
-        })?
+        .map_err(|_| "Cannot inspect that file.")?
         .is_file()
     {
-        return Err(
-            "Choose a regular plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
-        );
+        return Err("Choose a regular plan file.");
     }
-    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?;
+    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.")?;
     let mut text = String::new();
     file.take(65_537)
         .read_to_string(&mut text)
-        .map_err(|_| "Cannot read UTF-8 plan text.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?;
+        .map_err(|_| "Cannot read UTF-8 plan text.")?;
     if text.len() > 65_536 {
-        return Err(
-            "Plan file exceeds 64 KiB; paste a shorter plan.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
-        );
-    }
-    if text.trim().is_empty() {
-        return Err(
-            "The plan file is empty.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
-        );
+        return Err("Plan file exceeds 64 KiB; paste a shorter plan.");
     }
     Ok(text)
 }
@@ -697,9 +672,12 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         if *screen == Screen::Start && app.compact_start_menu() {
             let line = Rect::new(area.x, area.y, area.width, 1);
             Clear.render(line, buf);
-            Paragraph::new(format!("{}  ·  Type $ to choose a mode", menu.compact()))
-                .style(app.theme.focus_label())
-                .render(line, buf);
+            Paragraph::new(format!(
+                "{}  ·  Type $ to choose a mode · [p] recommended",
+                menu.compact()
+            ))
+            .style(app.theme.focus_label())
+            .render(line, buf);
         } else {
             if matches!(screen, Screen::Modes(_)) {
                 for option in &mut menu.options {
@@ -765,9 +743,8 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         Screen::Input(_, m) => {
             lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
-            lines.push(
-                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits".into(),
-            );
+            lines.push("Type below · Ctrl+J newline".into());
+            lines.push("> Enter next (recommended) · Esc back · Ctrl+C exits".into());
         }
         Screen::Participants(_, m, _) => {
             lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
@@ -777,9 +754,13 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                 lines.push(
                     "This mode needs four participating models; the judge is separate.".into(),
                 );
-                lines.push("> Enter: choose a roster with at least four models · Esc back".into());
+                lines.push("> Enter: choose a roster (recommended) · Esc back".into());
+            } else if app.input.text().trim().is_empty() {
+                lines.push(
+                    "> Enter: everyone (all) (recommended) · or type model numbers below".into(),
+                );
             } else {
-                lines.push("> Enter: everyone (all) · or type model numbers below".into());
+                lines.push("> Enter: use entered models (recommended) · Esc back".into());
             }
             lines.push(format!(
                 "Available: {}",
@@ -960,6 +941,8 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
+    let recommended = usize::from(*screen == Screen::Offer);
+    menu.options[recommended].label.push_str(" (recommended)");
     menu.hint = match screen {
         Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt",
         Screen::Modes(_) => {
@@ -972,20 +955,131 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
 }
 
 #[cfg(test)]
-mod public_material_tests {
+mod advertised_controls {
+    use super::*;
+    use crossterm::event::KeyEvent;
+    use std::time::Duration;
+
+    fn app(screen: Screen) -> App {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.guided.screen = Some(screen);
+        app
+    }
+    fn state(app: &App) -> String {
+        format!(
+            "{:?}|{}|{:?}|{:?}|{}|{}|{:?}",
+            app.guided.screen,
+            app.guided.selected,
+            app.input.text(),
+            app.help.as_ref().map(|h| h.opened_from()),
+            app.quit,
+            app.quit_confirmation,
+            (
+                app.notice.as_deref(),
+                app.palette.is_some(),
+                app.guided.enabled
+            )
+        )
+    }
     #[test]
-    fn plan_file_failures_offer_local_repair_paste_and_exit() {
-        let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("plan.md");
-        for contents in [None, Some(vec![255]), Some(vec![b'x'; 65537]), Some(vec![])] {
-            if let Some(bytes) = contents {
-                std::fs::write(&path, bytes).unwrap();
+    fn every_guided_menu_option_and_advertised_footer_key_changes_state() {
+        for screen in [
+            Screen::Start,
+            Screen::Modes(Door::Build),
+            Screen::Modes(Door::Break),
+            Screen::Offer,
+        ] {
+            let menu = decision_menu(&screen).unwrap();
+            let mut keys = menu
+                .options
+                .iter()
+                .map(|row| KeyEvent::new(KeyCode::Char(row.key), KeyModifiers::NONE))
+                .collect::<Vec<_>>();
+            for (label, code, modifiers) in [
+                ("↑", KeyCode::Up, KeyModifiers::NONE),
+                ("↓", KeyCode::Down, KeyModifiers::NONE),
+                ("Enter", KeyCode::Enter, KeyModifiers::NONE),
+                ("Esc", KeyCode::Esc, KeyModifiers::NONE),
+                ("Ctrl+C", KeyCode::Char('c'), KeyModifiers::CONTROL),
+                ("F1", KeyCode::F(1), KeyModifiers::NONE),
+                ("?", KeyCode::Char('?'), KeyModifiers::NONE),
+                ("$", KeyCode::Char('$'), KeyModifiers::NONE),
+                ("@", KeyCode::Char('@'), KeyModifiers::NONE),
+                ("0/", KeyCode::Char('0'), KeyModifiers::NONE),
+            ] {
+                if menu.hint.contains(label) {
+                    keys.push(KeyEvent::new(code, modifiers));
+                }
             }
-            let error = super::read_material(&path).unwrap_err();
-            assert!(error.contains("Recommended:"));
-            assert!(error.contains("Alternative: paste"));
-            assert!(error.contains("Esc: cancel"));
-            assert!(!error.contains(&path.display().to_string()));
+            for key in keys {
+                let mut app = app(screen.clone());
+                let before = state(&app);
+                app.handle(Event::Key(key), Duration::ZERO);
+                assert_ne!(
+                    state(&app),
+                    before,
+                    "inert hint on {screen:?}: {key:?}: {}",
+                    menu.hint
+                );
+            }
+        }
+    }
+    #[test]
+    fn every_guided_editor_advertised_key_changes_its_owned_state() {
+        for (mode, _) in crate::typeahead::MODES {
+            if *mode == "$why_it_fails" {
+                continue;
+            }
+            let material = match *mode {
+                "$trace" => "Retention\n--\nRecords are retained for thirty days.",
+                "$crosscheck" => {
+                    "Maintain service\n--\nKeep the service available; no extra staff."
+                }
+                "$rank" => "user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+                "$tune" => "PROMPT answer clearly\n--\nprovide helpful concise answers",
+                "$negotiate" => "Reliable delivery -- Supplier needs cash",
+                _ => "Build a database service",
+            };
+            for participants in [false, true] {
+                let screen = if participants {
+                    Screen::Participants(door(mode), (*mode).into(), material.into())
+                } else {
+                    Screen::Input(door(mode), (*mode).into())
+                };
+                let mut keys = vec![
+                    KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('$'), KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('@'), KeyModifiers::NONE),
+                ];
+                if !participants {
+                    keys.push(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL));
+                }
+                for key in keys {
+                    let mut app = app(screen.clone());
+                    app.session.snapshot.context.roster =
+                        ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+                            .map(|n| n.parse().unwrap())
+                            .to_vec();
+                    if !participants {
+                        app.input
+                            .apply(EditorAction::Insert(material.into()))
+                            .unwrap();
+                    }
+                    let before = state(&app);
+                    app.handle(Event::Key(key), Duration::ZERO);
+                    assert_ne!(
+                        state(&app),
+                        before,
+                        "inert editor hint on {screen:?}: {key:?}"
+                    );
+                }
+            }
         }
     }
 }

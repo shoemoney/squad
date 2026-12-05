@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/negative_nancy_view.rs
 expression: screen
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 No members · /models to choose
    Save the result: /save
    Reasons this will fail

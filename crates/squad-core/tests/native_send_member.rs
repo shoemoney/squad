@@ -360,12 +360,11 @@ async fn check_native_member_failure(
             .iter()
             .find(|record| record.attempt == 1 && record.ended_at.is_some())
             .unwrap();
-        assert!(first.provider_metadata.get("resultUnknown").is_none());
+        assert!(!first.provider_metadata.contains_key("resultUnknown"));
         assert!(
             first
                 .provider_metadata
-                .get("providerTerminalResponse")
-                .is_some()
+                .contains_key("providerTerminalResponse")
         );
     }
     if !can_retry && run_cap.is_some() {
@@ -379,10 +378,9 @@ async fn check_native_member_failure(
             Some(&serde_json::json!(true))
         );
         assert!(
-            terminal
+            !terminal
                 .provider_metadata
-                .get("providerTerminalResponse")
-                .is_none()
+                .contains_key("providerTerminalResponse")
         );
     }
     if !can_retry {

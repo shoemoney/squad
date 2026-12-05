@@ -1067,6 +1067,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
                 if let Event::Key(event) = input
                     && event.kind != KeyEventKind::Release
+                    && (!matches!(event.code, bindings::ENTER | bindings::APPROVE_PAID)
+                        || squad_tui::widgets::menu::is_plain_press(&event))
                 {
                     match event.code {
                         bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
@@ -1318,7 +1320,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         if picker.nothing_works() && minimum_context.is_some() {
             picker.selected = if include_paid { 2 } else { 3 };
             picker.message = if include_paid {
-                "No checked replacement fits this step. Use free models ($0) is selected; the paid roster will be replaced only after confirmation.".into()
+                "No checked replacement fits this step. Use free models ($0.00) is selected; the paid roster will be replaced only after confirmation.".into()
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
@@ -1768,8 +1770,8 @@ fn judge_recovery_menu(
     let mut rows = choices.iter().enumerate().skip(page * PAGE).take(PAGE).enumerate().map(|(offset, (index, result))| {
         let paid_to_free = !judge_is_free(current) && result.free;
         let mut description = if paid_to_free { "PAID → FREE judge replacement. All paid members stay unchanged. Free judges are limited. Review the PRD quote before approval.".to_owned() } else { "Save only this fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider work.".to_owned() };
-        if !picker.proven.contains(&result.model) { description.push_str(" Full catalog proof is incomplete; role/readiness evidence only."); }
-        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({})", result.model, if result.free { "FREE $0" } else { "PAID" }), description, JudgeSelection::Model(index))
+        if !picker.proven.contains(&result.model) { description.push_str(" The full model check has not finished. F1 shows this judge’s check results."); }
+        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({}){}", result.model, if result.free { "FREE $0.00" } else { "PAID" }, if offset == 0 { " (recommended)" } else { "" }), description, JudgeSelection::Model(index))
     }).collect::<Vec<_>>();
     if page > 0 {
         rows.push(row(
@@ -1789,7 +1791,11 @@ fn judge_recovery_menu(
     }
     rows.push(row(
         'r',
-        "Rescan judges".into(),
+        if choices.is_empty() {
+            "Rescan judges (recommended)".into()
+        } else {
+            "Rescan judges".into()
+        },
         "Recheck health within the same approved budget".into(),
         JudgeSelection::Rescan,
     ));
@@ -1814,12 +1820,8 @@ fn judge_recovery_menu(
         );
     }
     let mut menu = Menu::new(title, rows, exit);
-    menu.hint = if choices.is_empty() {
-        "Enter/r rescan (selected) · Esc/q back with saved trees"
-    } else {
-        "↑/↓ j/k choose · Enter save judge and review PRD · r rescan · Esc/q back"
-    }
-    .into();
+    menu.hint =
+        "↑/↓ j/k choose · Enter use selected · r rescan · Esc/q back with saved trees".into();
     menu
 }
 
@@ -2147,7 +2149,7 @@ fn apply_context_repair(
         .position(|checked| *checked)
         .unwrap_or(0);
     picker.message = if paid && !same_class && count > 0 {
-        "Use the proven free roster ($0 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
+        "Use the proven free roster ($0.00 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
     } else {
         format!(
             "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
@@ -2344,7 +2346,7 @@ fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], tas
             .unwrap_or_else(|| "previous roster".into());
         let prices = if paid == 0 {
             format!(
-                "{previous} → free roster: {free} fresh free models selected instead ($0 replies)"
+                "{previous} → free roster: {free} fresh free models selected instead ($0.00 replies)"
             )
         } else if free == 0 {
             format!(
@@ -2486,12 +2488,19 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
                 String::new()
             };
             format!(
-                "Paid option only: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
-                (estimate * 100.0).ceil() / 100.0
+                "Paid option only: about {} at most for {priced} models{missing}. Session limit: {}.",
+                squad_protocol::human_money::usd(
+                    estimate,
+                    squad_protocol::human_money::Rounding::Up
+                ),
+                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
             )
         }
         None => {
-            format!("Scan price unavailable right now; daily budget limits it to ${budget:.2}.")
+            format!(
+                "Scan price unavailable right now; session limit bounds it to {}.",
+                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
+            )
         }
     }
 }
@@ -3187,6 +3196,22 @@ mod alias_judge_recheck {
 mod scan_price_tests {
     use super::*;
     #[tokio::test]
+    async fn missing_scan_price_preserves_a_one_microdollar_limit() {
+        let server = wiremock::MockServer::start().await;
+        wiremock::Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(wiremock::ResponseTemplate::new(503))
+            .mount(&server)
+            .await;
+        let shown =
+            paid_scan_estimate(&format!("{}/api/v1/", server.uri()), "synthetic", 0.000001).await;
+        assert_eq!(
+            shown,
+            "Scan price unavailable right now; session limit bounds it to $0.000001."
+        );
+        assert!(!shown.contains("$0.00."));
+    }
+
+    #[tokio::test]
     async fn stalled_price_catalog_can_quit_and_times_out_to_consent_fallback() {
         use tokio::io::AsyncReadExt;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -3226,7 +3251,7 @@ mod scan_price_tests {
         .unwrap();
         assert_eq!(
             text,
-            "Scan price unavailable right now; daily budget limits it to $2.00."
+            "Scan price unavailable right now; session limit bounds it to $2.00."
         );
         server.abort();
     }
@@ -3989,7 +4014,7 @@ mod patch_recovery_tests {
         assert!(
             picker.message.contains("Only 1")
                 && picker.message.contains("paid roster → free roster")
-                && picker.message.contains("$0 replies")
+                && picker.message.contains("$0.00 replies")
         );
     }
     #[test]
@@ -4080,6 +4105,128 @@ mod patch_recovery_tests {
 
 #[cfg(test)]
 mod session_c_judge_tests {
+    fn judge_recovery_vocabulary(size: (u16, u16)) {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: Some(root.path().join("config")),
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_MODEL_FREE".into(), "fixture/current:free".into()),
+            ("SQUAD_JUDGE_MODEL".into(), "fixture/current:free".into()),
+        ]);
+        let config = load_scan_config(&options, &env).unwrap();
+        let mut result = ready("fresh", "fixture/fresh-judge:free", true);
+        result.readiness.as_mut().unwrap().reason = "Strict ballot JSON and labels passed".into();
+        let mut picker = Picker::new(
+            vec![PickerCandidate {
+                id: result.model.clone(),
+                nick: result.nick.clone(),
+                free: true,
+                note: None,
+                order: 0,
+                hidden: false,
+            }],
+            squad_core::ping::PingReport {
+                models: vec![result],
+                notice: None,
+            },
+            true,
+        );
+        for proven in [false, true] {
+            if proven {
+                picker.proven.insert(picker.results[0].model.clone());
+            }
+            let choices = vec![&picker.results[0]];
+            let mut menu = judge_recovery_menu(&picker, &config, &choices, 0);
+            let description = &menu.options[0].description;
+            assert_eq!(
+                description.contains("full model check has not finished"),
+                !proven,
+                "{description}"
+            );
+            assert!(
+                !description.contains("catalog proof") && !description.contains("role/readiness"),
+                "{description}"
+            );
+            assert_eq!(
+                menu.options
+                    .iter()
+                    .filter(|o| o.label.contains("(recommended)"))
+                    .count(),
+                1
+            );
+            assert!(menu.options[menu.selected].label.contains("(recommended)"));
+            assert!(menu.hint.contains("Enter use selected"), "{}", menu.hint);
+            let theme = squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor);
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
+                .unwrap();
+            let screen: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(
+                !screen.contains("catalog proof") && !screen.contains("role/readiness"),
+                "{screen}"
+            );
+            assert!(
+                screen.contains("recommended") && screen.contains("Back to the failed PRD"),
+                "{screen}"
+            );
+            let key = |code| Event::Key(crossterm::event::KeyEvent::new(code, KeyModifiers::NONE));
+            let mut help = None;
+            assert!(member_recovery_help_event(
+                &mut help,
+                &key(KeyCode::F(1)),
+                &menu,
+                &picker
+            ));
+            let notice = help.as_ref().unwrap().notice.as_deref().unwrap();
+            assert!(
+                notice.contains("Strict ballot JSON and labels passed"),
+                "{notice}"
+            );
+            menu.key(crossterm::event::KeyEvent::new(
+                KeyCode::Down,
+                KeyModifiers::NONE,
+            ));
+            assert!(matches!(
+                menu.key(crossterm::event::KeyEvent::new(
+                    KeyCode::Enter,
+                    KeyModifiers::NONE
+                )),
+                squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Rescan)
+            ));
+        }
+        let menu = judge_recovery_menu(&picker, &config, &[], 0);
+        assert!(menu.options[menu.selected].label.contains("(recommended)"));
+        assert_eq!(
+            menu.options
+                .iter()
+                .filter(|o| o.label.contains("(recommended)"))
+                .count(),
+            1
+        );
+        assert!(menu.hint.contains("Enter use selected"));
+    }
+    #[test]
+    fn judge_recovery_vocabulary_80x24() {
+        judge_recovery_vocabulary((80, 24));
+    }
+    #[test]
+    fn judge_recovery_vocabulary_120x36() {
+        judge_recovery_vocabulary((120, 36));
+    }
     #[test]
     fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
         let root = tempfile::tempdir().unwrap();

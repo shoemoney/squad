@@ -23,6 +23,9 @@ class RecordingProxy(AbstractContextManager):
         self.quota_reset_ms = (int(time.time()) + 3600) * 1000
         self.aliases = {}
         self.ping_delay = 0
+        # A case may explicitly price an alias using its concrete fixture row.
+        # Production still decides whether that held price admits a probe.
+        self.catalog_aliases = {}
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -63,12 +66,12 @@ class RecordingProxy(AbstractContextManager):
                             status, content_type, data = response.status, response.getheader('Content-Type', 'application/json'), response.read()
                         finally:
                             connection.close()
-                    if owner.aliases and self.command=='GET' and self.path.endswith('/models') and status==200:
-                        catalog=json.loads(data)
-                        models={model['id']:model for model in catalog['data']}
-                        for alias,concrete in owner.aliases.items():
-                            catalog['data'].append(dict(models[concrete],id=alias))
-                        data=json.dumps(catalog).encode()
+                        if self.command == 'GET' and self.path == '/api/v1/models' and status == 200 and owner.catalog_aliases:
+                            catalog = json.loads(data)
+                            models = {row['id']: row for row in catalog['data']}
+                            for alias, concrete in owner.catalog_aliases.items():
+                                catalog['data'].append(dict(models[concrete], id=alias))
+                            data = json.dumps(catalog).encode()
                     record['status'] = status
                     self.send_response(status)
                     self.send_header('Content-Type', content_type)

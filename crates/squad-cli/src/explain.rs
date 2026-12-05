@@ -139,6 +139,7 @@ pub fn fix(code: ErrorCode) -> String {
         }
         REGEN_NOT_ALLOWED => "send a new message instead of regenerating this reply.".into(),
         NOTHING_TO_STOP => "nothing is running; send a message to start work.".into(),
+        COST_EXCEEDED_APPROVAL => "review a new quote or choose work that fits the approved amount.".into(),
         COST_UNKNOWN => {
             "wait for pending receipts to settle, or choose models with published prices; raising the daily cap does not fix missing prices.".into()
         }

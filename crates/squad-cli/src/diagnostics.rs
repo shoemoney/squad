@@ -1,20 +1,37 @@
 //! Read-only diagnostic projections; callers run these independently.
 use crate::export::open_readonly;
+use squad_protocol::human_money::{Rounding, compare_usd, micros, usd};
 use std::{fmt::Write, path::Path};
 
 pub fn accounting(data_dir: &Path, day: &str, limit: f64) -> Result<String, String> {
     if !data_dir.join("squad.db").exists() {
         return Ok(format!(
-            "Daily accounting: {day}; actual $0.00; reserved $0.00; effective max ${limit:.2}; unknown-cost calls: 0 (no ledger yet)\n"
+            "Daily accounting: {day}; actual {}; reserved {}; effective max {}; unknown-cost calls: 0 (no ledger yet)\n",
+            micros(0_i64, Rounding::Nearest),
+            micros(0_i64, Rounding::Up),
+            usd(limit, Rounding::Up)
         ));
     }
     let db = open_readonly(data_dir).map_err(|_| "Could not read daily accounting.".to_owned())?;
     let spend = squad_store::accounting::daily(&db, day)
         .map_err(|_| "Could not read daily accounting.".to_owned())?;
+    // Keep exact integer-ledger formatting when f64 cannot represent its micros.
+    let [actual, maximum] = if spend.spent_micros.unsigned_abs() <= (1_u64 << 53) {
+        compare_usd(
+            (spend.spent_micros as f64 / 1e6, Rounding::Nearest),
+            (limit, Rounding::Up),
+        )
+    } else {
+        [
+            micros(spend.spent_micros, Rounding::Nearest),
+            usd(limit, Rounding::Up),
+        ]
+    };
     Ok(format!(
-        "Daily accounting: {day}; actual ${:.2}; reserved ${:.2}; effective max ${limit:.2}; unknown-cost calls: {}{}\n",
-        spend.spent_micros as f64 / 1e6,
-        spend.reserved_micros as f64 / 1e6,
+        "Daily accounting: {day}; actual {}; reserved {}; effective max {}; unknown-cost calls: {}{}\n",
+        actual,
+        micros(spend.reserved_micros, Rounding::Up),
+        maximum,
         spend.unknown_calls,
         if spend.unknown_calls > 0 {
             "; unreconciled charges (~)"
@@ -147,4 +164,32 @@ pub fn database_version(data_dir: &Path) -> Result<String, String> {
         "Database version: PASS - schema {version}; SQLite {}\n",
         rusqlite::version()
     ))
+}
+
+#[cfg(test)]
+mod money_group_tests {
+    #[test]
+    fn accounting_equal_actual_and_maximum_use_the_same_display() {
+        let root = tempfile::tempdir().unwrap();
+        let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
+        store
+            .call(|db| {
+                db.execute(
+                    "INSERT INTO spend_daily VALUES ('2026-12-04',14999,0,0)",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let shown = super::accounting(root.path(), "2026-12-04", 0.014999).unwrap();
+        assert!(shown.contains("actual $0.015;"), "{shown}");
+        assert!(shown.contains("effective max $0.015;"), "{shown}");
+        assert_eq!(
+            store
+                .call(|db| squad_store::accounting::daily(db, "2026-12-04"))
+                .unwrap()
+                .spent_micros,
+            14999
+        );
+    }
 }

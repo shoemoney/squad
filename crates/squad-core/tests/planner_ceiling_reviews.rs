@@ -199,3 +199,126 @@ async fn case_planners_review_the_worst_case_when_the_forecast_fits() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[tokio::test]
+async fn crosscheck_and_rolling_tournament_stop_paid_starts_after_approved_ceiling_overbill() {
+    for (kind, brief) in [
+        (
+            ContestKind::Crosscheck,
+            "@all $crosscheck Maintain service.\n--\nKeep service available.",
+        ),
+        (
+            ContestKind::Tournament,
+            "@all $tournament Maintain service.",
+        ),
+    ] {
+        let mut f = Fixture::with_roster(4).await;
+        f.config.budget.debate_confirm_usd = 0.0;
+        f.config.budget.daily_max_usd = 100.0;
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        wiremock::Mock::given(wiremock::matchers::method("POST"))
+            .and(wiremock::matchers::path("/api/v1/chat/completions"))
+            .respond_with(move |request: &wiremock::Request| {
+                let index = calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+                let id = if index == 0 {
+                    "review9-overbill".into()
+                } else {
+                    format!("review9-peer-{index}")
+                };
+                let body = support::fake_openrouter::stream_body_chunked_with_identity(
+                    "Keep service available with a staged rollout.",
+                    "stop",
+                    1024,
+                    &id,
+                    body["model"].as_str().unwrap(),
+                );
+                let body = if index == 0 {
+                    let overbill = body.replace("\"cost\":0.000045", "\"cost\":50.0");
+                    assert!(overbill.contains("\"cost\":50.0"));
+                    overbill
+                } else {
+                    body
+                };
+                support::fake_openrouter::raw_sse(body)
+            })
+            .mount(&f.fake.server)
+            .await;
+        let room = f.open(OpenMode::Interactive).await;
+        let preview = room.submit(f.request(brief)).await;
+        let plan = review(&preview).unwrap_or_else(|| panic!("{kind:?}: {preview:?}"));
+        let ceiling = plan.settings["worstCaseUsd"]
+            .as_f64()
+            .unwrap_or(plan.estimate.reserved_usd);
+        assert!(ceiling > 0.0 && ceiling < 50.0, "{plan:?}");
+        let bound = squad_store::accounting::reported_micros(ceiling).unwrap();
+        assert!(f.fake.captured_bodies().await.is_empty());
+        let result = room
+            .submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: plan.contest_id,
+                plan_id: plan.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        assert_eq!(f.scalar("SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests"), bound, "{kind:?}");
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='billing.approval.exceeded'") == 1).await;
+        assert_eq!(f.scalar("SELECT json_extract(map_json,'$.approvedMicros') FROM contest_private_maps WHERE scope_key='billing.approval.exceeded'"), bound);
+        assert_eq!(f.scalar("SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='review9-overbill'"), 50_000_000);
+        let sent = f.scalar("SELECT COUNT(*) FROM admission_starts WHERE sent_at IS NOT NULL");
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM contests WHERE active=0") == 1)
+            .await;
+        room.shutdown().await.unwrap();
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM admission_starts WHERE sent_at IS NOT NULL"),
+            sent
+        );
+        assert_eq!(f.fake.captured_bodies().await.len(), sent as usize);
+        assert_eq!(
+            f.scalar(
+                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE attempt IS NULL"
+            ),
+            0
+        );
+    }
+}
+
+#[tokio::test]
+async fn crosscheck_whole_contest_receipt_is_read_only_and_pins_the_exact_cap() {
+    let f = Fixture::with_roster(4).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let Request::UserMessage { input, parsed, .. } =
+        f.request("@all $crosscheck Maintain service.\n--\nKeep service available.")
+    else {
+        panic!("expected Crosscheck input");
+    };
+    let preview = Request::ContestPreview {
+        input,
+        parsed,
+        material: "Maintain service and keep it available.".into(),
+        focus: None,
+    };
+    let quote = room.quote_contest(preview, None).await.unwrap();
+    assert_eq!(quote.kind, ContestKind::Crosscheck);
+    assert!(quote.maximum_micros > 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_starts"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let accepted = room.confirm_contest_quote(quote.receipt_id).await;
+    assert!(
+        matches!(accepted, RequestResult::Accepted { .. }),
+        "{accepted:?}"
+    );
+    assert_eq!(
+        f.scalar("SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests"),
+        quote.maximum_micros as i64,
+    );
+    assert!(matches!(
+        room.confirm_contest_quote(quote.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    room.shutdown().await.unwrap();
+}

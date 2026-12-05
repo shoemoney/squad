@@ -42,22 +42,32 @@ pub struct DailySpendView {
 }
 impl DailySpendView {
     pub fn label(&self) -> String {
+        use squad_protocol::human_money::Rounding as MoneyRounding;
         if self.spent_usd == 0.0
             && self.reserved_usd == 0.0
             && self.limit_usd == 0.0
             && self.unknown_calls == 0
         {
-            return "Free · paid requests disabled".into();
+            return "Free · Session limit $0.00 · paid requests disabled".into();
         }
+        let (parts, limit) = squad_protocol::human_money::sum_usd(
+            &[
+                (self.spent_usd, MoneyRounding::Nearest),
+                (self.reserved_usd, MoneyRounding::Up),
+                (
+                    (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.),
+                    MoneyRounding::Down,
+                ),
+            ],
+            (self.limit_usd, MoneyRounding::Up),
+        );
         format!(
-            "Today {}{} / {} · pending {} · remaining {}",
+            "Session limit: {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            crate::widgets::budget::usd(self.spent_usd),
-            crate::widgets::budget::usd(self.limit_usd),
-            crate::widgets::budget::usd(self.reserved_usd),
-            crate::widgets::budget::usd(
-                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
-            )
+            parts.first().map_or("unavailable", String::as_str),
+            limit,
+            parts.get(1).map_or("unavailable", String::as_str),
+            parts.get(2).map_or("unavailable", String::as_str)
         )
     }
 }
@@ -140,17 +150,6 @@ pub trait RoomPort: Send + Sync {
     }
 
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult>;
-    fn refresh_question(&self, _run_id: EventId) -> RoomFuture<'_, RequestResult> {
-        Box::pin(async {
-            squad_core::router::rejected(
-                EventId::new(),
-                squad_store::StoreError::Domain(
-                    ErrorCode::NOT_READY,
-                    "Question quote refresh is unavailable. Press Esc to cancel.",
-                ),
-            )
-        })
-    }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError>;
     fn page_events(
         &self,
@@ -247,6 +246,9 @@ impl ContestView {
         {
             return "Waiting for your plan · /continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels".into();
         }
+        if self.state.as_ref().is_some_and(crate::pause::is_human_wait) {
+            return "Waiting for you · review the pending question · /stop cancels".into();
+        }
         crate::widgets::contest_status::report_header(
             self.outcome()
                 .unwrap_or(crate::widgets::contest_status::RunOutcome::Running),
@@ -299,6 +301,8 @@ impl ContestLifecycle {
             "{}: {} · {}",
             if self.status.is_terminal() {
                 "Latest result"
+            } else if self.status == LifecycleStatus::HumanWaiting {
+                "Waiting for you"
             } else {
                 "Now running"
             },
@@ -812,18 +816,16 @@ impl Session {
                 Some(amounts[1] + amounts[2])
             } else {
                 self.snapshot.preflights.first().map(|p| {
-                    let estimate = match p {
+                    let reserved = match p {
                         PendingPreflight::Question(p) => {
-                            return self.snapshot.daily_spend.spent_usd
-                                + self.snapshot.daily_spend.reserved_usd
-                                + p.quote.upper_bound_micros as f64 / 1_000_000.;
+                            p.quote.upper_bound_micros as f64 / 1_000_000.0
                         }
-                        PendingPreflight::Debate(p) => &p.estimate,
-                        PendingPreflight::Contest(p) => &p.estimate,
+                        PendingPreflight::Debate(p) => p.estimate.reserved_usd,
+                        PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                     };
                     self.snapshot.daily_spend.spent_usd
                         + self.snapshot.daily_spend.reserved_usd
-                        + estimate.reserved_usd
+                        + reserved
                 })
             }
         } else {
@@ -880,6 +882,68 @@ impl Session {
             _ => {}
         }
     }
+    /// Resolve pause actions against canonical contest state after a resync. Most
+    /// calls borrow the snapshot; only a stale projection requires a copy.
+    pub fn command_context(&self) -> std::borrow::Cow<'_, ParseContext> {
+        let context = &self.snapshot.context;
+        let canonical = context.active_contest.as_ref().and_then(|state| {
+            self.contests
+                .get(&crate::widgets::contest_status::identity(state).0)
+                .and_then(|view| view.state.as_ref())
+        });
+        let stale_active = canonical.is_some_and(|state| {
+            Some(state) != context.active_contest.as_ref()
+                || crate::widgets::contest_status::outcome(state)
+                    != crate::widgets::contest_status::RunOutcome::Running
+        });
+        let stale_human = context.pending_human.is_some() && self.pending_human().is_none();
+        let stale_pick = context.pending_pick.as_ref().is_some_and(|pick| {
+            self.contest_lifecycle(pick.contest_id)
+                .is_some_and(|l| l.status.is_terminal())
+        });
+        if !stale_active && !stale_human && !stale_pick {
+            return std::borrow::Cow::Borrowed(context);
+        }
+        let mut current = context.clone();
+        if let Some(state) = canonical {
+            current.active_contest = (crate::widgets::contest_status::outcome(state)
+                == crate::widgets::contest_status::RunOutcome::Running)
+                .then(|| state.clone());
+        }
+        if stale_human {
+            current.pending_human = None;
+        }
+        if stale_pick {
+            current.pending_pick = None;
+        }
+        std::borrow::Cow::Owned(current)
+    }
+
+    /// Terminal committed state fences a stale pending-human projection.
+    pub fn pending_human(&self) -> Option<&squad_protocol::parser::PendingHuman> {
+        let pending = self.snapshot.context.pending_human.as_ref()?;
+        let state = self
+            .contests
+            .get(&pending.contest_id)
+            .and_then(|view| view.state.as_ref())
+            .or_else(|| {
+                self.snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .filter(|state| {
+                        crate::widgets::contest_status::identity(state).0 == pending.contest_id
+                    })
+            });
+        if state.is_some_and(|state| {
+            crate::widgets::contest_status::outcome(state)
+                != crate::widgets::contest_status::RunOutcome::Running
+        }) {
+            return None;
+        }
+        Some(pending)
+    }
+
     pub fn contest_lifecycle(&self, id: ContestId) -> Option<ContestLifecycle> {
         use crate::widgets::contest_status::{self, RunOutcome};
         let view = self.contests.get(&id)?;
@@ -962,6 +1026,9 @@ impl Session {
                 ),
                 _ => format!("{answer} <your note> · {continue_command}"),
             }
+        } else if crate::pause::is_human_wait(state) {
+            status = LifecycleStatus::HumanWaiting;
+            crate::pause::UNAVAILABLE_ROW.into()
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
             format!(

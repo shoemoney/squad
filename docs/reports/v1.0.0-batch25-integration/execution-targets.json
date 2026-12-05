@@ -1,0 +1,929 @@
+{
+  "source": "646ceba5613141dca3243d87dd869be44b98c11f",
+  "status": "INTERRUPTED; target starts only, no completed gate counts",
+  "raw_log_sha256": "5b01506fe7ac725ed94d72602e46649897920fa1b8d68f4a7f158ad75126b873",
+  "running_records": [
+    {
+      "line": 11,
+      "package": "squad-agents",
+      "target": "unittests src/lib.rs"
+    },
+    {
+      "line": 71,
+      "package": "squad-agents",
+      "target": "tests/agents_attribution.rs"
+    },
+    {
+      "line": 79,
+      "package": "squad-agents",
+      "target": "tests/agents_bass_ackwards_prd.rs"
+    },
+    {
+      "line": 87,
+      "package": "squad-agents",
+      "target": "tests/agents_blow_it_up.rs"
+    },
+    {
+      "line": 95,
+      "package": "squad-agents",
+      "target": "tests/agents_census.rs"
+    },
+    {
+      "line": 103,
+      "package": "squad-agents",
+      "target": "tests/agents_context.rs"
+    },
+    {
+      "line": 112,
+      "package": "squad-agents",
+      "target": "tests/agents_debugging.rs"
+    },
+    {
+      "line": 119,
+      "package": "squad-agents",
+      "target": "tests/agents_decide.rs"
+    },
+    {
+      "line": 126,
+      "package": "squad-agents",
+      "target": "tests/agents_forecast.rs"
+    },
+    {
+      "line": 135,
+      "package": "squad-agents",
+      "target": "tests/agents_forge.rs"
+    },
+    {
+      "line": 142,
+      "package": "squad-agents",
+      "target": "tests/agents_integration.rs"
+    },
+    {
+      "line": 190,
+      "package": "squad-agents",
+      "target": "tests/agents_judge.rs"
+    },
+    {
+      "line": 207,
+      "package": "squad-agents",
+      "target": "tests/agents_negotiate.rs"
+    },
+    {
+      "line": 214,
+      "package": "squad-agents",
+      "target": "tests/agents_openrouter.rs"
+    },
+    {
+      "line": 257,
+      "package": "squad-agents",
+      "target": "tests/agents_rank.rs"
+    },
+    {
+      "line": 264,
+      "package": "squad-agents",
+      "target": "tests/agents_readback.rs"
+    },
+    {
+      "line": 271,
+      "package": "squad-agents",
+      "target": "tests/agents_registry.rs"
+    },
+    {
+      "line": 282,
+      "package": "squad-agents",
+      "target": "tests/agents_resolver.rs"
+    },
+    {
+      "line": 307,
+      "package": "squad-agents",
+      "target": "tests/agents_survey.rs"
+    },
+    {
+      "line": 314,
+      "package": "squad-agents",
+      "target": "tests/agents_trace.rs"
+    },
+    {
+      "line": 323,
+      "package": "squad-agents",
+      "target": "tests/agents_tune.rs"
+    },
+    {
+      "line": 331,
+      "package": "squad-agents",
+      "target": "tests/agents_wire_schema.rs"
+    },
+    {
+      "line": 345,
+      "package": "squad-agents",
+      "target": "tests/agents_worker.rs"
+    },
+    {
+      "line": 357,
+      "package": "squad-agents",
+      "target": "tests/attempt_tracing_audit.rs"
+    },
+    {
+      "line": 364,
+      "package": "squad-agents",
+      "target": "tests/catalog.rs"
+    },
+    {
+      "line": 387,
+      "package": "squad-agents",
+      "target": "tests/isolation.rs"
+    },
+    {
+      "line": 406,
+      "package": "squad-agents",
+      "target": "tests/openrouter_contract.rs"
+    },
+    {
+      "line": 423,
+      "package": "squad-agents",
+      "target": "tests/probe_price_ceiling.rs"
+    },
+    {
+      "line": 436,
+      "package": "squad-agents",
+      "target": "tests/retirement_choices.rs"
+    },
+    {
+      "line": 443,
+      "package": "squad-cli",
+      "target": "unittests src/lib.rs"
+    },
+    {
+      "line": 620,
+      "package": "squad-cli",
+      "target": "unittests src/main.rs"
+    },
+    {
+      "line": 635,
+      "package": "squad-cli",
+      "target": "tests/accessibility_scripting.rs"
+    },
+    {
+      "line": 701,
+      "package": "squad-cli",
+      "target": "tests/admission_recovery.rs"
+    },
+    {
+      "line": 708,
+      "package": "squad-cli",
+      "target": "tests/alias_cache_offline.rs"
+    },
+    {
+      "line": 715,
+      "package": "squad-cli",
+      "target": "tests/attack_chain.rs"
+    },
+    {
+      "line": 746,
+      "package": "squad-cli",
+      "target": "tests/catalog.rs"
+    },
+    {
+      "line": 759,
+      "package": "squad-cli",
+      "target": "tests/cli_errors.rs"
+    },
+    {
+      "line": 772,
+      "package": "squad-cli",
+      "target": "tests/cli_surface.rs"
+    },
+    {
+      "line": 786,
+      "package": "squad-cli",
+      "target": "tests/commands.rs"
+    },
+    {
+      "line": 814,
+      "package": "squad-cli",
+      "target": "tests/configuration.rs"
+    },
+    {
+      "line": 822,
+      "package": "squad-cli",
+      "target": "tests/doctor.rs"
+    },
+    {
+      "line": 844,
+      "package": "squad-cli",
+      "target": "tests/e2e_inventory.rs"
+    },
+    {
+      "line": 865,
+      "package": "squad-cli",
+      "target": "tests/e2e_mcp_data_inventory.rs"
+    },
+    {
+      "line": 873,
+      "package": "squad-cli",
+      "target": "tests/export.rs"
+    },
+    {
+      "line": 889,
+      "package": "squad-cli",
+      "target": "tests/foundations_audit.rs"
+    },
+    {
+      "line": 896,
+      "package": "squad-cli",
+      "target": "tests/free_judge.rs"
+    },
+    {
+      "line": 905,
+      "package": "squad-cli",
+      "target": "tests/lifecycle.rs"
+    },
+    {
+      "line": 913,
+      "package": "squad-cli",
+      "target": "tests/m3_diagnostics_audit.rs"
+    },
+    {
+      "line": 920,
+      "package": "squad-cli",
+      "target": "tests/m3_output_audit.rs"
+    },
+    {
+      "line": 927,
+      "package": "squad-cli",
+      "target": "tests/m6_credential_safety.rs"
+    },
+    {
+      "line": 934,
+      "package": "squad-cli",
+      "target": "tests/m6_observability.rs"
+    },
+    {
+      "line": 944,
+      "package": "squad-cli",
+      "target": "tests/m6_output_safety.rs"
+    },
+    {
+      "line": 953,
+      "package": "squad-cli",
+      "target": "tests/m6_performance.rs"
+    },
+    {
+      "line": 960,
+      "package": "squad-cli",
+      "target": "tests/m6_setup.rs"
+    },
+    {
+      "line": 967,
+      "package": "squad-cli",
+      "target": "tests/mcp.rs"
+    },
+    {
+      "line": 1027,
+      "package": "squad-cli",
+      "target": "tests/mcp_shutdown.rs"
+    },
+    {
+      "line": 1035,
+      "package": "squad-cli",
+      "target": "tests/models.rs"
+    },
+    {
+      "line": 1044,
+      "package": "squad-cli",
+      "target": "tests/offline_fixture.rs"
+    },
+    {
+      "line": 1119,
+      "package": "squad-cli",
+      "target": "tests/offline_launcher.rs"
+    },
+    {
+      "line": 1130,
+      "package": "squad-cli",
+      "target": "tests/onboarding.rs"
+    },
+    {
+      "line": 1150,
+      "package": "squad-cli",
+      "target": "tests/onramp.rs"
+    },
+    {
+      "line": 1230,
+      "package": "squad-cli",
+      "target": "tests/output.rs"
+    },
+    {
+      "line": 1245,
+      "package": "squad-cli",
+      "target": "tests/property_arguments.rs"
+    },
+    {
+      "line": 1255,
+      "package": "squad-cli",
+      "target": "tests/pty.rs"
+    },
+    {
+      "line": 1916,
+      "package": "squad-cli",
+      "target": "tests/real_room.rs"
+    },
+    {
+      "line": 1929,
+      "package": "squad-cli",
+      "target": "tests/release.rs"
+    },
+    {
+      "line": 1995,
+      "package": "squad-cli",
+      "target": "tests/retired_proof.rs"
+    },
+    {
+      "line": 2002,
+      "package": "squad-cli",
+      "target": "tests/save_artifacts.rs"
+    },
+    {
+      "line": 2034,
+      "package": "squad-cli",
+      "target": "tests/send.rs"
+    },
+    {
+      "line": 2064,
+      "package": "squad-cli",
+      "target": "tests/send_commands.rs"
+    },
+    {
+      "line": 2077,
+      "package": "squad-cli",
+      "target": "tests/send_no_wait.rs"
+    },
+    {
+      "line": 2085,
+      "package": "squad-cli",
+      "target": "tests/session_lifecycle.rs"
+    },
+    {
+      "line": 2112,
+      "package": "squad-cli",
+      "target": "tests/sessions.rs"
+    },
+    {
+      "line": 2137,
+      "package": "squad-cli",
+      "target": "tests/stage_admission.rs"
+    },
+    {
+      "line": 2181,
+      "package": "squad-cli",
+      "target": "tests/streaming_memory_audit.rs"
+    },
+    {
+      "line": 2188,
+      "package": "squad-cli",
+      "target": "tests/themes.rs"
+    },
+    {
+      "line": 2196,
+      "package": "squad-cli",
+      "target": "tests/ux_r4_cli.rs"
+    },
+    {
+      "line": 2233,
+      "package": "squad-cli",
+      "target": "tests/ux_r4_recovery.rs"
+    },
+    {
+      "line": 2251,
+      "package": "squad-cli",
+      "target": "tests/ux_r4_setup.rs"
+    },
+    {
+      "line": 2259,
+      "package": "squad-cli",
+      "target": "tests/ux_r5_install.rs"
+    },
+    {
+      "line": 2266,
+      "package": "squad-core",
+      "target": "unittests src/lib.rs"
+    },
+    {
+      "line": 2431,
+      "package": "squad-core",
+      "target": "tests/agent_retry_audit.rs"
+    },
+    {
+      "line": 2439,
+      "package": "squad-core",
+      "target": "tests/agents_accounting.rs"
+    },
+    {
+      "line": 2453,
+      "package": "squad-core",
+      "target": "tests/agents_integration.rs"
+    },
+    {
+      "line": 2463,
+      "package": "squad-core",
+      "target": "tests/agents_judge.rs"
+    },
+    {
+      "line": 2477,
+      "package": "squad-core",
+      "target": "tests/agents_worker.rs"
+    },
+    {
+      "line": 2491,
+      "package": "squad-core",
+      "target": "tests/attack_demo_replies.rs"
+    },
+    {
+      "line": 2500,
+      "package": "squad-core",
+      "target": "tests/banner.rs"
+    },
+    {
+      "line": 2514,
+      "package": "squad-core",
+      "target": "tests/bass_ackwards_prd_export.rs"
+    },
+    {
+      "line": 2535,
+      "package": "squad-core",
+      "target": "tests/bass_ackwards_prd_tallies.rs"
+    },
+    {
+      "line": 2560,
+      "package": "squad-core",
+      "target": "tests/bass_ackwards_prd_workflows.rs"
+    },
+    {
+      "line": 2595,
+      "package": "squad-core",
+      "target": "tests/blow_it_up_export.rs"
+    },
+    {
+      "line": 2606,
+      "package": "squad-core",
+      "target": "tests/blow_it_up_tallies.rs"
+    },
+    {
+      "line": 2615,
+      "package": "squad-core",
+      "target": "tests/blow_it_up_workflows.rs"
+    },
+    {
+      "line": 2634,
+      "package": "squad-core",
+      "target": "tests/captured_c_budget.rs"
+    },
+    {
+      "line": 2641,
+      "package": "squad-core",
+      "target": "tests/census_export.rs"
+    },
+    {
+      "line": 2650,
+      "package": "squad-core",
+      "target": "tests/census_tally.rs"
+    },
+    {
+      "line": 2665,
+      "package": "squad-core",
+      "target": "tests/census_workflows.rs"
+    },
+    {
+      "line": 2684,
+      "package": "squad-core",
+      "target": "tests/committed_progress.rs"
+    },
+    {
+      "line": 2692,
+      "package": "squad-core",
+      "target": "tests/contest_engine.rs"
+    },
+    {
+      "line": 2702,
+      "package": "squad-core",
+      "target": "tests/contest_reservations.rs"
+    },
+    {
+      "line": 2731,
+      "package": "squad-core",
+      "target": "tests/contest_storage.rs"
+    },
+    {
+      "line": 2745,
+      "package": "squad-core",
+      "target": "tests/contest_watchdog.rs"
+    },
+    {
+      "line": 2752,
+      "package": "squad-core",
+      "target": "tests/context_fit.rs"
+    },
+    {
+      "line": 2767,
+      "package": "squad-core",
+      "target": "tests/crosscheck_policy.rs"
+    },
+    {
+      "line": 2785,
+      "package": "squad-core",
+      "target": "tests/crosscheck_room.rs"
+    },
+    {
+      "line": 2833,
+      "package": "squad-core",
+      "target": "tests/debugging_export.rs"
+    },
+    {
+      "line": 2842,
+      "package": "squad-core",
+      "target": "tests/debugging_tallies.rs"
+    },
+    {
+      "line": 2852,
+      "package": "squad-core",
+      "target": "tests/debugging_workflows.rs"
+    },
+    {
+      "line": 2865,
+      "package": "squad-core",
+      "target": "tests/decide_export.rs"
+    },
+    {
+      "line": 2873,
+      "package": "squad-core",
+      "target": "tests/decide_tallies.rs"
+    },
+    {
+      "line": 2883,
+      "package": "squad-core",
+      "target": "tests/decide_workflows.rs"
+    },
+    {
+      "line": 2895,
+      "package": "squad-core",
+      "target": "tests/dispatch_reservations.rs"
+    },
+    {
+      "line": 2916,
+      "package": "squad-core",
+      "target": "tests/e2e_room.rs"
+    },
+    {
+      "line": 2959,
+      "package": "squad-core",
+      "target": "tests/executor_call.rs"
+    },
+    {
+      "line": 2971,
+      "package": "squad-core",
+      "target": "tests/export.rs"
+    },
+    {
+      "line": 2988,
+      "package": "squad-core",
+      "target": "tests/export_file.rs"
+    },
+    {
+      "line": 2997,
+      "package": "squad-core",
+      "target": "tests/followup_recovery_property.rs"
+    },
+    {
+      "line": 3014,
+      "package": "squad-core",
+      "target": "tests/font_licences_audit.rs"
+    },
+    {
+      "line": 3021,
+      "package": "squad-core",
+      "target": "tests/forecast_export.rs"
+    },
+    {
+      "line": 3030,
+      "package": "squad-core",
+      "target": "tests/forecast_tallies.rs"
+    },
+    {
+      "line": 3039,
+      "package": "squad-core",
+      "target": "tests/forecast_workflows.rs"
+    },
+    {
+      "line": 3053,
+      "package": "squad-core",
+      "target": "tests/forge_export.rs"
+    },
+    {
+      "line": 3060,
+      "package": "squad-core",
+      "target": "tests/forge_tallies.rs"
+    },
+    {
+      "line": 3070,
+      "package": "squad-core",
+      "target": "tests/forge_workflows.rs"
+    },
+    {
+      "line": 3087,
+      "package": "squad-core",
+      "target": "tests/free_pass_blow_contract.rs"
+    },
+    {
+      "line": 3094,
+      "package": "squad-core",
+      "target": "tests/free_pass_judging.rs"
+    },
+    {
+      "line": 3102,
+      "package": "squad-core",
+      "target": "tests/grill_isolation.rs"
+    },
+    {
+      "line": 3113,
+      "package": "squad-core",
+      "target": "tests/grill_saved_result.rs"
+    },
+    {
+      "line": 3122,
+      "package": "squad-core",
+      "target": "tests/grill_script.rs"
+    },
+    {
+      "line": 3132,
+      "package": "squad-core",
+      "target": "tests/grill_workflows.rs"
+    },
+    {
+      "line": 3167,
+      "package": "squad-core",
+      "target": "tests/guided_chain_forecast.rs"
+    },
+    {
+      "line": 3175,
+      "package": "squad-core",
+      "target": "tests/human_step.rs"
+    },
+    {
+      "line": 3184,
+      "package": "squad-core",
+      "target": "tests/isolation.rs"
+    },
+    {
+      "line": 3203,
+      "package": "squad-core",
+      "target": "tests/judge_case_projection.rs"
+    },
+    {
+      "line": 3211,
+      "package": "squad-core",
+      "target": "tests/lease_renewal.rs"
+    },
+    {
+      "line": 3219,
+      "package": "squad-core",
+      "target": "tests/limits_new_modes.rs"
+    },
+    {
+      "line": 3231,
+      "package": "squad-core",
+      "target": "tests/live_mode_regressions.rs"
+    },
+    {
+      "line": 3247,
+      "package": "squad-core",
+      "target": "tests/m5_debate_audit.rs"
+    },
+    {
+      "line": 3259,
+      "package": "squad-core",
+      "target": "tests/m5_judge_fixtures_audit.rs"
+    },
+    {
+      "line": 3266,
+      "package": "squad-core",
+      "target": "tests/m5b_debate_audit.rs"
+    },
+    {
+      "line": 3278,
+      "package": "squad-core",
+      "target": "tests/m5b_replay_audit.rs"
+    },
+    {
+      "line": 3285,
+      "package": "squad-core",
+      "target": "tests/m6_debate_recovery.rs"
+    },
+    {
+      "line": 3295,
+      "package": "squad-core",
+      "target": "tests/m6_limits.rs"
+    },
+    {
+      "line": 3304,
+      "package": "squad-core",
+      "target": "tests/m6_operational.rs"
+    },
+    {
+      "line": 3322,
+      "package": "squad-core",
+      "target": "tests/mode_recovery.rs"
+    },
+    {
+      "line": 3348,
+      "package": "squad-core",
+      "target": "tests/negative_nancy_workflows.rs"
+    },
+    {
+      "line": 3370,
+      "package": "squad-core",
+      "target": "tests/negotiate_export.rs"
+    },
+    {
+      "line": 3380,
+      "package": "squad-core",
+      "target": "tests/negotiate_tallies.rs"
+    },
+    {
+      "line": 3390,
+      "package": "squad-core",
+      "target": "tests/negotiate_workflows.rs"
+    },
+    {
+      "line": 3411,
+      "package": "squad-core",
+      "target": "tests/new_mode_counts.rs"
+    },
+    {
+      "line": 3418,
+      "package": "squad-core",
+      "target": "tests/no_panics.rs"
+    },
+    {
+      "line": 3438,
+      "package": "squad-core",
+      "target": "tests/orchestrator.rs"
+    },
+    {
+      "line": 3491,
+      "package": "squad-core",
+      "target": "tests/prd_demo_c_replies.rs"
+    },
+    {
+      "line": 3499,
+      "package": "squad-core",
+      "target": "tests/pre_provider_release.rs"
+    },
+    {
+      "line": 3507,
+      "package": "squad-core",
+      "target": "tests/privacy_injection.rs"
+    },
+    {
+      "line": 3514,
+      "package": "squad-core",
+      "target": "tests/probe_export.rs"
+    },
+    {
+      "line": 3521,
+      "package": "squad-core",
+      "target": "tests/probe_workflows.rs"
+    },
+    {
+      "line": 3555,
+      "package": "squad-core",
+      "target": "tests/prompt_pack_manifest.rs"
+    },
+    {
+      "line": 3563,
+      "package": "squad-core",
+      "target": "tests/prompt_requests.rs"
+    },
+    {
+      "line": 3581,
+      "package": "squad-core",
+      "target": "tests/prompt_requests_crosscheck.rs"
+    },
+    {
+      "line": 3591,
+      "package": "squad-core",
+      "target": "tests/prompt_requests_grill.rs"
+    },
+    {
+      "line": 3602,
+      "package": "squad-core",
+      "target": "tests/prompt_requests_modes.rs"
+    },
+    {
+      "line": 3610,
+      "package": "squad-core",
+      "target": "tests/prompt_requests_probe.rs"
+    },
+    {
+      "line": 3620,
+      "package": "squad-core",
+      "target": "tests/property_exports.rs"
+    },
+    {
+      "line": 3628,
+      "package": "squad-core",
+      "target": "tests/provenance_prompts.rs"
+    },
+    {
+      "line": 3637,
+      "package": "squad-core",
+      "target": "tests/provider_rejections.rs"
+    },
+    {
+      "line": 3647,
+      "package": "squad-core",
+      "target": "tests/rank_export.rs"
+    },
+    {
+      "line": 3657,
+      "package": "squad-core",
+      "target": "tests/rank_saved_result.rs"
+    },
+    {
+      "line": 3666,
+      "package": "squad-core",
+      "target": "tests/rank_tallies.rs"
+    },
+    {
+      "line": 3679,
+      "package": "squad-core",
+      "target": "tests/rank_workflows.rs"
+    },
+    {
+      "line": 3694,
+      "package": "squad-core",
+      "target": "tests/readback_export.rs"
+    },
+    {
+      "line": 3702,
+      "package": "squad-core",
+      "target": "tests/readback_tallies.rs"
+    },
+    {
+      "line": 3712,
+      "package": "squad-core",
+      "target": "tests/readback_workflows.rs"
+    },
+    {
+      "line": 3730,
+      "package": "squad-core",
+      "target": "tests/recovered_prd_summary.rs"
+    },
+    {
+      "line": 3748,
+      "package": "squad-core",
+      "target": "tests/recovery.rs"
+    },
+    {
+      "line": 3767,
+      "package": "squad-core",
+      "target": "tests/replay.rs"
+    },
+    {
+      "line": 3774,
+      "package": "squad-core",
+      "target": "tests/result_readability.rs"
+    },
+    {
+      "line": 3783,
+      "package": "squad-core",
+      "target": "tests/retired_catalog.rs"
+    },
+    {
+      "line": 3794,
+      "package": "squad-core",
+      "target": "tests/room_actions.rs"
+    },
+    {
+      "line": 3805,
+      "package": "squad-core",
+      "target": "tests/room_clear.rs"
+    },
+    {
+      "line": 3815,
+      "package": "squad-core",
+      "target": "tests/room_export.rs"
+    },
+    {
+      "line": 3823,
+      "package": "squad-core",
+      "target": "tests/room_feed.rs"
+    }
+  ],
+  "never_started_crates": [
+    "squad-protocol",
+    "squad-store",
+    "squad-test-support",
+    "squad-tui"
+  ],
+  "incomplete_last_target": "squad-core::room_feed"
+}

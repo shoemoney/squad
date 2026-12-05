@@ -423,7 +423,7 @@ pub fn resolve(
         )?;
         squad_store::contests::associate(tx, contest, ContestKind::Survey, seq)?;
     }
-    group.push(
+    let seq = group.push(
         tx,
         envelope(
             id,
@@ -432,13 +432,19 @@ pub fn resolve(
             EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
                 contest_id: contest,
                 plan_id: plan.plan_id,
-                confirmation: (status == PreflightStatus::Confirmed)
-                    .then_some(Confirmation::Explicit),
+                confirmation: (status == PreflightStatus::Confirmed).then_some(
+                    if plan.confirmation_required {
+                        Confirmation::Explicit
+                    } else {
+                        Confirmation::Automatic
+                    },
+                ),
                 status,
                 error: None,
             }),
         ),
     )?;
+    squad_store::contests::associate(tx, contest, ContestKind::Survey, seq)?;
     let version = state.state_version;
     state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state, version)?;

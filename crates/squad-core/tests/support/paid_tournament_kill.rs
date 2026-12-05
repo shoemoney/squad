@@ -382,8 +382,21 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                     assert_eq!(status.code(), Some(73));
                     break;
                 }
-            } else if let Ok(db) = Connection::open(&database) {
-                if db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id WHERE w.target='member0' AND w.round=2 AND s.provider_request_id=? AND s.sent_at IS NOT NULL)",[PROVIDER_ID],|r|r.get::<_,bool>(0)).unwrap_or(false) { child.0.kill().unwrap(); child.0.wait().unwrap(); break; }
+            } else if let Ok(db) = Connection::open(&database)
+                && db
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM admission_starts s
+                     JOIN work w ON w.work_id=s.generation_work_id
+                     WHERE w.target='member0' AND w.round=2
+                       AND s.provider_request_id=? AND s.sent_at IS NOT NULL)",
+                        [PROVIDER_ID],
+                        |row| row.get::<_, bool>(0),
+                    )
+                    .unwrap_or(false)
+            {
+                child.0.kill().unwrap();
+                child.0.wait().unwrap();
+                break;
             }
             assert!(
                 tokio::time::Instant::now() < end,

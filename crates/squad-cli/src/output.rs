@@ -168,13 +168,21 @@ impl Output<'_> {
         &mut self,
         id: EventId,
         error: &ErrorPayload,
-        reset: DateTime,
+        reset: Option<DateTime>,
     ) -> io::Result<()> {
-        let local = reset
-            .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S %Z (%:z)");
+        let reset_line = reset.map_or_else(
+            || "The provider did not supply a reliable reset time.".to_owned(),
+            |reset| {
+                format!(
+                    "Resets {}.",
+                    reset
+                        .with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+                )
+            },
+        );
         let message = format!(
-            "Account daily free-request quota exhausted; completed work is saved. Resets {local}.\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
             self.record_presented(json!({"type":"error","requestId":id,"error":{
@@ -402,11 +410,23 @@ impl Output<'_> {
             };
             writeln!(
                 self.stdout,
-                "{kind} preflight: {} model calls; estimate ${:.2}; reserved ${:.2}; remaining ${:.2}",
+                "{kind} preflight: {} model calls; estimate {}; reserved {}; remaining {}",
                 estimate.model_calls,
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[0],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[1],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[2]
             )?;
             writeln!(
                 self.stdout,

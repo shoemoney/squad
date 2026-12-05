@@ -42,6 +42,7 @@ pub mod tournaments;
 pub mod variables;
 pub mod verdict;
 use rusqlite::{OptionalExtension, params};
+use squad_protocol::human_money::{self, Rounding};
 pub(crate) mod expected_cost;
 pub(crate) mod questions;
 use squad_protocol::*;
@@ -197,21 +198,27 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
 pub fn daily_cap_text(spent_micros: i64, max_micros: i64, required_micros: i64) -> String {
     squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, required_micros)))
 }
-/// Build the admission rejection for `required_micros`, reading today's spend.
+/// Build the admission rejection, reading settled spend and existing holds.
 pub fn daily_cap_error(
     db: &rusqlite::Connection,
     day: &str,
     required_micros: i64,
     max_micros: i64,
 ) -> ErrorPayload {
-    let spent = squad_store::accounting::daily(db, day)
-        .map(|spend| spend.spent_micros)
-        .unwrap_or_default();
-    error(
-        ErrorCode::DAILY_MAX_REACHED,
-        daily_cap_text(spent, max_micros, required_micros),
-    )
+    let text = match squad_store::accounting::daily(db, day) {
+        Ok(spend) => squad_store::accounting::daily_max_text_with_held(
+            max_micros,
+            Some((spend.spent_micros, required_micros)),
+            spend.reserved_micros,
+        ),
+        Err(_) => format!(
+            "{} Available funds are unknown because session accounting could not be read.",
+            squad_store::accounting::daily_max_text(max_micros, None)
+        ),
+    };
+    error(ErrorCode::DAILY_MAX_REACHED, text)
 }
+
 pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
     if let StoreError::Refusal(error) = err {
         return RequestResult::Rejected {
@@ -684,7 +691,7 @@ impl Router {
                 if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
                 let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
                 squad_store::accounting::approve_daily_limit(tx, &day, limit)?;
-                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now {}. Choose the step again to continue, or go back.", human_money::micros(limit, Rounding::Up))).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
                 Ok(group.accepted(id))
             })?;
@@ -828,7 +835,7 @@ impl Router {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
             if let Request::ContestPreview {parsed,..}=&request
-                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}) {
+                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}|ParsedInput::Crosscheck {..}) {
                 return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"ContestPreview accepts only supported contest modes"));
             }
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
@@ -899,6 +906,7 @@ impl Router {
                         match &mut parsed {
                             ParsedInput::NegativeNancy {source,scope,..}|ParsedInput::BlowItUp {source,scope,..}=>{*source=parser::PlanSource::Pasted{text:material};*scope=focus;}
                             ParsedInput::Forge {brief,constraints,..}=>{*brief=material;*constraints=focus;}
+                            ParsedInput::Crosscheck {plan,goal_constraints,..}=>{*plan=parser::PlanSource::Pasted{text:material};*goal_constraints=focus;}
                             ParsedInput::Tournament {prompt,..}=>{*prompt=material;if let Some(focus)=focus {prompt.push_str("\nReview focus: ");prompt.push_str(&focus);}}
                             _=>return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Unsupported literal contest")),
                         }
@@ -919,7 +927,13 @@ impl Router {
                         }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref()); }
+                    if matches!(parsed,ParsedInput::Crosscheck{..}) {
+                        let result = crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref())?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx,group,id,result,max);
+                        }
+                        return Ok(result);
+                    }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let source=if let Some(source)=plan_selection{squad_store::events::by_id(tx,*source)?}else{

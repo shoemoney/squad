@@ -1,0 +1,105 @@
+[
+  {
+    "log": "/tmp/paid-r9-shift-y-red.log",
+    "summaries": [
+      "test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 4 filtered out; finished in 1.41s"
+    ],
+    "failed_tests": [
+      "saved_quote_explicit_y_forms_120x36",
+      "saved_quote_explicit_y_forms_80x24"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test quoted_followup_visibility`"
+    ],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 1.27s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r9-guided-modifiers-red.log",
+    "summaries": [
+      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.01s"
+    ],
+    "failed_tests": [
+      "guided_modifier_contract_80x24",
+      "guided_modifier_contract_120x36"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test guided_footer`"
+    ],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 0.22s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r10-keys-green2.log",
+    "summaries": [
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+      "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
+      "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+      "test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s"
+    ],
+    "failed_tests": [],
+    "errors": [],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 1.33s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r10-quota-help.log",
+    "summaries": [
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+    ],
+    "failed_tests": [],
+    "errors": [],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 1.19s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r10-clippy2.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": [],
+    "finished": [
+      "    Finished `dev` profile [unoptimized] target(s) in 0.57s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r10-source-audits2.log",
+    "summaries": [
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+      "test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.46s"
+    ],
+    "failed_tests": [],
+    "errors": [],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 3.28s"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r10-inventory-check.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": [],
+    "finished": []
+  },
+  {
+    "log": "/tmp/paid-r10-inventory-self-test.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": [],
+    "finished": []
+  },
+  {
+    "log": "/tmp/paid-r10-screens-update.log",
+    "summaries": [
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+    ],
+    "failed_tests": [],
+    "errors": [],
+    "finished": [
+      "    Finished `test` profile [unoptimized] target(s) in 0.21s"
+    ]
+  }
+]

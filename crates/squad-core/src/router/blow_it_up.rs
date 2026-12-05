@@ -220,7 +220,7 @@ pub fn prepare(
         },
         participants: participants.clone(),
         confirmation_required: (priced.remaining_budget_cap_micros.is_some()
-            || priced.estimated_usd > a.confirmation_threshold)
+            || priced.requires_confirmation(a.confirmation_threshold))
             && !a.preconfirmed,
         warning: priced.cap_warning(),
         settings: {

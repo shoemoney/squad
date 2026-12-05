@@ -39,6 +39,10 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 This version adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
 
+Updates on this branch keep the **0.9.0-beta.1** version until 1.0 is tagged. Paid approval requires a fresh press of the key printed beside Run, with the complete quote visible. Markdown readers also preserve spaces after wrapped zero-width content, including indented lists.
+
+Paid room work is reviewed against its reserved ceiling when it exceeds your confirmation limit. The review covers the whole planned action, including model checks that need approval. The session ledger distinguishes reported charges, conservative estimates and money still held for unfinished calls. Existing sessions upgrade to saved-data version 28 with a recovery copy before migration.
+
 ## 🗺️ Contents
 
 <details open>
@@ -194,13 +198,15 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | By default, prepared ordinary quotes above **$2** and contest expected costs above **$2** require approval |
+| **Confirmation** | By default, prepared ordinary and contest quote ceilings above **$2** require approval |
 | **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
 
 Settings include `SQUAD_CONFIRM_USD` for ordinary confirmation (default $2), `SQUAD_DEBATE_CONFIRM_USD` for contest confirmation, and `SQUAD_DAILY_MAX_USD` for the session limit. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
+
+Press the printed approval key once (`y` or Shift+`Y` on a cost review). Held keys, unprinted number shortcuts and Ctrl/Alt combinations do not approve. **Modified Enter does nothing while a spending review is open.** Enter runs work only when the displayed confirmation limit permits it; a recovery choice that only opens the required cost review can remain the default without spending. On a review above the limit, Enter goes Back and Run needs its explicit key. Resizing or covering the quote requires it to be shown again before approval.
 
 Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the session limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 

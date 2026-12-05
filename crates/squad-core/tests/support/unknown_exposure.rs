@@ -16,7 +16,7 @@ pub fn unresolved_holds(db: &Connection, work_id: &str) -> Vec<Hold> {
              SELECT 'wire:'||s.start_id id,a.attempt,s.day,s.amount_micros
                FROM unknown a JOIN admission_starts s
                  ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
-                AND s.state IN ('prepared','sending','unknown')
+                AND s.state IN ('sending','unknown') AND s.sent_at IS NOT NULL
          )
          SELECT id,attempt,day,amount_micros FROM retained
          WHERE amount_micros>0 ORDER BY attempt,day,id",

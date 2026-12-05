@@ -6,6 +6,7 @@
 //! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::{
     CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
     WorkStatus,
@@ -2566,11 +2567,10 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Cost:** {}",
         meta.cost_usd
-            .map_or("not recorded".into(), |c| if c == 0.0 || c.abs() >= 1.0 {
-                format!("${c:.2}")
-            } else {
-                format!("${c:.4}")
-            })
+            .map_or("not recorded".into(), |c| human_money::usd(
+                c,
+                Rounding::Nearest
+            ))
     );
     let _ = writeln!(
         out,

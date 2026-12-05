@@ -3,11 +3,11 @@ source: crates/squad-tui/tests/guided_menus.rs
 expression: text
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 ╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ What are you here to do?                                                                                                                 │
 │                                                                                                                                          │
-│ > 1. [p] Build a plan                                                                                                                    │
+│ > 1. [p] Build a plan (recommended)                                                                                                      │
 │   2. [b] Break something                                                                                                                 │
 │   3. [c] Just chat                                                                                                                       │
 │                                                                                                                                          │

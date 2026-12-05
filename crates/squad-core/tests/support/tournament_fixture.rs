@@ -3,6 +3,8 @@
 mod committed_progress;
 #[path = "ledger.rs"]
 pub(super) mod ledger;
+#[path = "tournament_review.rs"]
+mod tournament_review;
 use super::*;
 
 pub(super) struct Fixture {
@@ -173,29 +175,15 @@ impl Fixture {
 #[allow(dead_code)]
 pub(super) async fn confirm_tournament_review(f: &Fixture, room: &RoomHandle, brief: &str) {
     let preview = room.submit(request(&f.config, brief)).await;
-    let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Contest(quote),
-        ..
-    } = preview
-    else {
-        panic!("expected Tournament review for the full bound: {preview:?}")
-    };
-    assert_eq!(quote.kind, ContestKind::Tournament);
-    assert!(quote.settings["worstCaseUsd"].as_f64().unwrap() > f.config.budget.debate_confirm_usd);
-    assert_eq!(
+    let confirm = tournament_review::exact_confirmation(
+        preview,
+        f.config.budget.debate_confirm_usd,
         f.db()
-            .query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))
+            .query_row("SELECT COUNT(*) FROM work", [], |row| row.get(0))
             .unwrap(),
-        0
+        f.fake.captured_bodies().await.len(),
     );
-    assert!(f.fake.captured_bodies().await.is_empty());
-    let result = room
-        .submit(Request::ContestConfirm {
-            request_id: EventId::new(),
-            contest_id: quote.contest_id,
-            plan_id: quote.plan_id,
-        })
-        .await;
+    let result = room.submit(confirm).await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"

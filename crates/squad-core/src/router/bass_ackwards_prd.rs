@@ -4,6 +4,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde_json::{Value, json};
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::bass_ackwards_prd::{composition, judge, output_schema, validate_output};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, bass_ackwards_prd as store, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -728,7 +729,7 @@ pub fn prepare(
         },
         participants: participants.clone(),
         confirmation_required: priced.remaining_budget_cap_micros.is_some()
-            || priced.estimated_usd > a.confirmation_threshold,
+            || priced.requires_confirmation(a.confirmation_threshold),
         warning: priced.cap_warning(),
         settings,
     };
@@ -1860,7 +1861,12 @@ fn full_document(
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
     let (reported, estimated) =
         squad_store::accounting::settled_cost_totals(tx, Some(setup.contest_id), None)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: ${:.6}. Provider-reported: ${:.6}. Conservative estimates awaiting receipts: ${:.6}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.,reported as f64 / 1_000_000.,estimated as f64 / 1_000_000.));
+    out.push_str(&format!(
+        "\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: {}. Provider-reported: {}. Conservative estimates awaiting receipts: {}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n",
+        human_money::micros(cost_micros, Rounding::Nearest),
+        human_money::micros(reported, Rounding::Nearest),
+        human_money::micros(estimated, Rounding::Nearest),
+    ));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)

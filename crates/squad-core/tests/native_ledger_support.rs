@@ -89,15 +89,16 @@ fn scoped_unknown_exposure_keeps_exact_attempt_day_and_wire_identity() {
          CREATE TABLE reservations(reservation_id TEXT,work_id TEXT,attempt INTEGER,
              unresolved INTEGER,day TEXT,amount_micros INTEGER);
          CREATE TABLE admission_starts(start_id TEXT,generation_work_id TEXT,
-             generation_attempt INTEGER,state TEXT,day TEXT,amount_micros INTEGER);
+             generation_attempt INTEGER,state TEXT,day TEXT,amount_micros INTEGER,sent_at TEXT);
          INSERT INTO attempts VALUES ('target',1,1,NULL,NULL),('target',2,0,7,7),
                                     ('peer',1,1,NULL,NULL);
          INSERT INTO reservations VALUES ('legacy','target',1,1,'2026-12-04',12),
              ('future','target',NULL,0,'2026-12-04',999),('peer','peer',1,1,'2026-12-04',999);
-         INSERT INTO admission_starts VALUES ('original','target',1,'unknown','2026-12-03',37),
-             ('settled','target',2,'settled','2026-12-04',999),
-             ('abandoned','target',1,'abandoned','2026-12-03',999),
-             ('peer','peer',1,'sending','2026-12-04',999);",
+         INSERT INTO admission_starts VALUES ('original','target',1,'unknown','2026-12-03',37,'2026-12-03T19:00:00Z'),
+             ('settled','target',2,'settled','2026-12-04',999,'2026-12-04T19:00:00Z'),
+             ('prepared','target',1,'prepared','2026-12-03',999,NULL),
+             ('abandoned','target',1,'abandoned','2026-12-03',999,NULL),
+             ('peer','peer',1,'sending','2026-12-04',999,'2026-12-04T19:00:00Z');",
     )
     .unwrap();
     assert_eq!(

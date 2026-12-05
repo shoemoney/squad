@@ -1,5 +1,6 @@
 //! Paid continuation requires a one-use review bound to the saved contest.
 use super::*;
+use squad_protocol::human_money::{self, Rounding};
 use squad_store::commit::CommitGroup;
 
 const QUOTE_PREFIX: &str = "quota.paid.quote:";
@@ -621,11 +622,40 @@ pub fn paid_targeted(
         quote_id
     };
     let approved = confirm.is_some();
-    group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
-        code: Text::diagnostic(if approved { "FREE_QUOTA_PAID_APPROVED".into() } else { format!("FREE_QUOTA_PAID_QUOTE:{quote_id}") }),
-        text: Text::diagnostic(format!("{}: up to ${:.6} for the whole contest's full call bound, including all held seats. Paid members: {}. {}", if approved {"Paid continuation approved"} else {"Paid continuation quote"}, quote as f64/1e6, mapping.values().cloned().collect::<Vec<_>>().join(", "), if approved {"Resuming all held seats in this whole contest; the selected work identifies the contest, not a per-seat purchase."} else {"Press c to accept this quote, or Enter to wait for the free reset."})),
-        work_id: selected_work, debate_id: None, case_id: None, contest_id: Some(contest.parse().map_err(|_| stale())?),
-    })))?;
+    group.push(
+        tx,
+        envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic(if approved {
+                    "FREE_QUOTA_PAID_APPROVED".into()
+                } else {
+                    format!("FREE_QUOTA_PAID_QUOTE:{quote_id}")
+                }),
+                text: Text::diagnostic(format!(
+                    "{}: up to {} for the whole contest's full call bound, including all held seats. Paid members: {}. {}",
+                    if approved {
+                        "Paid continuation approved"
+                    } else {
+                        "Paid continuation quote"
+                    },
+                    human_money::micros(quote, Rounding::Up),
+                    mapping.values().cloned().collect::<Vec<_>>().join(", "),
+                    if approved {
+                        "Resuming all held seats in this whole contest; the selected work identifies the contest, not a per-seat purchase."
+                    } else {
+                        "Press c to accept this quote, or Enter to wait for the free reset."
+                    }
+                )),
+                work_id: selected_work,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(contest.parse().map_err(|_| stale())?),
+            }),
+        ),
+    )?;
     Ok(())
 }
 

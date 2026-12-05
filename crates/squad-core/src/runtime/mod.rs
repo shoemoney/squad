@@ -232,7 +232,8 @@ fn launch_mode(
             confirmation_threshold_micros,
             force_review: false,
         },
-    );
+    )
+    .with_native_contest_threshold(limits.debate_confirm_usd);
     let client = client
         .with_price_limits(price_limits)
         .with_native_generation_sender(owner.native_generation_sender(run));

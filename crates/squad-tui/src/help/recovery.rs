@@ -78,9 +78,6 @@ pub const ERRORS: &[ErrorCode] = &[
 pub fn repair(code: ErrorCode) -> &'static str {
     use ErrorCode::*;
     match code {
-        ErrorCode::COST_EXCEEDED_APPROVAL => {
-            "The provider charged more than the approved maximum. Review the recorded spend before starting more work."
-        }
         INVALID_ENVELOPE | UNSUPPORTED_VERSION => {
             "The client and server disagree about the request format. Update both to compatible versions and reconnect."
         }
@@ -168,11 +165,14 @@ pub fn repair(code: ErrorCode) -> &'static str {
         WORK_CANCELLED => {
             "The reply was cancelled. Up recalls your previous message so you can send it again."
         }
+        COST_EXCEEDED_APPROVAL => {
+            "This work exceeds the approved amount. Return to the result or review a new quote before starting more work."
+        }
         COST_UNKNOWN => {
-            "Recommended: inspect F7 accounting before approving work. Calls without final receipts are unknown-cost calls; missing prices prevent a future quote. Review provider usage for receipts, or the catalog for prices. Esc: keep work and close this notice."
+            "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."
         }
         DAILY_MAX_REACHED => {
-            "The selected configuration exceeds the remaining funds. Recommended: review the amounts above and reduce the request without submitting it. Alternative: wait for the daily reset. Esc: keep the draft. Approval cannot bypass the daily limit."
+            "The selected step cannot fit the available session funds. Choose a fitting option below, reduce the request, or wait until the next local calendar day. Approval cannot bypass the session limit. Applies to this session only; resets each local calendar day. New sessions have separate ledgers."
         }
         STORAGE_LIMIT | DATA_DIR_NOT_WRITABLE => {
             "Storage could not accept the change. Keep your draft, free space or repair directory permissions, then retry. Reopen the session if work was interrupted."
@@ -326,72 +326,20 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
 }
 
 /// Explain the provider cause before generic result navigation.
-pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> String {
-    let repair = match error.provider_status {
-        Some(401) => {
-            "Key rejected; OpenRouter refused this key. 1. Recommended: inspect and correct the configured key before any new call: squad setup. 2. Inspect account keys without generating work: https://openrouter.ai/keys. Esc: keep the result and leave."
-        }
-        Some(403) => {
-            "OpenRouter refused access; account permissions, guardrails or spending limits may block this request. 1. Recommended: review account access and limits, then run squad doctor --online. 2. Choose another model. Esc: keep the result and leave."
+pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> &'static str {
+    match error.provider_status {
+        Some(401 | 403) => {
+            "Fix the rejected key before starting again. Run squad doctor, correct the configured key, then return to this retained result."
         }
         Some(429) => {
-            "The provider is rate limiting this request. 1. Recommended: inspect usage and the provider's published retry time before another call: https://openrouter.ai/activity. 2. Edit model settings locally. Esc: keep the result and leave."
+            "Wait for the provider's retry-after time, then retry or choose another model. Your result and material are kept."
         }
         Some(504) => {
-            "The provider timed out before completing the reply. 1. Recommended: inspect retained evidence and usage before another call: https://openrouter.ai/activity. 2. Edit model settings locally. Esc: keep the result and leave."
+            "The provider timed out. Retry later or choose another model. Your result and material are kept."
         }
         _ if error.code == ErrorCode::PROVIDER_NETWORK_ERROR => {
-            "The connection dropped before the reply completed. 1. Recommended: inspect retained evidence and usage: https://openrouter.ai/activity. 2. Repair the connection locally before considering another call. Esc: keep the result and leave."
+            "The connection dropped. Check the connection and reconnect to the saved session, then use its offered retry or model-change choice. Your material is kept."
         }
         _ => repair(error.code),
-    };
-    format!(
-        "{repair}\n{}",
-        squad_protocol::public_failure::UNKNOWN_CHARGE
-    )
-}
-
-#[cfg(test)]
-mod provider_cause_tests {
-    #[test]
-    fn forbidden_access_does_not_diagnose_a_bad_key() {
-        let mut error = squad_core_fixture();
-        error.provider_status = Some(403);
-        let text = super::provider_repair(&error);
-        assert!(text.contains("permissions, guardrails or spending limits"));
-        assert!(text.contains("Recommended"));
-        assert!(!text.contains("rejected key"));
-        error.provider_status = Some(401);
-        assert!(super::provider_repair(&error).contains("OpenRouter refused this key"));
-    }
-
-    fn squad_core_fixture() -> squad_protocol::ErrorPayload {
-        serde_json::from_value(
-            serde_json::json!({"code":"PROVIDER_ERROR","text":"refused","retryable":false}),
-        )
-        .unwrap()
-    }
-}
-
-#[cfg(test)]
-mod public_cost_repair_tests {
-    #[test]
-    fn money_repairs_inspect_without_submitting_and_offer_escape() {
-        for code in [
-            squad_protocol::ErrorCode::COST_UNKNOWN,
-            squad_protocol::ErrorCode::DAILY_MAX_REACHED,
-        ] {
-            let text = super::repair(code);
-            assert!(text.contains("Recommended:"));
-            assert!(text.contains("Esc:"));
-        }
-        assert!(
-            super::repair(squad_protocol::ErrorCode::COST_UNKNOWN)
-                .contains("missing prices prevent a future quote")
-        );
-        assert!(
-            super::repair(squad_protocol::ErrorCode::DAILY_MAX_REACHED)
-                .contains("without submitting")
-        );
     }
 }

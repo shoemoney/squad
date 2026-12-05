@@ -64,7 +64,8 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
         ]
     );
     assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
-    assert!(text.contains("rounds: 10; grill rounds: 2; daily max USD: 150; judge model: baidu/ernie-5.5-flash-preview:free"));
+    assert!(text.lines().any(|line| line == "  rounds: 10; grill rounds: 2; daily max USD: $150.00; judge model: baidu/ernie-5.5-flash-preview:free"));
+    assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 150;"));
     assert!(text.contains("Credential presence: PASS - present"));
     for variable in [
         "SQUAD_PERSONA_<NICK>",
@@ -79,6 +80,18 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let log = root.join("data/logs/squad.jsonl");
     assert!(!fs::read_to_string(&log).unwrap().is_empty());
     assert_secret_absent(&output, &log);
+    let machine = invoke(root, &["--json", "doctor", "--env"], &[]);
+    assert_eq!(machine.status.code(), Some(0));
+    let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+    assert_eq!(record["type"], "command.result");
+    assert_eq!(record["command"], "doctor");
+    assert!(
+        record["text"]
+            .as_str()
+            .unwrap()
+            .contains("SQUAD_DAILY_MAX_USD: effective 150;")
+    );
+    assert_secret_absent(&machine, &log);
 
     fs::write(
         &env_file,
@@ -170,12 +183,32 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
             "  zeta: ~vendor/override-latest\n  alpha: vendor/alpha\n  beta: vendor/beta\n"
         )
     );
-    assert!(
-        text.contains("rounds: 7; grill rounds: 3; daily max USD: 12.5; judge model: vendor/judge")
-    );
+    assert!(text.lines().any(|line| line
+        == "  rounds: 7; grill rounds: 3; daily max USD: $12.50; judge model: vendor/judge"));
+    assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 12.5;"));
     let log = selected.join("file-data/logs/squad.jsonl");
     assert_eq!(fs::read_to_string(&log).unwrap(), "");
     assert_secret_absent(&output, &log);
+    let machine = invoke(
+        root,
+        &["--json", "doctor", "--env-file", "selected/custom.env"],
+        &[
+            ("SQUAD_ROUNDS", "7"),
+            ("SQUAD_MODEL_ZETA", "~vendor/override-latest"),
+            ("SQUAD_MODEL_BETA", "vendor/beta"),
+        ],
+    );
+    assert_eq!(machine.status.code(), Some(0));
+    let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+    assert_eq!(record["type"], "command.result");
+    assert_eq!(record["command"], "doctor");
+    assert!(
+        record["text"]
+            .as_str()
+            .unwrap()
+            .contains("SQUAD_DAILY_MAX_USD: effective 12.5;")
+    );
+    assert_secret_absent(&machine, &log);
 
     let output = invoke(
         root,

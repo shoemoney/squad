@@ -3,9 +3,12 @@ use ratatui::{
     buffer::Buffer,
     layout::Rect,
     text::Line,
-    widgets::{Paragraph, Widget},
+    widgets::{Paragraph, Widget, Wrap},
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
+/// The spending ledger belongs to one session store, with a local-day reset.
+pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
 #[derive(Debug, Clone)]
 pub struct PreflightView {
     pub plan: PendingPreflight,
@@ -53,17 +56,28 @@ pub fn restored_status<'a>(status: &PreflightStatus, prior: &'a str) -> Option<&
     )
     .then_some(prior)
 }
+/// Project known session-ledger phrases without changing stored evidence.
+pub(crate) fn session_limit_words(text: &str) -> String {
+    text.replace("Today's remaining budget", "Session remaining")
+        .replace("daily spending limit", "session limit")
+        .replace("daily cap", "session limit")
+        .replace("Daily cap", "Session limit")
+}
+
 impl PreflightView {
-    pub fn plan_id(&self) -> PlanId {
+    pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
+        use crate::paid_disclosure::ReviewId;
         match &self.plan {
-            PendingPreflight::Question(p) => p.run_id.to_string().parse().expect("valid run ID"),
-            PendingPreflight::Debate(p) => p.plan_id,
-            PendingPreflight::Contest(p) => p.plan_id,
+            PendingPreflight::Question(p) => {
+                ReviewId::Question(p.run_id, p.receipt_id.clone(), p.quote.fingerprint.clone())
+            }
+            PendingPreflight::Debate(p) => ReviewId::Preflight(p.plan_id),
+            PendingPreflight::Contest(p) => ReviewId::Preflight(p.plan_id),
         }
     }
     pub fn model_calls(&self) -> u32 {
         match &self.plan {
-            PendingPreflight::Question(p) => p.work_ids.len() as u32,
+            PendingPreflight::Question(p) => p.work_ids.len().try_into().unwrap_or(u32::MAX),
             PendingPreflight::Debate(p) => p.estimate.model_calls,
             PendingPreflight::Contest(p) => p.estimate.model_calls,
         }
@@ -75,25 +89,50 @@ impl PreflightView {
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
     }
+    /// Enter may accept only this exact plan within a positive configured allowance.
+    /// The session reservation guard still applies; this never selects another price class.
+    pub fn enter_runs(&self, limit: f64) -> bool {
+        let estimate = match &self.plan {
+            PendingPreflight::Question(_) => return false,
+            PendingPreflight::Debate(plan) => &plan.estimate,
+            PendingPreflight::Contest(plan) => &plan.estimate,
+        };
+        !self.pending && crate::paid_disclosure::within_limit(estimate, limit)
+    }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
             PendingPreflight::Question(_) => {
-                return "Review the exact maximum before approving.".into();
+                return "Y approves this exact quote. Enter goes back.".into();
             }
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
-        if estimate.estimated_usd > limit {
-            format!("Y approval needed: above your ${limit} limit.")
+        if !limit.is_finite() || limit <= 0.0 {
+            "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
+        } else if estimate.reserved_usd > limit {
+            let [estimate_display, limit_display] = squad_protocol::human_money::compare_usd(
+                (estimate.reserved_usd, MoneyRounding::Up),
+                (limit, MoneyRounding::Up),
+            );
+            if estimate_display != human_usd(estimate.reserved_usd, MoneyRounding::Up)
+                || limit_display != human_usd(limit, MoneyRounding::Up)
+            {
+                format!(
+                    "Y approval needed: ceiling {estimate_display} is above your {limit_display} confirmation limit."
+                )
+            } else {
+                format!("Y approval needed: above your {limit_display} confirmation limit.")
+            }
         } else {
-            "Y approval needed: review this plan before starting.".into()
+            "Review this exact plan; approval cannot bypass the session limit.".into()
         }
     }
+
     /// Composition of the authoritative count, derived from the plan's own fields.
     /// It explains the core's number and never replaces it.
     pub fn breakdown(&self) -> String {
         match &self.plan {
-            PendingPreflight::Question(_) => "Question request".into(),
+            PendingPreflight::Question(_) => "Exact room quote".into(),
             PendingPreflight::Debate(p) => {
                 if p.judge_only {
                     return "judge only · 1 final judging call · no round scoring".into();
@@ -279,7 +318,7 @@ impl PreflightView {
     }
     /// Tournaments are blind and never swap judges, so a substitution warning is
     /// never displayed for them even if one arrives.
-    fn visible_warning<'a>(&self, warning: Option<&'a Text>) -> &'a str {
+    fn visible_warning(&self, warning: Option<&Text>) -> String {
         let text = warning.map(Text::as_str).unwrap_or("");
         let tournament = matches!(
             &self.plan,
@@ -287,9 +326,15 @@ impl PreflightView {
         );
         let lower = text.to_ascii_lowercase();
         if tournament && (lower.contains("substitut") || lower.contains("swap")) {
-            ""
+            String::new()
         } else {
-            text
+            // Core stores this diagnostic with its own key advice. Keep the
+            // warning fact, but let this panel's allowance-aware footer supply
+            // the answering keys; Core cannot know the TUI's current selection.
+            session_limit_words(text).replace(
+                "Review this current frozen plan; Enter confirms, Esc cancels.",
+                "Review this current frozen plan.",
+            )
         }
     }
     pub fn text(&self) -> String {
@@ -297,7 +342,20 @@ impl PreflightView {
     }
     pub fn text_with(&self, post_pick: Option<&PostPick>) -> String {
         let (e, people, extra, warning) = match &self.plan {
-            PendingPreflight::Question(p) => return question_text(p, self.pending),
+            PendingPreflight::Question(p) => {
+                return format!(
+                    "\nExact room quote\nUpper bound: {}\n\n\n{SESSION_LIMIT_SCOPE}\n{}",
+                    squad_protocol::human_money::micros(
+                        p.quote.upper_bound_micros,
+                        MoneyRounding::Up
+                    ),
+                    if self.pending {
+                        "Waiting for room…"
+                    } else {
+                        "Y Run · Enter/Esc Back"
+                    }
+                );
+            }
             PendingPreflight::Debate(p) => (
                 &p.estimate,
                 p.debaters
@@ -336,51 +394,45 @@ impl PreflightView {
                 )
             } else {
                 format!(
-                    "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
-                    e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
+                    "{} calls · estimate {} · reserve {} · session remaining {}",
+                    e.model_calls,
+                    squad_protocol::human_money::quote_usd(
+                        e.estimated_usd,
+                        e.reserved_usd,
+                        e.remaining_usd
+                    )[0],
+                    squad_protocol::human_money::quote_usd(
+                        e.estimated_usd,
+                        e.reserved_usd,
+                        e.remaining_usd
+                    )[1],
+                    squad_protocol::human_money::quote_usd(
+                        e.estimated_usd,
+                        e.reserved_usd,
+                        e.remaining_usd
+                    )[2]
                 )
             },
             "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
+            SESSION_LIMIT_SCOPE.into(),
         ];
         lines.extend(self.sources());
         lines.extend(post_pick.map(PostPick::text));
-        lines.push(self.visible_warning(warning).to_owned());
+        lines.push(self.visible_warning(warning));
         lines.push(
             if self.pending {
                 "Waiting for acknowledgement…"
             } else if !self.confirmation_required() {
                 "Core auto-confirmed"
             } else {
-                "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
+                "▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"
             }
             .to_owned(),
         );
         lines.join("\n")
     }
 }
-pub(crate) fn question_text(p: &QuestionPreflight, pending: bool) -> String {
-    let amount = p.quote.upper_bound_micros;
-    let options = if pending {
-        "> Wait for acknowledgement (recommended)"
-    } else if matches!(
-        p.reason,
-        QuestionReviewReason::Expired | QuestionReviewReason::Changed
-    ) {
-        "> [Enter/r] Get a new quote (recommended)\n  [Esc] Cancel"
-    } else {
-        "> [Enter/Esc] Cancel and go back (recommended)\n  [y / Shift+Y] Approve this run"
-    };
-    format!(
-        "Exact maximum: ${}.{:06} · {:?}\nReview expires {}\n\n{}",
-        amount / 1_000_000,
-        amount % 1_000_000,
-        p.quote.price_class,
-        p.expires_at,
-        options
-    )
-}
-
 pub fn render(view: &PreflightView, area: Rect, buffer: &mut Buffer) {
     render_with_source(view, "", area, buffer);
 }
@@ -455,8 +507,15 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
 }
 
 /// Label column of the confirmation table; values start two columns after it.
-const LABEL_WIDTH: usize = 9;
-const LABELS: [&str; 5] = ["Members", "Mode", "Cost", "Search", "Breakdown"];
+const LABEL_WIDTH: usize = 13;
+const LABELS: [&str; 6] = [
+    "Members",
+    "Mode",
+    "Cost",
+    "Search",
+    "Breakdown",
+    "Session limit",
+];
 
 /// Greedy fill that only breaks between the phrases of a line (` · ` or ` vs `), so a figure
 /// is never cut in half. A phrase wider than the line falls back to word wrapping.
@@ -523,7 +582,14 @@ fn table(
     let mut rows: Vec<Line<'static>> = Vec::new();
     let mut extra = 0;
     let all = body.lines().chain((!source.is_empty()).then_some(source));
-    for (index, line) in all.enumerate() {
+    let mut fields: Vec<_> = all.enumerate().collect();
+    // Price and limit scope precede optional roster/source detail.
+    fields.sort_by_key(|(index, _)| match *index {
+        2 => 0,
+        5 => 1,
+        _ => index + 2,
+    });
+    for (index, line) in fields {
         if line.is_empty() {
             continue;
         }
@@ -556,22 +622,107 @@ fn table(
     (rows, controls.to_owned())
 }
 
-/// The dialog's rectangle inside `area`: as tall as its table needs, at most 100 columns,
-/// centred. The rest of the screen stays, quieted, behind it.
+/// Minimum geometry for unbroken price tokens plus full reason/answer controls.
+fn price_space(
+    view: &PreflightView,
+    width: u16,
+    limit: f64,
+    theme: &crate::theme::Theme,
+) -> (u16, u16) {
+    use unicode_width::UnicodeWidthStr;
+    let text = view.text();
+    let cost = text.lines().nth(2).unwrap_or_default();
+    let reason = view.approval_reason(limit);
+    let token = cost
+        .split_whitespace()
+        .chain(reason.split_whitespace())
+        .filter(|word| word.contains('$'))
+        .map(UnicodeWidthStr::width)
+        .max()
+        .unwrap_or(0);
+    let outer = Rect::new(0, 0, width, crate::layout::MIN_HEIGHT);
+    let inner = theme.overlay("Preflight").inner(outer);
+    let needed_width =
+        (token + LABEL_WIDTH + 2 + usize::from(outer.width.saturating_sub(inner.width)))
+            .min(usize::from(u16::MAX)) as u16;
+    let value_width = usize::from(inner.width)
+        .saturating_sub(LABEL_WIDTH + 2)
+        .max(8);
+    let price_rows = wrap_phrases(cost, value_width).len();
+    let scope_rows = wrap_phrases(SESSION_LIMIT_SCOPE, value_width).len();
+    let reason_rows = Paragraph::new(reason)
+        .wrap(Wrap { trim: false })
+        .line_count(inner.width.max(1));
+    (
+        needed_width.max(crate::layout::MIN_WIDTH),
+        (price_rows
+            + scope_rows
+            + reason_rows
+            + 1
+            + usize::from(outer.height.saturating_sub(inner.height)))
+        .min(usize::from(u16::MAX)) as u16,
+    )
+}
+fn price_fits(view: &PreflightView, area: Rect, limit: f64, theme: &crate::theme::Theme) -> bool {
+    let (width, height) = price_space(view, area.width, limit, theme);
+    let e = match &view.plan {
+        PendingPreflight::Question(_) => return area.width >= width && area.height >= height,
+        PendingPreflight::Debate(p) => &p.estimate,
+        PendingPreflight::Contest(p) => &p.estimate,
+    };
+    area.width >= width
+        && area.height >= height
+        && [e.estimated_usd, e.reserved_usd, e.remaining_usd]
+            .into_iter()
+            .all(|v| v.is_finite() && v >= 0.)
+}
+
+/// The centred dialog normally uses at most 100 columns, expanding for complete
+/// price tokens. The rest of the screen stays quieted behind it.
 pub fn dialog_rect(
     view: &PreflightView,
     source: &str,
     area: Rect,
     theme: &crate::theme::Theme,
 ) -> Rect {
-    let width = area.width.min(100);
-    let (rows, _) = table(view, source, width.saturating_sub(2), theme);
+    dialog_rect_with_limit(
+        view,
+        source,
+        area,
+        theme,
+        squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+    )
+}
+
+/// Size the actual confirmation reason as well as every price token.
+pub fn dialog_rect_with_limit(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    theme: &crate::theme::Theme,
+    limit: f64,
+) -> Rect {
+    let width = area.width.min(100).max(
+        price_space(view, area.width, limit, theme)
+            .0
+            .min(area.width),
+    );
+    let required_height = usize::from(price_space(view, width, limit, theme).1);
+    let table_width = theme
+        .overlay("Preflight")
+        .inner(Rect::new(0, 0, width, crate::layout::MIN_HEIGHT))
+        .width;
+    let (rows, _) = table(view, source, table_width, theme);
     let footer_rows = if !view.pending && view.confirmation_required() {
-        4
+        5
     } else {
         3
     };
-    let height = (rows.len() as u16 + footer_rows).min(area.height);
+    let height = rows
+        .len()
+        .saturating_add(footer_rows)
+        .max(required_height)
+        .min(usize::from(area.height)) as u16;
     Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -617,22 +768,22 @@ pub fn render_themed_with_limit(
     theme: &crate::theme::Theme,
     confirm_selected: bool,
     limit: f64,
-) {
-    if let PendingPreflight::Question(p) = &view.plan {
-        Paragraph::new(question_text(p, view.pending))
-            .block(theme.overlay("Question review"))
-            .render(area, buffer);
-        return;
-    }
+) -> bool {
     let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
     if inner.height == 0 {
-        return;
+        return false;
+    }
+    if !price_fits(view, area, limit, theme) {
+        let (width, height) = price_space(view, area.width, limit, theme);
+        Paragraph::new(format!("Price cannot be approved: window needs {width}×{}.\nResize to read it.\n▶ [Enter/Esc/n] Back (recommended) · F1 Help",height.max(crate::layout::MIN_HEIGHT)))
+            .wrap(Wrap{trim:false}).render(inner,buffer);
+        return false;
     }
     let (rows, mut controls) = table(view, source, inner.width, theme);
     if confirm_selected && !view.pending && view.confirmation_required() {
-        controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
+        controls = "▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back".into();
     }
     if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
         controls = controls.replace("Y Confirm", "Y Run");
@@ -641,10 +792,20 @@ pub fn render_themed_with_limit(
     // when the table exceeds the remaining height.
     let reason = (!view.pending && view.confirmation_required() && !confirm_selected)
         .then(|| view.approval_reason(limit));
-    let footer_rows = 1 + u16::from(reason.is_some());
+    let reason_rows = reason.as_ref().map_or(0, |text| {
+        Paragraph::new(text.as_str())
+            .wrap(Wrap { trim: false })
+            .line_count(inner.width)
+    }) as u16;
+    let footer_rows = 1 + reason_rows;
     if let Some(reason) = reason {
-        Paragraph::new(reason).render(
-            Rect::new(inner.x, inner.bottom().saturating_sub(2), inner.width, 1),
+        Paragraph::new(reason).wrap(Wrap { trim: false }).render(
+            Rect::new(
+                inner.x,
+                inner.bottom().saturating_sub(footer_rows),
+                inner.width,
+                reason_rows,
+            ),
             buffer,
         );
     }
@@ -661,4 +822,5 @@ pub fn render_themed_with_limit(
         Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
         buffer,
     );
+    true
 }

@@ -195,6 +195,24 @@ pub enum Refusal {
     ApprovalRequired,
 }
 impl Refusal {
+    pub(crate) fn public_code(self) -> squad_protocol::ErrorCode {
+        use squad_protocol::ErrorCode;
+        match self {
+            Self::ReceiptMismatch | Self::InvalidQuote => ErrorCode::INVALID_REFERENCE,
+            Self::PreparedStartOutstanding | Self::ApprovalRequired => {
+                ErrorCode::INVALID_STATE_TRANSITION
+            }
+            Self::InvalidAmount => ErrorCode::CONFIG_INVALID,
+            Self::InvalidDailyState | Self::AmountOverflow => ErrorCode::INTERNAL_ERROR,
+            Self::DailyLimitReached => ErrorCode::DAILY_MAX_REACHED,
+            Self::ContestApprovalExceeded
+            | Self::CallerCeilingExceeded
+            | Self::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
+            Self::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
+            Self::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+        }
+    }
+
     /// True human reason; callers attach their platform's labelled action list.
     pub fn message(self) -> &'static str {
         match self {

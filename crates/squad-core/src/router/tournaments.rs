@@ -2,6 +2,7 @@
 use super::{envelope, error};
 use crate::prompts::PromptPack;
 use rusqlite::{OptionalExtension, Transaction, params};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -537,7 +538,22 @@ pub fn prepare(
                         let recovery = error.recovery.as_mut().expect("context choices");
                         recovery.options[0].selected = false;
                         recovery.options[0].key = "2".into();
-                        recovery.options.insert(0, RecoveryOption { entry_tokens: Some(entry_tokens), key: "1".into(), label: format!("Run with {} fitting entrants (forecast ${forecast:.4}, reserve ${:.4})", survivors.len(), reserve as f64 / 1e6), selected: true, action: RecoveryAction::Submit, draft: Some(draft) });
+                        recovery.options.insert(
+                            0,
+                            RecoveryOption {
+                                entry_tokens: Some(entry_tokens),
+                                key: "1".into(),
+                                label: format!(
+                                    "Run with {} fitting entrants (forecast {}, reserve {})",
+                                    survivors.len(),
+                                    human_money::usd(forecast, Rounding::Nearest),
+                                    human_money::micros(reserve, Rounding::Up)
+                                ),
+                                selected: true,
+                                action: RecoveryAction::Submit,
+                                draft: Some(draft),
+                            },
+                        );
                     }
                 }
             }
@@ -559,7 +575,7 @@ pub fn prepare(
                             .iter()
                             .position(|o| o.action == RecoveryAction::Models)
                             .unwrap_or(0);
-                        recovery.options.insert(index, RecoveryOption { entry_tokens: Some(shorter), key: String::new(), label: format!("Shorter plans for all {} entrants ({} tokens, about {} words; forecast ${forecast:.4})", entrants.len(), shorter, shorter / 2), selected: false, action: RecoveryAction::Submit, draft: Some(conversation.raw.clone()) });
+                        recovery.options.insert(index, RecoveryOption { entry_tokens: Some(shorter), key: String::new(), label: format!("Shorter plans for all {} entrants ({} tokens, about {} words; forecast {})", entrants.len(), shorter, shorter / 2, human_money::usd(forecast, Rounding::Nearest)), selected: false, action: RecoveryAction::Submit, draft: Some(conversation.raw.clone()) });
                         recovery.details["shorterEntryTokens"] = shorter.into();
                         break;
                     }
@@ -764,6 +780,23 @@ fn resolve_preflight(
             .ok_or_else(invalid)?
             .min(current_max);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let approved_cap = if confirmation == Confirmation::Explicit {
+            let whole_run = plan.base.settings["worstCaseUsd"]
+                .as_f64()
+                .ok_or_else(invalid)?;
+            let whole_run =
+                squad_store::accounting::reported_micros(whole_run).map_err(|_| invalid())?;
+            Some(
+                plan.base.settings["remainingBudgetCapMicros"]
+                    .as_i64()
+                    .map_or(whole_run, |cap| cap.min(whole_run)),
+            )
+        } else {
+            None
+        };
+        // A rolling quote approves a whole-run ceiling, while the displayed
+        // initial pool is drawn against today's limit and can grow only within
+        // both the cap and the available daily headroom.
         let reserved_micros =
             squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
                 .map_err(|_| invalid())?;
@@ -815,6 +848,20 @@ fn resolve_preflight(
                 request_id: id,
                 error: failure,
             });
+        }
+        if let Some(cap) = approved_cap {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,
+                    '$.base.settings.remainingBudgetCapMicros',?1,
+                    '$.base.estimate.reservedUsd',?2)
+                 WHERE contest_id=?3 AND plan_id=?4",
+                params![
+                    cap,
+                    cap as f64 / 1e6,
+                    contest.to_string(),
+                    plan_id.to_string()
+                ],
+            )?;
         }
     }
     let confirmed = status == PreflightStatus::Confirmed;

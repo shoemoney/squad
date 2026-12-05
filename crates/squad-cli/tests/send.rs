@@ -871,10 +871,12 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
                 records[2]["event"]["payload"]["providerRequestId"],
                 "provider-private-id"
             );
+            assert_eq!(records[2]["event"]["payload"]["usage"]["costUsd"], 0.001);
+            assert_eq!(records.last().unwrap()["knownCostUsd"], 0.001);
             assert_eq!(records.last().unwrap()["calls"], 2);
             assert_eq!(records.last().unwrap()["unknownCostCalls"], 1);
         } else {
-            assert!(stdout.contains("Usage: 2 calls; known cost $0.001000; unknown-cost calls: 1"));
+            assert!(stdout.contains("Usage: 2 calls; known cost $0.0010; unknown-cost calls: 1"));
             assert!(stdout.contains("Completed."));
             for field in [
                 ID,
@@ -891,7 +893,24 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
-    for (json_output, quiet) in [(false, false), (true, false), (false, true), (true, true)] {
+    for (json_output, quiet, valid_reset) in [
+        (false, false, true),
+        (true, false, true),
+        (false, true, true),
+        (true, true, true),
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+    ] {
+        let reset_ms = if valid_reset {
+            "2026-11-24T01:00:00Z"
+                .parse::<DateTime>()
+                .unwrap()
+                .timestamp_millis()
+        } else {
+            4102444800000_i64
+        };
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
         let accepted = chrono::Utc::now();
@@ -963,7 +982,10 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                     .count(),
                 1
             );
-            assert!(errors.contains("Resets") && errors.contains("resume this session"));
+            assert!(errors.contains("resume this session"));
+            assert_eq!(errors.contains("Resets"), valid_reset);
+            assert_eq!(errors.contains("ignored an implausible"), !valid_reset);
+            assert!(!errors.contains("failed; no result"), "{errors}");
         }
     }
 }

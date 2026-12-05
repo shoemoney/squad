@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/render_budget.rs
 expression: text(&first)
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
                      ╭ Start here ──────────────────────────────────────────────────────────────╮
                      │ Ask everyone: @all <question>                                            │
                      │ Ask one: @all …                                                          │

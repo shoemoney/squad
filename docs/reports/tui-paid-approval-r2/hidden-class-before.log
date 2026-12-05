@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.71s
+     Running tests/guided_confirmation_limit.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_confirmation_limit-2f853606e979b7e2)
+
+running 1 test
+test hidden_guided_enter_cancels_even_after_selecting_a_different_price_class ... FAILED
+
+failures:
+
+---- hidden_guided_enter_cancels_even_after_selecting_a_different_price_class stdout ----
+
+thread 'hidden_guided_enter_cancels_even_after_selecting_a_different_price_class' (3055625) panicked at crates/squad-tui/tests/guided_confirmation_limit.rs:158:9:
+hidden Enter must not schedule a price-class change
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    hidden_guided_enter_cancels_even_after_selecting_a_different_price_class
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_confirmation_limit`
