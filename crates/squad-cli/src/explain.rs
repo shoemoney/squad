@@ -13,7 +13,7 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     use ErrorCode::*;
     match code {
         INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
-        DAILY_MAX_REACHED | COST_UNKNOWN => 6,
+        DAILY_MAX_REACHED | COST_UNKNOWN | COST_EXCEEDED_APPROVAL => 6,
         WORK_CANCELLED => 130,
         CONFIG_INVALID | CREDENTIALS_MISSING => 3,
         DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
@@ -103,6 +103,7 @@ pub fn fix(code: ErrorCode) -> String {
         }
         REGEN_NOT_ALLOWED => "send a new message instead of regenerating this reply.".into(),
         NOTHING_TO_STOP => "nothing is running; send a message to start work.".into(),
+        COST_EXCEEDED_APPROVAL => "review a new quote or choose work that fits the approved amount.".into(),
         COST_UNKNOWN => {
             "wait for pending receipts to settle, or choose models with published prices; raising the daily cap does not fix missing prices.".into()
         }
