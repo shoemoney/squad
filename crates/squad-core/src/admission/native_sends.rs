@@ -798,7 +798,10 @@ impl AdmissionOwner {
                                 | TransportError::Deadline | TransportError::IdleTimeout
                                 | TransportError::FirstTokenTimeout { .. }) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
-                        Ok(None) if !retry_safe && !matches!(error, TransportError::AdmissionRefused { .. }) =>
+                        Ok(None) if !retry_safe && !matches!(error,
+                            TransportError::AdmissionRefused { .. }
+                            | TransportError::ContestApprovalExceeded { .. }
+                            | TransportError::RequestNotSent) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         _ => None,
                     };
