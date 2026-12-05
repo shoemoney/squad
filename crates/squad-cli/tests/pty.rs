@@ -4436,7 +4436,9 @@ async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
     // Accept only the displayed free, ready-model selection. This acknowledges
     // the tournament quorum warning; it does not save or launch a contest.
     pty.send(b"\r");
-    pty.wait_for("mixed quota normal picker", |s| s.contains("Choose models"));
+    pty.wait_for("mixed quota normal picker", |s| {
+        s.contains("Choose models") && s.contains("1 ticked.")
+    });
     assert!(!pty.contents().contains("No usable models right now"));
     assert!(pty.contents().contains("1 ticked."));
     assert!(!wizard_config_path(root.path()).exists());
