@@ -118,6 +118,8 @@ pub struct App {
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
+    pub(crate) pending_question_refresh: Option<EventId>,
+    question_answer_running: Option<(EventId, EventId)>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
     pub export_alternative: Option<String>,
@@ -466,6 +468,8 @@ impl App {
             redraw: false,
             input_area: Default::default(),
             pending: None,
+            pending_question_refresh: None,
+            question_answer_running: None,
             export_path: None,
             export_error: None,
             export_alternative: None,
@@ -576,6 +580,13 @@ impl App {
             self.session.begin_request(&request);
             self.quota_quote_pending =
                 matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
+            if let Request::QuestionConfirm {
+                request_id, run_id, ..
+            }
+            | Request::QuestionCancel { request_id, run_id } = &request
+            {
+                self.question_answer_running = Some((*request_id, *run_id));
+            }
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -752,6 +763,18 @@ impl App {
             return;
         }
 
+        if let Some((expected, run_id)) = self.question_answer_running.take()
+            && (matches!(&result, RequestResult::Accepted { request_id, .. } if *request_id == expected)
+                || matches!(
+                    &result,
+                    RequestResult::Internal(InternalResult::Text { .. })
+                ))
+        {
+            self.session
+                .snapshot
+                .preflights
+                .retain(|p| !matches!(p, PendingPreflight::Question(q) if q.run_id == run_id));
+        }
         self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
@@ -780,6 +803,24 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if let Some(recovery) = &error.recovery
+                    && let (Ok(run), Ok(reason)) = (
+                        serde_json::from_value::<EventId>(recovery.details["runId"].clone()),
+                        serde_json::from_value::<QuestionReviewReason>(
+                            recovery.details["reason"].clone(),
+                        ),
+                    )
+                    && let Some(PendingPreflight::Question(q)) = self
+                        .session
+                        .snapshot
+                        .preflights
+                        .iter_mut()
+                        .find(|p| matches!(p, PendingPreflight::Question(q) if q.run_id == run))
+                {
+                    q.reason = reason;
+                    self.paid_disclosure = None;
+                }
+
                 if matches!(&self.now_what.pending_request,
                     Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..}) if source.mode == FollowupMode::Prd)
                 {
@@ -1012,6 +1053,8 @@ impl App {
                         menu.options[0].label = "Run this step".into();
                         menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     }
+                    menu.recommended = Some(menu.selected);
+                    menu.folded_primary = menu.recommended;
                     menu.hint = if over_limit {
                         "Enter back to result · Y approve · Esc back · F1 help"
                     } else {
@@ -1654,6 +1697,16 @@ impl App {
     pub(crate) fn reply_running(&self) -> bool {
         self.session.execution_in_flight()
     }
+    fn review_can_cancel(&self, plan: &PendingPreflight) -> bool {
+        match plan {
+            PendingPreflight::Question(q) => {
+                self.viewport_size.width < crate::layout::MIN_WIDTH
+                    || self.viewport_size.height < crate::layout::MIN_HEIGHT
+                    || self.question_controls_were_drawn(q).is_some()
+            }
+            _ => true,
+        }
+    }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
         if self.help.is_some() {
@@ -1664,7 +1717,10 @@ impl App {
             Export
         } else if self.transient.is_some() {
             Transient
-        } else if self.cost_review().is_some() {
+        } else if self
+            .cost_review()
+            .is_some_and(|plan| self.review_can_cancel(plan))
+        {
             if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
@@ -1912,6 +1968,9 @@ impl App {
             bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
+                || (key.code == KeyCode::Char('r')
+                    && matches!(self.cost_review(), Some(PendingPreflight::Question(q))
+                        if crate::widgets::preflight::question_is_stale(q)))
         } else {
             (self.action_menu
                 && ((!self.focus_input && bindings::matches(key, Action::Select))
@@ -2107,7 +2166,11 @@ impl App {
             self.request_quit();
             return;
         }
-        if let Some(plan) = self.cost_review().filter(|_| !self.awaiting_ack).cloned() {
+        if let Some(plan) = self
+            .cost_review()
+            .filter(|plan| !self.awaiting_ack && self.review_can_cancel(plan))
+            .cloned()
+        {
             self.preflight_cancel_pending = true;
             self.preflight_restore_pending =
                 !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
@@ -2842,6 +2905,23 @@ impl App {
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
+                    _ if matches!(self.cost_review(), Some(PendingPreflight::Question(_)))
+                        && key.kind == KeyEventKind::Press
+                        && key.modifiers.is_empty()
+                        && key.code == KeyCode::Char('r')
+                        && !self.awaiting_ack =>
+                    {
+                        let plan = self.cost_review().expect("question review");
+                        let PendingPreflight::Question(q) = plan else {
+                            unreachable!()
+                        };
+                        if self.question_controls_were_drawn(q) == Some(true) {
+                            self.pending_question_refresh = Some(q.run_id);
+                            self.awaiting_ack = true;
+                            self.dirty = true;
+                            return;
+                        }
+                    }
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
@@ -2862,6 +2942,26 @@ impl App {
                             self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/n Back · F1 Help.".into());
                             self.dirty = true;
                             return;
+                        }
+                        if let PendingPreflight::Question(q) = &plan {
+                            let small = self.viewport_size.width < crate::layout::MIN_WIDTH
+                                || self.viewport_size.height < crate::layout::MIN_HEIGHT;
+                            let painted_stale = self.question_controls_were_drawn(q);
+                            if painted_stale.is_none() && !small {
+                                return;
+                            }
+                            if painted_stale == Some(true) && key.code == KeyCode::Enter {
+                                self.pending_question_refresh = Some(q.run_id);
+                                self.awaiting_ack = true;
+                                self.dirty = true;
+                                return;
+                            }
+                            if wants_confirm
+                                && (painted_stale != Some(false)
+                                    || crate::widgets::preflight::question_is_stale(q))
+                            {
+                                return;
+                            }
                         }
                         let confirm = wants_confirm && drawn;
                         self.recovery_min_context = None;

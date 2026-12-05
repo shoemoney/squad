@@ -39,6 +39,23 @@ impl Default for Answers {
 }
 
 impl Pty {
+    fn resize(&self, cols: u16, rows: u16) {
+        self.master
+            .as_ref()
+            .unwrap()
+            .resize(PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        self.screen.lock().unwrap().screen_mut().set_size(
+            std::num::NonZeroU16::new(rows).unwrap(),
+            std::num::NonZeroU16::new(cols).unwrap(),
+        );
+    }
+
     fn spawn_sized(root: &Path, extra: &[(&str, &str)], cols: u16, rows: u16) -> Self {
         Self::spawn_answering(root, extra, cols, rows, Answers::default())
     }
@@ -382,15 +399,13 @@ fn consent(root: &Path, base: &str, saved_paid: bool, size: (u16, u16)) -> Pty {
         pty.send(b"\r");
     }
     pty.wait_for("real paid-scan consent", |s| {
-        s.contains("Free scan: $0.00") && s.contains("(billed)")
+        s.contains("Free scan: $0.00")
+            && if saved_paid {
+                s.contains("Back (recommended)") && s.contains("Approve this exact paid scan")
+            } else {
+                s.contains("Optional paid scan (billed)")
+            }
     });
-    assert_eq!(
-        pty.contents()
-            .contains("Include paid models for this saved room"),
-        saved_paid,
-        "{}",
-        pty.contents()
-    );
     pty
 }
 fn exit_setup(pty: &mut Pty) {
@@ -461,12 +476,16 @@ async fn rejects_nonplain_approval(size: (u16, u16), saved_paid: bool) {
         pty.send(b"\x1b");
         pty.wait_for("same consent after help", |s| {
             s.contains("Free scan: $0.00")
-                && s.contains("(billed)")
+                && s.contains(if saved_paid {
+                    "Approve this exact paid scan"
+                } else {
+                    "(billed)"
+                })
                 && !s.contains("Approve a model scan")
         });
     }
     // A fresh, advertised plain choice still starts the paid scan.
-    pty.send(if saved_paid { b"\r" } else { b"a" });
+    pty.send(b"a");
     pty.wait_for("explicit paid scan completed", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
@@ -495,6 +514,162 @@ async fn saved_paid_scan_rejects_modified_and_repeat_enter_80x24() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn saved_paid_scan_rejects_modified_and_repeat_enter_120x36() {
     rejects_nonplain_approval((120, 36), true).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clipped_saved_paid_consent_help_describes_back_and_resize() {
+    let root = tempfile::tempdir().unwrap();
+    let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = consent(root.path(), &server.base_url, true, (80, 24));
+    let clipped = |s: &str| {
+        s.contains("> [Enter/Esc/q] Back (recommended)")
+            && s.contains("Make the window taller or wider")
+    };
+    pty.resize(80, 6);
+    pty.wait_for("saved-paid resize fallback", clipped);
+    pty.send(b"\x1bOP");
+    pty.wait_for("Help opened in short viewport", |s| {
+        s.contains("Terminal too small")
+    });
+    pty.resize(80, 24);
+    pty.wait_for("Help describes the clipped consent controls", |s| {
+        s.contains("Enter goes Back without checks") && s.contains("Make the window larger")
+    });
+    pty.resize(80, 6);
+    pty.wait_for("Help remains open after shrinking", |s| {
+        s.contains("Terminal too small")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("clipped saved-paid consent restored", clipped);
+    pty.send(b"\r");
+    pty.wait_for("Enter consumed at 80×6", |s| !clipped(s));
+    pty.resize(80, 24);
+    pty.wait_for("Enter returns to key entry", |s| {
+        s.contains("Check this key")
+    });
+    assert!(server.ping_requests().is_empty());
+    assert!(server.probe_requests().is_empty());
+    exit_setup(&mut pty);
+}
+
+fn assert_hidden_scan_keys_keep_compact_consent(
+    pty: &Pty,
+    server: &scan_provider::OfflineServer,
+    compact: impl Fn(&str) -> bool,
+) {
+    pty.wait_for("compact consent choices", &compact);
+    for &key in b"fa" {
+        // Opening Help acknowledges that the preceding key was processed.
+        pty.send(&[key, b'\x1b', b'O', b'P']);
+        pty.wait_for("Help or an unintended scan", |screen| {
+            screen.contains("Terminal too small")
+                || !server.ping_requests().is_empty()
+                || !server.probe_requests().is_empty()
+        });
+        assert!(
+            server.ping_requests().is_empty(),
+            "hidden {} sent a ping",
+            char::from(key)
+        );
+        assert!(
+            server.probe_requests().is_empty(),
+            "hidden {} sent a probe",
+            char::from(key)
+        );
+        pty.send(b"\x1b");
+        pty.wait_for("same compact consent after Help", &compact);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compact_saved_paid_ignores_hidden_scan_keys() {
+    for (cols, rows) in [(20, 2), (30, 3)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let mut pty = consent(root.path(), &server.base_url, true, (80, 24));
+        pty.resize(cols, rows);
+        assert_hidden_scan_keys_keep_compact_consent(&pty, &server, |screen| {
+            screen.contains("> Back (recommended)")
+                && screen.contains("↵/Esc Back · Resize")
+                && !screen.contains("Free scan")
+                && !screen.contains("Approve")
+        });
+        pty.resize(80, 24);
+        pty.wait_for("restored consent", |screen| {
+            screen.contains("Approve this exact paid scan")
+        });
+        exit_setup(&mut pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compact_free_first_resize_restores_paid_maximum_before_approval() {
+    for (cols, rows) in [(20, 2), (30, 3)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let mut pty = consent(root.path(), &server.base_url, false, (80, 24));
+        pty.resize(cols, rows);
+        assert_hidden_scan_keys_keep_compact_consent(&pty, &server, |screen| {
+            screen.contains("> Free (recommended)") && screen.contains("↵ Esc Back · Resize")
+        });
+        pty.resize(80, 24);
+        pty.wait_for("restored exact paid maximum", |screen| {
+            screen.contains("Exact scan maximum: $")
+                && screen.contains("Optional paid scan (billed)")
+        });
+        assert!(server.ping_requests().is_empty());
+        assert!(server.probe_requests().is_empty());
+        pty.send(b"a");
+        pty.wait_for("approved scan", |screen| screen.contains("Choose models"));
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .any(|model| !model.ends_with(":free"))
+        );
+        exit_setup(&mut pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn narrow_setup_enter_checks_free_and_escape_goes_back() {
+    for key in [b"\r".as_slice(), b"\x1b".as_slice()] {
+        let root = tempfile::tempdir().unwrap();
+        let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let mut pty = consent(root.path(), &server.base_url, false, (80, 24));
+        pty.resize(20, 2);
+        pty.wait_for("compact setup choices", |s| {
+            s.contains("> Free (recommended)") && s.contains("↵ Esc Back · Resize")
+        });
+        pty.send(key);
+        pty.wait_for("key consumed at 20×2", |s| {
+            !s.contains("> Free (recommended)")
+        });
+        pty.resize(80, 24);
+        if key == b"\r" {
+            pty.wait_for("free scan complete", |s| s.contains("Choose models"));
+            assert!(!server.ping_requests().is_empty());
+            assert!(
+                server
+                    .ping_requests()
+                    .iter()
+                    .all(|model| model.ends_with(":free"))
+            );
+        } else {
+            pty.wait_for("back to key entry", |s| s.contains("Check this key"));
+            assert!(server.ping_requests().is_empty());
+            assert!(server.probe_requests().is_empty());
+        }
+        exit_setup(&mut pty);
+    }
 }
 
 #[test]

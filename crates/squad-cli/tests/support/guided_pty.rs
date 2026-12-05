@@ -1478,6 +1478,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         if models_selected {
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
+                    || super::paid_scan_approval_screen(s)
                     || s.contains("Optional paid scan (billed)")
                     || s.lines().any(|line| {
                         line.contains("Include paid models for this saved room")
@@ -1499,7 +1500,10 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
                     "Enter must keep the saved paid choice on this consent screen: {scan}"
                 );
             }
-            if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
+            if super::paid_scan_approval_screen(&scan) {
+                assert!(scan.contains("> [Enter/Esc/q] Back (recommended)"));
+                pty.send(b"a");
+            } else if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
                 pty.send(b"\r");
             }
             pty.wait_for("working model picker", |s| {

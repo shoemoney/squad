@@ -671,6 +671,7 @@ async fn bounded_question_submission_preserves_its_ceiling_as_part_of_request_id
         .submit_bounded_question(
             action.clone(),
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(0),
                 force_review: false,
             },
@@ -698,6 +699,7 @@ async fn bounded_question_submission_preserves_its_ceiling_as_part_of_request_id
         .submit_bounded_question(
             action,
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(20_000_000),
                 force_review: false,
             },
@@ -1198,4 +1200,140 @@ async fn paid_direct_review_preflights_share_the_same_receipt_gate() {
         assert_eq!(cap, quote.maximum_micros as i64);
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn refreshed_question_replaces_the_review_without_sending() {
+    use squad_core::room::QuestionAdmissionOptions;
+    let f = Fixture::with_roster(1).await;
+    let room = f.open(OpenMode::Interactive).await;
+    squad_core::admission::RunBudget::open(&mut f.db(), "native-room", None).unwrap();
+    let result = room
+        .submit_bounded_question(
+            question(&f, "@member0 review before sending"),
+            QuestionAdmissionOptions {
+                replace_review: None,
+                ceiling_micros: Some(20_000_000),
+                force_review: true,
+            },
+        )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(original),
+        ..
+    } = result
+    else {
+        panic!("expected a review: {result:?}");
+    };
+    // Interrupt the writer where retirement follows replacement insertion.
+    // A rollback must leave only the original review.
+    f.db()
+        .execute_batch(
+            "CREATE TRIGGER fixture_stop_at_retirement BEFORE UPDATE OF status ON room_questions
+         WHEN NEW.status='cancelled' BEGIN SELECT RAISE(ABORT, 'fixture interruption'); END;",
+        )
+        .unwrap();
+    assert!(matches!(
+        room.refresh_question(original.run_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    let pending = room.state().await.pending_preflights;
+    assert!(
+        matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == original.run_id)
+    );
+    f.db()
+        .execute_batch("DROP TRIGGER fixture_stop_at_retirement;")
+        .unwrap();
+    let (first, second) = tokio::join!(
+        room.refresh_question(original.run_id),
+        room.refresh_question(original.run_id),
+    );
+    let refreshed = match (first, second) {
+        (accepted @ RequestResult::PendingConfirmation { .. }, RequestResult::Rejected { .. })
+        | (RequestResult::Rejected { .. }, accepted @ RequestResult::PendingConfirmation { .. }) => {
+            accepted
+        }
+        other => panic!("two refreshes should leave exactly one replacement: {other:?}"),
+    };
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(fresh),
+        ..
+    } = refreshed
+    else {
+        panic!("expected a replacement review: {refreshed:?}");
+    };
+    assert_ne!(original.run_id, fresh.run_id);
+    assert_ne!(original.receipt_id, fresh.receipt_id);
+    assert!(matches!(
+        room.submit(Request::QuestionConfirm {
+            request_id: EventId::new(),
+            run_id: original.run_id,
+            confirm: true,
+        })
+        .await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+    let reopened = f.open(OpenMode::Interactive).await;
+    let pending = reopened.state().await.pending_preflights;
+    assert!(
+        matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == fresh.run_id)
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    reopened.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn rejected_question_requote_preserves_the_durable_review() {
+    use squad_core::room::QuestionAdmissionOptions;
+    let f = Fixture::with_roster(1).await;
+    let room = f.open(OpenMode::Interactive).await;
+    squad_core::admission::RunBudget::open(&mut f.db(), "native-room", None).unwrap();
+    let pending = room
+        .submit_bounded_question(
+            question(&f, "@member0 review before sending"),
+            QuestionAdmissionOptions {
+                replace_review: None,
+                ceiling_micros: Some(20_000_000),
+                force_review: true,
+            },
+        )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(original),
+        ..
+    } = pending
+    else {
+        panic!("expected a review: {pending:?}");
+    };
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.completion','100')
+             WHERE slug='fixture/member0'",
+            [],
+        )
+        .unwrap();
+    let result = room.refresh_question(original.run_id).await;
+    assert!(
+        matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+    assert!(
+        room.state()
+            .await
+            .pending_preflights
+            .iter()
+            .any(|p| matches!(p, PendingPreflight::Question(q) if q.run_id == original.run_id))
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+    let reopened = f.open(OpenMode::Interactive).await;
+    let pending = reopened.state().await.pending_preflights;
+    assert!(
+        matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == original.run_id)
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    reopened.shutdown().await.unwrap();
 }

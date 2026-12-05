@@ -136,10 +136,46 @@ fn load(db: &Connection, run: EventId) -> Result<Option<(String, SavedReview)>> 
     Ok(Some((status, saved)))
 }
 
+pub(crate) fn refresh_input(
+    db: &Connection,
+    run: EventId,
+    id: EventId,
+) -> Result<Option<(Request, Option<u64>)>> {
+    let Some((status, saved)) = load(db, run)? else {
+        return Ok(None);
+    };
+    if !matches!(status.as_str(), "pending_confirmation" | "expired") {
+        return Ok(None);
+    }
+    let mut action = saved.action;
+    match &mut action {
+        Request::UserMessage { input, .. }
+        | Request::QuestionStart { input, .. }
+        | Request::FreshMessage { input, .. } => {
+            input.message_id = id.to_string().parse().map_err(|_| invalid())?
+        }
+        Request::Retry { request_id, .. } | Request::Regen { request_id, .. } => *request_id = id,
+        _ => return Ok(None),
+    }
+    if saved.budget_run_id != run.to_string() {
+        // Inherited work resumes its existing ceiling and debit in admission.
+        return Ok(Some((action, None)));
+    }
+    let (cap, used): (Option<i64>, i64) = db.query_row(
+        "SELECT ceiling_micros,debited_micros FROM admission_runs WHERE run_id=?",
+        [&saved.budget_run_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    Ok(Some((
+        action,
+        cap.map(|cap| cap.saturating_sub(used).max(0) as u64),
+    )))
+}
+
 pub(crate) fn pending(db: &Connection, now: DateTime) -> Result<Vec<QuestionPreflight>> {
     let mut q = db.prepare(
         "SELECT json_extract(request_json,'$.review') FROM room_questions
-         WHERE status='pending_confirmation'
+         WHERE status IN ('pending_confirmation','expired')
            AND json_type(request_json,'$.review')='object' ORDER BY rowid",
     )?;
     q.query_map([], |row| row.get::<_, String>(0))?
@@ -257,9 +293,17 @@ pub(crate) fn process(
     let policy = AdmissionPolicy {
         daily_limit_micros: u64::try_from(daily_max).map_err(|_| invalid())?,
         confirmation_threshold_micros: config.budget.ordinary_confirm_micros,
-        force_review: options.is_some_and(|options| options.force_review),
+        force_review: options
+            .is_some_and(|options| options.force_review || options.replace_review.is_some()),
     };
     store.commit(id, "me".into(), digest, move |tx, group| {
+        let replacing = options.and_then(|options| options.replace_review);
+        if let Some(run_id) = replacing
+            && !load(tx, run_id)?.is_some_and(|(status, _)| matches!(status.as_str(), "pending_confirmation" | "expired"))
+        {
+            return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
+        }
+
         if let Some(run_id) = confirm_run {
             let Some((status, mut saved)) = load(tx, run_id)? else {
                 return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
@@ -267,7 +311,6 @@ pub(crate) fn process(
             let expired = status == "expired" || saved.review.expires_at <= group.accepted_at;
             if expired {
                 retire_review(tx, run_id)?;
-                tx.execute("UPDATE room_questions SET status='expired' WHERE run_id=? AND status='pending_confirmation'", [run_id.to_string()])?;
                 return Ok(stale(id, &saved.review, QuestionReviewReason::Expired));
             }
             if status != "pending_confirmation" {
@@ -282,7 +325,9 @@ pub(crate) fn process(
                 Some(current) if choice(&current) == saved.review.quote => current,
                 _ => {
                     retire_review(tx, run_id)?;
-                    tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
+                    saved.review.reason = QuestionReviewReason::Changed;
+                    tx.execute("UPDATE room_questions SET request_json=? WHERE run_id=?",
+                        params![serde_json::to_string(&saved)?, run_id.to_string()])?;
                     return Ok(stale(id, &saved.review, QuestionReviewReason::Changed));
                 }
             };
@@ -313,6 +358,9 @@ pub(crate) fn process(
             return Ok(deferred_refusal(id));
         }
         if prepared.ordinary_has_no_work() {
+            if let Some(run_id) = replacing {
+                return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
+            }
             prepared.commit_ordinary_without_work(tx, group, &config)?;
             return Ok(group.accepted(id));
         }
@@ -357,6 +405,10 @@ pub(crate) fn process(
                 };
                 let saved = SavedReview { action: prepared.action().clone(), budget_run_id: budget.id().to_owned(), review: view.clone() };
                 save_row(tx, id, &saved, &prepared, maximum, "pending_confirmation", expires_at)?;
+                if let Some(run_id) = replacing {
+                    retire_review(tx, run_id)?;
+                    tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
+                }
                 let cursor = group.push(tx, crate::router::envelope(
                     id, Actor::System, vec![Recipient::Me],
                     EnvelopePayload::SystemNotice(SystemNotice {

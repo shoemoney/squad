@@ -250,6 +250,15 @@ fn help_references_follow_inventories_and_current_values() {
         assert!(commands.contains(name));
     }
     let settings = help::reference(HelpContext::Settings, &vars);
+    assert!(
+        settings
+            .lines()
+            .zip(settings.lines().skip(1))
+            .any(|(daily, ordinary)| {
+                daily.contains("SQUAD_DAILY_MAX_USD") && ordinary.contains("SQUAD_CONFIRM_USD: $2")
+            })
+    );
+
     for v in VARIABLE_INVENTORY {
         assert!(settings.contains(v.name.as_str()));
     }

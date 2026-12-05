@@ -240,36 +240,44 @@ impl HelpState {
             ));
         }
         if context == HelpContext::Confirm
-            && !app.awaiting_ack
             && let Some(plan) = app.cost_review()
         {
             if let squad_protocol::PendingPreflight::Question(plan) = plan {
+                let actions = if app.awaiting_ack {
+                    "Wait for the room (recommended)."
+                } else if super::preflight::question_is_stale(plan) {
+                    "Enter/r gets a new quote (recommended). Esc cancels."
+                } else {
+                    "Enter/Esc goes Back (recommended). Close help, then press Y on the visible quote to run."
+                };
                 help.notice = Some(format!(
-                    "Exact room quote: up to {}. Back (recommended): Enter or Esc. Run: close help, then press Y on the visible quote.",
+                    "Exact room quote: up to {}. {actions}",
                     squad_protocol::human_money::micros(
                         plan.quote.upper_bound_micros,
                         squad_protocol::human_money::Rounding::Up
                     ),
                 ));
-            } else if let Some((kind, participants, estimate)) = match plan {
-                squad_protocol::PendingPreflight::Question(_) => None,
-                squad_protocol::PendingPreflight::Debate(plan) => Some((
-                    squad_protocol::ContestKind::Debate,
-                    plan.debaters
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>(),
-                    &plan.estimate,
-                )),
-                squad_protocol::PendingPreflight::Contest(plan) => Some((
-                    plan.kind,
-                    plan.participants
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>(),
-                    &plan.estimate,
-                )),
-            } {
+            } else if !app.awaiting_ack
+                && let Some((kind, participants, estimate)) = match plan {
+                    squad_protocol::PendingPreflight::Question(_) => None,
+                    squad_protocol::PendingPreflight::Debate(plan) => Some((
+                        squad_protocol::ContestKind::Debate,
+                        plan.debaters
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>(),
+                        &plan.estimate,
+                    )),
+                    squad_protocol::PendingPreflight::Contest(plan) => Some((
+                        plan.kind,
+                        plan.participants
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>(),
+                        &plan.estimate,
+                    )),
+                }
+            {
                 let topic = help::topic(help::kind_context(kind));
                 let choices = if crate::paid_disclosure::within_limit(
                     estimate,

@@ -1027,10 +1027,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if app.guided_chain_review.is_none()
         && let Some(plan) = app.cost_review()
     {
-        let view = PreflightView {
-            plan: plan.clone(),
-            pending: app.awaiting_ack,
-        };
+        let view = PreflightView::sampled(
+            plan.clone(),
+            app.awaiting_ack,
+            squad_protocol::DateTime::from(std::time::SystemTime::now()),
+        );
         let source = preflight::source_preview(plan, &app.session);
         let rect = preflight::dialog_rect_with_limit(
             &view,

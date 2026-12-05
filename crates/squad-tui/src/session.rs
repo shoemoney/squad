@@ -151,6 +151,17 @@ pub trait RoomPort: Send + Sync {
     }
 
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult>;
+    fn refresh_question(&self, _run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        Box::pin(async {
+            squad_core::router::rejected(
+                EventId::new(),
+                squad_store::StoreError::Domain(
+                    ErrorCode::NOT_READY,
+                    "Question quote refresh is unavailable. Press Esc to cancel.",
+                ),
+            )
+        })
+    }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError>;
     fn page_events(
         &self,

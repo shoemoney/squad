@@ -128,10 +128,10 @@ pub fn resolve(
             ErrorCode::CONTEST_NOT_FOUND,
             "Question run not found",
         ))?;
-    if status != "pending_confirmation" {
+    if status != "pending_confirmation" && (confirm || status != "expired") {
         return Err(invalid());
     }
-    if expires.parse::<DateTime>().map_err(|_| invalid())? <= g.accepted_at {
+    if confirm && expires.parse::<DateTime>().map_err(|_| invalid())? <= g.accepted_at {
         tx.execute(
             "UPDATE room_questions SET status='expired' WHERE run_id=?",
             [run.to_string()],
@@ -185,7 +185,7 @@ pub fn cancel(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, run: Event
             [run.to_string()],
         )?;
     } else {
-        tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=? AND status='pending_confirmation'", [run.to_string()])?;
+        tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=? AND status IN ('pending_confirmation','expired')", [run.to_string()])?;
     }
     Ok(())
 }

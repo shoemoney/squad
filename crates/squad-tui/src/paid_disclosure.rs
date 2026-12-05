@@ -87,8 +87,8 @@ impl App {
     /// A restored vector can lag committed resolution and terminal owner state.
     /// Fresh exact acknowledgements bridge the feed lag of a deliberate repair.
     pub(crate) fn preflight_is_live(&self, plan: &PendingPreflight) -> bool {
-        if let PendingPreflight::Question(plan) = plan {
-            return plan.expires_at > squad_protocol::DateTime::from(std::time::SystemTime::now());
+        if matches!(plan, PendingPreflight::Question(_)) {
+            return true;
         }
         let Some(key) = PreflightKey::of(plan) else {
             return false;
@@ -151,7 +151,7 @@ impl App {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ReviewId {
-    Question(EventId, String, String),
+    Question(EventId, String, String, bool),
     Preflight(PlanId),
     Guided(PlanId),
     Quota(EventId),
@@ -189,6 +189,19 @@ impl App {
             id,
             size: self.viewport_size,
         });
+    }
+    pub(crate) fn question_controls_were_drawn(
+        &self,
+        q: &squad_protocol::QuestionPreflight,
+    ) -> Option<bool> {
+        [false, true].into_iter().find(|stale| {
+            self.price_was_drawn(ReviewId::Question(
+                q.run_id,
+                q.receipt_id.clone(),
+                q.quote.fingerprint.clone(),
+                *stale,
+            ))
+        })
     }
     pub(crate) fn price_was_drawn(&self, id: ReviewId) -> bool {
         self.paid_disclosure

@@ -299,6 +299,9 @@ struct Resources {
 pub struct QuestionAdmissionOptions {
     /// Hard whole-run ceiling in microdollars, rounded down from user input.
     pub ceiling_micros: Option<u64>,
+    /// Pending review replaced in the commit that writes its successor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replace_review: Option<EventId>,
     /// Request a review even when the ceiling is within the configured threshold.
     pub force_review: bool,
 }
@@ -890,6 +893,9 @@ impl RoomHandle {
                 } | Request::UserMessage {
                     parsed: ParsedInput::Message { .. },
                     ..
+                } | Request::FreshMessage {
+                    parsed: ParsedInput::Message { .. },
+                    ..
                 } | Request::Retry { .. }
                     | Request::Regen { .. }
             )
@@ -1251,6 +1257,35 @@ impl RoomHandle {
             let tx = db.transaction()?;
             crate::router::questions::get(&tx, id)
         })?)
+    }
+    /// Replace a pending question review with a fresh, explicitly reviewed quote.
+    pub async fn refresh_question(&self, run_id: EventId) -> RequestResult {
+        let request_id = EventId::new();
+        let input = async {
+            let _guard = self.gate.read().await;
+            Ok::<_, RoomError>(self.store()?.call(move |db| {
+                crate::router::questions::prepared::refresh_input(db, run_id, request_id)
+            })?)
+        }
+        .await;
+        let Ok(Some((request, ceiling_micros))) = input else {
+            return crate::router::rejected(
+                request_id,
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "No pending question to refresh. Cancel or reopen the room.",
+                ),
+            );
+        };
+        self.submit_bounded_question(
+            request,
+            QuestionAdmissionOptions {
+                ceiling_micros,
+                force_review: true,
+                replace_review: Some(run_id),
+            },
+        )
+        .await
     }
     pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
         let _guard = self.gate.read().await;

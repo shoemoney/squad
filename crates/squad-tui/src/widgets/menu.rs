@@ -27,6 +27,7 @@ pub struct Menu<A> {
     pub title: Vec<String>,
     pub options: Vec<OptionRow<A>>,
     pub selected: usize,
+    pub recommended: Option<usize>,
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
@@ -67,6 +68,7 @@ impl<A: Clone> Menu<A> {
             full_list: false,
             folded_primary: None,
             selected: 0,
+            recommended: None,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
@@ -365,6 +367,7 @@ impl<A: Clone> Menu<A> {
             vec![]
         };
         let mut selected_row = 0;
+        let mut recommended_row = None;
         for i in visible {
             if i == self.options.len() {
                 if i == self.selected {
@@ -437,6 +440,14 @@ impl<A: Clone> Menu<A> {
                     o.label
                 );
             }
+            if self.recommended == Some(i) {
+                recommended_row = Some(lines.len());
+                let suffix = " (recommended)";
+                label = format!(
+                    "{}{suffix}",
+                    compact_text(&label, width.saturating_sub(suffix.len()))
+                );
+            }
             if !self.icons.is_empty() {
                 lines.push(self.icon_row(i, o, width, theme));
             } else {
@@ -460,6 +471,22 @@ impl<A: Clone> Menu<A> {
             0
         };
         let used_list_height = lines.len().min(usize::from(list_height)) as u16;
+        if let Some(row) = recommended_row
+            && (row < offset || row >= offset + usize::from(list_height))
+            && list_height > 1
+        {
+            let height = usize::from(list_height);
+            let mut visible = lines[offset..offset + height].to_vec();
+            // Pin above the selected action. If the selection was at the
+            // top, drop the opposite edge to keep that selection visible.
+            if selected_row == offset {
+                visible.pop();
+            } else {
+                visible.remove(0);
+            }
+            visible.insert(0, lines[row].clone());
+            lines.splice(offset..offset + height, visible);
+        }
         Paragraph::new(lines)
             .style(theme.body())
             .scroll((offset as u16, 0))
@@ -620,7 +647,8 @@ impl<A: Clone> Menu<A> {
     }
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
-        if expert && !self.full_list && self.folded_primary.is_none() {
+        if expert && self.recommended.is_none() && !self.full_list && self.folded_primary.is_none()
+        {
             Paragraph::new(crate::markdown::wrap_chrome_lines(
                 &self.expert_lines(Some(theme), area.width),
                 usize::from(area.width),
@@ -876,5 +904,60 @@ mod summary_tests {
             "A useful summary"
         );
         assert_eq!(super::compact_prose("世界 example words", 9), "世界…");
+    }
+}
+
+#[cfg(test)]
+mod pinned_recommendation_tests {
+    use super::*;
+
+    #[test]
+    fn short_scroll_keeps_selected_action_and_recommendation() {
+        let rows = (0..12)
+            .map(|i| OptionRow {
+                key: (b'a' + i) as char,
+                label: format!("Option {i}"),
+                compact_label: None,
+                description: repeat_description(),
+                price: None,
+                action: i,
+            })
+            .collect();
+        let mut menu = Menu::new(vec!["Choose".into()], rows, 11);
+        menu.recommended = Some(11);
+        for selected in 0..12 {
+            menu.selected = selected;
+            let area = Rect::new(0, 0, 80, 10);
+            let mut buffer = Buffer::empty(area);
+            menu.render(
+                area,
+                &mut buffer,
+                &Theme::new(crate::fx::ColorTier::NoColor),
+                false,
+            );
+            let rows = buffer
+                .content()
+                .chunks(area.width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>();
+            assert!(
+                rows.iter().any(|row| row.contains('>')
+                    && row.contains(&format!("[{}]", (b'a' + selected as u8) as char))),
+                "{rows:?}"
+            );
+            assert!(
+                rows.iter()
+                    .any(|row| row.contains("Option 11") && row.contains("(recommended)")),
+                "{rows:?}"
+            );
+            assert_eq!(
+                menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Choice::Selected(selected as u8)
+            );
+        }
+    }
+
+    fn repeat_description() -> String {
+        "A long detail fills the available detail rows. ".repeat(9)
     }
 }

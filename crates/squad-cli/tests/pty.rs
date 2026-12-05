@@ -634,6 +634,10 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
     server
 }
 
+fn paid_scan_approval_screen(screen: &str) -> bool {
+    screen.contains("Approve this exact paid scan") && screen.contains("Exact scan maximum:")
+}
+
 fn ready_screen(screen: &str) -> bool {
     screen.contains("Ctrl+C")
         && screen.lines().any(|line| {
@@ -1752,6 +1756,44 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
         s.contains("Optional paid scan (billed)")
     });
     assert!(server.ping_requests().is_empty());
+    let resize = |pty: &Pty, rows: u16| {
+        pty.master
+            .as_ref()
+            .unwrap()
+            .resize(PtySize {
+                rows,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        pty.screen.lock().unwrap().screen_mut().set_size(
+            std::num::NonZeroU16::new(rows).unwrap(),
+            std::num::NonZeroU16::new(80).unwrap(),
+        );
+    };
+    resize(&pty, 6);
+    pty.wait_for(
+        "short paid consent keeps the free default and a way out",
+        |s| {
+            s.contains("> [Enter/f] Free scan: $0.00 (recommended)")
+                && s.contains("[Esc/q] Back")
+                && s.contains("Make the window taller")
+        },
+    );
+    pty.send(b"a\x1bOP");
+    // The Help frame proves the preceding approval key was processed at 80×6.
+    pty.wait_for("short consent help", |s| s.contains("Terminal too small"));
+    assert!(server.ping_requests().is_empty());
+    resize(&pty, 24);
+    pty.wait_for("consent help after resize", |s| {
+        s.contains("Approve a model scan")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("paid consent needs a fresh visible approval", |s| {
+        s.contains("Optional paid scan (billed)") && s.contains("Exact scan maximum")
+    });
+    assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
     pty.send(b"\x1bOP");
     pty.wait_for("shared consent help", |s| {
@@ -1811,26 +1853,29 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
         "count every selected row, including free models above the visible paid rows"
     );
     onramp_capture("paid-default-free-only-80x24", &pty);
+    let pings_before_retry = server.ping_requests().len();
     let probes_before_retry = server.probe_requests().len();
     pty.send(b"r");
     pty.wait_for("retry paid-scan approval", |s| {
         s.contains("Optional paid scan (billed)")
             && s.contains("No paid model is called unless you choose a.")
     });
-    assert_eq!(
-        server.probe_requests().len(),
-        probes_before_retry,
-        "retry waits for renewed consent"
-    );
+    assert_eq!(server.ping_requests().len(), pings_before_retry);
+    assert_eq!(server.probe_requests().len(), probes_before_retry);
     pty.send(b"a");
-    pty.wait_for(
-        "paid retry scan completed before explicit free choice",
-        |s| s.contains("Choose models") && server.probe_requests().len() == 2 * probes_before_retry,
+    pty.wait_for("paid retry scan completed", |s| s.contains("Choose models"));
+    assert!(
+        server.ping_requests()[pings_before_retry..]
+            .iter()
+            .any(|model| !model.ends_with(":free")),
+        "renewed approval must reach a fresh paid model check"
     );
+    let probes_after_retry = server.probe_requests().len();
     pty.send(b"f");
-    pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+    pty.wait_for("free selection after explicit retry", |s| {
+        s.contains("8 ticked.")
     });
+    assert_eq!(server.probe_requests().len(), probes_after_retry);
     assert_eq!(
         review_latest(&channel)["checked"]
             .as_array()
@@ -2112,16 +2157,20 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.send(b"fixture-key\r");
     pty.wait_for("initial picker", |s| s.contains("Choose models"));
     pty.send(b"\r");
-    let attempts = |dir: &Path| -> rusqlite::Result<i64> {
+    let scan_starts = |dir: &Path| -> rusqlite::Result<i64> {
         rusqlite::Connection::open_with_flags(
             dir.join("squad.db"),
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )?
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+        .query_row(
+            "SELECT COUNT(*) FROM admission_starts WHERE job_id LIKE 'setup-scan:%' AND state='settled'",
+            [],
+            |r| r.get(0),
+        )
     };
     let source = session_dir(root.path());
     pty.wait_for("initial room with opened store", |s| {
-        s.contains("Input") && s.contains("FREE:") && attempts(&source).is_ok()
+        s.contains("Input") && s.contains("FREE:") && scan_starts(&source).is_ok()
     });
     let destination = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
     drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
@@ -2135,19 +2184,19 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.wait_for("destination room with opened store", |s| {
         s.contains("Input")
             && !s.contains("Enter switch")
-            && attempts(&destination.data_dir).is_ok()
+            && scan_starts(&destination.data_dir).is_ok()
     });
     assert_eq!(session_dir(root.path()), destination.data_dir);
-    let source_before = attempts(&source).unwrap();
-    let destination_before = attempts(&destination.data_dir).unwrap();
+    let source_before = scan_starts(&source).unwrap();
+    let destination_before = scan_starts(&destination.data_dir).unwrap();
     pty.send(b"/models\r");
     pty.wait_for("destination picker", |s| s.contains("Choose models"));
     assert!(
-        attempts(&destination.data_dir).unwrap() > destination_before,
+        scan_starts(&destination.data_dir).unwrap() > destination_before,
         "scan must use destination ledger"
     );
     assert_eq!(
-        attempts(&source).unwrap(),
+        scan_starts(&source).unwrap(),
         source_before,
         "source ledger must stay unchanged"
     );
@@ -3483,12 +3532,15 @@ async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_
     pty.send(b"\x1b");
     pty.wait_for("session C normal composer", ready_screen);
     pty.send(b"/models\r");
-    pty.wait_for("session C saved paid scan consent or picker", |s| {
-        s.contains("Choose models") || s.contains("Include paid models for this saved room")
-    });
-    if !pty.contents().contains("Choose models") {
-        pty.send(b"\r");
-    }
+    pty.wait_for(
+        "session C saved paid scan consent",
+        paid_scan_approval_screen,
+    );
+    assert!(
+        pty.contents()
+            .contains("> [Enter/Esc/q] Back (recommended)")
+    );
+    pty.send(b"a");
     pty.wait_for("session C actual roster in picker", |s| {
         s.contains("Choose models") && s.contains("Save and open")
     });
@@ -4305,9 +4357,11 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
     let ping_before = server.ping_requests().len();
     let probe_before = server.probe_requests().len();
     pty.send(b"p");
-    pty.wait_for("new funded paid consent", |s| {
-        s.contains("Include paid models") && s.contains("> Enter/a")
-    });
+    pty.wait_for("new funded paid consent", paid_scan_approval_screen);
+    assert!(
+        pty.contents()
+            .contains("> [Enter/Esc/q] Back (recommended)")
+    );
     assert!(!wizard_config_path(root.path()).exists());
     assert_eq!(server.ping_requests().len(), ping_before);
     assert_eq!(server.probe_requests().len(), probe_before);
@@ -4315,7 +4369,7 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
         pty.contents().contains("Session limit: $17.00"),
         "the free scan must not erase the original approved session limit"
     );
-    pty.send(b"\r");
+    pty.send(b"a");
     pty.wait_for("approved paid roster", |s| {
         s.contains("Choose models") && s.contains("Mid")
     });

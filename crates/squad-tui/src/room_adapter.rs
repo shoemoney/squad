@@ -111,6 +111,9 @@ impl RoomPort for RoomHandle {
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         Box::pin(self.submit(request))
     }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        Box::pin(RoomHandle::refresh_question(self, run_id))
+    }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         // Register live delivery first, then replay whole durable commit groups.
         // Core's reader performs synchronous store calls behind an async gate.
@@ -185,6 +188,9 @@ impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
     }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         (**self).submit(request)
+    }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        (**self).refresh_question(run_id)
     }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         (**self).subscribe(after)
@@ -610,6 +616,9 @@ impl RoomPort for SwitchableRoom {
     }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         self.inner.submit(request)
+    }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        self.inner.refresh_question(run_id)
     }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         self.inner.subscribe(after)
