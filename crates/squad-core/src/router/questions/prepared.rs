@@ -42,13 +42,7 @@ fn refusal_payload(reason: Refusal) -> ErrorPayload {
     crate::router::error(refusal_code(reason), reason.message())
 }
 
-fn deferred_refusal(id: EventId, action: &Request) -> RequestResult {
-    let draft = match action {
-        Request::UserMessage { input, .. }
-        | Request::QuestionStart { input, .. }
-        | Request::FreshMessage { input, .. } => Some(input.text.as_str().to_owned()),
-        _ => None,
-    };
+fn deferred_refusal(id: EventId) -> RequestResult {
     let mut error = crate::router::error(
         ErrorCode::DEBATE_BUSY,
         "Some recipients are still in a contest. Wait until the contest ends, then send for one complete quote, or cancel.",
@@ -60,7 +54,7 @@ fn deferred_refusal(id: EventId, action: &Request) -> RequestResult {
                 selected: true,
                 label: "Wait until the contest ends, then send (recommended)".into(),
                 action: RecoveryAction::Edit,
-                draft,
+                draft: None,
                 entry_tokens: None,
             },
             RecoveryOption {
@@ -294,7 +288,7 @@ pub(crate) fn process(
             if prepared.as_ref().is_ok_and(|plan| plan.has_deferred_work()) {
                 retire_review(tx, run_id)?;
                 tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
-                return Ok(deferred_refusal(id, &action));
+                return Ok(deferred_refusal(id));
             }
             let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_immediate_quote(tx, &config).ok()) {
                 Some(current) if choice(&current) == saved.review.quote => current,
@@ -328,7 +322,7 @@ pub(crate) fn process(
         let prepared = prepared?;
         squad_store::storage::ensure_capacity(tx, storage_capacity)?;
         if prepared.has_deferred_work() {
-            return Ok(deferred_refusal(id, &action));
+            return Ok(deferred_refusal(id));
         }
         if prepared.ordinary_has_no_work() {
             prepared.commit_ordinary_without_work(tx, group, &config)?;

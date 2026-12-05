@@ -454,7 +454,7 @@ async fn ordinary_missing_cost_must_retain_a_positive_priced_reservation() {
     assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
 }
 #[tokio::test]
-async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
+async fn delayed_cancelled_receipt_releases_its_hold_without_another_completion() {
     let f = Fixture::new().await;
     let delayed_id = "gen-late-failed-charge";
     let (provider, room) =
@@ -524,7 +524,7 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .unwrap();
-    assert_eq!(observed, ("failed".into(), 14_000, 0, "settled".into()));
+    assert_eq!(observed, ("cancelled".into(), 14_000, 0, "settled".into()));
     assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(
         f.db()

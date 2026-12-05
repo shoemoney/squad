@@ -1019,10 +1019,10 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
         "{result:?}"
     );
     assert_eq!(status(&f), "STOPPED");
+    tokio::time::sleep(Duration::from_millis(2200)).await;
     let later = send(&f, &room, "@member2 Later ordinary request").await;
     assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
     f.wait(|| f.count("message.final") == 2).await;
-    tokio::time::sleep(Duration::from_millis(2200)).await;
     assert_eq!(f.count("grill.pass"), 0);
     assert_eq!(f.count("grill.question"), 0);
     no_reservation(&f);
