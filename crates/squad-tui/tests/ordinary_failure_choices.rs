@@ -355,14 +355,18 @@ fn selected_retry_still_requires_provider_start_admission() {
             )
             .unwrap();
         assert!(
-            matches!(&started.result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
+            matches!(&started.result,RequestResult::Rejected{error,..} if error.code == ErrorCode::INVALID_STATE_TRANSITION
+                && error.text.as_str().contains("selected as free")),
             "{:?}",
             started.result
         );
         let attempts: i64 = store
             .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?))
             .unwrap();
-        assert_eq!(attempts, 0, "no provider attempt above the limit");
+        assert_eq!(
+            attempts, 0,
+            "a free retry has no provider attempt after a paid reprice"
+        );
     }
 }
 

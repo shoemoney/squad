@@ -69,7 +69,7 @@
   "crates/squad-tui/src/help/content/room.rs": "eec8b353651515bfd2cc06d78ea4537ad015f355235e60f4e4c33d07b41b1b96",
   "crates/squad-tui/src/help/content/startup.rs": "6cafa0a00dca716f79146638f6e7fe5b73188c5c9bbe46abfdc8b93efd609baa",
   "crates/squad-tui/src/help/costs.rs": "b71ae781f2f058b7c72a9f1eb7e60814187e283607ae70afc57393f93d10e91f",
-  "crates/squad-tui/src/help/details.rs": "4b5524c6b8825b65225841ab691a1440f49c7b31e818b2c2db9993a49f97f81b",
+  "crates/squad-tui/src/help/details.rs": "7e44b22097f1210fe4c85f49b49d82a1964f530a3c0334dc151798a84b88e422",
   "crates/squad-tui/src/help/mcp.rs": "e6f9e2057f1fc9b08d77c910de8b6d4550565a369c91224b2c36f46c88dbb652",
   "crates/squad-tui/src/help/menus.rs": "8b93cba6310ae12c5d284feef9b4119390b21a07b2f570c8e818c09236ffc7b1",
   "crates/squad-tui/src/help/mod.rs": "efa03b8b7475f508cfc671c63bec8ee3ef99b947427fa0d7fcc0f953c6c66ec5",

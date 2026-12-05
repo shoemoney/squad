@@ -892,7 +892,7 @@ mod tests {
                 "carol".parse().unwrap(),
             ],
             eliminated: vec![],
-            terminal_reason: Some("fixture".into()),
+            terminal_reason: Some("judge_failed".into()),
         };
         let roster = state.survivors.clone();
         state.validate().unwrap();
