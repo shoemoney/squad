@@ -56,7 +56,7 @@ impl Answers {
         };
         if terminal_controls && let Some(plan) = output["plan"].as_str() {
             output["plan"] = json!(format!(
-                "{plan}\n\nSaved\u{1b}]52;c;Zml4dHVyZQ==\u{7}\u{1b}[31m red\n\tnext\u{9b}0m\u{1b}"
+                "{plan} Saved\u{1b}]52;c;Zml4dHVyZQ==\u{7}\u{1b}[31m red\u{9b}0m\u{1b} done."
             ));
         }
         streaming(&output.to_string(), "stop")

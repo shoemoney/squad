@@ -1762,9 +1762,10 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
     );
     let report = std::fs::read_to_string(path).unwrap();
     assert!(
-        report.contains(
-            "Saved\\u{1b}]52;c;Zml4dHVyZQ==\\u{7}\\u{1b}[31m red\n\tnext\\u{9b}0m\\u{1b}"
-        )
+        report
+            .contains("Saved\\u{1b}]52;c;Zml4dHVyZQ==\\u{7}\\u{1b}[31m red\\u{9b}0m\\u{1b} done."),
+        "saved revision was {:?}",
+        response["structuredContent"]["revised_plan"]
     );
     assert!(
         !report
