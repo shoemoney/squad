@@ -67,7 +67,7 @@
   "Debaters' solutions must answer the same user message.",
   "A {kind} is already running. Stop it before starting another.",
   "GRILL_ROUNDS must be an integer from 1 to 10.",
-  "$tournament needs at least three entrants.",
+  "$tournament needs at least two entrants.",
   "Add a prompt after $tournament.",
   "@{nick} has no plan to grill yet. Ask it something first.",
   "$grill needs at least one griller.",

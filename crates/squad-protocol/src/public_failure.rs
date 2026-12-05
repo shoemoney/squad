@@ -865,11 +865,34 @@ mod tests {
     }
     #[test]
     fn quota_metadata_keeps_only_validated_reset_facts() {
-        let raw = serde_json::json!({"error":{"message":BODY,"metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":1893456000000_i64,"raw":KEY,"authorization":TOKEN}}}).to_string();
-        let safe = crate::free_quota::public_metadata(Some(429), &raw).unwrap();
-        assert!(safe.contains("1893456000000"));
-        for private in [KEY, "a-different-private-token", "PRIVATE_REQUEST_BODY"] {
-            assert!(!safe.contains(private));
+        let received = 1_800_000_000_000_i64;
+        let plausible = received + 3_600_000;
+        let bogus = received + 7 * 86_400_000;
+        for (reset, should_keep) in [(plausible, true), (bogus, false)] {
+            let raw = serde_json::json!({
+                "error": {
+                    "message": BODY,
+                    "metadata": {
+                        "limit_source": "openrouter_free_tier_daily",
+                        "quota_reset_ms": reset,
+                        "quota_received_ms": received,
+                        "raw": KEY,
+                        "authorization": TOKEN
+                    }
+                }
+            })
+            .to_string();
+            let safe = crate::free_quota::public_metadata(Some(429), &raw).unwrap();
+            for private in [KEY, "a-different-private-token", "PRIVATE_REQUEST_BODY"] {
+                assert!(!safe.contains(private), "{reset}");
+            }
+            if should_keep {
+                assert!(safe.contains(&reset.to_string()), "plausible reset should be kept");
+                assert!(safe.contains("\"quota_reset_ignored\":false"), "plausible reset should not be ignored");
+            } else {
+                assert!(!safe.contains(&reset.to_string()), "future bogus reset should be dropped");
+                assert!(safe.contains("\"quota_reset_ignored\":true"), "future bogus reset should be flagged ignored");
+            }
         }
     }
     #[test]

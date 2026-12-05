@@ -175,11 +175,11 @@ fn exact_validation_diagnostics() {
     }
     for suffix in ["ME", "ALL", "JUDGE", "SYSTEM", "SQUAD"] {
         let variable = format!("SQUAD_MODEL_{suffix}");
+        let nick = suffix.to_lowercase();
         error(
             &[(&variable, "p/v")],
             &format!(
-                "Reserved member nick in {variable}: {}.",
-                suffix.to_lowercase()
+                "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer."
             ),
         );
     }
@@ -250,7 +250,7 @@ fn exact_validation_diagnostics() {
     );
     error(
         &[("SQUAD_REASONING_EFFORT_ME", "low")],
-        "Reserved member nick in SQUAD_REASONING_EFFORT_ME: me.",
+        "Reserved member nick in SQUAD_REASONING_EFFORT_ME: @me is a Squad command selector. Choose another name, such as reviewer.",
     );
     error(
         &[("SQUAD_JUDGE_FALLBACKS", "bad-nick")],

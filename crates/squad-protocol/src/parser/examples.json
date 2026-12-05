@@ -1250,24 +1250,34 @@
     "row": 83,
     "input": "@grok @gemini $tournament Design a useful CLI",
     "condition": "None",
-    "description": "`Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.`",
-    "error": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
-    "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-    "span": {
-      "end": 45,
-      "start": 0
+    "description": "Tournament with two explicit entrants; judging implied by peers.",
+    "ast": {
+      "kind": "tournament",
+      "raw": "@grok @gemini $tournament Design a useful CLI",
+      "quote": [],
+      "variableUpdates": [],
+      "entrants": [
+        "grok",
+        "gemini"
+      ],
+      "prompt": "Design a useful CLI"
     }
   },
   {
     "row": 84,
     "input": "@grok @grok @gemini $tournament Design a useful CLI",
     "condition": "None",
-    "description": "Same entrant-count error.",
-    "error": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
-    "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-    "span": {
-      "end": 51,
-      "start": 0
+    "description": "Duplicate mention collapses to the same two entrants.",
+    "ast": {
+      "kind": "tournament",
+      "raw": "@grok @grok @gemini $tournament Design a useful CLI",
+      "quote": [],
+      "variableUpdates": [],
+      "entrants": [
+        "grok",
+        "gemini"
+      ],
+      "prompt": "Design a useful CLI"
     }
   },
   {
