@@ -513,6 +513,7 @@ pub async fn stream_attempt(
                         | TransportError::FirstTokenTimeout { .. }
                         | TransportError::IdleTimeout
                         | TransportError::Deadline
+                        | TransportError::AccountingFailed { .. }
                         | TransportError::Cancelled
                 )
         }
@@ -548,7 +549,7 @@ pub async fn stream_attempt(
         });
     }
     account.finish(
-        if matches!(error, TransportError::Cancelled) {
+        if matches!(cause, TransportError::Cancelled) {
             UsageOutcome::Cancelled
         } else {
             UsageOutcome::Failed

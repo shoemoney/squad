@@ -103,7 +103,7 @@ impl ContestApproval {
         let maximum_micros = u64::try_from(maximum(plan)?).map_err(|_| stale())?;
         if ceiling_micros.is_some_and(|ceiling| maximum_micros > ceiling) {
             return Err(StoreError::DomainOwned(
-                ErrorCode::COST_UNKNOWN,
+                ErrorCode::COST_EXCEEDED_APPROVAL,
                 format!(
                     "The whole-run quote is ${:.6} and exceeds the caller ceiling. [r] Choose a smaller review (recommended); [Esc] Cancel.",
                     maximum_micros as f64 / 1e6,
