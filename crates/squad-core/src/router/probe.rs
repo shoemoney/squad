@@ -262,7 +262,7 @@ pub fn prepare(
                 model_calls: setup.calls(),
             },
             participants,
-            confirmation_required: nominal > threshold && !preconfirmed,
+            confirmation_required: priced.requires_confirmation(threshold) && !preconfirmed,
             warning: setup.sitting_out.as_ref().map(|n| {
                 Text::new(format!("@{n} sits out to keep equal groups")).expect("nonempty")
             }),

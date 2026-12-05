@@ -183,6 +183,11 @@ async fn case_planners_review_the_worst_case_when_the_forecast_fits() {
                 "{kind:?}"
             );
             assert_eq!(
+                f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
+                0,
+                "{kind:?}"
+            );
+            assert_eq!(
                 f.fake.captured_bodies().await.len(),
                 usize::from(kind == ContestKind::Grill),
                 "{kind:?}"
