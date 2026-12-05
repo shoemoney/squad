@@ -263,6 +263,8 @@ The preview also shows the calibrated forecast for likely spend. Ordinary
 questions and direct MCP reviews use `SQUAD_CONFIRM_USD`. Legacy MCP tournament
 starts use `SQUAD_DEBATE_CONFIRM_USD`.
 
+The worst-case ceiling is compared with the confirmation limit; Enter never approves a cost above that limit, so approve with the displayed key. Headless `squad run plan` paid stages need both `--yes` and `--max-usd` (exit 8 without consent, exit 6 if the cap is too low, with no request sent).
+
 Confirmation authorizes dispatch within the quoted ceiling. A tournament can be
 admitted when its worst case exceeds the remaining daily budget, then stop at
 the daily cap. Every provider attempt must reserve its bounded cost before

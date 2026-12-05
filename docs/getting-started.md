@@ -4,13 +4,13 @@
 
 ## 🔑 Setup
 
-After the default stable install, run `squad --version`, then `squad setup`, then `squad` in a terminal at least **80 columns × 24 rows**. `squad setup` opens the key-entry screen and model picker. The beta can also open setup automatically from bare `squad` when no key is configured. Paste your OpenRouter key there, then follow the model picker. Choose free models and a free judge for a first try, and save the roster. Free models still need a key; provider rate limits still apply.
+After the default install, run `squad --version`, then `squad setup`, then `squad` in a terminal at least **80 columns × 24 rows**. `squad setup` opens the key-entry screen and model picker. Bare `squad` also opens setup automatically when no key is configured. Paste your OpenRouter key there, then follow the model picker. Choose free models and a free judge for a first try, and save the roster. Free models still need a key; provider rate limits still apply.
 
-The guided start offers **Build a plan**, **Break something**, and **Just chat**. Choose Build a plan, select Tournament, enter your question and choose participants. Read the checked summary before starting. Cost confirmation uses the displayed approval key; Enter can cancel a cost confirmation.
+The guided start offers **Build a plan**, **Break something**, and **Just chat**. Choose Build a plan, select Tournament, enter your question and choose participants. Read the checked summary before starting. Cost confirmation uses the displayed approval key; Enter never approves a cost above the confirmation limit.
 
-![Recorded beta offline setup: masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
+![Recorded offline setup (v0.9.0 build): masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
 
-This recording demonstrates the beta setup flow. No live provider quality or current price is implied.
+This recording, made with the v0.9.0 build, demonstrates the setup flow. No live provider quality or current price is implied.
 
 ## 🧭 After the answer
 
