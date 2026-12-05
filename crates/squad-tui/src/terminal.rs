@@ -430,7 +430,9 @@ pub fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
         if !finished.load(Ordering::SeqCst) {
             let _ = std::thread::spawn(move || {
                 let _ = cleanup(None);
-                if let Some(hint) = resume_hint {
+                if pending_exit_signal().is_none()
+                    && let Some(hint) = resume_hint
+                {
                     let hint = crate::markdown::sanitize(&hint);
                     eprintln!(
                         "{}",
@@ -441,10 +443,10 @@ pub fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
                         }
                     );
                 }
-                std::process::exit(exit_code);
+                std::process::exit(pending_exit_signal().map_or(exit_code, |signal| 128 + signal));
             });
             std::thread::sleep(Duration::from_millis(250));
-            std::process::exit(exit_code);
+            std::process::exit(pending_exit_signal().map_or(exit_code, |signal| 128 + signal));
         }
     });
     Some(ExitDeadline(done))

@@ -377,8 +377,9 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     submit(&pty, &channel, "/export room");
     pty.wait_for("export path", |screen| screen.contains("squad-export.md"));
     pty.send(b"\r");
-    pty.wait_for("export flushed", |screen| {
-        screen.contains("Exported to") && root.path().join("squad-export.md").is_file()
+    pty.wait_for("export flushed", |_| {
+        root.path().join("squad-export.md").is_file()
+            && review_latest(&channel)["awaiting_ack"] == false
     });
     let export = std::fs::read_to_string(root.path().join("squad-export.md")).unwrap();
     assert!(export.contains("AUDIT_CANONICAL_QUESTION") && export.contains("AUDIT_VERDICT"));
@@ -401,12 +402,16 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
             .count()
     };
     let posts_at_hangup = total_posts().await;
+    let unknown_before_hangup = cancelled_unknown_usage(root.path());
     pty.signal("HUP");
-    pty.wait_exit();
+    assert_eq!(pty.wait_exit().exit_code(), 129);
+    assert_eq!(
+        cancelled_unknown_usage(root.path()),
+        unknown_before_hangup + 1
+    );
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
-    wait_for_unknown_results(&recovered, 1);
     recovered.wait_for("interrupted work and its recovery choices", |screen| {
         screen.contains("AUDIT_HANGUP")
             && screen.contains("Cost unknown")

@@ -501,7 +501,7 @@ squad-tui/src/session/prd_retirement.rs|31b2a844a96dbe8b|1
 squad-tui/src/session_picker.rs|7ac7e5cb96176c9a|1
 squad-tui/src/stage_failure_progress.rs|1176b132d8eba4b8|1
 squad-tui/src/startup.rs|0c7dec0eea973608|1
-squad-tui/src/terminal.rs|4a9745b78f7206ee|1
+squad-tui/src/terminal.rs|8d5b538cf64fc812|1
 squad-tui/src/text.rs|e9b6f17cb021795d|1
 squad-tui/src/theme.rs|fbe8296de3ac7480|1
 squad-tui/src/theme/builtins.rs|14678cc58fc17f02|1
