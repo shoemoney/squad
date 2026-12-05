@@ -17,7 +17,7 @@
 ## Phase M7.P1 — Documentation and distribution
 
 - **M7.P1.L1 — User documentation**
-  - [x] M7.P1.L1.T1 — Document `./setup.sh` as the quick start and explain binary, Homebrew, and `cargo install` options for `squad-cli` in `README.md`.
+  - [x] M7.P1.L1.T1 — Document `./setup.sh` as the quick start and explain binary, Homebrew, and `cargo install` options for `squad-cli` in `README.md`. **Release note (2026-12-04):** The release README starts with the stable installer and `squad setup`, lists Homebrew and supported prebuilt platforms, and links to the source build instructions.
   - [x] M7.P1.L1.T2 — Document configuration lookup, environment precedence, roster variables, personas, aliases, concrete versions, and stored `ROUNDS` and `GRILL_ROUNDS` for `squad-protocol`, `squad-agents`, and `squad-core` in `README.md`.
   - [x] M7.P1.L1.T3 — Document addressing, quotes, commands, keyboard interaction, and the canonical question-first flow with the direct debate shortcut for `squad-cli` and `squad-tui` in `README.md`.
   - [x] M7.P1.L1.T4 — Document estimates, optional judging, cases, daily spending, privacy, recovery, regeneration, export, storage, and `/clear` for `squad-core` in `README.md`.
