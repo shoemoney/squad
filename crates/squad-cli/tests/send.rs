@@ -982,6 +982,64 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
 }
 
 #[tokio::test]
+async fn damaged_legacy_estimate_keeps_real_cause_and_balances_without_a_figure() {
+    for json_output in [false, true] {
+        let room = FakeRoom {
+            daily_spend: Some(json!({"spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5})),
+            ..FakeRoom::default()
+        };
+        let mut quote = preflight(ContestKind::Tournament);
+        if let PendingPreflight::Contest(contest) = &mut quote {
+            contest.estimate.reserved_usd = -1.0;
+        }
+        room.results
+            .borrow_mut()
+            .push_back(RequestResult::PendingConfirmation {
+                request_id: ID.parse().unwrap(),
+                preflight: quote,
+                cursor: Cursor::new(1).unwrap(),
+            });
+        room.results
+            .borrow_mut()
+            .push_back(RequestResult::Rejected {
+                request_id: ID.parse().unwrap(),
+                error: squad_core::router::error(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    "private-raw-ledger-canary",
+                ),
+            });
+        let mut options = args("@alpha hello", json_output, false);
+        options.yes = true;
+        let (code, stdout, stderr) = send(&room, &options, None).await;
+        assert_eq!(code, 6);
+        assert!(!format!("{stdout}{stderr}").contains("private-raw-ledger-canary"));
+        let message = if json_output {
+            let rows = lines(&stdout);
+            assert_eq!(rows.last().unwrap()["error"]["cause"], "budget");
+            rows.last().unwrap()["error"]["message"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        } else {
+            stderr
+        };
+        assert!(
+            message.contains("Before submission the session showed $0.32 available"),
+            "{message}"
+        );
+        assert!(message.contains("$2.00 held for other work"), "{message}");
+        let lower = message.to_ascii_lowercase();
+        assert!(
+            !lower.contains("estimate")
+                && !lower.contains("maximum")
+                && !message.contains("$-")
+                && !message.contains("-1"),
+            "{message}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
     let modes = [(false, false), (true, false), (false, true), (true, true)];
     for (json_output, quiet, reset_kind) in modes.into_iter().flat_map(|(json, quiet)| {

@@ -355,6 +355,11 @@ impl ContestDraft {
                 "Retry with the saved options"
             };
             line.push_str(&format!("Contest draft saved. {action}: {command}\n"));
+            if chooser_follows && ceiling.is_some() {
+                line.push_str(
+                    "Running the replay command approves and sends a fresh quote up to the stated cap.\n",
+                );
+            }
             if ceiling.is_some() && output.quiet {
                 line.push_str("Cancel: leave the saved draft without starting the contest.\n");
             }

@@ -450,7 +450,7 @@ async fn execute<R: RoomApi>(
                     PendingPreflight::Debate(p) => p.estimate.reserved_usd,
                     PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                 };
-                requested_reserve = diagnostic_micros(estimate).map(ReservationAmount::Estimate);
+                requested_reserve = estimate_amount(estimate);
                 let request_id = pending_id;
                 output.preflight(request_id, &preflight).map_err(io_error)?;
                 output.stdout.flush().map_err(io_error)?;
@@ -912,15 +912,12 @@ fn reservation_diagnostic(
     requested: Option<f64>,
     fallback: &str,
 ) -> String {
-    let requested = match requested {
-        Some(amount) => match diagnostic_micros(amount) {
-            Some(amount) => Some(ReservationAmount::Estimate(amount)),
-            None => return fallback.to_owned(),
-        },
-        None => None,
-    };
-    reservation_balance(state, requested)
+    reservation_balance(state, requested.and_then(estimate_amount))
         .map_or_else(|| fallback.to_owned(), |balance| balance.report())
+}
+
+fn estimate_amount(usd: f64) -> Option<ReservationAmount> {
+    diagnostic_micros(usd).map(ReservationAmount::Estimate)
 }
 
 // Diagnostic rounding preserves the existing display convention, while rejecting
@@ -1019,20 +1016,35 @@ mod held_diagnostic_tests {
 #[cfg(test)]
 mod diagnostic_tests {
     #[test]
-    fn damaged_amounts_preserve_the_original_failure_diagnostic() {
+    fn damaged_amounts_keep_the_balance_and_drop_the_figure() {
         for amount in [-1.0, f64::NAN, f64::INFINITY, f64::MAX, i64::MAX as f64] {
             assert_eq!(super::diagnostic_micros(amount), None);
-            assert_eq!(
-                super::reservation_diagnostic(
-                    &serde_json::json!({"dailySpend":{"spentUsd":0,"limitUsd":2.5}}),
-                    Some(amount),
-                    "Cannot reserve this request."
-                ),
-                "Cannot reserve this request."
+            let text = super::reservation_diagnostic(
+                &serde_json::json!({"dailySpend":{"spentUsd":0,"limitUsd":2.5}}),
+                Some(amount),
+                "Cannot reserve this request.",
+            );
+            assert!(text.contains("$2.50 available"), "{text}");
+            assert!(
+                !text.contains("estimate") && !text.contains("maximum"),
+                "{text}"
             );
         }
         assert_eq!(super::diagnostic_micros(0.0), Some(0));
         assert_eq!(super::diagnostic_micros(0.000001), Some(1));
+    }
+    #[test]
+    fn damaged_ledger_snapshot_preserves_the_original_failure_diagnostic() {
+        for state in [
+            serde_json::json!({"dailySpend":{"spentUsd":-1.0,"limitUsd":2.5}}),
+            serde_json::json!({"dailySpend":{"spentUsd":0.1}}),
+            serde_json::json!({}),
+        ] {
+            assert_eq!(
+                super::reservation_diagnostic(&state, Some(0.5), "Cannot reserve this request."),
+                "Cannot reserve this request."
+            );
+        }
     }
     #[test]
     fn low_spend_reservation_refusal_does_not_claim_cap_was_spent() {

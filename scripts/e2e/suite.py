@@ -1369,10 +1369,16 @@ def contest_receipt(room):
     assert len(files) == 1 and files[0].read_text() == draft
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
     assert 'Replay command' in result['stdout']
+    assert 'Running the replay command approves and sends a fresh quote up to the stated cap.' in result['stdout']
     through_prompt = result['stdout'] + result['stderr'].split('Choice: ', 1)[0]
     assert through_prompt.count('(recommended)') == 1, through_prompt
     assert '1. Cancel (recommended)' in through_prompt
     assert not room.chat(start)
+    replay_line = next(line for line in result['stdout'].splitlines() if 'Replay command: squad ' in line)
+    replay = shlex.split(replay_line.split('Replay command: ', 1)[1])
+    assert '--yes' in replay and '--max-usd' in replay, replay
+    cancelled.invoke(*replay[1:], default_data=False)
+    assert room.chat(start)
 
     quiet = room.fork('quiet-café', {'LC_ALL': 'C'})
     env_path = quiet.root / 'sélection.env'

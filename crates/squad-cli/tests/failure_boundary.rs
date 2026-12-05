@@ -142,7 +142,7 @@ fn refusal_retains_action_types_but_never_echoes_private_drafts_or_details() {
             stdout: &mut stdout,
             stderr: &mut stderr,
         }
-        .refusal(support::ID.parse().unwrap(), &error, PRIVATE)
+        .refusal(support::ID.parse().unwrap(), &error, None)
         .unwrap();
         let text = format!(
             "{}{}",
