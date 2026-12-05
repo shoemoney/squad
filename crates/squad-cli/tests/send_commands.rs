@@ -39,7 +39,7 @@ async fn shared_slash_mutations_use_shared_requests() {
 }
 
 #[tokio::test]
-async fn parser_errors_retain_the_exact_diagnostic() {
+async fn parser_errors_keep_the_exact_code_without_private_diagnostics() {
     let room = FakeRoom::default();
     for message in [
         "/quit",
@@ -50,12 +50,17 @@ async fn parser_errors_retain_the_exact_diagnostic() {
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
         assert_eq!(code, 2);
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
-        assert!(
-            record["error"]["message"].as_str().is_some_and(|m| !m.is_empty()),
+        let expected =
+            squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
+        assert_eq!(
+            record["error"]["code"],
+            serde_json::to_value(expected.code).unwrap(),
             "{output}"
         );
         assert!(
-            record["error"]["code"].as_str().is_some_and(|c| !c.is_empty()),
+            record["error"]["message"]
+                .as_str()
+                .is_some_and(|m| !m.is_empty()),
             "{output}"
         );
     }
@@ -113,7 +118,7 @@ async fn judge_and_regen_commands_carry_their_identifiers_into_shared_requests()
 }
 
 #[tokio::test]
-async fn command_usage_errors_keep_the_shared_wording_and_never_reach_the_room() {
+async fn command_usage_errors_keep_exact_codes_and_never_reach_the_room() {
     let room = FakeRoom::default();
     for message in [
         "/judge one two",
@@ -130,6 +135,13 @@ async fn command_usage_errors_keep_the_shared_wording_and_never_reach_the_room()
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
         assert_eq!(code, 2, "{message}");
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
+        let expected =
+            squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
+        assert_eq!(
+            record["error"]["code"],
+            serde_json::to_value(expected.code).unwrap(),
+            "{output}"
+        );
         assert!(
             record["error"]["message"]
                 .as_str()
