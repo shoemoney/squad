@@ -1290,7 +1290,8 @@ mod plan_copy_tests {
         let artifact_id = ContestId::new();
         #[cfg(unix)]
         let error = {
-            let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+            let error = crate::export::write_private_with_prompt(&destination, b"fixture", false)
+                .unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::IsADirectory);
             std::fs::remove_dir(&destination).unwrap();
             std::os::unix::fs::symlink(directory.path(), &destination).unwrap();
@@ -1347,7 +1348,8 @@ mod plan_copy_tests {
         let root = tempfile::tempdir().unwrap();
         let destination = root.path().join("delivery-prd.md");
         std::os::unix::fs::symlink(root.path(), &destination).unwrap();
-        let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+        let error =
+            crate::export::write_private_with_prompt(&destination, b"fixture", false).unwrap_err();
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
         Output {

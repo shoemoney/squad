@@ -534,7 +534,6 @@ impl PlanIdForTest for PendingPreflight {
             Self::Question(_) => panic!("navigation fixture expected a contest or debate plan"),
             Self::Contest(plan) => plan.plan_id,
             Self::Debate(plan) => plan.plan_id,
-            Self::Question(_) => panic!("expected a debate or contest review"),
         }
     }
 }
