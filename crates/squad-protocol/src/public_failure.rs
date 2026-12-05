@@ -727,23 +727,20 @@ pub fn redact_credentials(text: &str) -> String {
             continue;
         }
         let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
-        if bearer
-            && token
-                .trim_start_matches(['"', '\''])
-                .starts_with("[REDACTED]")
-        {
-            out.push_str(token);
-            bearer = false;
-        } else if bearer {
-            let start = token.find(is_token).unwrap_or(token.len());
+        if bearer {
+            let value = token.trim_start_matches(['"', '\'']);
+            let remainder = value.strip_prefix("[REDACTED]").unwrap_or(value);
+            let start = remainder
+                .find(is_token)
+                .map_or(token.len(), |i| token.len() - remainder.len() + i);
             let end = token[start..]
                 .find(|c| !is_token(c))
                 .map_or(token.len(), |i| start + i);
             out.push_str(&token[..start]);
             if end > start {
                 out.push_str("[REDACTED]");
-                bearer = false;
             }
+            bearer = end == start && remainder == value;
             out.push_str(&token[end..]);
         } else if token
             .trim_matches(|c: char| !c.is_ascii_alphanumeric())
