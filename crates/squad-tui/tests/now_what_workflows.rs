@@ -1330,9 +1330,25 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
     .await;
     settle(&mut app, &room).await;
     save(&mut app, &room, root.path()).await;
-    let (_, original) = app
-        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
+    let retained = squad_tui::room_adapter::history(&room).await.unwrap();
+    let forge_source = |app: &App| {
+        let result = app.now_what.result.as_ref().unwrap();
+        let source = squad_tui::followup_sources::source(
+            result,
+            Action::Forge,
+            &app.session.snapshot.context,
+        )
         .unwrap();
+        let content = resolve_saved_followup(&source, |id| {
+            retained
+                .iter()
+                .find(|e| e.base.id == id)
+                .map(|e| e.content.clone())
+        })
+        .unwrap();
+        (source, content)
+    };
+    let (original_source, original) = forge_source(&app);
     assert_eq!(original.final_entries.len(), 4);
     let before = server.chat_bodies().len();
     key(&mut app, 'r');
@@ -1368,9 +1384,11 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
         app.pending.is_none(),
         "Esc cancels the quote without approving a stage"
     );
-    let (_, after_quote_cancel) = app
-        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
-        .unwrap();
+    let (after_quote_source, after_quote_cancel) = forge_source(&app);
+    assert_eq!(
+        after_quote_source.final_entries,
+        original_source.final_entries
+    );
     assert_eq!(after_quote_cancel.final_entries, original.final_entries);
     assert_eq!(
         server.chat_bodies().len(),
@@ -1403,9 +1421,8 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
     app.acknowledge(result);
     settle(&mut app, &room).await;
     let _ = app.prepare_now_what();
-    let (_, after) = app
-        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
-        .unwrap();
+    let (after_source, after) = forge_source(&app);
+    assert_eq!(after_source.final_entries, original_source.final_entries);
     assert_eq!(after.final_entries, original.final_entries);
     assert_eq!(
         server.chat_bodies().len(),
