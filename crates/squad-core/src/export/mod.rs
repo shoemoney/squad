@@ -147,7 +147,10 @@ pub(crate) fn export_with_checkpoint_scrubber(
     scrub_checkpoint: &impl Fn(&str) -> String,
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
-    let snapshot = source.snapshot()?;
+    let mut snapshot = source.snapshot()?;
+    if matches!(scope, ExportScope::Room | ExportScope::Tournament) {
+        scrub_tournament_checkpoints(&mut snapshot.events, scrub_checkpoint);
+    }
     let (display, sources) = id
         .map(|id| owned::protect(&snapshot, id))
         .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
@@ -233,6 +236,29 @@ pub(crate) fn export_with_checkpoint_scrubber(
         );
     }
     Ok(canonical_markdown(&output))
+}
+
+/// Store reads keep original chunks. Public projections redact the joined
+/// text before any writer can register a fragment as independently safe.
+fn scrub_tournament_checkpoints(events: &mut [CommittedEnvelope], scrub: &impl Fn(&str) -> String) {
+    let mut checkpoints = BTreeMap::<(WorkId, u32), (usize, String)>::new();
+    for (index, event) in events.iter_mut().enumerate() {
+        if let EnvelopePayload::ContestReport(report) = &mut event.content
+            && let Some(chunk) = report.entry_checkpoint()
+        {
+            let (latest, text) = checkpoints
+                .entry((chunk.generation.work_id, chunk.generation.attempt))
+                .or_default();
+            *latest = index;
+            text.push_str(&chunk.text);
+            report.data["tournamentEntryChunk"]["text"] = serde_json::Value::String(String::new());
+        }
+    }
+    for (index, text) in checkpoints.into_values() {
+        if let EnvelopePayload::ContestReport(report) = &mut events[index].content {
+            report.data["tournamentEntryChunk"]["text"] = scrub(&canonical_markdown(&text)).into();
+        }
+    }
 }
 
 pub fn canonical_markdown(markdown: &str) -> String {

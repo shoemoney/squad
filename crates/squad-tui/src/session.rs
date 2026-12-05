@@ -901,7 +901,7 @@ impl Session {
         self.error_request = None;
         self.error_kind = None;
     }
-    fn failure_phase(&self, error: &ErrorPayload) -> String {
+    pub(crate) fn failure_phase(&self, error: &ErrorPayload) -> String {
         let work = error
             .work_id
             .and_then(|id| self.work_states.get(&id))

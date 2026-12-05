@@ -149,11 +149,20 @@ pub fn prepare(app: &mut crate::app::App) {
             app.composed.invalidate_artifacts();
         }
     }
-    if let Some(error) = &mut app.session.error_payload {
-        *error = clean(error, None);
+    if let Some(error) = &app.session.error_payload {
+        let public = clean(error, None);
         if app.session.last_error.is_some() {
-            app.session.last_error = Some(error.text.to_string());
+            app.session.last_error = Some(if public.contest_id.is_some() {
+                format!(
+                    "{} failed: {}. F7 details.",
+                    app.session.failure_phase(&public),
+                    squad_core::contest_failure::reason(error)
+                )
+            } else {
+                public.text.to_string()
+            });
         }
+        app.session.error_payload = Some(public);
     }
 }
 

@@ -1,6 +1,10 @@
 //! Cause-specific repairs for MCP diagnostics. Reading help never retries a request.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "Worst-case cost {bound:.6} USD exceeds the {threshold:.6} USD confirmation threshold. 0 provider calls started.",
+        "Reduce the review scope or ask the server operator to review the spending threshold. No provider call was started.",
+    ),
+    (
         "Retry without confirm to get the exact quote and receipt.",
         "Request a fresh quote without confirmation. Review its exact maximum, then confirm with the receipt from that quote.",
     ),

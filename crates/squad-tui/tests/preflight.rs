@@ -407,6 +407,7 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
         .as_object_mut()
         .unwrap()
         .remove("worstCaseUsd");
+    plan.confirmation_required = true;
     assert!(!ceiling_review.enter_runs(0.50));
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);
     let mut buffer = ratatui::buffer::Buffer::empty(area);
