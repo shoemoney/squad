@@ -279,6 +279,109 @@ fn small_terminal_interrupt_cancels_the_question_preview() {
 }
 
 #[test]
+fn enter_and_escape_preserve_the_exact_question_draft() {
+    for (key, replacement, rejected) in [
+        (KeyCode::Enter, false, false),
+        (KeyCode::Esc, false, false),
+        (KeyCode::Esc, true, false),
+        (KeyCode::Esc, true, true),
+    ] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.guided.screen = None;
+        app.confirmation_limit_usd = 0.;
+        app.session.snapshot.context.roster = vec!["member0".parse().unwrap()];
+        let draft = "@member0 Keep this exact draft!";
+        app.handle(Event::Paste(draft.into()), std::time::Duration::ZERO);
+        app.submit();
+        let request = app.pending.take().expect("submitted question");
+        let run_id = squad_core::router::request_id(&request);
+        assert!(app.input.text().is_empty());
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: run_id,
+            cursor: Cursor::new(1).unwrap(),
+            preflight: PendingPreflight::Question(QuestionPreflight {
+                run_id,
+                receipt_id: "fixture".into(),
+                quote: AdmissionQuoteView {
+                    fingerprint: "fixture".into(),
+                    upper_bound_micros: 1_250_000,
+                    price_class: AdmissionPriceClass::Paid,
+                },
+                work_ids: vec![],
+                expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+                reason: QuestionReviewReason::AboveThreshold,
+            }),
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        let frame: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(frame.contains("Back (recommended)"), "{frame}");
+        app.handle(
+            Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        let Some(Request::QuestionCancel {
+            request_id,
+            run_id: cancelled,
+        }) = app.pending.take()
+        else {
+            panic!("Back must cancel the quote");
+        };
+        assert_eq!(cancelled, run_id);
+        if replacement {
+            let PendingPreflight::Question(quote) = &mut app.session.snapshot.preflights[0] else {
+                panic!("missing question receipt");
+            };
+            quote.receipt_id = "replacement".into();
+            quote.quote.fingerprint = "replacement".into();
+            app.acknowledge(RequestResult::Accepted {
+                request_id: EventId::new(),
+                cursor: None,
+                event_ids: vec![],
+            });
+            assert!(
+                app.input.text().is_empty(),
+                "unrelated acknowledgement must not restore the draft"
+            );
+        }
+        if rejected {
+            app.acknowledge(squad_core::router::rejected(
+                request_id,
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "Review changed",
+                ),
+            ));
+        } else {
+            app.acknowledge(RequestResult::Accepted {
+                request_id,
+                cursor: Some(Cursor::new(2).unwrap()),
+                event_ids: vec![],
+            });
+        }
+        assert!(!app.quit);
+        assert_eq!(app.input.text(), draft);
+        if replacement {
+            assert!(
+                matches!(app.cost_review(), Some(PendingPreflight::Question(quote))
+            if quote.receipt_id == "replacement")
+            );
+        } else {
+            assert!(app.cost_review().is_none());
+        }
+    }
+}
+
+#[test]
 fn enter_uses_back_if_question_expires_before_repaint() {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.guided.screen = None;

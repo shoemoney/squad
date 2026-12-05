@@ -56,6 +56,7 @@ pub const SCENARIOS: &[&str] = &[
     "chain-paid-8192",
     "nancy-all-format",
     "singleton-429",
+    "paid-singleton-429",
     "patch-champion-429",
     "patch-format",
     "patch-length",
@@ -67,6 +68,8 @@ pub const SCENARIOS: &[&str] = &[
     "attack-unusable",
     "attack-single",
     "attack-fallback",
+    "attack-fallback-compact",
+    "attack-context-refusal",
     "attack-unruled",
     "mcp-free",
     "ping-all-pass",
@@ -456,7 +459,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         return streaming("Incomplete tournament draft", "length");
     }
 
-    if scenario == "singleton-429"
+    if matches!(scenario, "singleton-429" | "paid-singleton-429")
         && v["model"] == "fixture/judge"
         && !contracts.tune.is_execution(&v)
     {
@@ -1154,6 +1157,11 @@ async fn serve(
                     if paid {
                         model["context_length"] = json!(8192);
                     }
+                }
+            }
+            if matches!(scenario, "attack-fallback-compact" | "attack-context-refusal") {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    model["context_length"] = json!(if scenario == "attack-fallback-compact" { 128000 } else { 8192 });
                 }
             }
             if scenario == "chaos-chain-paid" {

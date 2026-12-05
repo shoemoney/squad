@@ -120,7 +120,7 @@ pub struct App {
     pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
     pub(crate) pending_question_refresh: Option<EventId>,
-    question_answer_running: Option<(EventId, EventId)>,
+    question_answer_running: Option<EventId>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
     pub export_alternative: Option<String>,
@@ -600,12 +600,10 @@ impl App {
                 Request::FreeQuotaPaid { quote_id: None, .. }
                     | Request::FreeQuotaPaidFor { quote_id: None, .. }
             );
-            if let Request::QuestionConfirm {
-                request_id, run_id, ..
-            }
-            | Request::QuestionCancel { request_id, run_id } = &request
+            if let Request::QuestionConfirm { request_id, .. }
+            | Request::QuestionCancel { request_id, .. } = &request
             {
-                self.question_answer_running = Some((*request_id, *run_id));
+                self.question_answer_running = Some(*request_id);
             }
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -783,17 +781,26 @@ impl App {
             return;
         }
 
-        if let Some((expected, run_id)) = self.question_answer_running.take()
-            && (matches!(&result, RequestResult::Accepted { request_id, .. } if *request_id == expected)
-                || matches!(
-                    &result,
-                    RequestResult::Internal(InternalResult::Text { .. })
-                ))
-        {
-            self.session
-                .snapshot
-                .preflights
-                .retain(|p| !matches!(p, PendingPreflight::Question(q) if q.run_id == run_id));
+        if let Some(expected) = self.question_answer_running {
+            match &result {
+                RequestResult::Accepted { request_id, .. }
+                | RequestResult::Rejected { request_id, .. }
+                | RequestResult::PendingConfirmation { request_id, .. }
+                    if *request_id != expected =>
+                {
+                    self.session.note_result(&result);
+                    return;
+                }
+                RequestResult::Internal(InternalResult::Text { .. }) => {
+                    self.session.note_result(&RequestResult::Accepted {
+                        request_id: expected,
+                        event_ids: vec![],
+                        cursor: None,
+                    });
+                }
+                _ => {}
+            }
+            self.question_answer_running = None;
         }
         self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {

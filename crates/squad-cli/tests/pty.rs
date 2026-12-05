@@ -1372,6 +1372,10 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
     assert!(fresh.captured_bodies().await.is_empty());
 
+    let original_wire = "SELECT COUNT(*) FROM admission_starts
+        WHERE generation_work_id IS NOT NULL AND state='settled'
+        AND provider_request_id='signal-original' AND settled_cost_micros=45";
+    assert_eq!(scalar(original_wire), 1);
     // Dismiss the restored guided entry so ordinary room commands reach the composer.
     resumed.send(b"\x1b");
     canonical_pty_audit::submit(&resumed, &channel, "/stop");
@@ -1397,6 +1401,23 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     });
     assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
     assert!(fresh.captured_bodies().await.is_empty());
+    resumed.send(b"\r");
+    resumed.wait_for("Back restores the fresh request draft", |screen| {
+        !screen.contains("Exact room quote")
+            && screen
+                .lines()
+                .any(|line| line.starts_with('>') && line.contains("@a fresh-signal-question"))
+    });
+    assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(scalar("SELECT SUM(spent_micros) FROM spend_daily"), 45);
+    assert!(fresh.captured_bodies().await.is_empty());
+    assert_eq!(scalar(original_wire), 1);
+    assert_eq!(scalar("SELECT SUM(reserved_micros) FROM spend_daily"), 0);
+    resumed.send(b"\r");
+    resumed.wait_for("restored draft receives a new price review", |screen| {
+        screen.contains("Exact room quote")
+            && screen.contains("Enter/Esc Back (recommended) · Y Run")
+    });
     resumed.send(b"y");
     resumed.wait_for("fresh reply rendered and committed", |screen| {
         screen.contains("FRESH_SIGNAL_REPLY")
@@ -3335,6 +3356,8 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         let other = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
         squad_cli::sessions::rename(&root.path().join("data"), &other.id, "Saved fixture").unwrap();
         std::fs::write(other.data_dir.join("result.md"), "Keep this result").unwrap();
+        let external_export = root.path().join("external-export.md");
+        std::fs::write(&external_export, "Export outside the session").unwrap();
         pty.send(b"/sessions\r");
         pty.wait_for("session actions", |s| {
             s.contains("r rename") && s.contains("d delete") && s.contains("Saved fixture")
@@ -3377,6 +3400,14 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
                 && s.contains("> Keep")
                 && s.contains("Recovery copies can contain earlier conversations")
                 && s.contains("Daily spend is retained.")
+                && s.lines()
+                    .flat_map(|line| line.trim().trim_matches('│').split_whitespace())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains("Exports saved elsewhere are never removed.")
+                && s.matches("Keep (recommended)").count() == 1
+                && s.contains("Delete conversation; keep files")
+                && s.contains("Delete conversation and session files")
         });
         pty.send(b"\x1b");
         pty.wait_for("delete Escape keeps session", |s| {
@@ -3442,6 +3473,10 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
             s.contains("Session deleted") && !s.contains("Disposable files")
         });
         assert!(!disposable.data_dir.exists());
+        assert_eq!(
+            std::fs::read_to_string(&external_export).unwrap(),
+            "Export outside the session"
+        );
         pty.send(b"d");
         pty.wait_for("current room protected", |s| {
             s.contains("Cannot delete the currently open session")

@@ -188,6 +188,33 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
 }
 
 #[test]
+fn enter_cancels_only_the_current_above_limit_chain_review_and_keeps_the_brief() {
+    let mut app = app();
+    let brief = "@all $tournament Keep this exact brief.";
+    app.input.restore_submission(brief);
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: paid_plan(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    draw_current(&mut app);
+    let newer = paid_plan();
+    let PendingPreflight::Contest(current) = &newer else {
+        unreachable!()
+    };
+    let current_id = current.contest_id;
+    app.session.snapshot.preflights = vec![newer];
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        matches!(app.pending, Some(Request::ContestCancel { contest_id, .. }) if contest_id == current_id)
+    );
+    assert_eq!(app.input.text(), brief);
+}
+
+#[test]
 fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair() {
     for repaired in [false, true] {
         let mut app = app();

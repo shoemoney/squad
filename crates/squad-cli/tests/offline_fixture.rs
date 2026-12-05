@@ -847,6 +847,10 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     let mut per_work = BTreeMap::new();
     for event in &events {
         if let EnvelopePayload::UsageRecord(record) = &event.content {
+            assert_eq!(record.attempt, 1);
+            if let Some(receipt) = &record.provider_request_id {
+                assert_eq!(receipt, "gen-fixture-1");
+            }
             *per_work.entry(record.work_id).or_insert(0usize) += 1;
         }
     }
@@ -861,6 +865,29 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
         |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
     ).unwrap();
     assert_eq!((physical, jobs, estimated), (8, 8, 0));
+    for work in per_work.keys() {
+        let (starts, exact_receipts): (i64, i64) = db
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(
+                    state='settled' AND provider_request_id='gen-fixture-1'
+                    AND settled_cost_micros=45 AND generation_attempt=1 AND attempt_no=1
+                 ), 0) FROM admission_starts WHERE generation_work_id=?",
+                [work.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((starts, exact_receipts), (1, 1), "work {work}");
+    }
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id IS NOT NULL",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        8
+    );
+
     let (spent, reserved, unknown): (i64, i64, i64) = db
         .query_row(
             "SELECT SUM(spent_micros), SUM(reserved_micros), SUM(unknown_calls) FROM spend_daily",

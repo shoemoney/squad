@@ -150,6 +150,75 @@ async fn retry_and_regen_prepare_fresh_ids_but_preserve_original_rows() {
 }
 
 #[tokio::test]
+async fn explicit_retry_of_unknown_paid_reply_requires_a_fresh_review() {
+    let mut f = Fixture::with_roster(1).await;
+    f.config.budget.ordinary_confirm_micros = 10_000_000;
+    f.fake
+        .completions(vec![
+            raw_sse(event(
+                serde_json::json!({"choices":[{"delta":{"content":"interrupted"}}]}),
+            )),
+            streaming("freshly approved reply", "stop"),
+        ])
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let marker = "RETRY_THE_ORIGINAL_DRAFT";
+    let first = room.submit(f.request(&format!("@member0 {marker}"))).await;
+    assert!(matches!(first, RequestResult::Accepted { .. }), "{first:?}");
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.resultUnknown')=1") == 1).await;
+    let db = readonly(&f);
+    let work_id: String = db
+        .query_row("SELECT work_id FROM work", [], |row| row.get(0))
+        .unwrap();
+    let (_, work, superseded, attempts, spent, reserved) = counts(&db);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    let result = room
+        .submit(Request::Retry {
+            request_id: EventId::new(),
+            work_id: work_id.parse().unwrap(),
+        })
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("retry must return a new quote: {result:?}");
+    };
+    assert_eq!(review.quote.price_class, AdmissionPriceClass::Paid);
+    assert!(review.quote.upper_bound_micros > 0);
+    let (_, next_work, next_superseded, next_attempts, next_spent, next_reserved) = counts(&db);
+    assert_eq!(
+        (
+            next_work,
+            next_superseded,
+            next_attempts,
+            next_spent,
+            next_reserved
+        ),
+        (work, superseded, attempts, spent, reserved)
+    );
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    let result = room
+        .submit(Request::QuestionConfirm {
+            request_id: EventId::new(),
+            run_id: review.run_id,
+            confirm: true,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.finals(1).await;
+    let bodies = f.fake.captured_bodies().await;
+    assert_eq!(bodies.len(), 2);
+    assert_eq!(bodies[1]["messages"], bodies[0]["messages"]);
+    assert!(bodies[1]["messages"].to_string().contains(marker));
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn native_probe_preparation_preserves_pending_confirmation_without_confirming_it() {
     let mut f = Fixture::with_roster(4).await;
     f.config.budget.debate_confirm_usd = 0.0;

@@ -38,6 +38,7 @@ fn every_help_output_is_snapshotted() {
             path.join("__")
         };
         let text = String::from_utf8(output.stdout).unwrap();
+        // Snapshot the help text independently of terminal whitespace and line endings.
         let text = text
             .lines()
             .map(str::trim_end)

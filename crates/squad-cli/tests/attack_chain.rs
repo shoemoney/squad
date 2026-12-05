@@ -48,7 +48,11 @@ impl Fixture {
             .collect();
         config.judge.model = "fixture/judge".into();
         config.budget.daily_max_usd = 200.;
-        config.budget.debate_confirm_usd = 200.;
+        config.budget.debate_confirm_usd = if scenario == "paid-singleton-429" {
+            0.
+        } else {
+            200.
+        };
         let roster = config.agents.iter().map(|a| a.nick.clone()).collect();
         let room = RoomHandle::open_with_client(
             config.clone(),
@@ -68,14 +72,20 @@ impl Fixture {
         }
     }
     async fn command(&self, text: &str) {
+        let result = self.submit(text).await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+    }
+    async fn submit(&self, text: &str) -> RequestResult {
         let ctx = parser::ParseContext {
             roster: self.roster.clone(),
             vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
             ..Default::default()
         };
         let meta = Default::default();
-        let result = self
-            .room
+        self.room
             .submit(
                 Request::from_parsed_with_context(
                     EventId::new(),
@@ -86,11 +96,7 @@ impl Fixture {
                 )
                 .unwrap(),
             )
-            .await;
-        assert!(
-            matches!(result, RequestResult::Accepted { .. }),
-            "{result:?}"
-        );
+            .await
     }
     async fn follow(
         &self,
@@ -319,6 +325,140 @@ async fn all_five_unusable_attackers_end_without_a_judge_or_wait() {
         .unwrap(),
         0
     );
+    f.room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn compact_paid_ruling_quotes_and_sends_three_bounded_attempts() {
+    let target = "x".repeat(4000);
+    let command = format!("@all $blow_it_up ```{target}```");
+    let mut standard = None::<ContestPreflight>;
+    for (scenario, expected_visible) in
+        [("attack-fallback", 4096), ("attack-fallback-compact", 2048)]
+    {
+        let f = Fixture::open_sized(scenario, 4, OpenMode::Interactive).await;
+        f.command(&command).await;
+        let EnvelopePayload::BlowItUpPreflight(plan) =
+            f.event("blow_it_up.preflight", None).content
+        else {
+            panic!("missing frozen attack quote");
+        };
+        let contest_id = plan.contest_id;
+        assert_eq!(plan.settings["ruleVisibleTokens"], expected_visible);
+        assert_eq!(plan.settings["reservedAttempts"], 19);
+        assert_eq!(plan.estimate.model_calls, 9);
+        let micros = |usd: f64| (usd * 1_000_000.).round() as u64;
+        let input = &plan.settings["stepInputBounds"];
+        let attempt = |kind: &str, visible| {
+            // Fixture prices are 1 micro per input token and 2 per output
+            // token. The repair allowance includes the prior answer, JSON
+            // framing and diagnostics. Medium reasoning adds 4,096 tokens.
+            input[kind].as_u64().unwrap() + 4 * visible + 256 + 2048 + 2 * (visible + 4096)
+        };
+        let ceiling = 8 * attempt("blow_it_up.attack", 2048)
+            + 8 * attempt("blow_it_up.challenge", 4096)
+            + 3 * attempt("blow_it_up.rule", expected_visible);
+        assert_eq!(micros(plan.estimate.reserved_usd), ceiling);
+        if let Some(standard) = &standard {
+            assert_eq!(
+                plan.settings["stepInputBounds"],
+                standard.settings["stepInputBounds"]
+            );
+            // Each of the three ruling attempts loses 2,048 output tokens
+            // (2 micros each) and four repair-input bytes per removed token
+            // (1 micro per byte under the conservative fixture bound).
+            assert_eq!(
+                micros(standard.estimate.reserved_usd) - micros(plan.estimate.reserved_usd),
+                3 * 2048 * (2 + 4)
+            );
+        } else {
+            standard = Some(plan);
+        }
+        f.finished("blow_it_up", "COMPLETE").await;
+        let mut ruling = Vec::new();
+        for body in f.server.chat_bodies() {
+            let Some((_, input)) = body["messages"][1]["content"]
+                .as_str()
+                .and_then(|prompt| prompt.split_once("Authorized input: "))
+            else {
+                continue;
+            };
+            let Some(Ok(input)) = serde_json::Deserializer::from_str(input)
+                .into_iter::<serde_json::Value>()
+                .next()
+            else {
+                continue;
+            };
+            if input.get("tallies").is_some() {
+                assert_eq!(
+                    body["max_tokens"].as_u64().unwrap()
+                        - body["reasoning"]["max_tokens"].as_u64().unwrap_or(0),
+                    expected_visible
+                );
+                let mut input = input;
+                // Parallel challenge answers may be projected in a different
+                // order on a subsequent send. Compare every evidence row.
+                input["challenges"]
+                    .as_array_mut()
+                    .unwrap()
+                    .sort_by_cached_key(|row| row.to_string());
+                ruling.push((body["model"].as_str().unwrap().to_owned(), input));
+            }
+        }
+        assert_eq!(ruling.len(), 3);
+        assert_eq!(ruling[0].0, "fixture/judge");
+        assert_eq!(ruling[1].0, "fixture/judge");
+        assert!(ruling[2].0.starts_with("fixture/member"));
+        assert!(ruling[0].1.to_string().contains(&target));
+        assert_eq!(ruling[0].1, ruling[1].1);
+        // The participant must abstain from ruling on their own vectors.
+        let pool = squad_store::blow_it_up::pool(&f.db, contest_id).unwrap();
+        let participant = ruling[2].0.strip_prefix("fixture/").unwrap();
+        let own: Vec<_> = pool
+            .provenance
+            .iter()
+            .filter(|entry| entry.attacker.as_str() == participant)
+            .map(|entry| entry.vector_id.as_str())
+            .collect();
+        assert!(!own.is_empty());
+        let mut expected = ruling[0].1.clone();
+        for rows in ["vectors", "challenges"] {
+            expected[rows]
+                .as_array_mut()
+                .unwrap()
+                .retain(|row| !own.contains(&row["vectorId"].as_str().unwrap()));
+        }
+        expected["tallies"]["vectors"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|row| !own.contains(&row["vectorId"].as_str().unwrap()));
+        assert_eq!(expected, ruling[2].1);
+        f.room.shutdown().await.unwrap();
+    }
+
+    let f = Fixture::open_sized("attack-context-refusal", 4, OpenMode::Interactive).await;
+    let spend = || {
+        f.db.query_row(
+        "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+        [], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+    ).unwrap()
+    };
+    let before = spend();
+    let result = f.submit(&command).await;
+    assert!(
+        matches!(result, RequestResult::Rejected { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE)
+    );
+    assert!(f.server.chat_bodies().is_empty());
+    assert_eq!(
+        f.db.query_row(
+            "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id IS NOT NULL",
+            [],
+            |row| row.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(spend(), before);
     f.room.shutdown().await.unwrap();
 }
 
@@ -561,6 +701,127 @@ async fn singleton_smoke(mode: &str, command: &str) {
     );
     f.room.shutdown().await.unwrap();
 }
+#[tokio::test]
+async fn paid_429_successor_settles_once_under_the_original_approval() {
+    let f = Fixture::open("paid-singleton-429").await;
+    let ledger = || {
+        f.db.query_row(
+        "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0), COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
+    ).unwrap()
+    };
+    let (startup_spent, 0, 0) = ledger() else {
+        panic!("startup has unsettled charges")
+    };
+    let result = f
+        .submit("@all $forecast Will the project launch by 2027-12-31?")
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("paid forecast needs approval: {result:?}");
+    };
+    assert!(plan.estimate.reserved_usd > 0.);
+    assert!(f.server.chat_bodies().is_empty());
+    let approved = f
+        .room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(approved, RequestResult::Accepted { .. }),
+        "{approved:?}"
+    );
+    f.finished("forecast", "COMPLETE").await;
+    f.room.shutdown().await.unwrap();
+
+    let plan_id = plan.plan_id.to_string();
+    let replacements =
+        f.db.prepare(
+            "SELECT predecessor.work_id, successor.work_id
+         FROM work predecessor JOIN work successor
+           ON successor.work_id=json_extract(predecessor.scheduling_meta,'$.replacedBy')
+         WHERE predecessor.target='judge' AND predecessor.status='failed'
+           AND successor.status='completed'
+           AND json_extract(predecessor.scheduling_meta,'$.planId')=?1
+           AND json_extract(successor.scheduling_meta,'$.planId')=?1
+           AND predecessor.kind=successor.kind
+           AND predecessor.step_id IS successor.step_id",
+        )
+        .unwrap()
+        .query_map([&plan_id], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        replacements.len(),
+        2,
+        "one replacement for each judge stage"
+    );
+    let count = |sql: &str, identity: &str| {
+        f.db.query_row(sql, [identity], |row| row.get::<_, i64>(0))
+            .unwrap()
+    };
+    for (old, successor) in &replacements {
+        assert_eq!(
+            count(
+                "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=? AND state='settled' AND outcome_status=429 AND generation_no_charge=1 AND settled_cost_micros=0",
+                old
+            ),
+            i64::from(constants::MAX_RATE_LIMIT_SENDS)
+        );
+        assert_eq!(
+            count(
+                "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=?",
+                successor
+            ),
+            1
+        );
+        assert_eq!(
+            count(
+                "SELECT settled_cost_micros FROM admission_starts WHERE generation_work_id=? AND state='settled' AND estimated=0 AND provider_request_id='gen-fixture-1'",
+                successor
+            ),
+            45
+        );
+    }
+    assert_eq!(
+        count(
+            "SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.planId')=? AND json_extract(payload,'$.confirmation')='explicit'",
+            &plan_id
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE plan_id=?",
+            &plan_id
+        ),
+        0
+    );
+    let billable = count(
+        "SELECT COUNT(*) FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id WHERE json_extract(w.scheduling_meta,'$.planId')=? AND s.state='settled' AND s.estimated=0 AND s.settled_cost_micros=45",
+        &plan_id,
+    );
+    let total = count(
+        "SELECT COUNT(*) FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id WHERE json_extract(w.scheduling_meta,'$.planId')=?",
+        &plan_id,
+    );
+    assert_eq!(billable, 12);
+    assert_eq!(
+        total - billable,
+        2 * i64::from(constants::MAX_RATE_LIMIT_SENDS)
+    );
+    assert_eq!(ledger(), (startup_spent + 45 * billable, 0, 0));
+}
+
 #[tokio::test]
 async fn singleton_uncertain_429_history_never_posts_a_replacement() {
     let f = Fixture::open("singleton-429").await;

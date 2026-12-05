@@ -1441,7 +1441,7 @@ pub fn files_location(root: &Path, id: &str) -> String {
         )
     };
     format!(
-        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. {} recovery copies remain at {} and are kept indefinitely until explicitly removed.{} Session files: {}. Exports saved elsewhere are never removed.",
+        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. Exports saved elsewhere are never removed. {} recovery copies remain at {} and are kept indefinitely until explicitly removed.{} Session files: {}.",
         copies.len(),
         dir.display(),
         command,

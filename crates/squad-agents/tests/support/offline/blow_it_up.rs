@@ -97,7 +97,8 @@ impl Answers {
         if stage == "rule"
             && ((scenario == "attack-degraded" && count == 1)
                 || scenario == "attack-unruled"
-                || (scenario == "attack-fallback" && model == "fixture/judge"))
+                || (matches!(scenario, "attack-fallback" | "attack-fallback-compact")
+                    && model == "fixture/judge"))
         {
             return streaming("The ruling could not be supplied.", "stop");
         }

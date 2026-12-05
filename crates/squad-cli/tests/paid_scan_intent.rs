@@ -529,10 +529,12 @@ async fn clipped_saved_paid_consent_help_describes_back_and_resize() {
     };
     pty.resize(80, 6);
     pty.wait_for("saved-paid resize fallback", clipped);
-    pty.send(b"\x1bOP");
+    pty.send(b"a\x1bOP");
     pty.wait_for("Help opened in short viewport", |s| {
         s.contains("Terminal too small")
     });
+    assert!(server.ping_requests().is_empty());
+    assert!(server.probe_requests().is_empty());
     pty.resize(80, 24);
     pty.wait_for("Help describes the clipped consent controls", |s| {
         s.contains("Enter goes Back without checks") && s.contains("Make the window larger")
@@ -554,17 +556,17 @@ async fn clipped_saved_paid_consent_help_describes_back_and_resize() {
     exit_setup(&mut pty);
 }
 
-fn assert_hidden_scan_keys_keep_compact_consent(
+fn assert_hidden_scan_keys_keep_clipped_consent(
     pty: &Pty,
     server: &scan_provider::OfflineServer,
-    compact: impl Fn(&str) -> bool,
+    clipped: impl Fn(&str) -> bool,
 ) {
-    pty.wait_for("compact consent choices", &compact);
+    pty.wait_for("clipped consent choices", &clipped);
     for &key in b"fa" {
         // Opening Help acknowledges that the preceding key was processed.
         pty.send(&[key, b'\x1b', b'O', b'P']);
         pty.wait_for("Help or an unintended scan", |screen| {
-            screen.contains("Terminal too small")
+            (screen.contains("Terminal too small") || screen.contains("Resize · Ctrl+C"))
                 || !server.ping_requests().is_empty()
                 || !server.probe_requests().is_empty()
         });
@@ -579,20 +581,23 @@ fn assert_hidden_scan_keys_keep_compact_consent(
             char::from(key)
         );
         pty.send(b"\x1b");
-        pty.wait_for("same compact consent after Help", &compact);
+        pty.wait_for("same clipped consent after Help", &clipped);
     }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn compact_saved_paid_ignores_hidden_scan_keys() {
-    for (cols, rows) in [(20, 2), (30, 3)] {
+    for (cols, rows) in [(20, 2), (30, 3), (17, 1)] {
         let root = tempfile::tempdir().unwrap();
         let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
             .await
             .unwrap();
         let mut pty = consent(root.path(), &server.base_url, true, (80, 24));
         pty.resize(cols, rows);
-        assert_hidden_scan_keys_keep_compact_consent(&pty, &server, |screen| {
+        assert_hidden_scan_keys_keep_clipped_consent(&pty, &server, |screen| {
+            if rows == 1 {
+                return screen.contains("Resize · Esc Back");
+            }
             screen.contains("> Back (recommended)")
                 && screen.contains("↵/Esc Back · Resize")
                 && !screen.contains("Free scan")
@@ -602,20 +607,35 @@ async fn compact_saved_paid_ignores_hidden_scan_keys() {
         pty.wait_for("restored consent", |screen| {
             screen.contains("Approve this exact paid scan")
         });
+        assert!(server.ping_requests().is_empty());
+        assert!(server.probe_requests().is_empty());
+        pty.send(b"a");
+        pty.wait_for("approved saved paid scan", |screen| {
+            screen.contains("Choose models")
+        });
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .any(|model| !model.ends_with(":free"))
+        );
         exit_setup(&mut pty);
     }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn compact_free_first_resize_restores_paid_maximum_before_approval() {
-    for (cols, rows) in [(20, 2), (30, 3)] {
+    for (cols, rows) in [(20, 2), (30, 3), (17, 1)] {
         let root = tempfile::tempdir().unwrap();
         let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
             .await
             .unwrap();
         let mut pty = consent(root.path(), &server.base_url, false, (80, 24));
         pty.resize(cols, rows);
-        assert_hidden_scan_keys_keep_compact_consent(&pty, &server, |screen| {
+        assert_hidden_scan_keys_keep_clipped_consent(&pty, &server, |screen| {
+            if rows == 1 {
+                return screen.contains("Resize · Esc Back");
+            }
             screen.contains("> Free (recommended)") && screen.contains("↵ Esc Back · Resize")
         });
         pty.resize(80, 24);
