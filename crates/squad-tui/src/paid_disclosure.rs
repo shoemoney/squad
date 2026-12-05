@@ -88,7 +88,7 @@ impl App {
     /// Fresh exact acknowledgements bridge the feed lag of a deliberate repair.
     pub(crate) fn preflight_is_live(&self, plan: &PendingPreflight) -> bool {
         if let PendingPreflight::Question(plan) = plan {
-            return plan.expires_at > chrono::Utc::now();
+            return plan.expires_at > squad_protocol::DateTime::from(std::time::SystemTime::now());
         }
         let Some(key) = PreflightKey::of(plan) else {
             return false;
