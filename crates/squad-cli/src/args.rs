@@ -580,7 +580,8 @@ impl ArgumentFailure {
             text.push_str(" The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0.");
         }
         if self.quotes {
-            text.push_str(" --quote accepts at most 12 sequences.");
+            text.push(' ');
+            text.push_str(crate::failure::PublicPhrase::TooManyQuotes.text());
         }
         if let Some(value) = &self.suggestion {
             text.push_str(&format!("\ndid you mean '{value}'?"));
@@ -662,7 +663,9 @@ pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
             .iter()
             .any(|a| a == "--max-usd" || a.starts_with("--max-usd=")),
         quotes: error.kind() == clap::error::ErrorKind::TooManyValues
-            && args.iter().any(|a| a == "--quote"),
+            && args
+                .iter()
+                .any(|a| a == "--quote" || a.starts_with("--quote=")),
     };
     crate::failure::render_public(
         squad_protocol::ErrorCode::INVALID_COMMAND,
