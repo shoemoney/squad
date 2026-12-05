@@ -2523,79 +2523,75 @@ async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
 
 #[tokio::test]
 async fn direct_reviews_require_confirmation_above_the_worst_case_threshold() {
-    let args = json!({"subject":"Plan", "max_usd":100});
-    let grill_args = json!({
-        "subject": "Plan", "max_usd": 100, "rounds": 1, "members": ["member0", "member1"]
-    });
-    let mut grill_bound = 0.;
-    for (threshold, allow_self_confirm) in [("0", true), ("0", false), ("100", false)] {
-        let root = tempfile::tempdir().unwrap();
-        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
-        let mut cmd = offline_squad(root.path(), &provider);
-        cmd.env("SQUAD_CONFIRM_USD", threshold);
-        if allow_self_confirm {
-            cmd.arg("--allow-self-confirm");
+    for tool in [
+        "squad_blow_it_up",
+        "squad_forge",
+        "squad_grill",
+        "squad_negative_nancy",
+        "squad_tournament",
+    ] {
+        let mut args = json!({
+            "subject": "Build a database service with authentication and rollback",
+            "max_usd": 100,
+        });
+        if matches!(tool, "squad_grill" | "squad_negative_nancy") {
+            args["rounds"] = json!(1);
         }
-        let mut session = StdioMcp::start(&mut cmd).await;
-        if threshold == "0" && !allow_self_confirm {
-            for tool in [
-                "squad_blow_it_up",
-                "squad_forge",
-                "squad_grill",
-                "squad_negative_nancy",
-                "squad_tournament",
-            ] {
-                let request = if tool == "squad_grill" {
-                    &grill_args
-                } else {
-                    &args
-                };
-                let refusal = session.tool_error(tool, request.clone()).await;
+        if tool == "squad_grill" {
+            args["members"] = json!(["member0", "member1"]);
+        }
+        let mut allowed_bound = None;
+        for (threshold, allow_self_confirm) in [("0", true), ("0", false), ("100", false)] {
+            let root = tempfile::tempdir().unwrap();
+            let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+            let mut cmd = offline_squad(root.path(), &provider);
+            cmd.env("SQUAD_CONFIRM_USD", threshold);
+            if allow_self_confirm {
+                cmd.arg("--allow-self-confirm");
+            }
+            let mut session = StdioMcp::start(&mut cmd).await;
+            if threshold == "0" && !allow_self_confirm {
+                let bound = allowed_bound.expect("ceiling from the allowed run");
+                let refusal = session.tool_error(tool, args.clone()).await;
                 assert_eq!(
                     refusal["code"], "COST_EXCEEDED_APPROVAL",
                     "{tool}: {refusal}"
                 );
+                let message = refusal["message"].as_str().unwrap();
                 assert!(
-                    refusal["message"]
-                        .as_str()
-                        .unwrap()
-                        .contains("0 provider calls started")
+                    message.contains("0 provider calls started"),
+                    "{tool}: {refusal}"
                 );
-                if tool == "squad_grill" {
-                    assert!(
-                        refusal["message"]
-                            .as_str()
-                            .unwrap()
-                            .contains(&format!("Worst-case cost {grill_bound:.6} USD")),
-                        "{refusal}"
-                    );
-                }
+                assert!(
+                    message.contains(&format!("Worst-case cost {bound:.6} USD")),
+                    "{tool}: {refusal}"
+                );
                 let fix = refusal["fix"].as_str().unwrap();
                 assert!(
                     fix.contains("--allow-self-confirm") && fix.contains("verified free"),
-                    "{refusal}"
+                    "{tool}: {refusal}"
                 );
+                assert!(provider.chat_bodies().is_empty(), "{tool}");
+                assert!(provider.ping_requests().is_empty(), "{tool}");
+                let session_dir =
+                    squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+                        .unwrap()
+                        .data_dir;
+                let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+                let holds: i64 = db
+                    .query_row("SELECT COUNT(*) FROM reservations", [], |row| row.get(0))
+                    .unwrap();
+                assert_eq!(holds, 0, "{tool}");
+            } else {
+                let run = session.tool(tool, args.clone()).await;
+                let bound = run["worst_case_usd"].as_f64().unwrap();
+                assert!(bound > 0. && bound < 100., "{tool}: {run}");
+                allowed_bound = Some(bound);
+                assert_eq!(run["status"], "COMPLETE", "{tool}: {run}");
+                assert!(!provider.chat_bodies().is_empty(), "{tool}");
             }
-            assert!(provider.chat_bodies().is_empty());
-            assert!(provider.ping_requests().is_empty());
-            let session_dir =
-                squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
-                    .unwrap()
-                    .data_dir;
-            let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
-            let holds: i64 = db
-                .query_row("SELECT COUNT(*) FROM reservations", [], |row| row.get(0))
-                .unwrap();
-            assert_eq!(holds, 0);
-        } else {
-            let run = session.tool("squad_grill", grill_args.clone()).await;
-            let bound = run["worst_case_usd"].as_f64().unwrap();
-            assert!(bound > 0. && bound < 100., "{run}");
-            grill_bound = bound;
-            assert_eq!(run["status"], "COMPLETE", "{run}");
-            assert!(!provider.chat_bodies().is_empty());
+            session.finish().await;
         }
-        session.finish().await;
     }
 }
 
