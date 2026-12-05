@@ -203,6 +203,12 @@ async fn run_roster(
         matches!(result, RequestResult::Accepted { .. }),
         "{command}: {result:?}"
     );
+    if expect_pending == Some(false) {
+        // This separate control ends after proving direct admission. The
+        // reviewed fixture still exercises the complete help-example workflow.
+        room.shutdown().await.unwrap();
+        return;
+    }
     let mut human_steps = 0;
     let done=squad_test_support::timeout(Duration::from_secs(90), "offline_fixture.rs::run_expected",async {
         loop {
