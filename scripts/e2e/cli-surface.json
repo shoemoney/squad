@@ -2206,7 +2206,7 @@
   },
   {
     "area": "tui",
-    "feature": "Some(FreeQuota): p — Request a quote for an eligible held contest; otherwise show eligibility",
+    "feature": "Some(FreeQuota): p — Request a quote for an eligible held contest",
     "id": "tui.key.Some(FreeQuota).MenuChoice.p"
   },
   {
