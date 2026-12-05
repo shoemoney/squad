@@ -122,7 +122,6 @@ fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
 #[test]
 fn catalog_down_explains_cause_retry_cache_and_doctor() {
     let root = tempfile::tempdir().unwrap();
-    seed(root.path(), &[("hello", 0)]);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let output = runtime.block_on(async {
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
@@ -134,7 +133,7 @@ fn catalog_down_explains_cause_retry_cache_and_doctor() {
         let base = format!("{}/api/v1/", server.uri());
         let root = root.path().to_owned();
         let data = root.join("data").to_str().unwrap().to_owned();
-        tokio::task::spawn_blocking(move || {
+        let output = tokio::task::spawn_blocking(move || {
             squad(
                 &root,
                 &["send", "@all hi", "--data-dir", &data],
@@ -148,7 +147,19 @@ fn catalog_down_explains_cause_retry_cache_and_doctor() {
             )
         })
         .await
-        .unwrap()
+        .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        assert!(
+            requests
+                .iter()
+                .any(|request| request.url.path().ends_with("/models"))
+        );
+        assert!(
+            requests
+                .iter()
+                .all(|request| request.method.as_str() == "GET")
+        );
+        output
     });
     assert_explained(&output, "catalog down");
     let text = String::from_utf8_lossy(&output.stderr);

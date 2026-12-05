@@ -1806,7 +1806,15 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     let mut tui_export = Vec::new();
     squad_tui::actions::save_export(&mut tui_export, markdown).unwrap();
     assert_eq!(cli_stdout, markdown.as_bytes());
-    assert_eq!(std::fs::read(file).unwrap(), markdown.as_bytes());
+    let saved = std::fs::read_to_string(file).unwrap();
+    let standalone = squad_core::export::result::render(
+        markdown,
+        squad_protocol::ContestKind::Tournament,
+        &squad_core::export::result::ResultMeta::default(),
+    );
+    assert_eq!(saved, standalone);
+    assert!(saved.contains("Supported proposal with a rollback drill."));
+    assert!(saved.contains("saved feedback for @"));
     assert_eq!(tui_export, markdown.as_bytes());
     session.finish().await;
 }

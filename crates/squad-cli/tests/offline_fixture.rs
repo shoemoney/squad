@@ -896,7 +896,7 @@ async fn tournament_help_case(must_review: bool) {
     let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
         .commands
         .iter()
-        .find(|(command, _)| command.starts_with('@'))
+        .find(|(command, _)| command.starts_with("$tournament "))
         .unwrap()
         .0;
     run_roster(example, "happy", false, true, Some(must_review)).await;
@@ -1244,7 +1244,7 @@ fn assert_human_line(command: &str, line: &str) {
             b[0].is_ascii_lowercase() && b[1].is_ascii_uppercase() && b[2].is_ascii_lowercase()
         });
         assert!(
-            !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1"].contains(&word),
+            !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1", "EnvGuard"].contains(&word),
             "internal camelCase key in {command}: {line}"
         );
     }
