@@ -499,7 +499,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 .call(move |db| Ok(squad_store::work::template(db, work_id)?.unwrap()))
                 .unwrap();
             let owner = squad_store::work::owner(&template).unwrap();
-            let (epoch, started_at, day): (u64, String, String) = db
+            let (epoch, started_at, day): (i64, String, String) = db
                 .query_row(
                     "SELECT epoch,started_at,day FROM attempts WHERE work_id=? AND attempt=1",
                     [&work],
@@ -516,7 +516,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 target: template.target.clone(),
                 context_id: template.context_id.clone(),
                 provider_request_id: Some(PROVIDER_ID.into()),
-                response_model: Some("fixture/member0".into()),
+                response_model: Some(Text::diagnostic("fixture/member0")),
                 model: binding.model,
                 started_at: started_at.parse().unwrap(),
                 ended_at: Some(chrono::Utc::now()),
@@ -536,7 +536,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 squad_core::router::executor::account(
                     &store,
                     owner.clone(),
-                    epoch,
+                    u64::try_from(epoch).unwrap(),
                     receipt.clone(),
                     20_000_000,
                 )
