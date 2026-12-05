@@ -502,7 +502,8 @@ mod question_receipt_tests {
 
     #[test]
     fn capped_stage_pauses_when_the_receipt_exceeds_remaining_chain_money() {
-        let db = squad_store::open(":memory:").unwrap();
+        let mut db = squad_store::open(":memory:").unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
         let review = QuestionPreflight {
             run_id: EventId::new(),
             receipt_id: "approval-receipt".into(),
