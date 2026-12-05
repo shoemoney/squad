@@ -952,3 +952,221 @@ async fn contestant_declined_text_is_visible_only_in_its_own_forfeit_and_judge_r
     let export_snapshot = squad_core::export::ExportSource::snapshot(&f.store).unwrap();
     assert!(!format!("{export_snapshot:?}").contains(REJECTED));
 }
+
+#[tokio::test]
+async fn tournament_terminal_paths_release_prepared_cash_and_preserve_the_sending_wire() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{ChatMessage, ChatRequest, ExecutionPolicy, OpenRouterClient};
+    use squad_core::admission::*;
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+
+    for automatic in [true, false] {
+        let (f, mut router, works) = tournament_with_prices(true).await;
+        let contest = works[0].0.contest_id.unwrap();
+        f.store
+            .call(|db| {
+                RunBudget::open(db, "native-room", None).unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let (sending_work, owner) = &works[0];
+        let grant = start(&mut router, sending_work, owner);
+        let prepared = start(&mut router, &works[1].0, &works[1].1);
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 20_000_000,
+            confirmation_threshold_micros: 20_000_000,
+            force_review: false,
+        };
+        let request = ChatRequest {
+            model: grant.binding.model.as_str().to_owned(),
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                name: None,
+                content: "One bounded test answer".into(),
+            }],
+            visible_ceiling: 16,
+            published_output_limit: 65_536,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: grant.binding.effort,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::OrdinaryReply,
+        };
+        let send = f
+            .store
+            .call({
+                let grant = grant.clone();
+                let policy = policy.clone();
+                move |db| {
+                    let tx = db.transaction()?;
+                    let mut run = RunBudget::open_in(&tx, "native-room", None).unwrap();
+                    let decision =
+                        decide_native_send_in(&tx, &mut run, &grant, request, &policy, None);
+                    let NativeSendDecision::Run(send) = decision else {
+                        panic!("send denied: {decision:?}")
+                    };
+                    tx.commit()?;
+                    Ok(send)
+                }
+            })
+            .unwrap();
+        let start_id = send.start_id().to_owned();
+        let wire = send.quote().upper_bound_micros() as i64;
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let response = format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            serde_json::json!({"id":"terminal-wire","model":grant.binding.model,
+                "choices":[{"index":0,"delta":{"content":"A completed physical reply."},"finish_reason":"stop"}],
+                "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":0.000011}})
+        );
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("content-type", "text/event-stream")
+                    .set_delay(Duration::from_secs(2))
+                    .set_body_string(response),
+            )
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
+        let client = OpenRouterClient::new(&f.fake.base_url(), "fixture-key").unwrap();
+        let owner_handle = AdmissionOwner::new(f.store.clone(), policy);
+        let stream = send.start_provider(&owner_handle, &client, CancellationToken::new());
+        let finish = tokio::spawn(async move { stream.collect::<Vec<_>>().await });
+        let expiry = tokio::time::Instant::now() + Duration::from_secs(1);
+        while !f
+            .fake
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .any(|r| r.method == "POST")
+        {
+            assert!(
+                tokio::time::Instant::now() < expiry,
+                "physical request did not leave"
+            );
+            tokio::task::yield_now().await;
+        }
+
+        if automatic {
+            let refused = works[2].0.work_id;
+            f.store.call(move |db| {
+                let error = squad_core::router::error(ErrorCode::DAILY_MAX_REACHED, "fixture exhausted the daily limit");
+                db.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",
+                    rusqlite::params![serde_json::to_string(&error)?, refused.to_string()])?;
+                db.execute("UPDATE work SET execution_deadline='2000-01-01T00:00:00Z' WHERE contest_id=? AND status='running'", [contest.to_string()])?;
+                Ok(())
+            }).unwrap();
+            assert!(!router.drive_contests().unwrap().is_empty());
+        } else {
+            let result = router
+                .process(
+                    Request::ContestStop {
+                        request_id: EventId::new(),
+                        contest_id: contest,
+                    },
+                    None,
+                )
+                .unwrap();
+            assert!(matches!(result.result, RequestResult::Accepted { .. }));
+        }
+
+        let snapshot = f.store.call({
+            let start_id = start_id.clone();
+            let day = day.clone();
+            let prepared = prepared.work.work_id;
+            move |db| {
+                use rusqlite::OptionalExtension;
+                assert_eq!(db.query_row("SELECT state FROM admission_starts WHERE start_id=?", [&start_id], |r| r.get::<_, String>(0))?, "sending");
+                let status = db.query_row("SELECT status FROM work WHERE work_id=?", [prepared.to_string()], |r| r.get::<_, String>(0))?;
+                let pool = db.query_row(
+                    "SELECT r.amount_micros FROM reservations r JOIN contests c
+                     ON c.contest_id=r.contest_id AND c.plan_id=r.plan_id WHERE c.contest_id=? AND r.work_id IS NULL",
+                    [contest.to_string()], |r| r.get::<_, i64>(0),
+                ).optional()?;
+                Ok((status, pool, squad_store::accounting::daily(db, &day)?.reserved_micros))
+            }
+        }).unwrap();
+        assert_eq!(
+            snapshot,
+            ("cancelled".into(), Some(0), wire),
+            "automatic: {automatic}"
+        );
+
+        let events = finish.await.unwrap();
+        assert!(
+            events.iter().any(|event| matches!(
+                event,
+                squad_agents::openrouter::StreamEvent::Complete { .. }
+            )),
+            "{events:?}"
+        );
+        let now = chrono::Utc::now();
+        let receipt = UsageRecord {
+            work_id: grant.work.work_id,
+            attempt: grant.work.attempt,
+            target: grant.work.target.clone(),
+            context_id: grant.work.context_id.clone(),
+            provider_request_id: Some("terminal-wire".into()),
+            response_model: None,
+            model: grant.binding.model.clone(),
+            started_at: now,
+            ended_at: Some(now),
+            outcome: UsageOutcome::Completed,
+            usage: Some(Usage {
+                input_tokens: 18,
+                output_tokens: 1,
+                cost_usd: Some(0.000011),
+            }),
+            estimated_cost_usd: None,
+            provider_metadata: BTreeMap::from([(
+                billing::NATIVE_SEND_START_ID_KEY.into(),
+                serde_json::json!(start_id),
+            )]),
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(contest),
+            day: day.clone(),
+        };
+        for _ in 0..2 {
+            squad_core::router::executor::account(
+                &f.store,
+                owner.clone(),
+                grant.epoch,
+                receipt.clone(),
+                20_000_000,
+            )
+            .unwrap();
+        }
+        f.store
+            .call(move |db| {
+                let daily = squad_store::accounting::daily(db, &day)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (11, 0, 0)
+                );
+                assert_eq!(
+                    db.query_row(
+                        "SELECT count(*) FROM reservations WHERE contest_id=? AND work_id IS NULL",
+                        [contest.to_string()],
+                        |r| r.get::<_, i64>(0)
+                    )?,
+                    0
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    }
+}
