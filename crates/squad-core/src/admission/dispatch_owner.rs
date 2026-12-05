@@ -581,18 +581,20 @@ impl ScopeGuard {
                 if let Some(proof) = &proof {
                     return (400..600).contains(&proof.status()) && proof.body_received();
                 }
-                matches!(error, TransportError::Failure { .. })
-                    || (provider_id.is_some()
-                        && matches!(
-                            error,
-                            TransportError::EmptyResponse(_)
-                                | TransportError::Network
-                                | TransportError::Disconnected
-                                | TransportError::MalformedEvent
-                                | TransportError::IdleTimeout
-                                | TransportError::FirstTokenTimeout { .. }
-                                | TransportError::Deadline
-                        ))
+                // A body error on an accepted response cannot establish a
+                // definite failure without a durable provider generation ID.
+                provider_id.is_some()
+                    && matches!(
+                        error,
+                        TransportError::Failure { .. }
+                            | TransportError::EmptyResponse(_)
+                            | TransportError::Network
+                            | TransportError::Disconnected
+                            | TransportError::MalformedEvent
+                            | TransportError::IdleTimeout
+                            | TransportError::FirstTokenTimeout { .. }
+                            | TransportError::Deadline
+                    )
             });
         let native = self.native;
         let result = self.store.call(move |db| {
