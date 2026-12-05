@@ -106,20 +106,19 @@ pub fn prepare(app: &mut crate::app::App) {
         let mut changed = false;
         if let Some(work_id) = update.work_id {
             for contest in app.session.contests.values_mut() {
-                if let Some(card) = contest.work.get_mut(&work_id) {
-                    if card.error.as_deref() != Some(update.public.text.as_str()) {
-                        card.error = Some(update.public.text.to_string());
-                        changed = true;
-                    }
+                if let Some(card) = contest.work.get_mut(&work_id)
+                    && card.error.as_deref() != Some(update.public.text.as_str())
+                {
+                    card.error = Some(update.public.text.to_string());
+                    changed = true;
                 }
             }
-            if let Some(case_id) = update.case_id {
-                if let Some(case) = app.session.cases.get_mut(&case_id) {
-                    if case.failure.as_deref() != Some(update.public.text.as_str()) {
-                        case.failure = Some(update.public.text.to_string());
-                        changed = true;
-                    }
-                }
+            if let Some(case_id) = update.case_id
+                && let Some(case) = app.session.cases.get_mut(&case_id)
+                && case.failure.as_deref() != Some(update.public.text.as_str())
+            {
+                case.failure = Some(update.public.text.to_string());
+                changed = true;
             }
             let mut published = Vec::new();
             for card in app
@@ -155,24 +154,6 @@ pub fn prepare(app: &mut crate::app::App) {
         if app.session.last_error.is_some() {
             app.session.last_error = Some(error.text.to_string());
         }
-    }
-    // F7 can be opened before the first frame after a replay. Rebuild that
-    // generated details pane from the cleaned records, not its earlier string.
-    if app
-        .transient
-        .as_deref()
-        .is_some_and(|text| text.starts_with("Status details\n"))
-    {
-        let identity = app
-            .session_id
-            .as_ref()
-            .map(|id| format!("Session: {id}\n"))
-            .unwrap_or_default();
-        app.transient = Some(format!(
-            "Status details\n{identity}{}\n{}\nEsc: close; keep saved work.",
-            app.session.provider_limit_details(),
-            app.session.contest_call_details()
-        ));
     }
 }
 

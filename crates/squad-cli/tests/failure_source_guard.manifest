@@ -404,13 +404,13 @@ squad-store/src/work.rs|07a2308989d5b530|1
 squad-store/src/writer.rs|06571bb037e28432|1
 squad-tui/src/accessibility.rs|96486e179c0c0667|1
 squad-tui/src/actions.rs|0de2e7e91fbd672e|1
-squad-tui/src/app.rs|7ce6659d53389224|1
+squad-tui/src/app.rs|1bb5dc42862b3198|1
 squad-tui/src/app/prd_retirement.rs|dc7080c17909ad72|1
 squad-tui/src/clipboard.rs|a18cb92df276afe1|1
 squad-tui/src/composed.rs|1d11487e4655cee2|1
 squad-tui/src/event_loop.rs|cdeddd13a3052333|1
 squad-tui/src/failure_groups.rs|e3771b38adda3785|1
-squad-tui/src/failure_view.rs|b43b70442cf07d46|1
+squad-tui/src/failure_view.rs|e4a3d48a173c4205|1
 squad-tui/src/followup_prices.rs|e2c86727c7529946|1
 squad-tui/src/followup_recovery.rs|e5b1305a2941ee8b|1
 squad-tui/src/followup_sources.rs|12a081197b03e78d|1

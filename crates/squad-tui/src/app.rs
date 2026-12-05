@@ -1489,9 +1489,15 @@ impl App {
         let Some(error) = &self.session.error_payload else {
             return false;
         };
+        let error = crate::failure_view::clean(error, error.related_event_id);
+        let identity = self
+            .session_id
+            .as_ref()
+            .map(|id| format!("Session: {id}\n"))
+            .unwrap_or_default();
         self.status_scroll = 0;
         self.transient = Some(format!(
-            "Status details\n{}\nWork: {}\nEvent: {}\nEsc: close",
+            "Status details\n{identity}{}\nWork: {}\nEvent: {}\nEsc: close",
             error.text.as_str(),
             error
                 .work_id
