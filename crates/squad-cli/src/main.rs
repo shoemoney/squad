@@ -441,6 +441,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     !cli.quiet && !cli.json,
                 ))
                 .map_err(|error| match error {
+                    squad_cli::catalog::ProofFailure::Cancelled => CliFailure::public(
+                        ErrorCode::WORK_CANCELLED,
+                        PublicCause::fixed(PublicPhrase::ProofCancelled),
+                    ),
                     squad_cli::catalog::ProofFailure::Retired(cause) => {
                         CliFailure::public(ErrorCode::UNAVAILABLE, cause)
                     }
@@ -1180,6 +1184,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         room.replay_env_file = options.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
                         room.replay_no_catalog_update = cli.no_catalog_update;
                         room.replay_skip_ping = cli.skip_ping;
+                        room.replay_raw_stdio = true;
                         return squad_cli::send::run_until(&room,&args,&mut output,||None,interrupt).await.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message});
                     }
                     // The send executor reads approval asynchronously so SIGINT

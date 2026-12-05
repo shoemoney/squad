@@ -304,7 +304,8 @@ struct ContestDraft {
     id: EventId,
     path: std::path::PathBuf,
     send_command: String,
-    capped: bool,
+    caller_cap: Option<f64>,
+    raw_stdio: bool,
 }
 
 impl ContestDraft {
@@ -314,7 +315,7 @@ impl ContestDraft {
         reviewed_ceiling: Option<u64>,
     ) -> Result<(), RoomError> {
         let ceiling = reviewed_ceiling
-            .filter(|_| !self.capped)
+            .filter(|_| self.caller_cap.is_none())
             .and_then(replay_ceiling);
         let mut command = match &ceiling {
             Some(ceiling) => format!("{} --yes --max-usd {ceiling}", self.send_command),
@@ -332,18 +333,53 @@ impl ContestDraft {
                 "draftPath":self.path,"resumeCommand":command}))
                 .map_err(io_error)?;
         } else {
+            use std::io::Write;
+            let mut line = String::new();
+            if let Some(micros) = reviewed_ceiling {
+                if output.quiet {
+                    line.push_str(&format!(
+                        "Contest maximum: ${}.{:06} USD.\n",
+                        micros / 1_000_000,
+                        micros % 1_000_000
+                    ));
+                }
+            } else if let Some(cap) = self.caller_cap {
+                line.push_str(&format!("Your spending ceiling: ${cap} USD.\n"));
+            }
             let action = if ceiling.is_some() {
-                "Review and approve a fresh quote"
+                "Approve a fresh quote up to the shown maximum (recommended)"
             } else {
                 "Retry with the saved options"
             };
+            line.push_str(&format!("Contest draft saved. {action}: {command}\n"));
+            if ceiling.is_some() && output.quiet {
+                line.push_str("Cancel: leave the saved draft without starting the contest.\n");
+            }
             let writer = if output.quiet {
                 &mut output.stderr
             } else {
                 &mut output.stdout
             };
-            writeln!(writer, "Contest draft saved. {action}: {command}").map_err(io_error)?;
             writer.flush().map_err(io_error)?;
+            if self.raw_stdio {
+                if output.quiet {
+                    std::io::stderr()
+                        .lock()
+                        .write_all(line.as_bytes())
+                        .map_err(io_error)?;
+                } else {
+                    let mut stdout = std::io::stdout().lock();
+                    stdout
+                        .write_all(line.as_bytes())
+                        .and_then(|()| stdout.flush())
+                        .map_err(io_error)?;
+                }
+            } else {
+                writer
+                    .write_all(line.as_bytes())
+                    .and_then(|()| writer.flush())
+                    .map_err(io_error)?;
+            }
         }
         output.stdout.flush().map_err(io_error)
     }
@@ -402,8 +438,8 @@ fn save_contest_draft(room: &DeferredRoom, args: &Send) -> Result<ContestDraft, 
         command.push_str(&format!(" --max-usd {cap}"));
     }
     for (enabled, flag) in [
-        (args.yes, " --yes"),
-        (args.yes_paid, " --yes-paid"),
+        (args.yes && args.max_usd.is_some(), " --yes"),
+        (args.yes_paid && args.max_usd.is_some(), " --yes-paid"),
         (args.verbose, " --verbose"),
         (room.replay_no_catalog_update, " --no-catalog-update"),
         (room.replay_skip_ping, " --no-ping"),
@@ -416,7 +452,8 @@ fn save_contest_draft(room: &DeferredRoom, args: &Send) -> Result<ContestDraft, 
         id,
         path,
         send_command: command,
-        capped: args.max_usd.is_some(),
+        caller_cap: args.max_usd,
+        raw_stdio: room.replay_raw_stdio,
     })
 }
 
@@ -505,7 +542,7 @@ async fn submit_contest_review(
         let _ = std::fs::remove_file(&draft.path);
         room.gate.allow(None);
     } else if !needs_review {
-        draft.show(output, None)?;
+        draft.show(output, Some(micros))?;
     }
     Ok(Admission::submitted(result))
 }

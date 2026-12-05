@@ -21,6 +21,7 @@ pub enum PublicPhrase {
     ApprovalQuoteRejected,
     ContestDraftReview,
     PingNoWait,
+    ProofCancelled,
     TooManyQuotes,
     QuoteCeiling,
     BudgetPing,
@@ -72,6 +73,7 @@ impl PublicPhrase {
             ApprovalQuoteRejected => {
                 "The exact quote could not be approved. Review a fresh quote (recommended) or choose cheaper work. Cancel: retain the session."
             }
+            ProofCancelled => "Model proof cancelled. No proof calls were started.",
             PingNoWait => {
                 "Model checks cannot use --no-wait. Wait for the checks (recommended): squad send /ping. Cancel: leave the session without running checks."
             }
@@ -307,6 +309,14 @@ pub enum FailureCause<'a> {
 
 pub fn render_cause(code: ErrorCode, cause: FailureCause<'_>) -> String {
     match cause {
+        FailureCause::Public(cause)
+            if matches!(
+                cause.0.as_ref(),
+                PublicFact::Phrase(PublicPhrase::ProofCancelled)
+            ) =>
+        {
+            cause.report()
+        }
         FailureCause::Public(cause) => format!(
             "{}\n1. Recommended — Follow the repair above, or inspect command help: squad --help\n2. Inspect saved data without starting work: squad doctor\n3. Exit; keep saved files and results.\n{}",
             cause.report(),

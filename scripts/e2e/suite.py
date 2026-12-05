@@ -160,7 +160,6 @@ class Room:
         command = [self.binary, '--env-file', '/dev/null', '--data-dir', str(self.data), *map(str,args)]
         process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
                                    env=self.env, cwd=self.home, start_new_session=True)
-        os.close(slave)
         prompt = bytearray()
         deadline = time.monotonic() + 20
         selector = selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
@@ -186,7 +185,7 @@ class Room:
             self.artifact.verify()
             return self.commands[-1]
         finally:
-            selector.close();os.close(master)
+            selector.close();os.close(master);os.close(slave)
             if process.poll() is None:
                 process.kill();process.wait()
 
@@ -1371,14 +1370,28 @@ def contest_receipt(room):
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
     assert not room.chat(start)
 
-    quiet = room.fork('quiet-draft')
+    quiet = room.fork('quiet-café', {'LC_ALL': 'C'})
+    env_path = quiet.root / 'sélection.env'
+    env_path.write_text('')
     start = len(room.traffic())
-    result = quiet.invoke('--quiet', 'send', '--file', '-', code=8, stdin=draft)
+    result = quiet.invoke('--quiet', '--env-file', env_path, 'send', '--file', '-', code=8, stdin=draft)
     assert not result.stdout
-    command = shlex.split(next(line.split(': squad ', 1)[1] for line in result.stderr.splitlines()
-                               if line.startswith('Contest draft saved.')))
+    lines = result.stderr.splitlines()
+    maximum_line = next(line for line in lines if line.startswith('Contest maximum: $'))
+    recovery_line = next(line for line in lines if line.startswith('Contest draft saved.'))
+    assert lines.index(maximum_line) < lines.index(recovery_line), result.stderr
+    assert 'recommended' in recovery_line and any(line.startswith('Cancel:') for line in lines)
+    command = shlex.split(recovery_line.split(': squad ', 1)[1])
+    from decimal import Decimal
+    ceiling = Decimal(command[command.index('--max-usd') + 1])
+    maximum = Decimal(maximum_line.removeprefix('Contest maximum: $').removesuffix(' USD.'))
+    assert int(ceiling * 1_000_000) == int(maximum * 1_000_000) > 0
+    assert Path(command[command.index('--data-dir') + 1]) == quiet.data
+    assert Path(command[command.index('--env-file') + 1]) == env_path
     assert '--quiet' in command and Path(command[command.index('--file') + 1]).read_text() == draft
     assert not room.chat(start)
+    quiet.invoke(*command, default_data=False)
+    assert room.chat(start)
 
     busy = room.fork('busy-draft')
     start = len(room.traffic())
@@ -1393,6 +1406,15 @@ def contest_receipt(room):
     assert not room.chat(start)
     with busy.db() as db:
         assert db.execute("SELECT COUNT(*) FROM work WHERE status='queued'").fetchone()[0] == before
+
+    retired = room.fork('retired-proof')
+    room.recorder.catalog_aliases['openrouter/free'] = 'fixture/member0'
+    start = len(room.traffic())
+    result = retired.confirm('catalog', 'prove', 'openrouter/free', answer='3\r', code=130,
+                             expected_prompt=b'Choice [1]: ')
+    assert result['stderr'].count('Pick a replacement (recommended') == 1
+    assert 'Model proof cancelled' in result['stderr']
+    assert not room.chat(start)
 
 
 @case('ping_review')

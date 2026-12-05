@@ -290,6 +290,7 @@ async fn execute<R: RoomApi>(
     if let Request::UserMessage { input, .. } = &mut request {
         input.tournament_entry_tokens = args.tournament_entry_tokens;
     }
+    let mut spend_snapshot = serde_json::to_value(room.state().await).unwrap_or_default();
     let mut result = match room.submit_admitted(request, args, output).await? {
         crate::room_api::Admission::Submitted(result) => *result,
         crate::room_api::Admission::Stopped(code) => return Ok(code),
@@ -328,11 +329,8 @@ async fn execute<R: RoomApi>(
                     return Ok(crate::explain::exit_code(error.code));
                 }
                 let cause = if error.code == ErrorCode::DAILY_MAX_REACHED {
-                    reservation_balance(
-                        &serde_json::to_value(room.state().await).unwrap_or_default(),
-                        requested_reserve,
-                    )
-                    .map(crate::failure::PublicCause::reservation)
+                    reservation_balance(&spend_snapshot, requested_reserve)
+                        .map(crate::failure::PublicCause::reservation)
                 } else {
                     None
                 };
@@ -404,6 +402,10 @@ async fn execute<R: RoomApi>(
                             run_id: review.run_id,
                             confirm: true,
                         };
+                        requested_reserve =
+                            Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+                        spend_snapshot =
+                            serde_json::to_value(room.state().await).unwrap_or_default();
                         result = if args.no_wait {
                             room.submit_commit_only(request).await
                         } else {
@@ -517,6 +519,7 @@ async fn execute<R: RoomApi>(
                         plan_id: p.plan_id,
                     },
                 };
+                spend_snapshot = serde_json::to_value(room.state().await).unwrap_or_default();
                 result = if args.no_wait {
                     room.submit_commit_only(request).await
                 } else {
@@ -852,25 +855,21 @@ pub(crate) struct ReservationBalance {
 }
 impl ReservationBalance {
     pub(crate) fn report(&self) -> String {
-        let text = squad_store::accounting::daily_max_text_with_held(
-            self.limit,
-            self.requested.map(|required| (self.spent, required)),
-            self.held,
-        );
-        if self.requested.is_some() {
-            text
-        } else {
-            use squad_protocol::human_money::{Rounding, micros};
-            let available = self
-                .limit
-                .saturating_sub(self.spent)
-                .saturating_sub(self.held)
-                .max(0);
-            format!(
-                "{text} Available now {}.",
-                micros(available, Rounding::Down)
-            )
-        }
+        use squad_protocol::human_money::{Rounding, micros};
+        let available = self
+            .limit
+            .saturating_sub(self.spent)
+            .saturating_sub(self.held)
+            .max(0);
+        let required = self.requested.map_or_else(String::new, |amount| {
+            format!(" Reviewed maximum {}.", micros(amount, Rounding::Up))
+        });
+        format!(
+            "The reservation was refused. Before submission the session showed {} available and {} held for other work out of {}.{required} Review the budget (recommended): squad -r doctor. Retry when enough funds are available, choose cheaper models, or cancel.",
+            micros(available, Rounding::Down),
+            micros(self.held, Rounding::Up),
+            micros(self.limit, Rounding::Up)
+        )
     }
 }
 
@@ -923,7 +922,7 @@ mod held_diagnostic_tests {
         }})
     }
     fn assert_truth(text: &str) {
-        assert!(text.contains("$0.32") && text.contains("left"), "{text}");
+        assert!(text.contains("$0.32 available"), "{text}");
         assert!(
             text.contains("$2.00") && text.to_ascii_lowercase().contains("held"),
             "{text}"
@@ -1022,7 +1021,11 @@ mod diagnostic_tests {
             Some(3.0),
             "DAILY_MAX_REACHED",
         );
-        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of this session limit of $2.50. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        assert!(
+            text.contains("Before submission the session showed $2.32 available"),
+            "{text}"
+        );
+        assert!(text.contains("Reviewed maximum $3.00"), "{text}");
         let lower = text.to_ascii_lowercase();
         for false_claim in [
             "exhausted",

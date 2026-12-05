@@ -305,12 +305,14 @@ pub async fn prove_with_progress(
         .await
         .map_err(|error| match error {
             ProofFailure::Retired(cause) => cause.report(),
+            ProofFailure::Cancelled => "Model proof cancelled.".into(),
             ProofFailure::Other(diagnostic) => diagnostic,
         })
 }
 
 #[derive(Debug)]
 pub enum ProofFailure {
+    Cancelled,
     Retired(crate::failure::PublicCause),
     Other(String),
 }
@@ -346,12 +348,14 @@ pub async fn prove_typed(
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
-        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress).map_err(
-            |diagnostic| {
+        use squad_agents::catalog::retirement::{ChoiceError, choose_typed};
+        let chosen = choose_typed(id, &inventory, progress).map_err(|error| match error {
+            ChoiceError::Cancelled => ProofFailure::Cancelled,
+            ChoiceError::Unresolved(diagnostic) => {
                 crate::failure::PublicCause::proof_retirement(id, inventory.contains_key(id))
                     .map_or(ProofFailure::Other(diagnostic), ProofFailure::Retired)
-            },
-        )?;
+            }
+        })?;
         let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;

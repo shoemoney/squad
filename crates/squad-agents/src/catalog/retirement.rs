@@ -45,23 +45,45 @@ pub fn decide(
 /// Plain-terminal proof UI. Startup screens must own their own input and use
 /// `message` as the structured decision boundary instead of reading stdin here.
 pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String, String> {
+    choose_typed(id, inventory, interactive).map_err(|error| match error {
+        ChoiceError::Cancelled => "Model proof cancelled.".into(),
+        ChoiceError::Unresolved(notice) => notice,
+    })
+}
+
+#[derive(Debug)]
+pub enum ChoiceError {
+    Cancelled,
+    Unresolved(String),
+}
+
+pub fn choose_typed(
+    id: &str,
+    inventory: &Catalog,
+    interactive: bool,
+) -> Result<String, ChoiceError> {
     use std::io::{IsTerminal, Write};
     let Some(reason) = reason(id) else {
         return Ok(id.to_owned());
     };
     let notice = message(id, &reason, inventory.contains_key(id));
     if !interactive || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
-        return Err(notice);
+        return Err(ChoiceError::Unresolved(notice));
     }
     eprintln!("{notice}");
     eprint!("Choice [1]: ");
     let _ = std::io::stderr().flush();
     let mut choice = String::new();
-    std::io::stdin()
+    if std::io::stdin()
         .read_line(&mut choice)
-        .map_err(|_| notice.clone())?;
+        .map_err(|_| ChoiceError::Unresolved(notice.clone()))?
+        == 0
+    {
+        return Err(ChoiceError::Cancelled);
+    }
     match choice.trim() {
-        "2" => decide(id, inventory, None, true),
+        "2" => decide(id, inventory, None, true).map_err(ChoiceError::Unresolved),
+        "3" => Err(ChoiceError::Cancelled),
         "" | "1" => {
             let candidates: Vec<_> = inventory
                 .values()
@@ -85,7 +107,10 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
             choice.clear();
             std::io::stdin()
                 .read_line(&mut choice)
-                .map_err(|_| notice.clone())?;
+                .map_err(|_| ChoiceError::Unresolved(notice.clone()))?;
+            if choice.trim().is_empty() {
+                return Err(ChoiceError::Cancelled);
+            }
             let replacement = choice
                 .trim()
                 .parse::<usize>()
@@ -93,8 +118,8 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
                 .and_then(|n| n.checked_sub(1))
                 .and_then(|n| candidates.get(n))
                 .map(|m| m.id.as_str());
-            decide(id, inventory, replacement, false)
+            decide(id, inventory, replacement, false).map_err(ChoiceError::Unresolved)
         }
-        _ => Err(notice),
+        _ => Err(ChoiceError::Unresolved(notice)),
     }
 }

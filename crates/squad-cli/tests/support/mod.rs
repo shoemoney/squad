@@ -46,6 +46,7 @@ pub struct FakeRoom {
     pub close_feed: Cell<bool>,
     pub checks: Option<squad_core::ping::PingReport>,
     pub daily_spend: Option<serde_json::Value>,
+    pub daily_spend_after_result: Option<serde_json::Value>,
     pub feed: broadcast::Sender<FeedItem>,
 }
 impl Default for FakeRoom {
@@ -67,6 +68,7 @@ impl Default for FakeRoom {
             close_feed: Cell::new(false),
             checks: None,
             daily_spend: None,
+            daily_spend_after_result: None,
             feed: broadcast::channel(1).0,
         }
     }
@@ -133,7 +135,14 @@ impl RoomApi for FakeRoom {
     async fn state(&self) -> State {
         State {
             room: "main",
-            daily_spend: self.daily_spend.clone(),
+            daily_spend: if self.results.borrow().is_empty() {
+                self.daily_spend_after_result
+                    .as_ref()
+                    .or(self.daily_spend.as_ref())
+            } else {
+                self.daily_spend.as_ref()
+            }
+            .cloned(),
             context: self.context.clone(),
             progress: self.progress.get(),
         }

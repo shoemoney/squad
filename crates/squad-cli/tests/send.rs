@@ -893,11 +893,27 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
-    for json_output in [false, true] {
+    for (json_output, reviewed) in [(false, false), (false, true), (true, false), (true, true)] {
         let room = FakeRoom {
             daily_spend: Some(json!({"spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5})),
+            daily_spend_after_result: Some(
+                json!({"spentUsd":0.18,"reservedUsd":0.0,"limitUsd":2.5}),
+            ),
             ..FakeRoom::default()
         };
+        if reviewed {
+            let mut quote = preflight(ContestKind::Tournament);
+            if let PendingPreflight::Contest(contest) = &mut quote {
+                contest.estimate.reserved_usd = 0.5;
+            }
+            room.results
+                .borrow_mut()
+                .push_back(RequestResult::PendingConfirmation {
+                    request_id: ID.parse().unwrap(),
+                    preflight: quote,
+                    cursor: Cursor::new(1).unwrap(),
+                });
+        }
         room.results
             .borrow_mut()
             .push_back(RequestResult::Rejected {
@@ -907,20 +923,33 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
                     "private-raw-ledger-canary",
                 ),
             });
-        let (code, stdout, stderr) =
-            send(&room, &args("@alpha hello", json_output, false), None).await;
+        let mut options = args("@alpha hello", json_output, false);
+        options.yes = reviewed;
+        let (code, stdout, stderr) = send(&room, &options, None).await;
         assert_eq!(code, 6);
         assert!(!format!("{stdout}{stderr}").contains("private-raw-ledger-canary"));
         let message = if json_output {
             assert!(stderr.is_empty());
             let rows = lines(&stdout);
-            assert_eq!(rows[0]["error"]["cause"], "budget");
-            rows[0]["error"]["message"].as_str().unwrap().to_owned()
+            assert_eq!(rows.last().unwrap()["error"]["cause"], "budget");
+            rows.last().unwrap()["error"]["message"]
+                .as_str()
+                .unwrap()
+                .to_owned()
         } else {
             stderr
         };
-        assert!(message.contains("Available now $0.32"), "{message}");
-        assert!(message.contains("held for other work $2.00"), "{message}");
+        assert!(
+            message.contains("Before submission the session showed $0.32 available"),
+            "{message}"
+        );
+        assert!(message.contains("$2.00 held for other work"), "{message}");
+        assert!(!message.contains("$2.32"), "{message}");
+        assert_eq!(
+            message.contains("Reviewed maximum $0.50"),
+            reviewed,
+            "{message}"
+        );
     }
 }
 
