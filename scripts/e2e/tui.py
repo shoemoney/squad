@@ -74,8 +74,11 @@ class ModeJourney(KitJourney):
             else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
                 self.drive_visible_cost(s,text)
-            elif s.get('id') == 'decision.admission':
-                self.send('Enter', label='followup-admit')
+            elif s.get('id') == 'decision.admission' and not s.get('awaiting_ack'):
+                if '[Y] Run this step' in text and 'at most $' in text:
+                    self.send('Y', label='approve-visible-followup-ceiling')
+                elif '[Enter] Run this step' in text:
+                    self.send('Enter', label='followup-admit')
             elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:
                 self.command('/answer O1 resolver returned no address');last_continue=time.monotonic()
             elif self.mode in ('readback','census') and '[Enter]' in text and time.monotonic()-last_continue>1:
@@ -120,14 +123,23 @@ class ModeJourney(KitJourney):
                 expected=429 if self.case=='rate' else 'connection-dropped'
                 assert expected in statuses, 'Fixture did not inject the requested failure class'
                 self.capture('failure-class-proof',True)
-                self.provider.mode='happy'
-                self.command('/stop')
             s = self.finish()
             if self.case in ('rate','network','cancel'):
                 assert s.get('error') or s.get('outcome','').startswith(('Failed','Stopped')), 'Fault did not produce a recoverable failure'
                 self.help_roundtrip()
                 self.provider.mode='happy'
-                self.send('r',label='retry-healthy-provider')
+                if self.case=='network':
+                    before=sum(bool(request.get('stream')) for request in self.provider.requests)
+                    assert 'Provider outcome unknown' in self.previous, self.previous
+                    self.send('r',label='unavailable-unknown-retry')
+                    assert sum(bool(request.get('stream')) for request in self.provider.requests)==before
+                    self.send('i',label='edit-fresh-request')
+                    self.wait(lambda s,t: s.get('focus_input') and '$tournament' in t, 'fresh-draft', 5)
+                    self.send('Enter',label='request-fresh-quote')
+                    self.wait(lambda s,t:s.get('id')=='cost.confirmation', 'fresh-cost-review', 10)
+                    assert sum(bool(request.get('stream')) for request in self.provider.requests)==before
+                else:
+                    self.send('r',label='retry-healthy-provider')
                 s=self.finish()
             trail=[json.loads(line)['state'] for line in (self.out/'state.jsonl').read_text().splitlines()]
             assert any(state.get('id')=='contest.running' for state in trail), 'No running screen was observed'

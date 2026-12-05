@@ -114,12 +114,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
 | tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:28 | slice-d:chain-resumes |
 | tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-tui/src/followup_recovery.rs:423 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
-| tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:277 | commands |
+| tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:289 | commands |
 | tui-cost-cap-single-statement | Capped follow-up states likely/uncapped/cap/partial risk once; Enter defaults Back above the confirmation limit | crates/squad-tui/src/app.rs:954 | slice-d:capped-cost-statement |
-| tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:316 | editor |
-| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:105 | failure:cancel |
-| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:105 | failure:network |
-| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:105 | failure:rate |
+| tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:328 | editor |
+| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:108 | failure:cancel |
+| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:108 | failure:network |
+| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:108 | failure:rate |
 | tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:251 | navigation |
 | tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:170 | slice-c:startup-credits |
 | tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:96 | slice-c:actions |
@@ -429,16 +429,16 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-verdict-detail | Verdict: canonical Detail binding | crates/squad-tui/src/help/content/panels.rs:69 | slice-b:verdict |
 | tui-hint-wizardkey-help | WizardKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:55 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
 | tui-hint-wizardkey-quit | WizardKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:55 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-journey-chaos-chain | Offline recovery/setup journey chaos-chain | scripts/review-kit/v2/journeys.py:223 | kit:chaos-chain |
-| tui-journey-cost-confirmation | Offline recovery/setup journey cost-confirmation | scripts/review-kit/v2/journeys.py:221 | kit:cost-confirmation |
-| tui-journey-credential-repair | Offline recovery/setup journey credential-repair | scripts/review-kit/v2/journeys.py:220 | kit:credential-repair |
-| tui-journey-malformed | Offline recovery/setup journey malformed | scripts/review-kit/v2/journeys.py:216 | kit:malformed |
-| tui-journey-paid-scan | Offline recovery/setup journey paid-scan | scripts/review-kit/v2/journeys.py:218 | kit:paid-scan |
-| tui-journey-save-repair | Offline recovery/setup journey save-repair | scripts/review-kit/v2/journeys.py:219 | kit:save-repair |
-| tui-journey-setup-all-fail | Offline recovery/setup journey setup-all-fail | scripts/review-kit/v2/journeys.py:217 | kit:setup-all-fail |
-| tui-journey-setup-bad-key | Offline recovery/setup journey setup-bad-key | scripts/review-kit/v2/journeys.py:225 | kit:setup-bad-key |
-| tui-journey-setup-good-key | Offline recovery/setup journey setup-good-key | scripts/review-kit/v2/journeys.py:226 | kit:setup-good-key |
-| tui-journey-setup-no-key | Offline recovery/setup journey setup-no-key | scripts/review-kit/v2/journeys.py:224 | kit:setup-no-key |
+| tui-journey-chaos-chain | Offline recovery/setup journey chaos-chain | scripts/review-kit/v2/journeys.py:247 | kit:chaos-chain |
+| tui-journey-cost-confirmation | Offline recovery/setup journey cost-confirmation | scripts/review-kit/v2/journeys.py:245 | kit:cost-confirmation |
+| tui-journey-credential-repair | Offline recovery/setup journey credential-repair | scripts/review-kit/v2/journeys.py:244 | kit:credential-repair |
+| tui-journey-malformed | Offline recovery/setup journey malformed | scripts/review-kit/v2/journeys.py:240 | kit:malformed |
+| tui-journey-paid-scan | Offline recovery/setup journey paid-scan | scripts/review-kit/v2/journeys.py:242 | kit:paid-scan |
+| tui-journey-save-repair | Offline recovery/setup journey save-repair | scripts/review-kit/v2/journeys.py:243 | kit:save-repair |
+| tui-journey-setup-all-fail | Offline recovery/setup journey setup-all-fail | scripts/review-kit/v2/journeys.py:241 | kit:setup-all-fail |
+| tui-journey-setup-bad-key | Offline recovery/setup journey setup-bad-key | scripts/review-kit/v2/journeys.py:249 | kit:setup-bad-key |
+| tui-journey-setup-good-key | Offline recovery/setup journey setup-good-key | scripts/review-kit/v2/journeys.py:250 | kit:setup-good-key |
+| tui-journey-setup-no-key | Offline recovery/setup journey setup-no-key | scripts/review-kit/v2/journeys.py:248 | kit:setup-no-key |
 | tui-mode-alias-why-it-fails | Negative Nancy alias | crates/squad-tui/src/typeahead.rs:36 | slice-d:alias |
 | tui-mode-bass_ackwards_prd-failure | bass_ackwards_prd: failure | crates/squad-tui/src/typeahead.rs:21 | slice-d:failure-bass_ackwards_prd |
 | tui-mode-bass_ackwards_prd-input | bass_ackwards_prd: input | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
@@ -622,7 +622,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
 | tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
 | tui-quota-wait-resume | Keep accepted work and resume after reset | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
-| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:153 | reader-controls |
+| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:165 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:154 | slice-d:accounting |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:154 | slice-d:case-key-recovery |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:154 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |

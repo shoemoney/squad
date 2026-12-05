@@ -380,13 +380,13 @@ def capped_cost_statement(r):
     database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
     with sqlite3.connect(database) as db:before=db.execute('SELECT count(*) FROM work').fetchone()[0]
     r.send('b',label='review-budget-capped-attack');r.wait('decision.admission')
-    r.wait(lambda state:'uncapped maximum' in r.tm('capture-pane','-p','-t','review'),15)
+    r.wait(lambda state:'Uncapped maximum' in r.tm('capture-pane','-p','-t','review'),15)
     text=r.tm('capture-pane','-p','-t','review')
     assert text.count('Likely $')==1,text
     lines=[line.strip() for line in text.splitlines() if any(part in line for part in ('Likely $','hard remaining-budget cap','saved result may be partial'))]
     assert len(lines)==3,lines
     assert 'daily spending limit still applies' not in text,text
-    assert 'Enter back to result' in text,text
+    assert 'Enter Back' in text and '[q] Back to the result' in text,text
     r.shot('single-capped-cost-statement')
     r.send('Enter',label='capped-default-back');r.wait('decision.ready')
     with sqlite3.connect(database) as db:
@@ -434,7 +434,7 @@ def failed_result_action(r, action):
         r.send('i',label='edit-failed-request')
         r.wait(lambda s:s.get('input_length',0)>10 and s.get('id') in ('room.ready','failure.ready'))
         text=r.tm('capture-pane','-p','-t','review')
-        assert 'bounded offline queue' in text and 'Enter' in text,text
+        assert 'bounded offline queue' in text and '$negative_nancy' in text and r.state().get('focus_input'),text
         assert all((r.results/name).read_bytes()==body for name,body in before.items())
         r.send('Enter',label='submit-edited-request')
         result=settle(r)

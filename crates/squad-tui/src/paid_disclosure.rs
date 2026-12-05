@@ -430,7 +430,17 @@ pub(crate) fn render_followup(
     } else {
         "Tournament ceiling unavailable. Enter goes back.".into()
     })];
-    lines.extend(menu.title.iter().map(|s| Line::raw(s.clone())));
+    lines.extend(menu.title.iter().map(|line| {
+        // The header already presents the exact capped quote. Keep the
+        // uncapped comparison from the disclosure without repeating Likely.
+        if let Some((_, maximum)) = line.split_once("; uncapped maximum ")
+            && line.starts_with("Likely ")
+        {
+            Line::raw(format!("Uncapped maximum {maximum}"))
+        } else {
+            Line::raw(line.clone())
+        }
+    }));
     for (index, option) in menu.options.iter().enumerate() {
         lines.push(Line::styled(
             format!(

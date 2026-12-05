@@ -52,9 +52,26 @@ def one_member(r):
     r.wait('failure.ready'); r.shot('one-member-recovery')
 
 def malformed(r):
-    ready(r); s=r.contest(); require(s.get('error') or s.get('outcome')=='Failed','Malformed fixture unexpectedly succeeded')
-    r.fixture.restart('happy'); r.send('r',label='retry-healthy-provider'); s=r.settled()
-    require(s.get('outcome') in ('Complete','Complete with open items','Complete · unjudged'),'Retry after malformed output did not complete')
+    ready(r)
+    s = r.contest()
+    require(s.get('outcome', '').startswith('Complete'), 'Malformed ballots prevented the safe fallback')
+    text = r.tm('capture-pane', '-p', '-t', 'review')
+    require('did not contribute' in text, 'Fallback did not disclose invalid ballots')
+    database = next((r.state_dir / 'data' / 'sessions').glob('*/squad.db'))
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        kinds = db.execute("SELECT DISTINCT status, json_extract(error_json, '$.code') FROM work WHERE kind='judge.tournament'").fetchall()
+        assert kinds == [('failed', 'JUDGE_INVALID_VERDICT')], kinds
+        ranked, scored = db.execute("SELECT count(*), count(score) FROM tournament_results").fetchone()
+        assert ranked > 0 and scored == 0, (ranked, scored)
+    r.fixture.restart('happy')
+    r.send('q', label='leave-fallback-result')
+    if r.state().get('id') == 'wizard.start':
+        r.send('c', label='open-composer')
+    r.command('@all $tournament Compare bounded queue designs after the ballot failure @judge')
+    s = r.settled()
+    require(s.get('outcome', '').startswith('Complete'), 'Healthy fresh Tournament did not complete')
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        assert db.execute("SELECT count(*) FROM tournament_results WHERE score IS NOT NULL").fetchone()[0] > 0
 
 def save_repair(r):
     ready(r); r.results.chmod(0o500)
@@ -92,6 +109,10 @@ def chaos(r):
     r.send('Enter',label='default-build'); r.send('Enter',label='default-tournament')
     r.send(text='Design a synthetic bounded queue',label='brief')
     r.send('Enter',label='default-participants'); r.send('Enter',label='default-start')
+    r.wait('cost.confirmation')
+    quote = r.tm('capture-pane', '-p', '-t', 'review')
+    require('Full ceiling $0.000000' in quote and 'Enter/Y: Run (recommended)' in quote, quote)
+    r.send('Enter', label='default-free-preflight')
     s=r.settled(); trail=[]
     for i in range(12):
         trail.append(s); r.shot('chain-step-'+str(i))
@@ -120,7 +141,10 @@ def chaos(r):
         for nick in sorted(rows[0]-set(used)):
             if result:=matching(rows[1:],(*used,nick)): return result
         return None
-    distinct=matching([targets-{'judge'} for targets in groups.values()])
+    # Peer voting starts with four entrants by default. The fixture's
+    # tournament failure is the distinct honorary judge, while later stages
+    # still require distinct member failures.
+    distinct=matching(list(groups.values()))
     if len(groups)<5 or distinct is None: raise RuntimeError('Chaos fixture did not establish distinct failing models across five chain steps')
     dispatch=[json.loads(line) for line in (r.out/'events.jsonl').read_text().splitlines() if json.loads(line)['kind']=='dispatch']
     require(all(row.get('key') in (None,'Enter') for row in dispatch),'Chaos chain used a shortcut other than Enter')

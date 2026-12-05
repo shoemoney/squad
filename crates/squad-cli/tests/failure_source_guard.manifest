@@ -478,7 +478,7 @@ squad-tui/src/lib.rs|04ba897aa3dd1c70|1
 squad-tui/src/markdown.rs|d21b87e5edd0c48c|1
 squad-tui/src/markdown/highlight.rs|d49b67e452a26f17|1
 squad-tui/src/now_what.rs|e2d2a85c3c73a9ce|1
-squad-tui/src/paid_disclosure.rs|35612f9bb2c7c6a1|1
+squad-tui/src/paid_disclosure.rs|6e6089d1900ac692|1
 squad-tui/src/palette.rs|c4e3aca8c3ea80f4|1
 squad-tui/src/pause.rs|5979f329b3dcbedc|1
 squad-tui/src/plain.rs|ca58a4a70512b92d|1
