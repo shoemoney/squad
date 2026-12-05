@@ -1303,6 +1303,20 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                     .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
                 "{events:?}"
             );
+            if scenario == "changed-mapping" {
+                assert!(
+                    events.iter().any(|event| matches!(
+                        event,
+                        StreamEvent::AttemptFailed {
+                            error: squad_agents::openrouter::TransportError::AdmissionRefused {
+                                code: ErrorCode::CONTEST_PLAN_STALE, message, ..
+                            },
+                            ..
+                        } if message.contains("No provider call was started")
+                    )),
+                    "{events:?}"
+                );
+            }
             if matches!(scenario, "late-cost" | "unit-cap") {
                 assert!(events.iter().any(|event| matches!(
                     event,
@@ -2108,5 +2122,86 @@ async fn native_final_start_separates_stale_work_and_unreadable_accounting() {
                 .unknown_calls,
             0
         );
+    }
+}
+
+#[tokio::test]
+async fn identified_in_band_failures_keep_the_typed_definite_disposition() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{
+        NativeFailureDisposition, OpenRouterClient, StreamEvent, TransportError,
+    };
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for status in [503, 429] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 1_000_000,
+            force_review: false,
+        };
+        let req = request();
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&req)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "identified-error", None).unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+        else {
+            panic!("first send must be funded")
+        };
+        let start = send.start_id().to_owned();
+        let amount = send.quote().upper_bound_micros() as i64;
+        tx.commit().unwrap();
+        let partial = serde_json::json!({
+            "id":"identified-error", "choices":[{"delta":{"content":"Partial answer"}}]
+        });
+        let embedded = serde_json::json!({"error":{"code":status,"message":"Fixture failure"}});
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("content-type", "text/event-stream")
+                    .set_body_string(format!(
+                        "data: {partial}\n\nevent: error\ndata: {embedded}\n\n"
+                    )),
+            )
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        owner.flush_cleanup().unwrap();
+        assert!(events.iter().any(|event| matches!(event,
+            StreamEvent::AttemptFailed {error, ..}
+                if matches!(error.native_failure(), Some((NativeFailureDisposition::DefiniteFailure,
+                    TransportError::Failure {status: Some(code), ..})) if *code == status)
+        )), "{events:?}");
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        let wire: (String, String, Option<u16>, i64) = db
+            .query_row(
+                "SELECT state,provider_request_id,outcome_status,amount_micros
+             FROM admission_starts WHERE start_id=?",
+                [&start],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            wire,
+            ("unknown".into(), "identified-error".into(), None, amount)
+        );
+        assert!(amount > 0);
     }
 }

@@ -498,7 +498,7 @@ fn gate_start_in(
     };
     if state != "prepared" {
         return Ok(GateDecision::Refused {
-            reason: Refusal::InvalidQuote,
+            reason: Refusal::PermitConsumed,
             receipt_id: None,
         });
     }

@@ -176,6 +176,8 @@ pub(super) fn confirmation_for_prepared_send(
                 Refusal::ContestApprovalExceeded
             }
             Some(squad_protocol::ErrorCode::STALE_WORK_ATTEMPT) => Refusal::StaleWork,
+            Some(squad_protocol::ErrorCode::CONTEST_PLAN_STALE) => Refusal::PaidReceiptChanged,
+            Some(squad_protocol::ErrorCode::CONTEST_BUSY) => Refusal::ContestPaused,
             Some(squad_protocol::ErrorCode::PRODUCER_FORBIDDEN) => Refusal::ProducerForbidden,
             Some(squad_protocol::ErrorCode::INVALID_STATE_TRANSITION) => Refusal::ApprovalRequired,
             Some(
@@ -779,12 +781,12 @@ impl AdmissionOwner {
                     return;
                 }
                 let previous=start_id.clone();
-                let (sealed_zero_rejection, ordinary_rate_limit)=owner.store.call(move|db|Ok(db.query_row(
+                let (sealed_zero_rejection, ordinary_rate_limit, http_rejection)=owner.store.call(move|db|Ok(db.query_row(
                     "SELECT state='settled' AND outcome_status IS 429 AND settled_cost_micros IS 0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
-                            outcome_reason IS 'RateLimited'
+                            outcome_reason IS 'RateLimited', outcome_status IS NOT NULL
                      FROM admission_starts WHERE start_id=?",
-                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?))
-                ).optional()?.unwrap_or((false,false)))).unwrap_or((false,false));
+                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))
+                ).optional()?.unwrap_or((false,false,false)))).unwrap_or((false,false,false));
                 let retry_safe=sealed_zero_rejection && ordinary_rate_limit;
                 if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
@@ -809,11 +811,12 @@ impl AdmissionOwner {
                         // Ordinary HTTP rejections already carry their complete status.
                         // A stream interruption needs the writer's positive closure proof.
                         Ok(Some(squad_store::accounting::NativeFailureOutcome::Definite))
-                            if !cancelled && matches!(error, TransportError::Disconnected
+                            if !cancelled && ((!http_rejection && matches!(error, TransportError::Failure { .. }))
+                                || matches!(error, TransportError::Disconnected
                                 | TransportError::Network | TransportError::MalformedEvent
                                 | TransportError::EmptyResponse(_)
                                 | TransportError::Deadline | TransportError::IdleTimeout
-                                | TransportError::FirstTokenTimeout { .. }) =>
+                                | TransportError::FirstTokenTimeout { .. })) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
                         Ok(None) if !sealed_zero_rejection =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),

@@ -743,7 +743,10 @@ fn checked_paid_approval(
         .as_ref()
         .map(|receipt| receipt.receipt_id.to_string());
     if marker.get("quotaPaidReceiptId").and_then(Value::as_str) != expected.as_deref() {
-        return Err(invalid("Paid contest receipt changed before generation"));
+        return Err(StoreError::Domain(
+            ErrorCode::CONTEST_PLAN_STALE,
+            "Paid contest receipt changed before generation",
+        ));
     }
     Ok(approval)
 }
@@ -789,6 +792,20 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
         [start],
         |r| r.get(0),
     )?;
+    if bound > 0 && let Some(contest) = actual.contest_id {
+        let paused: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=?
+               AND scope_key='resultUnknown' AND json_extract(map_json,'$.newProviderStartsPaused')=1)",
+            [contest.to_string()],
+            |row| row.get(0),
+        )?;
+        if paused {
+            return Err(StoreError::Domain(
+                ErrorCode::CONTEST_BUSY,
+                "Contest paused for an earlier unknown result",
+            ));
+        }
+    }
     if bound > 0
         && let Some(contest) = actual.contest_id
         && capped_budget::approval_exhausted(db, contest)?

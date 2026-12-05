@@ -822,6 +822,8 @@ async fn committed_invocation_dispatches_exact_frozen_rate_ceiling_once() {
     else {
         panic!("funded invocation")
     };
+    let consumed_id = permit.id.clone();
+    let frozen_contract = permit.contract.clone().unwrap();
     let mut stream = permit
         .start_provider(
             &owner(&db, &p),
@@ -830,6 +832,18 @@ async fn committed_invocation_dispatches_exact_frozen_rate_ceiling_once() {
         )
         .unwrap();
     while stream.next().await.is_some() {}
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    assert!(matches!(
+        send_gate(&mut db, &consumed_id, &frozen_contract, &p, None).unwrap(),
+        GateDecision::Refused {
+            reason: Refusal::PermitConsumed,
+            receipt_id: None
+        }
+    ));
+    assert_eq!(
+        Refusal::PermitConsumed.public_code(),
+        squad_protocol::ErrorCode::STALE_WORK_ATTEMPT
+    );
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
     let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
     assert!(matches!(
