@@ -671,6 +671,21 @@ async fn execute(
                     .map_err(io_error)?;
                 return Ok(crate::explain::exit_code(code));
             }
+            if decision.as_ref().is_err_and(|error| {
+                error.code == ErrorCode::COST_EXCEEDED_APPROVAL && limit.is_none()
+            }) {
+                let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+                output
+                    .public_error(
+                        Some(id),
+                        code,
+                        &crate::failure::PublicCause::fixed(
+                            crate::failure::PublicPhrase::PaidConfirmation,
+                        ),
+                    )
+                    .map_err(io_error)?;
+                return Ok(crate::explain::exit_code(code));
+            }
             return decision.map(|_| 0);
         }
         job.max_usd = limit;
