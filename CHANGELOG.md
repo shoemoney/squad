@@ -23,6 +23,8 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Exhausted PRD recovery recommends keeping saved work, states the four-generation-attempt bound, and requires an explicit retry or paid quote choice.
 - **Changed:** Guided free and paid chains disclose the 100-request / 60-minute ceiling before their first tournament starts.
 - **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
+- **Fixed:** Paid quota continuation keeps a contest within its accepted quote across later calls. A tournament that needs more money pauses with a new quote or a choice to keep its saved answers.
+
 - **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
 
 - **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.
