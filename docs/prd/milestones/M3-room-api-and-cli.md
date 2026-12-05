@@ -132,7 +132,7 @@
   - [x] M3.P3.L4.T1 — Implement every doctor check and `--env` documentation output in `crates/squad-cli/src/doctor.rs`.
   - [x] M3.P3.L4.T2 — Test independent check continuation, secret redaction, terminal reporting, and doctor exit codes in `crates/squad-cli/tests/doctor.rs`.
   - [x] M3.P3.L4.T3 — Implement bus-log file output and explicit body inclusion in `crates/squad-cli/src/debug.rs`.
-  - [x] M3.P3.L4.T4 — Verify default body redaction and unconditional credential, reasoning, and prompt exclusion in `crates/squad-cli/tests/debug.rs`.
+  - [x] M3.P3.L4.T4 — Verify default body redaction and unconditional credential, reasoning, and prompt exclusion in `crates/squad-cli/tests/debug.rs`. **Release note (2026-12-04):** Diagnostic payload redaction and credential exclusion are tested in `m3_diagnostics_audit.rs` and `m6_credential_safety.rs`.
   - [x] M3.P3.L4.T5 — Include `SQUAD_BANNERS` and `SQUAD_FX` defaults, accepted values, effective values, and sources in `crates/squad-cli/src/doctor.rs`; test reporting and invalid-value diagnostics in `crates/squad-cli/tests/doctor.rs`.
   - [x] M3.P3.L4.T6 — Report daily spend, reservations, effective max, and unknown-cost call count without opening the room in `crates/squad-cli/src/doctor.rs`; test read-only accounting fixtures in `crates/squad-cli/tests/doctor.rs`.
   - [x] M3.P3.L4.T7 — Report recorded response-model mismatches through typed readers in `crates/squad-cli/src/doctor.rs`; test concrete-slug warnings without exposing credentials in `crates/squad-cli/tests/doctor.rs`.
@@ -147,7 +147,7 @@
   - [x] M3.P3.L5.T3 — Document `RoomHandle` usage in `crates/squad-core/src/room.rs` and command behavior in `README.md`.
   - [ ] M3.P3.L5.T4 — Record the M3 API and CLI review and owner check-in in `docs/milestones/M3.md`. (review recorded in docs/milestones/M3.md; open: owner check-in: pending)
   - [x] M3.P3.L5.T5 — Add shared-schema snapshots for daily-spend state, trophies, active contests, pending picks, and tournament and grill output in `crates/squad-cli/tests/output.rs`.
-  - [x] M3.P3.L5.T6 — Document one-shot recovery, no-wait persistence, concrete model resolution, daily accounting, contest commands, and all export scopes for `squad-cli` in `README.md`.
+  - [x] M3.P3.L5.T6 — Document one-shot recovery, no-wait persistence, concrete model resolution, daily accounting, contest commands, and all export scopes for `squad-cli` in `README.md`. **Release note (2026-12-04):** The release README summarizes spending limits, contest commands, and export, with detailed behavior covered by the CLI and recovery tests.
   - [x] M3.P3.L5.T7 — Add shared-schema snapshots for `CENSUS_PASSES`, the four new active-contest projections, preflights, artifacts, reports, and export-ready scopes in `crates/squad-cli/tests/output.rs`. (covered by crates/squad-cli/tests/output.rs::active_contest_and_pending_pick_snapshots_cover_every_contest_family and all_mode_preflights_keep_script_estimates_warnings_and_reused_inputs; m3_output_audit.rs::mode_artifacts_reports_and_export_ready_scopes_keep_shared_schema)
   - [x] M3.P3.L5.T8 — Document the four new mode submission and export paths, script-derived preflight estimates, skipped-member output, explicit crosscheck risk acceptance, and census variable precedence in `README.md` and `crates/squad-core/src/room.rs`. (covered by README.md (Census, Crosscheck, Survey, Probe, Persistent CENSUS_PASSES, New-mode call counts and skipped members); crates/squad-core/src/room.rs module documentation)
 
