@@ -628,7 +628,7 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(
             estimate: DebateEstimate {estimated_usd:4.68,reserved_usd:10.38,remaining_usd:18.84,model_calls:31},
             participants: (0..5).map(|i|format!("member{i}").parse().unwrap()).collect(),
             confirmation_required:true,warning:None,
-            settings:serde_json::json!({"guidedChain":{"stages":[],"reservedUsd":10.38,"remainingUsd":18.84,"affordable":true,"nextStageAffordable":true,"method":"Synthetic checked chain forecast; approve only this tournament"}}),
+            settings:serde_json::json!({"worstCaseUsd":10.38,"guidedChain":{"stages":[],"reservedUsd":10.38,"remainingUsd":18.84,"affordable":true,"nextStageAffordable":true,"method":"Synthetic checked chain forecast; approve only this tournament"}}),
         }), cursor:Cursor::new(1).unwrap(),
     });
     assert!(app.guided_chain_review.is_some());
