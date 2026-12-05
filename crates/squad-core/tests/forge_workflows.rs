@@ -150,6 +150,7 @@ enum Scenario {
     OneFusion,
     Original,
     InterruptedDraft,
+    IdlessDraft,
     InterruptedJudge,
     SlowDraft,
     SlowRank,
@@ -184,6 +185,11 @@ impl Respond for Answers {
         } else {
             "draft"
         };
+        if matches!(self.scenario, Scenario::IdlessDraft) && stage == "draft" {
+            return raw_sse(event(serde_json::json!({
+                "choices":[{"index":0,"delta":{"content":"An interrupted draft without a generation identifier."},"finish_reason":null}]
+            })));
+        }
         if matches!(self.scenario, Scenario::InterruptedJudge) && stage == "judge" {
             return ResponseTemplate::new(500);
         }
@@ -1387,5 +1393,58 @@ async fn forge_quote_above_the_caller_ceiling_reports_the_typed_refusal() {
         .unwrap_err();
     assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);
     assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn unknown_forge_releases_only_the_unused_plan_pool() {
+    let mut f = Fixture::scenario(6, Scenario::IdlessDraft).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected a reviewed Forge run: {result:?}");
+    };
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.db().query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",
+        [plan.contest_id.to_string()], |r| r.get::<_,bool>(0)
+    ).unwrap()).await;
+    let ledger: (i64, i64, i64, i64) = f.db().query_row(
+        "SELECT
+            (SELECT amount_micros FROM reservations WHERE reservation_id=?),
+            (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),
+            (SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE state IN ('sending','unknown')),
+            (SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily)",
+        [format!("plan:{}", plan.plan_id)],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert!(ledger.2 > 0 && ledger.3 > 0, "{ledger:?}");
+    assert_eq!(
+        (ledger.0, ledger.1),
+        (0, ledger.2),
+        "only confirmed physical exposure stays held"
+    );
+    let posts = f.fake.captured_bodies().await;
+    assert!(!posts.is_empty());
+    assert!(posts.iter().all(|body| {
+        authorized(body["messages"][1]["content"].as_str().unwrap())
+            .get("drafts")
+            .is_none()
+    }));
     room.shutdown().await.unwrap();
 }

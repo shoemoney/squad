@@ -2059,15 +2059,20 @@ async fn cancelled_initial_debate_keeps_private_editor_input_without_publishing_
 
 #[tokio::test]
 async fn held_paid_tournament_prices_stable_later_round_through_settlement() {
-    held_paid_tournament_later_round(false).await;
+    held_paid_tournament_later_round(false, false).await;
 }
 
 #[tokio::test]
 async fn held_paid_rolling_tournament_cannot_replenish_past_accepted_quote() {
-    held_paid_tournament_later_round(true).await;
+    held_paid_tournament_later_round(true, false).await;
 }
 
-async fn held_paid_tournament_later_round(raise_price: bool) {
+#[tokio::test]
+async fn unchanged_catalog_refresh_preserves_the_held_paid_quote_across_reopen() {
+    held_paid_tournament_later_round(false, true).await;
+}
+
+async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
     f.config.agents[0].model = "fixture/member0:free".into();
@@ -2172,6 +2177,19 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         contest_id: Some(contest.parse().unwrap()),
         work_id: Some(held.parse().unwrap()),
     };
+    if reopen_review {
+        f.wait(|| {
+            f.db()
+                .query_row(
+                    "SELECT COUNT(*)=2 FROM work WHERE kind='reply' AND round=1
+             AND target IN ('member1','member2') AND status='completed'",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap()
+        })
+        .await;
+    }
     let preview = room.submit(select(None)).await;
     assert!(
         matches!(preview, RequestResult::Accepted { .. }),
@@ -2186,6 +2204,16 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .unwrap();
+    let room = if reopen_review {
+        room.shutdown().await.unwrap();
+        drop(room);
+        f.db()
+            .execute("UPDATE catalog SET fetched_at='2026-12-01T00:00:00Z'", [])
+            .unwrap();
+        f.open(OpenMode::Interactive).await
+    } else {
+        room
+    };
     let approval = room.submit(select(Some(quote_id.parse().unwrap()))).await;
     assert!(
         matches!(approval, RequestResult::Accepted { .. }),
