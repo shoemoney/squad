@@ -279,18 +279,47 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
         Ok(bound.max(records.values().flatten().copied().fold(0.0, |a, b| a + b)))
     }
 }
+async fn remaining_question_budget(
+    room: &DeferredRoom,
+    job: &Job,
+    index: usize,
+    ceiling: Option<f64>,
+) -> Result<Option<u64>, RoomError> {
+    let Some(ceiling) = ceiling else {
+        return Ok(None);
+    };
+    let mut remaining =
+        squad_core::admission::ceiling_from_usd(ceiling).map_err(|_| cost::unknown())?;
+    for (i, step) in job.steps.iter().enumerate() {
+        if i != index {
+            let used = (liability(room, step).await? * 1_000_000.0).ceil();
+            if !used.is_finite() || used < 0.0 {
+                return Err(cost::unknown());
+            }
+            remaining = remaining.saturating_sub(used as u64);
+        }
+    }
+    Ok(Some(remaining))
+}
+
 async fn review_question(
     room: &DeferredRoom,
     output: &mut Output<'_>,
     review: &QuestionPreflight,
-    approve: bool,
+    approve: &mut bool,
+    remaining: Option<u64>,
 ) -> Result<Option<u8>, RoomError> {
     output
         .preflight(review.run_id, &PendingPreflight::Question(review.clone()))
         .map_err(io_error)?;
     output.stdout.flush().map_err(io_error)?;
     let mut pending = review.clone();
-    if approve {
+    let fits = match remaining {
+        Some(remaining) => room.gate.question_receipt_within(review, remaining)?,
+        None => true,
+    };
+    let approved = fits && std::mem::take(approve);
+    if approved {
         let result = room
             .room
             .submit(Request::QuestionConfirm {
@@ -321,7 +350,9 @@ async fn review_question(
         }
     }
     let code = ErrorCode::COST_EXCEEDED_APPROVAL;
-    let phrase = if approve {
+    let phrase = if !fits {
+        crate::failure::PublicPhrase::PlanQuestionCeiling
+    } else if approved {
         crate::failure::PublicPhrase::PlanQuestionChanged
     } else {
         crate::failure::PublicPhrase::PlanQuestionReview
@@ -405,9 +436,14 @@ async fn execute(
                         _ => None,
                     })
             {
-                let approve = std::mem::take(&mut question_approval)
-                    && args.max_usd.or(job.max_usd).is_none();
-                if let Some(code) = review_question(room, output, review, approve).await? {
+                let remaining =
+                    remaining_question_budget(room, &job, i, args.max_usd.or(job.max_usd)).await?;
+                job.steps[i].authorized =
+                    Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+                save(&path, &job)?;
+                if let Some(code) =
+                    review_question(room, output, review, &mut question_approval, remaining).await?
+                {
                     return Ok(code);
                 }
                 stage += 1;
@@ -489,9 +525,14 @@ async fn execute(
             ..
         }) = &result
         {
-            let approve =
-                std::mem::take(&mut question_approval) && args.max_usd.or(job.max_usd).is_none();
-            if let Some(code) = review_question(room, output, review, approve).await? {
+            let remaining =
+                remaining_question_budget(room, &job, index, args.max_usd.or(job.max_usd)).await?;
+            job.steps[index].authorized =
+                Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+            save(&path, &job)?;
+            if let Some(code) =
+                review_question(room, output, review, &mut question_approval, remaining).await?
+            {
                 return Ok(code);
             }
             stage += 1;

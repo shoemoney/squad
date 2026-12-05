@@ -14,6 +14,7 @@ pub enum PublicPhrase {
     StartOver,
     PlanPing,
     PlanQuestionReview,
+    PlanQuestionCeiling,
     PlanQuestionChanged,
     PlanPricingReview,
     PingQuestionReview,
@@ -68,8 +69,11 @@ impl PublicPhrase {
             PingQuestionReview => {
                 "The model checks need approval for the shown maximum. Review a fresh quote and approve once (recommended): squad -r ping --yes. Cancel: keep the session without running these checks."
             }
+            PlanQuestionCeiling => {
+                "This quote is above the remaining plan ceiling or its receipt does not carry a compatible limit. Keep the plan paused (recommended) and review the price. Inspect completed work: squad -r export room. Cancel: retain the saved plan."
+            }
             PlanQuestionReview => {
-                "This stage needs approval for the exact quote. For a plan without a chain ceiling, resume and approve one quote (recommended): squad -r run plan --yes. Keep a capped plan paused until the stage can apply the remaining ceiling. Inspect completed work: squad -r export room."
+                "This stage needs approval for the exact quote. Resume and approve one quote (recommended): squad -r run plan --yes. Inspect completed work: squad -r export room."
             }
             PlanPricingReview => {
                 "The plan needs a reviewed price for the complete chain. Use a priced roster and resume with --max-usd <amount> (recommended). Explicit paid approval where the stage supports it: --yes-paid. Cancel: keep the saved plan paused."

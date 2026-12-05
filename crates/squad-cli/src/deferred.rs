@@ -25,6 +25,41 @@ struct Held {
 }
 #[derive(Clone, Default)]
 pub struct Gate(Arc<Mutex<Held>>);
+fn question_receipt_within(
+    db: &rusqlite::Connection,
+    review: &QuestionPreflight,
+    remaining_micros: u64,
+) -> rusqlite::Result<bool> {
+    if review.quote.upper_bound_micros > remaining_micros {
+        return Ok(false);
+    }
+    let Ok(remaining) = i64::try_from(remaining_micros) else {
+        return Ok(false);
+    };
+    db.query_row(
+        "SELECT EXISTS(
+            SELECT 1 FROM room_questions q
+            JOIN admission_runs r ON r.run_id=q.run_id
+            JOIN admission_approvals a ON a.run_id=r.run_id AND a.job_id=q.run_id
+            WHERE q.run_id=?1 AND q.status='pending_confirmation'
+              AND json_extract(q.request_json,'$.budgetRunId')=r.run_id
+              AND json_extract(q.request_json,'$.review.receiptId')=a.approval_id
+              AND a.approval_id=?2 AND a.fingerprint=?3 AND a.quote_micros=?4
+              AND a.accepted=0 AND a.consumed=0
+              AND r.ceiling_micros<=?5
+              AND a.quote_micros<=r.ceiling_micros-r.debited_micros
+        )",
+        rusqlite::params![
+            review.run_id.to_string(),
+            review.receipt_id,
+            review.quote.fingerprint,
+            review.quote.upper_bound_micros as i64,
+            remaining
+        ],
+        |row| row.get(0),
+    )
+}
+
 impl Gate {
     pub fn pending(&self) -> Vec<WorkId> {
         self.0
@@ -217,6 +252,22 @@ impl Gate {
                 )
             })
     }
+    pub(crate) fn question_receipt_within(
+        &self,
+        review: &QuestionPreflight,
+        remaining_micros: u64,
+    ) -> Result<bool, CliError> {
+        let review = review.clone();
+        self.store()?
+            .call(move |db| Ok(question_receipt_within(db, &review, remaining_micros)?))
+            .map_err(|error| {
+                crate::cost::error(
+                    error.domain_code().unwrap_or(ErrorCode::UNAVAILABLE),
+                    error.to_string(),
+                )
+            })
+    }
+
     pub fn idle(&self) -> Result<bool, CliError> {
         self.store()?
             .call(|db| {
@@ -442,5 +493,55 @@ impl RoomApi for DeferredRoom {
     }
     fn relevant(s: &Self::State, id: EventId, e: &CommittedEnvelope) -> bool {
         <RoomHandle as RoomApi>::relevant(s, id, e)
+    }
+}
+
+#[cfg(test)]
+mod question_receipt_tests {
+    use super::*;
+
+    #[test]
+    fn capped_stage_pauses_when_the_receipt_exceeds_remaining_chain_money() {
+        let db = squad_store::open(":memory:").unwrap();
+        let review = QuestionPreflight {
+            run_id: EventId::new(),
+            receipt_id: "approval-receipt".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "frozen-quote".into(),
+                upper_bound_micros: 600_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: chrono::Utc::now() + chrono::Duration::minutes(5),
+            reason: QuestionReviewReason::AboveThreshold,
+        };
+        let run = review.run_id.to_string();
+        db.execute(
+            "INSERT INTO admission_runs(run_id, ceiling_micros) VALUES (?1,600000)",
+            [&run],
+        )
+        .unwrap();
+        db.execute("INSERT INTO admission_approvals(approval_id,run_id,job_id,fingerprint,quote_micros,price_class)
+                    VALUES ('approval-receipt',?1,?1,'frozen-quote',600000,'paid')", [&run]).unwrap();
+        db.execute("INSERT INTO room_questions(run_id,request_json,participants_json,estimated_usd,worst_case_usd,status,expires_at)
+                    VALUES (?1,?2,'[]',0.6,0.6,'pending_confirmation',?3)",
+            rusqlite::params![run, serde_json::json!({"budgetRunId":run,"review":review}).to_string(), review.expires_at.to_rfc3339()]).unwrap();
+
+        assert!(question_receipt_within(&db, &review, 600_000).unwrap());
+        assert!(!question_receipt_within(&db, &review, 599_999).unwrap());
+        assert!(!question_receipt_within(&db, &review, 400_000).unwrap());
+
+        db.execute("UPDATE admission_runs SET ceiling_micros=1000000", [])
+            .unwrap();
+        assert!(!question_receipt_within(&db, &review, 600_000).unwrap());
+        db.execute("UPDATE admission_runs SET ceiling_micros=NULL", [])
+            .unwrap();
+        assert!(!question_receipt_within(&db, &review, 1_000_000).unwrap());
+        assert_eq!(
+            db.query_row("SELECT accepted FROM admission_approvals", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
     }
 }
