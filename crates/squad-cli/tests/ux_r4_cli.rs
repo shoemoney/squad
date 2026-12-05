@@ -52,9 +52,11 @@ fn newer_root_store_refusal_names_the_store_and_compatible_recovery_copy() {
     );
     assert!(!out.status.success());
     let diagnostic = text(&out);
-    // The public failure contract redacts local paths; verify the refusal is
-    // structured and the store/recovery files are left untouched.
-    assert!(diagnostic.contains("UNAVAILABLE"), "{diagnostic}");
+    assert!(diagnostic.contains(path.to_str().unwrap()), "{diagnostic}");
+    assert!(
+        diagnostic.contains(recovery.to_str().unwrap()),
+        "{diagnostic}"
+    );
     assert_eq!(std::fs::read(&path).unwrap(), original);
     assert_eq!(std::fs::read(&recovery).unwrap(), copy);
     assert_eq!(std::fs::read_dir(root).unwrap().count(), 2);

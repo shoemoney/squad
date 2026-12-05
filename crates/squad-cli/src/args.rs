@@ -283,6 +283,7 @@ pub enum Command {
     )]
     Mcp(Box<Mcp>),
     /// Check model reachability and review paid checks before they start
+    #[command(after_help = "Examples:\n  squad ping\n  squad ping --yes")]
     Ping {
         /// Approve the exact quote shown for this run
         #[arg(long)]

@@ -100,7 +100,9 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Configuration: FAIL - A configured model must contain a known OpenRouter model slug."));
+    assert!(stdout(&output).contains(
+        "Configuration: FAIL - A configured model must contain a known OpenRouter model slug."
+    ));
     assert!(stdout(&output).contains("Terminal capabilities:"));
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
@@ -123,7 +125,9 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Invalid environment file syntax. Repair the selected file or choose --env-file /dev/null."));
+    assert!(stdout(&output).contains(
+        "Invalid environment file syntax. Repair the selected file or choose --env-file /dev/null."
+    ));
     assert_secret_absent(&output, &log);
 }
 
