@@ -1169,7 +1169,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
                         let mut room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
-                        room.replay_env_file = cli.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
+                        room.replay_env_file = options.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
                         return squad_cli::send::run_until(&room,&args,&mut output,||None,interrupt).await.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message});
                     }
                     // The send executor reads approval asynchronously so SIGINT
