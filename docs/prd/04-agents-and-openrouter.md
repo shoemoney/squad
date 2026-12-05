@@ -22,6 +22,8 @@ Canonical values are defined in [Protocol’s canonical numbers and configuratio
 
 Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning budgets, plan expiry, lease timings, channel capacities, probe caps, and message size limits are compile-time constants in `squad-protocol`. They are not configurable in v1.
 
+> **2026-12-04 release note.** The release exposes a configurable provider ping timeout through `SQUAD_PING_TIMEOUT_SECONDS`.
+
 `SQUAD_ROUNDS` seeds the room’s `ROUNDS` only when no stored value exists. `$ROUNDS=n` and `/set ROUNDS n` update the stored room value, which wins thereafter.
 
 `SQUAD_GRILL_ROUNDS` seeds the room’s `GRILL_ROUNDS` only when no stored value exists. `$GRILL_ROUNDS=n` and `/set GRILL_ROUNDS n` update the stored room value, which wins thereafter.
@@ -73,6 +75,8 @@ Persist the normalized catalog, fetch timestamp, and resolution snapshot through
 Every startup attempts a fresh catalog fetch. After three transient fetch failures, a catalog cache at most 24 hours old may be used with a visible warning. An older or absent cache prevents startup. A cached catalog does not replace a required alias probe. A successful fresh catalog response is authoritative.
 
 Resolution occurs only at startup. The concrete identity recorded for display remains fixed until restart. Every completion request uses the resolved concrete slug. Record the response `model` for each attempt; a mismatch logs a warning and is exposed to `squad doctor` without silently changing the pinned identity. Log each nick, selection method, concrete identity or availability error, catalog timestamp, and cache use. Expose resolved identities through `RoomHandle.state()` so the TUI can show them beside the nicks.
+
+> **2026-12-04 release note.** The startup registry pins the resolved model for a binding. Model changes and failover can select a new binding in the running session.
 
 ### Worker lifecycle and queueing
 
