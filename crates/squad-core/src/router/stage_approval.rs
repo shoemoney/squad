@@ -18,6 +18,7 @@ pub(super) struct Receipt {
     calls: u32,
     expires: DateTime,
     disclosure: Option<String>,
+    tournament: Option<TournamentQuoteConfirmation>,
 }
 pub(super) struct Approval {
     pub receipt: Option<Receipt>,
@@ -202,6 +203,7 @@ impl Receipt {
             self.calls,
             self.expires,
             &self.disclosure,
+            &self.tournament,
         ))
     }
     pub fn authority(&self, quote_request_id: EventId) -> Result<FollowupQuoteAuthority> {
@@ -209,9 +211,33 @@ impl Receipt {
             quote_request_id,
             fingerprint: self.fingerprint()?,
             disclosure: self.disclosure.clone(),
+            tournament: self.tournament.clone(),
         })
     }
-    pub fn new(context: Context, plan: &ContestPreflight) -> Result<Self> {
+    pub fn new(
+        context: Context,
+        plan: &ContestPreflight,
+        entry_ceiling_requested: bool,
+        threshold: f64,
+    ) -> Result<Self> {
+        // Quote preparation forces a speculative preflight even below the
+        // live threshold. Reuse the actual Tournament admission rule here.
+        let tournament = if plan.kind == ContestKind::Tournament {
+            let worst_case_usd = plan.settings["worstCaseUsd"]
+                .as_f64()
+                .filter(|ceiling| ceiling.is_finite() && *ceiling >= plan.estimate.reserved_usd)
+                .ok_or(StoreError::Unavailable)?;
+            Some(TournamentQuoteConfirmation {
+                worst_case_usd,
+                confirmation_required: tournaments::requires_confirmation(
+                    worst_case_usd,
+                    threshold,
+                    entry_ceiling_requested,
+                ),
+            })
+        } else {
+            None
+        };
         Ok(Self {
             context,
             plan: plan_digest(plan)?,
@@ -220,6 +246,7 @@ impl Receipt {
             calls: plan.estimate.model_calls,
             expires: plan.expires_at,
             disclosure: plan.warning.as_ref().map(ToString::to_string),
+            tournament,
         })
     }
     fn changed(&self, context: &Context, plan: &ContestPreflight) -> Result<Option<&'static str>> {
@@ -484,6 +511,37 @@ mod tests {
         }
     }
     #[test]
+    fn tournament_receipt_reports_the_live_confirmation_rule() {
+        let context = Context {
+            source: source(),
+            material: "material".into(),
+            execution: "execution".into(),
+        };
+        let mut plan = plan();
+        plan.kind = ContestKind::Tournament;
+        plan.settings["worstCaseUsd"] = 9.0.into();
+        plan.estimate.estimated_usd = 2.35;
+        plan.estimate.reserved_usd = 3.52;
+        for (limit, entry_ceiling, required) in
+            [(4.0, false, true), (9.0, false, false), (12.0, true, true)]
+        {
+            let receipt = Receipt::new(context.clone(), &plan, entry_ceiling, limit).unwrap();
+            let authority = receipt.authority(EventId::new()).unwrap();
+            assert_eq!(
+                authority.tournament,
+                Some(TournamentQuoteConfirmation {
+                    worst_case_usd: 9.0,
+                    confirmation_required: required,
+                })
+            );
+            assert!(
+                plan.confirmation_required,
+                "speculative planner forces a preview"
+            );
+        }
+    }
+
+    #[test]
     fn approval_contract_rejects_changed_source_material_models_cap_shape_and_output_quality() {
         let original = Context {
             source: source(),
@@ -491,7 +549,7 @@ mod tests {
             execution: "physical-models-and-current-catalog-v1".into(),
         };
         let original_plan = plan();
-        let receipt = Receipt::new(original.clone(), &original_plan).unwrap();
+        let receipt = Receipt::new(original.clone(), &original_plan, false, 2.0).unwrap();
         assert!(
             receipt
                 .changed(&original, &original_plan)
@@ -556,7 +614,7 @@ mod tests {
         };
         let mut receipts = Receipts::default();
         let quote = EventId::new();
-        let receipt = Receipt::new(context.clone(), &plan()).unwrap();
+        let receipt = Receipt::new(context.clone(), &plan(), false, 2.0).unwrap();
         let fingerprint = receipt.fingerprint().unwrap();
         receipts.insert(quote, receipt);
         assert!(receipts.take(EventId::new()).is_none());
@@ -567,7 +625,7 @@ mod tests {
         assert!(receipts.take(quote).is_none());
         let mut expired = plan();
         expired.expires_at = chrono::Utc::now() - chrono::Duration::seconds(1);
-        receipts.insert(quote, Receipt::new(context, &expired).unwrap());
+        receipts.insert(quote, Receipt::new(context, &expired, false, 2.0).unwrap());
         assert!(receipts.take(quote).is_none());
         assert!(
             Receipts::default().take(quote).is_none(),

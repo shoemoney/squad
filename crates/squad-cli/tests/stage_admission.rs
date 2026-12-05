@@ -856,7 +856,25 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             let proof = "ab".repeat(32);
             // The synthetic router response retains exact request/fingerprint
             // authority; human consent still requires the actual priced frame.
-            let quote:RequestResult=serde_json::from_value(serde_json::json!({"Internal":{"FollowupQuote":{"estimate":{"estimatedUsd":4.68,"reservedUsd":10.38,"remainingUsd":18.84,"modelCalls":31},"approval":{"quoteRequestId":request_id,"fingerprint":proof}}}})).unwrap();
+            let tournament =
+                (mode == FollowupMode::TournamentRematch).then_some(TournamentQuoteConfirmation {
+                    worst_case_usd: 10.38,
+                    confirmation_required: true,
+                });
+            let quote = RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate: DebateEstimate {
+                    estimated_usd: 4.68,
+                    reserved_usd: 10.38,
+                    remaining_usd: 18.84,
+                    model_calls: 31,
+                },
+                approval: Some(FollowupQuoteAuthority {
+                    quote_request_id: request_id,
+                    fingerprint: proof.clone(),
+                    disclosure: None,
+                    tournament,
+                }),
+            });
             app.acknowledge(quote);
             assert!(
                 app.pending.is_none(),
@@ -1207,6 +1225,7 @@ fn capped_quote_disclosure_is_visible_before_the_human_approval() {
             model_calls: 24,
         },
         approval: Some(FollowupQuoteAuthority {
+            tournament: None,
             quote_request_id: request_id,
             fingerprint: "ab".repeat(32),
             disclosure: Some(disclosure.into()),

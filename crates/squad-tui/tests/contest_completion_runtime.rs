@@ -239,6 +239,270 @@ async fn tournament_enter_cancels_before_provider_work() {
     );
 }
 
+#[tokio::test]
+async fn tournament_rematch_reviews_keep_provider_idle_until_explicit_approval() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::{Terminal, backend::TestBackend};
+    use squad_tui::{
+        app::App,
+        fx::TerminalCaps,
+        now_what::{Action, ResultPlan},
+        session::LifecycleStatus,
+    };
+
+    for recovery in [false, true] {
+        let (dir, room, fake) = open_paid_room(4.0).await;
+        let store = squad_store::Store::open(dir.path().join("data/squad.db")).unwrap();
+        let question = EventId::new();
+        let original_contest = ContestId::new();
+        let brief = "Design a bounded queue";
+        store
+            .commit(
+                question,
+                "fixture".into(),
+                "saved-rematch-brief".into(),
+                move |tx, group| {
+                    group.push(
+                        tx,
+                        ProducerEnvelope {
+                            base: EnvelopeBase {
+                                version: 1,
+                                id: question,
+                                room_id: MainRoom::Main,
+                                correlation_id: question,
+                                causation_id: None,
+                                sender: Actor::Me,
+                                recipients: vec![Recipient::Me],
+                                created_at: group.accepted_at,
+                            },
+                            content: EnvelopePayload::UserMessage(UserMessage {
+                                input: UserMessageInput {
+                                    message_id: question.to_string().parse().unwrap(),
+                                    text: Text::new(brief).unwrap(),
+                                    quote: None,
+                                    reply_to: None,
+                                    tournament_entry_tokens: None,
+                                },
+                                body: brief.into(),
+                                resolved_quotes: vec![],
+                                debate_id: None,
+                                case_id: None,
+                                contest_id: Some(original_contest),
+                            }),
+                        },
+                    )?;
+                    Ok(group.accepted(question))
+                },
+            )
+            .unwrap();
+        let saved_question = store
+            .call(move |db| Ok(squad_store::events::by_id(db, question)?.unwrap()))
+            .unwrap();
+        let counts = || {
+            store
+                .call(|db| {
+                    Ok((
+                        db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0))?,
+                        db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+                    ))
+                })
+                .unwrap()
+        };
+        let posts = || async {
+            fake.server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .filter(|request| request.method == "POST")
+                .count()
+        };
+        let initial_counts = counts();
+        let initial_posts = posts().await;
+        for explicit in [false, true] {
+            let size = (120, 36).into();
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size).unwrap());
+            app.viewport_size = size;
+            app.guided.enabled = false;
+            app.guided.screen = None;
+            app.confirmation_limit_usd = 100.0;
+            app.session
+                .restore(snapshot(&room.state().await, history(&room).await.unwrap()));
+            if app
+                .session
+                .snapshot
+                .events
+                .iter()
+                .all(|event| event.base.id != question)
+            {
+                app.session.snapshot.events.push(saved_question.clone());
+            }
+            let roster = app.session.snapshot.context.roster.clone();
+            let source = SavedFollowup {
+                mode: FollowupMode::TournamentRematch,
+                question,
+                plan: None,
+                final_entries: vec![],
+                findings: vec![],
+                participants: roster.clone(),
+                leader: roster.first().cloned(),
+                summary: false,
+                prd_staged: false,
+                prd_free_roster: false,
+            };
+            app.now_what.result = Some(ResultPlan {
+                repeat: Some(source.clone()),
+                chain: None,
+                id: original_contest,
+                kind: ContestKind::Tournament,
+                question: brief.into(),
+                rematch_prompt: brief.into(),
+                rematch_command: None,
+                plan: Some("Use a bounded queue".into()),
+                action: None,
+                champion: roster.first().map(ToString::to_string),
+                members: roster.iter().map(ToString::to_string).collect(),
+                saved: Some(squad_tui::save::SavedResult {
+                    path: dir.path().join("saved-plan.md"),
+                    markdown: "Use a bounded queue".into(),
+                    acknowledgement: "saved".into(),
+                }),
+                root: None,
+                findings: None,
+                status: LifecycleStatus::Complete,
+                error: None,
+                can_save: true,
+            });
+            app.rebuild_now_what();
+            let shortcut = app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .options
+                .iter()
+                .find(|option| option.action == Action::Rematch)
+                .unwrap()
+                .key;
+            let handle = |app: &mut App, code| {
+                app.handle(
+                    Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                    Duration::ZERO,
+                )
+            };
+            let preview =
+                app.followup_preview(app.now_what.result.as_ref().unwrap(), Action::Rematch);
+            assert!(preview.is_ok(), "{preview:?}");
+            handle(&mut app, KeyCode::Char(shortcut));
+            let Some(request) = app.pending.take() else {
+                panic!(
+                    "no Rematch quote: notice={:?}, error={:?}, selected={:?}, free={}",
+                    app.notice,
+                    app.session.error_payload,
+                    app.now_what.confirmation,
+                    app.free_room()
+                );
+            };
+            let quote = room.submit(request).await;
+            let RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate,
+                approval: Some(authority),
+            }) = &quote
+            else {
+                panic!("expected an authoritative Rematch quote: {quote:?}");
+            };
+            let authority = authority.clone();
+            let tournament = authority.tournament.as_ref().expect("Tournament ceiling");
+            assert!(
+                estimate.reserved_usd < 4.0 && tournament.worst_case_usd > 4.0,
+                "{quote:?}"
+            );
+            assert!(
+                tournament.confirmation_required
+                    && tournament.worst_case_usd < app.confirmation_limit_usd
+            );
+            let ceiling = squad_protocol::human_money::usd(
+                tournament.worst_case_usd,
+                squad_protocol::human_money::Rounding::Up,
+            );
+            app.acknowledge(quote);
+            if recovery {
+                let mut error = squad_core::router::error(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    "Choose a saved option",
+                );
+                error.recovery = Some(RecoveryDecision {
+                    options: vec![
+                        RecoveryOption {
+                            key: "1".into(),
+                            label: "Run the quoted rematch".into(),
+                            selected: true,
+                            action: RecoveryAction::Submit,
+                            draft: Some(serde_json::to_string(&source).unwrap()),
+                            entry_tokens: None,
+                        },
+                        RecoveryOption {
+                            key: "q".into(),
+                            label: "Back to the saved result".into(),
+                            selected: false,
+                            action: RecoveryAction::Cancel,
+                            draft: None,
+                            entry_tokens: None,
+                        },
+                    ],
+                    details: json!({"preStart":true,"savedFollowup":true,"stageQuoteApprovals":{"1":authority}}),
+                });
+                app.session.error_payload = Some(error);
+            }
+            let mut terminal = Terminal::new(TestBackend::new(size.width, size.height)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            let visible: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            assert!(visible.contains(&format!("at most {ceiling}")), "{visible}");
+            assert!(visible.contains("(recommended)"), "{visible}");
+            let key = if explicit {
+                KeyCode::Char(if recovery { '1' } else { 'y' })
+            } else {
+                KeyCode::Enter
+            };
+            handle(&mut app, key);
+            assert_eq!(
+                counts(),
+                initial_counts,
+                "the review may not record an approval or queue work"
+            );
+            assert_eq!(posts().await, initial_posts);
+            if explicit {
+                let request = app
+                    .pending
+                    .take()
+                    .expect("the shown quote accepts explicit approval");
+                assert!(matches!(&request,
+                    Request::FollowupApprove { quote_request_id, fingerprint, source: actual, .. }
+                        if *quote_request_id == authority.quote_request_id
+                            && *fingerprint == authority.fingerprint && *actual == source
+                ));
+                let admitted = room.submit(request).await;
+                assert!(
+                    matches!(admitted, RequestResult::Accepted { .. }),
+                    "{admitted:?}"
+                );
+                assert!(counts().1 > initial_counts.1);
+            } else {
+                assert!(app.pending.is_none(), "Enter queued {:?}", app.pending);
+            }
+        }
+        room.shutdown().await.unwrap();
+    }
+}
+
 async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, early_case: bool) {
     let (_dir, room, fake) = open_paid_room(0.).await;
     let mut feed = RoomPort::subscribe(&room, None).unwrap();

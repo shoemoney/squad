@@ -98,6 +98,7 @@ fn quoted_with_disclosure(
         );
     };
     let authority = FollowupQuoteAuthority {
+        tournament: None,
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure,
@@ -788,6 +789,7 @@ fn calculating_quote(
         );
     };
     let authority = FollowupQuoteAuthority {
+        tournament: None,
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
         disclosure,

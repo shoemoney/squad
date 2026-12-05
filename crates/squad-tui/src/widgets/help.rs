@@ -349,10 +349,13 @@ impl HelpState {
                 format!(
                     "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
                     help::menus::action_label(action),
-                    if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
-                        !crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
-                    }) {
-                        "Outside your confirmation limit or available session funds, or with no confirmation limit set: Enter goes back; Y explicitly approves this plan."
+                    if app
+                        .now_what
+                        .quoted_cost
+                        .as_ref()
+                        .is_some_and(|cost| { !app.followup_enter_allowed(cost) })
+                    {
+                        "Explicit approval required. Enter goes back. Y approves this exact quote."
                     } else {
                         "Enter chooses the highlighted option"
                     }
