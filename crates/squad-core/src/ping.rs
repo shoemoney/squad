@@ -290,6 +290,7 @@ impl PingReport {
                             FailureKind::NeedsCredits => K::NeedsCredits,
                             FailureKind::NotFound => K::NotFound,
                             FailureKind::PriceUnavailable => K::PriceUnavailable,
+                            FailureKind::NoProviderWithinPrice => K::NoProviderWithinPrice,
                             FailureKind::TimedOut => K::TimedOut,
                             FailureKind::NotChecked => K::NotChecked,
                             FailureKind::CheckBlocked => K::CheckBlocked,
