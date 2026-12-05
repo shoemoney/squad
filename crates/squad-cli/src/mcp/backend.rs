@@ -389,14 +389,12 @@ impl Backend {
                 })
                 .await,
             );
-            let summary = question(room, id)
-                .await?
-                .ok_or_else(BackendError::not_found)?;
-            if summary["status"] == "expired" {
+            let summary = question(room, id).await;
+            if matches!(&summary, Ok(Some(state)) if state["status"] == "expired") {
                 return Err(BackendError::expired());
             }
             confirmation?;
-            return Ok(summary);
+            return summary?.ok_or_else(BackendError::not_found);
         }
         let state = expire_and_read_state(room).await?;
         let runs = project_runs(&state.events);
