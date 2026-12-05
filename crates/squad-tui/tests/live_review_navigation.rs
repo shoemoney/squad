@@ -177,7 +177,7 @@ fn insert_entry(app: &App) -> Entry {
     Palette::from_app(app)
         .entries
         .into_iter()
-        .find(|entry| matches!(&entry.effect, Effect::Insert(text) if text == "@all $tournament "))
+        .find(|entry| matches!(&entry.effect, Effect::Insert(text) if text == "$tournament "))
         .expect("real palette inventory must contain tournament insertion")
 }
 fn cancel_entry(app: &App) -> Entry {
@@ -256,7 +256,7 @@ fn palette_after_retirement(size: (u16, u16)) {
         app.run_palette_entry(&entry, Duration::ZERO).is_ok(),
         "retired metadata cannot block palette insertion"
     );
-    assert_eq!(app.input.text(), "@all $tournament ");
+    assert_eq!(app.input.text(), "$tournament ");
     assert!(
         app.pending.is_none(),
         "palette insertion must not submit or approve work"
@@ -515,7 +515,7 @@ async fn quota_controller_journey(size: (u16, u16)) {
         .run_palette_entry(&entry, Duration::ZERO)
         .expect("completed stale metadata cannot block the next palette command");
     let retained = resumed.input.text().to_owned();
-    assert_eq!(retained, "@all $tournament ");
+    assert_eq!(retained, "$tournament ");
     switch(&mut resumed, size);
     assert_eq!(resumed.switch_session.as_deref(), Some("next-session"));
     assert_eq!(

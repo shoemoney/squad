@@ -466,7 +466,7 @@ squad-tui/src/help/content/room.rs|d77419c4573f5a53|1
 squad-tui/src/help/content/startup.rs|833a642b3c245e69|1
 squad-tui/src/help/costs.rs|5b5dd2ca4a0aa8dc|1
 squad-tui/src/help/details.rs|4aba2b6510757639|1
-squad-tui/src/help/mcp.rs|b1026fd90310eee3|1
+squad-tui/src/help/mcp.rs|423999230e5ee902|1
 squad-tui/src/help/menus.rs|9009e81478489dd8|1
 squad-tui/src/help/mod.rs|775bbcae091ab473|1
 squad-tui/src/help/recovery.rs|a8db76c75f30dfd1|1

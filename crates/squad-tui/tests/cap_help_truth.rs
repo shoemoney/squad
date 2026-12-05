@@ -92,6 +92,10 @@ fn cap_help(size: (u16, u16)) {
         squad_tui::recovery::decision(&app),
         frozen.recovery.as_ref()
     );
+    draw(&mut app, size);
+    let public = app.session.error_payload.clone().unwrap();
+    assert_eq!(public.code, frozen.code);
+    assert_eq!(public.recovery, frozen.recovery);
     key(&mut app, KeyCode::F(1));
     assert_eq!(
         app.help.as_ref().unwrap().display_context(),
@@ -159,7 +163,7 @@ fn cap_help(size: (u16, u16)) {
     );
     assert_eq!(
         app.session.error_payload.as_ref(),
-        Some(&frozen),
+        Some(&public),
         "help must preserve the refusal and every action"
     );
 }

@@ -37,6 +37,10 @@ pub const REPAIRS: &[(&str, &str)] = &[
         "Run squad doctor from the same project directory. Correct the reported configuration and restart the MCP server.",
     ),
     (
+        "max_usd must be nonnegative and within the supported range.",
+        "Set a smaller nonnegative max_usd in dollars after reviewing the cost preview. Zero authorizes verified free work only.",
+    ),
+    (
         "max_usd must be finite and at least 0 USD.",
         "Set max_usd to a finite nonnegative dollar amount. Zero permits only verified free work; approve a paid amount only after reviewing its cost preview.",
     ),
