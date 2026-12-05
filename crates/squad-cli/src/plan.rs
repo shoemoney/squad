@@ -225,15 +225,14 @@ fn scoped(mut state: crate::adapter::State, id: EventId) -> crate::adapter::Stat
     state.events.retain(|e| keep.contains(&e.base.id));
     state
 }
-async fn follow_request(
-    room: &RoomHandle,
+fn follow_request(
+    roster: &[MemberNick],
     mode: FollowupMode,
     question: EventId,
     plan: EventId,
     findings: Vec<EventId>,
     id: EventId,
 ) -> Request {
-    let roster = RoomHandle::parse_context(&RoomApi::state(room).await).roster;
     Request::FollowupStart {
         request_id: id,
         source: SavedFollowup {
@@ -244,7 +243,7 @@ async fn follow_request(
             plan: Some(plan),
             findings,
             final_entries: vec![],
-            participants: roster.clone(),
+            participants: roster.to_vec(),
             leader: roster.first().cloned(),
             summary: false,
         },
@@ -256,8 +255,8 @@ async fn request(
     stage: usize,
     id: EventId,
 ) -> Result<Request, RoomError> {
+    let context = RoomHandle::parse_context(&checked_state(room).await?);
     if stage == 0 {
-        let context = RoomHandle::parse_context(&RoomApi::state(room).await);
         let meta = parser::SubmissionMeta::default();
         let parsed = parse(&format!("@all $tournament {}", job.goal), &meta, &context)
             .map_err(|e| failure(e.code, &e.message))?;
@@ -266,13 +265,8 @@ async fn request(
     }
     let mut completed = Vec::new();
     for n in 0..stage {
-        let step = job
-            .steps
-            .iter()
-            .rev()
-            .find(|s| s.stage == n)
-            .ok_or_else(cost::unknown)?;
-        completed.push(scoped(RoomApi::state(room).await, step.id));
+        let step = job.steps.get(n).ok_or_else(cost::unknown)?;
+        completed.push(scoped(checked_state(room).await?, step.id));
     }
     let question = latest(&completed[0], "user.message", None)?;
     let champion = completed[0]
@@ -295,25 +289,36 @@ async fn request(
         .map(|e| e.base.id)
         .ok_or_else(cost::unknown)?;
     if stage == 1 {
-        return Ok(follow_request(room, FollowupMode::BlowItUp, question, plan, vec![], id).await);
+        return Ok(follow_request(
+            &context.roster,
+            FollowupMode::BlowItUp,
+            question,
+            plan,
+            vec![],
+            id,
+        ));
     }
     let attack = latest(&completed[1], "contest.artifact", Some("blow_it_up.report"))?;
     if stage == 2 {
-        return Ok(
-            follow_request(room, FollowupMode::Patch, question, plan, vec![attack], id).await,
-        );
+        return Ok(follow_request(
+            &context.roster,
+            FollowupMode::Patch,
+            question,
+            plan,
+            vec![attack],
+            id,
+        ));
     }
     let patch = latest(&completed[2], "message.final", None)?;
     if stage == 3 {
         return Ok(follow_request(
-            room,
+            &context.roster,
             FollowupMode::NegativeNancy,
             question,
             patch,
             vec![attack, patch],
             id,
-        )
-        .await);
+        ));
     }
     let nancy = latest(&completed[3], "negative_nancy.state", None)?;
     let report = latest(
@@ -322,14 +327,13 @@ async fn request(
         Some("negative_nancy.report"),
     )?;
     Ok(follow_request(
-        room,
+        &context.roster,
         FollowupMode::Prd,
         question,
         nancy,
         vec![attack, patch, report],
         id,
-    )
-    .await)
+    ))
 }
 fn forecast(q: &Value) -> Option<Vec<f64>> {
     let stages = q.pointer("/settings/guidedChain/stages")?.as_array()?;
@@ -352,7 +356,7 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
     if attempts == 0 && unsettled.is_none() {
         return Ok(0.0);
     }
-    let state = room.state().await;
+    let state = checked_state(&room.room).await?;
     let mut records = std::collections::BTreeMap::new();
     for e in &state.events {
         if let EnvelopePayload::UsageRecord(u) = &e.content
@@ -388,7 +392,7 @@ async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>
 
 fn unknown_charge_message(amount: u64) -> String {
     if amount == 0 {
-        "Previous outcome unknown. The saved ledger has no positive amount for the possible charge."
+        "Previous outcome unknown. The saved ledger shows $0.000000 held for the possible charge."
             .into()
     } else {
         format!(
@@ -399,21 +403,20 @@ fn unknown_charge_message(amount: u64) -> String {
     }
 }
 
-fn show_second_purchase(
+fn show_charge_notice(
     output: &mut Output<'_>,
     stage: usize,
     amount: u64,
-    unknown: &str,
+    notice: &str,
 ) -> Result<(), RoomError> {
-    let message = format!("{unknown} This is a second purchase with a fresh stage quote.");
     if output.json {
         output
-            .record(json!({"type":"plan.second_purchase","stage":NAMES[stage],
-            "possibleChargeUsd":amount as f64 / 1_000_000.0,"message":message}))
+            .record(json!({"type":"plan.possible_charge","stage":NAMES[stage],
+            "possibleChargeUsd":amount as f64 / 1_000_000.0,"message":notice}))
             .map_err(io_error)?;
         output.stdout.flush().map_err(io_error)?;
     } else {
-        writeln!(output.stderr, "{message}").map_err(io_error)?;
+        writeln!(output.stderr, "{notice}").map_err(io_error)?;
         output.stderr.flush().map_err(io_error)?;
     }
     Ok(())
@@ -649,7 +652,6 @@ async fn review_question(
             RequestResult::Accepted { .. } => {
                 let ids = room.gate.owned(&room.room, review.run_id).await?;
                 room.gate.allow(Some(&ids));
-                wait(&room.room, review.run_id).await?;
                 return Ok(None);
             }
             RequestResult::PendingConfirmation {
@@ -699,6 +701,80 @@ async fn quote_followup(room: &DeferredRoom, source: &SavedFollowup) -> Result<f
     }
 }
 
+async fn checked_state(room: &RoomHandle) -> Result<crate::adapter::State, RoomError> {
+    let state = RoomApi::state(room).await;
+    verify_state(&state)?;
+    Ok(state)
+}
+
+fn verify_state(state: &crate::adapter::State) -> Result<(), RoomError> {
+    if state.read_failed {
+        return Err(failure(
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
+            "Could not read saved plan progress. Repair storage (recommended), then resume. Cancel: keep saved results.",
+        ));
+    }
+    Ok(())
+}
+
+fn stop_plan(stage: usize, error: RoomError) -> PlanFailure {
+    let material = match stage {
+        0 => "@all $tournament paste the original brief",
+        1 => "@all $blow_it_up paste the saved plan",
+        2 => "@member revise the saved plan using the attack findings",
+        3 => "@all $negative_nancy paste the revised plan",
+        _ => "@all $bass_ackwards_prd paste the desired end result",
+    };
+    let hand = shell_word(material);
+    stage_failure(
+        STAGE_TITLES[stage],
+        failure(
+            error.code,
+            &format!(
+                "{} [1] Inspect the saved results and charges (recommended): squad -r export room --json. [2] Start a separate plan: squad run plan --start-over '<goal>'. [3] In a terminal, run only this stage with a fresh quote: squad -r send {hand} --max-usd '<USD cap>'. Use the same data directory and replace the sample material, member and USD cap with your reviewed inputs. [4] Stop and keep saved results.",
+                error.message
+            ),
+        ),
+    )
+}
+
+async fn finish_stage(
+    room: &DeferredRoom,
+    output: &mut Output<'_>,
+    step: &Step,
+) -> Result<(), PlanFailure> {
+    let result = wait(&room.room, step.id).await;
+    if result
+        .as_ref()
+        .is_err_and(|error| error.code == ErrorCode::DATA_DIR_NOT_WRITABLE)
+    {
+        return result
+            .map(|_| ())
+            .map_err(|error| stage_failure(STAGE_TITLES[step.stage], error));
+    }
+    let possible = possible_charge(room, step).await?;
+    match (result, possible) {
+        (Ok(_), Some(amount)) => {
+            let message = format!(
+                "{} The completed {} stage was retained.",
+                unknown_charge_message(amount),
+                STAGE_TITLES[step.stage]
+            );
+            show_charge_notice(output, step.stage, amount, &message)?;
+            Ok(())
+        }
+        (Ok(_), None) => Ok(()),
+        (Err(_), Some(amount)) => Err(stop_plan(
+            step.stage,
+            failure(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                &unknown_charge_message(amount),
+            ),
+        )),
+        (Err(error), None) => Err(stage_failure(STAGE_TITLES[step.stage], error)),
+    }
+}
+
 async fn execute(
     room: &DeferredRoom,
     args: &Plan,
@@ -707,7 +783,9 @@ async fn execute(
     consent: &mut PlanConsent<'_>,
 ) -> Result<u8, PlanFailure> {
     let path = room.config.data_dir.join("cli-plan.json");
-    let state = room.state().await;
+    let state = checked_state(&room.room)
+        .await
+        .map_err(|error| stage_failure("saved plan", error))?;
     let pack=squad_core::prompts::PromptPack::from_override_dir(room.config.prompts.directory.as_deref()).map_err(|e|failure(ErrorCode::CONFIG_INVALID,&format!("Cannot load planning prompts: {e}. Repair prompts (recommended), or cancel without dispatch.")))?;
     let templates = pack
         .manifest()
@@ -720,10 +798,34 @@ async fn execute(
         .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
         .map_err(|_| cost::unknown())?;
     let signature = json!({"templates":templates,"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars});
-    let mut job=match std::fs::read(&path){Ok(bytes)=>serde_json::from_slice::<Job>(&bytes).map_err(|_|failure(ErrorCode::CONFIG_INVALID,"Cannot read the saved plan cursor. Keep results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'."))?,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{
-        if args.goal.trim().is_empty(){return Err(failure(ErrorCode::INVALID_COMMAND,"No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.").into())}
-        Job{version:1,goal:args.goal.clone(),max_usd:args.max_usd,forecast:None,signature:signature.clone(),steps:vec![]}
-    },Err(e)=>return Err(io_error(e).into())};
+    let mut job = match std::fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice::<Job>(&bytes).map_err(|_| {
+            failure(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Cannot decode the saved plan cursor. Keep results (recommended): squad export room. Start a separate plan: squad run plan --start-over '<goal>'.",
+            )
+        })?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if args.goal.trim().is_empty() {
+                return Err(failure(
+                    ErrorCode::INVALID_COMMAND,
+                    "No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.",
+                ).into());
+            }
+            Job {
+                version: 1,
+                goal: args.goal.clone(),
+                max_usd: args.max_usd,
+                forecast: None,
+                signature: signature.clone(),
+                steps: vec![],
+            }
+        }
+        Err(_) => return Err(failure(
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
+            "Cannot read the saved plan cursor. Repair storage (recommended), then resume. Cancel: keep saved results.",
+        ).into()),
+    };
     let valid = job.max_usd.is_none_or(|n| n.is_finite() && n >= 0.0)
         && job
             .forecast
@@ -733,13 +835,13 @@ async fn execute(
             .steps
             .iter()
             .all(|s| s.stage < 5 && s.authorized.is_none_or(|n| n.is_finite() && n >= 0.0));
-    if !valid {
+    if !valid || job.version != 1 {
         return Err(failure(
-            ErrorCode::CONFIG_INVALID,
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
             "The saved plan cursor has invalid stages or prices. Keep saved results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'. Cancel: leave the job paused.",
         ).into());
     }
-    if job.version != 1 || job.signature != signature {
+    if job.signature != signature {
         return Err(failure(
             ErrorCode::CONFIG_INVALID,
             "Saved plan prices, model mapping or settings changed. Keep results (recommended): squad export room. Start over with reviewed settings: squad run plan --start-over '<goal>'. No saved job was dispatched.",
@@ -751,71 +853,54 @@ async fn execute(
             "A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs.",
         ).into());
     }
+    // Inspect every saved cursor before changing the journal or opening the
+    // dispatch gate. This includes predecessors written by older builds.
+    for step in &job.steps {
+        if let Some(amount) = possible_charge(room, step).await? {
+            return Err(stop_plan(
+                step.stage,
+                failure(
+                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                    &unknown_charge_message(amount),
+                ),
+            ));
+        }
+    }
+    if job
+        .steps
+        .iter()
+        .enumerate()
+        .any(|(stage, step)| step.stage != stage)
+    {
+        return Err(failure(
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
+            "The saved plan contains a repeated or out-of-order stage. Inspect saved results (recommended): squad -r export room. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep the saved plan.",
+        ).into());
+    }
     job.max_usd = match (job.max_usd, args.max_usd) {
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
         (saved, requested) => saved.or(requested),
     };
     consent.max_usd = job.max_usd;
-    save(&path, &job)?;
     let mut question_approval = args.yes && args.max_usd.is_some();
-    let mut second_purchase_available = args.yes && args.max_usd.is_some();
     let mut stage = 0;
     while stage < 5 {
         room.gate.hold();
-        let existing = job.steps.iter().rposition(|s| s.stage == stage);
-        let state = room.state().await;
-        let mut stage_cap = job.max_usd;
+        let existing = job.steps.get(stage).map(|_| stage);
+        let state = checked_state(&room.room)
+            .await
+            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+        let stage_cap = job.max_usd;
         if let Some(i) = existing {
             let id = job.steps[i].id;
             let progress = RoomHandle::progress(&state, id);
-            // A durable cursor may exist before its first room event.
-            if progress == Progress::Succeeded
-                && !crate::causal::related(&state.events, id).is_empty()
-            {
+            let has_saved_events = !crate::causal::related(&state.events, id).is_empty();
+            if progress == Progress::Succeeded && has_saved_events {
                 stage += 1;
                 continue;
             }
-            let current_unknown = possible_charge(room, &job.steps[i]).await?;
-            let mut unknown = current_unknown;
-            if unknown.is_none() && job.steps[i].authorized.is_none() {
-                for prior in job.steps[..i]
-                    .iter()
-                    .rev()
-                    .filter(|step| step.stage == stage)
-                {
-                    unknown = possible_charge(room, prior).await?;
-                    if unknown.is_some() || prior.authorized.is_some() {
-                        break;
-                    }
-                }
-            }
-            if let Some(amount) = unknown {
-                let message = unknown_charge_message(amount);
-                if !second_purchase_available {
-                    return Err(stage_failure(
-                        STAGE_TITLES[stage],
-                        failure(
-                            ErrorCode::COST_EXCEEDED_APPROVAL,
-                            &format!(
-                                "{message} Inspect saved charges (recommended): squad -r export room --json. To review and approve a second purchase, resume with fresh --yes --max-usd covering both the retained allowance and the new stage ceiling. Cancel: retain saved work."
-                            ),
-                        ),
-                    ));
-                }
-                if current_unknown.is_some() && progress != Progress::Failed {
-                    return Err(stage_failure(
-                        STAGE_TITLES[stage],
-                        failure(
-                            ErrorCode::COST_EXCEEDED_APPROVAL,
-                            &format!(
-                                "{message} Stop the active stage in the saved room before approving a second purchase. Inspect or stop: squad --resume. Cancel: retain saved work."
-                            ),
-                        ),
-                    ));
-                }
-                second_purchase_available = false;
-                stage_cap = args.max_usd;
-                show_second_purchase(output, stage, amount, &message)?;
+            if progress == Progress::Failed {
+                return Err(stop_plan(stage, step_failure(&state, id)));
             }
             if let Some(review) =
                 state
@@ -846,6 +931,7 @@ async fn execute(
                 {
                     return Ok(code);
                 }
+                finish_stage(room, output, &job.steps[i]).await?;
                 stage += 1;
                 continue;
             }
@@ -854,19 +940,13 @@ async fn execute(
         for step in &job.steps {
             all_owned.extend(room.gate.owned(&room.room, step.id).await?)
         }
-        if room
-            .gate
-            .unfinished()?
-            .iter()
-            .any(|id| !all_owned.contains(id))
-        {
+        let unfinished = room.gate.unfinished()?;
+        if unfinished.iter().any(|id| !all_owned.contains(id)) {
             return Err(failure(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
             ).into());
         }
-        let existing =
-            existing.filter(|i| RoomHandle::progress(&state, job.steps[*i].id) != Progress::Failed);
         let index = if let Some(i) = existing {
             i
         } else {
@@ -885,10 +965,50 @@ async fn execute(
             writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;
         }
         let remaining = remaining_question_budget(room, &job, index, stage_cap).await?;
+        // A journal amount alone is not consent: it is saved before
+        // confirmation. Only a committed Tournament confirmation with its
+        // original pool can reopen dispatch without another approval.
+        if stage == 0
+            && let Some(authorized) = job.steps[index].authorized
+            && let Some(confirmed) = crate::adapter::invocation_events(&state, id)
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::ContestPreflightResult(result)
+                        if result.status == PreflightStatus::Confirmed
+                            && result.confirmation == Some(Confirmation::Explicit) =>
+                    {
+                        Some(result)
+                    }
+                    _ => None,
+                })
+        {
+            let maximum = squad_core::admission::upper_bound_from_usd(authorized)
+                .map_err(|_| cost::unknown())?;
+            check_allowance(maximum, remaining)
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            let queued = room
+                .gate
+                .owned(&room.room, id)
+                .await?
+                .into_iter()
+                .filter(|id| unfinished.contains(id))
+                .collect::<Vec<_>>();
+            room.room
+                .resume_tournament_engine(confirmed.contest_id, confirmed.plan_id, maximum)
+                .await
+                .map_err(crate::adapter::error)
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            room.gate.allow(Some(&queued));
+            finish_stage(room, output, &job.steps[index]).await?;
+            stage += 1;
+            continue;
+        }
         let request = request(&room.room, &job, stage, id)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
-        let before = room.state().await;
+        let before = checked_state(&room.room)
+            .await
+            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         let has_events = !crate::causal::related(&before.events, id).is_empty();
         let patch_source = match &request {
             Request::FollowupStart { source, .. } if !has_events && stage == 2 => Some(source),
@@ -947,6 +1067,7 @@ async fn execute(
             {
                 return Ok(code);
             }
+            finish_stage(room, output, &job.steps[index]).await?;
             stage += 1;
             continue;
         }
@@ -989,25 +1110,9 @@ async fn execute(
         cost::show(output, STAGE_TITLES[stage], shown, shown, stage_cap)?;
         output.stdout.flush().map_err(io_error)?;
         let decision = review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await;
-        if decision.is_err() {
-            if job.steps[index].authorized.is_none() {
-                if let Some(p) = p {
-                    let _ = cost::resolve(&room.room, &p, false).await;
-                } else if !has_events {
-                    let _ = room
-                        .room
-                        .submit_commit_only(Request::Stop {
-                            request_id: EventId::new(),
-                            target: None,
-                        })
-                        .await;
-                }
-            }
-            save(&path, &job)?;
-            return decision
-                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))
-                .map(|()| 0);
-        }
+        // Keep an unapproved preflight attached to this cursor. Canceling
+        // it would require creating a new stage just to review the same work.
+        decision.map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         if let Some(source) = patch_source
             && quote_followup(room, source).await? != usd
         {
@@ -1029,19 +1134,11 @@ async fn execute(
         }
         let ids = room.gate.owned(&room.room, id).await?;
         room.gate.allow(Some(&ids));
-        wait(&room.room, id)
-            .await
-            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+        finish_stage(room, output, &job.steps[index]).await?;
         stage += 1;
     }
-    let id = job
-        .steps
-        .iter()
-        .rev()
-        .find(|s| s.stage == 4)
-        .ok_or_else(cost::unknown)?
-        .id;
-    let state = scoped(room.state().await, id);
+    let id = job.steps.get(4).ok_or_else(cost::unknown)?.id;
+    let state = scoped(checked_state(&room.room).await?, id);
     let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
     let body = state
         .events
@@ -1130,9 +1227,6 @@ fn is_tournament_recovery(error: &ErrorPayload) -> bool {
 }
 
 fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
-    if state.read_failed {
-        return failure(ErrorCode::UNAVAILABLE, "Could not read saved progress.");
-    }
     let events: Vec<_> = crate::adapter::invocation_events(state, request).collect();
     let mut errors = events
         .iter()
@@ -1188,7 +1282,7 @@ fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
 async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, RoomError> {
     let mut feed = room.subscribe();
     loop {
-        let state = RoomApi::state(room).await;
+        let state = checked_state(room).await?;
         match RoomHandle::progress(&state, id) {
             Progress::Succeeded => return Ok(state),
             Progress::Failed => return Err(step_failure(&state, id)),

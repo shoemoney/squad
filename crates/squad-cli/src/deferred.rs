@@ -286,6 +286,12 @@ impl Gate {
     }
     pub async fn owned(&self, room: &RoomHandle, id: EventId) -> Result<Vec<WorkId>, CliError> {
         let state = RoomApi::state(room).await;
+        if state.read_failed {
+            return Err(crate::cost::error(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Could not read saved work ownership.",
+            ));
+        }
         let mut events = BTreeSet::from([id.to_string()]);
         let mut contests = BTreeSet::new();
         let mut work = BTreeSet::new();

@@ -1304,6 +1304,32 @@ impl RoomHandle {
             .store()?
             .call(move |db| squad_store::events::page(db, after, limit))?)
     }
+    /// Restore the OneShot driver scope of a previously admitted Tournament.
+    /// This leaves dispatch ownership and the existing reservation in place.
+    pub async fn resume_tournament_engine(
+        &self,
+        contest: ContestId,
+        plan: PlanId,
+        maximum_micros: u64,
+    ) -> Result<(), RoomError> {
+        let maximum_micros = i64::try_from(maximum_micros).map_err(|_| {
+            RoomError::new(
+                ErrorCode::COST_UNKNOWN,
+                "The saved Tournament ceiling is invalid.",
+            )
+        })?;
+        let _guard = self.gate.read().await;
+        let bus = self
+            .resources
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|resources| resources.bus.clone())
+            .ok_or(StoreError::Unavailable)?;
+        bus.resume_tournament(contest, plan, maximum_micros).await?;
+        Ok(())
+    }
+
     pub async fn try_state(&self) -> Result<RoomState, RoomError> {
         let _guard = self.gate.read().await;
         let presence = {
