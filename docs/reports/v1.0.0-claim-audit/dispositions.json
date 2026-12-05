@@ -51526,6 +51526,47 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "`crates/squad-protocol/src/parser/types.rs:50-85`"
+    },
+    {
+      "id": "d58faa4be6acd25c",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:547",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "581ce4f260312cec",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:525",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f9304a59d64aaa2a",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:385",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "cccc62c7adca5eae",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:391",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "eb8f1862982a2cec",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:398; scripts/e2e/tui.py:413",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "404d28af274ddc7f",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:386; scripts/e2e/tui.py:388; scripts/e2e/tui.py:570",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e5fb4f1e1c68aab5",
+      "classification": "not a product claim",
+      "rule": "table-header"
     }
   ]
 }

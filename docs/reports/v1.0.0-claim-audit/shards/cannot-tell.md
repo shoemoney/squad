@@ -5,7 +5,7 @@
 | Exact wording, default, count or limit | 250 | 250 |
 | Multiple parts need evidence | 216 | 216 |
 | Historical evidence or original receipt | 158 | 153 |
-| Implementation or test evidence missing | 156 | 156 |
+| Implementation or test evidence missing | 156 | 155 |
 | Context needed to identify or test the statement | 38 | 37 |
 | External command or environment | 4 | 4 |
 
@@ -13,13 +13,13 @@
 | --- | ---: |
 | historical-capture-locator | 5 |
 | isolated-signature-fragment | 1 |
+| table-header | 1 |
 
 | Source document | Remaining | Reason counts |
 | --- | ---: | --- |
 | docs/ci-wait-audit.md | 4 | Historical evidence or original receipt: 3, Implementation or test evidence missing: 1 |
 | docs/crosscheck-implementation.md | 2 | Implementation or test evidence missing: 1, Historical evidence or original receipt: 1 |
 | docs/demo/report.md | 3 | Multiple parts need evidence: 2, Implementation or test evidence missing: 1 |
-| docs/demo/walkthrough.md | 1 | Implementation or test evidence missing: 1 |
 | docs/e2e/features-mcp-data.md | 4 | Historical evidence or original receipt: 2, Exact wording, default, count or limit: 1, Implementation or test evidence missing: 1 |
 | docs/e2e/tui-installed-beta-report.md | 6 | Historical evidence or original receipt: 6 |
 | docs/e2e/tui-report.md | 6 | Historical evidence or original receipt: 3, Implementation or test evidence missing: 1, Exact wording, default, count or limit: 1, Multiple parts need evidence: 1 |

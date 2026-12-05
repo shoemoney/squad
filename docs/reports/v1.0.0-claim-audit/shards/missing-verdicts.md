@@ -5,11 +5,9 @@
 | 4 | 0b6533a80596250a | docs/live-smoke-2026-11-27-debug.md |
 | 4 | 22e9acd73b8fe4c1 | docs/live-smoke-2026-11-27-debug.md |
 | 4 | 313f0ba73a30e50a | docs/demo/captures/README.md |
-| 4 | 404d28af274ddc7f | docs/e2e/tui-runner.md |
 | 4 | 40e54175e1bd439b | docs/investigations/rejected-gate-todo-cycle.md |
 | 4 | 45f1111cb7cf8cc8 | docs/live-smoke-2026-11-27-debug.md |
 | 4 | 524b6f673e928d84 | docs/review-kit/contrast.md |
-| 4 | 581ce4f260312cec | docs/e2e/tui-runner.md |
 | 4 | 6138509f0957e42f | docs/live-smoke-2026-11-27-debug.md |
 | 4 | 6813f7654840ba6c | docs/review-kit/contrast.md |
 | 4 | 77381f675893a9da | docs/live-smoke-2026-11-27-debug.md |
@@ -24,15 +22,11 @@
 | 4 | c6353bbe2516d4aa | docs/investigations/rejected-gate-todo-cycle.md |
 | 4 | c673f31c40b3b2fa | docs/demo/captures/README.md |
 | 4 | c7784ffbea64597e | docs/live-smoke-2026-11-27-debug.md |
-| 4 | cccc62c7adca5eae | docs/e2e/tui-runner.md |
 | 4 | cd7eabacf40df730 | docs/live-smoke-2026-11-27-debug.md |
 | 4 | d1488398b6605648 | docs/live-smoke-2026-11-27-debug.md |
-| 4 | d58faa4be6acd25c | docs/e2e/tui-runner.md |
 | 4 | d8d206a2da7c8b57 | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | e579a401d376ab12 | docs/e2e/tui-runner.md |
-| 4 | eb8f1862982a2cec | docs/e2e/tui-runner.md |
 | 4 | f79f7352f954dade | docs/media/v0.8.0/recording-pipeline.md |
-| 4 | f9304a59d64aaa2a | docs/e2e/tui-runner.md |
 | 4 | fe9f7217549310a9 | docs/investigations/rejected-gate-todo-cycle.md |
 | 6 | 07524ae65832de43 | docs/e2e/tui-slice-a-report.md |
 | 6 | 2142c458a1402e05 | docs/release/RELEASING.md |

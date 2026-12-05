@@ -3807,11 +3807,11 @@
       "document_revision": "93a71f277",
       "queue_id": "e5fb4f1e1c68aab5",
       "source": "docs snapshot 93a71f277:docs/demo/walkthrough.md:32; Table column labels contain no independent implementation assertion.",
-      "verdict": "cannot tell",
+      "verdict": "not a product claim",
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-5-verdicts.md:313",
-      "note": "Imported reader verdict.",
+      "note": "Table header names the columns. The behavioral claims are in the table body.",
       "cannot_tell_group": "Implementation or test evidence missing"
     },
     {

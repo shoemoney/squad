@@ -1,0 +1,53 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "excluded from `--fast`; slice authors opt smoke journeys in with `fast=True`.",
+      "doc": "docs/e2e/tui-runner.md:19",
+      "document_revision": "93a71f277",
+      "queue_id": "d58faa4be6acd25c",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:547",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The existing Rust PTY harness receives `SQUAD_E2E_BINARY` so it launches that exact",
+      "doc": "docs/e2e/tui-runner.md:24",
+      "document_revision": "93a71f277",
+      "queue_id": "581ce4f260312cec",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:525",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Six independent owned sessions run concurrently by default; `--workers 1` through",
+      "doc": "docs/e2e/tui-runner.md:27",
+      "document_revision": "93a71f277",
+      "queue_id": "f9304a59d64aaa2a",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:385",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`SQUAD_BIN` overrides the positional candidate and must be an absolute path. It",
+      "doc": "docs/e2e/tui-runner.md:51",
+      "document_revision": "93a71f277",
+      "queue_id": "cccc62c7adca5eae",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:391",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "also supply `SQUAD_E2E_PROVIDER=/absolute/path/to/mock_openrouter` (or `--provider`)",
+      "doc": "docs/e2e/tui-runner.md:64",
+      "document_revision": "93a71f277",
+      "queue_id": "eb8f1862982a2cec",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:398; scripts/e2e/tui.py:413",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "than copying a macOS executable to Linux. `--fast` and `--only` remain explicitly",
+      "doc": "docs/e2e/tui-runner.md:78",
+      "document_revision": "93a71f277",
+      "queue_id": "404d28af274ddc7f",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:386; scripts/e2e/tui.py:388; scripts/e2e/tui.py:570",
+      "verdict": "true on trunk"
+    }
+  ]
+}
