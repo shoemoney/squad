@@ -1453,7 +1453,7 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
             NonstreamSpec {
                 job_id: "ping-review9".into(),
                 scope: "vendor/model".into(),
-                request: ProbeRequest::ping("vendor/model", 16, ReasoningEffort::Low).unwrap(),
+                request: ProbeRequest::ping("vendor/model", 16, None).unwrap(),
             },
         )
         .unwrap();
