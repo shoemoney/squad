@@ -10,7 +10,7 @@
 
 **TUI effects and motion**
 
-1. **Font licensing.** `slant` and `smblock` come with `figlet-rs`. A heavier block font for banners (ANSI Shadow style, as sketched in storyboard a) would have to be embedded as a `.tlf`, and its licence needs checking before it ships in the binary. `squad-core` owns the embedded asset; it must be Apache-2.0 compatible and credited in `NOTICE` under D60.
+1. **Font licensing.** `slant` and `smblock` come with `figlet-rs`. A heavier block font for banners (ANSI Shadow style, as sketched in storyboard a) would have to be embedded as a `.tlf`, and its licence needs checking before it ships in the binary. `squad-core` owns the embedded asset; it must be Apache-2.0 compatible and credited in `NOTICE` under D60. 2026-12-04 release note. Squad ships Standard and Small FIGlet fonts. Their attribution and licence are recorded in `NOTICE`.
 2. **Sync output inside tmux.** If the DECRQM probe is unreliable under tmux, do we trust `TMUX` plus a version check, or default tmux to `lite`? This needs a measurement on real tmux.
 
 **Contests: debate, tournament, grill, census, crosscheck, survey, probe**
