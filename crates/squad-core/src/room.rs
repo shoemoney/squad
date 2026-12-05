@@ -870,6 +870,22 @@ impl RoomHandle {
         if let Request::QuestionConfirm { run_id, .. } | Request::QuestionCancel { run_id, .. } =
             &request
         {
+            if !dispatch
+                && matches!(request, Request::QuestionConfirm { confirm: true, .. })
+                && self
+                    .ping_reviews
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .contains_key(run_id)
+            {
+                return Self::ping_result(
+                    Err(RoomError::new(
+                        ErrorCode::INVALID_COMMAND,
+                        "Model checks require waiting. Approve the quote with waiting enabled, or cancel.",
+                    )),
+                    id,
+                );
+            }
             let pending = self
                 .ping_reviews
                 .lock()

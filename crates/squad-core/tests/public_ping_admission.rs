@@ -4,9 +4,9 @@ use squad_protocol::*;
 use support::{Fixture, fake_openrouter::*};
 use wiremock::ResponseTemplate;
 
-async fn above_threshold_paid_room() -> (Fixture, squad_core::room::RoomHandle) {
+async fn paid_room(threshold: u64) -> (Fixture, squad_core::room::RoomHandle) {
     let mut f = Fixture::with_roster(1).await;
-    f.config.budget.ordinary_confirm_micros = 0;
+    f.config.budget.ordinary_confirm_micros = threshold;
     f.fake
         .completions(vec![
             ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -36,7 +36,7 @@ async fn above_threshold_paid_room() -> (Fixture, squad_core::room::RoomHandle) 
 
 #[tokio::test]
 async fn public_room_ping_request_holds_above_threshold_until_exact_review() {
-    let (f, room) = above_threshold_paid_room().await;
+    let (f, room) = paid_room(0).await;
     let result = room.submit(Request::Ping).await;
     assert!(f.fake.captured_bodies().await.is_empty(), "{result:?}");
     let RequestResult::PendingConfirmation {
@@ -69,7 +69,7 @@ async fn public_room_ping_request_holds_above_threshold_until_exact_review() {
 
 #[tokio::test]
 async fn forced_ping_is_only_a_cache_option_and_cannot_approve_paid_work() {
-    let (f, room) = above_threshold_paid_room().await;
+    let (f, room) = paid_room(0).await;
     let result = room.ping(true).await;
     assert!(f.fake.captured_bodies().await.is_empty(), "{result:?}");
     assert!(
@@ -80,5 +80,14 @@ async fn forced_ping_is_only_a_cache_option_and_cannot_approve_paid_work() {
         f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
         0
     );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paid_ping_at_or_below_threshold_runs_without_review() {
+    let (f, room) = paid_room(2_000_000).await;
+    let result = room.submit(Request::Ping).await;
+    assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
     room.shutdown().await.unwrap();
 }

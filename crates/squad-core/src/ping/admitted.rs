@@ -32,7 +32,7 @@ fn refusal(reason: Refusal) -> RoomError {
 
 fn rejected(reason: Refusal) -> StoreError {
     let error = refusal(reason);
-    StoreError::Domain(error.code, error.message)
+    StoreError::Domain(error.code, reason.message())
 }
 
 pub(crate) async fn start(
