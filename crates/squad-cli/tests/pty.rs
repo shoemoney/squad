@@ -4795,7 +4795,7 @@ async fn first_run_key_and_budget_help_at_both_sizes() {
                 .collect::<Vec<_>>()
                 .join(" ");
             flat.contains("What can I do here?")
-                && flat.contains("Session limit: $150.00 for this session only")
+                && flat.contains("Session limit: $150.00. Applies to this session only")
                 && flat.contains("resets each local calendar day")
                 && flat.contains("have separate ledgers")
         });

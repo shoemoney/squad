@@ -862,7 +862,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
             if ordinary_answer && let Some(target) = demo_attack::target(scenario) {
-                return streaming(target, "stop");
+                return demo_attack::stream_capture(target);
             }
             if scenario == "patch-five-failover" && ordinary_answer {
                 let model = v["model"].as_str().unwrap_or("");

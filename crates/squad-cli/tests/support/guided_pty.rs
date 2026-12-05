@@ -114,6 +114,33 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
     }
 }
 
+fn free_field_review_ready(screen: &str) -> bool {
+    screen.contains("Preflight")
+        && screen.contains("Full ceiling $0.000000")
+        && screen.contains("Free (provider request limits apply)")
+        && screen.contains("Enter/Y: Run (recommended)")
+}
+
+fn approve_native_paid_tournament(pty: &Pty, sent: &std::cell::Cell<bool>, screen: &str) -> bool {
+    if !screen.contains("Preflight")
+        || !screen.contains("This Tournament requires explicit approval.")
+        || !screen.contains("[Enter: Back (recommended)] · Y Run")
+    {
+        return false;
+    }
+    let ceiling = screen
+        .split_once("Full ceiling $")
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .and_then(|amount| amount.parse::<f64>().ok())
+        .expect("the exact native Tournament ceiling must be visible before approval");
+    assert!(ceiling > 0.0 && ceiling <= 100.0, "{screen}");
+    assert!(screen.contains("session remaining $200.00"), "{screen}");
+    if !sent.replace(true) {
+        pty.send(b"y");
+    }
+    true
+}
+
 fn wait_for_after_whole_path_review(
     pty: &Pty,
     what: &str,
@@ -146,12 +173,7 @@ fn wait_for_after_whole_path_review(
         if approved.get() {
             left_review.set(true);
         }
-        if first_stage
-            && screen.contains("Preflight")
-            && screen.contains("Full ceiling $0.000000")
-            && screen.contains("Free (provider request limits apply)")
-            && screen.contains("Enter/Y: Run (recommended)")
-        {
+        if first_stage && free_field_review_ready(screen) {
             if !accepted_free_preview.replace(true) {
                 pty.send(b"\r");
             }
@@ -301,7 +323,11 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"Design a useful offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
+        let approved_native = std::cell::Cell::new(false);
         wait_for_after_whole_path_review(&pty, "saved tournament decision", true, |s| {
+            if expert && approve_native_paid_tournament(&pty, &approved_native, s) {
+                return false;
+            }
             if expert {
                 s.contains("Congratulations!")
                     && s.contains("[b]")
@@ -495,7 +521,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         // The first menu frame can precede the asynchronous save. Expert mode
         // omits the acknowledgement, so use the persisted result in both forms.
         let manifest = super::session_dir(root.path()).join("plan-chains.json");
+        let approved_native = std::cell::Cell::new(false);
         wait_for_after_whole_path_review(&pty, "saved tournament has PRD option", true, |s| {
+            if expert && approve_native_paid_tournament(&pty, &approved_native, s) {
+                return false;
+            }
             let saved = std::fs::read(&manifest)
                 .ok()
                 .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
@@ -1142,7 +1172,18 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         "explicit approval cannot bypass the refused PRD's session budget"
     );
     drop(db);
-    repair.send(b"\r");
+    let recovery = repair.contents();
+    if recovery.contains("Scan for a cheaper proven free") {
+        assert!(
+            recovery.lines().any(|line| {
+                line.contains("[m]") && line.contains("Scan for a cheaper proven free")
+            }),
+            "{recovery}"
+        );
+        repair.send(b"m");
+    } else {
+        repair.send(b"\r");
+    }
     repair.wait_for("native model scan or picker", |s| {
         s.contains("Choose models") || s.contains("Optional paid scan (billed)")
     });
@@ -1756,6 +1797,8 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_
     pty.send(b"Design a queue with measurable automatic recovery\r");
     pty.wait_for("five-member participants", |s| s.contains("Who takes part"));
     pty.send(b"\r");
+    pty.wait_for("free tournament field review", free_field_review_ready);
+    pty.send(b"\r");
     let mut decisions = std::collections::BTreeSet::new();
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -2003,6 +2046,9 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
         assert_paid_whole_path_review(&pty.contents());
         capture(&pty, "chaos-paid-whole-chain-forecast");
         pty.send(b"t");
+    } else {
+        pty.wait_for("free tournament field review", free_field_review_ready);
+        pty.send(b"\r");
     }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -2276,6 +2322,8 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
     let mut price_change_frames = Vec::new();
     let mut whole_path_approved = false;
     let mut left_whole_path_review = false;
+    let mut selected_model_repair = false;
+    let mut selected_free_scan = false;
     loop {
         let screen = pty.contents();
         if screen != previous {
@@ -2340,15 +2388,31 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         } else if whole_path_approved && !screen.contains("Whole guided path · before paid work") {
             left_whole_path_review = true;
         }
+        let cancel_selected = screen.contains("Currently selected: Cancel; keep the draft");
+        if !selected_model_repair
+            && cancel_selected
+            && screen.contains("[1] Choose different models")
+        {
+            pty.send(b"1");
+            selected_model_repair = true;
+        }
+        if selected_model_repair
+            && !selected_free_scan
+            && screen.contains("[f] Free scan: $0.00")
+            && screen.contains("[Enter/Esc/q] Back (recommended)")
+        {
+            pty.send(b"f");
+            selected_free_scan = true;
+        }
         let forward = !screen.contains("Whole guided path · before paid work")
-            && (screen.contains("Currently selected:")
+            && ((screen.contains("Currently selected:") && !cancel_selected)
                 || screen.contains("Scan models before choosing")
                 || (screen.contains("Choose models") && screen.contains("Save and open"))
                 || screen.contains("Type below")
                 || screen.contains("Who takes part")
                 || (screen.contains("Now what?") && screen.contains("Saved to"))
                 || screen.contains("Run this step")
-                || screen.contains("[Enter/Y: Run (recommended)]"));
+                || free_field_review_ready(&screen));
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
             last_dispatched = screen;
