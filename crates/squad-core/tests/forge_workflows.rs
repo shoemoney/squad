@@ -151,6 +151,7 @@ enum Scenario {
     Original,
     InterruptedDraft,
     IdlessDraft,
+    OverbilledDraft,
     InterruptedJudge,
     SlowDraft,
     SlowRank,
@@ -246,6 +247,18 @@ impl Respond for Answers {
             }
             _ => unreachable!(),
         };
+        if matches!(self.scenario, Scenario::OverbilledDraft) && stage == "draft" {
+            let model = body["model"].as_str().unwrap();
+            let cost = if model.ends_with('0') { 3.0 } else { 0.000045 };
+            return raw_sse(format!(
+                "{}data: [DONE]\n\n",
+                event(serde_json::json!({
+                    "id":format!("overbill-{model}"), "model":model,
+                    "choices":[{"index":0,"delta":{"content":value.to_string()},"finish_reason":"stop"}],
+                    "usage":{"prompt_tokens":12,"completion_tokens":3,"cost":cost}
+                }))
+            ));
+        }
         let result = streaming(&value.to_string(), "stop");
         if matches!(
             (self.scenario, stage),
@@ -1446,5 +1459,77 @@ async fn unknown_forge_releases_only_the_unused_plan_pool() {
             .get("drafts")
             .is_none()
     }));
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn approved_forge_overbill_blocks_every_later_stage_send() {
+    let mut f = Fixture::scenario(6, Scenario::OverbilledDraft).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected a reviewed Forge run: {result:?}");
+    };
+    let bound = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(
+        bound < 3_000_000,
+        "fixture receipt must exceed the whole plan"
+    );
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT NOT active FROM contests WHERE contest_id=?",
+                [plan.contest_id.to_string()],
+                |r| r.get::<_, bool>(0),
+            )
+            .unwrap()
+    })
+    .await;
+    let db = f.db();
+    assert_eq!(db.query_row(
+        "SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='overbill-fixture/member0'",
+        [], |r| r.get::<_,i64>(0),
+    ).unwrap(), 3_000_000);
+    assert_eq!(
+        db.query_row(
+            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    let later_posts = f
+        .fake
+        .captured_bodies()
+        .await
+        .into_iter()
+        .filter(|body| {
+            let input = authorized(body["messages"][1]["content"].as_str().unwrap());
+            input.get("drafts").is_some()
+                || input.get("maxWords").is_some()
+                || input.get("candidates").is_some()
+        })
+        .count();
+    assert_eq!(
+        later_posts, 0,
+        "a later stage cannot replenish the consumed approval"
+    );
     room.shutdown().await.unwrap();
 }
