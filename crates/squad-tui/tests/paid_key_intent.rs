@@ -265,10 +265,7 @@ fn native_modified_enter(size: (u16, u16)) {
         KeyModifiers::NONE,
         KeyEventKind::Press,
     );
-    assert!(
-        confirms(&app, id),
-        "plain within-limit Enter remains allowed"
-    );
+    assert!(matches!(app.pending, Some(Request::ContestCancel { plan_id, .. }) if plan_id == id));
 }
 fn letter_matrix(size: (u16, u16), saved: bool) {
     for code in [KeyCode::Char('y'), KeyCode::Char('Y')] {

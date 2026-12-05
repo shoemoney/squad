@@ -42,6 +42,12 @@ struct Quote {
     estimated_usd: Option<f64>,
     settings: serde_json::Value,
 }
+impl Quote {
+    fn exceeds_threshold(&self, threshold: f64) -> bool {
+        self.micros as f64 / 1e6 > threshold
+    }
+}
+
 fn store_map(
     tx: &Transaction<'_>,
     contest: ContestId,
@@ -581,9 +587,8 @@ fn submit_choice(
         }
         // Recheck the live configured threshold on every selection; an initial
         // price-labelled action is not the separate approval required above it.
-        let estimate = quote.estimated_usd.unwrap_or(quote.micros as f64 / 1e6);
-        if !choice.approved && estimate > threshold {
-            let micros = quote.micros;
+        let micros = quote.micros;
+        if !choice.approved && quote.exceeds_threshold(threshold) {
             let mut saved = saved;
             let token = EventId::new();
             saved.approval = Some(Approval {
@@ -866,6 +871,18 @@ pub fn carry(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_threshold_uses_the_full_quote() {
+        let quote = Quote {
+            fingerprint: String::new(),
+            micros: 6_000_000,
+            estimated_usd: Some(0.80),
+            settings: serde_json::Value::Null,
+        };
+        assert!(quote.exceeds_threshold(2.0));
+        assert!(!quote.exceeds_threshold(6.0));
+    }
 
     #[test]
     fn recovery_dollars_preserve_every_microdollar() {

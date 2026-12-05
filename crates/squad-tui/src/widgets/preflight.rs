@@ -64,6 +64,20 @@ pub(crate) fn session_limit_words(text: &str) -> String {
         .replace("Daily cap", "Session limit")
 }
 
+/// Older fixed-reservation plans use the same amount for funding and exposure.
+pub(crate) fn contest_ceiling(plan: &ContestPreflight) -> Option<f64> {
+    if plan.kind != ContestKind::Tournament {
+        return Some(plan.estimate.reserved_usd);
+    }
+    match plan.settings.get("worstCaseUsd") {
+        Some(value) => value
+            .as_f64()
+            .filter(|ceiling| ceiling.is_finite() && *ceiling >= plan.estimate.reserved_usd),
+        None if plan.settings["rollingReservation"] != true => Some(plan.estimate.reserved_usd),
+        None => None,
+    }
+}
+
 impl PreflightView {
     pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
         use crate::paid_disclosure::ReviewId;
@@ -92,37 +106,60 @@ impl PreflightView {
     /// Enter may accept only this exact plan within a positive configured allowance.
     /// The session reservation guard still applies; this never selects another price class.
     pub fn enter_runs(&self, limit: f64) -> bool {
-        let estimate = match &self.plan {
-            PendingPreflight::Question(_) => return false,
-            PendingPreflight::Debate(plan) => &plan.estimate,
-            PendingPreflight::Contest(plan) => &plan.estimate,
-        };
-        !self.pending && crate::paid_disclosure::within_limit(estimate, limit)
-    }
-    pub fn approval_reason(&self, limit: f64) -> String {
-        let estimate = match &self.plan {
-            PendingPreflight::Question(_) => {
-                return "Y approves this exact quote. Enter goes back.".into();
+        if self.pending {
+            return false;
+        }
+        match &self.plan {
+            PendingPreflight::Question(_) => false,
+            PendingPreflight::Debate(plan) => {
+                crate::paid_disclosure::within_limit(&plan.estimate, limit)
             }
-            PendingPreflight::Debate(plan) => &plan.estimate,
-            PendingPreflight::Contest(plan) => &plan.estimate,
+            PendingPreflight::Contest(plan) => {
+                !(plan.kind == ContestKind::Tournament && plan.confirmation_required)
+                    && contest_ceiling(plan).is_some_and(|ceiling| {
+                        crate::paid_disclosure::within_ceiling(&plan.estimate, ceiling, limit)
+                    })
+            }
+        }
+    }
+
+    pub(crate) fn approval_ceiling(&self) -> Option<f64> {
+        match &self.plan {
+            PendingPreflight::Question(_) => None,
+            PendingPreflight::Debate(plan) => Some(plan.estimate.reserved_usd),
+            PendingPreflight::Contest(plan) => contest_ceiling(plan),
+        }
+    }
+
+    fn tournament(&self) -> bool {
+        matches!(&self.plan, PendingPreflight::Contest(plan) if plan.kind == ContestKind::Tournament)
+    }
+
+    pub fn approval_reason(&self, limit: f64) -> String {
+        if matches!(&self.plan, PendingPreflight::Question(_)) {
+            return "Y approves this exact quote. Enter goes back.".into();
+        }
+        let Some(ceiling) = self.approval_ceiling() else {
+            return "The Tournament ceiling is unavailable. Enter goes back.".into();
         };
         if !limit.is_finite() || limit <= 0.0 {
             "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
-        } else if estimate.reserved_usd > limit {
-            let [estimate_display, limit_display] = squad_protocol::human_money::compare_usd(
-                (estimate.reserved_usd, MoneyRounding::Up),
+        } else if ceiling > limit {
+            let [ceiling_display, limit_display] = squad_protocol::human_money::compare_usd(
+                (ceiling, MoneyRounding::Up),
                 (limit, MoneyRounding::Up),
             );
-            if estimate_display != human_usd(estimate.reserved_usd, MoneyRounding::Up)
+            if ceiling_display != human_usd(ceiling, MoneyRounding::Up)
                 || limit_display != human_usd(limit, MoneyRounding::Up)
             {
                 format!(
-                    "Y approval needed: ceiling {estimate_display} is above your {limit_display} confirmation limit."
+                    "Y approval needed: ceiling {ceiling_display} is above your {limit_display} confirmation limit."
                 )
             } else {
                 format!("Y approval needed: above your {limit_display} confirmation limit.")
             }
+        } else if self.tournament() && self.confirmation_required() {
+            "This Tournament requires explicit approval. Y approves this exact plan. Enter goes back.".into()
         } else {
             "Review this exact plan; approval cannot bypass the session limit.".into()
         }
@@ -384,35 +421,34 @@ impl PreflightView {
                 p.warning.as_ref(),
             ),
         };
+        let ceiling = self.approval_ceiling();
+        let prices = squad_protocol::human_money::quote_usd(
+            e.estimated_usd,
+            e.reserved_usd,
+            e.remaining_usd,
+        );
+        let mut cost = if e.estimated_usd == 0.0 && e.reserved_usd == 0.0 && ceiling == Some(0.0) {
+            format!(
+                "{} calls · Free (provider request limits apply)",
+                e.model_calls
+            )
+        } else {
+            format!(
+                "{} calls · estimate {} · reserve {} · session remaining {}",
+                e.model_calls, prices[0], prices[1], prices[2]
+            )
+        };
+        if self.tournament() && ceiling != Some(0.0) {
+            let worst = ceiling.map_or_else(
+                || "unavailable".into(),
+                |ceiling| human_usd(ceiling, MoneyRounding::Up),
+            );
+            cost = format!("worst case {worst} · {cost}");
+        }
         let mut lines = vec![
             people.join(" vs "),
             extra,
-            if e.estimated_usd == 0.0 && e.reserved_usd == 0.0 {
-                format!(
-                    "{} calls · Free (provider request limits apply)",
-                    e.model_calls
-                )
-            } else {
-                format!(
-                    "{} calls · estimate {} · reserve {} · session remaining {}",
-                    e.model_calls,
-                    squad_protocol::human_money::quote_usd(
-                        e.estimated_usd,
-                        e.reserved_usd,
-                        e.remaining_usd
-                    )[0],
-                    squad_protocol::human_money::quote_usd(
-                        e.estimated_usd,
-                        e.reserved_usd,
-                        e.remaining_usd
-                    )[1],
-                    squad_protocol::human_money::quote_usd(
-                        e.estimated_usd,
-                        e.reserved_usd,
-                        e.remaining_usd
-                    )[2]
-                )
-            },
+            cost,
             "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
             SESSION_LIMIT_SCOPE.into(),
@@ -423,7 +459,9 @@ impl PreflightView {
         lines.push(
             if self.pending {
                 "Waiting for acknowledgement…"
-            } else if !self.confirmation_required() {
+            } else if self.tournament() && ceiling.is_none() {
+                "▶ [Enter: Back (recommended)] · Esc/n/q Back"
+            } else if !self.confirmation_required() && !self.tournament() {
                 "Core auto-confirmed"
             } else {
                 "▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"
@@ -670,11 +708,7 @@ fn price_fits(view: &PreflightView, area: Rect, limit: f64, theme: &crate::theme
         PendingPreflight::Debate(p) => &p.estimate,
         PendingPreflight::Contest(p) => &p.estimate,
     };
-    area.width >= width
-        && area.height >= height
-        && [e.estimated_usd, e.reserved_usd, e.remaining_usd]
-            .into_iter()
-            .all(|v| v.is_finite() && v >= 0.)
+    area.width >= width && area.height >= height && crate::paid_disclosure::cost_is_valid(e)
 }
 
 /// The centred dialog normally uses at most 100 columns, expanding for complete
@@ -782,7 +816,8 @@ pub fn render_themed_with_limit(
         return false;
     }
     let (rows, mut controls) = table(view, source, inner.width, theme);
-    if confirm_selected && !view.pending && view.confirmation_required() {
+    let needs_controls = view.confirmation_required() || view.tournament();
+    if confirm_selected && !view.pending && needs_controls {
         controls = "▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back".into();
     }
     if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
@@ -790,8 +825,8 @@ pub fn render_themed_with_limit(
     }
     // The composer can occupy eight rows. Keep plan-bound controls visible even
     // when the table exceeds the remaining height.
-    let reason = (!view.pending && view.confirmation_required() && !confirm_selected)
-        .then(|| view.approval_reason(limit));
+    let reason =
+        (!view.pending && needs_controls && !confirm_selected).then(|| view.approval_reason(limit));
     let reason_rows = reason.as_ref().map_or(0, |text| {
         Paragraph::new(text.as_str())
             .wrap(Wrap { trim: false })
@@ -822,5 +857,5 @@ pub fn render_themed_with_limit(
         Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
         buffer,
     );
-    true
+    !view.tournament() || view.approval_ceiling().is_some()
 }

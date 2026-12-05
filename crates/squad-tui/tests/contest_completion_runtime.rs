@@ -96,7 +96,7 @@ impl Respond for Answers {
     }
 }
 
-async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, early_case: bool) {
+async fn open_paid_room(threshold: f64) -> (tempfile::TempDir, RoomHandle, FakeOpenRouter) {
     let dir = tempfile::tempdir().unwrap();
     let options = config::LoadOptions {
         env_file: None,
@@ -120,7 +120,7 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
         .collect();
     config.judge.model = "fixture/judge".into();
     config.budget.daily_max_usd = 150.;
-    config.budget.debate_confirm_usd = 0.;
+    config.budget.debate_confirm_usd = threshold;
     let fake = FakeOpenRouter::start().await;
     let models = config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id| json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
     fake.catalog(json!({"data":models})).await;
@@ -137,6 +137,110 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     )
     .await
     .unwrap();
+    (dir, room, fake)
+}
+
+#[tokio::test]
+async fn tournament_enter_cancels_before_provider_work() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::{Terminal, backend::TestBackend};
+    use squad_tui::{app::App, fx::TerminalCaps};
+
+    let limit = 4.0;
+    let (_dir, room, fake) = open_paid_room(limit).await;
+    let posts = || async {
+        fake.server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|request| request.method == "POST")
+            .count()
+    };
+    let startup_posts = posts().await;
+    for guided in [false, true] {
+        let size = (120, 36).into();
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size).unwrap());
+        app.viewport_size = size;
+        app.confirmation_limit_usd = limit;
+        app.guided.enabled = guided;
+        app.session
+            .restore(snapshot(&room.state().await, history(&room).await.unwrap()));
+        let meta = SubmissionMeta::default();
+        let context = &app.session.snapshot.context;
+        let parsed = parse("@all $tournament Design a queue", &meta, context).unwrap();
+        let result = room
+            .submit(
+                Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
+                    .unwrap(),
+            )
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(plan),
+            ..
+        } = &result
+        else {
+            panic!("expected Tournament preflight: {result:?}");
+        };
+        let ceiling = plan.settings["worstCaseUsd"].as_f64().unwrap();
+        assert!(
+            plan.estimate.reserved_usd < limit && ceiling > limit,
+            "{plan:?}"
+        );
+        let expected = (plan.contest_id, plan.plan_id);
+        app.acknowledge(result);
+        let mut terminal = Terminal::new(TestBackend::new(size.width, size.height)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let visible: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        if guided {
+            assert!(
+                visible.contains("> 4/q Cancel") && visible.contains("3/t/T"),
+                "{visible}"
+            );
+        } else {
+            let worst = squad_protocol::human_money::usd(
+                ceiling,
+                squad_protocol::human_money::Rounding::Up,
+            );
+            assert!(
+                visible.contains(&format!("worst case {worst}"))
+                    && visible.contains("Enter: Back")
+                    && visible.contains("Y Run"),
+                "{visible}"
+            );
+        }
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        let request = app.pending.take().expect("Enter cancels the quoted plan");
+        assert!(
+            matches!(&request, Request::ContestCancel { contest_id, plan_id, .. }
+            if (*contest_id, *plan_id) == expected)
+        );
+        assert!(matches!(
+            room.submit(request).await,
+            RequestResult::Accepted { .. }
+        ));
+    }
+    room.shutdown().await.unwrap();
+    assert_eq!(
+        posts().await,
+        startup_posts,
+        "Tournament review issued a POST"
+    );
+}
+
+async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, early_case: bool) {
+    let (_dir, room, fake) = open_paid_room(0.).await;
     let mut feed = RoomPort::subscribe(&room, None).unwrap();
     let mut session = Session::default();
     session.restore(snapshot(&room.state().await, history(&room).await.unwrap()));

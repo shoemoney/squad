@@ -271,33 +271,34 @@ impl HelpState {
                 )),
             } {
                 let topic = help::topic(help::kind_context(kind));
-                let choices = if crate::paid_disclosure::within_limit(
-                    estimate,
-                    app.confirmation_limit_usd,
-                ) {
-                    "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
-                } else {
-                    "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
+                let view = crate::widgets::preflight::PreflightView {
+                    plan: plan.clone(),
+                    pending: app.awaiting_ack,
                 };
+                let ceiling = view.approval_ceiling();
+                let choices = if view.enter_runs(app.confirmation_limit_usd) {
+                    "Run (recommended): Enter / Y runs this exact plan.\nBack: Esc / n / q."
+                } else if ceiling.is_some() {
+                    "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan."
+                } else {
+                    "Back (recommended): Enter / Esc / n / q."
+                };
+                let prices = squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    ceiling.unwrap_or(estimate.reserved_usd),
+                    estimate.remaining_usd,
+                );
                 help.notice = Some(format!(
                     "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
                     topic.title,
                     participants.join(", "),
-                    squad_protocol::human_money::quote_usd(
-                        estimate.estimated_usd,
-                        estimate.reserved_usd,
-                        estimate.remaining_usd
-                    )[0],
-                    squad_protocol::human_money::quote_usd(
-                        estimate.estimated_usd,
-                        estimate.reserved_usd,
-                        estimate.remaining_usd
-                    )[1],
-                    squad_protocol::human_money::quote_usd(
-                        estimate.estimated_usd,
-                        estimate.reserved_usd,
-                        estimate.remaining_usd
-                    )[2],
+                    prices[0],
+                    if ceiling.is_some() {
+                        &prices[1]
+                    } else {
+                        "unavailable"
+                    },
+                    prices[2],
                     crate::widgets::preflight::SESSION_LIMIT_SCOPE,
                     choices,
                 ));

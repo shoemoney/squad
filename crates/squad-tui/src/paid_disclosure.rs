@@ -210,11 +210,19 @@ pub(crate) fn cost_is_valid(cost: &squad_protocol::DebateEstimate) -> bool {
         .all(|n| n.is_finite() && n >= 0.)
 }
 pub(crate) fn within_limit(cost: &squad_protocol::DebateEstimate, limit: f64) -> bool {
+    within_ceiling(cost, cost.reserved_usd, limit)
+}
+
+pub(crate) fn within_ceiling(
+    cost: &squad_protocol::DebateEstimate,
+    ceiling: f64,
+    limit: f64,
+) -> bool {
     limit.is_finite()
         && limit > 0.
         && cost_is_valid(cost)
-        && cost.reserved_usd <= limit
-        && cost.reserved_usd <= cost.remaining_usd
+        && ceiling <= limit
+        && ceiling <= cost.remaining_usd
 }
 impl App {
     pub(crate) fn followup_disclosure_id(&self) -> Option<ReviewId> {
