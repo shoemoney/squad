@@ -19,7 +19,7 @@ Set TypingSpeed 35ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
-Type `source docs/media/v1.0.0/fixture-shell.sh wizard-recording-compact; export SQUAD_DEBATE_CONFIRM_USD=100 SQUAD_DAILY_MAX_USD=0.5`
+Type `source docs/media/v1.0.0/fixture-shell.sh wizard-recording-compact; export SQUAD_CONFIRM_USD=100 SQUAD_DAILY_MAX_USD=0.5`
 Enter
 Sleep 1s
 Type "squad"

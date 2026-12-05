@@ -47,6 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ## 🚀 Quick start
 
+🧪 **Install evidence:** the published stable and beta routes were checked on fresh Linux containers. The native Mac rehearsal used a release candidate. Final 1.0.0 install checks are pending. [Tested routes and versions](docs/install-proof/README.md)
+
 💾 **Upgrading from the beta or an unreleased build?** The unreleased 1.0 plan upgrades saved-data versions 26 or 27 to 28 after saving a recovery copy beside each session database. <!-- pending: schema-28 --> Read the [numbered upgrade and recovery-copy rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.
 
 **Install the current stable channel.** You need:
@@ -206,6 +208,9 @@ flowchart TD
 
 <sub>🎞️ The full tournament on the synthetic offline fixture; narrow screens get the close-up. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>
 
+🏆 **1.0 tournament candidate:** `$tournament <brief>` selects the first four available members by default. Add `@all` for everyone, name specific entrants with `@mentions`, or add `@judge` for a single judge instead of participants judging. The honorary judge can break a tie or score a round with too few valid ballots. The saved session’s `log.md` records the committed tournament evidence alongside the session database. This behavior was checked against the tournament-on-RC source at `b5170ba07`.
+
+
 | 💡 Idea | What it means |
 |:--|:--|
 | 🥊 **Compete** | Models answer independently, rank each other blind, and the weakest is eliminated until one champion remains |
@@ -287,7 +292,7 @@ flowchart TD
 | Mode | What you get |
 |:--|:--|
 | 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
-| 🏆 Tournament · `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |
+| 🏆 Tournament · `$tournament` | The 1.0 candidate defaults to participants judging each other’s entries blind. An honorary judge is called only if needed. |
 | 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
 | 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
 
@@ -454,8 +459,12 @@ One run each; prices move, so the quote the app shows before each step is the nu
 
 | Setting | Default | Effect |
 |:--|:--|:--|
-| `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
+| `SQUAD_CONFIRM_USD` | `2` | Billing RC: ordinary confirmation compares the worst-case cost to this threshold. Above it, review and explicitly approve the quote. |
 | `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |
+
+These confirmation settings describe the billing RC at `f07469d3d`. Earlier builds may show the legacy setting name.
+
+🛟 **Result unknown:** if a request started but no local result was saved, Squad keeps saved answers and the possible charge. The recommended **Enter** action returns without sending another request. **s** stops the saved run and keeps its answers and charges. After stopping, choose models and submit a fresh request for a new price review. Waiting may settle the bill but cannot retrieve an unsaved answer.
 
 The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 

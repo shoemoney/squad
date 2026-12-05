@@ -32,3 +32,9 @@ Each take supplies its MP4 and GIF plus six review stills and a contact sheet. T
 4. Run `python3 docs/media/v1.0.0/finish.py NAME` for each asset, then check the screenshots and narrow layouts. Update captions from the observed release output and retain the new build identity. Keep the real-provider cost receipt separate from the synthetic demo.
 
 See the [release re-record notes](../../reports/v1.0.0-docs-drift.md#-release-re-record-queue--do-this-last) for behavior-specific checks.
+
+## 🔎 Final-build checks before capture
+
+- 🏆 The hero now submits bare `$tournament` to exercise participants judging by default. The existing fixture configures three entrants. Separately verify first-four selection with at least five available members and capture the roster preview. Inspect a run that needs the honorary judge and check its evidence in the session `log.md`.
+- 💸 The price tapes use `SQUAD_CONFIRM_USD`. Their fixture override drives the demonstration. Separately verify the default $2 threshold against the worst-case quote and capture the result-unknown menu with a deterministic interrupted-request fixture. Verify that Enter sends no new request.
+- 🧾 The CLI take uses the loopback fixture’s own placeholder credential. Verify the visible version matches the exact release binary.

@@ -24,7 +24,7 @@ Sleep 1s
 Type `python3 "$REC_REPO/docs/media/v1.0.0/reader-driver.py" squad`
 Enter
 Wait+Screen@30s /Build a plan/
-Type "@all $tournament Design a job queue that survives a crash @peers"
+Type "$tournament Design a job queue that survives a crash"
 Escape
 Show
 Sleep 200ms

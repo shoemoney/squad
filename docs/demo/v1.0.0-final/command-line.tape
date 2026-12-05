@@ -14,7 +14,7 @@ Set TypingSpeed 35ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
-Type `source docs/media/v1.0.0/fixture-shell.sh recording-compact; export OPENROUTER_API_KEY=$(printf '%s%s%s' sk -or- offline-fixture)`
+Type `source docs/media/v1.0.0/fixture-shell.sh recording-compact`
 Enter
 Sleep 1s
 Show
