@@ -363,6 +363,56 @@ impl Gate {
                 )
             })
     }
+    pub(crate) fn unsettled_provider_micros(
+        &self,
+        ids: &[WorkId],
+    ) -> Result<Option<u64>, CliError> {
+        let ids = serde_json::to_string(ids).map_err(|_| crate::cost::unknown())?;
+        self.store()?
+            .call(move |db| {
+                Ok(db.query_row(
+                    "WITH owned(id) AS (SELECT value FROM json_each(?1)),
+                     native AS (
+                         SELECT generation_work_id, generation_attempt, state,
+                                estimated, amount_micros
+                         FROM admission_starts
+                         WHERE generation_work_id IN owned OR work_id IN owned OR job_id IN owned
+                     ),
+                     uncertain AS (
+                         SELECT amount_micros FROM native
+                         WHERE state IN ('sending','unknown') OR (state='settled' AND estimated=1)
+                         UNION ALL
+                         SELECT COALESCE((SELECT SUM(r.amount_micros) FROM reservations r
+                                          WHERE r.work_id=a.work_id AND r.attempt=a.attempt),0)
+                         FROM attempts a
+                         WHERE a.work_id IN owned AND (a.unresolved=1 OR a.outcome='unknown')
+                           AND NOT EXISTS (SELECT 1 FROM native n
+                               WHERE n.generation_work_id=a.work_id AND n.generation_attempt=a.attempt)
+                         UNION ALL
+                         SELECT 0 FROM work w WHERE w.work_id IN owned AND (
+                             json_extract(w.scheduling_meta,'$.resultUnknown')=1
+                             OR json_extract(w.error_json,'$.recovery.details.resultUnknown')=1
+                             OR (w.provider_may_have_started=1
+                                 AND NOT EXISTS (SELECT 1 FROM attempts a
+                                     WHERE a.work_id=w.work_id AND a.attempt=w.attempt)
+                                 AND NOT EXISTS (SELECT 1 FROM native n
+                                     WHERE n.generation_work_id=w.work_id AND n.generation_attempt=w.attempt))
+                         )
+                     )
+                     SELECT SUM(amount_micros) FROM uncertain",
+                    [ids],
+                    |row| row.get::<_, Option<i64>>(0),
+                )?)
+            })
+            .map(|amount| amount.map(|micros| micros as u64))
+            .map_err(|error| {
+                crate::cost::error(
+                    error.domain_code().unwrap_or(ErrorCode::UNAVAILABLE),
+                    error.to_string(),
+                )
+            })
+    }
+
     pub fn attempt_status(&self, ids: Vec<WorkId>) -> Result<(i64, i64), CliError> {
         self.store()?.call(move|db|Ok(db.query_row("SELECT COUNT(*),COALESCE(SUM(unresolved),0) FROM attempts WHERE work_id IN (SELECT value FROM json_each(?))",[serde_json::to_string(&ids)?],|r|Ok((r.get(0)?,r.get(1)?)))?)).map_err(|e|crate::cost::error(e.domain_code().unwrap_or(ErrorCode::UNAVAILABLE),e.to_string()))
     }
@@ -507,6 +557,52 @@ impl RoomApi for DeferredRoom {
 #[cfg(test)]
 mod question_receipt_tests {
     use super::*;
+
+    #[test]
+    fn plan_retry_distinguishes_prepared_sending_and_definite_no_charge() {
+        let root = tempfile::tempdir().unwrap();
+        let store = Store::open(root.path().join("squad.db")).unwrap();
+        let gate = Gate::default();
+        gate.0.lock().unwrap().store = Some(store.clone());
+        let work = WorkId::new();
+        store
+            .call(move |db| {
+                db.execute(
+                    "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,
+                    amount_micros,day,prepared_at,generation_work_id,generation_attempt)
+                 VALUES ('start','run','job','scope','quote',600000,
+                         '2026-12-05','2026-12-05T00:00:00Z',?1,1)",
+                    [work.to_string()],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(gate.unsettled_provider_micros(&[work]).unwrap(), None);
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE admission_starts SET state='sending',sent_at=prepared_at",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(
+            gate.unsettled_provider_micros(&[work]).unwrap(),
+            Some(600_000)
+        );
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE admission_starts SET state='settled', settled_cost_micros=0,
+                    outcome_status=429, generation_no_charge=1",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(gate.unsettled_provider_micros(&[work]).unwrap(), None);
+    }
 
     #[test]
     fn capped_stage_pauses_when_the_receipt_exceeds_remaining_chain_money() {
