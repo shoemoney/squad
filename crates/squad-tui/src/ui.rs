@@ -1067,10 +1067,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let rect = geometry.transcript;
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        let block = theme
-            .overlay("Earlier Tournament text · PgUp/PgDn · Esc back · Typing returns to composer");
+        let block = theme.overlay("Earlier Tournament text · PgUp/PgDn · Esc back");
         let inner = block.inner(rect);
         page.reflow(inner.width);
+        let title = page.record_at_top().map(|record| {
+            let record = crate::widgets::menu::compact_text(
+                record,
+                usize::from(inner.width.saturating_sub(32)),
+            );
+            format!("{record} · PgUp/PgDn · Esc back")
+        });
+        let block = title.as_deref().map_or(block, |title| theme.overlay(title));
         frame.render_widget(block, rect);
         let visible = page
             .rows
@@ -1080,6 +1087,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .cloned()
             .collect::<Vec<_>>();
         frame.render_widget(Paragraph::new(visible), inner);
+    }
+    if app.tournament_discard_prompt {
+        let rect = geometry.transcript;
+        dialog = Some(rect);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        let block = theme.overlay("Discard changes to Tournament entrants?");
+        let inner = block.inner(rect);
+        frame.render_widget(block, rect);
+        frame.render_widget(
+            Paragraph::new("Enter / Esc / k  Keep editing (recommended)\nd  Discard changes")
+                .wrap(ratatui::widgets::Wrap { trim: false }),
+            inner,
+        );
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");

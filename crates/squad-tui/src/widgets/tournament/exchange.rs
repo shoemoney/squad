@@ -511,8 +511,8 @@ pub(crate) fn cards(
                         )));
                     }
                     if !compact {
-                        let note = if round.peer.is_some() {
-                            display::judge_critique(row)
+                        let note = if let Some(peer) = &round.peer {
+                            display::judge_critique(peer, &row.nick)
                         } else {
                             row.critique.as_deref()
                         };

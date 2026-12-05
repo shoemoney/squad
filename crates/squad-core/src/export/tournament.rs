@@ -159,7 +159,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                             &critiques
                         },
                     );
-                    if let Some(judge) = super::tournament_votes::judge_critique(row) {
+                    if let Some(judge) = super::tournament_votes::judge_critique(peer, &row.nick) {
                         paragraph(out, &judge.replacen("Judge (", "Honorary judge (", 1));
                     }
                 }
@@ -406,8 +406,8 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                         score.ballots, score.last_place_votes
                     );
                 }
-                let note = if ranking.peer.is_some() {
-                    super::tournament_votes::judge_critique(row)
+                let note = if let Some(peer) = &ranking.peer {
+                    super::tournament_votes::judge_critique(peer, &row.nick)
                 } else {
                     row.critique.as_deref()
                 };
@@ -579,7 +579,7 @@ pub(crate) fn interrupted_evidence(author: &str, attempt: u32, text: &str) -> St
 
 pub(crate) fn checkpoint_evidence(author: &str, attempt: u32, text: &str) -> String {
     let mut out = format!("## Submission in progress · {author} · attempt {attempt}\n\n");
-    super::readable::verbatim(&mut out, text);
+    super::readable::verbatim_clean(&mut out, text);
     out
 }
 
@@ -662,7 +662,7 @@ pub(crate) fn verbatim_exchange(
                 out.push_str(&checkpoint_evidence(
                     &state.1,
                     key.1,
-                    &scrub_checkpoint(&state.2),
+                    &scrub_checkpoint(&super::canonical_markdown(&state.2)),
                 ));
                 checkpoints.remove(&key);
             }

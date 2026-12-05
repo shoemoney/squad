@@ -718,6 +718,10 @@ fn price_space(
             .map(|line| wrap_phrases(line, value_width).len())
             .sum::<usize>()
     });
+    let controls = text.lines().last().unwrap_or_default();
+    let controls_rows = Paragraph::new(controls)
+        .wrap(Wrap { trim: false })
+        .line_count(inner.width.max(1));
     let reason_rows = Paragraph::new(reason)
         .wrap(Wrap { trim: false })
         .line_count(inner.width.max(1));
@@ -727,7 +731,7 @@ fn price_space(
             + scope_rows
             + tournament_rows
             + reason_rows
-            + 1
+            + controls_rows
             + usize::from(outer.height.saturating_sub(inner.height)))
         .min(usize::from(u16::MAX)) as u16,
     )
@@ -781,12 +785,19 @@ pub fn dialog_rect_with_limit(
         .overlay("Preflight")
         .inner(Rect::new(0, 0, width, crate::layout::MIN_HEIGHT))
         .width;
-    let (rows, _) = table(view, source, table_width, theme);
-    let footer_rows = if !view.pending && view.confirmation_required() {
-        5
+    let (rows, controls) = table(view, source, table_width, theme);
+    let reason_rows = if !view.pending && view.confirmation_required() {
+        Paragraph::new(view.approval_reason(limit))
+            .wrap(Wrap { trim: false })
+            .line_count(table_width.max(1))
     } else {
-        3
+        0
     };
+    let footer_rows = 2
+        + reason_rows
+        + Paragraph::new(controls)
+            .wrap(Wrap { trim: false })
+            .line_count(table_width.max(1));
     let height = rows
         .len()
         .saturating_add(footer_rows)

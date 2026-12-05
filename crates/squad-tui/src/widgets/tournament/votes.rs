@@ -8,7 +8,7 @@ pub(crate) fn critique(
 ) -> String {
     if let Some(p) = peer {
         let mut critiques = squad_core::export::tournament_votes::critiques(p, &row.nick);
-        if let Some(judge) = squad_core::export::tournament_votes::judge_critique(row) {
+        if let Some(judge) = squad_core::export::tournament_votes::judge_critique(p, &row.nick) {
             if !critiques.is_empty() {
                 critiques.push('\n');
             }

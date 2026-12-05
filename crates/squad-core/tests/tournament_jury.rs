@@ -35,6 +35,7 @@ fn poll(k: usize, votes: usize) -> TournamentPeerRound {
         scores: vec![],
         rule: String::new(),
         actual_voters: 0,
+        honorary_critiques: Default::default(),
     }
 }
 #[test]
@@ -128,6 +129,7 @@ fn paired(a: &[u8], b: &[u8]) -> TournamentPeerRound {
         scores: vec![],
         rule: String::new(),
         actual_voters: 0,
+        honorary_critiques: Default::default(),
     }
 }
 #[test]
@@ -285,15 +287,15 @@ fn small_rosters_use_every_other_entrant_without_self_votes() {
 
 #[test]
 fn honorary_critique_keeps_opening_when_the_body_mentions_a_judge() {
-    let rank = TournamentRank {
-        nick: "a".parse().unwrap(),
-        rank: 1,
-        score: Some(8),
-        critique: Some("judge fallback: insufficient votes\nJudge (fallback): 8/10 · Opening critique\nJudge (aside): additional critique".into()),
-        forfeited: false,
-    };
+    let mut peer = poll(2, 0);
+    let entrant: MemberNick = "a".parse().unwrap();
+    peer.rule = "judge fallback: insufficient votes".into();
+    peer.honorary_critiques.insert(
+        entrant.clone(),
+        "Judge (fallback): 8/10 · Opening critique\nJudge (aside): additional critique".into(),
+    );
     assert_eq!(
-        squad_core::export::tournament_votes::judge_critique(&rank),
+        squad_core::export::tournament_votes::judge_critique(&peer, &entrant),
         Some("Judge (fallback): 8/10 · Opening critique\nJudge (aside): additional critique")
     );
 }

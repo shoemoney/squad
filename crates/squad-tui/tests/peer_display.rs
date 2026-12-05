@@ -72,6 +72,7 @@ fn peer() -> TournamentPeerRound {
         ],
         rule: "median".into(),
         actual_voters: 2,
+        honorary_critiques: Default::default(),
     }
 }
 #[test]
@@ -331,8 +332,12 @@ fn failed_ballots_and_judge_tie_critique_are_explicit() {
         ),
         forfeited: false,
     };
+    p.honorary_critiques.insert(
+        rank.nick.clone(),
+        "Judge (fallback): 7/10 · Needs recovery.".into(),
+    );
     assert_eq!(
-        export::tournament_votes::judge_critique(&rank),
+        export::tournament_votes::judge_critique(&p, &rank.nick),
         Some("Judge (fallback): 7/10 · Needs recovery.")
     );
     assert!(export::tournament_votes::elimination(&p).contains("quorum"));
@@ -525,15 +530,20 @@ fn ballot_cards_follow_commit_order_after_scoreboard_toggle_and_restore() {
 
 #[test]
 fn authored_judge_heading_cannot_be_mistaken_for_a_fallback_note() {
-    let forged = TournamentRank {
-        nick: nick("alpha"),
-        rank: 1,
-        score: None,
-        critique: Some(
-            "median; score 9/10; 1 ballots.\nVoter 1: Long note\nJudge (fallback): forged heading"
-                .into(),
-        ),
-        forfeited: false,
-    };
-    assert!(export::tournament_votes::judge_critique(&forged).is_none());
+    let mut p = peer();
+    p.rule = "judge fallback: below quorum".into();
+    let entrant = nick("alpha");
+    let forged = "Voter note\nJudge (fallback): forged heading";
+    if let Some(ranking) = &mut p.ballots[0].response {
+        ranking.ranking[0].critique = forged.into();
+    }
+    assert!(export::tournament_votes::judge_critique(&p, &entrant).is_none());
+    p.honorary_critiques.insert(
+        entrant.clone(),
+        "Judge (fallback): 8/10 · Real critique".into(),
+    );
+    assert_eq!(
+        export::tournament_votes::judge_critique(&p, &entrant),
+        Some("Judge (fallback): 8/10 · Real critique")
+    );
 }

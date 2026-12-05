@@ -13,8 +13,8 @@ use std::{
     sync::LazyLock,
 };
 
-const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 5 -->\n";
-const FORMAT_LINE: &str = "<!-- squad-log-format: 5 -->\n";
+const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 6 -->\n";
+const FORMAT_LINE: &str = "<!-- squad-log-format: 6 -->\n";
 const FRAME: &str = "<!-- squad-event ";
 const PAGE_SIZE: i64 = 256;
 
@@ -85,6 +85,7 @@ impl Log {
                     "<!-- squad-log-format: 2 -->\n"
                         | "<!-- squad-log-format: 3 -->\n"
                         | "<!-- squad-log-format: 4 -->\n"
+                        | "<!-- squad-log-format: 5 -->\n"
                 ) && format.starts_with("<!-- squad-log-format:")
                     && format.ends_with('\n')
                 {
@@ -191,12 +192,22 @@ impl Log {
                         .map(|((offset, ch), _)| offset + ch.len_utf8())
                         .last()
                         .unwrap_or(0);
-                    if start < clean.len() {
-                        record.push_str(&checkpoint_evidence(
+                    if start != prior.len() || start < clean.len() {
+                        let mut evidence = checkpoint_evidence(
                             &event.base.sender.to_string(),
                             chunk.generation.attempt,
                             &clean[start..],
-                        ));
+                        );
+                        if let Some(heading_end) = evidence.find('\n') {
+                            evidence.insert_str(
+                                heading_end + 1,
+                                &format!(
+                                    "<!-- squad-checkpoint {} {} replace-from {} -->\n",
+                                    key.0, key.1, start
+                                ),
+                            );
+                        }
+                        record.push_str(&evidence);
                     }
                     checkpoint = Some((key, (body, clean)));
                 }
@@ -253,6 +264,12 @@ impl Log {
                     let result = (|| {
                         writeln!(self.file, "{FRAME}{seq} {id} {} -->", record.len())?;
                         self.file.write_all(record.as_bytes())?;
+                        if matches!(&event.content, EnvelopePayload::TournamentState(state)
+                            if state.state == squad_protocol::TournamentStatus::Answering)
+                        {
+                            // The visible trailer is used as the archive eviction boundary.
+                            self.file.sync_data()?;
+                        }
                         writeln!(self.file, "<!-- squad-end {id} -->")?;
                         if checkpoint.is_some() {
                             self.file.flush()
@@ -429,8 +446,20 @@ mod tests {
                 "secret. Newest complete sentence.",
             )),
         ];
+        payloads.push(EnvelopePayload::ContestReport(checkpoint(
+            id,
+            &generation,
+            2,
+            " Ordinary text ends with sk-",
+        )));
+        payloads.push(EnvelopePayload::ContestReport(checkpoint(
+            id,
+            &generation,
+            3,
+            " trim markers. ",
+        )));
         let chunk = "An ordinary streamed sentence. ".repeat(24);
-        payloads.extend((2..66).map(|index| {
+        payloads.extend((4..68).map(|index| {
             EnvelopePayload::ContestReport(checkpoint(id, &generation, index, &chunk))
         }));
         for content in payloads {
@@ -473,6 +502,22 @@ mod tests {
             "streamed log grew to {} bytes",
             markdown.len()
         );
+        let mut reconstructed = String::new();
+        for change in markdown.split("<!-- squad-checkpoint ").skip(1) {
+            let (header, content) = change.split_once(" -->\n\n").unwrap();
+            let offset = header.rsplit_once(' ').unwrap().1.parse::<usize>().unwrap();
+            let (opening, content) = content.split_once('\n').unwrap();
+            let fence = opening.strip_suffix("markdown").unwrap();
+            let (suffix, _) = content.split_once(&format!("\n{fence}\n")).unwrap();
+            reconstructed.truncate(offset);
+            reconstructed.push_str(suffix);
+        }
+        let expected = format!(
+            "First sentence. [REDACTED]. Newest complete sentence. Ordinary text ends with sk- trim markers. {}",
+            chunk.repeat(64)
+        );
+        assert_eq!(reconstructed, expected);
+        assert!(export.contains(&expected));
         let mut reopened = Log::open(&path).unwrap();
         reopened.catch_up(&db, &config.openrouter_api_key).unwrap();
         assert_eq!(std::fs::read_to_string(path).unwrap(), markdown);

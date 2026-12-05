@@ -390,7 +390,10 @@ pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> St
 
 /// Copy exact evidence with a fence longer than any source backtick run.
 pub(super) fn verbatim(out: &mut String, source: &str) {
-    let source = super::canonical_markdown(source);
+    verbatim_clean(out, &super::canonical_markdown(source));
+}
+
+pub(super) fn verbatim_clean(out: &mut String, source: &str) {
     let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(4.max(longest + 1));
     let _ = writeln!(out, "{fence}markdown\n{source}\n{fence}\n");

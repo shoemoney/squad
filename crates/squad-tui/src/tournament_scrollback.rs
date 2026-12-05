@@ -53,6 +53,7 @@ pub(crate) struct LogPage {
     pub(crate) top: usize,
     source: Vec<String>,
     headings: Vec<bool>,
+    record_titles: Vec<std::sync::Arc<str>>,
     pub(crate) line_starts: Vec<usize>,
     pub(crate) rows: Vec<Line<'static>>,
     width: Option<u16>,
@@ -102,6 +103,8 @@ impl LogPage {
                 let mut record = (&mut reader).take(bytes);
                 let mut line = String::new();
                 let mut first = true;
+                let mut title: std::sync::Arc<str> = "".into();
+                let mut metadata_allowed = false;
                 while record.read_line(&mut line)? != 0 {
                     if first && !is_tournament_record(&line) {
                         let remaining = record.limit();
@@ -117,6 +120,15 @@ impl LogPage {
                     }
                     if first && previous.is_none() {
                         offsets.push((total, offset));
+                    }
+                    if first {
+                        title = line.trim().trim_start_matches("## ").into();
+                        metadata_allowed = line.starts_with("## Submission in progress ·");
+                    } else if std::mem::take(&mut metadata_allowed)
+                        && line.starts_with("<!-- squad-checkpoint ")
+                    {
+                        line.clear();
+                        continue;
                     }
                     if line.ends_with('\n') {
                         line.pop();
@@ -136,7 +148,7 @@ impl LogPage {
                             if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
                                 lines.pop_front();
                             }
-                            lines.push_back((segment.to_owned(), heading && first));
+                            lines.push_back((segment.to_owned(), heading && first, title.clone()));
                         }
                         total += 1;
                         first = false;
@@ -159,7 +171,14 @@ impl LogPage {
             header.clear();
         }
         let end = prior_end.unwrap_or(total).min(total);
-        let (source, headings): (Vec<_>, Vec<_>) = lines.into_iter().unzip();
+        let mut source = Vec::with_capacity(lines.len());
+        let mut headings = Vec::with_capacity(lines.len());
+        let mut record_titles = Vec::with_capacity(lines.len());
+        for (line, heading, title) in lines {
+            source.push(line);
+            headings.push(heading);
+            record_titles.push(title);
+        }
         let mut page = Self {
             first: end.saturating_sub(source.len()),
             end,
@@ -167,6 +186,7 @@ impl LogPage {
             top: 0,
             source,
             headings,
+            record_titles,
             rows: Vec::new(),
             line_starts: Vec::new(),
             width: None,
@@ -176,6 +196,14 @@ impl LogPage {
         };
         page.reflow(width);
         Ok(page)
+    }
+
+    pub(crate) fn record_at_top(&self) -> Option<&str> {
+        let source = self
+            .line_starts
+            .partition_point(|row| *row <= self.top)
+            .checked_sub(1)?;
+        self.record_titles.get(source).map(AsRef::as_ref)
     }
 
     pub(crate) fn reflow(&mut self, width: u16) {
@@ -226,11 +254,11 @@ impl LogPage {
         self.top = start;
         for row in start..end {
             let count = self.rows[row].width().saturating_sub(2);
-            if consumed + count > cells {
-                break;
-            }
             self.top = row;
             consumed += count;
+            if consumed > cells {
+                break;
+            }
         }
     }
 }
@@ -243,6 +271,7 @@ fn is_tournament_record(line: &str) -> bool {
         "## Peer ballot ·",
         "## Judge ·",
         "## Interrupted submission ·",
+        "## Submission in progress ·",
         "## Champion @",
         "Eliminated @",
     ]
@@ -376,6 +405,55 @@ mod tests {
         let ruling = &cards[0];
         assert_eq!(ruling.before_body[0].to_string(), "Judge · fixture/judge");
         assert_eq!(ruling.before_body[1].to_string(), unique);
+    }
+
+    #[test]
+    fn archive_resize_keeps_an_exact_wrapped_row_boundary() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let body = "## Round 1\nabcdefghijklmnopqrstuvwxyz\n";
+        write!(
+            file,
+            "<!-- squad-event 1 fixture {} -->\n{body}<!-- squad-end fixture -->\n",
+            body.len()
+        )
+        .unwrap();
+        let mut page = LogPage::open(file.path(), 2, None, None, 12).unwrap();
+        page.top = page.line_starts[1] + 1;
+        page.reflow(7);
+        assert_eq!(page.rows[page.top].to_string(), "│ klmno");
+        assert_eq!(page.record_at_top(), Some("Round 1"));
+    }
+
+    #[test]
+    fn archived_checkpoint_frames_are_visible_in_commit_order() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n\n<!-- squad-log-format: 5 -->").unwrap();
+        for (seq, body) in [
+            (
+                1,
+                "## Submission in progress · alpha · attempt 1\n\nFirst checkpoint\n",
+            ),
+            (
+                2,
+                "## Submission in progress · alpha · attempt 1\n\nSecond checkpoint\n",
+            ),
+        ] {
+            write!(
+                file,
+                "<!-- squad-event {seq} fixture {} -->\n{body}<!-- squad-end fixture -->\n",
+                body.len()
+            )
+            .unwrap();
+        }
+        let page = LogPage::open(file.path(), 3, None, None, 80).unwrap();
+        assert_eq!(
+            page.source
+                .iter()
+                .filter(|line| line.ends_with("checkpoint"))
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["First checkpoint", "Second checkpoint"]
+        );
     }
 
     #[test]

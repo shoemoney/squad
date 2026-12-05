@@ -308,6 +308,8 @@ pub struct TournamentPeerRound {
     pub scores: Vec<TournamentPeerScore>,
     pub rule: String,
     pub actual_voters: usize,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub honorary_critiques: std::collections::BTreeMap<MemberNick, String>,
 }
 
 /// Describe who decided a peer round, including historical fallback rules.

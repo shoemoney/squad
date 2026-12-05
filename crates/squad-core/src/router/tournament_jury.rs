@@ -75,6 +75,7 @@ fn load(db: &Connection, s: &TournamentState) -> Result<TournamentPeerRound> {
             scores: vec![],
             rule: String::new(),
             actual_voters: 0,
+            honorary_critiques: Default::default(),
         },
     })
 }
@@ -606,6 +607,21 @@ fn complete(
             .cloned(),
     );
     let (w, _, _) = current(tx, s)?;
+    if let Some((response, map)) = judge {
+        let role = if p.rule.starts_with("judge fallback") {
+            "fallback"
+        } else {
+            "tie-break"
+        };
+        for row in &response.ranking {
+            if let Some((_, entrant)) = map.iter().find(|(label, _)| label == &row.label) {
+                p.honorary_critiques.insert(
+                    entrant.clone(),
+                    format!("Judge ({role}): {}/10 · {}", row.score, row.critique),
+                );
+            }
+        }
+    }
     let ranking = TournamentRanking {
         contest_id: s.contest_id,
         case_id: w.case_id.ok_or_else(gate::invalid)?,
@@ -618,23 +634,11 @@ fn complete(
             .map(|(i, n)| {
                 let score = p.scores.iter().find(|v| &v.entrant == n);
                 let mut critiques = feedback(s.contest_id, s.round, n, &p, &tokens);
-                if let Some((response, map)) = judge
-                    && let Some((label, _)) = map.iter().find(|(_, target)| target == n)
-                    && let Some(row) = response.ranking.iter().find(|r| &r.label == label)
-                {
+                if let Some(note) = p.honorary_critiques.get(n) {
                     if !critiques.is_empty() {
                         critiques.push('\n');
                     }
-                    critiques.push_str(&format!(
-                        "Judge ({}): {}/10 · {}",
-                        if p.rule.starts_with("judge fallback") {
-                            "fallback"
-                        } else {
-                            "tie-break"
-                        },
-                        row.score,
-                        row.critique
-                    ));
+                    critiques.push_str(note);
                 }
                 TournamentRank {
                     nick: n.clone(),

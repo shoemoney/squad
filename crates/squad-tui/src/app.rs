@@ -157,6 +157,8 @@ pub struct App {
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
     tournament_field_change: Option<(String, String, bool, u32)>,
+    tournament_field_original: Option<String>,
+    pub(crate) tournament_discard_prompt: bool,
     tournament_parked_draft: Option<crate::widgets::input::InputState>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
@@ -517,6 +519,8 @@ impl App {
             max_feed_batch: 0,
             submitted_draft: None,
             tournament_field_change: None,
+            tournament_field_original: None,
+            tournament_discard_prompt: false,
             tournament_parked_draft: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
@@ -1077,6 +1081,7 @@ impl App {
                 self.tournament_parked_draft = Some(std::mem::take(&mut self.input));
             }
             self.input.restore_submission(&draft);
+            self.tournament_field_original = (!all).then_some(draft);
             self.recovery_entry_tokens = Some(tokens);
             self.refresh_preview();
             if all {
@@ -1085,7 +1090,7 @@ impl App {
             } else {
                 self.completion_open = true;
                 self.notice = Some(if self.tournament_parked_draft.is_some() {
-                    "Choose entrants with @ mentions. Enter requotes; Esc returns to your other draft."
+                    "Choose entrants with @ mentions. Enter requotes; Esc lets you return to your other draft."
                 } else {
                     "Choose entrants with @ mentions, then Enter to get a fresh quote."
                 }.into());
@@ -2095,12 +2100,45 @@ impl App {
         if self.tournament_archive_event(&event) {
             return;
         }
-        if self.tournament_parked_draft.is_some()
+        if self.tournament_discard_prompt {
+            if let Event::Key(key) = &event
+                && key.kind == KeyEventKind::Press
+                && key.modifiers.is_empty()
+            {
+                match key.code {
+                    KeyCode::Char('d') => {
+                        if let Some(parked) = self.tournament_parked_draft.take() {
+                            self.input = parked;
+                        } else if let Some(original) = &self.tournament_field_original {
+                            self.input.restore_submission(original);
+                        }
+                        self.tournament_field_original = None;
+                        self.recovery_entry_tokens = None;
+                        self.tournament_discard_prompt = false;
+                        self.refresh_preview();
+                    }
+                    KeyCode::Enter | KeyCode::Esc | KeyCode::Char('k') => {
+                        self.tournament_discard_prompt = false;
+                    }
+                    _ => {}
+                }
+            }
+            self.dirty = true;
+            if !matches!(event, Event::Resize(..)) {
+                return;
+            }
+        }
+        if self.tournament_field_original.is_some()
             && matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc)
         {
             self.completion_open = false;
-            self.recovery_entry_tokens = None;
-            self.restore_tournament_parked_draft();
+            if self.tournament_field_original.as_deref() != Some(self.input.text()) {
+                self.tournament_discard_prompt = true;
+            } else {
+                self.tournament_field_original = None;
+                self.recovery_entry_tokens = None;
+                self.restore_tournament_parked_draft();
+            }
             self.dirty = true;
             return;
         }
@@ -3040,6 +3078,7 @@ impl App {
                 }
                 self.submit();
                 if self.awaiting_ack {
+                    self.tournament_field_original = None;
                     self.restore_tournament_parked_draft();
                 }
             } else {
@@ -3077,6 +3116,15 @@ impl App {
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
                         "a saved record is damaged"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                        "permission to read the file was denied"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::IsADirectory => {
+                        "the log path is a directory"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => {
+                        "the saved record ends unexpectedly"
                     }
                     Err(_) => "the file could not be read",
                 };
@@ -3320,10 +3368,22 @@ mod cancelled_editor_tests {
             cursor: None,
         });
         assert_eq!(app.input.text(), "$tournament First brief @");
-        app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-            std::time::Duration::ZERO,
-        );
+        app.input
+            .restore_submission("$tournament Updated brief @alpha");
+        for key in [KeyCode::Esc, KeyCode::Enter] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            assert_eq!(app.input.text(), "$tournament Updated brief @alpha");
+            assert_eq!(app.tournament_discard_prompt, key == KeyCode::Esc);
+        }
+        for key in [KeyCode::Esc, KeyCode::Char('d')] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+        }
         assert_eq!(app.input.text(), "Newer draft");
     }
 
