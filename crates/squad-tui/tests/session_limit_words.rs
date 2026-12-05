@@ -34,7 +34,7 @@ fn setup(width: u16, height: u16) {
         &theme,
         area,
         &mut buffer,
-        "Paid option only: about $0.10 at most. Daily budget: $5.00.",
+        &format!("Paid option only: about $0.10 at most. Session limit: $5.00. {SCOPE}"),
     );
     let visible = text(&buffer);
     let plain = words(&visible);

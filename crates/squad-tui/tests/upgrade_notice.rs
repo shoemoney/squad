@@ -98,7 +98,7 @@ fn snapshots_full_wrapped_path_recommended_text_and_rollback() {
     let first = n.text.split_once("\n").unwrap().1;
     let nested = store_dir.path().join("long-directory-name/".repeat(9));
     std::fs::create_dir_all(&nested).unwrap();
-    let actual = nested.join(n.recovery_copy.file_name().unwrap());
+    let actual = nested.join("RECOVERY.db");
     std::fs::copy(&n.recovery_copy, &actual).unwrap();
     let path = actual.to_str().unwrap().to_owned();
     let normalize = |text: String| {

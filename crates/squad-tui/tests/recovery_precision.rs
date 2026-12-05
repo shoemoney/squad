@@ -183,7 +183,14 @@ fn check_real_ledger_thousand_micro_boundary(width: u16, height: u16) {
             let failure = squad_store::accounting::admit(db, &day, 1001, 1000).unwrap_err();
             let after = squad_store::accounting::daily(db, &day)?;
             assert_eq!(before, after);
-            Ok((squad_core::router::rejected(EventId::new(), failure), after))
+            assert_eq!(failure.domain_code(), Some(ErrorCode::DAILY_MAX_REACHED));
+            Ok((
+                RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: squad_core::router::daily_cap_error(db, &day, 1001, 1000),
+                },
+                after,
+            ))
         })
         .unwrap();
     assert!(

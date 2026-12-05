@@ -205,18 +205,29 @@ pub fn daily_cap_error(
     required_micros: i64,
     max_micros: i64,
 ) -> ErrorPayload {
-    let text = match squad_store::accounting::daily(db, day) {
-        Ok(spend) => squad_store::accounting::daily_max_text_with_held(
+    let spend = squad_store::accounting::daily(db, day).ok();
+    let text = match &spend {
+        Some(spend) => squad_store::accounting::daily_max_text_with_held(
             max_micros,
             Some((spend.spent_micros, required_micros)),
             spend.reserved_micros,
         ),
-        Err(_) => format!(
+        None => format!(
             "{} Available funds are unknown because session accounting could not be read.",
             squad_store::accounting::daily_max_text(max_micros, None)
         ),
     };
-    error(ErrorCode::DAILY_MAX_REACHED, text)
+    let mut failure = error(ErrorCode::DAILY_MAX_REACHED, text);
+    if let (Some(recovery), Some(spend)) = (&mut failure.recovery, spend) {
+        let available = max_micros
+            .saturating_sub(spend.spent_micros)
+            .saturating_sub(spend.reserved_micros)
+            .max(0);
+        recovery.details["budget"] = true.into();
+        recovery.details["reservedUsd"] = (required_micros as f64 / 1_000_000.0).into();
+        recovery.details["remainingUsd"] = (available as f64 / 1_000_000.0).into();
+    }
+    failure
 }
 
 pub fn rejected(id: EventId, err: StoreError) -> RequestResult {

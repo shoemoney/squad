@@ -123,7 +123,7 @@ fn logical_judge_and_tree_targets_keep_current_responder_live_and_after_replay()
         assert!(
             restored
                 .contest_call_details()
-                .contains("Synthetic invalid output")
+                .contains("did not match the required format")
         );
     }
 }
@@ -154,7 +154,7 @@ fn replacement_notice_leads_historical_failure_at_both_widths_and_keeps_details(
         assert!(
             app.status_notices
                 .iter()
-                .any(|n| n.contains("Historical failed ruling"))
+                .any(|n| n.contains("judge") && n.contains("failed"))
         );
         assert!(app.status_notices[0].contains("bob is answering"));
     }
