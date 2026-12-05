@@ -320,8 +320,8 @@ fn first_round(db: &Connection) -> Vec<String> {
 fn approved_cap(db: &Connection) -> i64 {
     db.query_row("SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests WHERE kind='tournament'", [], |row| row.get(0)).unwrap()
 }
-fn assert_money(db: &Connection, cap: i64) {
-    Fixture::assert_ledger_on(db);
+fn assert_money(db: &Connection, cap: i64, counted_estimate: i64) {
+    tournament_fixture::ledger::assert_ledger(db, counted_estimate);
     let (spent, reserved): (i64,i64) = db.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [], |r| Ok((r.get(0)?,r.get(1)?))).unwrap();
     assert!(
         spent + reserved <= cap,
@@ -403,7 +403,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
         assert!(!old_entries.is_empty());
         let cap = approved_cap(&db);
         assert!(cap > 0);
-        assert_money(&db, cap);
+        assert_money(&db, cap, 0);
         let paid_quote:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",[],|r|r.get(0)).unwrap();
         if before_send {
             assert_eq!(panel.round_two_posts.load(Ordering::SeqCst), 0);
@@ -463,7 +463,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 )
                 .unwrap();
             assert!(amount > 0);
-            assert_money(&db, cap);
+            assert_money(&db, cap, 0);
             let mut db = Connection::open(&database).unwrap();
             squad_core::admission::finalize_unknown(
                 &mut db,
@@ -472,7 +472,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 squad_core::admission::EstimateDecision::CountReservedEstimate,
             )
             .unwrap();
-            assert_money(&db, cap);
+            assert_money(&db, cap, amount);
             let room = RoomHandle::open_with_client(
                 f.config.clone(),
                 "main",
@@ -491,7 +491,7 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 .unwrap(),
                 1
             );
-            assert_eq!(db.query_row("SELECT reported_cost_micros IS NULL AND settled_cost_micros=? FROM attempts WHERE work_id=?",rusqlite::params![amount,work],|r|r.get::<_,bool>(0)).unwrap(),true);
+            assert!(db.query_row("SELECT reported_cost_micros IS NULL AND settled_cost_micros=? FROM attempts WHERE work_id=?",rusqlite::params![amount,work],|r|r.get::<_,bool>(0)).unwrap());
             room.shutdown().await.unwrap();
             let store = Store::open(&database).unwrap();
             let work_id: WorkId = work.parse().unwrap();
@@ -553,11 +553,11 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
                 1
             );
             assert_eq!(panel.round_two_posts.load(Ordering::SeqCst), 1);
-            assert_money(&db, cap);
+            assert_money(&db, cap, 0);
             drop(store);
         }
         assert_eq!(first_round(&db), old_entries);
         assert_eq!(db.query_row("SELECT map_json FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",[],|r|r.get::<_,String>(0)).unwrap(),paid_quote);
-        assert_money(&db, cap);
+        assert_money(&db, cap, 0);
     }
 }

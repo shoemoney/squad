@@ -63,6 +63,10 @@ async fn public_room_ping_request_holds_above_threshold_until_exact_review() {
         panic!("expected exact review, got {result:?}");
     };
     assert!(review.quote.upper_bound_micros > 0);
+    assert_eq!(
+        room.state().await.pending_preflights,
+        [PendingPreflight::Question(review.clone())]
+    );
     assert!(review.work_ids.is_empty());
     assert_eq!(
         f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
@@ -78,6 +82,7 @@ async fn public_room_ping_request_holds_above_threshold_until_exact_review() {
     let bodies = posts(&f).await;
     assert_eq!(bodies.len(), 2, "{bodies:?}");
     assert!(bodies.iter().all(|body| body["stream"] == false));
+    assert!(room.state().await.pending_preflights.is_empty());
     room.submit(confirm).await;
     assert_eq!(posts(&f).await.len(), 2);
     room.shutdown().await.unwrap();

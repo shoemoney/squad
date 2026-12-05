@@ -2173,7 +2173,7 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
         let id_saved = store.call({
             let start_id = start_id.clone();
             move |db| Ok(db.query_row(
-                "SELECT state='sending' AND provider_request_id='late-closing-wire' FROM admission_starts WHERE start_id=?",
+                "SELECT state='sending' AND provider_request_id IS 'late-closing-wire' FROM admission_starts WHERE start_id=?",
                 [start_id], |row| row.get::<_,bool>(0),
             )?)
         }).unwrap();

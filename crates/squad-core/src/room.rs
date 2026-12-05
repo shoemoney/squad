@@ -1124,10 +1124,19 @@ impl RoomHandle {
         };
         let roster = self.roster.clone();
         let max = self.daily_max;
-        let state = self.store()?.call(move |db| {
+        let mut state = self.store()?.call(move |db| {
             let tx = db.transaction()?;
             crate::state::snapshot(&tx, &roster, &presence, &local_day(), max)
         })?;
+        let now = chrono::Utc::now();
+        state.pending_preflights.extend(
+            self.ping_reviews
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .values()
+                .filter(|(review, _)| review.expires_at > now)
+                .map(|(review, _)| PendingPreflight::Question(review.clone())),
+        );
         *self
             .cached
             .lock()

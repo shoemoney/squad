@@ -2,7 +2,7 @@
 #[path = "committed_progress.rs"]
 mod committed_progress;
 #[path = "ledger.rs"]
-mod ledger;
+pub(super) mod ledger;
 use super::*;
 
 pub(super) struct Fixture {
