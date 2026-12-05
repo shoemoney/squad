@@ -102,23 +102,7 @@ pub async fn run_until(
 ) -> Result<u8, PlanFailure> {
     use std::io::IsTerminal;
     let interactive = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
-    run_until_with_confirmation(
-        room,
-        args,
-        output,
-        session,
-        interactive,
-        || {
-            let mut answer = String::new();
-            std::io::stdin().read_line(&mut answer).ok()?;
-            Some(matches!(
-                answer.trim().to_ascii_lowercase().as_str(),
-                "y" | "yes"
-            ))
-        },
-        interrupt,
-    )
-    .await
+    run_with_review(room, args, output, session, interactive, None, interrupt).await
 }
 
 pub async fn run_until_with_confirmation(
@@ -130,11 +114,32 @@ pub async fn run_until_with_confirmation(
     mut confirm: impl FnMut() -> Option<bool>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, PlanFailure> {
+    run_with_review(
+        room,
+        args,
+        output,
+        session,
+        interactive,
+        Some(&mut confirm),
+        interrupt,
+    )
+    .await
+}
+
+async fn run_with_review<'a>(
+    room: &DeferredRoom,
+    args: &'a Plan,
+    output: &mut Output<'_>,
+    session: Option<&str>,
+    interactive: bool,
+    confirm: Option<&'a mut dyn FnMut() -> Option<bool>>,
+    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
+) -> Result<u8, PlanFailure> {
     let mut consent = PlanConsent {
         args,
         max_usd: args.max_usd,
         interactive,
-        confirm: &mut confirm,
+        confirm,
     };
     let force = crate::interruption::ForceExit::new().map_err(io_error)?;
     let result = tokio::select! {result=execute(room,args,output,session,&mut consent)=>result,signal=interrupt=>signal.map(|()|130).map_err(|e| PlanFailure::from(io_error(e)))};
@@ -340,12 +345,11 @@ fn forecast(q: &Value) -> Option<Vec<f64>> {
         .collect()
 }
 async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
-    let Some(bound) = step.authorized else {
-        return Ok(0.0);
-    };
+    let bound = step.authorized.unwrap_or(0.0);
     let ids = room.gate.owned(&room.room, step.id).await?;
     let (attempts, _) = room.gate.attempt_status(ids.clone())?;
-    if attempts == 0 {
+    let unsettled = room.gate.unsettled_provider_micros(&ids)?;
+    if attempts == 0 && unsettled.is_none() {
         return Ok(0.0);
     }
     let state = room.state().await;
@@ -363,8 +367,58 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
     let known = records.values().flatten().copied().sum::<f64>();
     // A resumed plan keeps the admitted stage allowance committed. A smaller
     // provider receipt cannot authorize another stage under a lowered plan cap.
-    Ok(bound.max(known))
+    Ok(bound
+        .max(known)
+        .max(unsettled.unwrap_or(0) as f64 / 1_000_000.0))
 }
+async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>, RoomError> {
+    let ids = room.gate.owned(&room.room, step.id).await?;
+    let Some(held) = room.gate.unsettled_provider_micros(&ids)? else {
+        return Ok(None);
+    };
+    if held > 0 {
+        return Ok(Some(held));
+    }
+    step.authorized
+        .map(squad_core::admission::upper_bound_from_usd)
+        .transpose()
+        .map_err(|_| cost::unknown())
+        .map(|amount| Some(amount.unwrap_or(0)))
+}
+
+fn unknown_charge_message(amount: u64) -> String {
+    if amount == 0 {
+        "Previous outcome unknown. The saved ledger has no positive amount for the possible charge."
+            .into()
+    } else {
+        format!(
+            "Previous outcome unknown. Possible charge up to ${}.{:06} for the previous stage.",
+            amount / 1_000_000,
+            amount % 1_000_000
+        )
+    }
+}
+
+fn show_second_purchase(
+    output: &mut Output<'_>,
+    stage: usize,
+    amount: u64,
+    unknown: &str,
+) -> Result<(), RoomError> {
+    let message = format!("{unknown} This is a second purchase with a fresh stage quote.");
+    if output.json {
+        output
+            .record(json!({"type":"plan.second_purchase","stage":NAMES[stage],
+            "possibleChargeUsd":amount as f64 / 1_000_000.0,"message":message}))
+            .map_err(io_error)?;
+        output.stdout.flush().map_err(io_error)?;
+    } else {
+        writeln!(output.stderr, "{message}").map_err(io_error)?;
+        output.stderr.flush().map_err(io_error)?;
+    }
+    Ok(())
+}
+
 async fn remaining_question_budget(
     room: &DeferredRoom,
     job: &Job,
@@ -390,19 +444,16 @@ struct PlanConsent<'a> {
     args: &'a Plan,
     max_usd: Option<f64>,
     interactive: bool,
-    confirm: &'a mut dyn FnMut() -> Option<bool>,
+    confirm: Option<&'a mut dyn FnMut() -> Option<bool>>,
 }
 
-fn review_stage(
+async fn review_stage(
     consent: &mut PlanConsent<'_>,
     output: &mut Output<'_>,
     stage: &str,
-    threshold: f64,
     remaining: Option<u64>,
     maximum: u64,
 ) -> Result<(), RoomError> {
-    let threshold =
-        squad_core::admission::ceiling_from_usd(threshold).map_err(|_| cost::unknown())?;
     let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
     check_allowance(maximum, remaining)?;
     if maximum == 0 {
@@ -410,9 +461,21 @@ fn review_stage(
     }
     if consent.interactive && !output.json {
         writeln!(output.stderr, "Stage worst case: {exact} ({stage})").map_err(io_error)?;
-        write!(output.stderr, "Confirm paid stage? [y/N] ").map_err(io_error)?;
-        output.stderr.flush().map_err(io_error)?;
-        if (consent.confirm)() == Some(true) {
+        let answer = if let Some(confirm) = consent.confirm.as_mut() {
+            write!(output.stderr, "Confirm paid stage? [y/N] ").map_err(io_error)?;
+            output.stderr.flush().map_err(io_error)?;
+            confirm()
+        } else {
+            crate::confirmation::read(&mut Output {
+                quiet: false,
+                json: false,
+                stdout: output.stdout,
+                stderr: output.stderr,
+            })
+            .await
+            .map_err(io_error)?
+        };
+        if answer == Some(true) {
             return Ok(());
         }
         return Err(failure(
@@ -420,8 +483,7 @@ fn review_stage(
             "Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume.",
         ));
     }
-    if maximum > threshold && !((consent.args.yes || consent.args.yes_paid) && remaining.is_some())
-    {
+    if !(consent.args.yes && consent.args.max_usd.is_some() && remaining.is_some()) {
         let replay_cap = consent
             .max_usd
             .map(|cap| cap.to_string())
@@ -544,11 +606,14 @@ async fn review_question(
     approve: &mut bool,
     consent: &mut PlanConsent<'_>,
     remaining: Option<u64>,
+    save_approval: impl FnOnce() -> Result<(), RoomError>,
 ) -> Result<Option<u8>, PlanFailure> {
     output
         .preflight(review.run_id, &PendingPreflight::Question(review.clone()))
         .map_err(io_error)?;
     output.stdout.flush().map_err(io_error)?;
+    check_allowance(review.quote.upper_bound_micros, remaining)
+        .map_err(|error| stage_failure("PRD", error))?;
     let mut pending = review.clone();
     let fits = match remaining {
         Some(remaining) => room.gate.question_receipt_within(review, remaining)?,
@@ -559,16 +624,19 @@ async fn review_question(
             consent,
             output,
             "PRD",
-            room.threshold,
             remaining,
             review.quote.upper_bound_micros,
         )
+        .await
         .map_err(|error| stage_failure("PRD", error))?;
+        Ok(())
+    } else if fits && review.quote.upper_bound_micros == 0 {
         Ok(())
     } else {
         question_approval(fits, approve)
     };
     if approval.is_ok() {
+        save_approval()?;
         let result = room
             .room
             .submit(Request::QuestionConfirm {
@@ -591,6 +659,8 @@ async fn review_question(
                 output
                     .preflight(next.run_id, &PendingPreflight::Question(next.clone()))
                     .map_err(io_error)?;
+                check_allowance(next.quote.upper_bound_micros, remaining)
+                    .map_err(|error| stage_failure("PRD", error))?;
                 pending = next;
             }
             other => {
@@ -615,7 +685,7 @@ async fn review_question(
 async fn quote_followup(room: &DeferredRoom, source: &SavedFollowup) -> Result<f64, RoomError> {
     match room
         .room
-        .submit(Request::FollowupQuote {
+        .submit(Request::FollowupCeiling {
             request_id: EventId::new(),
             source: source.clone(),
         })
@@ -687,14 +757,66 @@ async fn execute(
     };
     consent.max_usd = job.max_usd;
     save(&path, &job)?;
-    let mut question_approval = (args.yes || args.yes_paid) && job.max_usd.is_some();
+    let mut question_approval = args.yes && args.max_usd.is_some();
+    let mut second_purchase_available = args.yes && args.max_usd.is_some();
     let mut stage = 0;
     while stage < 5 {
         room.gate.hold();
         let existing = job.steps.iter().rposition(|s| s.stage == stage);
+        let state = room.state().await;
+        let mut stage_cap = job.max_usd;
         if let Some(i) = existing {
-            let state = room.state().await;
             let id = job.steps[i].id;
+            let progress = RoomHandle::progress(&state, id);
+            // A durable cursor may exist before its first room event.
+            if progress == Progress::Succeeded
+                && !crate::causal::related(&state.events, id).is_empty()
+            {
+                stage += 1;
+                continue;
+            }
+            let current_unknown = possible_charge(room, &job.steps[i]).await?;
+            let mut unknown = current_unknown;
+            if unknown.is_none() && job.steps[i].authorized.is_none() {
+                for prior in job.steps[..i]
+                    .iter()
+                    .rev()
+                    .filter(|step| step.stage == stage)
+                {
+                    unknown = possible_charge(room, prior).await?;
+                    if unknown.is_some() || prior.authorized.is_some() {
+                        break;
+                    }
+                }
+            }
+            if let Some(amount) = unknown {
+                let message = unknown_charge_message(amount);
+                if !second_purchase_available {
+                    return Err(stage_failure(
+                        STAGE_TITLES[stage],
+                        failure(
+                            ErrorCode::COST_EXCEEDED_APPROVAL,
+                            &format!(
+                                "{message} Inspect saved charges (recommended): squad -r export room --json. To review and approve a second purchase, resume with fresh --yes --max-usd covering both the retained allowance and the new stage ceiling. Cancel: retain saved work."
+                            ),
+                        ),
+                    ));
+                }
+                if current_unknown.is_some() && progress != Progress::Failed {
+                    return Err(stage_failure(
+                        STAGE_TITLES[stage],
+                        failure(
+                            ErrorCode::COST_EXCEEDED_APPROVAL,
+                            &format!(
+                                "{message} Stop the active stage in the saved room before approving a second purchase. Inspect or stop: squad --resume. Cancel: retain saved work."
+                            ),
+                        ),
+                    ));
+                }
+                second_purchase_available = false;
+                stage_cap = args.max_usd;
+                show_second_purchase(output, stage, amount, &message)?;
+            }
             if let Some(review) =
                 state
                     .room
@@ -705,10 +827,7 @@ async fn execute(
                         _ => None,
                     })
             {
-                let remaining = remaining_question_budget(room, &job, i, job.max_usd).await?;
-                job.steps[i].authorized =
-                    Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
-                save(&path, &job)?;
+                let remaining = remaining_question_budget(room, &job, i, stage_cap).await?;
                 if let Some(code) = review_question(
                     room,
                     output,
@@ -716,20 +835,17 @@ async fn execute(
                     &mut question_approval,
                     consent,
                     remaining,
+                    || {
+                        job.max_usd = stage_cap;
+                        job.steps[i].authorized =
+                            Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+                        save(&path, &job)
+                    },
                 )
                 .await?
                 {
                     return Ok(code);
                 }
-                stage += 1;
-                continue;
-            }
-            // The cursor is saved before submission. After an interrupt it
-            // can name a stage with no events, which generic progress treats
-            // as idle/succeeded.
-            if RoomHandle::progress(&state, id) == Progress::Succeeded
-                && !crate::causal::related(&state.events, id).is_empty()
-            {
                 stage += 1;
                 continue;
             }
@@ -749,9 +865,8 @@ async fn execute(
                 "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
             ).into());
         }
-        let current_state = room.state().await;
-        let existing = existing
-            .filter(|i| RoomHandle::progress(&current_state, job.steps[*i].id) != Progress::Failed);
+        let existing =
+            existing.filter(|i| RoomHandle::progress(&state, job.steps[*i].id) != Progress::Failed);
         let index = if let Some(i) = existing {
             i
         } else {
@@ -769,7 +884,7 @@ async fn execute(
         } else if !output.quiet {
             writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;
         }
-        let remaining = remaining_question_budget(room, &job, index, job.max_usd).await?;
+        let remaining = remaining_question_budget(room, &job, index, stage_cap).await?;
         let request = request(&room.room, &job, stage, id)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
@@ -799,7 +914,7 @@ async fn execute(
                 squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
             if let Err(error) = check_allowance(maximum, remaining) {
                 let shown = maximum as f64 / 1_000_000.0;
-                cost::show(output, STAGE_TITLES[stage], shown, shown, job.max_usd)?;
+                cost::show(output, STAGE_TITLES[stage], shown, shown, stage_cap)?;
                 return Err(stage_failure(STAGE_TITLES[stage], error));
             }
         }
@@ -814,10 +929,6 @@ async fn execute(
             ..
         }) = &result
         {
-            let remaining = remaining_question_budget(room, &job, index, job.max_usd).await?;
-            job.steps[index].authorized =
-                Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
-            save(&path, &job)?;
             if let Some(code) = review_question(
                 room,
                 output,
@@ -825,6 +936,12 @@ async fn execute(
                 &mut question_approval,
                 consent,
                 remaining,
+                || {
+                    job.max_usd = stage_cap;
+                    job.steps[index].authorized =
+                        Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+                    save(&path, &job)
+                },
             )
             .await?
             {
@@ -869,16 +986,9 @@ async fn execute(
         let maximum =
             squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
         let shown = maximum as f64 / 1_000_000.0;
-        cost::show(output, STAGE_TITLES[stage], shown, shown, job.max_usd)?;
+        cost::show(output, STAGE_TITLES[stage], shown, shown, stage_cap)?;
         output.stdout.flush().map_err(io_error)?;
-        let decision = review_stage(
-            consent,
-            output,
-            STAGE_TITLES[stage],
-            room.threshold,
-            remaining,
-            maximum,
-        );
+        let decision = review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await;
         if decision.is_err() {
             if job.steps[index].authorized.is_none() {
                 if let Some(p) = p {
@@ -909,6 +1019,7 @@ async fn execute(
                 ),
             ));
         }
+        job.max_usd = stage_cap;
         job.steps[index].authorized = Some(usd);
         save(&path, &job)?;
         if let Some(p) = p {
@@ -1105,6 +1216,14 @@ fn latest(
 mod question_review_tests {
     use super::question_approval;
     use crate::failure::PublicPhrase;
+
+    #[test]
+    fn question_quote_over_remaining_allowance_is_a_budget_exit() {
+        let error = super::check_allowance(600_000, Some(599_999)).unwrap_err();
+        assert_eq!(error.code, squad_protocol::ErrorCode::DAILY_MAX_REACHED);
+        assert_eq!(crate::explain::exit_code(error.code), 6);
+        assert!(super::check_allowance(600_000, Some(600_000)).is_ok());
+    }
 
     #[test]
     fn oversized_question_pauses_even_with_yes_and_preserves_consent() {

@@ -343,7 +343,8 @@ impl Router {
         let followup = match &request {
             Request::FollowupStart { source, .. }
             | Request::FollowupApprove { source, .. }
-            | Request::FollowupQuote { source, .. } => Some(source.clone()),
+            | Request::FollowupQuote { source, .. }
+            | Request::FollowupCeiling { source, .. } => Some(source.clone()),
             _ => None,
         };
         let mut outcome = match self.process_request(request, owner, options, contest_approval) {
@@ -709,7 +710,10 @@ impl Router {
             self.daily_max = limit;
             return Ok(outcome);
         }
-        if let Request::FollowupQuote { request_id, source } = &request {
+        if let Request::FollowupQuote { request_id, source }
+        | Request::FollowupCeiling { request_id, source } = &request
+        {
+            let ceiling_only = matches!(request, Request::FollowupCeiling { .. });
             if source.mode == FollowupMode::Patch {
                 let id = *request_id;
                 let source = source.clone();
@@ -759,14 +763,24 @@ impl Router {
                     config.as_ref(),
                     max,
                 )?;
-                let context = stage_approval::freeze_context(&tx, context, &plan)?;
-                let receipt = stage_approval::Receipt::new(
-                    context,
-                    &plan,
-                    entry_ceiling_requested,
-                    threshold,
-                )?;
+                let receipt = if ceiling_only {
+                    None
+                } else {
+                    let context = stage_approval::freeze_context(&tx, context, &plan)?;
+                    Some(stage_approval::Receipt::new(
+                        context,
+                        &plan,
+                        entry_ceiling_requested,
+                        threshold,
+                    )?)
+                };
                 let mut estimate = plan.estimate;
+                if ceiling_only && let Some(maximum) = plan.settings.get("worstCaseUsd") {
+                    estimate.reserved_usd = maximum
+                        .as_f64()
+                        .filter(|maximum| maximum.is_finite() && *maximum >= estimate.reserved_usd)
+                        .ok_or(StoreError::Unavailable)?;
+                }
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
                 estimate.remaining_usd = (max
@@ -777,8 +791,13 @@ impl Router {
                 tx.rollback()?;
                 Ok((estimate, receipt))
             })?;
-            let approval = Some(receipt.authority(request_id)?);
-            self.stage_quotes.insert(request_id, receipt);
+            let approval = receipt
+                .as_ref()
+                .map(|receipt| receipt.authority(request_id))
+                .transpose()?;
+            if let Some(receipt) = receipt {
+                self.stage_quotes.insert(request_id, receipt);
+            }
             return Ok(CommitOutcome {
                 result: RequestResult::Internal(InternalResult::FollowupQuote {
                     estimate,
@@ -1698,6 +1717,7 @@ pub fn request_id(request: &Request) -> EventId {
         | Request::CancelHeldWork { request_id, .. }
         | Request::RaiseDailyLimit { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
+        | Request::FollowupCeiling { request_id, .. }
         | Request::FollowupStart { request_id, .. }
         | Request::FollowupApprove { request_id, .. }
         | Request::QuestionConfirm { request_id, .. }

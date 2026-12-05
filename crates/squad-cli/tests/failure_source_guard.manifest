@@ -36,7 +36,7 @@ squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|faf0d7109c8a5972|1
-squad-cli/src/args.rs|9bdb73cac2f179c1|1
+squad-cli/src/args.rs|de7afc024a6ead13|1
 squad-cli/src/async_runtime.rs|185a95ada9755a30|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|a2fcf862ff83bbaa|1
@@ -45,7 +45,7 @@ squad-cli/src/cli.rs|d4dd584801f956f0|1
 squad-cli/src/configuration_failure.rs|c765c86cc2609b48|1
 squad-cli/src/confirmation.rs|8d81447f4c3a0b1a|1
 squad-cli/src/cost.rs|7e3875a580846a6e|1
-squad-cli/src/deferred.rs|f9a5faf578971366|1
+squad-cli/src/deferred.rs|dbb9edfd0a9b0755|1
 squad-cli/src/diagnostics.rs|39c1a99c2dae6c83|1
 squad-cli/src/doctor.rs|825541ce5b9d3d4a|1
 squad-cli/src/explain.rs|e2849254c305919f|1
@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|26130d463db7204c|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|2103f24edf69cb24|1
+squad-cli/src/plan.rs|7a93eb63b3202758|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -236,7 +236,7 @@ squad-core/src/router/held_cancel.rs|968c59c93f8d9ca4|1
 squad-core/src/router/held_cancel_tests.rs|b28e8145d0e7038e|1
 squad-core/src/router/held_quote_tests.rs|161fb90f582f50f0|1
 squad-core/src/router/human.rs|b8f4105ee19a613c|1
-squad-core/src/router/mod.rs|36ad3eccf77cb296|1
+squad-core/src/router/mod.rs|788ce4820b120823|1
 squad-core/src/router/negative_nancy.rs|35f90b0c0506a6ea|1
 squad-core/src/router/negotiate.rs|594bacb425139654|1
 squad-core/src/router/observability_tests.rs|e05e48cf54c3d923|1
@@ -338,7 +338,7 @@ squad-protocol/src/public_cause.rs|bf3ae55c92809b40|1
 squad-protocol/src/public_failure.rs|e031717cffcd3d20|1
 squad-protocol/src/rank.rs|b3125001857248de|1
 squad-protocol/src/readback.rs|968fefa2846c4b4b|1
-squad-protocol/src/requests.rs|a8755242a15a2f95|1
+squad-protocol/src/requests.rs|92f57365ce2919d9|1
 squad-protocol/src/roster.rs|06805db6e50e62fb|1
 squad-protocol/src/survey.rs|74fdb3d548a93d4a|1
 squad-protocol/src/tournament.rs|4cc84c60d389d6ed|1

@@ -41,6 +41,11 @@ pub enum Request {
         request_id: EventId,
         source: SavedFollowup,
     },
+    /// Read the full stage ceiling without retaining an approval receipt.
+    FollowupCeiling {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
     FollowupStart {
         request_id: EventId,
         source: SavedFollowup,
