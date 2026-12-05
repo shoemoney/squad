@@ -945,6 +945,11 @@ pub fn render_themed_with_limit(
     true
 }
 
+fn tournament_field(plan: &ContestPreflight) -> Option<(u64, u64)> {
+    let field = &plan.settings["defaultField"];
+    Some((field["selected"].as_u64()?, field["available"].as_u64()?))
+}
+
 #[cfg(test)]
 mod question_frame_tests {
     use super::*;
@@ -999,9 +1004,4 @@ mod question_frame_tests {
             }
         }
     }
-}
-
-fn tournament_field(plan: &ContestPreflight) -> Option<(u64, u64)> {
-    let field = &plan.settings["defaultField"];
-    Some((field["selected"].as_u64()?, field["available"].as_u64()?))
 }
