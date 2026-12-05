@@ -287,12 +287,46 @@ fn approval_refusal(
     Ok(Admission::Stopped(crate::explain::exit_code(code)))
 }
 
-fn save_contest_draft(
-    room: &DeferredRoom,
-    args: &Send,
-    run_id: EventId,
-    maximum_micros: u64,
-) -> Result<(std::path::PathBuf, String), RoomError> {
+struct ContestDraft {
+    id: EventId,
+    path: std::path::PathBuf,
+    send_command: String,
+}
+
+impl ContestDraft {
+    fn show(
+        &self,
+        output: &mut Output<'_>,
+        reviewed_ceiling: Option<u64>,
+    ) -> Result<(), RoomError> {
+        let command = match reviewed_ceiling {
+            Some(micros) => format!(
+                "{} --yes --max-usd {}.{:06}",
+                self.send_command,
+                micros / 1_000_000,
+                micros % 1_000_000
+            ),
+            None => self.send_command.clone(),
+        };
+        if output.json {
+            output
+                .record(json!({"type":"contest.draft.saved","requestId":self.id,
+                "draftPath":self.path,"resumeCommand":command}))
+                .map_err(io_error)?;
+        } else if !output.quiet {
+            let action = if reviewed_ceiling.is_some() {
+                "Review and approve a fresh quote"
+            } else {
+                "Request a fresh review"
+            };
+            writeln!(output.stdout, "Contest draft saved. {action}: {command}")
+                .map_err(io_error)?;
+        }
+        output.stdout.flush().map_err(io_error)
+    }
+}
+
+fn save_contest_draft(room: &DeferredRoom, args: &Send) -> Result<ContestDraft, RoomError> {
     use std::io::Write;
     let session = room.config.data_dir.canonicalize().map_err(io_error)?;
     let session_id = session
@@ -314,7 +348,8 @@ fn save_contest_draft(
                 "Cannot locate the data directory.",
             )
         })?;
-    let path = session.join(format!("contest-draft-{run_id}.txt"));
+    let id = EventId::new();
+    let path = session.join(format!("contest-draft-{id}.txt"));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -330,16 +365,18 @@ fn save_contest_draft(
     let quote_path =
         |path: &std::path::Path| format!("'{}'", path.to_string_lossy().replace("'", "'\\''"));
     let mut command = format!(
-        "squad --data-dir {} -r {session_id} send --file {} --yes --max-usd {}.{:06}",
+        "squad --data-dir {} -r {session_id} send --file {}",
         quote_path(root),
-        quote_path(&path),
-        maximum_micros / 1_000_000,
-        maximum_micros % 1_000_000
+        quote_path(&path)
     );
     if let Some(tokens) = args.tournament_entry_tokens {
         command.push_str(&format!(" --tournament-entry-tokens {tokens}"));
     }
-    Ok((path, command))
+    Ok(ContestDraft {
+        id,
+        path,
+        send_command: command,
+    })
 }
 
 async fn submit_contest_review(
@@ -353,12 +390,16 @@ async fn submit_contest_review(
         .map(squad_core::admission::ceiling_from_usd)
         .transpose()
         .map_err(|_| unknown())?;
+    let draft = save_contest_draft(room, args)?;
     let quote = match room.room.quote_contest(preview, ceiling).await {
         Ok(quote) => quote,
-        Err(error) if error.code == ErrorCode::COST_EXCEEDED_APPROVAL => {
-            return approval_refusal(output, None, ceiling.is_some());
+        Err(error) => {
+            draft.show(output, None)?;
+            if error.code == ErrorCode::COST_EXCEEDED_APPROVAL {
+                return approval_refusal(output, None, ceiling.is_some());
+            }
+            return Err(crate::adapter::error(error));
         }
-        Err(error) => return Err(crate::adapter::error(error)),
     };
     let micros = quote.maximum_micros;
     if output.json {
@@ -377,27 +418,14 @@ async fn submit_contest_review(
         .map_err(io_error)?;
     }
     output.stdout.flush().map_err(io_error)?;
-    let mut draft = None;
-    if micros > 0 && !(args.yes || args.yes_paid || ceiling.is_some()) {
-        let (path, command) = save_contest_draft(room, args, quote.run_id, micros)?;
-        if output.json {
-            output
-                .record(
-                    json!({"type":"contest.draft.saved","requestId":quote.run_id,
-                "draftPath":path,"resumeCommand":command}),
-                )
-                .map_err(io_error)?;
-        } else {
-            writeln!(output.stdout,
-                "Contest draft saved. Review and approve a fresh quote with the current settings: {command}")
-                .map_err(io_error)?;
-        }
-        output.stdout.flush().map_err(io_error)?;
+    let needs_review = micros > 0 && !(args.yes || args.yes_paid || ceiling.is_some());
+    if needs_review {
+        draft.show(output, Some(micros))?;
         match crate::confirmation::read_question(output)
             .await
             .map_err(io_error)?
         {
-            Some(true) => draft = Some(path),
+            Some(true) => {}
             Some(false) => return Ok(Admission::Stopped(0)),
             None => {
                 let code = ErrorCode::COST_EXCEEDED_APPROVAL;
@@ -416,10 +444,10 @@ async fn submit_contest_review(
     }
     let result = room.room.confirm_contest_quote(quote.receipt_id).await;
     if matches!(result, RequestResult::Accepted { .. }) {
-        if let Some(path) = draft {
-            let _ = std::fs::remove_file(path);
-        }
+        let _ = std::fs::remove_file(&draft.path);
         room.gate.allow(None);
+    } else if !needs_review {
+        draft.show(output, None)?;
     }
     Ok(Admission::submitted(result))
 }

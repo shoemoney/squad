@@ -76,7 +76,7 @@ impl PublicPhrase {
                 "Model checks cannot use --no-wait. Wait for the checks (recommended): squad send /ping. Cancel: leave the session without running checks."
             }
             TooManyQuotes => {
-                "At most 12 saved messages can be quoted. Remove extra --quote references (recommended), then retry. Cancel: keep the saved messages."
+                "You can quote at most 12 saved messages. Remove extra --quote references (recommended), then retry. Cancel: keep the saved messages."
             }
             PingQuestionReview => {
                 "The model checks need approval for the shown maximum. Review a fresh quote and approve once (recommended): squad -r ping --yes. Cancel: keep the session without running these checks."

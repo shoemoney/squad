@@ -1325,6 +1325,9 @@ def contest_receipt(room):
             work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
         if code != 0:
             assert not room.chat(start) and work == 0
+            saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+            assert Path(saved['draftPath']).read_text() == '@all $tournament Design a bounded queue'
+            assert '--yes' not in saved['resumeCommand']
         else:
             quote = next(r for r in records if r['type'] == 'cost.quote')
             assert quote['receiptId'] and quote['maximumMicros'] > 0
@@ -1346,7 +1349,7 @@ def contest_receipt(room):
     import shlex
     command = shlex.split(saved['resumeCommand'])
     assert command[:2] == ['squad', '--data-dir']
-    child.invoke(*command[3:], '--json', json_output=True)
+    child.invoke(*command[1:], '--json', json_output=True, default_data=False)
     assert room.chat(start)
 
     cancelled = room.fork('cancelled-draft')
@@ -1423,7 +1426,7 @@ def question_review(room):
         posts = room.chat(start)
         assert len(posts) == int(approved), (name, posts)
 
-    for option, expected in [(','.join(map(str, range(1, 14))), 'At most 12'),
+    for option, expected in [(','.join(map(str, range(1, 14))), 'at most 12'),
                              ('999999', 'No saved message at sequence 999999')]:
         for machine in (False, True):
             child = room.fork(f'quote-{option[:3]}-{machine}')
