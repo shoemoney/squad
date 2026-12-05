@@ -192,6 +192,9 @@ pub enum Refusal {
     AcceptedQuoteExhausted,
     SessionRetired,
     StaleWork,
+    PermitConsumed,
+    PaidReceiptChanged,
+    ContestPaused,
     ProducerForbidden,
     ApprovalRequired,
 }
@@ -210,7 +213,9 @@ impl Refusal {
             | Self::CallerCeilingExceeded
             | Self::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
             Self::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
-            Self::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+            Self::StaleWork | Self::PermitConsumed => ErrorCode::STALE_WORK_ATTEMPT,
+            Self::PaidReceiptChanged => ErrorCode::CONTEST_PLAN_STALE,
+            Self::ContestPaused => ErrorCode::CONTEST_BUSY,
             Self::ProducerForbidden => ErrorCode::PRODUCER_FORBIDDEN,
         }
     }
@@ -232,6 +237,15 @@ impl Refusal {
             }
             Self::StaleWork => {
                 "This work changed before sending. Refresh the work (recommended), review a new quote, or cancel."
+            }
+            Self::PermitConsumed => {
+                "This send permission has already been used or retired. No provider call was started. [Enter] Return to saved work (recommended); [Esc] cancel."
+            }
+            Self::PaidReceiptChanged => {
+                "The paid approval no longer covers this request. No provider call was started. [r] Review the updated quote (recommended); [k] keep saved work; [Esc] cancel."
+            }
+            Self::ContestPaused => {
+                "This contest is paused because an earlier result is unknown. No provider call was started. [Enter] Keep saved work (recommended); [s] stop the contest; [Esc] cancel."
             }
             Self::SessionRetired => {
                 "This session was deleted and cannot start work. Open another session, create a session, or quit."

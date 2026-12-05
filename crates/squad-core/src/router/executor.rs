@@ -582,6 +582,14 @@ pub fn failed(
             terminal(tx, group, id, &work, failure)?;
             return Ok(group.accepted(id));
         }
+        if managed && !may_have_sent && work.contest_id.is_some() && failure.code == ErrorCode::CONTEST_BUSY {
+            // The final send gate found the contest paused. Keep the public
+            // cause and return the unsent hold instead of scheduling a retry.
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
         if work.kind == WorkKind::JudgeTournament
             && matches!(failure.code, ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_EXCEEDED_APPROVAL) {
             failure.retryable = false;

@@ -128,7 +128,8 @@ pub fn approved_paid_binding(
         || saved.unit_micros <= 0
         || saved.amount_micros < saved.unit_micros
     {
-        return Err(crate::error::invalid(
+        return Err(crate::StoreError::Domain(
+            squad_protocol::ErrorCode::CONTEST_PLAN_STALE,
             "Paid contest approval no longer matches its saved mapping",
         ));
     }
@@ -159,7 +160,8 @@ pub(crate) fn work_paid_approval(
         .transpose()?
         .flatten();
     if saved.model != bound_model || live.as_ref() != Some(&saved) {
-        return Err(crate::error::invalid(
+        return Err(crate::StoreError::Domain(
+            squad_protocol::ErrorCode::CONTEST_PLAN_STALE,
             "Paid contest receipt no longer covers this work",
         ));
     }
