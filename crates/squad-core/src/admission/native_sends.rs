@@ -798,6 +798,12 @@ impl AdmissionOwner {
                         let start = start_id.clone();
                         move |db| squad_store::accounting::native_failure_outcome(db, &start)
                     }) {
+                        // A typed pre-wire refusal is authoritative even if the
+                        // accounting row cannot be read to classify a wire.
+                        _ if matches!(error,
+                            TransportError::AdmissionRefused { .. }
+                            | TransportError::ContestApprovalExceeded { .. }
+                            | TransportError::RequestNotSent) => None,
                         Ok(Some(squad_store::accounting::NativeFailureOutcome::Unconfirmed)) | Err(_) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         // Ordinary HTTP rejections already carry their complete status.
@@ -809,10 +815,7 @@ impl AdmissionOwner {
                                 | TransportError::Deadline | TransportError::IdleTimeout
                                 | TransportError::FirstTokenTimeout { .. }) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
-                        Ok(None) if !sealed_zero_rejection && !matches!(error,
-                            TransportError::AdmissionRefused { .. }
-                            | TransportError::ContestApprovalExceeded { .. }
-                            | TransportError::RequestNotSent) =>
+                        Ok(None) if !sealed_zero_rejection =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         _ => None,
                     };
