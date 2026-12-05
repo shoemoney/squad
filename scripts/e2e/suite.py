@@ -1374,7 +1374,7 @@ def contest_receipt(room):
     assert len(files) == 1 and files[0].read_text() == draft
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
     replay = next(line for line in result['stdout'].splitlines() if 'Replay command' in line)
-    assert 'approves a fresh quote and sends the draft up to the shown cap' in replay
+    assert 'Running the replay command approves and sends a fresh quote up to the stated cap.' in result['stdout']
     through_prompt = result['stdout'] + result['stderr'].split('Choice: ', 1)[0]
     assert through_prompt.count('(recommended)') == 1, through_prompt
     assert '1. Cancel (recommended)' in through_prompt
