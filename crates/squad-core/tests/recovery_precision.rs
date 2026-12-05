@@ -153,12 +153,20 @@ fn affordable_followup_alternative_label_preserves_the_checked_quote() {
         let Some(alternative) = recovery
             .options
             .iter()
-            .find(|o| o.selected && o.action == RecoveryAction::Submit)
+            .find(|o| o.action == RecoveryAction::Submit)
         else {
             observed.push(format!("limit {limit}: {result:?}"));
             continue;
         };
         assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{result:?}");
+        assert!(!alternative.selected);
+        let selected = recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .collect::<Vec<_>>();
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].action, RecoveryAction::Cancel);
         let candidate: SavedFollowup =
             serde_json::from_str(alternative.draft.as_ref().unwrap()).unwrap();
         assert!(candidate.participants.len() < 4);
