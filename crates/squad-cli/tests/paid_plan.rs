@@ -771,7 +771,13 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
         let text = String::from_utf8_lossy(&result.stdout);
         assert!(
             text.contains("--confirm-question")
-                || (text.contains("--max-usd") && text.contains("--yes-paid")),
+                || (text.contains("--max-usd") && text.contains("--yes-paid"))
+                || records.iter().any(|record| {
+                    record["type"] == "contest.draft.saved"
+                        && record["resumeCommand"].as_str().is_some_and(|command| {
+                            command.contains("--max-usd") && command.contains(" --yes ")
+                        })
+                }),
             "{args:?}: {text}"
         );
         assert!(

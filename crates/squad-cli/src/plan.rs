@@ -121,8 +121,21 @@ async fn usage(
     }
     let known = charges.values().flatten().copied().fold(0.0, |a, b| a + b);
     let unknown = charges.values().filter(|n| n.is_none()).count();
-    if output.json && interrupted {
-        output.record(json!({"type":"usage.total","interrupted":true,"paused":true,"calls":charges.len(),"knownCostUsd":known,"unknownCostCalls":unknown,"chargesFinal":false,"checkCommand":"squad -r export room --json","resumeCommand":"squad -r run plan"})).map_err(io_error)?;
+    if output.json && (interrupted || !charges.is_empty()) {
+        let mut total = json!({
+            "type": "usage.total",
+            "calls": charges.len(),
+            "knownCostUsd": known,
+            "unknownCostCalls": unknown,
+            "chargesFinal": !interrupted && unknown == 0,
+            "checkCommand": "squad -r export room --json",
+        });
+        if interrupted {
+            total["interrupted"] = json!(true);
+            total["paused"] = json!(true);
+            total["resumeCommand"] = json!("squad -r run plan");
+        }
+        output.record(total).map_err(io_error)?;
     } else if !output.json && !output.quiet && !charges.is_empty() {
         writeln!(output.stdout,"Usage: {} calls; known cost ${known:.6}; unknown/not-final calls: {unknown}. Check later (recommended): squad -r export room --json with the same session and --data-dir; late charges may still arrive.",charges.len()).map_err(io_error)?;
     }
