@@ -775,7 +775,7 @@ impl AdmissionOwner {
                 }
                 let previous=start_id.clone();
                 let (sealed_zero_rejection, ordinary_rate_limit)=owner.store.call(move|db|Ok(db.query_row(
-                    "SELECT state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
+                    "SELECT state='settled' AND outcome_status IS 429 AND settled_cost_micros IS 0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
                             outcome_reason IS 'RateLimited'
                      FROM admission_starts WHERE start_id=?",
                     [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?))
