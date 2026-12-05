@@ -33,7 +33,7 @@ pub fn save(
         if state.state == DebateStatus::Failed {
             cancel_unsent(tx, group, id, state.debate_id)?;
         }
-        release_terminal_plan(tx, state.debate_id)?;
+        super::stop::release_terminal_plan(tx, state.debate_id)?;
         squad_store::history::release(tx, state.debate_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'", [state.debate_id.to_string()])?;
     }
@@ -75,53 +75,6 @@ fn cancel_unsent(
 }
 
 /// Return unused cash. Keep the plan identity until outstanding sends settle.
-pub(crate) fn release_terminal_plan(tx: &Transaction<'_>, debate: DebateId) -> Result<()> {
-    let debate = debate.to_string();
-    let mut reservations = tx.prepare(
-        "SELECT r.reservation_id,r.day,r.amount_micros FROM reservations r
-         JOIN contests c ON c.contest_id=r.contest_id
-         WHERE c.contest_id=? AND c.kind='debate' AND c.active=0
-           AND r.work_id IS NULL AND r.unresolved=0",
-    )?;
-    let rows = reservations
-        .query_map([&debate], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-            ))
-        })?
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-    if rows.is_empty() {
-        return Ok(());
-    }
-    let in_flight: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM attempts a
-         WHERE a.debate_id=?1 AND (a.unresolved=1 OR EXISTS(
-             SELECT 1 FROM admission_starts s WHERE s.state IN ('sending','unknown')
-             AND ((s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt)
-               OR (s.work_id=a.work_id AND s.attempt=a.attempt)))))",
-        [&debate],
-        |row| row.get(0),
-    )?;
-    for (reservation, day, amount) in rows {
-        if amount != 0 {
-            squad_store::accounting::release_daily(tx, &day, amount)?;
-        }
-        if in_flight {
-            tx.execute(
-                "UPDATE reservations SET amount_micros=0,amount_usd=0 WHERE reservation_id=?",
-                [reservation],
-            )?;
-        } else {
-            tx.execute(
-                "DELETE FROM reservations WHERE reservation_id=?",
-                [reservation],
-            )?;
-        }
-    }
-    Ok(())
-}
 pub fn prepare(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
@@ -479,8 +432,8 @@ mod plan_teardown_tests {
                 tx.execute("UPDATE admission_starts SET state='settled',settled_cost_micros=11 WHERE generation_work_id=?", [&work])?;
                 tx.execute("UPDATE attempts SET outcome='completed',unresolved=0,reported_cost_micros=11 WHERE work_id=?", [&work])?;
                 tx.execute("UPDATE spend_daily SET spent_micros=11,reserved_micros=0,unknown_calls=0 WHERE day=?", [day])?;
-                release_terminal_plan(&tx, contest)?;
-                release_terminal_plan(&tx, contest)?;
+                crate::router::stop::release_terminal_plan(&tx, contest)?;
+                crate::router::stop::release_terminal_plan(&tx, contest)?;
                 let removed: bool = tx.query_row(
                     "SELECT NOT EXISTS(SELECT 1 FROM reservations WHERE reservation_id=?)",
                     [&pool],

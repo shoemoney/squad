@@ -52,20 +52,7 @@ pub fn save(
         params![e.commit.seq.get(), state.contest_id.to_string()],
     )?;
     if state.state.is_terminal() {
-        let mut q=tx.prepare("SELECT reservation_id,day,amount_micros FROM reservations WHERE contest_id=? AND work_id IS NULL AND unresolved=0")?;
-        let rows = q
-            .query_map([state.contest_id.to_string()], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, i64>(2)?,
-                ))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        for (r, d, a) in rows {
-            squad_store::accounting::release_daily(tx, &d, a)?;
-            tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
-        }
+        super::stop::release_terminal_plan(tx, state.contest_id)?;
         squad_store::history::release(tx, state.contest_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[state.contest_id.to_string()])?;
     }

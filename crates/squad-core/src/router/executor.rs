@@ -67,8 +67,8 @@ pub fn account(
                 };
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
-            if let Some(debate) = record.debate_id {
-                super::debates::release_terminal_plan(tx, debate)?;
+            if let Some(contest) = record.debate_id.or(record.contest_id) {
+                super::stop::release_terminal_plan(tx, contest)?;
             }
             let physical_receipt = physical.as_ref().map(|source| {
                 let receipt = crate::admission::ProviderReceipt::from_record(&record)
