@@ -2434,7 +2434,7 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
         .collect::<Vec<_>>();
     let mut pty = Pty::spawn_sized(root.path(), None, &extra, 80, 24);
     pty.wait_for("startup recovery", |s| {
-        s.contains("Model check needs attention")
+        s.contains("Model check needs attention") && s.contains("0 models answered; 8 did not.")
     });
     pty.send(b"m");
     pty.wait_for("startup failed-model picker", |s| {
@@ -2444,7 +2444,7 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
             && s.contains("q Quit")
-            && s.contains("7 models answered; 1 did not.")
+            && s.contains("0 models answered; 8 did not.")
     });
     assert!(pty.child.try_wait().unwrap().is_none());
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
@@ -3274,7 +3274,9 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         pty.wait_for("safe delete confirmation", |s| {
             s.contains("Delete session: Renamed fixture")
                 && s.contains("> Keep")
-                && s.contains("Exports saved elsewhere")
+                && s.contains("Daily spend is retained.")
+                && s.contains("Delete conversation; keep files")
+                && s.contains("Delete conversation and session files")
         });
         pty.send(b"\x1b");
         pty.wait_for("delete Escape keeps session", |s| {
