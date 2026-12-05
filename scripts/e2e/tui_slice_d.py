@@ -152,14 +152,10 @@ def small_roster_recovery(r, mode):
     assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
     r.send('Enter',label='small-roster-reopen');r.wait('wizard.participants')
     r.send('Enter',label='small-roster-select-models')
-    r.wait(lambda s:s.get('id') in ('setup.key','setup.consent','setup.scan','setup.picker'),40)
-    if r.state()['id']=='setup.key':
-        r.send(text='fixture-key',label='small-roster-fixture-key')
-        r.wait(lambda s:s.get('id')=='setup.key' and s.get('input_length')==len('fixture-key')
-               and 'Check this key' in r.tm('capture-pane','-p','-t','review'))
-        r.send('Enter',label='small-roster-key-submit')
-        r.wait(lambda s:s.get('id') in ('setup.consent','setup.scan','setup.picker'),30)
-    if r.state()['id']=='setup.consent':
+    # The existing room key is already populated and validated automatically.
+    # Do not type into the key screen while that validation is in progress.
+    scan = r.wait(lambda s:s.get('id') in ('setup.consent','setup.scan','setup.picker'),40)
+    if scan['id']=='setup.consent':
         def paid_scan_drawn(_):
             pane=r.tm('capture-pane','-p','-t','review')
             return 'Approve this exact paid scan' in pane and 'Exact scan maximum:' in pane
