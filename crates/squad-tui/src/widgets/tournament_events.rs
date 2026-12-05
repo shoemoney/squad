@@ -39,6 +39,7 @@ impl TournamentView {
             EnvelopePayload::TournamentSetup(s) => {
                 self.id = Some(s.contest_id);
                 self.prompt = s.prompt.clone();
+                self.honorary_judge = s.judge_model.clone();
                 self.judge_model = if s.jury == TournamentJury::Peers {
                     "peers".into()
                 } else {

@@ -250,7 +250,7 @@ fn check_tools(list: &Value) {
         4
     );
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
-    for name in ["prompt", "participants", "request_id", "confirm"] {
+    for name in ["prompt", "request_id", "confirm"] {
         assert_eq!(
             ask["inputSchema"]["properties"][name],
             start["inputSchema"]["properties"][name]
@@ -260,6 +260,18 @@ fn check_tools(list: &Value) {
             "{start}"
         );
     }
+    let tournament_participants = &start["inputSchema"]["properties"]["participants"];
+    let ask_participants = &ask["inputSchema"]["properties"]["participants"];
+    for key in ["items", "type"] {
+        assert_eq!(tournament_participants[key], ask_participants[key]);
+    }
+    assert!(
+        tournament_participants["description"]
+            .as_str()
+            .unwrap()
+            .contains("first four available members")
+    );
+    assert!(start["inputSchema"]["properties"]["max_usd"].is_object());
 }
 
 struct StdioMcp {
@@ -556,6 +568,66 @@ async fn stdio_requires_server_opt_in_for_self_confirmation() {
 }
 
 #[tokio::test]
+async fn stdio_tournament_ceiling_quote_requires_its_exact_one_use_receipt() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let request = json!({"prompt": "Write a plan", "max_usd": 100.0});
+    let quote = session
+        .tool("squad_tournament_start", request.clone())
+        .await;
+    assert_eq!(quote["status"], "pending_confirmation", "{quote}");
+    assert_eq!(quote["participants"], json!(["a", "b", "c"]));
+    assert_eq!(quote["votingCalls"], 6);
+    assert_eq!(quote["honoraryJudgeAttemptsOnlyIfNeeded"], 6);
+    let maximum = quote["maximumMicros"].as_u64().unwrap();
+    assert!(maximum > 0);
+    let mut too_low = request;
+    too_low["max_usd"] = json!((maximum - 1) as f64 / 1e6);
+    session
+        .assert_tool_error("squad_tournament_start", too_low, "COST_EXCEEDED_APPROVAL")
+        .await;
+    let approval = json!({
+        "run_id": quote["runId"],
+        "receipt_id": quote["receiptId"],
+        "confirm": true,
+    });
+    let mut wrong_run = approval.clone();
+    wrong_run["run_id"] = json!("019a0000-0000-7000-8000-000000000099");
+    session
+        .assert_tool_error(
+            "squad_contest_confirm",
+            wrong_run,
+            "INVALID_STATE_TRANSITION",
+        )
+        .await;
+    assert!(provider.captured_bodies().await.is_empty());
+    let start = session
+        .tool("squad_contest_confirm", approval.clone())
+        .await;
+    assert_eq!(start["runId"], quote["runId"]);
+    let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+    let cap: i64 = db.query_row(
+        "SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests WHERE contest_id=?",
+        [start["contestId"].as_str().unwrap()],
+        |row| row.get(0),
+    ).unwrap();
+    assert_eq!(u64::try_from(cap).unwrap(), maximum);
+    session
+        .assert_tool_error(
+            "squad_contest_confirm",
+            approval,
+            "INVALID_STATE_TRANSITION",
+        )
+        .await;
+    session.tool("squad_contest_cancel", run_args(&start)).await;
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
@@ -563,6 +635,7 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     let start_args = json!({
         "prompt": "Plan a Supabase migration with a rollback drill.",
         "participants": ["a", "b", "c"],
+        "jury": "judge",
         "request_id": "019a0000-0000-7000-8000-000000000001"
     });
     let start = session
@@ -1071,6 +1144,7 @@ mod offline;
 
 #[tokio::test]
 async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
+    use squad_protocol::{DebateTurnOutcome, EnvelopePayload, MessageId};
     use squad_tui::{
         composed::Composed,
         fx::{ColorTier, Palette},
@@ -1118,6 +1192,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             .unwrap();
         assert_eq!(confirm_threshold, 100.0);
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
+        command.env("SQUAD_DEBATE_CONFIRM_USD", "200");
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
         let mut client = StdioMcp::start(&mut command).await;
@@ -1126,7 +1201,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             roster["participants"].as_array().unwrap().len(),
             if count == 4 { 5 } else { 7 }
         );
-        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
@@ -1190,7 +1265,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert_eq!(result["usage"]["calls"], if count == 4 { 12 } else { 33 });
         assert_eq!(result["usage"]["unknownCalls"], 0);
         eprintln!("R5 result {count} entrants: {result}");
-        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(
             calibrated["estimatedUsd"].as_f64().unwrap() < start["estimatedUsd"].as_f64().unwrap(),
             "calibration did not use prior runs: {calibrated}"
@@ -1215,28 +1290,23 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             ..Default::default()
         });
         let mut composed = Composed::default();
-        composed.toggle_verdict(); // F7, the advertised Details action.
         composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
-        let id = start["contestId"].as_str().unwrap().parse().unwrap();
-        let card = composed.transcript.message(id).unwrap();
-        for (contest, view) in &session.tournaments {
-            if contest.to_string() != start["contestId"].as_str().unwrap() {
-                continue;
-            }
-            for round in &view.rounds {
-                for entry in &round.entries {
-                    assert!(card.source.contains(&entry.text), "missing answer");
-                }
-                for rank in &round.ranking {
-                    assert!(card.source.contains(&rank.critique), "missing critique");
-                }
+        for event in &session.snapshot.events {
+            if let EnvelopePayload::TournamentEntry(entry) = &event.content
+                && let DebateTurnOutcome::Completed { content, .. } = &entry.outcome
+            {
+                let id = MessageId::from_event(event.base.id);
+                let card = composed.transcript.message(id).unwrap();
+                let body = card
+                    .before_body
+                    .iter()
+                    .skip(1)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert_eq!(&body, content);
             }
         }
-        assert!(
-            card.source.contains("F7"),
-            "missing details key: {}",
-            card.source
-        );
     }
 }
 
@@ -1438,7 +1508,8 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
         .data_dir;
     let db = rusqlite::Connection::open(data.join("squad.db")).unwrap();
     db.execute(
-        "UPDATE room_questions SET expires_at='2000-01-01T00:00:00Z' WHERE run_id=?",
+        "UPDATE room_questions SET expires_at='2000-01-01T00:00:00Z',
+             request_json=json_set(request_json,'$.review.expiresAt','2000-01-01T00:00:00Z') WHERE run_id=?",
         [start["runId"].as_str().unwrap()],
     )
     .unwrap();
@@ -1613,17 +1684,21 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             .contains("judge or peers")
     );
     let judge = session
-        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
+        .tool(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","jury":"judge"}),
+        )
         .await;
     session.tool("squad_contest_cancel", run_args(&judge)).await;
     let peer = session
-        .tool(
-            "squad_tournament_start",
-            json!({"prompt":"Plan","jury":"peers"}),
-        )
+        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
         .await;
     assert!(peer["estimatedUsd"].as_f64().unwrap() > judge["estimatedUsd"].as_f64().unwrap());
     assert!(peer["reservedUsd"].as_f64().unwrap() > judge["reservedUsd"].as_f64().unwrap());
+    assert_eq!(peer["participants"], json!(["a", "b", "c"]));
+    assert_eq!(peer["defaultField"]["selected"], 3);
+    assert_eq!(peer["defaultField"]["available"], 3);
+    assert_eq!(peer["honoraryJudgeReservedCallsOnlyIfNeeded"], 6);
     assert_eq!(peer["jury"], "peers");
     assert_eq!(peer["votingCalls"], 6);
     let run = run_args(&peer);
@@ -1676,10 +1751,17 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
         "{result}"
     );
+    let log = result["fullLogPath"].as_str().unwrap();
+    assert!(log.ends_with("log.md"));
+    assert!(
+        std::fs::read_to_string(log)
+            .unwrap()
+            .contains("Peer ballot")
+    );
     let markdown = result["markdown"].as_str().unwrap();
-    assert!(markdown.contains("Entrants voted:"), "{result}");
+    assert!(markdown.contains("Participants judging:"), "{result}");
     assert!(markdown.contains("Ballot unavailable"), "{result}");
-    assert!(markdown.contains("Judge (fallback):"), "{result}");
+    assert!(markdown.contains("Honorary judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
     let mut literal = false;
     let mut quote = 0usize;
@@ -1696,6 +1778,32 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         }
     }
     assert!(!prose.contains("score 9.000/10"), "{prose}");
+    let (summary, exchange) = markdown
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING.trim())
+        .expect("the result includes the saved exchange");
+    assert!(!summary.contains("score 9.000/10"));
+    assert!(exchange.contains("saved feedback for @"));
+    assert!(exchange.contains("score 9.000/10"));
+    let id = result["rankings"][0]["contestId"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let file = root.path().join("parity.md");
+    let mut cli_stdout = Vec::new();
+    let mut args = squad_cli::args::Export {
+        scope: squad_protocol::ExportScope::Tournament,
+        id: Some(id),
+        output: None,
+    };
+    squad_cli::export::run(&data, &args, &mut cli_stdout).unwrap();
+    args.output = Some(file.clone());
+    squad_cli::export::run(&data, &args, &mut Vec::new()).unwrap();
+    let mut tui_export = Vec::new();
+    squad_tui::actions::save_export(&mut tui_export, markdown).unwrap();
+    assert_eq!(cli_stdout, markdown.as_bytes());
+    assert_eq!(std::fs::read(file).unwrap(), markdown.as_bytes());
+    assert_eq!(tui_export, markdown.as_bytes());
     session.finish().await;
 }
 
@@ -1846,6 +1954,37 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         requests,
         "Refusals must not dispatch provider calls"
     );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn direct_tournament_uses_four_members_unless_a_field_is_explicit() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut command = offline_squad(root.path(), &provider);
+    command.envs([
+        ("SQUAD_MODEL_MEMBER3", "fixture/member3"),
+        ("SQUAD_MODEL_MEMBER4", "fixture/member4"),
+        ("SQUAD_MODEL_MEMBER5", "fixture/member5"),
+    ]);
+    let mut session = StdioMcp::start(&mut command).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    let members = roster["participants"].as_array().unwrap();
+    assert!(members.len() >= 6, "{roster}");
+    for args in [
+        json!({"subject":"Plan a release", "max_usd":100}),
+        json!({"subject":"Plan a release", "max_usd":100,
+            "members":["member0","member1","member2","member3","member4","member5"]}),
+    ] {
+        let count = args["members"].as_array().map_or(4, Vec::len);
+        let result = session.tool("squad_tournament", args).await;
+        assert_eq!(result["status"], "COMPLETE", "{result}");
+        assert_eq!(
+            result["placements"].as_array().unwrap().len(),
+            count,
+            "{result}"
+        );
+    }
     session.finish().await;
 }
 

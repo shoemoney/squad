@@ -92,6 +92,7 @@ pub struct App {
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub session_name: Option<String>,
+    pub(crate) tournament_archive: Option<crate::tournament_scrollback::LogPage>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -157,6 +158,10 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    tournament_field_change: Option<(String, String, bool, u32)>,
+    tournament_field_original: Option<String>,
+    pub(crate) tournament_discard_prompt: Option<crate::widgets::menu::Menu<bool>>,
+    tournament_parked_draft: Option<crate::widgets::input::InputState>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
@@ -445,6 +450,7 @@ impl App {
             session: Session::default(),
             session_id: None,
             session_name: None,
+            tournament_archive: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -516,6 +522,10 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            tournament_field_change: None,
+            tournament_field_original: None,
+            tournament_discard_prompt: None,
+            tournament_parked_draft: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
@@ -555,6 +565,11 @@ impl App {
                 .recovery_entry_tokens
                 .take()
                 .or(input.tournament_entry_tokens);
+            if squad_protocol::parser::uses_default_tournament_field(input.text.as_str()) {
+                input
+                    .tournament_entry_tokens
+                    .get_or_insert(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+            }
         }
         if self.palette_replay
             && !matches!(
@@ -1102,6 +1117,28 @@ impl App {
         self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
+        if let Some((original, draft, all, tokens)) = self.tournament_field_change.take()
+            && cancelled_admission
+        {
+            if !self.input.text().is_empty() && self.input.text() != original {
+                self.tournament_parked_draft = Some(std::mem::take(&mut self.input));
+            }
+            self.input.restore_submission(&draft);
+            self.tournament_field_original = (!all).then_some(draft);
+            self.recovery_entry_tokens = Some(tokens);
+            self.refresh_preview();
+            if all {
+                self.submit();
+                self.restore_tournament_parked_draft();
+            } else {
+                self.completion_open = true;
+                self.notice = Some(if self.tournament_parked_draft.is_some() {
+                    "Choose entrants with @ mentions. Enter requotes; Esc lets you return to your other draft."
+                } else {
+                    "Choose entrants with @ mentions, then Enter to get a fresh quote."
+                }.into());
+            }
+        }
         if std::mem::take(&mut self.interrupt_pending) {
             if cancelled_preflight {
                 self.request_quit();
@@ -1956,6 +1993,43 @@ impl App {
     }
     /// Keys a visible read-only surface lets through. `handle` and the palette
     /// both ask this, so the palette cannot offer a key `handle` swallows.
+    pub(crate) fn choose_tournament_field(&mut self, all: bool) -> bool {
+        if self.awaiting_ack {
+            return false;
+        }
+        let Some(PendingPreflight::Contest(plan)) = self.session.snapshot.preflights.first() else {
+            return false;
+        };
+        if !plan.settings["defaultField"].is_object() {
+            return false;
+        }
+        let Some(draft) = &self.submitted_draft else {
+            return false;
+        };
+        let draft = if all {
+            format!("@all {draft}")
+        } else {
+            format!("{draft} @")
+        };
+        let tokens = plan.settings["entryVisibleTokens"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let cancel = actions::preflight(&PendingPreflight::Contest(plan.clone()), false);
+        self.tournament_field_change = Some((
+            self.submitted_draft.clone().unwrap_or_default(),
+            draft,
+            all,
+            tokens,
+        ));
+        self.guided_chain_review = None;
+        self.guided.admission_origin = None;
+        self.preflight_cancel_pending = true;
+        self.preflight_restore_pending = true;
+        self.queue(cancel);
+        true
+    }
+
     pub(crate) fn read_only_allows(&self, key: &crossterm::event::KeyEvent) -> bool {
         if self.debug_open {
             bindings::matches(key, Action::Debug)
@@ -2075,7 +2149,83 @@ impl App {
         self.viewport_size.width >= crate::layout::MIN_WIDTH
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
+    fn restore_tournament_parked_draft(&mut self) {
+        if let Some(draft) = self.tournament_parked_draft.take() {
+            self.input = draft;
+            self.refresh_preview();
+        }
+    }
+
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.tournament_archive_event(&event) {
+            return;
+        }
+        if let Some(menu) = &mut self.tournament_discard_prompt {
+            match event {
+                Event::Paste(text) => {
+                    self.tournament_discard_prompt = None;
+                    self.focus_input = true;
+                    if let Some(action) = self.input_events.translate(Event::Paste(text)) {
+                        self.edit(action);
+                    }
+                    return;
+                }
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    if let crate::widgets::menu::Choice::Selected(discard) = menu.key(key) {
+                        self.tournament_discard_prompt = None;
+                        if discard {
+                            if let Some(parked) = self.tournament_parked_draft.take() {
+                                self.input = parked;
+                            } else if let Some(original) = &self.tournament_field_original {
+                                self.input.restore_submission(original);
+                            }
+                            self.tournament_field_original = None;
+                            self.recovery_entry_tokens = None;
+                            self.refresh_preview();
+                        }
+                    }
+                    self.dirty = true;
+                    return;
+                }
+                Event::Resize(..) => {}
+                _ => return,
+            }
+        }
+        if self.tournament_field_original.is_some()
+            && matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc)
+        {
+            self.completion_open = false;
+            if self.tournament_field_original.as_deref() != Some(self.input.text()) {
+                use crate::widgets::menu::{Menu, OptionRow};
+                let options = [
+                    ('e', "Keep editing (recommended)", false),
+                    ('d', "Discard changes", true),
+                ]
+                .into_iter()
+                .map(|(key, label, action)| OptionRow {
+                    key,
+                    label: label.into(),
+                    compact_label: None,
+                    description: String::new(),
+                    price: None,
+                    action,
+                })
+                .collect();
+                let mut menu = Menu::new(
+                    vec!["Discard changes to Tournament entrants?".into()],
+                    options,
+                    0,
+                );
+                menu.hint = "↑/↓ select · Enter choose · Esc keep editing".into();
+                self.tournament_discard_prompt = Some(menu);
+            } else {
+                self.tournament_field_original = None;
+                self.recovery_entry_tokens = None;
+                self.restore_tournament_parked_draft();
+            }
+            self.dirty = true;
+            return;
+        }
         if matches!(&event, Event::Key(key)
             if key.code == KeyCode::Enter && !key.modifiers.is_empty())
         {
@@ -2815,7 +2965,19 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.open_error_details() || self.open_followup_details() {
+                        if self.open_error_details() {
+                            return;
+                        }
+                        if self
+                            .session
+                            .latest_lifecycle()
+                            .is_some_and(|lifecycle| lifecycle.kind == ContestKind::Tournament)
+                        {
+                            self.composed.toggle_verdict();
+                            self.dirty = true;
+                            return;
+                        }
+                        if self.open_followup_details() {
                             return;
                         }
                         if !self.status_notices.is_empty() {
@@ -2921,6 +3083,13 @@ impl App {
                             self.dirty = true;
                             return;
                         }
+                    }
+                    KeyCode::Char(choice @ ('2' | '3'))
+                        if key.kind == KeyEventKind::Press
+                            && key.modifiers.is_empty()
+                            && self.choose_tournament_field(choice == '2') =>
+                    {
+                        return;
                     }
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
@@ -3035,11 +3204,139 @@ impl App {
                     return;
                 }
                 self.submit();
+                if self.awaiting_ack {
+                    self.tournament_field_original = None;
+                    self.restore_tournament_parked_draft();
+                }
             } else {
                 self.edit(action);
             }
         }
     }
+    fn open_tournament_archive(&mut self, next_end: Option<usize>, bottom: bool) {
+        let (Some(path), Some(through)) = (
+            &self.session.full_log_path,
+            self.session.archived_tournament_through,
+        ) else {
+            return;
+        };
+        match crate::tournament_scrollback::LogPage::open(
+            path,
+            through.get(),
+            next_end,
+            self.tournament_archive.as_ref(),
+            self.composed.viewport.width,
+        ) {
+            Ok(mut page) if !page.rows.is_empty() => {
+                if bottom {
+                    page.top = page.rows.len().saturating_sub(usize::from(
+                        self.composed.viewport.height.saturating_sub(3),
+                    ));
+                }
+                self.tournament_archive = Some(page);
+            }
+            result => {
+                let reason = match result {
+                    Ok(_) => "no archived evidence was found",
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        "the file is missing"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+                        "a saved record is damaged"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                        "permission to read the file was denied"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::IsADirectory => {
+                        "the log path is a directory"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => {
+                        "the saved record ends unexpectedly"
+                    }
+                    Err(_) => "the file could not be read",
+                };
+                self.notice = Some(format!(
+                    "Earlier Tournament text at {}: {reason}. Use /export tournament to recover saved evidence, or continue in the live view.",
+                    crate::startup::path_line(path, 80)
+                ));
+                self.tournament_archive = None;
+            }
+        }
+        self.dirty = true;
+    }
+
+    fn tournament_archive_event(&mut self, event: &Event) -> bool {
+        let Some(page) = &mut self.tournament_archive else {
+            return false;
+        };
+        if matches!(event, Event::Resize(..)) {
+            return false;
+        }
+        if matches!(event, Event::Paste(_)) {
+            self.tournament_archive = None;
+            self.focus_input = true;
+            return false;
+        }
+        let Event::Key(key) = event else {
+            return true;
+        };
+        if key.kind == KeyEventKind::Release {
+            return true;
+        }
+        let height = usize::from(self.composed.viewport.height.saturating_sub(3)).max(1);
+        let page_size = crate::tournament_scrollback::TOURNAMENT_SCROLLBACK_LINES;
+        match key.code {
+            KeyCode::Esc | KeyCode::End => self.tournament_archive = None,
+            KeyCode::Up | KeyCode::PageUp => {
+                if page.top > 0 {
+                    page.top =
+                        page.top
+                            .saturating_sub(if key.code == KeyCode::Up { 1 } else { height });
+                } else if page.first > 0 {
+                    let end = page.first;
+                    self.open_tournament_archive(Some(end), true);
+                }
+            }
+            KeyCode::Down | KeyCode::PageDown => {
+                let bottom = page.rows.len().saturating_sub(height);
+                if page.top < bottom {
+                    page.top =
+                        (page.top + if key.code == KeyCode::Down { 1 } else { height }).min(bottom);
+                } else if page.end < page.total {
+                    let end = page.end.saturating_add(page_size).min(page.total);
+                    let overlap = page_size.saturating_sub(end.saturating_sub(page.end));
+                    self.open_tournament_archive(Some(end), false);
+                    if let Some(page) = &mut self.tournament_archive {
+                        page.top = page
+                            .line_starts
+                            .get(overlap)
+                            .copied()
+                            .unwrap_or(0)
+                            .min(page.rows.len().saturating_sub(height));
+                    }
+                } else {
+                    self.tournament_archive = None;
+                }
+            }
+            _ if bindings::matches(key, Action::Quit) => {
+                self.tournament_archive = None;
+                return false;
+            }
+            KeyCode::Char(_)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
+                self.tournament_archive = None;
+                self.focus_input = true;
+                return false;
+            }
+            _ => {}
+        }
+        self.dirty = true;
+        true
+    }
+
     /// Scrolls by rows, anchored to source; reaching the bottom resumes live following.
     pub fn scroll_transcript(&mut self, delta: isize) {
         if self.session.transcript.follow {
@@ -3049,6 +3346,11 @@ impl App {
                 .transcript
                 .total_rows()
                 .saturating_sub(usize::from(self.composed.viewport.height));
+        }
+        if delta < 0 && self.composed.top == 0 && self.session.archived_tournament_through.is_some()
+        {
+            self.open_tournament_archive(None, true);
+            return;
         }
         if self.composed.scroll(delta) && delta > 0 {
             self.resume_live();
@@ -3171,6 +3473,78 @@ impl App {
 
 #[cfg(test)]
 mod cancelled_editor_tests {
+    #[test]
+    fn tournament_field_choice_keeps_edits_made_while_cancel_was_in_flight() {
+        use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+        use squad_protocol::{EventId, RequestResult};
+        let mut app = super::App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.tournament_field_change = Some((
+            "$tournament First brief".into(),
+            "$tournament First brief @".into(),
+            false,
+            1024,
+        ));
+        app.preflight_restore_pending = true;
+        app.awaiting_ack = true;
+        app.input.restore_submission("Newer draft");
+        app.acknowledge(RequestResult::Accepted {
+            request_id: EventId::new(),
+            event_ids: vec![],
+            cursor: None,
+        });
+        assert_eq!(app.input.text(), "$tournament First brief @");
+        app.input
+            .restore_submission("$tournament Updated brief @alpha");
+        for key in [KeyCode::Esc, KeyCode::Enter] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            assert_eq!(app.input.text(), "$tournament Updated brief @alpha");
+            assert_eq!(app.tournament_discard_prompt.is_some(), key == KeyCode::Esc);
+        }
+        for key in [KeyCode::Esc, KeyCode::Down, KeyCode::Esc, KeyCode::Esc] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            match key {
+                KeyCode::Down => {
+                    assert_eq!(app.tournament_discard_prompt.as_ref().unwrap().selected, 1)
+                }
+                KeyCode::Esc if app.tournament_discard_prompt.is_some() => {
+                    let menu = app.tournament_discard_prompt.as_ref().unwrap();
+                    assert_eq!(menu.selected, 0);
+                    let area = ratatui::layout::Rect::new(0, 0, 80, 12);
+                    let mut buffer = ratatui::buffer::Buffer::empty(area);
+                    menu.render(area, &mut buffer, &app.theme, false);
+                    let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+                    assert!(
+                        screen.contains("> 1. [e] Keep editing (recommended)"),
+                        "{screen}"
+                    );
+                    assert_eq!(screen.matches("(recommended)").count(), 1);
+                }
+                _ => {}
+            }
+        }
+        app.handle(
+            Event::Paste(" Unique pasted correction".into()),
+            std::time::Duration::ZERO,
+        );
+        assert!(app.input.text().contains("Unique pasted correction"));
+        assert!(app.tournament_discard_prompt.is_none());
+        for key in [KeyCode::Esc, KeyCode::Char('d')] {
+            app.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+        }
+        assert_eq!(app.input.text(), "Newer draft");
+    }
+
     #[test]
     fn repeated_feed_recovery_keeps_the_empty_everyone_participant_field() {
         let mut app = super::App::new(

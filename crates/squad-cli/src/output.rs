@@ -81,6 +81,18 @@ impl Output<'_> {
         }
     }
 
+    pub fn full_log(&mut self, path: &std::path::Path) -> io::Result<()> {
+        if !self.quiet {
+            writeln!(
+                self.stderr,
+                "Full log: {}",
+                sanitize(&path.display().to_string())
+            )
+        } else {
+            Ok(())
+        }
+    }
+
     pub fn record(&mut self, mut value: Value) -> io::Result<()> {
         if value["type"] == "usage.total" {
             let charge = match (
@@ -487,6 +499,13 @@ impl Output<'_> {
                             .collect::<Vec<_>>()
                             .join(", ")
                     )?;
+                    if let Some(field) = p.settings.get("defaultField") {
+                        writeln!(
+                            self.stdout,
+                            "Default: first {} of your {} members. Add @all for everyone or name entrants with @mentions.",
+                            field["selected"], field["available"]
+                        )?;
+                    }
                     if let Some(settings) = public_settings(&p.settings).as_object() {
                         for (key, value) in settings {
                             if value.is_boolean() || value.is_number() || value.is_string() {

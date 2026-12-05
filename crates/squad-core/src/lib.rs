@@ -37,3 +37,5 @@ mod startup_consent;
 
 /// Active provider cooldowns for the room waiting notice.
 pub use squad_agents::openrouter::waiting_notices;
+
+mod session_log;

@@ -347,7 +347,11 @@ fn run_meta(
 }
 
 pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
-    squad_store::document::write_private(path, markdown.as_bytes(), false)
+    squad_store::document::write_private(
+        path,
+        squad_core::export::canonical_markdown(markdown).as_bytes(),
+        false,
+    )
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
@@ -529,7 +533,7 @@ async fn prepare_artifact(
             }
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
-            result::render(&md, kind, &meta)
+            render_saved_export(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
             return Err(format!(
@@ -537,13 +541,31 @@ async fn prepare_artifact(
                 job.mode, prompt, job.mode
             ));
         }
-        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Ok(md))) => render_saved_export(&md, kind, &meta),
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    // Terminal rendering sanitizes controls; disk artifacts retain authored bytes.
-    Ok((markdown, meta, prompt, partial))
+    Ok((
+        squad_core::export::canonical_markdown(&markdown),
+        meta,
+        prompt,
+        partial,
+    ))
 }
+
+fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -> String {
+    let mut rendered = result::render(md, kind, meta);
+    if kind == ContestKind::Tournament
+        && let Some(start) = md.find(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+    {
+        let end = md.rfind("\n## Complete record\n").unwrap_or(md.len());
+        if let Some(exchange) = md.get(start..end) {
+            rendered.push_str(exchange);
+        }
+    }
+    rendered
+}
+
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
     let lines = result::line_count(&markdown);
@@ -683,5 +705,23 @@ mod public_save_failure_tests {
             assert!(!text.contains("sk-or-v1-private"));
             assert!(!text.contains("messages"));
         }
+    }
+}
+
+#[cfg(test)]
+mod tournament_exchange_tests {
+    #[test]
+    fn saved_result_keeps_the_export_exchange_bytes() {
+        let exchange = format!(
+            "{}## Round 1\n\n```markdown\n  First | line  \n\tsecond\n```\n",
+            squad_core::export::TOURNAMENT_EXCHANGE_HEADING
+        );
+        let export = format!("# Tournament\n{exchange}\n## Complete record\n");
+        let saved = super::render_saved_export(
+            &export,
+            squad_protocol::ContestKind::Tournament,
+            &Default::default(),
+        );
+        assert!(saved.ends_with(&exchange));
     }
 }

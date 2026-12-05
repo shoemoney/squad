@@ -339,6 +339,7 @@ fn quote_once(
                 config,
                 false,
                 true,
+                None,
             )?
         } else {
             return Err(StoreError::Domain(

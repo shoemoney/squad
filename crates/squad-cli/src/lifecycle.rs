@@ -29,6 +29,7 @@ pub async fn send(
     output: &mut Output<'_>,
     confirm: impl FnMut() -> Option<bool>,
 ) -> Result<u8, RoomError> {
+    let log_path = config.data_dir.join("log.md");
     let interrupt = tokio::signal::ctrl_c();
     tokio::pin!(interrupt);
     let room = tokio::select! {
@@ -39,6 +40,14 @@ pub async fn send(
         }),
         room = runtime.open(config, OpenPolicy::send(args.no_wait)) => room?,
     };
+    if let Err(error) = output.full_log(&log_path) {
+        let _ = room.shutdown().await;
+        return Err(RoomError {
+            code: squad_protocol::ErrorCode::UNAVAILABLE,
+            message: error.to_string(),
+            retryable: false,
+        });
+    }
     crate::send::run_until(&room, args, output, confirm, interrupt).await
 }
 

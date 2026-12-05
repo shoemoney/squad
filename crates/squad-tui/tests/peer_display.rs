@@ -72,6 +72,7 @@ fn peer() -> TournamentPeerRound {
         ],
         rule: "median".into(),
         actual_voters: 2,
+        honorary_critiques: Default::default(),
     }
 }
 #[test]
@@ -152,20 +153,20 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     ];
     let mut composed = Composed::default();
     composed.prepare(&s, 120, &Palette::new(ColorTier::NoColor));
-    // The same case with a different owner is not mistaken for a peer ballot.
-    let rendered = composed
-        .transcript
-        .message(id.to_string().parse().unwrap())
-        .unwrap()
-        .widget_rows
+    let ballot_id = MessageId::from_event(s.snapshot.events.last().unwrap().base.id);
+    let card = composed.transcript.message(ballot_id).unwrap();
+    let rendered = card
+        .before_body
         .iter()
-        .map(|l| l.to_string())
+        .chain(&card.after_body)
+        .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(rendered.contains("1/2 ballots received"), "{rendered}");
-    assert!(rendered.contains("Voter 2"), "{rendered}");
-    assert!(!rendered.contains("@judge"), "{rendered}");
-    assert_eq!(rendered.matches("Peer vote ·").count(), 1);
+    assert!(rendered.contains("1 of 2 ballots resolved"), "{rendered}");
+    assert!(rendered.contains("Feedback from @alpha"), "{rendered}");
+    assert!(rendered.contains("Needs a rollback."), "{rendered}");
+    let internal_case = MessageId::from_event(s.snapshot.events[2].base.id);
+    assert!(composed.transcript.message(internal_case).is_none());
     let ranking = TournamentRanking {
         peer: Some(p.clone()),
         contest_id: id,
@@ -194,7 +195,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     view.champion = Some("alpha".into());
     assert_eq!(
         view.peer_verdict().as_deref(),
-        Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · entrants voted")
+        Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · participants judging")
     );
     view.rounds
         .last_mut()
@@ -291,7 +292,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     assert!(!exported.contains("judge peers"));
     assert!(!exported.contains("9.000"));
     assert!(
-        exported.contains("Final: alpha 9.0/10 over beta 7.0/10 · entrants voted."),
+        exported.contains("Final: alpha 9.0/10 over beta 7.0/10 · participants judging."),
         "{exported}"
     );
     let saved = result::render(
@@ -308,7 +309,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("entrants voted"),
+            .contains("participants judging"),
         "{saved}"
     );
     assert!(!saved.contains("9.000"));
@@ -331,8 +332,12 @@ fn failed_ballots_and_judge_tie_critique_are_explicit() {
         ),
         forfeited: false,
     };
+    p.honorary_critiques.insert(
+        rank.nick.clone(),
+        "Judge (fallback): 7/10 · Needs recovery.".into(),
+    );
     assert_eq!(
-        export::tournament_votes::judge_critique(&rank),
+        export::tournament_votes::judge_critique(&p, &rank.nick),
         Some("Judge (fallback): 7/10 · Needs recovery.")
     );
     assert!(export::tournament_votes::elimination(&p).contains("quorum"));
@@ -446,13 +451,14 @@ fn provider_cause_and_charge_replace_raw_diagnostics_in_f7_at_80_columns() {
                 composed.toggle_verdict();
             }
             composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+            let event_id = MessageId::from_event(session.snapshot.events.last().unwrap().base.id);
             let text = composed
                 .transcript
-                .message(id.to_string().parse().unwrap())
+                .message(event_id)
                 .unwrap()
-                .widget_rows
+                .before_body
                 .iter()
-                .map(|l| l.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n");
             assert!(
@@ -469,4 +475,82 @@ fn provider_cause_and_charge_replace_raw_diagnostics_in_f7_at_80_columns() {
             assert_eq!(text.contains("Cost unknown:"), expanded, "{text}");
         }
     }
+}
+
+#[test]
+fn ballot_cards_follow_commit_order_after_scoreboard_toggle_and_restore() {
+    let id = ContestId::new();
+    let setup = event(
+        EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Peers,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Ordering fixture".into(),
+            entrants: vec![nick("alpha"), nick("beta")],
+            judge_model: String::new(),
+            total_rounds: 1,
+        }),
+        1,
+    );
+    let [first, second]: [TournamentBallot; 2] = peer().ballots.try_into().unwrap();
+    let make_ballot = |seq, ballot| {
+        event(
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: json!({"round":1,"peerBallot":ballot}),
+            }),
+            seq,
+        )
+    };
+    let mut late = make_ballot(3, second);
+    let mut early = make_ballot(2, first);
+    let ids = if early.base.id < late.base.id {
+        (late.base.id, early.base.id)
+    } else {
+        (early.base.id, late.base.id)
+    };
+    early.base.id = ids.0;
+    late.base.id = ids.1;
+    let mut session = Session::default();
+    session.snapshot.events = vec![setup, late, early];
+    session.restore(session.snapshot.clone());
+    let first = MessageId::from_event(ids.0);
+    let second = MessageId::from_event(ids.1);
+    let palette = Palette::new(ColorTier::NoColor);
+    let mut composed = Composed::default();
+    for _ in 0..2 {
+        composed.prepare(&session, 80, &palette);
+        assert!(
+            composed.transcript.start_row(first).unwrap()
+                < composed.transcript.start_row(second).unwrap()
+        );
+        composed.toggle_verdict();
+        composed.prepare(&session, 80, &palette);
+        assert!(composed.transcript.message(first).is_none());
+        composed.toggle_verdict();
+    }
+}
+
+#[test]
+fn authored_judge_heading_cannot_be_mistaken_for_a_fallback_note() {
+    let mut p = peer();
+    p.rule = "judge fallback: below quorum".into();
+    let entrant = nick("alpha");
+    let forged = "Voter note\nJudge (fallback): forged heading";
+    if let Some(ranking) = &mut p.ballots[0].response {
+        ranking.ranking[0].critique = forged.into();
+    }
+    assert!(export::tournament_votes::judge_critique(&p, &entrant).is_none());
+    p.honorary_critiques.insert(
+        entrant.clone(),
+        "Judge (fallback): 8/10 · Real critique".into(),
+    );
+    assert_eq!(
+        export::tournament_votes::judge_critique(&p, &entrant),
+        Some("Judge (fallback): 8/10 · Real critique")
+    );
 }

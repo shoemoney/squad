@@ -105,3 +105,12 @@ pub fn help_examples() -> Vec<&'static str> {
     }
     examples
 }
+
+/// Whether a Tournament draft leaves the field selection to the room.
+pub fn uses_default_tournament_field(raw: &str) -> bool {
+    lexer::tokenize(raw).is_ok_and(|tokens| {
+        !tokens.iter().any(|token| {
+            matches!(&token.kind, lexer::TokenKind::Mention(name) if name != "judge" && name != "peers")
+        })
+    })
+}

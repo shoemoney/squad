@@ -27,7 +27,7 @@ pub fn participation(p: &TournamentPeerRound) -> String {
         "Voters score other entries, never their own; unavailable ballots are excluded.".into()
     };
     format!(
-        "Entrants voted: {} valid ballot{}. {coverage} Scores use {}.",
+        "Participants judging: {} valid ballot{}. {coverage} Scores use {}.",
         p.actual_voters,
         if p.actual_voters == 1 { "" } else { "s" },
         p.rule.split(';').next().unwrap_or(&p.rule)
@@ -66,7 +66,9 @@ pub fn elimination(p: &TournamentPeerRound) -> String {
     if p.rule == "mean" || p.rule == "median" {
         format!("lowest {}", p.rule)
     } else {
-        p.rule.clone()
+        p.rule
+            .replace("judge fallback", "honorary judge fallback")
+            .replace("tie-break: judge", "tie-break: honorary judge")
     }
 }
 /// Use the committed ballot critiques, omitting the duplicated aggregate prefix.
@@ -88,10 +90,22 @@ pub fn critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
         .join("\n")
 }
 /// The accepted ranking also carries an optional judge's fallback/tie critique.
-pub fn judge_critique(row: &squad_protocol::TournamentRank) -> Option<&str> {
-    let text = row.critique.as_deref()?;
-    text.find("\nJudge (").map(|at| &text[at + 1..])
+pub fn judge_critique<'a>(peer: &'a TournamentPeerRound, entrant: &MemberNick) -> Option<&'a str> {
+    peer.honorary_critiques.get(entrant).map(String::as_str)
 }
+/// Older rounds stored the peer and judge text in one field. Preserve it
+/// without guessing which writer produced any particular line.
+pub fn legacy_mixed_feedback<'a>(
+    peer: &TournamentPeerRound,
+    row: &'a squad_protocol::TournamentRank,
+) -> Option<&'a str> {
+    (peer.honorary_critiques.is_empty()
+        && !peer.rule.contains("unavailable")
+        && (peer.rule.starts_with("judge fallback") || peer.rule.contains("tie-break: judge")))
+    .then_some(row.critique.as_deref())
+    .flatten()
+}
+
 pub(super) fn attributed_critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
     p.ballots
         .iter()

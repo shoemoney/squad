@@ -49,8 +49,42 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
             .collect(),
         trophies: 1,
     };
+    let invocation = EventId::new();
+    let ruling_text = "The rubric favored the cantilever for its maintenance access.";
     let payloads = vec![
         EnvelopePayload::TournamentSetup(setup),
+        EnvelopePayload::CaseOpened(CaseOpened {
+            case_id: case,
+            judge_invocation_id: invocation,
+            work_id: None,
+            judge_model: Text::new("fixture/judge").unwrap(),
+            material: CaseMaterial::Tournament {
+                material: TournamentCaseMaterial {
+                    prompt: "Design a bridge".into(),
+                    round: 1,
+                    entries: vec![],
+                },
+            },
+            debate_id: None,
+            contest_id: Some(id),
+        }),
+        EnvelopePayload::CaseRuling(CaseRuling {
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    trigger_event_id: invocation,
+                    attempt: 1,
+                },
+                model: Text::new("fixture/judge").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            case_id: case,
+            judge_invocation_id: invocation,
+            in_reply_to_event_id: invocation,
+            content: Text::new(ruling_text).unwrap(),
+        }),
         EnvelopePayload::TournamentState(TournamentState {
             contest_id: id,
             state: TournamentStatus::Failed,
@@ -74,7 +108,7 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
         }),
         EnvelopePayload::TournamentChampion(champion),
     ];
-    let events = payloads
+    let events: Vec<_> = payloads
         .into_iter()
         .enumerate()
         .map(|(i, content)| CommittedEnvelope {
@@ -99,6 +133,24 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
             },
         })
         .collect();
+    struct Source(ExportSnapshot);
+    impl squad_core::export::ExportSource for Source {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let scope = ExportScope::Tournament;
+    let snapshot = ExportSnapshot {
+        events: events.clone(),
+        ..Default::default()
+    };
+    let markdown = squad_core::export::export(&Source(snapshot), scope, Some(id)).unwrap();
+    let exchange = markdown
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+        .unwrap()
+        .1;
+    assert!(exchange.contains("## Judge · fixture/judge"));
+    assert!(exchange.contains(ruling_text));
     let output = render(
         &ExportSnapshot {
             events,
@@ -195,4 +247,79 @@ fn stored_round_and_replay_maps_survive_export_and_save_without_guessing_from_ra
         },
     );
     assert!(saved.contains("A = beta; B = alpha") && saved.contains("A = alpha; B = beta"));
+}
+
+#[test]
+fn ballot_progress_uses_the_recorded_round_voter_count() {
+    struct Snapshot(ExportSnapshot);
+    impl squad_core::export::ExportSource for Snapshot {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let id = ContestId::new();
+    let entrants = vec![nick("a"), nick("b"), nick("c"), nick("d")];
+    let mut payloads = vec![EnvelopePayload::TournamentSetup(TournamentSetup {
+        entry_tokens: None,
+        jury: TournamentJury::Peers,
+        contest_id: id,
+        prompt_message_id: MessageId::new(),
+        prompt: "Design a bridge".into(),
+        entrants: entrants.clone(),
+        judge_model: String::new(),
+        total_rounds: 3,
+    })];
+    for (round, count) in [(1, 4), (2, 3), (3, 2)] {
+        for voter in &entrants[..count] {
+            let ballot = TournamentBallot {
+                voter: voter.clone(),
+                labels: Vec::new(),
+                response: None,
+                failure: Some("fixture withheld its ballot".into()),
+            };
+            payloads.push(EnvelopePayload::ContestReport(ContestReport {
+                contest_id: id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"round":round,"replay":0,"voterCount":count,"peerBallot":ballot}),
+            }));
+        }
+    }
+    let now = std::time::SystemTime::now().into();
+    let events = payloads
+        .into_iter()
+        .enumerate()
+        .map(|(index, content)| CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(index as i64 + 1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content,
+        })
+        .collect();
+    let source = Snapshot(ExportSnapshot {
+        events,
+        ..Default::default()
+    });
+    let export = squad_core::export::export(&source, ExportScope::Tournament, Some(id)).unwrap();
+    assert_eq!(export.matches("3 of 4 ballots resolved").count(), 1);
+    for total in 2..=4 {
+        assert!(
+            export.contains(&format!("{total} of {total} ballots resolved")),
+            "{export}"
+        );
+    }
 }

@@ -383,7 +383,11 @@ impl Backend {
             .openrouter_api_key
             .redact(&text)
             .replace("Bearer [REDACTED]", "[REDACTED]");
-        if args.max_usd.is_some_and(|v| !v.is_finite() || v < 0.) {
+        let authorized = args
+            .max_usd
+            .as_ref()
+            .and_then(|amount| amount.parse::<f64>().ok());
+        if args.max_usd.is_some() && authorized.is_none_or(|v| !v.is_finite() || v < 0.) {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
                 "max_usd must be finite and at least 0 USD.",
@@ -437,7 +441,21 @@ impl Backend {
             }
             members.retain(is_free);
         }
-        let min = if tool == "squad_grill" { 2 } else { 3 };
+        let min = if matches!(tool, "squad_grill" | "squad_tournament") {
+            2
+        } else {
+            3
+        };
+        if tool == "squad_tournament" && args.members.is_none() {
+            members.retain(|nick| {
+                state
+                    .room
+                    .models
+                    .iter()
+                    .any(|model| model.nick == Actor::Member(nick.clone()))
+            });
+            members.truncate(squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE);
+        }
         if members.len() < min
             || members.iter().collect::<BTreeSet<_>>().len() != members.len()
             || members
@@ -530,64 +548,95 @@ impl Backend {
                 "Cancelled before admission; 0 calls started.",
             ));
         }
-        let preflight = match room.submit(request).await {
-            RequestResult::PendingConfirmation {
-                preflight: PendingPreflight::Contest(p),
-                ..
-            } => p,
-            other => {
-                mode_submission(other)?;
+        let (contest, mut cleanup, bound) = if tool == "squad_tournament" {
+            let ceiling = args
+                .max_usd
+                .as_ref()
+                .map(|amount| tournament_ceiling_micros(amount))
+                .transpose()?
+                .unwrap_or(0);
+            let quote = room
+                .quote_contest(request, Some(ceiling))
+                .await
+                .map_err(|error| BackendError::new(error.code, error.message))?;
+            if disconnected() {
+                room.decline_contest_quote(quote.receipt_id, quote.run_id);
                 return Err(BackendError::new(
-                    ErrorCode::INTERNAL_ERROR,
-                    "Expected a preview before dispatch (0 USD authorized).",
+                    ErrorCode::NOT_READY,
+                    "Cancelled before admission; 0 calls started.",
                 ));
             }
-        };
-        let contest = preflight.contest_id;
-        let mut cleanup = Cleanup {
-            room: room_handle.clone(),
-            contest,
-            plan: Some(preflight.plan_id),
-            armed: true,
-            workers: self.mode_workers.clone(),
-        };
-        let bound = preflight
-            .settings
-            .get("worstCaseUsd")
-            .and_then(Value::as_f64)
-            .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
+            let contest = quote.contest_id;
+            let cleanup = Cleanup {
+                room: room_handle.clone(),
+                contest,
+                plan: None,
+                armed: true,
+                workers: self.mode_workers.clone(),
+            };
+            mode_submission(room.confirm_contest_quote(quote.receipt_id).await)?;
+            (contest, cleanup, quote.maximum_micros as f64 / 1e6)
+        } else {
+            let preflight = match room.submit(request).await {
+                RequestResult::PendingConfirmation {
+                    preflight: PendingPreflight::Contest(p),
+                    ..
+                } => p,
+                other => {
+                    mode_submission(other)?;
+                    return Err(BackendError::new(
+                        ErrorCode::INTERNAL_ERROR,
+                        "Expected a preview before dispatch (0 USD authorized).",
+                    ));
+                }
+            };
+            let contest = preflight.contest_id;
+            let mut cleanup = Cleanup {
+                room: room_handle.clone(),
+                contest,
+                plan: Some(preflight.plan_id),
+                armed: true,
+                workers: self.mode_workers.clone(),
+            };
+            let bound = preflight
+                .settings
+                .get("worstCaseUsd")
+                .and_then(Value::as_f64)
+                .unwrap_or(preflight.estimate.reserved_usd);
+            if bound > authorized.unwrap_or(0.) || disconnected() {
+                mode_submission(
+                    room.submit(Request::ContestCancel {
+                        request_id: EventId::new(),
+                        contest_id: contest,
+                        plan_id: preflight.plan_id,
+                    })
+                    .await,
+                )?;
+                if disconnected() {
+                    return Err(BackendError::new(
+                        ErrorCode::NOT_READY,
+                        "Cancelled before admission; 0 calls started.",
+                    ));
+                }
+                return Err(BackendError::new(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    format!(
+                        "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
+                        authorized.unwrap_or(0.)
+                    ),
+                ));
+            }
             mode_submission(
-                room.submit(Request::ContestCancel {
+                room.submit(Request::ContestConfirm {
                     request_id: EventId::new(),
                     contest_id: contest,
                     plan_id: preflight.plan_id,
                 })
                 .await,
             )?;
-            if disconnected() {
-                return Err(BackendError::new(
-                    ErrorCode::NOT_READY,
-                    "Cancelled before admission; 0 calls started.",
-                ));
-            }
-            return Err(BackendError::new(
-                ErrorCode::DAILY_MAX_REACHED,
-                format!(
-                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
-                    args.max_usd.unwrap_or(0.)
-                ),
-            ));
-        }
-        mode_submission(
-            room.submit(Request::ContestConfirm {
-                request_id: EventId::new(),
-                contest_id: contest,
-                plan_id: preflight.plan_id,
-            })
-            .await,
-        )?;
-        cleanup.plan = None;
+            cleanup.plan = None;
+            (contest, cleanup, bound)
+        };
         #[cfg(feature = "review-state")]
         if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
             return Err(BackendError::new(
@@ -723,7 +772,7 @@ impl Backend {
             .await
             .map_err(|e| BackendError::new(e.code, e.message))?;
         output["cost"] = json!(activity.usage);
-        output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
+        output["max_usd"] = json!(authorized.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
         output["options"] = json!([
             {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},

@@ -213,7 +213,7 @@ impl Rule {
             Self::TopicMismatch => "Debaters' solutions must answer the same user message.",
             Self::Busy => "A {kind} is already running. Stop it before starting another.",
             Self::GrillRounds => "GRILL_ROUNDS must be an integer from 1 to 10.",
-            Self::TournamentCount => "$tournament needs at least three entrants.",
+            Self::TournamentCount => "$tournament needs at least two entrants.",
             Self::TournamentPrompt => "Add a prompt after $tournament.",
             Self::GrillMissing => "@{nick} has no plan to grill yet. Ask it something first.",
             Self::GrillCount => "$grill needs at least one griller.",

@@ -856,7 +856,7 @@ fn validate_envelope(
             ensure(
                 base.sender == Actor::System
                     && human_only
-                    && s.entrants.len() >= 3
+                    && s.entrants.len() >= 2
                     && unique(&s.entrants)
                     && Some(s.total_rounds)
                         == u32::try_from(s.entrants.len())

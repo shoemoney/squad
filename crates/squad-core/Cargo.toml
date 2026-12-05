@@ -38,7 +38,8 @@ proptest.workspace = true
 squad-test-support.workspace = true
 tracing-subscriber = { workspace = true, features = ["fmt"] }
 wiremock = "0.6"
-tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "test-util"] }
+tempfile.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "process", "test-util"] }
 insta = { workspace = true }
 serde_json = { workspace = true }
 

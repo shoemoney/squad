@@ -114,6 +114,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-output-champion` | `crates/squad-cli/src/mcp/backend/modes.rs:931` | Serialized projection/schema key `champion` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
 | `mcp-output-juryrule` | `crates/squad-cli/src/mcp/backend.rs:509` | Serialized projection/schema key `juryRule` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
 | `mcp-output-winnerplan` | `crates/squad-cli/src/mcp/backend.rs:511` | Serialized projection/schema key `winnerPlan` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
+| `mcp-output-fulllogpath` | `crates/squad-cli/src/mcp/backend.rs` | Path of the saved session log for the Tournament result | `stdio_peer_jury_argument_estimate_and_vote_export` |
 | `mcp-output-rankings` | `crates/squad-cli/src/mcp/backend.rs:512` | Serialized projection/schema key `rankings` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
 | `mcp-output-placements` | `crates/squad-cli/src/mcp/backend/modes.rs:932` | Serialized projection/schema key `placements` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-attack-recovery`, `mcp-stdio-attack-recovery` (all observations in JSON) |
 | `mcp-output-markdown` | `crates/squad-cli/src/mcp/backend.rs:514` | Serialized projection/schema key `markdown` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
@@ -132,6 +133,11 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-output-errors` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `errors` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
 | `mcp-output-jury` | `crates/squad-cli/src/mcp/backend.rs:855` | Serialized projection/schema key `jury` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
 | `mcp-output-votingcalls` | `crates/squad-cli/src/mcp/backend.rs:856` | Serialized projection/schema key `votingCalls` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
+| `mcp-output-honoraryjudgecallsonlyifneeded` | `crates/squad-cli/src/mcp/backend.rs` | Serialized tournament quote key `honoraryJudgeCallsOnlyIfNeeded` | `stdio_peer_jury_argument_estimate_and_vote_export` or tournament field preview coverage |
+| `mcp-output-honoraryjudgereservedcallsonlyifneeded` | `crates/squad-cli/src/mcp/backend.rs` | Serialized tournament quote key `honoraryJudgeReservedCallsOnlyIfNeeded` | `stdio_peer_jury_argument_estimate_and_vote_export` or tournament field preview coverage |
+| `mcp-output-defaultfield` | `crates/squad-cli/src/mcp/backend.rs` | Serialized tournament quote key `defaultField` | `stdio_peer_jury_argument_estimate_and_vote_export` or tournament field preview coverage |
+| `mcp-output-available` | `crates/squad-cli/src/mcp/backend.rs` | Tournament default-field quote property `available` | `stdio_peer_jury_argument_estimate_and_vote_export` |
+| `mcp-output-change` | `crates/squad-cli/src/mcp/backend.rs` | Tournament default-field quote property `change` | `stdio_peer_jury_argument_estimate_and_vote_export` |
 | `mcp-output-modelcalls` | `crates/squad-cli/src/mcp/backend.rs:857` | Serialized projection/schema key `modelCalls` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-fields`, `mcp-stdio-fields` (all observations in JSON) |
 | `mcp-output-summary` | `crates/squad-cli/src/mcp/types.rs:16` | Serialized projection/schema key `summary` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-attack-recovery`, `mcp-stdio-attack-recovery` (all observations in JSON) |
 | `mcp-output-report-path` | `crates/squad-cli/src/mcp/types.rs:18` | Serialized projection/schema key `report_path` (phase dependent) | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-attack-recovery`, `mcp-stdio-attack-recovery` (all observations in JSON) |
@@ -559,15 +565,19 @@ Seeded harness negatives run separate suite processes and require nonzero exit p
 
 Historical migration evidence remains: every semantic sqlite_master column is compared with fresh schema plus identical custom objects; physical root-page allocation is excluded. Released v0.8.0 directly reproduces old custom-index loss. Already-lost arbitrary DDL requires a backup or original definition; every canonical application object is present after migration. The immutable released diagnostic remains N/A with the current refusal as the requirement.
 
-## Billing admission surfaces
+## Billing RC additions
 
-| Feature | Source | Surface | Coverage |
+| Feature | Source | Contract | Verification |
 | --- | --- | --- | --- |
-| `data-budget-ordinary-confirm-micros` | `crates/squad-protocol/src/config.rs:164` | BudgetConfig.ordinary_confirm_micros: `u64` | Ordinary Question, Retry and Ping consent tests |
-| `data-migration-28` | `crates/squad-store/migrations/0028_settled_cost.sql:1` | Schema v28: settled_cost; creates tournament_work_slot, admission_runs, admission_jobs, admission_approvals, admission_starts, admission_live_scope, admission_work_attempt, admission_generation_send, upgrade_notice_pending, retired_billing_evidence | Native admission migration and reopen tests |
-| `mcp-output-acceptedat` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `acceptedAt` (phase dependent) | MCP discovery and conformance tests |
-| `mcp-output-billingnotices` | `crates/squad-cli/src/mcp/mod.rs:467` | Serialized projection/schema key `billingNotices` (phase dependent) | MCP discovery and conformance tests |
-| `mcp-output-details` | `crates/squad-cli/src/mcp/mod.rs:465` | Serialized projection/schema key `details` (phase dependent) | MCP discovery and conformance tests |
-| `mcp-output-eventid` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `eventId` (phase dependent) | MCP discovery and conformance tests |
-| `mcp-output-review` | `crates/squad-core/src/router/questions.rs:376` | Serialized projection/schema key `review` (phase dependent) | MCP discovery and conformance tests |
-| `mcp-output-text` | `crates/squad-cli/src/mcp/mod.rs:122` | Serialized projection/schema key `text` (phase dependent) | MCP discovery and conformance tests |
+| `data-budget-ordinary-confirm-micros` | `crates/squad-protocol/src/config.rs:185` | BudgetConfig.ordinary_confirm_micros: `u64` | RC source inventory; focused native gate |
+| `data-migration-28` | `crates/squad-store/migrations/0028_settled_cost.sql:1` | Schema v28: settled_cost; creates tournament_work_slot, admission_runs, admission_jobs, admission_approvals, admission_starts, admission_live_scope, admission_work_attempt, admission_generation_send, upgrade_notice_pending, retired_billing_evidence | RC source inventory; focused native gate |
+| `mcp-input-confirmargs-receipt-id` | `crates/squad-cli/src/mcp/types.rs:85` | ConfirmArgs.receipt_id: `Option<String>` | Focused MCP schema and response gate |
+| `mcp-input-startargs-max-usd` | `crates/squad-cli/src/mcp/types.rs:59` | StartArgs.max_usd: `Option<f64>` | Focused MCP schema and response gate |
+| `mcp-output-acceptedat` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `acceptedAt` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-billingnotices` | `crates/squad-cli/src/mcp/mod.rs:467` | Serialized projection/schema key `billingNotices` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-details` | `crates/squad-cli/src/mcp/mod.rs:465` | Serialized projection/schema key `details` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-eventid` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `eventId` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-review` | `crates/squad-core/src/router/questions.rs:376` | Serialized projection/schema key `review` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-text` | `crates/squad-cli/src/mcp/mod.rs:122` | Serialized projection/schema key `text` (phase dependent) | Focused MCP schema and response gate |
+
+| `mcp-output-retrywithout` | `crates/squad-cli/src/mcp/backend.rs` | Capped Tournament start identifies the inline confirmation field to omit when requesting a receipt. | Focused MCP response gate |

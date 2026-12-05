@@ -15,12 +15,28 @@ pub(super) struct Fixture {
 impl Fixture {
     pub(super) async fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
+        let config = Self::config(dir.path());
+        let fake = FakeOpenRouter::start().await;
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        fake.catalog(serde_json::json!({"data":models})).await;
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(Answers)
+            .mount(&fake.server)
+            .await;
+        Self {
+            _dir: dir,
+            config,
+            fake,
+        }
+    }
+    pub(super) fn config(root: &std::path::Path) -> SquadConfig {
         let options = config::LoadOptions {
             env_file: None,
-            data_dir: Some(dir.path().join("data")),
-            working_dir: dir.path().into(),
+            data_dir: Some(root.join("data")),
+            working_dir: root.into(),
             config_dir: None,
-            default_data_dir: dir.path().join("data"),
+            default_data_dir: root.join("data"),
         };
         let mut config = SquadConfig::load_with_env(
             &options,
@@ -38,19 +54,7 @@ impl Fixture {
         config.judge.model = "fixture/judge".into();
         config.budget.daily_max_usd = 20.;
         config.budget.debate_confirm_usd = 10.;
-        let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
-        fake.catalog(serde_json::json!({"data":models})).await;
-        Mock::given(method("POST"))
-            .and(path("/api/v1/chat/completions"))
-            .respond_with(Answers)
-            .mount(&fake.server)
-            .await;
-        Self {
-            _dir: dir,
-            config,
-            fake,
-        }
+        config
     }
     pub(super) async fn open(&self, mode: OpenMode) -> RoomHandle {
         RoomHandle::open_with_client(
@@ -150,7 +154,7 @@ impl Respond for Answers {
                 serde_json::json!({"ranking":data["entries"].as_array().unwrap().iter().map(|e|serde_json::json!({"label":e["label"],"score":8,"critique":"Supported proposal"})).collect::<Vec<_>>()}),
             )
         } else {
-            streaming(
+            raw_sse(stream_body_chunked(
                 &format!(
                     "ANSWER_{}: I am MEMBER0 from fixture/member0. PERSONA_0",
                     (0..6)
@@ -161,7 +165,8 @@ impl Respond for Answers {
                         .unwrap()
                 ),
                 "stop",
-            )
+                8,
+            ))
         }
     }
 }

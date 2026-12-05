@@ -315,6 +315,20 @@ pub struct ContestReport {
     pub data: serde_json::Value,
 }
 
+impl ContestReport {
+    pub fn is_entry_checkpoint(&self) -> bool {
+        self.data.get("tournamentEntryChunk").is_some()
+    }
+
+    pub fn peer_voter_count(&self) -> Option<usize> {
+        usize::try_from(self.data.get("voterCount")?.as_u64()?).ok()
+    }
+
+    pub fn entry_checkpoint(&self) -> Option<crate::Delta> {
+        serde_json::from_value(self.data.get("tournamentEntryChunk")?.clone()).ok()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContestTransitionSubmission {

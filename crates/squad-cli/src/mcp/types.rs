@@ -1,6 +1,18 @@
 use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+fn decimal_amount<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    match value {
+        None => Ok(None),
+        Some(serde_json::Value::String(text)) => Ok(Some(text)),
+        Some(serde_json::Value::Number(number)) => Ok(Some(number.to_string())),
+        Some(_) => Err(serde::de::Error::custom("max_usd must be a decimal amount")),
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyArgs {}
@@ -46,14 +58,19 @@ pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value>
 pub struct StartArgs {
     /// Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.
     pub entry_tokens: Option<u32>,
-    /// Jury: judge (default) or peers (all original entrants vote every round).
+    /// Peers (default, participants judging) or judge (single judge).
     pub jury: Option<String>,
     /// The brief each entrant should answer.
     pub prompt: String,
-    /// Member nicknames. Omit this field to use the full roster.
+    /// Member nicknames, or ["@all"] for everyone. Omit to use the first four available members.
     pub participants: Option<Vec<String>>,
     /// Optional UUID used to retry the same start operation.
     pub request_id: Option<String>,
+    /// Hard USD ceiling. When supplied, return a read-only quote to approve separately.
+    #[schemars(range(min = 0))]
+    #[schemars(with = "Option<f64>")]
+    #[serde(default, deserialize_with = "decimal_amount")]
+    pub max_usd: Option<String>,
     /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
     #[serde(default)]
     pub confirm: bool,
@@ -78,6 +95,8 @@ pub struct AskArgs {
 #[serde(deny_unknown_fields)]
 pub struct ConfirmArgs {
     pub run_id: String,
+    /// Receipt from a ceiling-bound tournament quote.
+    pub receipt_id: Option<String>,
     /// Approve the pending cost estimate with true, or decline with false.
     pub confirm: bool,
 }
@@ -103,7 +122,9 @@ pub struct ModeArgs {
     pub members: Option<Vec<String>>,
     /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.
     #[schemars(range(min = 0))]
-    pub max_usd: Option<f64>,
+    #[schemars(with = "Option<f64>")]
+    #[serde(default, deserialize_with = "decimal_amount")]
+    pub max_usd: Option<String>,
     /// Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.
     #[schemars(range(min = 1, max = 5))]
     pub rounds: Option<u8>,
@@ -148,7 +169,7 @@ mod property_tests {
         }
         #[test]
         fn property_mode_arguments_round_trip(subject in ".{0,256}", focus in proptest::option::of(".{0,96}"), rounds in proptest::option::of(any::<u8>())) {
-            let value = ModeArgs { subject: Some(subject), path: None, focus, members: None, max_usd: Some(0.0), rounds };
+            let value = ModeArgs { subject: Some(subject), path: None, focus, members: None, max_usd: Some("0".into()), rounds };
             let encoded = serde_json::to_value(&value).unwrap();
             let decoded: ModeArgs = serde_json::from_value(encoded.clone()).unwrap();
             prop_assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);

@@ -246,7 +246,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Run a peer-voted elimination tournament on a brief or plan. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Run a peer-voted elimination tournament on a brief or plan. Omit members for the first four eligible entrants, or list the full desired field. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -318,7 +318,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament. jury is judge (default) or peers (every original entrant votes each round). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Start a multi-model elimination tournament. jury is peers (default, participants judging with an honorary judge only if needed) or judge (single judge). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for the first four available roster members, pass [@all] for everyone, or list member nicknames. Returns a runId immediately; poll status and retrieve result separately. Paid work can start automatically when the full ceiling is within SQUAD_DEBATE_CONFIRM_USD (default $2). Above the limit, approve the exact quote separately. Supply max_usd to get a read-only quote with the exact maximum and a receiptId to approve separately. SQUAD_DAILY_MAX_USD (default $150 per day) always applies. The threshold path returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -334,7 +334,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
+        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. For a max_usd quote, also pass its receiptId as receipt_id. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -497,7 +497,7 @@ impl ServerHandler for SquadMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_tasks().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
-            .with_instructions("Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. Legacy squad_ask and squad_tournament_start return runId and retain threshold-based cost confirmation. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief.")
+            .with_instructions("Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. squad_ask and squad_tournament_start return runId and use threshold-based cost confirmation. Supply max_usd to squad_tournament_start for a read-only, one-use approval receipt. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief.")
     }
 }
 
@@ -552,14 +552,95 @@ pub async fn run(
     serving.and(stopped)
 }
 
+/// Preserve the caller's decimal lexeme before JSON-RPC converts numbers to f64.
+fn exact_tournament_amount(message: &[u8]) -> Option<Vec<u8>> {
+    use serde::Deserialize;
+    use serde_json::value::RawValue;
+    #[derive(Deserialize)]
+    struct Rpc<'a> {
+        method: String,
+        #[serde(borrow)]
+        params: Params<'a>,
+    }
+    #[derive(Deserialize)]
+    struct Params<'a> {
+        name: String,
+        #[serde(borrow)]
+        arguments: Arguments<'a>,
+    }
+    #[derive(Deserialize)]
+    struct Arguments<'a> {
+        #[serde(borrow)]
+        max_usd: &'a RawValue,
+    }
+
+    let rpc = serde_json::from_slice::<Rpc<'_>>(message).ok()?;
+    if rpc.method != "tools/call"
+        || !matches!(
+            rpc.params.name.as_str(),
+            "squad_tournament" | "squad_tournament_start"
+        )
+    {
+        return None;
+    }
+    let lexeme = rpc.params.arguments.max_usd.get();
+    if !lexeme.starts_with(|ch: char| ch.is_ascii_digit() || ch == '-') {
+        return None;
+    }
+    let start = (lexeme.as_ptr() as usize).checked_sub(message.as_ptr() as usize)?;
+    let end = start.checked_add(lexeme.len())?;
+    if message.get(start..end)? != lexeme.as_bytes() {
+        return None;
+    }
+    let mut text = Vec::with_capacity(message.len() + 2);
+    text.extend_from_slice(&message[..start]);
+    text.push(b'"');
+    text.extend_from_slice(lexeme.as_bytes());
+    text.push(b'"');
+    text.extend_from_slice(&message[end..]);
+    Some(text)
+}
+
 async fn serve_stdio(server: SquadMcp) -> Result<(), String> {
     let cancellation = tokio_util::sync::CancellationToken::new();
     let stopped = cancellation.clone();
     let serving = async move {
-        let service = match server
-            .serve_with_ct(rmcp::transport::stdio_pipes(), stopped)
-            .await
-        {
+        use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+        let (input, output) = rmcp::transport::stdio_pipes();
+        let (reader, mut writer) = tokio::io::duplex(64 * 1024);
+        let mut input = BufReader::new(input);
+        let input_stopped = stopped.clone();
+        let pump = async move {
+            let mut line = Vec::new();
+            loop {
+                line.clear();
+                let mut bounded = (&mut input).take(16 * 1024 * 1024 + 1);
+                let bytes = tokio::select! {
+                    () = input_stopped.cancelled() => break,
+                    result = bounded.read_until(b'\n', &mut line) => result.unwrap_or(0),
+                };
+                if bytes == 0 {
+                    break;
+                }
+                let rewritten = exact_tournament_amount(&line);
+                if writer
+                    .write_all(rewritten.as_deref().unwrap_or(&line))
+                    .await
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        };
+        let pump = tokio::spawn(pump);
+        struct AbortOnDrop(tokio::task::JoinHandle<()>);
+        impl Drop for AbortOnDrop {
+            fn drop(&mut self) {
+                self.0.abort();
+            }
+        }
+        let _pump = AbortOnDrop(pump);
+        let service = match server.serve_with_ct((reader, output), stopped).await {
             Ok(service) => service,
             Err(ServerInitializeError::Cancelled) => return Ok(()),
             Err(_) => return Err("MCP protocol startup failed".to_owned()),
@@ -596,6 +677,22 @@ async fn shutdown_signal() {
 
 #[cfg(test)]
 mod ping_error_tests {
+    #[test]
+    fn tournament_transport_preserves_the_decimal_lexeme() {
+        let source = br#"{"method":"tools/call","params":{"name":"squad_tournament_start","arguments":{"max_usd":0.000248999999999999999,"prompt":"0.000248999999999999999"}}}"#;
+        let rewritten = super::exact_tournament_amount(source).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&rewritten).unwrap();
+        assert_eq!(
+            value["params"]["arguments"]["max_usd"],
+            "0.000248999999999999999"
+        );
+        assert_eq!(
+            value["params"]["arguments"]["prompt"],
+            "0.000248999999999999999"
+        );
+        assert!(super::exact_tournament_amount(br#"{"method":"tools/call","params":{"name":"squad_grill","arguments":{"max_usd":1.0000001}}}"#).is_none());
+    }
+
     #[test]
     fn failed_models_are_structured_in_mcp_errors() {
         let report = squad_core::ping::PingReport {

@@ -96,6 +96,7 @@ impl App {
         if !self.guided.enabled
             || tournament.kind != ContestKind::Tournament
             || tournament.estimate.reserved_usd == 0.
+            || (tournament.settings["defaultField"].is_object() && self.guided.admission_origin.is_none())
             // The kind alone is not authority to replace a native review or
             // another guided editor. Only the planner's whole-chain contract
             // owns this overlay; legacy previews keep their normal controls.
@@ -166,6 +167,14 @@ impl App {
         if review.changing.is_some() {
             return true;
         }
+        if matches!(key.code, KeyCode::Char('a' | 'm'))
+            && self.choose_tournament_field(key.code == KeyCode::Char('a'))
+        {
+            return true;
+        }
+        let Some(review) = &mut self.guided_chain_review else {
+            return true;
+        };
         review.enter_runs = crate::widgets::preflight::PreflightView {
             plan: review.plan.clone(),
             pending: false,
@@ -348,9 +357,15 @@ pub fn render(
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
+        let view = crate::widgets::preflight::PreflightView {
+            plan: review.plan.clone(),
+            pending: false,
+        };
+        let quoted_maximum = view.tournament_ceiling();
+        let maximum = quoted_maximum.unwrap_or(plan.estimate.reserved_usd);
         let prices = squad_protocol::human_money::quote_usd(
             plan.estimate.estimated_usd,
-            plan.estimate.reserved_usd,
+            maximum,
             plan.estimate.remaining_usd,
         );
         // Reuse a repeated ceiling only when it belongs to this exact frozen
@@ -359,19 +374,27 @@ pub fn render(
             .forecast
             .stages
             .iter()
-            .position(|stage| {
-                stage.stage == "tournament"
-                    && stage.reserved_usd == Some(plan.estimate.reserved_usd)
-            })
+            .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(maximum))
             .and_then(|index| linked.as_ref()?.0.get(index))
             .unwrap_or(&prices[1]);
         lines.insert(
             0,
-            Line::raw(format!(
-                "Tournament: Likely {}; at most {}",
-                prices[0], ceiling
-            )),
+            Line::raw(if quoted_maximum.is_some() {
+                format!("Tournament: Likely {}; at most {}", prices[0], ceiling)
+            } else {
+                "Tournament: full ceiling unavailable · Back to request a fresh quote".into()
+            }),
         );
+        lines.insert(1, Line::raw(view.breakdown()));
+        if plan.settings["defaultField"].is_object() {
+            let members = plan
+                .participants
+                .iter()
+                .map(squad_protocol::MemberNick::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            lines.insert(2, Line::raw(format!("Members: {members}")));
+        }
     }
     lines.push(Line::raw(format!(
         "Session limit: {}",
@@ -397,6 +420,14 @@ pub fn render(
             "PRD projection uses partial source coverage; approval is required later.",
             theme.warning(),
         ));
+    }
+    if let PendingPreflight::Contest(plan) = &review.plan
+        && let Some(field) = plan.settings.get("defaultField")
+    {
+        lines.push(Line::raw(format!(
+            "{} models (selected) · [a] All {} models · [m] Choose… · [Esc] Back",
+            field["selected"], field["available"]
+        )));
     }
     if !review.enter_runs {
         lines.push(Line::raw(

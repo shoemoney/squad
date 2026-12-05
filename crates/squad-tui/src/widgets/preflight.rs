@@ -113,6 +113,16 @@ impl PreflightView {
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
     }
+    pub(crate) fn tournament_ceiling(&self) -> Option<f64> {
+        match &self.plan {
+            PendingPreflight::Contest(plan) if plan.kind == ContestKind::Tournament => plan
+                .settings["worstCaseUsd"]
+                .as_f64()
+                .filter(|usd| usd.is_finite() && *usd >= 0.),
+            _ => None,
+        }
+    }
+
     /// Enter may accept only this exact plan within a positive configured allowance.
     /// The session reservation guard still applies; this never selects another price class.
     pub fn enter_runs(&self, limit: f64) -> bool {
@@ -121,7 +131,12 @@ impl PreflightView {
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
-        !self.pending && crate::paid_disclosure::within_limit(estimate, limit)
+        !self.pending
+            && (!matches!(&self.plan, PendingPreflight::Contest(plan) if plan.kind == ContestKind::Tournament)
+                || self
+                    .tournament_ceiling()
+                    .is_some_and(|ceiling| ceiling <= limit))
+            && crate::paid_disclosure::within_limit(estimate, limit)
     }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
@@ -136,14 +151,23 @@ impl PreflightView {
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
+        let ceiling = if matches!(&self.plan, PendingPreflight::Contest(plan) if plan.kind == ContestKind::Tournament)
+        {
+            let Some(ceiling) = self.tournament_ceiling() else {
+                return "Full ceiling unavailable. Enter goes back to review a fresh quote.".into();
+            };
+            ceiling
+        } else {
+            estimate.reserved_usd
+        };
         if !limit.is_finite() || limit <= 0.0 {
             "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
-        } else if estimate.reserved_usd > limit {
+        } else if ceiling > limit {
             let [estimate_display, limit_display] = squad_protocol::human_money::compare_usd(
-                (estimate.reserved_usd, MoneyRounding::Up),
+                (ceiling, MoneyRounding::Up),
                 (limit, MoneyRounding::Up),
             );
-            if estimate_display != human_usd(estimate.reserved_usd, MoneyRounding::Up)
+            if estimate_display != human_usd(ceiling, MoneyRounding::Up)
                 || limit_display != human_usd(limit, MoneyRounding::Up)
             {
                 format!(
@@ -181,15 +205,21 @@ impl PreflightView {
                 match p.kind {
                     ContestKind::Tournament => {
                         let answers: u32 = (2..=n).sum();
+                        let field =
+                            tournament_field(p).map_or_else(String::new, |(picked, available)| {
+                                format!(" · default: first {picked} of your {available} members")
+                            });
                         if p.settings["jury"] == "peers" {
                             return format!(
-                                "jury peers · {n} voters · {answers} answer calls · {} voting calls · up to {} fallback/tie judge calls",
+                                "Participants judging · {answers} answer calls · {} voting calls · honorary judge only if needed ({} reserved attempts){field}",
                                 p.settings["votingCalls"],
-                                n.saturating_sub(1)
+                                p.settings["honoraryJudgeReservedCalls"]
+                                    .as_u64()
+                                    .unwrap_or(u64::from(n.saturating_sub(1)) * 3)
                             );
                         }
                         format!(
-                            "{n} entrants · {answers} answer calls · {} judge calls",
+                            "{n} entrants · {answers} answer calls · {} judge calls{field}",
                             n.saturating_sub(1)
                         )
                     }
@@ -448,6 +478,9 @@ impl PreflightView {
             self.breakdown(),
             SESSION_LIMIT_SCOPE.into(),
         ];
+        if let Some(ceiling) = self.tournament_ceiling() {
+            lines[2] = format!("Full ceiling ${ceiling:.6} · {}", lines[2]);
+        }
         lines.extend(self.sources());
         lines.extend(post_pick.map(PostPick::text));
         lines.push(self.visible_warning(warning));
@@ -618,7 +651,9 @@ fn table(
     fields.sort_by_key(|(index, _)| match *index {
         2 => 0,
         5 => 1,
-        _ => index + 2,
+        0 if view.tournament_ceiling().is_some() => 2,
+        4 if view.tournament_ceiling().is_some() => 3,
+        _ => index + 4,
     });
     for (index, line) in fields {
         if line.is_empty() {
@@ -649,6 +684,32 @@ fn table(
                 ratatui::text::Span::styled(piece, value_style),
             ]));
         }
+    }
+    if !view.pending
+        && let PendingPreflight::Contest(plan) = &view.plan
+        && let Some((picked, available)) = tournament_field(plan)
+    {
+        let choices = format!("{picked} models (selected) · 2 All {available} models · 3 Choose…");
+        let choice_rows = wrap_phrases(&choices, value_width)
+            .into_iter()
+            .enumerate()
+            .map(|(index, piece)| {
+                let label = if index == 0 { "Field" } else { "" };
+                Line::from(vec![
+                    ratatui::text::Span::styled(
+                        format!("{label:<LABEL_WIDTH$}  "),
+                        theme.quiet_chrome(),
+                    ),
+                    ratatui::text::Span::raw(piece),
+                ])
+            });
+        let mandatory = [2, 5, 0, 4]
+            .into_iter()
+            .filter_map(|index| text.lines().nth(index))
+            .map(|line| wrap_phrases(line, value_width).len())
+            .sum::<usize>()
+            .min(rows.len());
+        rows.splice(mandatory..mandatory, choice_rows);
     }
     (rows, controls.to_owned())
 }
@@ -681,6 +742,17 @@ fn price_space(
         .max(8);
     let price_rows = wrap_phrases(cost, value_width).len();
     let scope_rows = wrap_phrases(SESSION_LIMIT_SCOPE, value_width).len();
+    let tournament_rows = view.tournament_ceiling().map_or(0, |_| {
+        [0, 4]
+            .into_iter()
+            .filter_map(|index| text.lines().nth(index))
+            .map(|line| wrap_phrases(line, value_width).len())
+            .sum::<usize>()
+    });
+    let controls = text.lines().last().unwrap_or_default();
+    let controls_rows = Paragraph::new(controls)
+        .wrap(Wrap { trim: false })
+        .line_count(inner.width.max(1));
     let reason_rows = Paragraph::new(reason)
         .wrap(Wrap { trim: false })
         .line_count(inner.width.max(1));
@@ -688,8 +760,9 @@ fn price_space(
         needed_width.max(crate::layout::MIN_WIDTH),
         (price_rows
             + scope_rows
+            + tournament_rows
             + reason_rows
-            + 1
+            + controls_rows
             + usize::from(outer.height.saturating_sub(inner.height)))
         .min(usize::from(u16::MAX)) as u16,
     )
@@ -743,12 +816,19 @@ pub fn dialog_rect_with_limit(
         .overlay("Preflight")
         .inner(Rect::new(0, 0, width, crate::layout::MIN_HEIGHT))
         .width;
-    let (rows, _) = table(view, source, table_width, theme);
-    let footer_rows = if !view.pending && view.confirmation_required() {
-        5
+    let (rows, controls) = table(view, source, table_width, theme);
+    let reason_rows = if !view.pending && view.confirmation_required() {
+        Paragraph::new(view.approval_reason(limit))
+            .wrap(Wrap { trim: false })
+            .line_count(table_width.max(1))
     } else {
-        3
+        0
     };
+    let footer_rows = 2
+        + reason_rows
+        + Paragraph::new(controls)
+            .wrap(Wrap { trim: false })
+            .line_count(table_width.max(1));
     let height = rows
         .len()
         .saturating_add(footer_rows)
@@ -828,7 +908,11 @@ pub fn render_themed_with_limit(
             .wrap(Wrap { trim: false })
             .line_count(inner.width)
     }) as u16;
-    let footer_rows = 1 + reason_rows;
+    let controls = Paragraph::new(controls)
+        .style(theme.accent())
+        .wrap(Wrap { trim: false });
+    let control_rows = controls.line_count(inner.width) as u16;
+    let footer_rows = control_rows + reason_rows;
     if let Some(reason) = reason {
         Paragraph::new(reason).wrap(Wrap { trim: false }).render(
             Rect::new(
@@ -849,8 +933,13 @@ pub fn render_themed_with_limit(
         ),
         buffer,
     );
-    Paragraph::new(controls).style(theme.accent()).render(
-        Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
+    controls.render(
+        Rect::new(
+            inner.x,
+            inner.bottom().saturating_sub(control_rows),
+            inner.width,
+            control_rows,
+        ),
         buffer,
     );
     true
@@ -910,4 +999,9 @@ mod question_frame_tests {
             }
         }
     }
+}
+
+fn tournament_field(plan: &ContestPreflight) -> Option<(u64, u64)> {
+    let field = &plan.settings["defaultField"];
+    Some((field["selected"].as_u64()?, field["available"].as_u64()?))
 }

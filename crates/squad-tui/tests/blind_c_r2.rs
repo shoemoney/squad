@@ -13,6 +13,7 @@ fn topmost_session_and_search_help_wins() {
             PickerEdit::Rename {
                 text: String::new(),
                 cursor: 0,
+                member: None,
             },
             PickerEdit::Delete {
                 choice: 0,

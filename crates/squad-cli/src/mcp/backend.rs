@@ -349,6 +349,63 @@ impl Backend {
             Some(key) => request_id(key)?,
             None => EventId::new(),
         };
+        if let Some(max_usd) = &args.max_usd {
+            if args.confirm {
+                let mut error = BackendError::new(
+                    ErrorCode::INVALID_COMMAND,
+                    "Retry without confirm to get the exact quote and receipt.",
+                );
+                error.recovery = Some(RecoveryDecision {
+                    options: vec![
+                        RecoveryOption {
+                            entry_tokens: None,
+                            key: "r".into(),
+                            label: "Retry without confirm (recommended)".into(),
+                            selected: true,
+                            action: RecoveryAction::Edit,
+                            draft: None,
+                        },
+                        RecoveryOption {
+                            entry_tokens: None,
+                            key: "Esc".into(),
+                            label: "Cancel".into(),
+                            selected: false,
+                            action: RecoveryAction::Cancel,
+                            draft: None,
+                        },
+                    ],
+                    details: json!({"retryWithout":["confirm"]}),
+                });
+                return Err(error);
+            }
+            let ceiling = tournament_ceiling_micros(max_usd)?;
+            let slot = self.room_without_ping().await?;
+            let room = slot.handle();
+            let context = RoomHandle::parse_context(&read_snapshot(room).await?);
+            let Request::UserMessage { input, parsed, .. } =
+                start_request(id, &raw, &context, false, args.entry_tokens)?
+            else {
+                unreachable!("start_request returns a user message")
+            };
+            let ParsedInput::Tournament { prompt, .. } = &parsed else {
+                unreachable!("start_request validates tournament mode")
+            };
+            let quote = room
+                .quote_contest(
+                    Request::ContestPreview {
+                        input,
+                        material: prompt.clone(),
+                        parsed,
+                        focus: None,
+                    },
+                    Some(ceiling),
+                )
+                .await
+                .map_err(|error| BackendError::new(error.code, error.message))?;
+            let mut output = json!(quote);
+            output["status"] = json!("pending_confirmation");
+            return Ok(output);
+        }
         let slot = self.room().await?;
         let room = slot.handle();
         let state = expire_and_read_state(room).await?;
@@ -377,8 +434,24 @@ impl Backend {
     pub async fn confirm(&self, args: ConfirmArgs) -> Result<Value, BackendError> {
         self.check_confirmation(args.confirm)?;
         let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
+        let slot = if args.receipt_id.is_some() {
+            self.room_without_ping().await?
+        } else {
+            self.room().await?
+        };
         let room = slot.handle();
+        if let Some(receipt) = args.receipt_id {
+            let receipt = run_id(&receipt)?;
+            if !args.confirm {
+                return if room.decline_contest_quote(receipt, id) {
+                    Ok(json!({"runId": id, "status": "cancelled"}))
+                } else {
+                    Err(BackendError::expired())
+                };
+            }
+            check_submission(room.confirm_contest_run_quote(receipt, Some(id)).await)?;
+            return summary_for(room, id).await;
+        }
         if question(room, id).await?.is_some() {
             let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
             let confirmation = check_submission(
@@ -542,6 +615,7 @@ impl Backend {
         result["rankings"] = json!(run.rankings);
         result["placements"] = json!(run.champion.map(|c| &c.placements));
         result["markdown"] = json!(markdown);
+        result["fullLogPath"] = json!(room.full_log_path().display().to_string());
         Ok(result)
     }
 
@@ -604,9 +678,10 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
     let mut raw = room_command(&args.prompt, args.participants.as_deref(), true)?;
-    match args.jury.as_deref().unwrap_or("judge") {
-        "judge" => {}
-        "peers" => raw.push_str(" @peers"),
+    match args.jury.as_deref() {
+        None => {}
+        Some("judge") => raw.push_str(" @judge"),
+        Some("peers") => raw.push_str(" @peers"),
         _ => {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
@@ -628,7 +703,9 @@ fn room_command(
         ));
     }
     let mut raw = match participants {
+        None if tournament => String::new(),
         None => "@all".to_owned(),
+        Some([all]) if tournament && all == "@all" => "@all".to_owned(),
         Some(names) => {
             let mut seen = BTreeSet::new();
             let mut mentions = Vec::new();
@@ -647,7 +724,7 @@ fn room_command(
                 }
                 mentions.push(format!("@{nick}"));
             }
-            if mentions.len() < if tournament { 3 } else { 1 } {
+            if mentions.len() < if tournament { 2 } else { 1 } {
                 return Err(BackendError::new(
                     if tournament {
                         ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
@@ -657,7 +734,7 @@ fn room_command(
                     format!(
                         "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
                         mentions.len(),
-                        if tournament { 3 } else { 1 },
+                        if tournament { 2 } else { 1 },
                         if tournament {
                             "tournament entrants are"
                         } else {
@@ -669,7 +746,12 @@ fn room_command(
             mentions.join(" ")
         }
     };
-    raw.push_str(if tournament { " $tournament " } else { " " });
+    if !raw.is_empty() {
+        raw.push(' ');
+    }
+    if tournament {
+        raw.push_str("$tournament ");
+    }
     for ch in prompt.chars() {
         // Treat the brief as text even if it contains Squad control syntax.
         if matches!(ch, '@' | '$' | '\\' | '`') {
@@ -678,6 +760,52 @@ fn room_command(
         raw.push(ch);
     }
     Ok(raw)
+}
+
+fn tournament_ceiling_micros(usd: &str) -> Result<u64, BackendError> {
+    fn parse_micros(text: &str) -> Option<u64> {
+        if text.starts_with('-') {
+            return None;
+        }
+        let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+        let exponent = exponent.parse::<i64>().ok()?;
+        let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        if whole.is_empty()
+            || !whole
+                .bytes()
+                .chain(fraction.bytes())
+                .all(|byte| byte.is_ascii_digit())
+        {
+            return None;
+        }
+        let digits = format!("{whole}{fraction}");
+        let unpadded = digits.trim_start_matches('0');
+        if unpadded.is_empty() {
+            return Some(0);
+        }
+        let places = exponent
+            .saturating_add(6)
+            .saturating_sub(fraction.len() as i64);
+        let len = (unpadded.len() as i64).saturating_add(places);
+        match len {
+            ..=0 => Some(0),
+            1..=19 => {
+                let len = len as usize;
+                let mut micros = unpadded[..len.min(unpadded.len())].parse::<u64>().ok()?;
+                for _ in unpadded.len()..len {
+                    micros = micros.checked_mul(10)?;
+                }
+                (micros <= i64::MAX as u64).then_some(micros)
+            }
+            _ => None,
+        }
+    }
+    parse_micros(usd).ok_or_else(|| {
+        BackendError::new(
+            ErrorCode::INVALID_COMMAND,
+            "max_usd must be nonnegative and within the supported range.",
+        )
+    })
 }
 
 fn start_request(
@@ -879,12 +1007,26 @@ impl<'a> Run<'a> {
             "usage": activity.usage,
             "errors": self.errors,
         });
-        if let Some(p) = self.preflight
-            && p.settings["jury"] == "peers"
-        {
-            summary["jury"] = "peers".into();
-            summary["votingCalls"] = p.settings["votingCalls"].clone();
+        if let Some(p) = self.preflight {
+            summary["jury"] = p
+                .settings
+                .get("jury")
+                .cloned()
+                .unwrap_or_else(|| json!("judge"));
+            if summary["jury"] == "peers" {
+                summary["votingCalls"] = p.settings["votingCalls"].clone();
+                summary["honoraryJudgeCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeCalls"].clone();
+                summary["honoraryJudgeReservedCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeReservedCalls"].clone();
+            }
             summary["modelCalls"] = p.estimate.model_calls.into();
+            if let Some(field) = p.settings.get("defaultField") {
+                summary["defaultField"] = json!({
+                    "selected": field["selected"], "available": field["available"],
+                    "change": "Pass participants: [\"@all\"] for everyone, or a list of member nicknames."
+                });
+            }
         }
         summary
     }
@@ -1053,8 +1195,25 @@ mod command_tests {
     }
 
     #[test]
+    fn decimal_tournament_ceiling_preserves_exact_micros_and_floors_fractions() {
+        for (input, expected) in [
+            ("0.000249", 249),
+            ("0.00024999999999999999999", 249),
+            ("2.49e-4", 249),
+            ("1e-1000", 0),
+            ("9223372036854.775807", i64::MAX as u64),
+        ] {
+            assert_eq!(tournament_ceiling_micros(input).unwrap(), expected);
+        }
+        for input in ["-0.1", "9223372036854.775808", "1e1000"] {
+            assert!(tournament_ceiling_micros(input).is_err());
+        }
+    }
+
+    #[test]
     fn tournament_jury_is_separate_from_question_text() {
         let mut args = StartArgs {
+            max_usd: None,
             entry_tokens: None,
             prompt: "Compare @peers and $tournament literally".into(),
             participants: None,
@@ -1064,7 +1223,7 @@ mod command_tests {
         };
         assert_eq!(
             tournament_command(&args).unwrap(),
-            "@all $tournament Compare \\@peers and \\$tournament literally @peers"
+            "$tournament Compare \\@peers and \\$tournament literally @peers"
         );
         args.jury = None;
         assert!(!tournament_command(&args).unwrap().ends_with(" @peers"));

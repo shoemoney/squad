@@ -4,6 +4,44 @@ use super::tournaments as gate;
 use crate::prompts::PromptPack;
 use rusqlite::{Connection, Transaction, params};
 use squad_protocol::*;
+
+pub(super) fn record_stopped_voters(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    state: &TournamentState,
+) -> Result<()> {
+    let setup = squad_store::tournaments::setup(tx, state.contest_id)?;
+    if setup.jury != TournamentJury::Peers {
+        return Ok(());
+    }
+    let saved = load(tx, state)?;
+    for voter in &setup.entrants {
+        if saved.ballots.iter().any(|ballot| ballot.voter == *voter) {
+            continue;
+        }
+        let ballot = TournamentBallot {
+            voter: voter.clone(),
+            labels: labels(state.contest_id, state.round, voter, &state.survivors),
+            response: None,
+            failure: Some("voting stopped before this ballot resolved".into()),
+        };
+        gate::emit(
+            tx,
+            group,
+            id,
+            state.contest_id,
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: state.contest_id,
+                step_id: StepId::new(),
+                artifact_event_ids: Vec::new(),
+                skipped_work_ids: Vec::new(),
+                data: serde_json::json!({"peerBallot":ballot,"round":state.round,"replay":state.replay,"voterCount":setup.entrants.len()}),
+            }),
+        )?;
+    }
+    Ok(())
+}
 use squad_store::{Result, commit::CommitGroup};
 use std::collections::BTreeMap;
 
@@ -37,6 +75,7 @@ fn load(db: &Connection, s: &TournamentState) -> Result<TournamentPeerRound> {
             scores: vec![],
             rule: String::new(),
             actual_voters: 0,
+            honorary_critiques: Default::default(),
         },
     })
 }
@@ -124,7 +163,7 @@ pub fn tally(p: &mut TournamentPeerRound, entrants: &[MemberNick], roster: &[Mem
                 }
             }
             let eligible = roster.iter().filter(|v| *v != n).count();
-            if values.len() < eligible.div_ceil(2).max(2) {
+            if values.len() < eligible.div_ceil(2).max(eligible.min(2)) {
                 quorum = false;
             }
             let med = median(&values);
@@ -186,6 +225,18 @@ pub fn advance(
     bindings: &BTreeMap<String, ExecutorBinding>,
     completed: Option<TournamentBallot>,
 ) -> Result<()> {
+    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
+    if completed.is_none()
+        && entries
+            .iter()
+            .all(|(_, entry)| matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }))
+    {
+        let mut failed = s.clone();
+        failed.state_version = failed.state_version.saturating_add(1);
+        failed.state = TournamentStatus::Failed;
+        failed.terminal_reason = Some("No entrant submitted a usable entry".into());
+        return gate::save(tx, group, id, &failed, Some(s.state_version));
+    }
     let mut p = load(tx, s)?;
     if let Some(b) = completed {
         p.ballots.push(b);
@@ -203,7 +254,7 @@ pub fn advance(
                 step_id: step,
                 artifact_event_ids: vec![],
                 skipped_work_ids: vec![],
-                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round}),
+                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round,"replay":s.replay,"voterCount":setup.entrants.len()}),
             }),
         )?;
     }
@@ -218,6 +269,9 @@ pub fn advance(
         } else {
             return complete(tx, group, id, s, setup, pack, &p, None);
         }
+        if !bindings.contains_key("judge") {
+            return complete(tx, group, id, s, setup, pack, &p, None);
+        }
         persist(tx, s, &p)?;
         s.survivors
             .iter()
@@ -225,7 +279,6 @@ pub fn advance(
             .map(|(i, n)| (((b'A' + i as u8) as char).to_string(), n.clone()))
             .collect()
     };
-    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
     let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[s.contest_id.to_string()],|r|r.get(0))?;
     let tokens: Vec<String> =
         serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;
@@ -442,7 +495,7 @@ pub fn exhausted(
                     raw.map(|raw| serde_json::from_str::<ErrorPayload>(&raw))
                         .transpose()?
                         .as_ref()
-                        .map(crate::contest_failure::reason)
+                        .map(crate::contest_failure::saved_reason)
                         .unwrap_or_else(|| "it ran out of time before returning a vote".into())
                 }),
             }),
@@ -471,7 +524,18 @@ fn complete(
         .iter()
         .map(|v| v.entrant.clone())
         .collect::<Vec<_>>();
-    let ties = tied(&p);
+    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
+    let usable = |nick: &MemberNick| {
+        entries.iter().any(|(_, entry)| {
+            &entry.entrant == nick && matches!(entry.outcome, DebateTurnOutcome::Completed { .. })
+        })
+    };
+    for entrant in &s.survivors {
+        if !order.contains(entrant) && usable(entrant) {
+            order.push(entrant.clone());
+        }
+    }
+    let ties = tied(&p).into_iter().filter(&usable).collect::<Vec<_>>();
     if let Some((r, map)) = judge {
         let judged = r
             .ranking
@@ -498,15 +562,16 @@ fn complete(
             order.retain(|n| n != loser);
             order.push(loser.clone());
         }
-    } else if p.rule.starts_with("judge fallback") {
-        // No valid peer quorum and no judge: never invent an elimination.
-        let mut s = s.clone();
-        let old = s.state_version;
-        s.state_version = s.state_version.saturating_add(1);
-        s.state = TournamentStatus::Failed;
-        s.terminal_reason = Some("Peer quorum missing and fallback judge unavailable".into());
-        return gate::save(tx, group, id, &s, Some(old));
-    } else if ties.len() > 1 {
+    } else if p.rule.starts_with("judge fallback") || ties.len() > 1 {
+        let candidates = if p.rule.starts_with("judge fallback") {
+            s.survivors
+                .iter()
+                .filter(|nick| usable(nick))
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            ties
+        };
         let previous:Option<String>=tx.query_row("SELECT payload FROM events WHERE kind='tournament.ranking' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.round')=? ORDER BY seq DESC LIMIT 1",params![s.contest_id.to_string(),s.round.saturating_sub(1)],|r|r.get(0)).optional()?;
         let previous = previous
             .map(|raw| serde_json::from_str::<TournamentRanking>(&raw))
@@ -521,17 +586,42 @@ fn complete(
                     .collect()
             })
             .unwrap_or_default();
-        let (loser, deciding_rule) =
-            backup_loser(&ties, &setup.entrants, &previous_scores).ok_or_else(gate::invalid)?;
-        order.retain(|n| n != &loser);
-        order.push(loser);
-        p.rule = p.rule.replace(
-            "tie-break: judge",
-            &format!("tie-break: judge unavailable; {deciding_rule}"),
-        );
+        if let Some((loser, deciding_rule)) =
+            backup_loser(&candidates, &setup.entrants, &previous_scores)
+        {
+            order.retain(|n| n != &loser);
+            order.push(loser);
+            p.rule = format!("{}; honorary judge unavailable; {deciding_rule}", p.rule);
+        }
     }
+    order.retain(&usable);
+    for entrant in &s.survivors {
+        if !order.contains(entrant) && usable(entrant) {
+            order.push(entrant.clone());
+        }
+    }
+    order.extend(
+        s.survivors
+            .iter()
+            .filter(|entrant| !usable(entrant))
+            .cloned(),
+    );
     let (w, _, _) = current(tx, s)?;
-    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
+    if let Some((response, map)) = judge {
+        let role = if p.rule.starts_with("judge fallback") {
+            "fallback"
+        } else {
+            "tie-break"
+        };
+        for row in &response.ranking {
+            if let Some((_, entrant)) = map.iter().find(|(label, _)| label == &row.label) {
+                p.honorary_critiques.insert(
+                    entrant.clone(),
+                    format!("Judge ({role}): {}/10 · {}", row.score, row.critique),
+                );
+            }
+        }
+    }
     let ranking = TournamentRanking {
         contest_id: s.contest_id,
         case_id: w.case_id.ok_or_else(gate::invalid)?,
@@ -544,23 +634,11 @@ fn complete(
             .map(|(i, n)| {
                 let score = p.scores.iter().find(|v| &v.entrant == n);
                 let mut critiques = feedback(s.contest_id, s.round, n, &p, &tokens);
-                if let Some((response, map)) = judge
-                    && let Some((label, _)) = map.iter().find(|(_, target)| target == n)
-                    && let Some(row) = response.ranking.iter().find(|r| &r.label == label)
-                {
+                if let Some(note) = p.honorary_critiques.get(n) {
                     if !critiques.is_empty() {
                         critiques.push('\n');
                     }
-                    critiques.push_str(&format!(
-                        "Judge ({}): {}/10 · {}",
-                        if p.rule.starts_with("judge fallback") {
-                            "fallback"
-                        } else {
-                            "tie-break"
-                        },
-                        row.score,
-                        row.critique
-                    ));
+                    critiques.push_str(note);
                 }
                 TournamentRank {
                     nick: n.clone(),
@@ -573,9 +651,7 @@ fn complete(
                         score.map_or(0, |s| s.ballots),
                         critiques
                     )),
-                    forfeited: entries.iter().any(|(_, e)| {
-                        &e.entrant == n && matches!(e.outcome, DebateTurnOutcome::Forfeit { .. })
-                    }),
+                    forfeited: !usable(n),
                 }
             })
             .collect(),
@@ -593,7 +669,22 @@ fn complete(
         replay: s.replay,
         response: TournamentJudgeResponse { ranking: vec![] },
     };
-    crate::orchestrator::tournament::step(tx, group, id, s, ContestMove::Tally)?;
+    let step = crate::orchestrator::tournament::step(tx, group, id, s, ContestMove::Tally)?;
+    if let Some((_, labels)) = judge {
+        gate::emit(
+            tx,
+            group,
+            id,
+            s.contest_id,
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: s.contest_id,
+                step_id: step,
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"honoraryJudgeLabels":labels,"round":s.round,"replay":s.replay}),
+            }),
+        )?;
+    }
     gate::finish(tx, group, id, &w, &j, &ranking, pack, &mut s.clone())
 }
 

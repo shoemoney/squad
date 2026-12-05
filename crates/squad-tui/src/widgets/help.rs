@@ -158,6 +158,19 @@ impl HelpState {
             .notice
             .clone()
             .or_else(|| app.session.last_error.clone());
+        if let Some(log) = &app.session.full_log_path {
+            let path = format!("Full log: {}", log.display());
+            help.notice = Some(help.notice.map_or_else(
+                || path.clone(),
+                |notice| {
+                    if notice == path {
+                        notice
+                    } else {
+                        format!("{notice}\n{path}")
+                    }
+                },
+            ));
+        }
         if matches!(
             routed,
             HelpContext::ResultReader
@@ -202,7 +215,7 @@ impl HelpState {
                     "Choose two speakers and a separate judge; three different models are needed."
                 }
                 "$tournament" => {
-                    "Choose at least three entrants. Peer voting or a separate judge chooses winners."
+                    "Choose at least two entrants. Participants judging is the default, with an honorary judge only if needed."
                 }
                 _ => {
                     "Choose the participants after entering the material. The next preview checks the format and cost."

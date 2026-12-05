@@ -3854,6 +3854,7 @@ dependencies = [
  "jsonschema",
  "proptest",
  "pulldown-cmark",
+ "regex",
  "schemars",
  "serde",
  "serde_json",

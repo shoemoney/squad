@@ -515,3 +515,52 @@ fn same_category_errors_are_leftmost() {
         assert_eq!(parse(raw, &ctx).unwrap_err().to_string(), expected, "{raw}");
     }
 }
+
+#[test]
+fn tournament_default_field_uses_active_roster_order() {
+    let mut roster = ["zeta", "alpha", "retired", "delta", "beta", "gamma"]
+        .map(|name| name.parse::<crate::MemberNick>().unwrap())
+        .to_vec();
+    roster.remove(2);
+    let context = |roster: &[_]| crate::parser::ParseContext {
+        roster: roster.to_vec(),
+        ..Default::default()
+    };
+    let entrants = |raw, context: &crate::parser::ParseContext| match crate::parse(
+        raw,
+        &Default::default(),
+        context,
+    )
+    .unwrap()
+    {
+        crate::ParsedInput::Tournament { entrants, .. } => entrants,
+        _ => panic!("expected a Tournament"),
+    };
+    assert_eq!(
+        entrants("$tournament Design a bridge", &context(&roster)),
+        roster[..4]
+    );
+    assert_eq!(
+        entrants("@all $tournament Design a bridge", &context(&roster)),
+        roster
+    );
+    assert_eq!(
+        entrants("$tournament Design a bridge", &context(&roster[..3])),
+        roster[..3]
+    );
+    assert_eq!(
+        entrants(
+            "@gamma @zeta $tournament Design a bridge",
+            &context(&roster)
+        ),
+        [roster[4].clone(), roster[0].clone()]
+    );
+    assert!(
+        crate::parse(
+            "$tournament Design a bridge",
+            &Default::default(),
+            &context(&roster[..1])
+        )
+        .is_err()
+    );
+}

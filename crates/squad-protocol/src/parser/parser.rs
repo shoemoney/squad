@@ -164,7 +164,7 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         return Err(ParseError {
             code: crate::ErrorCode::INVALID_COMMAND,
             span: whole(raw),
-            message: "Use @peers with $tournament, in place of @judge.".into(),
+            message: "Participants judge by default. Use @judge for a single judge. @peers is a Tournament alias and cannot be combined with @judge.".into(),
         });
     }
     let has_all = tokens
@@ -232,7 +232,15 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         }
         .error(token.span.clone(), &[]));
     }
-    let recipients = resolved?;
+    let mut recipients = resolved?;
+    if command == Some(Verb::Tournament) && !has_all && explicit.is_empty() {
+        recipients.extend(
+            ctx.roster
+                .iter()
+                .take(crate::constants::DEFAULT_TOURNAMENT_FIELD_SIZE)
+                .cloned(),
+        );
+    }
     let pick_candidate = command.is_none()
         && ctx.pending_pick.is_some()
         && ctx.metadata.quote.is_empty()
@@ -370,10 +378,10 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
             }
         }
         Some(Verb::Tournament) => {
-            if recipients.len() < 3 {
+            if recipients.len() < 2 {
                 let mut error = fail(Rule::TournamentCount);
                 error.message = format!(
-                    "Tournament needs at least 3 entrants; {} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
+                    "Tournament needs at least 2 entrants; {} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
                     recipients.len()
                 );
                 return Err(error);
@@ -956,7 +964,8 @@ pub const HELP_EXAMPLES: &[&str] = &[
     "@grok @gemini $debate Compare these @judge",
     "@all $debate Design a backup plan",
     "@all $tournament Design a useful CLI",
-    "@all $tournament Design a useful CLI @peers",
+    "$tournament Design a useful CLI",
+    "@all $tournament Design a useful CLI",
     "@grok $grill",
     "@all $grill Design a backup plan",
     "@all $census Plan text",

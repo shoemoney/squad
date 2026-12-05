@@ -55,6 +55,8 @@ pub struct TranscriptMessage {
     /// Prepared static banner, scorecard, or collapsed-report rows. Their full
     /// wrapped height participates in the same lookup and anchor calculations.
     pub before_body: Vec<Line<'static>>,
+    literal_lines: std::collections::BTreeSet<usize>,
+    pub(crate) checkpoint: Option<(squad_protocol::WorkId, u32)>,
     /// Precomposed widget rows, already measured at the transcript body width.
     pub widget_rows: Vec<Line<'static>>,
     pub after_body: Vec<Line<'static>>,
@@ -76,8 +78,19 @@ impl TranscriptMessage {
             quotes: vec![],
             presentation: PresentationKey::default(),
             before_body: vec![],
+            literal_lines: Default::default(),
+            checkpoint: None,
             widget_rows: vec![],
             after_body: vec![],
+        }
+    }
+    /// Attribute literal model text at the left edge of every wrapped row.
+    pub(crate) fn push_literal(&mut self, text: &str) {
+        if !text.is_empty() {
+            for line in text.split('\n') {
+                self.literal_lines.insert(self.before_body.len());
+                self.before_body.push(Line::raw(line.to_owned()));
+            }
         }
     }
     pub fn from_user(message: &UserMessage, human_name: &str) -> Self {
@@ -98,6 +111,12 @@ struct AnchorRows {
     graphemes: usize,
     rows: Vec<usize>,
 }
+struct LiteralLayout {
+    source: Line<'static>,
+    width: usize,
+    rows: Vec<Line<'static>>,
+}
+
 struct CachedMessage {
     model: TranscriptMessage,
     header: String,
@@ -105,6 +124,7 @@ struct CachedMessage {
     body_rows: usize,
     source_graphemes: usize,
     prefix: Vec<Line<'static>>,
+    literal_layouts: std::collections::BTreeMap<usize, LiteralLayout>,
     suffix: Vec<Line<'static>>,
     source_rows: Vec<usize>,
     anchor_cache: Vec<AnchorRows>,
@@ -172,7 +192,36 @@ impl CachedMessage {
                 width,
             ));
         }
-        prefix.extend(wrap_lines(&self.model.before_body, width));
+        if self.model.literal_lines.is_empty() {
+            prefix.extend(wrap_lines(&self.model.before_body, width));
+        } else {
+            for (index, line) in self.model.before_body.iter().enumerate() {
+                if !self.model.literal_lines.contains(&index) {
+                    prefix.extend(wrap_lines(std::slice::from_ref(line), width));
+                    continue;
+                }
+                let available = width.saturating_sub(2);
+                let layout = self
+                    .literal_layouts
+                    .entry(index)
+                    .or_insert_with(|| LiteralLayout {
+                        source: Line::default(),
+                        width: usize::MAX,
+                        rows: Vec::new(),
+                    });
+                if layout.width != available || &layout.source != line {
+                    layout.width = available;
+                    layout.source = line.clone();
+                    layout.rows = wrap_lines(std::slice::from_ref(line), available);
+                    for row in &mut layout.rows {
+                        row.spans.insert(0, ratatui::text::Span::raw("│ "));
+                    }
+                }
+                prefix.extend(layout.rows.iter().cloned());
+            }
+        }
+        self.literal_layouts
+            .retain(|index, _| self.model.literal_lines.contains(index));
         prefix.extend(self.model.widget_rows.clone());
         self.prefix = prefix;
         self.suffix = wrap_lines(&self.model.after_body, width);
@@ -368,6 +417,57 @@ impl TranscriptView {
     pub fn message(&self, id: MessageId) -> Option<&TranscriptMessage> {
         self.indexes.get(&id).map(|i| &self.messages[*i].model)
     }
+    pub(crate) fn append_checkpoint(&mut self, id: MessageId, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let message_index = self.indexes[&id];
+        let message = &mut self.messages[message_index];
+        let old_height = message.height;
+        let width = message.prepared_width.saturating_sub(2);
+        if let Some(index) = message.model.literal_lines.pop_last() {
+            let layout = message
+                .literal_layouts
+                .remove(&index)
+                .expect("prepared checkpoint");
+            message
+                .prefix
+                .truncate(message.prefix.len() - layout.rows.len());
+            let mut tail = message
+                .model
+                .before_body
+                .pop()
+                .expect("checkpoint tail")
+                .to_string();
+            tail.push_str(text);
+            message.model.push_literal(&tail);
+            for (index, line) in message.model.before_body.iter().enumerate().skip(index) {
+                let mut rows = wrap_lines(std::slice::from_ref(line), width);
+                for row in &mut rows {
+                    row.spans.insert(0, ratatui::text::Span::raw("│ "));
+                }
+                message.prefix.extend(rows.iter().cloned());
+                message.literal_layouts.insert(
+                    index,
+                    LiteralLayout {
+                        source: line.clone(),
+                        width,
+                        rows,
+                    },
+                );
+            }
+            message.height = message.header_rows()
+                + message.prefix.len()
+                + message.body_rows
+                + message.suffix.len()
+                + 1;
+        }
+        let mut node = message_index + 1;
+        while node < self.heights.len() {
+            self.heights[node] = self.heights[node] - old_height + message.height;
+            node += node.isolate_lowest_one();
+        }
+    }
     /// Update in place: concurrent streams cannot reorder reserved cards. Call
     /// once per reducer batch; terminal outcomes may call immediately.
     pub fn upsert(&mut self, model: TranscriptMessage) {
@@ -397,6 +497,7 @@ impl TranscriptView {
                 body_rows: 0,
                 source_graphemes: 0,
                 prefix: vec![],
+                literal_layouts: Default::default(),
                 suffix: vec![],
                 source_rows: vec![],
                 anchor_cache: vec![],
@@ -452,6 +553,15 @@ impl TranscriptView {
         let old = self.messages.len();
         self.messages.retain(|m| keep(m.model.id));
         if old != self.messages.len() {
+            self.reindex();
+        }
+    }
+    pub(crate) fn order_by_key<K: Ord>(&mut self, key: impl Fn(&TranscriptMessage) -> K) {
+        if !self
+            .messages
+            .is_sorted_by_key(|message| key(&message.model))
+        {
+            self.messages.sort_by_key(|message| key(&message.model));
             self.reindex();
         }
     }

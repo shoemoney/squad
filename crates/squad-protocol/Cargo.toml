@@ -13,6 +13,7 @@ mode-survey = []
 
 [dependencies]
 http = "1"
+regex = "1"
 serde.workspace = true
 uuid = { workspace = true, features = ["v7", "v4"] }
 serde_json.workspace = true

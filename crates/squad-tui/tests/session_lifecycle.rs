@@ -7,7 +7,11 @@ use std::{
     time::Duration,
 };
 #[derive(Default)]
-struct Navigation(Mutex<Vec<(String, String)>>, Mutex<Vec<bool>>);
+struct Navigation(
+    Mutex<Vec<(String, String)>>,
+    Mutex<Vec<bool>>,
+    Mutex<Option<String>>,
+);
 impl SessionNavigation for Navigation {
     fn list(&self) -> Result<Vec<SessionEntry>, String> {
         Ok(self
@@ -47,6 +51,17 @@ impl SessionNavigation for Navigation {
         self.1.lock().unwrap().push(with_files);
         Ok(())
     }
+    fn reserved_member(&self, _id: &str) -> Option<String> {
+        self.2.lock().unwrap().clone()
+    }
+    fn rename_member(&self, id: &str, old: &str, name: &str) -> Result<(), String> {
+        assert_eq!(id, "other");
+        let mut member = self.2.lock().unwrap();
+        assert_eq!(member.as_deref(), Some(old));
+        assert_eq!(name, "reviewer");
+        *member = None;
+        Ok(())
+    }
     fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
         Box::pin(async { Err("unused".into()) })
     }
@@ -62,6 +77,7 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     let nav = Arc::new(Navigation(
         Mutex::new(vec![("other".into(), "原名 · notes".into())]),
         Mutex::default(),
+        Mutex::new(Some("judge".into())),
     ));
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.session_navigation = Some(nav.clone());
@@ -81,6 +97,15 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     press(&mut app, KeyCode::Delete);
     app.handle(Event::Paste("新".into()), Duration::ZERO);
     press(&mut app, KeyCode::Enter);
+    assert_eq!(nav.name("other"), "新名 · notes");
+    press(&mut app, KeyCode::Char('m'));
+    assert!(matches!(
+        &app.session_picker.as_ref().unwrap().edit,
+        PickerEdit::Rename { member: Some(nick), .. } if nick == "judge"
+    ));
+    app.handle(Event::Paste("reviewer".into()), Duration::ZERO);
+    press(&mut app, KeyCode::Enter);
+    assert!(nav.reserved_member("other").is_none());
     assert_eq!(nav.name("other"), "新名 · notes");
     press(&mut app, KeyCode::Char('d'));
     press(&mut app, KeyCode::Enter);

@@ -158,7 +158,7 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | Mode | What you get |
 |:--|:--|
 | 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
-| 🏆 Tournament · `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |
+| 🏆 Tournament · `$tournament` | Blind entries compete through elimination. Participants judging is the default, with an honorary judge only if needed. Add `@judge` for a single judge. |
 | 🧊 Grill · `$grill` | Cross-examine a lead plan, then rebuild it. |
 | 📋 Census · `$census` | Find omissions in a plan, with a pause for your revision. |
 | ✅ Crosscheck · `$crosscheck` | Check a plan against a goal and challenge the findings. |
@@ -176,6 +176,18 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
+
+Start with `$tournament <brief>` to enter the first four available roster members.
+Use `@all $tournament <brief>` for everyone, or name the entrants.
+
+If a saved member uses the reserved nickname `judge` or `peers`, rename that seat
+with `squad sessions rename-member <session-id> <old-nick> <new-nick>`.
+The rename keeps the saved transcript.
+
+Tournament streams submissions and shows each saved ballot and critique. The
+session's `log.md` sits beside `squad.db`. Page Up past the live transcript reads
+earlier rounds from that file. F7 toggles the compact scoreboard, and
+`/export tournament` writes the full saved exchange.
 
 </details>
 
