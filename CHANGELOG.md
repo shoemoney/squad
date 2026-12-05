@@ -4,7 +4,57 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.0.0] - 2026-12-05
+
+Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from 0.9.0-beta.1 plus the money-safety work below.
+
+### ✨ Highlights
+
+- 💸 **You approve the worst case, never a guess.** Paid work is compared with your confirmation limit by its worst-case ceiling. Enter never approves work above that limit; press the key printed beside Run.
+- 🧾 **Headless plans need explicit consent.** In a terminal, `squad run plan` asks before each paid stage. Headless and JSON runs need both `--yes` and `--max-usd` for any paid stage: exit 8 without consent, exit 6 when the cap is too low. Free stages need neither.
+- 🔁 **A stage is never bought twice.** Resume skips finished stages, continues only work that was never sent, and stops with exit 8 when a sent request has an unknown outcome, printing the `squad send` command to finish that stage by hand.
+- 🛑 **Quitting is safe while a paid reply streams.** `q`, Ctrl+C, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open.
+- 🧭 **Guided recovery and member fail-over** (new since 0.8.0): a failing member is replaced during the run, recovery choices are checked before they run, and F1 help keeps your place.
+- 📄 **Readable saved results** (new since 0.8.0): title-first documents, Home/End and g/G navigation, and `d` for technical run details.
+- ⚡ **Faster streaming** of long replies: the first chunk still appears immediately.
+
+### ⬆️ Upgrading from 0.8.0
+
+- Existing sessions upgrade to saved-data version 28, with a recovery copy made before migration.
+- Scripts that run `squad run plan` headless with paid stages must now pass `--yes --max-usd <cap>`.
+
+### Spending and consent
+
+- Compare the worst-case ceiling with your confirmation limit. Enter never approves work above that limit.
+- Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
+
+### Reliability
+
+- Resuming a saved plan skips completed stages and reports any unsettled possible charge on them. An approved stage can continue work that was never sent. If an unfinished stage has a sent request with an unknown outcome or unsettled charge, Squad stops before dispatch with exit 8. Squad prints a stage-specific `squad send` command with an explicit cap. An ordinary reply can spend up to that cap and prompts only above your confirmation threshold.
+- A request proven unsent may be retried. A definite no-charge refusal settles at zero. An ambiguous failure after sending reports an unknown outcome and possible charge and blocks automatic resend.
+
+### Saved documents
+
+- Strip raw terminal escape sequences and unsafe control characters from saved documents while preserving line breaks and tabs.
+- Tune exports keep allowlisted fields, validate run references against saved records, and replace retained IDs with anonymous references.
+
+### Terminal app
+
+- Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
+- On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
+- Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
+
+### Headless/CLI
+
+- Headless `squad run plan`, including JSON mode and resumes that would dispatch paid work, requires both `--yes` and `--max-usd` for any paid stage. Missing consent exits 8 unless the stage has already failed its cap check. A cap that is too low exits 6. In a terminal, Squad shows the worst case and prompts for each new paid stage. Free stages need neither flag nor a prompt.
+- MCP direct review tools refuse a worst-case cost above the confirmation threshold unless the server started with `--allow-self-confirm`.
+
+### Fixed
+
+- Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+
+<details>
+<summary>All detailed changes since 0.9.0-beta.1</summary>
 
 - Keep rejected command-line values private and include a stable cause category in CLI JSON errors.
 
@@ -624,37 +674,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.
 - **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.
 
-## 1.0.0 - 2026-12-05
-
-### Spending and consent
-
-- Compare the worst-case ceiling with your confirmation limit. Enter never approves work above that limit.
-- Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
-
-### Reliability
-
-- Resuming a saved plan skips completed stages and reports any unsettled possible charge on them. An approved stage can continue work that was never sent. If an unfinished stage has a sent request with an unknown outcome or unsettled charge, Squad stops before dispatch with exit 8. Squad prints a stage-specific `squad send` command with an explicit cap. An ordinary reply can spend up to that cap and prompts only above your confirmation threshold.
-- A request proven unsent may be retried. A definite no-charge refusal settles at zero. An ambiguous failure after sending reports an unknown outcome and possible charge and blocks automatic resend.
-
-### Saved documents
-
-- Strip raw terminal escape sequences and unsafe control characters from saved documents while preserving line breaks and tabs.
-- Tune exports keep allowlisted fields, validate run references against saved records, and replace retained IDs with anonymous references.
-
-### Terminal app
-
-- Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
-- On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
-- Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
-
-### Headless/CLI
-
-- Headless `squad run plan`, including JSON mode and resumes that would dispatch paid work, requires both `--yes` and `--max-usd` for any paid stage. Missing consent exits 8 unless the stage has already failed its cap check. A cap that is too low exits 6. In a terminal, Squad shows the worst case and prompts for each new paid stage. Free stages need neither flag nor a prompt.
-- MCP direct review tools refuse a worst-case cost above the confirmation threshold unless the server started with `--allow-self-confirm`.
-
-### Fixed
-
-- Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+</details>
 
 ## [0.9.0-beta.1] - 2026-12-03
 
