@@ -26,6 +26,8 @@ One worker. Nothing in P2 to P10 starts until this phase is merged.
   - [x] M8.P1.L1.T1 — Add the nine `ContestKind` and typed `ContestState` variants, with explicit serde renames for `blow_it_up` and `debug`, in crate `squad-protocol`, file `crates/squad-protocol/src/contest.rs`.
   - [x] M8.P1.L1.T2 — Create the nine protocol modules with `ENABLED = false`, the status enum from each mode's section, the `<Mode>State` struct with `validate()`, an empty transition enum and a stub `validate_artifact`, in crate `squad-protocol`, files `crates/squad-protocol/src/{forge,forecast,decide,negotiate,blow_it_up,readback,debugging,trace,rank}.rs`, and export them from `crates/squad-protocol/src/lib.rs`.
   - [x] M8.P1.L1.T3 — Add the `ContestArtifact` carrier with its `audience` rule, the `contest.artifact`, `contest.human_requested` and `contest.human_answered` envelope kinds, the per-mode `<mode>.setup`, `<mode>.state` and `<mode>.preflight` kinds, nine `ContestTransition` variants and nine `CaseMaterial` variants in crate `squad-protocol`, file `crates/squad-protocol/src/envelopes.rs`.
+
+    **Scaffold handoff (2026-11-26):** The scaffold extended the existing artifact carrier and `contest.artifact` envelope. It placed `ContestTransition` in `contest.rs` and `CaseMaterial` in `envelopes.rs`.
   - [x] M8.P1.L1.T4 — Add every work kind in the **Work kinds** table, with `attempt_limit`, composition lookup and judge or member classification, in crate `squad-protocol`, files `crates/squad-protocol/src/work.rs` and `crates/squad-protocol/src/constants.rs`, and their deadline classes in crate `squad-agents`, file `crates/squad-agents/src/agents/mod.rs`.
   - [x] M8.P1.L1.T5 — Add `NEGOTIATE_ROUNDS`, `READBACK_ROUNDS` and `DEBUG_ROUNDS` to `VariableName`, `SquadConfig`, the optional environment seeds and the env help in crate `squad-protocol`, files `crates/squad-protocol/src/parser/types.rs` and `crates/squad-protocol/src/config.rs`, crate `squad-core`, file `crates/squad-core/src/router/variables.rs`, and crate `squad-cli`, file `crates/squad-cli/src/env-help.md`.
   - [x] M8.P1.L1.T6 — Cover the new kinds, renames, carrier audience rule and variable bounds in crate `squad-protocol`, files `crates/squad-protocol/tests/contests.rs` and `crates/squad-protocol/tests/config.rs`.
@@ -36,6 +38,8 @@ One worker. Nothing in P2 to P10 starts until this phase is merged.
   - [x] M8.P1.L2.T3 — Add `SlashAction::Answer`, `ParsedInput::HumanChoices`, `ParseContext.pending_human`, the `/continue` binding to a contest in `AWAITING_HUMAN`, and nine `ExportScope` variants with the `/export` usage strings in crate `squad-protocol`, files `crates/squad-protocol/src/parser/types.rs`, `parser.rs`, `context.rs` and `validate_context.rs`.
   - [x] M8.P1.L2.T4 — Add every rule in the **Proposed parser strings** table with its canonical `ErrorCode` in crate `squad-protocol`, files `crates/squad-protocol/src/parser/errors.rs`, `validation_strings.json` and `validation_codes.json`.
   - [x] M8.P1.L2.T5 — Add `examples.json` cases for every start form, one refusal per string, the busy error for each new kind, `/answer`, `/continue` on a human step, choice tokens with and without a pending step, and the nine exports, leaving the 166 existing cases and snapshots unchanged, in crate `squad-protocol`, file `crates/squad-protocol/src/parser/examples.json`; extend `parser_tests.rs` and `round_trip_tests.rs` with a test-only override that enables all nine switches.
+
+    **Scaffold handoff (2026-11-26):** The new grammar and refusals use the test-only enable override in `parser/new_modes_tests.rs`. The scaffold retained the original 166 fixture objects and their snapshot.
   - [x] M8.P1.L2.T6 — Map the new parsed inputs and human answers to requests in crate `squad-protocol`, file `crates/squad-protocol/src/requests.rs`.
 
 - **M8.P1.L3 — Store**
@@ -44,14 +48,22 @@ One worker. Nothing in P2 to P10 starts until this phase is merged.
   - [x] M8.P1.L3.T3 — Add generic artifact commit and step-bound artifact readers that enforce `audience`, plus human-step commit and read, in crate `squad-store`, files `crates/squad-store/src/contest_steps.rs` and `crates/squad-store/src/readers.rs`.
   - [x] M8.P1.L3.T4 — Verify the migration preserves all earlier released records and that clear and stop fencing cover every new work kind, in crate `squad-store`, files `crates/squad-store/tests/mode_migrations.rs` and `crates/squad-store/tests/clear.rs`.
 
+    **Scaffold handoff (2026-11-26):** The new-kind stop and clear fixture landed in `squad-core/tests/human_step.rs`.
+
 - **M8.P1.L4 — Engine dispatch, human step and shared helpers**
   - [x] M8.P1.L4.T1 — Fix the entry-point signatures (prepare, accepted work, human answer, stop, recover, load state, render export) and add dispatch arms to stub modules in crate `squad-core`, files `crates/squad-core/src/router/mod.rs`, `router/stop.rs`, `router/recovery.rs`, `router/preflight.rs`, `orchestrator/mod.rs`, `orchestrator/preflight.rs`, `runtime/mod.rs` and `export/mod.rs`, creating the nine stub files in each of `orchestrator/`, `router/`, `runtime/` and `export/`.
   - [x] M8.P1.L4.T2 — Implement the human step: `AWAITING_HUMAN`, hold release and reacquire, answer commit bound to state version, `/continue`, restart, in crate `squad-core`, files `crates/squad-core/src/router/human.rs` and `crates/squad-core/src/orchestrator/human.rs`.
   - [x] M8.P1.L4.T3 — Implement `verbatim(quote, source)` with its normalisation and span result in crate `squad-core`, file `crates/squad-core/src/orchestrator/verbatim.rs`.
   - [x] M8.P1.L4.T4 — Implement the D75 member repair attempt for the nine modes' work kinds in crate `squad-core`, files `crates/squad-core/src/router/retry.rs` and `crates/squad-core/src/router/executor.rs`.
+
+    **Scaffold handoff (2026-11-26):** The member repair policy landed in `orchestrator/rounds.rs`, with attempt-bound diagnostics saved by `router/executor.rs`.
   - [x] M8.P1.L4.T5 — Register every template named in **New modes** in the manifest, embedded table and provenance list with placeholder files, add the nine `inputs_<module>.rs` stubs and their composition dispatch, in crate `squad-core`, files `crates/squad-core/prompts/manifest.json`, `crates/squad-core/src/prompts/embedded.rs`, `provenance.rs`, `inputs.rs`, `render.rs` and `mod.rs`.
+
+    **Scaffold handoff (2026-11-26):** Prompt composition used the existing manifest-driven renderer. The scaffold registered the templates and added the mode input adapters.
   - [x] M8.P1.L4.T6 — Test the human step (answer, invalid answer, unrelated message, `/continue`, stop, restart, no expiry), the matcher fixtures and the repair attempt in crate `squad-core`, files `crates/squad-core/tests/human_step.rs`, `crates/squad-core/tests/verbatim.rs` and `crates/squad-core/tests/router_validation.rs`.
   - [x] M8.P1.L4.T7 — Extend the one-active-claim test to all sixteen kinds in crate `squad-core`, file `crates/squad-core/tests/contest_storage.rs`.
+
+    **Scaffold handoff (2026-11-26):** The shared claim matrix covered eighteen kinds once the Tune and Bass Ackwards PRD registries joined the scaffold.
 
 - **M8.P1.L5 — TUI and CLI registration**
   - [x] M8.P1.L5.T1 — Add the nine `MODES` entries, the three TIP examples and the human-step key tip, each gated on `ENABLED`, in crate `squad-tui`, file `crates/squad-tui/src/typeahead.rs`.
