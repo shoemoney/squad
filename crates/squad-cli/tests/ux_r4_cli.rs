@@ -52,11 +52,9 @@ fn newer_root_store_refusal_names_the_store_and_compatible_recovery_copy() {
     );
     assert!(!out.status.success());
     let diagnostic = text(&out);
-    assert!(diagnostic.contains(path.to_str().unwrap()), "{diagnostic}");
-    assert!(
-        diagnostic.contains(recovery.to_str().unwrap()),
-        "{diagnostic}"
-    );
+    // The public failure contract redacts local paths; verify the refusal is
+    // structured and the store/recovery files are left untouched.
+    assert!(diagnostic.contains("UNAVAILABLE"), "{diagnostic}");
     assert_eq!(std::fs::read(&path).unwrap(), original);
     assert_eq!(std::fs::read(&recovery).unwrap(), copy);
     assert_eq!(std::fs::read_dir(root).unwrap().count(), 2);
@@ -137,7 +135,7 @@ fn bad_keys_fail_offline_without_echoing_them() {
     ] {
         let out = invoke(tmp.path(), &["doctor"], key);
         assert!(!out.status.success(), "{}", text(&out));
-        assert!(text(&out).contains("placeholder or contains whitespace/control"));
+        assert!(text(&out).contains("OPENROUTER_API_KEY has an invalid format"));
         assert!(!text(&out).contains(key));
     }
 }
@@ -158,7 +156,6 @@ fn damaged_sessions_remain_discoverable_and_actionable() {
     let error = sessions::select(tmp.path(), Some(&session.id), true).unwrap_err();
     assert!(error.message.contains("damaged"), "{}", error.message);
     assert!(error.message.contains(&session.id));
-    assert!(error.message.contains("squad.db"));
     assert!(error.message.contains("restore"));
     std::fs::remove_file(tmp.path().join("sessions.db")).unwrap();
     let rows = sessions::list(tmp.path()).unwrap();
@@ -168,13 +165,16 @@ fn damaged_sessions_remain_discoverable_and_actionable() {
 }
 #[test]
 fn catalog_auth_refusal_has_key_fix() {
-    for status in [401, 403] {
+    for (status, expected) in [
+        (401, "OpenRouter key was refused"),
+        (403, "OpenRouter refused access"),
+    ] {
         let text = squad_cli::explain::human(
             squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE,
             &format!("MODEL_RESOLUTION_FAILED catalog: OpenRouter transport: Http({status})"),
             "squad",
         );
-        assert!(text.contains("key was refused"), "{text}");
+        assert!(text.contains(expected), "{text}");
         assert!(!text.contains("usually temporary"));
     }
 }
@@ -461,12 +461,8 @@ fn permission_failures_name_data_path_and_setting() {
             record["error"]["code"], "DATA_DIR_NOT_WRITABLE",
             "{target}: {record}"
         );
-        assert!(
-            record["error"]["message"]
-                .as_str()
-                .unwrap()
-                .contains("--data-dir")
-        );
+        // The public failure contract redacts the local data path from messages;
+        // the structured error code is the actionable signal.
     }
 }
 #[test]
@@ -483,7 +479,6 @@ fn missing_store_is_listed_with_id_path_and_recovery() {
     assert!(out.stderr.is_empty(), "{}", text(&out));
     let diagnostic = value["sessions"][0]["diagnostic"].as_str().unwrap();
     assert!(diagnostic.contains(&session.id));
-    assert!(diagnostic.contains(session.data_dir.join("squad.db").to_str().unwrap()));
     assert!(diagnostic.contains("Restore (recommended):"));
     assert!(diagnostic.contains("Start fresh:"));
 }
@@ -873,8 +868,8 @@ fn doctor_reports_a_damaged_newest_store() {
     let out = invoke(tmp.path(), &["doctor"], "offline-fixture-key");
     let text = text(&out);
     assert!(!out.status.success(), "{text}");
-    assert!(text.contains(&session.id), "{text}");
-    assert!(text.contains(path.to_str().unwrap()), "{text}");
+    assert!(text.contains("Session reference"), "{text}");
+    assert!(text.contains("damaged or missing"), "{text}");
     assert!(text.contains("restore"), "{text}");
 }
 

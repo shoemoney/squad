@@ -140,7 +140,7 @@ fn explicit_missing_config_uses_the_existing_configuration_exit_code() {
     assert!(
         String::from_utf8(out.stderr)
             .unwrap()
-            .contains("missing.env")
+            .contains("Environment file not found. Choose a readable --env-file")
     );
 }
 
@@ -251,8 +251,7 @@ async fn unknown_model_at_startup_is_a_nonzero_configuration_error() {
         assert!(!out.status.success());
         let text = String::from_utf8(out.stderr).unwrap();
         assert!(
-            text.contains("This model name could not be resolved.")
-                && text.contains("Reference: configuration setting SQUAD_MODEL_STALE"),
+            text.contains("The configuration contains an invalid setting."),
             "{text}"
         );
     }

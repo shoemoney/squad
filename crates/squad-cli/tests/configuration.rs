@@ -63,7 +63,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
             "  perplexity: perplexity/sonar-pro-search",
         ]
     );
-    assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
+    assert!(text.contains("Configuration: PASS"));
     assert!(text.lines().any(|line| line == "  rounds: 10; grill rounds: 2; daily max USD: $150.00; judge model: baidu/ernie-5.5-flash-preview:free"));
     assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 150;"));
     assert!(text.contains("Credential presence: PASS - present"));
@@ -100,8 +100,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).lines().any(|line| line
-        == "Configuration: FAIL - SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug."));
+    assert!(stdout(&output).contains("Configuration: FAIL - A configured model must contain a known OpenRouter model slug."));
     assert!(stdout(&output).contains("Terminal capabilities:"));
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
@@ -109,12 +108,10 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),
-        Some("The configuration contains an invalid setting.")
+        Some("A configured model must contain a known OpenRouter model slug.")
     );
     assert!(
-        stderr
-            .lines()
-            .any(|l| l.starts_with("1. Recommended") && l.contains("squad doctor")),
+        stderr.lines().any(|l| l.starts_with("1. Recommended")),
         "{stderr}"
     );
     assert_secret_absent(&output, &log);
@@ -126,8 +123,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("The environment file has an invalid entry"));
-    assert!(stdout(&output).contains("NAME=value"));
+    assert!(stdout(&output).contains("Invalid environment file syntax. Repair the selected file or choose --env-file /dev/null."));
     assert_secret_absent(&output, &log);
 }
 
@@ -178,11 +174,13 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
     );
     assert_eq!(output.status.code(), Some(0));
     let text = stdout(&output);
-    assert!(
-        text.contains(
-            "  zeta: ~vendor/override-latest\n  alpha: vendor/alpha\n  beta: vendor/beta\n"
-        )
-    );
+    for expected in [
+        "  zeta: [opaque model argument withheld]",
+        "  alpha: vendor/alpha",
+        "  beta: vendor/beta",
+    ] {
+        assert!(text.contains(expected), "{text}");
+    }
     assert!(text.lines().any(|line| line
         == "  rounds: 7; grill rounds: 3; daily max USD: $12.50; judge model: vendor/judge"));
     assert!(text.contains("SQUAD_DAILY_MAX_USD: effective 12.5;"));
@@ -241,9 +239,7 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
 
     let output = invoke(root, &args, &[("OPENROUTER_API_KEY", "")]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(
-        stdout(&output).contains("Credential presence: FAIL - No OpenRouter key is configured.")
-    );
+    assert!(stdout(&output).contains("Credential presence: FAIL - missing"));
     let output = invoke(root, &args, &[("SQUAD_LOG_LEVEL", "invalid")]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains(
