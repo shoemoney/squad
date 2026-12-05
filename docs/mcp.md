@@ -4,7 +4,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
+For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work starts automatically when its worst-case cost is at or below the confirmation threshold. Ordinary questions use `SQUAD_CONFIRM_USD` and tournaments use `SQUAD_DEBATE_CONFIRM_USD` (both default to **$2**). Higher ceilings require approval, and declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
 ## Local clients over stdio
 
@@ -382,11 +382,10 @@ with too few available entrants still fails.
 
 Legacy room/run responses can include `modelChecks` and `droppedMembers`, with model
 names and reasons. Omitted `participants` means the available roster for this
-open. Legacy ask/start cost confirmation uses the calibrated forecast, not the
-worst-case bound; a legacy tournament can stop at the enforced daily cap before
-finishing. Direct review tools instead require their complete bound to fit
+open. Legacy ask/start confirmation uses the worst-case bound. A legacy
+tournament can stop at the enforced daily cap before finishing. Direct review tools instead require their complete bound to fit
 `max_usd` before dispatch. See
-[cost confirmation](costs.md#what-confirmation-means-in-v070).
+[cost confirmation](costs.md#what-confirmation-means).
 
 Private OAuth issuers may supply a PEM CA certificate bundle through `SSL_CERT_FILE`. This adds the explicit root to the discovery/JWKS client while preserving HTTPS verification and existing roots; it does not modify the machine trust store.
 

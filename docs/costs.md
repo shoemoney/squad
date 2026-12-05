@@ -256,18 +256,17 @@ search prices on models advertising `web_search_options`, fail with
 
 Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, including internal searches, plus the token bound. Other models with nonzero search fees are refused with `COST_UNKNOWN` until a documented bound is implemented. Squad sends no web search server tools, so their `max_uses` option does not cap native Sonar searches. See [OpenRouter’s model pricing](https://openrouter.ai/perplexity/sonar-pro-search).
 
-## What confirmation means in v0.7.0
+## What confirmation means
 
-The confirmation threshold uses the calibrated expected cost, including for MCP
-runs. It does not compare against the worst-case upper bound. A run whose expected
-cost is below the threshold can start without confirmation even if its upper bound
-is much higher. The preview still shows both figures.
+Squad compares the worst-case cost with the configured confirmation threshold.
+The preview also shows the calibrated forecast for likely spend. Ordinary
+questions and direct MCP reviews use `SQUAD_CONFIRM_USD`. Legacy MCP tournament
+starts use `SQUAD_DEBATE_CONFIRM_USD`.
 
-Confirmation permits starting at that forecast. It does not reserve enough money
-to guarantee completion of every retry and round. A tournament can be admitted
-when its worst case exceeds the remaining daily budget, then stop at the daily cap
-without finishing. Every provider attempt must still reserve its bounded cost
-before dispatch; confirmation never overrides the daily limit.
+Confirmation authorizes dispatch within the quoted ceiling. A tournament can be
+admitted when its worst case exceeds the remaining daily budget, then stop at
+the daily cap. Every provider attempt must reserve its bounded cost before
+dispatch, and the daily cap still applies after confirmation.
 
 Plain `squad doctor` stays offline. `squad doctor --online` fetches read-only
 catalog/key endpoints and never sends billed model probes. Use `/ping` in a room

@@ -431,6 +431,16 @@ async fn help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_
         .collect();
     assert_eq!(direct_review_pricing.len(), 5);
     insta::assert_json_snapshot!("direct_review_pricing", direct_review_pricing);
+    let legacy_tournament = discovery["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "squad_tournament_start")
+        .unwrap();
+    insta::assert_snapshot!(
+        "legacy_tournament_description",
+        legacy_tournament["description"].as_str().unwrap()
+    );
     session.finish().await;
     assert!(
         provider
@@ -444,6 +454,10 @@ async fn help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_
 }
 
 async fn tournament_provider() -> FakeOpenRouter {
+    tournament_provider_with_prices("0.000001", "0.000002").await
+}
+
+async fn tournament_provider_with_prices(prompt: &str, completion: &str) -> FakeOpenRouter {
     let provider = FakeOpenRouter::start().await;
     let catalog: Vec<_> = [MODEL, JUDGE]
         .into_iter()
@@ -452,7 +466,7 @@ async fn tournament_provider() -> FakeOpenRouter {
                 "id": id, "context_length": 2_000_000,
                 "top_provider": {"max_completion_tokens": 100_000},
                 "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
-                "pricing": {"prompt": "0.000001", "completion": "0.000002"}
+                "pricing": {"prompt": prompt, "completion": completion}
             })
         })
         .collect();
@@ -1113,14 +1127,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             .envs(squad_test_support::isolated_process_environment())
             .env("HOME", root.path())
             .current_dir(root.path())
-            .args([
-                "--env-file",
-                "/dev/null",
-                "--data-dir",
-                "room",
-                "mcp",
-                "--allow-self-confirm",
-            ])
+            .args(["--env-file", "/dev/null", "--data-dir", "room", "mcp"])
             .kill_on_drop(true);
         for line in provider.environment().lines() {
             let (name, value) = line
@@ -1185,6 +1192,22 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         eprintln!("R5 estimate {count} entrants: {start}");
         if count == 7 {
             assert_eq!(start["status"], "pending_confirmation", "{start}");
+            assert!(provider.chat_bodies().is_empty());
+            assert!(provider.ping_requests().is_empty());
+            client
+                .assert_tool_error(
+                    "squad_contest_confirm",
+                    json!({"run_id":start["runId"],"confirm":true}),
+                    "INVALID_COMMAND",
+                )
+                .await;
+            client.finish().await;
+            command.arg("--allow-self-confirm");
+            client = StdioMcp::start(&mut command).await;
+            assert_eq!(
+                client.tool("squad_contest_status", run_args(&start)).await["status"],
+                "pending_confirmation"
+            );
             assert!(provider.chat_bodies().is_empty());
             let confirmed = client
                 .tool(
@@ -1333,6 +1356,32 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     );
     session.finish().await;
     assert_eq!(provider.captured_bodies().await.len(), 2);
+}
+
+#[tokio::test]
+async fn stdio_ordinary_question_uses_worst_case_for_confirmation() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider_with_prices("0.0001", "0.0002").await;
+    let mut command = configured_squad_with_policy(root.path(), &provider, false);
+    command.env_remove("SQUAD_CONFIRM_USD");
+    let mut session = StdioMcp::start(&mut command).await;
+    let pending = session.tool("squad_ask", json!({"prompt":"Plan"})).await;
+    assert!(pending["estimatedUsd"].as_f64().unwrap() < 2., "{pending}");
+    assert!(pending["worstCaseUsd"].as_f64().unwrap() > 2., "{pending}");
+    assert_eq!(pending["status"], "pending_confirmation", "{pending}");
+    assert_eq!(
+        pending["worstCaseUsd"].as_f64().unwrap(),
+        pending["review"]["quote"]["upperBoundMicros"]
+            .as_u64()
+            .unwrap() as f64
+            / 1_000_000.0
+    );
+    assert_eq!(pending["usage"]["calls"], 0);
+    assert_eq!(pending["reservedUsd"], 0.0);
+    let roster = session.tool("squad_roster", json!({})).await;
+    assert_eq!(roster["dailySpend"]["reservedUsd"], 0.0);
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
 }
 
 #[tokio::test]

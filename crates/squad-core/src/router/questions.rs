@@ -13,6 +13,35 @@ fn invalid() -> StoreError {
         "Question is no longer awaiting confirmation",
     )
 }
+fn question_steps(
+    db: &Connection,
+    names: &[MemberNick],
+    body: &str,
+    config: &SquadConfig,
+) -> Result<Vec<Step>> {
+    let pack = PromptPack::from_override_dir(config.prompts.directory.as_deref())
+        .map_err(|_| invalid())?;
+    let template = super::bounds::template(&pack, "reply")?;
+    names
+        .iter()
+        .map(|nick| {
+            let history = super::bounds::history_bytes(db, nick)?;
+            Ok(Step {
+                repair_extra: Some(2048),
+                kind: WorkKind::Reply,
+                target: nick.to_string(),
+                alternatives: vec![],
+                template,
+                schema: 0,
+                data: history + body.len() as u64 + 512,
+                visible: constants::REPLY_VISIBLE_TOKENS,
+                calls: 1,
+                attempts: 2,
+            })
+        })
+        .collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn prepare(
     tx: &Transaction<'_>,
@@ -40,29 +69,14 @@ pub fn prepare(
         return Err(invalid());
     };
     let recipients = super::authorization::recipients(roster, recipients)?;
-    let pack = PromptPack::from_override_dir(config.prompts.directory.as_deref())
-        .map_err(|_| invalid())?;
-    let mut steps = vec![];
-    let mut names = vec![];
-    for recipient in &recipients {
-        let Recipient::Member(nick) = recipient else {
-            return Err(invalid());
-        };
-        let history = super::bounds::history_bytes(tx, nick)?;
-        names.push(nick.clone());
-        steps.push(Step {
-            repair_extra: Some(2048),
-            kind: WorkKind::Reply,
-            target: nick.to_string(),
-            alternatives: vec![],
-            template: super::bounds::template(&pack, "reply")?,
-            schema: 0,
-            data: history + body.len() as u64 + 512,
-            visible: constants::REPLY_VISIBLE_TOKENS,
-            calls: 1,
-            attempts: 2,
-        });
-    }
+    let names = recipients
+        .into_iter()
+        .map(|recipient| match recipient {
+            Recipient::Member(nick) => Ok(nick),
+            _ => Err(invalid()),
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let steps = question_steps(tx, &names, body.as_str(), config)?;
     if steps.is_empty() {
         return Err(invalid());
     }
@@ -89,7 +103,7 @@ pub fn prepare(
     let expires =
         g.accepted_at + chrono::Duration::milliseconds(constants::PREFLIGHT_EXPIRY_MS as i64);
     let status = if preconfirmed
-        || crate::admission::upper_bound_from_usd(expected).map_err(|_| invalid())?
+        || u64::try_from(priced.reserved_micros).map_err(|_| invalid())?
             <= config.budget.ordinary_confirm_micros
     {
         "running"
