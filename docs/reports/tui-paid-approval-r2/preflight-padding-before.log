@@ -1,0 +1,45 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.75s
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 1 test
+test preflight_uses_its_actual_padded_width_for_money_tokens ... FAILED
+
+failures:
+
+---- preflight_uses_its_actual_padded_width_for_money_tokens stdout ----
+
+thread 'preflight_uses_its_actual_padded_width_for_money_tokens' (2457109) panicked at crates/squad-tui/tests/paid_visibility.rs:223:2:
+money split inside padded value column:  SQUAD / New room
+Free · paid requests disabled · request limits apply
+No members · /models to choose
+╭ Start here ──────────────────────────────────────────────────────────────╮
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost       10 calls ·                                                        │
+│            estimate                                                          │
+│            $10000000000000000102350670204085511496304388135324745728.000000  │
+│            reserve                                                           │
+│            $100000000000000009190283508143378238084034459715684532224.000000 │
+│            remaining                                                         │
+│            $1000000000000000048346692115553659057528394845890514255872.00000 │
+│            0                                                                 │
+│ Members    grok vs gemini                                                    │
+│ Mode       3 rounds · judge judge/model · opening false                      │
+│ Search     Search fees: Sonar Pro Search per request; unbounded fees         │
+│            refused.                                                          │
+│ Y approval needed: above your $1 limit.                                      │
+│ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    preflight_uses_its_actual_padded_width_for_money_tokens
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`

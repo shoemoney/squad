@@ -1,0 +1,53 @@
+initial-baseline
+     Running tests/help_live_review.rs (/data/cache/targets/blind-c-paid-r4/debug/deps/help_live_review-0e1b529dd5d3101e)
+test help_describes_live_second_review_120x36 ... FAILED
+test help_describes_live_second_review_80x24 ... FAILED
+test retired_review_does_not_block_help_examples_120x36 ... FAILED
+test retired_review_does_not_block_help_examples_80x24 ... FAILED
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/help_paid_words.rs (/data/cache/targets/blind-c-paid-r4/debug/deps/help_paid_words-19f1f075958a9cb5)
+test followup_help_matches_allowance_and_reservation_policy_120x36 ... FAILED
+test followup_help_matches_allowance_and_reservation_policy_80x24 ... FAILED
+test paid_help_names_scope_and_exact_default_120x36 ... FAILED
+test paid_help_names_scope_and_exact_default_80x24 ... FAILED
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/live_review_navigation.rs (/data/cache/targets/blind-c-paid-r4/debug/deps/live_review_navigation-a0dc2a77232aace3)
+test keep_start_120x36 ... FAILED
+test keep_start_80x24 ... FAILED
+test live_blocks_120x36 ... ok
+test live_blocks_80x24 ... ok
+test live_intent_120x36 ... ok
+test live_intent_80x24 ... ok
+test offer_120x36 ... FAILED
+test offer_80x24 ... FAILED
+test palette_cancel_120x36 ... FAILED
+test palette_cancel_80x24 ... FAILED
+test palette_insert_120x36 ... FAILED
+test palette_insert_80x24 ... FAILED
+test quota_journey_120x36 ... FAILED
+test quota_journey_80x24 ... FAILED
+test retired_intent_120x36 ... FAILED
+test retired_intent_80x24 ... FAILED
+test start_120x36 ... FAILED
+test start_80x24 ... FAILED
+test switch_120x36 ... FAILED
+test switch_80x24 ... FAILED
+test result: FAILED. 4 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+     Running tests/preflight_warning_words.rs (/data/cache/targets/blind-c-paid-r4/debug/deps/preflight_warning_words-6bd4f4f88bbc1dc5)
+test changed_stage_above_limit_120x36 ... FAILED
+test changed_stage_above_limit_80x24 ... FAILED
+test changed_stage_inside_limit_120x36 ... FAILED
+test changed_stage_inside_limit_80x24 ... FAILED
+test changed_stage_without_limit_120x36 ... FAILED
+test changed_stage_without_limit_80x24 ... FAILED
+test warning_scope_120x36 ... ok
+test warning_scope_80x24 ... ok
+test result: FAILED. 2 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+corrected-help-baseline
+     Running tests/help_live_review.rs (/data/cache/targets/blind-c-paid-r4/debug/deps/help_live_review-0e1b529dd5d3101e)
+test help_describes_live_second_review_120x36 ... FAILED
+test help_describes_live_second_review_80x24 ... FAILED
+test retired_review_does_not_block_help_examples_120x36 ... FAILED
+test retired_review_does_not_block_help_examples_80x24 ... FAILED
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

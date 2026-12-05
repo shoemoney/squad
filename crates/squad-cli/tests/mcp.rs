@@ -882,7 +882,10 @@ async fn stdio_preconfirmation_still_obeys_the_daily_cap() {
     for word in [
         "Expected cost",
         "reservation",
-        "daily limit",
+        "session limit",
+        "Applies to this session only",
+        "New sessions have separate ledgers",
+        "$0.000001",
         "fewer",
         "SQUAD_DAILY_MAX_USD",
     ] {

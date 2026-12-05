@@ -1,96 +1,172 @@
 # Squad 1.0 integration state — 2026-12-04
 
-## Trunk and qualification
+## Published head
 
-- `release-1.0.0` is `9b88fdf87`, pushed after the exact workspace gate passed4,869 top-level tests/0failed/17ignored, fmt/strict Clippy and all four same-head scripts. [CI47323729185](https://github.com/shoemoney/squad/actions/runs/47323729185) is running with one pre-test infrastructure failure: stale tmpfs after cancellation. The coordinator cleared it and owns one failed-job rerun; do not duplicate it. Previous ac [CI47316373209](https://github.com/shoemoney/squad/actions/runs/47316373209) was superseded/cancelled with7 jobs green, Linux1 active and Mac setup not started; it is not a green receipt. Last complete nine-job green is d357 [CI47303927751](https://github.com/shoemoney/squad/actions/runs/47303927751). Main remains under coordinator control and the stale Preflight fix is still required.
-- Exact4b standard gate passed4,853 top-level tests, zero failures,17 ignored (4,855 summaries including child helpers); fmt, strict Clippy and all four same-head scripts passed. Its [CI47301046148](https://github.com/shoemoney/squad/actions/runs/47301046148) failed only the Mac `/var` versus `/private/var` assertion; d357 corrects that test, with18-class checks on Linux and Mac.
-- Frozen4b diagnostics: CLI47 cases/385 runner PASS rows, with known D assertion gaps still open. Both quota cap-refusal journeys pass; both resume-navigation journeys reach native Complete and a saved report but retain a Preflight/Core auto-confirmed panel. [Report and frames](../reports/v1.0.0-quota-post-resume/report.md). This is assigned to the paid-confirmation owner; do not weaken the journey or relabel telemetry.
-- Primary `prep/batch-next-safe` was rebuilt from d357 after third-wave fix checks. Product inputs are **only** all-request price/reset `a5abb6a21` and catalog audit baseline `74af6cf65`. Independent reports0879 and compatibility/release copy are included. Gate21 on4e finished with three alias-fixture failures; the successor adds explicit priced alias entries without changing assertions or deadlines. All three focused checks and their workspace counterparts pass on frozen `ac4aadc60`; its complete workspace gate and four scripts passed. The core owner received the reserved turn; subsequent root Cargo runs retain the five-minute fairness gap.
+Main and `release-1.0.0` both equal `0dd4b95f5`. Exact local qualification:
+4,884 top-level passed, zero failed, 17 ignored; formatting, strict workspace
+Clippy and all four same-head scripts passed. Fresh supplied-binary CLI proof:
+54 cases and 388 feature rows passed, two Windows rows not applicable, no failed,
+unrun or gap CLI rows. Another 447 non-CLI rows belong to their own suites.
 
-## Latest qualification result
+Both nine-job platform runs are green:
+[trunk 47340246490](https://github.com/shoemoney/squad/actions/runs/47340246490)
+and [main 47345822583](https://github.com/shoemoney/squad/actions/runs/47345822583).
+The coordinator fast-forwarded main; the integrator never pushes main or tags.
+The earlier Linux-shard push hold has cleared. **No new trunk push is authorized
+until the coordinator gives the word for the repaired words candidate.**
 
-- Frozen ed260f9b3 standard gate passed4,874 top-level tests/0failed/17ignored, fmt and strict Clippy. All four same-head scripts passed, including ShellCheck0.12.
-- Fresh CLI artifact execution was valid but red:54 cases, one failing case;387 feature PASS, one FAIL, two Windows N/A, zero GAP and447 non-CLI delegated rows. `environment_cache` used an alias absent from the fixture catalog; production correctly refused its unpriced probe, leaving no member0. The correction explicitly prices that alias in the case’s loopback catalog and keeps the probe/reuse/expiry assertions, adding exact held-price checks. The focused artifact rerun now passes on the ed26 binary with the corrected helper, including exact held prices. This does not qualify the successor binary: its exact combined gate and complete fresh CLI suite remain required.
-- Run-specific push hold: wait for CI47323729185 to complete before publishing the corrected successor, until12:31 UTC at most, then notify the coordinator if superseding it. Record its actual final conclusion.
+## Exploratory gate 26 — not a qualification
 
-## Next batch preparation
+Pinned source `3ba9f3101513da1ca0816c255b40b4192112bb72` already contains trunk.
+Its owner froze source while both pinned gates run. The root service
+`squad-batch26-3ba9-pathfixed` runs the exact standard gate to completion:
 
-- Published9b contains catalog head `eb99c3a3b` and latest independent read-through reports. It is qualified separately from the older ac tree.
-- The catalog follow-up stops cached and newly probed aliases that resolve to retired concrete IDs before ping/runtime. Both regressions are committed. Initial e02 gate stopped at a fixture JSON-macro compile error; eb99 fixes construction without changing assertions. The corrected9b exact gate passed4869/0/17, including retired_catalog5/0. The known interactive chooser remains with the confirmations owner.
-- Required batch order is **store recovery copy → Spend/schema28 → paid-stall → quota core**. Migration0028 also fixes the same-seat Tournament unique index; the core real-quota regression is deliberately red without28. None of these is currently merged. Installer evidence9e82 remains held for recovery-choice fixes.
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
 
-## Next CLI contract preparation
+Formatting and Clippy passed. The full test run completed at14:46:50.569634 UTC:
+5,082 passed,4 failed,17 ignored, across482 target blocks. All seven crates and
+doctest groups completed. The known long workflows both passed. Do not treat
+this red exploratory result as qualification or re-run it unchanged. Gate output and exit receipts survive process
+restarts under `/data/cache/targets/rc09/integration-logs/v1-batch26-gate*`.
+The first launcher exited 127 before Cargo because its PATH omitted Cargo; that
+bootstrap failure is archived separately and is not a product/test failure.
 
-- Frozen batch23 `ed260f9b3` contains CLI0c474c3c1 atop published9b. Its exact gate runs in a separate immutable checkout. Primary preparation is now `prep/batch24-after-cli`, adding only the independent review reports8b5f61a49.
-- Independent source review confirms the fixed five-shell contract;26 Python checker contracts pass. Incoming execution receipts pin87dc, not0c or this union. Full workspace and fresh artifact execution remain required before qualification.
-- Master inventory adds only exit7, output notices and quota pause/resume (837 features); no previous ID is removed. TUI remains785 rows/11 honest gaps; reviewed changes are three CLI source hashes and one source-line reference.
-- Spend f7eb65bc2 now carries schema28 plus store recovery-copy ecf6972e6 through cfe5ac7db, including settled-cost and narrowed Tournament slot DDL. The owner has three more commits and final Clippy pending; **do not inject it**. Order remains store, Spend28, paid-stall, quota core.
+The four observed reds are the two newly exposed PTY expectations, one product
+price-format regression and the owner-owned stale golden:
 
-## Held code is not in the rebuilt batch
+- `patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd`:
+  saved-paid consent row now has a deliberate recommended marker.
+- `resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop`:
+  an unfunded quote correctly selects Back; the test must use displayed explicit Y
+  to exercise the core budget refusal.
+- `every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices`:
+  six-decimal whole-cent human prices are a product regression by coordinator
+  ruling. Its two-decimal assertion at line 890 is unchanged.
+- `guided_complete_prices_and_controls_share_supported_frames`: the owner's
+  `guided_full_price_80x24` golden predates the restored upper-bound labels. It
+  refreshes with the formatter; root did not regenerate it.
 
-The earlier unpublished preparation is retained at
-`hold/next-before-third-fixchecks`; its generated metadata diff is saved externally.
-It must not be qualified or pushed as it stands.
+The `m6_setup` and `ux_r5_install` tests passed here. Their dev2 failures are the
+stray-musl-loader host condition, separately assigned to the release-scripts
+owner as a dual-loader installer defect, not a words regression or timing baseline.
 
-| Held lane | Reason / owner action |
+## Words successor and repair branch
+
+The three initial product repairs are present in the exploratory source: stage
+bound labels, narrow picker information and superseded Patch recovery. Independent
+review found the replacement-seat label still depends on temporary Presence and
+vanishes on reopen/resync. The owner fixes that durable projection and the price
+formatter after the pinned gates. **Qualification waits for that newer product
+head, not merely 3ba9 plus fixture adaptations.**
+
+Human display rule: whole cents use two decimals; ceiling up, remainder down,
+estimate nearest. A nonzero sub-cent price shows its first two significant digits
+and never $0.00; one micro-dollar remains $0.000001. Machine prices, micro-ledger
+values and authority fields retain exact precision.
+
+`origin/wip/batch25-reservation-repair` contains the intent-backed test repairs
+and [per-cause matrix](../reports/v1.0.0-batch25-integration/matrix.md). New PTY
+adaptations are separate commits `18be8d6d0` (cause 519ae4f88) and `be8d5e1a6`
+(cause 1ee7c8516, dispatch affbb73d2/96eea3328). They retain money, identity,
+provider, recovery and deadline guards; the owner reruns those two PTY cases on
+the successor. Six whole-cent expectation sites and the exact later reconciliation
+are inventoried in the matrix. Do not change more code until the formatter lands;
+use literal independent expectations, never the product formatter in tests.
+
+Independent review 5cfa14b70 cleared the earlier adaptations while explicitly
+establishing no repaired runtime pass. Interrupted gate 25 had 24 observed reds;
+29 later core targets and all protocol/store/test-support/TUI tests never ran.
+Its target-start ledger is retained. Gate 26 is the first complete attempt to
+exercise those groups; do not confuse its progress with gate 25 evidence.
+
+## Focused literal reconciliation and next qualifying candidate
+
+Formatter9499088a3 is on the intermediate words heade4b763f7e. Root repairs
+b11ce3eeb and3288fdecc reconcile literal human prices, with strict complete-token
+checks, independent native Nancy rounding and no change to machine values.
+Focused union2fbd19fa2 passed27 tests: stage7, Survey16 and scoped Tournament4.
+This is not a qualifying workspace gate. The inherited Nancy Run default follows
+the estimate at the $2 UI threshold; the admission batch must compare the ceiling
+and intentionally flip that default to Back. The words formatter leaves it alone.
+
+The next qualifying tree is trunk0dd + the FINAL words head (not yet supplied)
++ root repairs + reviewed `fix/v1.0.0-flow-followups`2a5036e56. That lane restores
+the negative human quota assertion and removes an obsolete paragraph from
+scripts/e2e/README.md. Reviewd518cde12 section3 found it sound. No gate until the
+coordinator supplies final words; no trunk push without its explicit word.
+
+F6d554061f5 is near-ready but held for process-kill tests, trunk merge and owner
+finality. Store17965ca38, saved documentse090b6961, never-guessebaefb6a2,
+help-truth0b48db51b, error-messages14681fdeb, free-quality12ed21110,
+PRD129626c87, release-scripts01c8fec93, flake959544645 and plain5d3e43531
+are not ready and must not be prepared. Speed93d1083ce has a favorable static
+read, but awaits its owner's second pass and final head. Core and one-admission
+remain held as before.
+
+## Required pending money/data stack
+
+- `fix/v1.0.0-spend-admission` is superseded and must not be prepared. Its fourth
+  review still found regeneration losing the free choice and older receipts
+  undoing later settlements.
+- `fix/v1.0.0-one-admission` is the future money head: one shared core function,
+  with TUI, CLI and MCP callers. Await reviewed wiring and the cleared combined
+  stack; the initial unwired function alone is not a product fix.
+- Store recovery-copy and schema-28 dependencies remain required before unified
+  paid-stall/quota code. Version 28 also narrows the live Tournament seat index.
+- Core paid/quota branches are one unit at `26bc366b5`, verified on both remote
+  refs. It includes review-four repairs (Workflow31 and six-package Clippy green)
+  and the additive held-work API (core19/protocol2 and five-package consumer
+  Clippy green). The report preserves native crash/dispatcher limits; no workspace
+  or independent clearance is claimed. Held facts, selected-job quotes and scoped
+  cancellation are ready for the terminal caller lane. Unsupported work-scoped
+  paid mapping refuses pending one-admission. The unit still contains held Spend4dea;
+  wait for reviewed one-admission and Store15d/beta-fixture8b69 inputs.
+- Store robustness remains held for export overwrite, crash cleanup and writes
+  before newer-format refusal. Do not claim recovery copies or migrations have
+  shipped until the stack is merged and qualified.
+- Stacked billing notices, held allowance, upgrade notice and retired chooser
+  remain with their owners pending checked parent APIs.
+
+## Other pending lanes
+
+| Lane | Remaining requirement |
 |---|---|
-| Spend6411ce4b2 | Second checker rejects qualification: missing/unknown price class can permit free-to-paid work, estimated unknown charges drop from capped-plan totals, and the notice does not reach the TUI. Owner repairing; only checked a5 ancestor remains in this batch. |
-| F6f70df13fa | Open/only-session main path is right, but partial deletion can erase conversation then falsely report nothing deleted/retry. Owner is repairing. |
-| Core quota c2a5063c2 | B2/B3/B4/B6 checked closed; B1/B5 partly closed, including manual-retry ancestry. Owner continues. Its scoped greens are not whole-release qualification. |
-| MCP26b22539f | Mirror scrub is closed, but the new chunk reader lacks HTTP-session ownership checks and library-generated errors bypass the size cap. Owner repairing; no MCP code is included in this batch. |
-| CLI contract |92/100 product rows repaired correctly; eight completion rows weakened incorrectly. Owner correcting assertions; don't take the held checker. |
+| Words and wick blind-review r2 | Durable replaced-seat projection, truthful money format, fresh-Press/Enter ownership and complete drawn-price authority. Merge words first, then reconcile wick r2 deliberately. |
+| MCP surface | Ownership, modern HTTP read-to-end, expiry cancellation, bounded scrubbed output and supplied-binary tool coverage. Await independent clearance. |
+| F6 deletion/recovery | Partial-deletion truth, retry destinations and saved recovery must remain safe. |
+| Saved documents | Shared TUI/headless builder, precise costs/attribution, original source retained; body has no raw IDs, one final Reference command reopens the session. |
+| Catalog | Hueb owns the branch; root must not push it. Retired setup scans, durable bindings and unpriced paid refresh writes await follow-ups. |
+| Free PRD finalization | Preserve rejected material and bound the whole chain; real acceptance after repair. |
+| CLI contract and coverage | Real behavior assertions, exact source/helper identity, truthful JSON/quiet/exit policy; no stale PASS reuse. |
+| Question-first quote | Check new jobs plus follow-ups and reconcile Router/pick changes with the core unit. |
+| Help truth and error messages | Outstanding false/dead claims, boundary bypasses and nested raw errors await owner checks. |
+| Installer/release verifier | Shipping observations, policy/source identity, unique rows, exit-status and actual Linux/Mac contracts; dual-loader host defect routed separately. |
+| Flake hunt | Pushed receipt-ready test/CI-only scope required for proposal. Current pushed tree includes production files; newer cleanup/receipt not yet accepted. Preserve deadlines. |
+| Final docs sync | Merge last, after feature facts settle; schema-28 lines stay pending until shipped. |
 
-The rejected Spend/MCP preparation is retained only under a hold branch, not in
-the qualifying successor. Release-verifier68a3 is also held: shipping observation,
-source identity, exit status, N/A integrity and unique-row contracts remain open.
-Installer follow-ups remain with their owner.
+Guided r10b and complete CLI proof already in published 0dd do not qualify the
+remaining lanes. Main and beta integration remain under coordinator control.
+Interactive plain mode and Linux ARM64/musl stay outside 1.0 unless authorized.
 
-## Required final-candidate work
+## Resource and finish rules
 
-| Lane | Owner / requirement |
-|---|---|
-| `fix/v1.0.0-paid-tournament-stall` | dev3 core owner; required. Paid8db tournament requeued cut-off/cancelled work without an owner/end and retained two unknown charges. Its own task may use up to$3 live calls if offline reproduction fails; root makes none. |
-| `fix/v1.0.0-quota-resume-core` | dev3; all B findings and reopened/failover/manual-retry ancestry, preserving held prices, admitted material and fixed Tune/peer identities. |
-| `fix/v1.0.0-tui-blind-c-r2` | wick; recovery/help, C2 and C4–C6. Preserve visible discard and queued-work exit, read-only quote acknowledgement and terminal result navigation. |
-| `fix/v1.0.0-tui-blind-c-words` | dev2; paid-confirmation functions, PF-03, safe Enter above threshold, clipped/invisible approvals, plus stale post-resume preflight evidence. |
-| `fix/v1.0.0-spend-admission` | dev2; corrected prices/shares/limits/assembled Patch/class and billing behavior without new unjustified refusals. |
-| `fix/v1.0.0-store-robustness` | hueb; atomic exports/deletion, retained billing evidence and **recovery copy before beta schema26→27 upgrade**. Required; old notes are not proof of an existing copy. |
-| `fix/v1.0.0-mcp-surface` | reek; complete key scrubbing, tool answers and new read-result coverage. Key scrub is required. |
-| `fix/v1.0.0-free-prd-finalization` | dev4; eight rejected free finalization outputs are not fixed by diagnostics alone; repeat real acceptance after repair. |
-| `fix/v1.0.0-cli-contract-reconcile` | reek; quota JSON/quiet/exit7 and real assertions for the inventoried behavior. Windows-only rows are N/A. |
-| `fix/v1.0.0-saved-documents` | hueb; shared TUI/headless builders, cost/attribution and original source. Body has no raw IDs; one final Reference command reopens the session. |
-| Catalog follow-ups | Catalog0b prepared for next batch; dev2 owns the selectable in-app retirement choice. Bounded reset times and clearer unpriced-alias advice remain bundled with held Spend. Running ac keeps only a5 and audit74. |
-| `fix/v1.0.0-help-truth` | wick; false/dead in-app help claims, text and footer files with a guard; await owner readiness. |
-| Release verifier, r10b, flake | Existing owners; installer fixes, reconciled flows and actual current-source receipts; preserve hard limits and existing assertions. |
+One Cargo command at a time under `/data/cache/targets/squad-dev3-cargo.lock`,
+eight build jobs, unchanged test deadlines. The core owner's next reserved turn
+starts only after gate 26's matching completion receipt and actual release plus
+60 seconds; five usable minutes, with active commands allowed to finish. Root has
+no automatic post-gate script phase. Notify the owner before any next root Cargo
+and honor its actual release plus cooldown. Do not inspect process argv/env or
+credentials. Root uses offline fixtures and makes no live provider calls.
 
-These required fixes are not silently deferred. The coordinator authorizes green
-intermediate batches before they all finish; do not wait on in-flight lanes or
-duplicate their product work. Merge only ready corrected heads, then gate the
-exact combined tree once. Source reports live under
-`docs/reports/v1.0.0-readthroughs/`, now including the sixth-wave checks8b5f61a49.
-
-## Current holds and validation limits
-
-- No held lane enters before its named independent check closes the remaining findings: help-truthc4 (eight sampled claims unresolved), verifierdd0 (acceptance and policy inventory gap), words467 (original stale panel fixed, but retired reviews still block Start/palette/session switching; F1 can describe the wrong plan), F66bf (Restore retry can use a retired destination), MCP156 (modern HTTP read-to-end and expiry cancellation), error-messages217 (boundary bypasses and nested errors), free-PRD66d (lost rejected bodies and missing whole-chain ceiling), store15d and Spenda66. Billing noticesc75 also loses today’s over-limit line after a correction for yesterday; it stays with its Spend base and six red TUI cases. Core paid/quota branches remain checkpoints under active repair.
-- Final docs a04fb758b merge only in the final batch. New billing-notice, retired-chooser, error-message and question-first-quote lanes remain with their owners.
-- The next CLI gate runs all workspace checks and then the fresh supplied-binary CLI suite against that exact built binary. It must not reuse87dc observations. The separately attested fixture may be reused; the runner never builds or substitutes the candidate.
-- Two Run13 Nancy live retry triggers remained unexercised; keep that limit explicit unless new receipts cover them.
-
-## Owner liveness and next candidates
-
-- Saved-documents owner on hueb is active: at11:50 UTC its fa4d998a4 gate was progressing without failures. A provenance correction for accepted PRD/Nancy reviews follows; do not certify the intermediate head.
-- Coordinator confirmed r10b owner on dev4 finished at4dbc33574 (report says each guided journey passed ten times). Current-head source and receipt re-audit is complete; prepared merge073f2340a preserves quota controls and editor state. Static checks pass, but a combined gate remains required. See `docs/reports/v1.0.0-r10b-integration-review.md`.
-- Coordinator confirmed flake-hunt owner on mediabox alive at11:56 UTC, with2,081 passes and no failures so far. Dead scratch-mount reclamation remains queued. This lane is not the separately completed dev1 audit.
-- Question-first quote ffa0be01a has focused validation, not a full workspace receipt. Independent review is pending. Its Router process/drive and pick collection/refresh changes must reconcile with the core owner’s quota and paid-stall work.
-- dev4 and mediabox are not linked from this integrator. Ask the coordinator for owner liveness rather than inferring that a missing thread is dead.
-
-## Final sequence and operating rules
-
-- Publish each frozen successor with a normal push to `wip/batch-next` (no CI). Push qualifying product trees only after exact gate plus required scripts are green. Never change a running gate checkout.
-- After every source/test edit, review regenerated inventory references, IDs, mappings and source hashes **before** freezing. Run the fast inventory/manifest checks; old PASS observations cannot survive changed helpers, mappings or binary identity. Current TUI inventory785 rows retains11 honest gaps.
-- Merge newest ready `docs/v1.0.0-final-sync` last. Redesigned README/ROADMAP win layout conflicts; recheck facts, remove duplicate changelog bullets and use actual publication dates. Use the qualified version tool for1.0.0 only at the final candidate.
-- Final proofs: zero GAP and zero unexplained expected failures in all three coverage tables;19 real free modes; a paid chain, stranger first run, Linux/macOS clean installs and independent code review on the final candidate; actual CI green on Linux/macOS.
-- Plain interactive and Linux ARM64/musl remain outside1.0. Do not tag or push main/force; no credential inspection. Root uses offline fixtures only. The coordinator owns main and tags.
-- Batch23 automatically leaves five minutes without the Cargo lock after the workspace gate, before scripts and complete CLI artifact execution. Notify the core owner at actual release; the source-matching yield receipt grants its window even if this integrator restarts. Thereafter leave five minutes between root Cargo runs whenever that owner reports waiting, honoring its60-second cooldown. One Cargo build at a time under `/data/cache/targets/squad-dev3-cargo.lock`, jobs8; detached units write exit receipts, separate target per checkout. Delete only owned build output at the end. Do not dump process argv/environment while the paid-stall worker may be using a real key.
+Final candidate needs all required money/data/key/approval findings closed;
+zero GAP and zero unexplained expected failures in three coverage tables; all
+19 real free modes, paid chain and stranger first run on that exact candidate;
+clean Linux/Mac installs; independent reviews; exact gate and all platform CI.
+TUI currently retains 11 honest gaps. Two Run13 Nancy retry triggers remain
+unexercised unless a later explicit receipt covers them. Use the qualified bump
+script for 1.0.0 only at the final candidate. Delete only owned targets/worktrees
+at completion, preserving evidence. Never push main, force-push or tag.
 
 Overall release readiness: unverified.

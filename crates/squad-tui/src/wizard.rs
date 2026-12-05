@@ -13,24 +13,20 @@ use ratatui::{
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::ping::{FREE_NOTICE, FailureKind, PingReport, PingResult};
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::roster::PickerCandidate;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use unicode_width::UnicodeWidthStr;
 
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
-pub const KEY_INTRO: &str =
-    "Squad needs one OpenRouter key for free and paid models.\nCreating a key is free.";
+pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models: $0.00. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
 
-/// Keep a positive paid price from rounding down to an apparent zero charge.
+/// A sample reply estimate for the stated token workload, not an actual-reply cap.
 fn reply_price_hint(price: f64) -> String {
-    if price > 0.0 && price < 0.001 {
-        "under $0.001".into()
-    } else {
-        format!("about ${price:.3}")
-    }
+    format!("about {}", human_usd(price, MoneyRounding::Nearest))
 }
 
 /// The theme every first-run screen draws with, resolved like the room's: the environment
@@ -86,8 +82,25 @@ fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'
     lines
 }
 
-/// The frame every first-run screen shares: the overlay surface with its title, the key
-/// hints along the bottom. Returns the body rectangle left inside.
+/// Body geometry shared by drawing and paid-disclosure measurement.
+pub(crate) fn frame_body(theme: &Theme, area: Rect, footer: &[(&str, &str)]) -> Rect {
+    let inner = if area.width >= 30 && area.height >= 10 {
+        theme.overlay("").inner(area)
+    } else {
+        area
+    };
+    let rows = (hint_lines(theme, footer, usize::from(inner.width)).len() as u16)
+        .min(inner.height.saturating_sub(1));
+    let gap = u16::from(inner.height > rows + 8);
+    Rect::new(
+        inner.x,
+        inner.y,
+        inner.width,
+        inner.height.saturating_sub(rows + gap),
+    )
+}
+
+/// Paint the shared frame and controls, returning the measured body rectangle.
 pub fn frame(
     theme: &Theme,
     area: Rect,
@@ -110,14 +123,7 @@ pub fn frame(
     for (i, line) in lines.into_iter().take(usize::from(rows)).enumerate() {
         Paragraph::new(line).render(Rect::new(inner.x, top + i as u16, inner.width, 1), buf);
     }
-    // One quiet row between the body and the keys when there is height to spare.
-    let gap = u16::from(inner.height > rows + 8);
-    Rect::new(
-        inner.x,
-        inner.y,
-        inner.width,
-        inner.height.saturating_sub(rows + gap),
-    )
+    frame_body(theme, area, footer)
 }
 
 pub fn free_badge(theme: &Theme, free: bool) -> Span<'static> {
@@ -199,21 +205,20 @@ pub fn render_key_at_destination(
             .fg(colour)
             .add_modifier(Modifier::UNDERLINED),
     };
-    let mut intro = KEY_INTRO.lines();
-    let lines = vec![
-        Line::raw(intro.next().unwrap_or_default().to_owned()),
-        Line::styled(
-            intro.next().unwrap_or_default().to_owned(),
-            theme.quiet_chrome(),
-        ),
-        Line::raw(""),
-        Line::from(vec![
-            Span::styled("Get one here: ", theme.quiet_chrome()),
-            Span::styled(KEY_URL, link),
-        ]),
-    ];
-    let head = lines.len() as u16;
-    Paragraph::new(lines).render(body, buffer);
+    let mut lines: Vec<Line<'static>> = KEY_INTRO
+        .lines()
+        .map(|line| Line::raw(line.to_owned()))
+        .collect();
+    lines.push(Line::raw(""));
+    lines.push(Line::from(vec![
+        Span::styled("Get one here: ", theme.quiet_chrome()),
+        Span::styled(KEY_URL, link),
+    ]));
+    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let head = paragraph
+        .line_count(body.width)
+        .min(usize::from(body.height)) as u16;
+    paragraph.render(body, buffer);
     // The key field: its own small panel, bullets only, a bar where typing continues.
     let field = Rect::new(
         body.x,
@@ -233,7 +238,11 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            "> [Enter] Check this key",
+            if body.width < 38 {
+                "> [Enter] Check key (recommended)"
+            } else {
+                "> [Enter] Check this key (recommended)"
+            },
             width = body.width as usize
         ))
         .style(theme.selected())
@@ -313,7 +322,7 @@ pub fn render_scan_consent_with_default(
                 if include_paid {
                     "  Free scan: $0.00 (f Check free models) (no charge)"
                 } else {
-                    "> Free scan: $0.00 (Enter/f Check free models) (no charge)"
+                    "> Free scan: $0.00 (Enter/f Check free models) (recommended; no charge)"
                 },
                 width = body.width as usize
             ),
@@ -334,15 +343,16 @@ pub fn render_scan_consent_with_default(
                 },
             ),
             ratatui::text::Span::raw(if include_paid {
-                "Include paid models for this saved room "
+                "Include paid models for this saved room (recommended) "
             } else {
                 "Optional paid scan "
             }),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
-        ratatui::text::Line::styled(estimate.to_owned(), theme.quiet_chrome()),
+        ratatui::text::Line::styled(estimate.replace("Daily budget", "Session limit").replace("daily budget", "session limit"), theme.quiet_chrome()),
+        ratatui::text::Line::from("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),
         ratatui::text::Line::from(
-            "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
+            "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::styled(
@@ -541,7 +551,23 @@ pub struct Picker {
     pub paid_price_range: Option<(f64, f64)>,
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
+    // Rendering receives the judge's original evidence from the CLI. Retain that
+    // same visible notice for F1 without changing the upstream technical record.
+    technical_judge_notice: RefCell<Option<String>>,
 }
+/// Explain saved check results without exposing the check's wire format in setup.
+/// Keep the original reason in help so cached evidence remains inspectable.
+fn setup_check_summary(text: &str) -> String {
+    text.replace(
+        "Strict ballot JSON and labels passed",
+        "Passed a short ranking check; returned a usable vote for each entry",
+    )
+    .replace(
+        "full catalog proof incomplete (contest-chain evidence only)",
+        "Passed the recorded plan contest; the full model check has not finished",
+    )
+}
+
 fn help_explanation(result: &PingResult) -> String {
     let mut answer = result.explanation();
     if let Some(age) = result.cached_age_seconds {
@@ -551,9 +577,13 @@ fn help_explanation(result: &PingResult) -> String {
         && let Some(check) = &result.readiness
     {
         answer.push_str(&format!(
-            " · {}: {}",
+            " · {}: {}\nTechnical check evidence: {}: {} · check version {} · checked at {}",
             check.status.label(),
-            crate::markdown::sanitize(&check.reason)
+            setup_check_summary(&crate::markdown::sanitize(&check.reason)),
+            check.status.label(),
+            crate::markdown::sanitize(&check.reason),
+            crate::markdown::sanitize(&check.catalog_version),
+            check.checked_at,
         ));
     }
     if result.ok && !result.price_known {
@@ -571,6 +601,10 @@ impl Picker {
             self.ready_count(),
             self.count()
         )];
+        lines.push("Ready means a short ranking check passed. Proven means the full recorded model check passed. A recorded plan contest alone does not complete that check. These checks cannot guarantee future answers or availability. Technical check evidence appears below.".into());
+        if let Some(notice) = self.technical_judge_notice.borrow().as_ref() {
+            lines.push(format!("Technical judge evidence: {notice}"));
+        }
         if self.paid_scanned() {
             let (earlier_evidence, dated_cached_proof) = self.cached_paid_preset_evidence();
             if !earlier_evidence.is_empty() {
@@ -587,7 +621,7 @@ impl Picker {
             let action = [
                 "retry the scan",
                 "change the key",
-                "use free models ($0)",
+                "use free models ($0.00)",
                 "go back",
             ][self.selected.min(3)];
             lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
@@ -604,6 +638,26 @@ impl Picker {
                 result.nick,
                 help_explanation(result)
             ));
+            if let Some(candidate) = self.candidates.get(self.selected) {
+                lines.push(format!(
+                    "OpenRouter ID: {}",
+                    crate::markdown::sanitize(&candidate.id)
+                ));
+                if let Some(note) = &candidate.note {
+                    lines.push(crate::markdown::sanitize(note));
+                }
+                if !candidate.free {
+                    lines.push(self.reply_prices.get(&candidate.nick).map_or_else(
+                        || "Selected member reply price is unavailable.".into(),
+                        |price| {
+                            format!(
+                                "Selected member: {} per reply; 500 input + 500 output tokens.",
+                                reply_price_hint(*price)
+                            )
+                        },
+                    ));
+                }
+            }
         }
         if self.nothing_works() || self.low_ready() {
             lines.extend(
@@ -612,6 +666,14 @@ impl Picker {
                     .map(|result| format!("{}: {}", result.nick, help_explanation(result))),
             );
         }
+        if let Some((low, high)) = self.paid_price_range {
+            lines.push(format!(
+                "Sample reply range {}–{}; presets may overlap. Fees included.",
+                human_usd(low, MoneyRounding::Nearest),
+                human_usd(high, MoneyRounding::Nearest)
+            ));
+        }
+        lines.extend(self.paid_reply_total());
         if !self.message.is_empty() {
             lines.push(crate::markdown::sanitize(&self.message));
         }
@@ -696,6 +758,7 @@ impl Picker {
             paid_price_class: None,
             paid_price_range: None,
             top: Cell::new(0),
+            technical_judge_notice: RefCell::new(None),
         }
     }
     /// Catalog evidence cannot override the latest scan's availability or prices.
@@ -1023,6 +1086,7 @@ impl Picker {
         buffer: &mut Buffer,
         judge_notice: Option<&str>,
     ) {
+        *self.technical_judge_notice.borrow_mut() = judge_notice.map(crate::markdown::sanitize);
         if self.low_ready() {
             let body = frame(
                 theme,
@@ -1030,7 +1094,7 @@ impl Picker {
                 buffer,
                 "Fewer than three ready models",
                 &[
-                    ("Enter", "Use default"),
+                    ("Enter", "Use recommended"),
                     ("e", "Expert picker"),
                     ("s", "Include shaky"),
                     ("a", "Add paid key"),
@@ -1045,17 +1109,17 @@ impl Picker {
                 Line::raw("Tournaments need three entrants. Chat works with one."),
                 Line::raw(""),
                 Line::raw(if self.low_ready_default() == 0 {
-                    "> Enter/u Use the ones that are ready (default)"
+                    "> Enter/u Use the ones that are ready (recommended)"
                 } else {
                     "  u       Use the ones that are ready (none available)"
                 }),
                 Line::raw(if self.low_ready_default() == 1 {
-                    "> Enter/s Include shaky ones (default); may fumble contests"
+                    "> Enter/s Include shaky ones (recommended); may fumble contests"
                 } else {
                     "  s       Include shaky ones; they may fumble contests"
                 }),
                 Line::raw(if self.low_ready_default() == 2 {
-                    "> Enter/a Add a key for paid models (default)"
+                    "> Enter/a Add a key for paid models (recommended)"
                 } else {
                     "  a       Add a key for paid models"
                 }),
@@ -1123,7 +1187,9 @@ impl Picker {
             ));
             if let Some((low, high)) = self.paid_price_range {
                 bottom.push(Line::raw(format!(
-                    "Sample reply range ${low:.5}–${high:.5}; presets may overlap. Fees included."
+                    "Sample reply range {}–{}; presets may overlap. Fees included.",
+                    human_usd(low, MoneyRounding::Nearest),
+                    human_usd(high, MoneyRounding::Nearest)
                 )));
             }
         }
@@ -1144,7 +1210,10 @@ impl Picker {
         if count >= 2
             && let Some(judge) = judge_notice
         {
-            bottom.push(Line::styled(judge.to_owned(), theme.quiet_chrome()));
+            bottom.push(Line::styled(
+                setup_check_summary(judge),
+                theme.quiet_chrome(),
+            ));
         }
         if count == 0
             && !self.results.iter().any(|r| self.tickable(r) && r.free)
@@ -1203,24 +1272,8 @@ impl Picker {
         if !self.message.is_empty() {
             bottom.push(Line::styled(self.message.clone(), theme.warning()));
         }
-        if paid_n > 0 {
-            let total: f64 = self
-                .candidates
-                .iter()
-                .zip(&self.checked)
-                .filter(|(c, tick)| **tick && !c.free)
-                .filter_map(|(c, _)| self.reply_prices.get(&c.nick))
-                .sum();
-            let missing = self
-                .candidates
-                .iter()
-                .zip(&self.checked)
-                .any(|(c, tick)| *tick && !c.free && !self.reply_prices.contains_key(&c.nick));
-            bottom.push(Line::raw(format!(
-                "Ticked replies: {}{}; 500 input + 500 output tokens each.",
-                reply_price_hint(total),
-                if missing { " + unpriced models" } else { "" }
-            )));
+        if let Some(total) = self.paid_reply_total() {
+            bottom.push(Line::raw(total));
         } else if self.candidates.iter().any(|c| !c.free) {
             bottom.push(Line::styled(
                 "Prices per reply: 500 input + 500 output tokens (about 375 words each).",
@@ -1230,7 +1283,11 @@ impl Picker {
         let bottom_rows = Paragraph::new(bottom.clone())
             .wrap(Wrap { trim: false })
             .line_count(body.width) as u16;
-        let list_height = usize::from(body.height.saturating_sub(bottom_rows)).max(1);
+        // A selected row is mandatory; optional details use only the remaining
+        // body. They must never paint over the frame's reserved key footer.
+        let bottom_height = bottom_rows.min(body.height.saturating_sub(1));
+        let details_overflow = bottom_rows > bottom_height;
+        let list_height = usize::from(body.height.saturating_sub(bottom_height));
 
         // Display lines: a heading before each group, then its rows.
         let mut display: Vec<(Option<usize>, Line<'static>)> = Vec::new();
@@ -1280,7 +1337,7 @@ impl Picker {
             top = selected_line + 1 - list_height;
         }
         // Reaching a group's first row shows its heading too.
-        if top > 0 && selected_line == top && display[top - 1].0.is_none() {
+        if list_height > 1 && top > 0 && selected_line == top && display[top - 1].0.is_none() {
             top -= 1;
         }
         self.top.set(top);
@@ -1309,6 +1366,9 @@ impl Picker {
                 .count();
         let more_below = top + list_height < total;
         let mut summary = format!("{count} ticked. You can tick up to {MAX_MEMBERS}.");
+        if count > 0 {
+            summary.push_str(" Enter saves (recommended).");
+        }
         if more_below {
             summary.push_str(&format!(
                 " {} more models below ↓",
@@ -1316,6 +1376,19 @@ impl Picker {
             ));
         } else if rows_first > 0 {
             summary.push_str(&format!(" {rows_first} more models above ↑"));
+        }
+        if count > 0 && summary.width() > width {
+            // The footer names Enter's Save and open action. Compact this cue
+            // only when it would wrap the hidden count into the next row.
+            summary = summary.replacen(" Enter saves (recommended).", "", 1);
+            summary.push_str(" Enter (recommended).");
+            if summary.width() > width {
+                summary = summary.replacen(
+                    &format!("You can tick up to {MAX_MEMBERS}."),
+                    &format!("Max {MAX_MEMBERS}."),
+                    1,
+                );
+            }
         }
         bottom[summary_index] = Line::styled(
             summary,
@@ -1325,10 +1398,57 @@ impl Picker {
                 theme.chrome()
             },
         );
+        if details_overflow {
+            // Keep the selection count, prices and route to complete details
+            // ahead of optional prose. F1 is the existing scrollable reader.
+            let mut compact = vec![bottom[summary_index].clone()];
+            if let Some(total) = self.paid_reply_total() {
+                compact.push(Line::raw(total));
+            }
+            compact.push(Line::raw(
+                if crate::widgets::help::modal_rect(area).is_some() {
+                    "F1 Read full model details and prices"
+                } else {
+                    "Full details: resize to 60×16, then F1"
+                },
+            ));
+            compact.extend(bottom.into_iter().take(summary_index));
+            bottom = compact;
+        }
         Paragraph::new(bottom).wrap(Wrap { trim: false }).render(
-            Rect::new(body.x, body.y + list_height as u16, body.width, bottom_rows),
+            Rect::new(
+                body.x,
+                body.y + list_height as u16,
+                body.width,
+                bottom_height,
+            ),
             buffer,
         );
+    }
+
+    fn paid_reply_total(&self) -> Option<String> {
+        let selected: Vec<_> = self
+            .candidates
+            .iter()
+            .zip(&self.checked)
+            .filter(|(candidate, tick)| **tick && !candidate.free)
+            .map(|(candidate, _)| candidate)
+            .collect();
+        if selected.is_empty() {
+            return None;
+        }
+        let total: f64 = selected
+            .iter()
+            .filter_map(|candidate| self.reply_prices.get(&candidate.nick))
+            .sum();
+        let missing = selected
+            .iter()
+            .any(|candidate| !self.reply_prices.contains_key(&candidate.nick));
+        Some(format!(
+            "Ticked replies: {}{}; 500 input + 500 output tokens each.",
+            reply_price_hint(total),
+            if missing { " + unpriced models" } else { "" }
+        ))
     }
 
     fn group_heading(&self, theme: &Theme, free: bool) -> Line<'static> {
@@ -1481,7 +1601,7 @@ impl Picker {
                     "Not ready: {}. Expert mode can still select it.",
                     check.reason
                 ),
-                _ => check.reason.clone(),
+                _ => setup_check_summary(&check.reason),
             }
         } else {
             match r.failure() {
@@ -1585,9 +1705,9 @@ impl Picker {
             ],
         );
         let actions = [
-            "[r] Retry scan",
+            "[r] Retry scan (recommended)",
             "[k] Change key",
-            "[f] Use free models ($0)",
+            "[f] Use free models ($0.00)",
             "[b] Back",
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {

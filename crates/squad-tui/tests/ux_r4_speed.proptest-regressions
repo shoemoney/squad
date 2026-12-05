@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 766254bfc9a48207f73f3fb822c53a5e49ed7c84b1bc0acbbad15123930365e1 # shrinks to spans = ["\u{b}¡"], width = 2
+cc 9002242d83f896008e46ebe3e2e3033186cdd0b8d82e64955566ad36e9cefa4b

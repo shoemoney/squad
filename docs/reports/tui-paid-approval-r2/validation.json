@@ -1,0 +1,27 @@
+{
+  "production_revision": "138f7ee28c9d602bdf3d064f40d62b718c78c38a",
+  "focused_passed": 113,
+  "fmt": "passed",
+  "clippy_all_targets": "passed",
+  "full_initial": {
+    "targets": 178,
+    "passed": 1446,
+    "failed": 25,
+    "ignored": 14
+  },
+  "full_plus_affected_rechecks": {
+    "passed": 1464,
+    "failed": 7,
+    "ignored": 14,
+    "note": "Combined evidence, not one green full-suite run"
+  },
+  "remaining": {
+    "integrator_inventory": 1,
+    "inherited_help_audit_or_key_parser": 3,
+    "inherited_palette_snapshot": 1,
+    "workflow_completion_timeouts_after_accepted_requests": 2
+  },
+  "isolated_workflows": "both fail unchanged 45-second outer completion deadline at test-threads=1",
+  "target_cleanup": "deferred until newly queued authorized work completes",
+  "wiki_revision": "c9feaed5a6f17f44a678f3664122dc37b22e43e8"
+}

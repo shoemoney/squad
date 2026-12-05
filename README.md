@@ -39,6 +39,8 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 This version adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
 
+Updates on this branch keep the **0.9.0-beta.1** version until 1.0 is tagged. Paid approval requires a fresh press of the key printed beside Run, with the complete quote visible. Markdown readers also preserve spaces after wrapped zero-width content, including indented lists.
+
 ## 🗺️ Contents
 
 <details open>
@@ -213,6 +215,8 @@ The saved document leads with the result. Supporting evidence and Run details st
 </details>
 
 Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the session limit. The setting keeps its existing name for compatibility. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
+
+Press the printed approval key once (`y` or Shift+`Y` on a cost review). Held keys, unprinted number shortcuts and Ctrl/Alt combinations do not approve. **Modified Enter does nothing while a spending review is open.** Enter runs work only when the displayed confirmation limit permits it; a recovery choice that only opens the required cost review can remain the default without spending. On a review above the limit, Enter goes Back and Run needs its explicit key. Resizing or covering the quote requires it to be shown again before approval.
 
 Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the session limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 

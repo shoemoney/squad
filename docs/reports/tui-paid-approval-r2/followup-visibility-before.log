@@ -1,0 +1,247 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.92s
+     Running tests/quoted_followup_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quoted_followup_visibility-1af006c67ab3fddf)
+
+running 17 tests
+
+thread 'saved_quote_tiny_40x24' (2617187) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:136:5:
+invisible saved-result quote approved at 40x24:                                         
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+  Terminal too small: needs 80×24, has  
+ 40×24. Resize to continue, or Ctrl+C to
+                  quit.                 
+             > Ctrl+C: Quit             
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'saved_quote_tiny_80x15' (2617189) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:136:5:
+invisible saved-result quote approved at 80x15:                                                                                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  Terminal too small: needs 80×24, has 80×15. Resize to continue, or Ctrl+C to  
+                                      quit.                                     
+                                 > Ctrl+C: Quit                                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+test saved_quote_tiny_80x15 ... FAILED
+test saved_quote_tiny_40x24 ... FAILED
+
+thread 'saved_quote_tiny_60x20' (2617188) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:136:5:
+invisible saved-result quote approved at 60x20:                                                             
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+    Terminal too small: needs 80×24, has 60×20. Resize to   
+                continue, or Ctrl+C to quit.                
+                       > Ctrl+C: Quit                       
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+test saved_quote_tiny_60x20 ... FAILED
+
+thread 'saved_quote_no_draw_120x36' (2617183) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:175:5:
+undrawn saved-result quote must not be approved
+
+thread 'saved_quote_no_draw_80x24' (2617184) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:175:5:
+undrawn saved-result quote must not be approved
+test saved_quote_no_draw_120x36 ... FAILED
+test saved_quote_no_draw_80x24 ... FAILED
+
+thread 'saved_quote_resize_80x24' (2617186) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:194:5:
+resizing back must not revive a stale saved-result quote receipt
+test saved_quote_resize_80x24 ... FAILED
+test saved_quote_visible_120x36 ... ok
+test saved_quote_no_allowance_explicit_y_120x36 ... ok
+test saved_quote_visible_80x24 ... ok
+test saved_quote_no_allowance_explicit_y_80x24 ... ok
+test saved_quote_above_limit_explicit_y_120x36 ... ok
+
+thread 'saved_quote_long_title_120x36' (2617179) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:220:5:
+clipped saved-result price remains approvable: Optional saved-plan context line 0: retained supporting evidence.                                                       
+Optional saved-plan context line 1: retained supporting evidence.                                                       
+Optional saved-plan context line 2: retained supporting evidence.                                                       
+Optional saved-plan context line 3: retained supporting evidence.                                                       
+Optional saved-plan context line 4: retained supporting evidence.                                                       
+Optional saved-plan context line 5: retained supporting evidence.                                                       
+Optional saved-plan context line 6: retained supporting evidence.                                                       
+Optional saved-plan context line 7: retained supporting evidence.                                                       
+Optional saved-plan context line 8: retained supporting evidence.                                                       
+Optional saved-plan context line 9: retained supporting evidence.                                                       
+Optional saved-plan context line 10: retained supporting evidence.                                                      
+Optional saved-plan context line 11: retained supporting evidence.                                                      
+Optional saved-plan context line 12: retained supporting evidence.                                                      
+Optional saved-plan context line 13: retained supporting evidence.                                                      
+Optional saved-plan context line 14: retained supporting evidence.                                                      
+Optional saved-plan context line 15: retained supporting evidence.                                                      
+Optional saved-plan context line 16: retained supporting evidence.                                                      
+Optional saved-plan context line 17: retained supporting evidence.                                                      
+Optional saved-plan context line 18: retained supporting evidence.                                                      
+Optional saved-plan context line 19: retained supporting evidence.                                                      
+Optional saved-plan context line 20: retained supporting evidence.                                                      
+Optional saved-plan context line 21: retained supporting evidence.                                                      
+Optional saved-plan context line 22: retained supporting evidence.                                                      
+Optional saved-plan context line 23: retained supporting evidence.                                                      
+Optional saved-plan context line 24: retained supporting evidence.                                                      
+Optional saved-plan context line 25: retained supporting evidence.                                                      
+Optional saved-plan context line 26: retained supporting evidence.                                                      
+Optional saved-plan context line 27: retained supporting evidence.                                                      
+Optional saved-plan context line 28: retained supporting evidence.                                                      
+Optional saved-plan context line 29: retained supporting evidence.                                                      
+Optional saved-plan context line 30: retained supporting evidence.                                                      
+Optional saved-plan context line 31: retained supporting evidence.                                                      
+Optional saved-plan context line 32: retained supporting evidence.                                                      
+> 1. [y] Run this step · Enter starts paid work · at most $1.25                                                         
+  2. [q] Back to my result · free                                                                                       
+Enter run · q/Esc Back · F1 help · Ctrl+C exit                                                                          
+test saved_quote_long_title_120x36 ... FAILED
+
+thread 'saved_quote_resize_120x36' (2617185) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:194:5:
+resizing back must not revive a stale saved-result quote receipt
+test saved_quote_resize_120x36 ... FAILED
+
+thread 'saved_quote_zero_estimate_no_allowance_80x24' (2617194) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:238:5:
+no allowance: selected 0, pending Some(FollowupApprove { request_id: EventId(01a24062-0578-7767-bad7-35cd49ecd720), quote_request_id: EventId(01a24062-0571-7759-9cd8-45e8b294ce79), fingerprint: "abababababababababababababababababababababababababababababababab", source: SavedFollowup { mode: BlowItUp, question: EventId(01a24062-0534-73d1-ac49-d42f6a9101d0), plan: Some(EventId(01a24062-0534-73d1-ac49-d432fe9c6ee2)), final_entries: [], findings: [], participants: [Nick("member0"), Nick("member1"), Nick("member2"), Nick("member3")], leader: Some(Nick("member0")), summary: false, prd_staged: false, prd_free_roster: false } }); For: Attack the plan                                                            
+Using: Member0's final plan; word count: 4                                      
+Likely $0.00; at most $1.25. Remaining today: $6.00.                            
+The daily spending limit still applies.                                         
+                                                                                
+> 1. [y] Run this step · Enter starts paid work · at most $1.25                 
+  2. [q] Back to my result · free                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Enter run · q/Esc Back · F1 help · Ctrl+C exit                                  
+test saved_quote_zero_estimate_no_allowance_80x24 ... FAILED
+test saved_quote_above_limit_explicit_y_80x24 ... ok
+
+thread 'saved_quote_zero_estimate_no_allowance_120x36' (2617193) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:238:5:
+no allowance: selected 0, pending Some(FollowupApprove { request_id: EventId(01a24062-0584-7334-afc7-12bbec7b2bd4), quote_request_id: EventId(01a24062-057a-73c0-b3c3-966b3029e936), fingerprint: "abababababababababababababababababababababababababababababababab", source: SavedFollowup { mode: BlowItUp, question: EventId(01a24062-0532-765a-b0c3-d4ed7a147c8a), plan: Some(EventId(01a24062-0532-765a-b0c3-d4f0273aaf16)), final_entries: [], findings: [], participants: [Nick("member0"), Nick("member1"), Nick("member2"), Nick("member3")], leader: Some(Nick("member0")), summary: false, prd_staged: false, prd_free_roster: false } }); For: Attack the plan                                                                                                    
+Using: Member0's final plan; word count: 4                                                                              
+Likely $0.00; at most $1.25. Remaining today: $6.00.                                                                    
+The daily spending limit still applies.                                                                                 
+                                                                                                                        
+> 1. [y] Run this step · Enter starts paid work · at most $1.25                                                         
+  2. [q] Back to my result · free                                                                                       
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+Enter run · q/Esc Back · F1 help · Ctrl+C exit                                                                          
+test saved_quote_zero_estimate_no_allowance_120x36 ... FAILED
+
+thread 'saved_quote_long_title_80x24' (2617180) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:220:5:
+clipped saved-result price remains approvable: Optional saved-plan context line 0: retained supporting evidence.               
+Optional saved-plan context line 1: retained supporting evidence.               
+Optional saved-plan context line 2: retained supporting evidence.               
+Optional saved-plan context line 3: retained supporting evidence.               
+Optional saved-plan context line 4: retained supporting evidence.               
+Optional saved-plan context line 5: retained supporting evidence.               
+Optional saved-plan context line 6: retained supporting evidence.               
+Optional saved-plan context line 7: retained supporting evidence.               
+Optional saved-plan context line 8: retained supporting evidence.               
+Optional saved-plan context line 9: retained supporting evidence.               
+Optional saved-plan context line 10: retained supporting evidence.              
+Optional saved-plan context line 11: retained supporting evidence.              
+Optional saved-plan context line 12: retained supporting evidence.              
+Optional saved-plan context line 13: retained supporting evidence.              
+Optional saved-plan context line 14: retained supporting evidence.              
+Optional saved-plan context line 15: retained supporting evidence.              
+Optional saved-plan context line 16: retained supporting evidence.              
+Optional saved-plan context line 17: retained supporting evidence.              
+Optional saved-plan context line 18: retained supporting evidence.              
+Optional saved-plan context line 19: retained supporting evidence.              
+Optional saved-plan context line 20: retained supporting evidence.              
+> 1. [y] Run this step · Enter starts paid work · at most $1.25                 
+  2. [q] Back to my result · free                                               
+Enter run · q/Esc Back · F1 help · Ctrl+C exit                                  
+test saved_quote_long_title_80x24 ... FAILED
+
+failures:
+
+failures:
+    saved_quote_long_title_120x36
+    saved_quote_long_title_80x24
+    saved_quote_no_draw_120x36
+    saved_quote_no_draw_80x24
+    saved_quote_resize_120x36
+    saved_quote_resize_80x24
+    saved_quote_tiny_40x24
+    saved_quote_tiny_60x20
+    saved_quote_tiny_80x15
+    saved_quote_zero_estimate_no_allowance_120x36
+    saved_quote_zero_estimate_no_allowance_80x24
+
+test result: FAILED. 6 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p squad-tui --test quoted_followup_visibility`

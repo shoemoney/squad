@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "support/quota_fixture.rs"]
 mod quota_fixture;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -41,6 +43,7 @@ fn escape_keeps_quota_session_draft_and_exact_quote() {
         serde_json::to_value(&a.session.snapshot.events).unwrap(),
         events
     );
+    let _ = frame(&mut a);
     key(&mut a, KeyCode::Char('c'));
     assert!(
         matches!(a.pending, Some(Request::FreeQuotaPaid { quote_id: Some(quoted), .. }) if quoted == id)
@@ -86,13 +89,16 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
     );
     let restored = frame(&mut a);
     for action in [
-        "[c] Approve",
-        "$0.001000",
+        "[c] Run",
+        "$0.0010",
         "Spending cap refused",
         "[Esc] Stay",
         "[F1 / ?]",
     ] {
-        assert!(restored.contains(action), "missing {action}: {restored}");
+        assert!(
+            human_price::contains(&restored, action),
+            "missing {action}: {restored}"
+        );
     }
     key(&mut a, KeyCode::Char('c'));
     assert!(
@@ -105,7 +111,7 @@ fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
     let visible = frame(&mut a);
     assert!(visible.contains("> Enter: wait and resume") && visible.contains("(exit now)"));
     assert!(visible.contains("[q] Quit"));
-    assert!(!visible.contains("[c] Approve"));
+    assert!(!visible.contains("[c] Run"));
     key(&mut a, KeyCode::Char('c'));
     assert!(a.pending.is_none());
     key(&mut a, KeyCode::Char('?'));
@@ -318,6 +324,7 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
 
     let mut approving = paused_native_contest();
     let quoted = quote(&mut approving);
+    let _ = frame(&mut approving);
     key(&mut approving, KeyCode::Char('c'));
     let Some(Request::FreeQuotaPaid {
         request_id,

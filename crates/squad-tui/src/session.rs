@@ -42,22 +42,32 @@ pub struct DailySpendView {
 }
 impl DailySpendView {
     pub fn label(&self) -> String {
+        use squad_protocol::human_money::Rounding as MoneyRounding;
         if self.spent_usd == 0.0
             && self.reserved_usd == 0.0
             && self.limit_usd == 0.0
             && self.unknown_calls == 0
         {
-            return "Free · paid requests disabled".into();
+            return "Free · Session limit $0.00 · paid requests disabled".into();
         }
+        let (parts, limit) = squad_protocol::human_money::sum_usd(
+            &[
+                (self.spent_usd, MoneyRounding::Nearest),
+                (self.reserved_usd, MoneyRounding::Up),
+                (
+                    (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.),
+                    MoneyRounding::Down,
+                ),
+            ],
+            (self.limit_usd, MoneyRounding::Up),
+        );
         format!(
-            "Today {}{} / {} · pending {} · remaining {}",
+            "Session limit: {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            crate::widgets::budget::usd(self.spent_usd),
-            crate::widgets::budget::usd(self.limit_usd),
-            crate::widgets::budget::usd(self.reserved_usd),
-            crate::widgets::budget::usd(
-                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
-            )
+            parts.first().map_or("unavailable", String::as_str),
+            limit,
+            parts.get(1).map_or("unavailable", String::as_str),
+            parts.get(2).map_or("unavailable", String::as_str)
         )
     }
 }

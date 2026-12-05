@@ -1,4 +1,5 @@
 use super::{heading, paragraph};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use std::{collections::BTreeMap, fmt::Write};
 pub(super) const ANSWER_MARKER: &str = "**Answer**";
@@ -60,10 +61,10 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             paragraph(
                 out,
                 &format!(
-                    "Planned calls: {} · estimated ${:.4} · reserved ${:.4} {}",
+                    "Planned calls: {} · estimated {} · reserved {} {}",
                     p.base.estimate.model_calls,
-                    p.base.estimate.estimated_usd,
-                    p.base.estimate.reserved_usd,
+                    human_money::usd(p.base.estimate.estimated_usd, Rounding::Nearest),
+                    human_money::usd(p.base.estimate.reserved_usd, Rounding::Up),
                     if p.base.settings["jury"] == "peers" {
                         "including retries and optional tie/quorum judge calls"
                     } else {

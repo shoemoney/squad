@@ -28,6 +28,26 @@ fn text(t: &Terminal<TestBackend>) -> String {
         .map(|c| c.symbol())
         .collect()
 }
+fn registered_help_keys(label: &str) -> bool {
+    help::bindings::parse(label).is_some()
+        || (label.contains(" / ")
+            && label
+                .split(" / ")
+                .all(|key| !key.is_empty() && help::bindings::parse(key).is_some()))
+}
+#[test]
+fn help_key_groups_validate_every_advertised_key() {
+    for valid in [
+        "Left / Right / Home / End",
+        "Backspace / Delete",
+        "Up / Down",
+    ] {
+        assert!(registered_help_keys(valid), "{valid}");
+    }
+    for invalid in ["Left / unknown", "unknown / Right", "Left / ", " / Right"] {
+        assert!(!registered_help_keys(invalid), "{invalid}");
+    }
+}
 #[test]
 fn help_coverage_every_context_renders_and_keys_resolve() {
     for &ctx in HelpContext::ALL {
@@ -42,7 +62,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             "{ctx:?}"
         );
         for (key, _) in topic.keys {
-            assert!(help::bindings::parse(key).is_some(), "{ctx:?}: {key}");
+            assert!(registered_help_keys(key), "{ctx:?}: {key}");
         }
         for (w, h) in [(80, 24), (120, 40)] {
             let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
@@ -391,6 +411,10 @@ fn every_binding_drives_real_dispatch() {
             a = quota_fixture::app(4_102_444_800_000);
             let quoted = quota_fixture::quote(&mut a);
             assert_eq!(a.help_context(), HelpContext::FreeQuota);
+            let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
             a.handle(
                 Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
                 Duration::ZERO,
@@ -582,6 +606,12 @@ fn every_binding_drives_real_dispatch() {
                         opening_round_required: false,
                     }));
             }
+        }
+        if matches!(binding.action, Action::Confirm | Action::Cancel) {
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
         }
         let before_selected = a.help.as_ref().map(|h| h.selected);
         a.handle(
@@ -1732,7 +1762,7 @@ fn mode_prices_are_exact_observations_from_the_cost_study() {
             "Free models:",
             "Paid models:",
             "historical",
-            "daily cap",
+            "session limit",
             "If this went wrong",
             "Related:",
         ] {
@@ -1989,8 +2019,8 @@ fn representative_help_frames_answer_before_the_fold() {
             assert!(prose.contains("A PRD is a product requirements document"));
         }
         if context == HelpContext::ModelPicker {
-            assert!(prose.contains("Proven passed recorded ballot"));
-            assert!(prose.contains("ready passed your recent ballot check"));
+            assert!(prose.contains("Proven passed the full recorded model check"));
+            assert!(prose.contains("Ready passed a short ranking check"));
             assert!(help::topic(context).tips.iter().any(|tip| {
                 tip.contains("SQUAD_MODEL_<NICK>=<OpenRouter model ID>")
                     && tip.contains("only the members you list")
@@ -2002,7 +2032,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
-            assert!(prose.contains("The daily budget is per session"));
+            assert!(prose.contains("The session limit is this session’s spending budget"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);

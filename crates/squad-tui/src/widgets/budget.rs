@@ -1,11 +1,18 @@
-//! Always-visible daily accounting. Never sum message usage in this widget.
+//! Always-visible session accounting. Never sum message usage in this widget.
 use crate::fx::{
     ColorTier, FxLevel, Palette,
     meter::{Heat, Meter, Palette as MeterPalette, Spend},
 };
-use ratatui::{buffer::Buffer, layout::Rect, style::Style};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::Style,
+    widgets::{Paragraph, Widget, Wrap},
+};
 use squad_protocol::BudgetStateEvent;
+use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
+use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DailySpendView {
@@ -17,7 +24,7 @@ pub struct DailySpendView {
     /// Exact router refusal, including its effective-max wording; never invented locally.
     pub refusal: Option<String>,
 }
-fn micros(n: f64) -> Option<u64> {
+pub(crate) fn micros(n: f64) -> Option<u64> {
     (n.is_finite() && n >= 0. && n < u64::MAX as f64 / 1_000_000.)
         .then(|| (n * 1_000_000.).round() as u64)
 }
@@ -66,20 +73,25 @@ impl DailySpendView {
             && self.unknown_calls > 0
         {
             return format!(
-                "No paid budget · {} calls awaiting accounting",
+                "{} $0.00 · No paid budget · {} calls awaiting accounting",
+                self.limit_title(),
                 self.unknown_calls
             );
         }
         if self.free_only() {
-            return "Free · paid requests disabled · request limits apply".into();
+            return format!(
+                "{} $0.00 · paid requests disabled · request limits apply",
+                self.limit_title()
+            );
         }
         format!(
-            "{}{} / {} · pending {} · remaining {}{}",
+            "{}: {}{} / {} · pending {} · remaining {}{}",
+            self.limit_title(),
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual),
-            money(self.max),
-            money(self.pending),
-            money(self.remaining()),
+            self.amounts()[0],
+            self.amounts()[1],
+            self.amounts()[2],
+            self.amounts()[3],
             if self.unknown_calls > 0 {
                 format!(" · {} unknown", self.unknown_calls)
             } else {
@@ -87,19 +99,101 @@ impl DailySpendView {
             }
         )
     }
-}
-fn money(n: Option<u64>) -> String {
-    n.map_or("unavailable".into(), |n| {
-        if n > 0 && n < 10_000 {
-            format!("$0.{n:06}")
-        } else {
-            format!("${}.{:02}", n / 1_000_000, n % 1_000_000 / 10_000)
+    fn amounts(&self) -> [String; 4] {
+        let ordinary = || {
+            [
+                money(self.actual, MoneyRounding::Nearest),
+                money(self.max, MoneyRounding::Up),
+                money(self.pending, MoneyRounding::Up),
+                money(self.remaining(), MoneyRounding::Down),
+            ]
+        };
+        let (Some(actual), Some(max), Some(held), Some(left)) =
+            (self.actual, self.max, self.pending, self.remaining())
+        else {
+            return ordinary();
+        };
+        if i128::from(actual) + i128::from(held) + i128::from(left) != i128::from(max) {
+            let [actual_display, max_display] = squad_protocol::human_money::compare_micros(
+                (i128::from(actual), MoneyRounding::Nearest),
+                (i128::from(max), MoneyRounding::Up),
+            );
+            return [
+                actual_display,
+                max_display,
+                money(Some(held), MoneyRounding::Up),
+                money(Some(left), MoneyRounding::Down),
+            ];
         }
-    })
+        let (parts, total) = squad_protocol::human_money::sum_micros(
+            &[
+                (i128::from(actual), MoneyRounding::Nearest),
+                (i128::from(held), MoneyRounding::Up),
+                (i128::from(left), MoneyRounding::Down),
+            ],
+            (i128::from(max), MoneyRounding::Up),
+        );
+        [
+            parts.first().cloned().unwrap_or_default(),
+            total,
+            parts.get(1).cloned().unwrap_or_default(),
+            parts.get(2).cloned().unwrap_or_default(),
+        ]
+    }
+    /// A blocked step can exceed available funds before actual spend hits max.
+    fn limit_title(&self) -> &'static str {
+        match (
+            self.free_only(),
+            self.heat() == Some(Heat::Max),
+            self.refusal.is_some(),
+        ) {
+            (true, true, _) => "Free · Session limit reached",
+            (false, true, _) => "Session limit reached",
+            (true, false, true) => "Free · Session limit · step blocked",
+            (false, false, true) => "Session limit · step blocked",
+            (true, false, false) => "Free · Session limit",
+            (false, false, false) => "Session limit",
+        }
+    }
+    /// Keep every amount whole; use a compact row before requesting more width.
+    fn status_label(&self, width: u16) -> String {
+        let full = self.labels();
+        if full.width() <= usize::from(width) {
+            return full;
+        }
+        let compact = format!(
+            "{} {}{}/{} pending {} left {}{}",
+            self.limit_title(),
+            if self.unknown_calls > 0 { "~" } else { "" },
+            self.amounts()[0],
+            self.amounts()[1],
+            self.amounts()[2],
+            self.amounts()[3],
+            if self.unknown_calls > 0 {
+                format!("; {} unknown", self.unknown_calls)
+            } else {
+                String::new()
+            }
+        );
+        if compact.width() <= usize::from(width) {
+            return compact;
+        }
+        let instruction = format!("Resize to {} cols for amounts.", compact.width());
+        if instruction.width() <= usize::from(width) {
+            instruction
+        } else if "Resize for amounts.".width() <= usize::from(width) {
+            "Resize for amounts.".into()
+        } else if "Resize".width() <= usize::from(width) {
+            "Resize".into()
+        } else {
+            String::new()
+        }
+    }
 }
-pub(crate) fn usd(amount: f64) -> String {
-    money(micros(amount))
+fn money(n: Option<u64>, rounding: MoneyRounding) -> String {
+    n.map_or("unavailable".into(), |n| human_micros(n, rounding))
 }
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BudgetRects {
     pub labels: Rect,
@@ -138,25 +232,54 @@ pub fn render_effect(
         buf.set_stringn(
             area.x,
             area.y,
-            view.labels(),
+            view.status_label(area.width),
             usize::from(area.width),
             Style::default(),
         );
         return rects;
     }
-    // In a one-row status line keep a dedicated, disjoint graphic between
-    // actual and max; the rest of the amounts remain exact text.
-    if area.height == 1 {
-        let prefix = format!(
-            "{}{} ",
-            if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual)
+    // Text owns the whole financial disclosure. A one-row graphic uses only
+    // spare cells after all the amounts, so it cannot clip or overwrite them.
+    let label = view.status_label(area.width);
+    if label.starts_with("Resize") || label.is_empty() {
+        // A partial price is not a disclosure. Keep the recovery instruction
+        // and scope complete instead of clipping them into unusable fragments.
+        buf.set_stringn(
+            area.x,
+            area.y,
+            &label,
+            usize::from(area.width),
+            Style::default(),
         );
-        let left = (prefix.len() as u16).min(area.width);
-        let bar_width = area.width.saturating_sub(left).saturating_sub(55).min(8);
-        buf.set_stringn(area.x, area.y, prefix, usize::from(left), Style::default());
-        rects.labels.width = left;
-        rects.meter = Rect::new(area.x + left, area.y, bar_width, 1);
+        if area.height > 1 {
+            let scope = "Session only; local-day reset.";
+            if scope.width() <= usize::from(area.width) {
+                buf.set_string(area.x, area.y + 1, scope, Style::default());
+            }
+        }
+        if area.height > 2 {
+            let next = "Amounts appear after resizing.";
+            if next.width() <= usize::from(area.width) {
+                buf.set_string(area.x, area.y + 2, next, Style::default());
+            }
+        }
+        return rects;
+    }
+    let displayed = view.amounts();
+    let text_width = label.width().min(usize::from(area.width)) as u16;
+    buf.set_stringn(
+        area.x,
+        area.y,
+        label,
+        usize::from(area.width),
+        Style::default(),
+    );
+    if area.height == 1 {
+        rects.labels.width = text_width;
+        rects.amounts = rects.labels;
+        let gap = u16::from(text_width < area.width);
+        let bar_width = area.width.saturating_sub(text_width + gap).min(8);
+        rects.meter = Rect::new(area.x + text_width + gap, area.y, bar_width, 1);
         for x in 0..bar_width {
             let symbol = if let Some(spend) = view.spend() {
                 let scale = u128::from(bar_width);
@@ -181,60 +304,13 @@ pub fn render_effect(
                 Style::default().fg(palette.chrome()),
             );
         }
-        rects.amounts = Rect::new(
-            rects.meter.right(),
-            area.y,
-            area.width - left - bar_width,
-            1,
-        );
-        let suffix = format!(
-            " {}{} · pending {} · remaining {}{}",
-            money(view.max),
-            if view.refusal.is_some() || view.heat() == Some(Heat::Max) {
-                " · DAILY_MAX_REACHED"
-            } else {
-                ""
-            },
-            money(view.pending),
-            money(view.remaining()),
-            if view.unknown_calls > 0 {
-                format!(" · {} unknown", view.unknown_calls)
-            } else {
-                String::new()
-            }
-        );
-        buf.set_stringn(
-            rects.amounts.x,
-            area.y,
-            suffix,
-            usize::from(rects.amounts.width),
-            Style::default(),
-        );
         return rects;
     }
-    let label = if area.width < 65 {
-        format!(
-            "{}{} / {} +{} pending",
-            if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual),
-            money(view.max),
-            money(view.pending)
-        )
-    } else {
-        view.labels()
-    };
-    buf.set_stringn(
-        area.x,
-        area.y,
-        label,
-        usize::from(area.width),
-        Style::default(),
-    );
     if area.height > 1
         && let Some(spend) = view.spend()
     {
         let prefix_width = if area.width < 40 {
-            format!("pending {}", money(view.pending))
+            format!("pending {}", money(view.pending, MoneyRounding::Up))
                 .len()
                 .min(usize::from(area.width)) as u16
         } else {
@@ -276,38 +352,35 @@ pub fn render_effect(
         let refusal = view.refusal.clone().or_else(|| {
             (view.heat() == Some(Heat::Max)).then(|| {
                 format!(
-                    "Daily max of {} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.",
-                    money(view.max)
+                    "Session limit of {} reached. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD or go back.",
+                    displayed[1]
                 )
             })
         });
         let text = refusal.as_ref().map_or_else(
             || {
                 format!(
-                    "remaining {} · in-flight calls continue",
-                    money(view.remaining())
+                    "{} Remaining {} · in-flight calls continue.",
+                    crate::widgets::preflight::SESSION_LIMIT_SCOPE,
+                    displayed[3]
                 )
             },
             |s| {
                 format!(
-                    "DAILY_MAX_REACHED · {} · In-flight calls continue.",
+                    "{} · {} · In-flight calls continue.",
+                    view.limit_title(),
                     crate::markdown::sanitize(s)
                 )
             },
         );
-        let rows = crate::text::wrap(&text, usize::from(area.width));
-        let height = rows.len().min(usize::from(area.height - 2)) as u16;
+        // Currency tokens that fit this width stay whole. The generic
+        // grapheme wrapper can split a number at the right edge of a row.
+        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+        let height = paragraph
+            .line_count(area.width)
+            .min(usize::from(area.height - 2)) as u16;
         rects.refusal = Rect::new(area.x, area.y + 2, area.width, height);
-        for (i, row) in rows.iter().take(usize::from(height)).enumerate() {
-            let text: String = row.cells.iter().map(|cell| cell.display.as_str()).collect();
-            buf.set_stringn(
-                area.x,
-                area.y + 2 + i as u16,
-                text,
-                usize::from(area.width),
-                Style::default(),
-            );
-        }
+        paragraph.render(rects.refusal, buf);
     }
     rects
 }

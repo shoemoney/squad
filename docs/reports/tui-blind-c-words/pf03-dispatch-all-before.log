@@ -1,0 +1,57 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
+     Running tests/pf03_pending_contract.rs (/data/cache/targets/blind-c-words/debug/deps/pf03_pending_contract-45d973dbed70eca9)
+
+running 6 tests
+test contract_inside_120x36 ... FAILED
+test contract_inside_80x24 ... FAILED
+test contract_no_limit_80x24 ... FAILED
+test contract_above_80x24 ... FAILED
+test contract_no_limit_120x36 ... FAILED
+test contract_above_120x36 ... FAILED
+
+failures:
+
+---- contract_inside_120x36 stdout ----
+
+thread 'contract_inside_120x36' (1690176) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(120, 36), limit 1, recovery false, Enter: Some(DebateCancel { request_id: EventId(01a2400a-af45-7746-b1eb-d4606664682f), debate_id: ContestId(01a2400a-af45-7746-b1eb-d45228fb96a8), plan_id: PlanId(01a2400a-af45-7746-b1eb-d454c917d4f1) })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- contract_inside_80x24 stdout ----
+
+thread 'contract_inside_80x24' (1690177) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(80, 24), limit 1, recovery false, Enter: Some(DebateCancel { request_id: EventId(01a2400a-af45-7746-b1eb-d46368d0756f), debate_id: ContestId(01a2400a-af45-7746-b1eb-d4584884594e), plan_id: PlanId(01a2400a-af45-7746-b1eb-d4597f986c3a) })
+
+---- contract_no_limit_80x24 stdout ----
+
+thread 'contract_no_limit_80x24' (1690179) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(80, 24), limit 0, recovery true, Enter: Some(DebateConfirm { request_id: EventId(01a2400a-af49-74ef-b865-d776b452df9b), debate_id: ContestId(01a2400a-af49-74ef-b865-d772f15ac252), plan_id: PlanId(01a2400a-af49-74ef-b865-d773fab939f2) })
+
+---- contract_above_80x24 stdout ----
+
+thread 'contract_above_80x24' (1690175) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(80, 24), limit 0.01, recovery true, Enter: Some(DebateConfirm { request_id: EventId(01a2400a-af49-74ef-b865-d7773ec8b5e9), debate_id: ContestId(01a2400a-af49-74ef-b865-d774bf991725), plan_id: PlanId(01a2400a-af49-74ef-b865-d77566595ff6) })
+
+---- contract_no_limit_120x36 stdout ----
+
+thread 'contract_no_limit_120x36' (1690178) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(120, 36), limit 0, recovery true, Enter: Some(DebateConfirm { request_id: EventId(01a2400a-af49-74ef-b865-d77c8cfb7fe7), debate_id: ContestId(01a2400a-af49-74ef-b865-d77814bc9447), plan_id: PlanId(01a2400a-af49-74ef-b865-d779f825cc66) })
+
+---- contract_above_120x36 stdout ----
+
+thread 'contract_above_120x36' (1690174) panicked at crates/squad-tui/tests/pf03_pending_contract.rs:55:13:
+(120, 36), limit 0.01, recovery true, Enter: Some(DebateConfirm { request_id: EventId(01a2400a-af49-74ef-b865-d77d399c2db8), debate_id: ContestId(01a2400a-af49-74ef-b865-d77a10fdbe62), plan_id: PlanId(01a2400a-af49-74ef-b865-d77bbb230c29) })
+
+
+failures:
+    contract_above_120x36
+    contract_above_80x24
+    contract_inside_120x36
+    contract_inside_80x24
+    contract_no_limit_120x36
+    contract_no_limit_80x24
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test pf03_pending_contract`

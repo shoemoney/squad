@@ -1,0 +1,87 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+     Running tests/preflight_warning_words.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/preflight_warning_words-5aba0577e9f77715)
+
+running 2 tests
+test warning_scope_80x24 ... FAILED
+test warning_scope_120x36 ... FAILED
+
+failures:
+
+---- warning_scope_80x24 stdout ----
+
+thread 'warning_scope_80x24' (3640595) panicked at crates/squad-tui/tests/preflight_warning_words.rs:16:5:
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost           3 calls · estimate $0.003000 · reserve $0.006000 ·            │
+│                session remaining $0.009000                                   │
+│ Session limit  Applies to this session only; resets each local calendar      │
+│                day. New sessions have separate ledgers.                      │
+│ Members        alpha vs beta vs gamma                                        │
+│ Mode           tournament                                                    │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees     │
+│                refused.                                                      │
+│ Breakdown      3 entrants · 5 answer calls · 2 judge calls                   │
+│ Context        Expected cost is a forecast. Reservations grow before         │
+│                bounded calls; the tournament can stop at the daily cap.      │
+│                Room history is frozen when you submit the brief.             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- warning_scope_120x36 stdout ----
+
+thread 'warning_scope_120x36' (3640594) panicked at crates/squad-tui/tests/preflight_warning_words.rs:16:5:
+┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Cost           3 calls · estimate $0.003000 · reserve $0.006000 · session remaining $0.009000                        │
+│ Session limit  Applies to this session only; resets each local calendar day. New sessions have separate ledgers.     │
+│ Members        alpha vs beta vs gamma                                                                                │
+│ Mode           tournament                                                                                            │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                                    │
+│ Breakdown      3 entrants · 5 answer calls · 2 judge calls                                                           │
+│ Context        Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the   │
+│                daily cap. Room history is frozen when you submit the brief.                                          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                                                 │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+failures:
+    warning_scope_120x36
+    warning_scope_80x24
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test preflight_warning_words`

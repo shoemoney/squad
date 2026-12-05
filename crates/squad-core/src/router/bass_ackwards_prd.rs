@@ -4,6 +4,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde_json::{Value, json};
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::bass_ackwards_prd::{composition, judge, output_schema, validate_output};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, bass_ackwards_prd as store, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -1793,7 +1794,7 @@ fn full_document(
         out.push_str(&format!("- {finding}\n"));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nProvider-reported cost for this PRD stage at save: ${:.6}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.));
+    out.push_str(&format!("\n### PRD stage accounting\n\nProvider-reported cost for this PRD stage at save: {}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", human_money::micros(cost_micros, Rounding::Nearest)));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)

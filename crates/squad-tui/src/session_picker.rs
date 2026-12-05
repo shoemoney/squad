@@ -128,6 +128,7 @@ impl App {
             ));
             return;
         }
+        let pending_review = self.cost_review().is_some();
         if let Some(picker) = &mut self.session_picker {
             match &mut picker.edit {
                 PickerEdit::Rename {
@@ -351,7 +352,7 @@ impl App {
                             ))
                             .is_some()
                         || self.session.snapshot.context.active_contest.is_some()
-                        || !self.session.snapshot.preflights.is_empty()
+                        || pending_review
                     {
                         picker.notice = Some("Finish or /stop active work and cancel pending plans before switching. Esc returns to the room.".into());
                     } else {

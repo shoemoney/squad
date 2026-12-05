@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/guided_menus.rs
 expression: text
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 ╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
 │ You seem to know your way around. Switch to expert mode?                     │
 │ Menus become one-line shortcuts. Ctrl+G brings guidance back.                │

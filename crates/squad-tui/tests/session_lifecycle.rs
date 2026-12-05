@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_tui::{app::App, fx::TerminalCaps, session_picker::*};
 use std::{
@@ -19,7 +21,7 @@ impl SessionNavigation for Navigation {
             .iter()
             .map(|(id, name)| SessionEntry {
                 id: id.clone(),
-                label: format!("{name} · 2026-12-03 · chat · $0.0000"),
+                label: format!("{name} · 2026-12-03 · chat · $0.00"),
                 unavailable: false,
             })
             .collect())
@@ -128,7 +130,7 @@ fn long_selected_name_and_metadata_fit_at_both_sizes() {
             entries: (0..12)
                 .map(|i| SessionEntry {
                     id: format!("id-{i}"),
-                    label: format!("{name} · 2026-12-03 · chat · $1.2345"),
+                    label: format!("{name} · 2026-12-03 · chat · $1.23"),
                     unavailable: false,
                 })
                 .collect(),
@@ -143,6 +145,6 @@ fn long_selected_name_and_metadata_fit_at_both_sizes() {
             screen.contains("END") && screen.contains("Session ID: id-11"),
             "{screen}"
         );
-        assert!(screen.contains("chat · $1.2345"));
+        assert!(human_price::contains(&screen, "chat · $1.23"));
     }
 }

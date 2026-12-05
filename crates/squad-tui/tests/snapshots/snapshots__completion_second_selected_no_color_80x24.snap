@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/snapshots.rs
 expression: moved
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
 Members · claude · gemini · grok · openai
 ╭ Start here ──────────────────────────────────────────────────────────────╮
 │ Ask everyone: @all <question>                                            │

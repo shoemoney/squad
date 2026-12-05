@@ -1,5 +1,7 @@
 //! Preflight display: authoritative call counts per mode, confirmation bound to
 //! the plan identity, post-pick context and status restoration.
+#[path = "support/human_price.rs"]
+mod human_price;
 use serde_json::json;
 use squad_protocol::*;
 use squad_tui::{
@@ -198,7 +200,10 @@ fn probe_shows_adjusted_participant_count_and_estimate() {
     let text = contest(ContestKind::Probe, m as usize, 3 * m / 2 + 1, json!({})).text();
     assert!(text.contains("7 calls"));
     assert!(text.contains("4 participants after adjustment"));
-    assert!(text.contains("estimate $0.1234") && text.contains("remaining $20.0000"));
+    assert!(
+        human_price::contains(&text, "estimate $0.12")
+            && human_price::contains(&text, "remaining $20.00")
+    );
 }
 
 #[test]
@@ -206,7 +211,7 @@ fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
     assert!(
         view.text()
-            .ends_with("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back")
+            .ends_with("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back")
     );
     let Request::DebateConfirm { plan_id, .. } = actions::preflight(&view.plan, true) else {
         panic!()
@@ -297,34 +302,37 @@ fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
 }
 
 #[test]
-fn paid_confirmation_defaults_to_cancel_and_requires_literal_y() {
-    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-    use squad_tui::{app::App, fx::TerminalCaps};
-    for (code, approve) in [
-        (KeyCode::Enter, false),
-        (KeyCode::Esc, false),
-        (KeyCode::Char('n'), false),
-        (KeyCode::Char('y'), true),
-    ] {
-        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
-        app.guided.screen = None;
-        app.session
-            .snapshot
-            .preflights
-            .push(debate(3, true, false, false, 10).plan);
-        app.handle(
-            Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
-            std::time::Duration::ZERO,
-        );
-        assert!(
-            if approve {
-                matches!(app.pending, Some(Request::DebateConfirm { .. }))
-            } else {
-                matches!(app.pending, Some(Request::DebateCancel { .. }))
-            },
-            "{code:?}: {:?}",
-            app.pending
-        );
+fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
+    use squad_tui::{
+        fx::{ColorTier, ThemeMode},
+        theme::Theme,
+    };
+    let view = debate(3, true, false, false, 10);
+    for (width, height) in [(80, 24), (120, 36)] {
+        for (limit, run) in [(1.0, true), (0.01, false), (0.0, false), (f64::NAN, false)] {
+            assert_eq!(view.enter_runs(limit), run);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::widgets::preflight::render_themed_with_limit(
+                &view,
+                "",
+                area,
+                &mut buffer,
+                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
+                run,
+                limit,
+            );
+            let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(
+                text.contains(if run {
+                    "Run (recommended)"
+                } else {
+                    "Back (recommended)"
+                }),
+                "{text}"
+            );
+            assert!(text.contains("Esc"), "{text}");
+        }
     }
 }
 
@@ -333,9 +341,9 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
     let view = debate(3, true, false, false, 10);
     assert_eq!(
         view.approval_reason(0.000001),
-        "Y approval needed: above your $0.000001 limit."
+        "Y approval needed: above your $0.000001 confirmation limit."
     );
-    assert!(view.text().contains("Enter: Back to edit the request"));
+    assert!(view.text().contains("Enter: Back (recommended)"));
     for context in [
         squad_tui::help::HelpContext::Confirm,
         squad_tui::help::HelpContext::FollowupConfirm,
@@ -385,5 +393,93 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
         "Back",
     ] {
         assert!(screen.contains(expected), "{expected}: {screen}");
+    }
+}
+
+#[test]
+fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
+    for mut view in [
+        debate(3, true, false, false, 10),
+        contest(ContestKind::Probe, 2, 4, json!({})),
+    ] {
+        let plan_id = view.plan_id();
+        assert!(view.enter_runs(1.0));
+        assert_eq!(view.plan_id(), plan_id);
+        assert!(
+            matches!(actions::preflight(&view.plan,true), Request::DebateConfirm { plan_id: p,.. } | Request::ContestConfirm { plan_id:p,.. } if p == plan_id)
+        );
+        view.pending = true;
+        assert!(!view.enter_runs(1.0));
+        view.pending = false;
+        let estimate = match &mut view.plan {
+            PendingPreflight::Debate(p) => &mut p.estimate,
+            PendingPreflight::Contest(p) => &mut p.estimate,
+        };
+        estimate.remaining_usd = 0.1;
+        assert!(!view.enter_runs(1.0));
+    }
+}
+
+#[test]
+fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
+    let mut view = debate(3, true, false, false, 10);
+    assert!(view.enter_runs(0.1234));
+    assert!(!view.enter_runs(0.123399));
+    for absent in [0.0, -1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        assert!(!view.enter_runs(absent));
+    }
+    let PendingPreflight::Debate(plan) = &mut view.plan else {
+        unreachable!()
+    };
+    plan.estimate.remaining_usd = plan.estimate.reserved_usd;
+    assert!(view.enter_runs(0.1234));
+    let PendingPreflight::Debate(plan) = &mut view.plan else {
+        unreachable!()
+    };
+    plan.estimate.remaining_usd -= 0.000001;
+    assert!(!view.enter_runs(0.1234));
+}
+#[test]
+fn enter_confirmation_contract_inside_above_and_without_limit() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for size in [(80, 24), (120, 36)] {
+        for (limit, enter_runs) in [(1.0, true), (0.01, false), (0.0, false)] {
+            for code in [
+                KeyCode::Enter,
+                KeyCode::Esc,
+                KeyCode::Char('n'),
+                KeyCode::Char('y'),
+            ] {
+                let mut app =
+                    App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+                app.guided.screen = None;
+                app.confirmation_limit_usd = limit;
+                app.session
+                    .snapshot
+                    .preflights
+                    .push(debate(3, true, false, false, 10).plan);
+                let mut terminal =
+                    ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1))
+                        .unwrap();
+                terminal
+                    .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                    .unwrap();
+                app.handle(
+                    Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                    std::time::Duration::ZERO,
+                );
+                let approve = code == KeyCode::Char('y') || (code == KeyCode::Enter && enter_runs);
+                assert!(
+                    if approve {
+                        matches!(app.pending, Some(Request::DebateConfirm { .. }))
+                    } else {
+                        matches!(app.pending, Some(Request::DebateCancel { .. }))
+                    },
+                    "{size:?}, limit {limit}, {code:?}: {:?}",
+                    app.pending
+                );
+            }
+        }
     }
 }
