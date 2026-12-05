@@ -1,5 +1,4 @@
 //! Negative client compilation protects financial authority from duplication.
-//! These red contracts wait for the coordinator's revised shared API.
 use std::{
     path::{Path, PathBuf},
     process::Command,
@@ -80,14 +79,12 @@ fn negative_client(source: &str) {
     );
 }
 #[test]
-#[ignore = "Waiting for revised admission authority types, per coordinator instruction"]
 fn a_run_permit_cannot_be_cloned_by_a_client() {
     negative_client(
         "use squad_core::admission::RunPermit; pub fn duplicate(p:&RunPermit)->RunPermit {p.clone()}",
     );
 }
 #[test]
-#[ignore = "Waiting for revised admission authority types, per coordinator instruction"]
 fn approval_cannot_be_created_without_the_exact_quote_token() {
     negative_client(
         "use squad_core::admission::Approval; pub fn blanket<'a>()->Approval<'a>{Approval::CurrentQuote}",
@@ -95,7 +92,6 @@ fn approval_cannot_be_created_without_the_exact_quote_token() {
 }
 
 #[test]
-#[ignore = "Waiting for revised admission authority types, per coordinator instruction"]
 fn approval_cannot_forge_unused_authority_from_a_displayed_quote() {
     negative_client(
         "use squad_core::admission::{Approval,Quote}; pub fn forge<'a>(quote:&'a Quote)->Approval<'a>{Approval::Accepted{quote,unused_micros:quote.upper_bound_micros()}}",

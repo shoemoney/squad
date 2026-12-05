@@ -543,7 +543,6 @@ finally:
 
 #[cfg(unix)]
 #[tokio::test]
-#[ignore = "Waiting for revised remaining-budget handle; this is a deliberately red contract"]
 async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
     use std::time::Duration;
     let root = tempfile::tempdir().unwrap();
@@ -701,7 +700,6 @@ finally:
 // Final ruling: --yes approves the forthcoming quote, subject to daily and run ceilings.
 // No authority means above-threshold work must stop before allocating provider work.
 #[tokio::test]
-#[ignore = "coordinator hold: revised shared admission signature must land first"]
 async fn unapproved_above_threshold_prints_quote_and_continuation_without_work() {
     for args in [
         vec!["send", "@member0 Design a durable queue", "--json"],
@@ -768,7 +766,6 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
 }
 
 #[tokio::test]
-#[ignore = "coordinator hold: revised shared admission signature must land first"]
 async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() {
     for args in [
         vec![
@@ -824,7 +821,6 @@ async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() 
 }
 
 #[tokio::test]
-#[ignore = "coordinator hold: revised shared admission signature must land first"]
 async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
     for args in [
         vec![
@@ -870,7 +866,6 @@ async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
 }
 
 #[tokio::test]
-#[ignore = "coordinator hold: final shared admission signature must land first"]
 async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charge() {
     for args in [
         vec!["send", "@member0 Design a durable queue", "--yes", "--json"],
@@ -939,7 +934,6 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
 }
 
 #[tokio::test]
-#[ignore = "coordinator hold: final shared admission signature must land first"]
 async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
     for (verb, bound, expected) in [
         ("send", "run", 6),
