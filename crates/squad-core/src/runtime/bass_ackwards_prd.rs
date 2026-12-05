@@ -123,7 +123,7 @@ impl ExecutorSubmit for QualitySubmit {
 }
 pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Result<CommitOutcome> {
     use sha2::{Digest, Sha256};
-    let (setup, report, state) = router.store.call(move |db| {
+    let (setup, mut report, state) = router.store.call(move |db| {
         Ok((
             store::setup(db, contest)?,
             store::get::<BassAckwardsPrdReport>(db, contest, "report")?,
@@ -137,6 +137,30 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         "{}-{contest}-prd.md",
         crate::orchestrator::bass_ackwards_prd::slug(&doc.title)
     );
+    let (protected_report, source_fields) =
+        crate::export::owned::protect_prd_report(&report).map_err(|_| store::invalid())?;
+    report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&protected_report);
+    let events = router
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))?;
+    let mut meta = crate::export::result::metadata(
+        &events,
+        contest,
+        ContestKind::BassAckwardsPrd,
+        &doc.title,
+        false,
+    );
+    let prices = router
+        .store
+        .call(|db| crate::export::advice::retained_prices(db))?;
+    meta.provenance =
+        crate::export::advice::provenance_with_prices(&events, Some(contest), None, &prices);
+    meta.sources = source_fields;
+    meta.session_id = router
+        .store
+        .call(|db| Ok(crate::export::managed_session_id(db)))?;
+    report.markdown =
+        crate::export::result::render(&report.markdown, ContestKind::BassAckwardsPrd, &meta);
     let write = crate::export::write_export_file(
         std::path::Path::new(&setup.data_dir),
         &filename,
@@ -192,6 +216,17 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
                         serde_json::to_value(&saved)?,
                     )?;
                     store::put(tx, contest, "saved", &saved)?;
+                    // The published report must describe the bytes actually written,
+                    // including final document metadata and authoritative provenance.
+                    crate::router::bass_ackwards_prd::artifact(
+                        tx,
+                        g,
+                        id,
+                        &s,
+                        "report",
+                        serde_json::to_value(&report)?,
+                    )?;
+                    store::put(tx, contest, "report", &report)?;
                     if store::optional::<bool>(tx, contest, "judge_failed")?.unwrap_or(false) {
                         "judge_failed"
                     } else if report.checks.covered {

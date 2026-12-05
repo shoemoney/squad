@@ -5,6 +5,9 @@ expression: expanded
  SQUAD / How should we build a reliable · Resumed: 10 messages
 Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
 Members · claude · fable · openai · gemini · grok · muse · perplexity
+     Models: demo/judge · tier: unknown · Cross-check: recorded model review (
+
+     independent verification unknown).
  ╭─────────────────────────────────────────────────────────────────────────────╮
  │VERDICT                                                                      │
  │Winner: @claude                                                              │
@@ -18,9 +21,6 @@ Members · claude · fable · openai · gemini · grok · muse · perplexity
  │• Bounded input-first scheduling                                             │
  │Criteria · scale 1–10                claude             openai               │
  │Fit                                    8/10               7/10               │
- │@claude: A concrete, testable proposal supported by the discussion.          │
- │@openai: A concrete, testable proposal supported by the discussion.          │
- │Feasibility                            8/10               7/10               │
  │@claude: A concrete, testable proposal supported by the discussion.          │
  │@openai: A concrete, testable proposal supported by the discussion.          │
 ─ Input · To squad ─────────────────────────────────────────────────────────────

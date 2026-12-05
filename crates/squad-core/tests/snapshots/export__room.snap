@@ -4,13 +4,17 @@ expression: output
 ---
 # Squad transcript
 
-## me · 01900000-0000-7000-8000-000000000001
+## me
 
+````markdown
 Hello
+````
 
-## alpha · 01900000-0000-7000-8000-00000000005a · superseded
+## alpha · superseded
 
+````markdown
 Original reply
+````
 
 ## Notice
 

@@ -117,13 +117,15 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
         format!(
             "Saved Forge result ({} lines) → {}",
             body.lines().count(),
-            squad_tui::startup::path_line(&path, 48)
+            squad_tui::startup::tidy_path(&path)
         )
     );
     let (main, appendix) = body.split_once("## Run details").unwrap();
     assert!(main.starts_with("# Forge:"));
-    assert!(main.contains("# Forge: Write a launch plan for Squad!"));
-    assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));
+    assert!(main.contains("# Forge: `\"Write a launch plan for Squad!\"`"));
+    assert!(main.contains(
+        "## Full result\n\n````markdown\nThe winning artifact body.\nSecond line.\n````"
+    ));
     assert!(main.contains("Fusion by @alpha beat the best draft."));
     assert!(!main.contains("hidden-provider") && appendix.contains("hidden-provider"));
     #[cfg(unix)]
@@ -151,7 +153,7 @@ async fn saving_twice_never_overwrites() {
             format!(
                 "Saved Forge result ({} lines) → {}",
                 std::fs::read_to_string(&path).unwrap().lines().count(),
-                squad_tui::startup::path_line(&path, 48)
+                squad_tui::startup::tidy_path(&path)
             )
         );
     }
@@ -172,7 +174,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         format!(
             "Saved Forge result ({} lines) → {}",
             std::fs::read_to_string(&plan).unwrap().lines().count(),
-            squad_tui::startup::path_line(&plan, 48)
+            squad_tui::startup::tidy_path(&plan)
         )
     );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
@@ -195,6 +197,12 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
 
 #[tokio::test]
 async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
+    fn authored_reply(path: &std::path::Path) -> String {
+        let document = std::fs::read_to_string(path).unwrap();
+        assert!(document.lines().nth(1).unwrap().starts_with("Models:"));
+        let (_, source) = document.split_once("````markdown\n").unwrap();
+        source.split_once("````").unwrap().0.to_owned()
+    }
     let dir = tempfile::tempdir().unwrap();
     let mut app = app();
     let first = record(
@@ -218,7 +226,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
     let latest = job(&app, None, dir.path().into());
     saved(save::save_file(&room, latest).await);
     assert_eq!(
-        std::fs::read_to_string(dir.path().join("the-newest-reply-1.md")).unwrap(),
+        authored_reply(&dir.path().join("the-newest-reply-1.md")),
         "the newest reply\n"
     );
     let focused = save::plan(
@@ -231,7 +239,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
     .unwrap();
     saved(save::save_file(&room, focused).await);
     assert_eq!(
-        std::fs::read_to_string(dir.path().join("older-reply-1.md")).unwrap(),
+        authored_reply(&dir.path().join("older-reply-1.md")),
         "older reply\n"
     );
     app.session.snapshot.context.records.clear();
@@ -354,7 +362,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
         format!(
             "Saved Rank result ({} lines) → {}",
             std::fs::read_to_string(&impact).unwrap().lines().count(),
-            squad_tui::startup::path_line(&impact, 48)
+            squad_tui::startup::tidy_path(&impact)
         )
     );
     assert!(dir.path().join("impact-1.md").exists());
@@ -403,7 +411,7 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
         error.text.as_str(),
         format!(
             "Folder {} does not exist. Try: /save out.md",
-            squad_tui::startup::path_line(&dir.path().join("nope"), 40)
+            squad_tui::startup::tidy_path(&dir.path().join("nope"))
         )
     );
     app.acknowledge(result);
@@ -432,7 +440,7 @@ async fn permission_denied_names_destination() {
         error.text.as_str(),
         format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            squad_tui::startup::path_line(&path, 48)
+            squad_tui::startup::tidy_path(&path)
         )
     );
 }
@@ -591,8 +599,10 @@ async fn stopped_contest_save_keeps_subject_and_labels_partial() {
     let file = dir.path().join("write-a-launch-plan-partial-1.md");
     let body = std::fs::read_to_string(file).unwrap();
     assert!(
-        body.contains("# Forge: Write a launch plan for Squad!")
-            && body.contains("> **PARTIAL — stopped before completion.**")
+        body.contains("# Partial result — Forge: `\"Write a launch plan for Squad!\"`")
+            && body.contains(
+                "> **Partial result** Accepted work is retained; no final result is claimed."
+            )
             && body.contains("A partial draft")
     );
     let result = save::save_file(&Stub(String::new()), job(&a, None, dir.path().into())).await;
@@ -655,8 +665,9 @@ async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
             );
             let body = std::fs::read_to_string(path).unwrap();
             assert!(
-                body.contains("> **PARTIAL — stopped before completion.**")
-                    && body.contains("# Debate: Which migration is safer?")
+                body.contains(
+                    "> **Partial result** Accepted work is retained; no final result is claimed."
+                ) && body.contains("# Partial result — Debate: `\"Which migration is safer?\"`")
                     && body.contains("This contest answer only")
                     && !body.contains("winning artifact")
             );
@@ -739,7 +750,9 @@ async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = app();
     finished_forge(&mut app);
-    let room = Stub(FORGE_EXPORT.into());
+    let room = Stub(format!(
+        "{FORGE_EXPORT}\n### Managed session provenance\n\n```json\n\"01900000-0000-7000-8000-000000000099\"\n```\n"
+    ));
     let saved = save::save_artifact(&room, job(&app, None, dir.path().into()))
         .await
         .unwrap();
@@ -749,4 +762,121 @@ async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
     assert_eq!(saved.path, again.path);
     assert_eq!(saved.markdown, again.markdown);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn saved_location_survives_resume_in_another_directory_and_reports_missing_files() {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let path = save::write_numbered(a.path(), "plan", "# Plan\n\nComplete plan.\n").unwrap();
+    assert!(path.is_absolute());
+    let saved = save::SavedResult {
+        path: path.clone(),
+        markdown: "Complete plan.".into(),
+        acknowledgement: String::new(),
+    };
+    let encoded = serde_json::to_vec(&saved).unwrap();
+    // Resume uses directory B without changing process-global cwd in parallel tests.
+    let resumed: save::SavedResult = serde_json::from_slice(&encoded).unwrap();
+    assert_eq!(b.path().join(&resumed.path), path);
+    assert!(resumed.location().contains(&a.path().display().to_string()));
+    std::fs::remove_file(&path).unwrap();
+    assert!(
+        resumed
+            .location()
+            .contains("file missing; use /save to save a fresh copy here")
+    );
+}
+
+#[tokio::test]
+async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
+    let dir = tempfile::tempdir().unwrap();
+    let original = "# Authored title\r\nMAX_RETRIES M1.P2.L3\r\n01900000-0000-7000-8000-000000000001\r\npress Enter\r\nLiteral control: \x1b[2J\r\n";
+    let mut meta = squad_core::export::result::ResultMeta::default();
+    meta.provenance
+        .models
+        .insert("fixture/accepted".into(), Some(false));
+    let saved = save::save_artifact(
+        &Stub(String::new()),
+        SaveJob {
+            request_id: EventId::new(),
+            source: save::SaveSource::Text(original.into()),
+            mode: "message".into(),
+            kind: None,
+            prompt: "Question".into(),
+            explicit: Some(dir.path().join("answer.md")),
+            cwd: dir.path().into(),
+            meta,
+        },
+    )
+    .await
+    .unwrap();
+    let document = std::fs::read_to_string(saved.path).unwrap();
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap_or_default()
+            .starts_with("Models: fixture/accepted · tier: paid"),
+        "{document}"
+    );
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        ),
+        "{document}"
+    );
+    assert!(
+        document.contains("````markdown\n# Authored title"),
+        "{document}"
+    );
+}
+
+#[test]
+fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text() {
+    let original = "\r\n  MAX_RETRIES M1.P2.L3 press Enter  \r\n";
+    let document = squad_tui::plan_chain::patch_document(original, None);
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap_or_default()
+            .starts_with("Models: unknown · tier: unknown"),
+        "{document}"
+    );
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        )
+    );
+    let mut meta = squad_core::export::result::ResultMeta::default();
+    meta.provenance
+        .models
+        .insert("fixture/accepted".into(), Some(false));
+    let document = squad_tui::plan_chain::patch_document_with_metadata(original, None, &meta);
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("Models: fixture/accepted · tier: paid")
+    );
+    assert_eq!(document.matches("Models:").count(), 1);
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        )
+    );
+    let empty = squad_tui::plan_chain::patch_document("[F1] fixed: Retain the risk.", None);
+    assert!(empty.contains("No revised plan text was supplied."));
+    assert!(
+        !empty.contains("above"),
+        "a Patch document has no task-risk section above: {empty}"
+    );
 }

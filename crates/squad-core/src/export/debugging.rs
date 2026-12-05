@@ -14,9 +14,21 @@ pub fn hypothesis_label(report: &DebuggingReport, id: &str) -> String {
             |i| format!("Hypothesis {}", i + 1),
         )
 }
+/// Shared action-boundary copy for terminal and headless human requests.
+pub fn action_prompt(limits: &str, instruction: &str, effort: &str, safety: &str) -> String {
+    format!(
+        "{}\nOriginal limits:\n{limits}\nCheck these limits first. /continue records an unknown result; /stop stops, or revise the brief.\n\nRUN THE TEST\n{instruction}\nEffort: {effort} · Model safety label: {safety}\n/answer O1 <what you saw>",
+        super::advice::DEBUG
+    )
+}
 pub fn report_text(r: &DebuggingReport, details: bool) -> String {
     let hypothesis_name = |id: &str| hypothesis_label(r, id);
     let explain = |text: &str| {
+        if details {
+            let mut source = String::new();
+            super::readable::verbatim(&mut source, text);
+            return source;
+        }
         let mut text = narrative(text);
         for h in &r.differential {
             text = super::readable::replace_public_reference(
@@ -33,6 +45,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         r.brief,
         r.limits
     );
+    out.insert_str(
+        "# DEBUG\n\n".len(),
+        &format!("{}\n\n", super::advice::DEBUG_SUMMARY),
+    );
     for h in &r.differential {
         let _ = writeln!(
             out,
@@ -45,7 +61,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                 "eliminated"
             },
             h.consistent_results,
-            h.failed_prediction.as_deref().unwrap_or("")
+            h.failed_prediction
+                .as_deref()
+                .filter(|text| !text.trim().is_empty())
+                .unwrap_or("None recorded")
         );
     }
     for round in &r.rounds {
@@ -79,7 +98,13 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         };
         let _ = writeln!(out, "\n## ROUND {}\n", round.round);
         if let Some(s) = &round.selection {
-            let _ = writeln!(out, "RUN THE TEST: {}\n", s.instruction);
+            let _ = writeln!(
+                out,
+                "{}\n\nOriginal limits:\n{}\n\nRecorded selected procedure (not the model's later narrative):\n\nRUN THE TEST: {}\n",
+                super::advice::DEBUG,
+                r.limits,
+                s.instruction
+            );
             for o in &s.outcomes {
                 let _ = writeln!(out, "- {}: {}", outcome_name(&o.label), o.description);
             }
@@ -110,6 +135,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                         t.test,
                         t.procedure
                     );
+                    out.push_str("\nPossible outcomes:\n");
+                    for (index, outcome) in t.outcomes.iter().enumerate() {
+                        let _ = writeln!(out, "- Outcome {}: {}", index + 1, outcome);
+                    }
                     for prediction in &t.predictions {
                         let _ = writeln!(
                             out,
@@ -118,7 +147,7 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                             prediction.outcome.as_deref().unwrap_or_else(|| prediction
                                 .cannot_predict_reason
                                 .as_deref()
-                                .unwrap_or("cannot_predict"))
+                                .unwrap_or("Cannot make a prediction"))
                         );
                     }
                 }
@@ -126,14 +155,18 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         }
         if let Some(s) = &round.selection {
             for n in &s.not_selected {
-                let _ = writeln!(out, "Not selected {}: {}", test_name(&n.test_ref), n.why);
+                let _ = writeln!(out, "Not selected {}:\n", test_name(&n.test_ref));
+                for line in n.why.lines() {
+                    let _ = writeln!(out, "> {line}");
+                }
+                out.push('\n');
             }
         }
     }
     if let Some(n) = &r.narrative {
         let _ = writeln!(
             out,
-            "\n## Report\n\n{}\n\nNext test: {}",
+            "\n## Report\n\nModel summary; not checked against the recorded procedure.\n\n{}\n\nNext test: {}",
             explain(n.summary.as_str()),
             n.next_test.as_deref().unwrap_or("None proposed")
         );
@@ -147,7 +180,11 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
             let _ = writeln!(out, "\n{NO_PATCH}");
         }
         for risk in &n.risks {
-            let _ = writeln!(out, "- Risk: {}", explain(risk.as_str()));
+            if details {
+                let _ = writeln!(out, "Risk:\n\n{}", explain(risk.as_str()));
+            } else {
+                let _ = writeln!(out, "- Risk: {}", explain(risk.as_str()));
+            }
         }
     } else if !r.patch_allowed {
         let _ = writeln!(out, "\n{NO_PATCH}");
@@ -254,18 +291,13 @@ pub fn render(
                 );
             }
             EnvelopePayload::ContestHumanRequested(h) if h.pending.contest_id == id => {
-                let _ = writeln!(
-                    out,
-                    "\n{}\n{}",
-                    h.pending.prompt,
-                    h.pending.items.join("\n")
-                );
+                out.push_str("\n## Pending observation\n\nAwaiting a human observation of the recorded procedure. No outcome has been recorded.\n");
             }
             EnvelopePayload::ContestHumanAnswered(a) if a.contest_id == id => {
                 let _ = writeln!(
                     out,
                     "\nRaw answer: {}",
-                    a.text.as_deref().unwrap_or("/continue")
+                    a.text.as_deref().unwrap_or("No observation was supplied.")
                 );
             }
             _ => {}
@@ -278,7 +310,8 @@ pub fn render(
     }
 }
 
-/// These are known report fields echoed by the model, not arbitrary user tokens.
+/// Compact live-screen wording only. Full exports bypass this conversion and
+/// quote the authored narrative byte for byte.
 fn narrative(text: &str) -> String {
     let text = regex::Regex::new(r"failedPrediction\s*[:=]?\s*null")
         .expect("constant nullable field")

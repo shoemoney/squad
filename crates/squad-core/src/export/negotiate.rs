@@ -7,6 +7,13 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
     let _ = writeln!(out, "\n## {title}\n");
     fn prose(out: &mut String, value: &serde_json::Value, depth: usize) {
         let pad = "  ".repeat(depth);
+        if value.is_null()
+            || value.as_array().is_some_and(Vec::is_empty)
+            || value.as_object().is_some_and(serde_json::Map::is_empty)
+        {
+            let _ = writeln!(out, "{pad}None.");
+            return;
+        }
         match value {
             serde_json::Value::Object(fields) => {
                 for (key, value) in fields {
@@ -24,7 +31,7 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                             .as_f64()
                             .or_else(|| value.as_str().and_then(|s| s.parse::<f64>().ok()));
                         let text = if let (true, Some(amount)) = (price_limit, amount) {
-                            human_money::usd(amount, Rounding::Up)
+                            format!("ceiling {}", human_money::usd(amount, Rounding::Up))
                         } else if matches!(key.as_str(), "response" | "outcome") {
                             squad_protocol::human::humanize(value.as_str().unwrap_or_default())
                         } else {
@@ -33,7 +40,22 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                                 .map(str::to_owned)
                                 .unwrap_or_else(|| squad_protocol::human::label(value))
                         };
-                        let _ = writeln!(out, "{pad}- {label}: {text}");
+                        let text = if text.trim().is_empty() {
+                            "None"
+                        } else {
+                            &text
+                        };
+                        if value.is_string()
+                            && !matches!(key.as_str(), "response" | "outcome")
+                            && !(price_limit && amount.is_some())
+                        {
+                            let _ = writeln!(out, "{pad}- {label}:\n");
+                            for line in text.lines() {
+                                let _ = writeln!(out, "{pad}  > {line}");
+                            }
+                        } else {
+                            let _ = writeln!(out, "{pad}- {label}: {text}");
+                        }
                     }
                 }
             }
@@ -47,8 +69,20 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                             .as_str()
                             .map(str::to_owned)
                             .unwrap_or_else(|| squad_protocol::human::label(item));
-                        let _ = writeln!(out, "{pad}- {text}");
+                        if item.is_string() {
+                            let _ = writeln!(out, "{pad}- Item {}:\n", i + 1);
+                            for line in text.lines() {
+                                let _ = writeln!(out, "{pad}  > {line}");
+                            }
+                        } else {
+                            let _ = writeln!(out, "{pad}- {text}");
+                        }
                     }
+                }
+            }
+            serde_json::Value::String(text) => {
+                for line in text.lines() {
+                    let _ = writeln!(out, "{pad}> {line}");
                 }
             }
             value => {
@@ -75,11 +109,11 @@ pub fn report(r: &NegotiateReport) -> String {
     let mut out = String::from(
         "# NEGOTIATE\n\nRehearsal with modelled counterparts. Hypothetical counterpart, not a fact.\n",
     );
-    let _ = writeln!(
-        out,
-        "\nOur side: {}\n\nKnown counterpart information: {}",
-        r.setup.our_side, r.setup.counterpart
-    );
+    out.push_str(super::advice::NEGOTIATE);
+    out.push_str("\n## Our side\n\n");
+    super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+    out.push_str("\n## Known counterpart information\n\n");
+    super::readable::verbatim(&mut out, r.setup.counterpart.as_str());
     out.push_str("\n## Role draw\n\n| Table | Negotiator | Counterpart | Outcome | Rounds |\n|---|---|---|---|---|\n");
     for t in &r.tables {
         let _ = writeln!(
@@ -113,11 +147,10 @@ pub fn report(r: &NegotiateReport) -> String {
         &r.maps,
     );
     if let Some(b) = &r.brief {
-        let _ = writeln!(
-            out,
-            "\n## Strategy sheet\n\n{}\n\n## Public scenario\n\n{}",
-            b.strategy_sheet, b.public_scenario
-        );
+        out.push_str("\n## Strategy sheet\n\n");
+        super::readable::verbatim(&mut out, b.strategy_sheet.as_str());
+        out.push_str("\n## Public scenario\n\n");
+        super::readable::verbatim(&mut out, b.public_scenario.as_str());
         section(
             &mut out,
             "Assumptions to confirm",
@@ -131,6 +164,9 @@ pub fn report(r: &NegotiateReport) -> String {
             );
         }
     }
+    out.push_str("\nOriginal our-side limits beside proposed offers:\n\n");
+    super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+    out.push_str(super::advice::NEGOTIATE);
     section(&mut out, "Packages", &r.packages);
     for t in &r.tables {
         let _ = writeln!(
@@ -139,6 +175,9 @@ pub fn report(r: &NegotiateReport) -> String {
             t.table,
             outcome_label(t.outcome)
         );
+        out.push_str(super::advice::NEGOTIATE);
+        out.push_str("\nOriginal our-side limits:\n\n");
+        super::readable::verbatim(&mut out, r.setup.our_side.as_str());
         for turn in &t.turns {
             let _ = writeln!(
                 out,
@@ -155,11 +194,14 @@ pub fn report(r: &NegotiateReport) -> String {
         }
     }
     if let Some(p) = &r.playbook {
-        let _ = writeln!(
-            out,
-            "\n## PLAYBOOK\n\n### Opening\n\n{}\n\n### Walk-away line\n\n{}",
-            p.opening, p.walk_away_line
-        );
+        out.push_str("\n## PLAYBOOK\n\n");
+        out.push_str(super::advice::NEGOTIATE);
+        out.push_str("\n\nOriginal our-side limits:\n\n");
+        super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+        out.push_str("\n### Opening\n\n");
+        super::readable::verbatim(&mut out, p.opening.as_str());
+        out.push_str("\n### Walk-away line\n\n");
+        super::readable::verbatim(&mut out, p.walk_away_line.as_str());
         section(&mut out, "Anchors", &p.anchors);
         section(
             &mut out,
@@ -191,7 +233,7 @@ pub fn report(r: &NegotiateReport) -> String {
                 .is_some_and(|n| !n.unrealistic_concessions.is_empty());
             let _ = writeln!(
                 out,
-                "\nTable {} accepted deal: hidden reservation breach flagged by judge: {}.",
+                "\nTable {} accepted deal: hidden reservation breach flagged by judge: {}. Compliance with original limits is unverified.",
                 t.table, flagged
             );
         }
@@ -255,6 +297,9 @@ pub fn render(
             squad_protocol::human::label(&s.state),
             squad_protocol::human::label(&s.terminal_reason)
         );
+        if let Some(reason) = &s.terminal_reason {
+            super::terminal_reason_archive(&mut out, reason);
+        }
     }
     for a in artifacts {
         if a.artifact_kind.as_str() == "negotiate.roles" {

@@ -27,7 +27,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
         }
         EnvelopePayload::TournamentSetup(s) => {
             super::banner(out, crate::banner::Banner::Tournament);
-            heading(out, &format!("Tournament {}", s.contest_id));
+            heading(out, "Tournament");
             paragraph(out, &s.prompt);
             paragraph(
                 out,
@@ -60,7 +60,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             paragraph(
                 out,
                 &format!(
-                    "Planned calls: {} · estimated {} · reserved {} {}",
+                    "Planned calls: {} · estimate {} · ceiling {} {}",
                     p.base.estimate.model_calls,
                     human_money::usd(p.base.estimate.estimated_usd, Rounding::Nearest),
                     human_money::usd(p.base.estimate.reserved_usd, Rounding::Up),
@@ -93,7 +93,8 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 ),
             );
             if let Some(reason) = &s.terminal_reason {
-                paragraph(out, reason);
+                paragraph(out, &squad_protocol::human::label(reason));
+                super::terminal_reason_archive(out, reason);
             }
         }
         EnvelopePayload::TournamentEntry(e) => {

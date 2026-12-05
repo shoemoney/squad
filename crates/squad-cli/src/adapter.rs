@@ -102,6 +102,9 @@ impl RoomApi for RoomHandle {
     ) -> Result<Vec<CommittedEnvelope>, RoomError> {
         self.page_events(before, limit).await.map_err(error)
     }
+    async fn document_prices(&self) -> Vec<squad_core::export::advice::WorkPrice> {
+        RoomHandle::document_prices(self).await.unwrap_or_default()
+    }
     async fn state(&self) -> State {
         let events = squad_tui::room_adapter::history(self).await;
         let room = self.try_state().await;
@@ -489,6 +492,9 @@ impl<R: RoomApi> RoomApi for Arc<R> {
     type State = R::State;
     fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
         (**self).startup_checks()
+    }
+    async fn document_prices(&self) -> Vec<squad_core::export::advice::WorkPrice> {
+        (**self).document_prices().await
     }
     async fn submit(&self, request: Request) -> RequestResult {
         (**self).submit(request).await

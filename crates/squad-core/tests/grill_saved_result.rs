@@ -14,14 +14,13 @@ fn saved_grill_opens_with_the_final_plan_even_when_appendix_heading_is_empty() {
             ..Default::default()
         },
     );
-    assert!(saved.starts_with("# Grill: Bounded jobs\n"));
+    assert!(saved.starts_with("# Grill: `\"Bounded jobs\"`\n"));
     let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
     assert!(main.contains("Final plan with backpressure."));
     assert!(main.contains("1 attributed question"));
     for excluded in [
         "Original brief.",
         "Waiting for replies.",
-        "Initial plan.",
         "rounds_complete",
         "01900000",
     ] {
@@ -30,6 +29,8 @@ fn saved_grill_opens_with_the_final_plan_even_when_appendix_heading_is_empty() {
             "main result leaks {excluded}: {main}"
         );
     }
+    assert!(main.contains("Earlier plan version") && main.contains("Initial plan."));
+    assert!(main.contains("Untested model procedure"));
     assert!(main.contains("How do bursts stay bounded?"));
     assert!(!appendix.contains("How do bursts"));
     assert!(main.contains("Reject excess work."));

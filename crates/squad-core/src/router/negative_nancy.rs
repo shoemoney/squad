@@ -689,7 +689,31 @@ fn complete_stage(
         s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").map_err(|_| invalid())?);
     } else if s.round == 2 * u32::from(setup.rounds) + 1 {
         let mut report = script::report(tx, &setup)?;
-        if publish(&report).is_err() {
+        let events = squad_store::events::page(tx, None, usize::MAX)?;
+        let changes = crate::export::result::contributor_changes(
+            &events,
+            Some(s.contest_id),
+            None,
+            "Negative Nancy",
+        );
+        let mut meta = crate::export::result::metadata(
+            &events,
+            s.contest_id,
+            ContestKind::NegativeNancy,
+            &setup.target,
+            false,
+        );
+        meta.provenance = crate::export::advice::provenance_with_prices(
+            &events,
+            Some(s.contest_id),
+            None,
+            &crate::export::advice::retained_prices(tx)?,
+        );
+        meta.session_id = crate::export::managed_session_id(tx);
+        meta.contributor_changes = changes;
+        let markdown =
+            crate::export::negative_nancy::saved_report_with_metadata(&report, &setup, &meta);
+        if publish(&report, &markdown).is_err() {
             report.finished.saved_result_path = None;
             report.summary.push_str(" The report could not be written to disk. Use /save or /export negative_nancy to keep it; /quit leaves.");
         }
@@ -929,7 +953,7 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
 }
 
 /// Same-directory atomic publication makes a repeated final engine move safe after a crash.
-fn publish(report: &NegativeNancyReport) -> std::io::Result<()> {
+fn publish(report: &NegativeNancyReport, markdown: &str) -> std::io::Result<()> {
     use std::io::Write;
     let path = std::path::Path::new(
         report
@@ -960,7 +984,7 @@ fn publish(report: &NegativeNancyReport) -> std::io::Result<()> {
             options.mode(0o600);
         }
         let mut f = options.open(&temporary)?;
-        f.write_all(crate::export::negative_nancy::saved_report_text(report).as_bytes())?;
+        f.write_all(markdown.as_bytes())?;
         f.sync_all()?;
         drop(f);
         std::fs::rename(&temporary, path)?;

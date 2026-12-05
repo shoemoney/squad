@@ -43,23 +43,98 @@ pub fn report_text(r: &ForecastReport) -> String {
             }
         );
     }
+    out.push_str("\n## Member evidence\n\n");
+    for member in &r.members {
+        let _ = writeln!(out, "### @{}\n", member.member);
+        out.push_str("Initial rationale:\n\n");
+        super::readable::verbatim(&mut out, member.first.rationale.as_str());
+        out.push_str("Reference class:\n\n");
+        super::readable::verbatim(&mut out, member.first.base_rate.reference_class.as_str());
+        let rate = member
+            .first
+            .base_rate
+            .rate_pct
+            .map_or_else(|| "Not supplied".into(), |p| format!("{p}%"));
+        let _ = writeln!(out, "Base rate: {rate}\n\nFactors:\n");
+        if member.first.factors.is_empty() {
+            out.push_str("None recorded.\n");
+        }
+        for factor in &member.first.factors {
+            let _ = writeln!(
+                out,
+                "Direction: {}\n",
+                squad_protocol::human::label(&factor.direction)
+            );
+            super::readable::verbatim(&mut out, factor.text.as_str());
+        }
+        if let Some(revision) = &member.revision {
+            let _ = writeln!(
+                out,
+                "Revision: {}%\n\nChange reason:\n",
+                revision.probability_pct
+            );
+            super::readable::verbatim(&mut out, revision.change_reason.as_str());
+            let names = revision
+                .cited_labels
+                .iter()
+                .map(|label| {
+                    r.members.iter().find(|m| &m.label == label).map_or_else(
+                        || "Unattributed forecast".into(),
+                        |m| format!("@{}", m.member),
+                    )
+                })
+                .collect::<Vec<String>>();
+            let _ = writeln!(
+                out,
+                "Cited forecasts: {}\n",
+                if names.is_empty() {
+                    "None".into()
+                } else {
+                    names.join(", ")
+                }
+            );
+        } else {
+            out.push_str("Revision: None recorded; initial forecast retained.\n");
+        }
+    }
     if let Some(c) = &r.cruxes {
+        let label_names = |labels: &[String]| {
+            if labels.is_empty() {
+                return "None".to_owned();
+            }
+            labels
+                .iter()
+                .map(|label| {
+                    r.members
+                        .iter()
+                        .find(|member| &member.label == label)
+                        .map_or_else(
+                            || "Unattributed forecast".into(),
+                            |member| format!("@{}", member.member),
+                        )
+                })
+                .collect::<Vec<String>>()
+                .join(", ")
+        };
         out.push_str("\n## Cruxes\n");
+        if c.cruxes.is_empty() {
+            out.push_str("None recorded.\n");
+        }
         for crux in &c.cruxes {
             let _ = writeln!(
                 out,
                 "- {} (higher: {}; lower: {})",
                 crux.text,
-                crux.higher_labels.join(", "),
-                crux.lower_labels.join(", ")
+                label_names(&crux.higher_labels),
+                label_names(&crux.lower_labels)
             );
         }
         out.push_str("\n### Forecast reference key\n\n");
         for member in &r.members {
             let _ = writeln!(
                 out,
-                "- {}: @{} (initial forecast {}%).",
-                member.label, member.member, member.first.probability_pct
+                "- @{} (initial forecast {}%).",
+                member.member, member.first.probability_pct
             );
         }
         let recorded = r
@@ -76,11 +151,14 @@ pub fn report_text(r: &ForecastReport) -> String {
             if !recorded.contains(label.as_str()) {
                 let _ = writeln!(
                     out,
-                    "- {label}: original source assignment was not retained; do not infer its author."
+                    "- Unattributed forecast: original source assignment was not retained; do not infer its author."
                 );
             }
         }
         out.push_str("\n## Update if you see\n");
+        if c.signposts.is_empty() {
+            out.push_str("None recorded.\n");
+        }
         for signpost in &c.signposts {
             let _ = writeln!(
                 out,
@@ -95,6 +173,9 @@ pub fn report_text(r: &ForecastReport) -> String {
             let _ = writeln!(out, "- {assumption}");
         }
         out.push_str("\n## Weak evidence\n");
+        if c.weak_evidence.is_empty() {
+            out.push_str("None recorded.\n");
+        }
         for item in &c.weak_evidence {
             let _ = writeln!(out, "- {item}");
         }
@@ -170,9 +251,11 @@ pub fn render(
                 if let Some(reason) = &s.terminal_reason {
                     let _ = writeln!(
                         out,
-                        "\nOutcome: {} ({reason})",
-                        squad_protocol::human::label(&s.state)
+                        "\nOutcome: {} ({})",
+                        squad_protocol::human::label(&s.state),
+                        squad_protocol::human::label(reason)
                     );
+                    super::terminal_reason_archive(&mut out, reason);
                 }
             }
             EnvelopePayload::ContestArtifact(a)

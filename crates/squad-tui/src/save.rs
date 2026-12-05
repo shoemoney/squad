@@ -319,7 +319,7 @@ pub fn plan(
         prompt: message.content.clone(),
         explicit,
         cwd,
-        meta: ResultMeta::default(),
+        meta: result::answer_metadata(&session.snapshot.events, message.event_id),
     })
 }
 
@@ -332,88 +332,32 @@ fn run_meta(
     prompt: &str,
     partial: bool,
 ) -> ResultMeta {
-    let mut members = std::collections::BTreeSet::new();
-    let mut listed = std::collections::BTreeSet::new();
-    let mut rounds = None;
-    let mut judge = None;
-    let cost = peer::cost(&session.snapshot.events, id);
-    let mut date = None;
-    for event in &session.snapshot.events {
-        match &event.content {
-            EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
-                listed.extend(p.participants.iter().map(ToString::to_string));
-                rounds = rounds.or(p.settings.get("rounds").and_then(|r| r.as_u64()));
-            }
-            EnvelopePayload::TournamentPreflight(t) if t.base.contest_id == id => {
-                listed.extend(t.base.participants.iter().map(ToString::to_string));
-                rounds = Some(u64::from(t.total_rounds));
-            }
-            EnvelopePayload::DebateSetup(d) if d.debate_id == id => {
-                listed.extend(d.solutions.iter().map(|s| s.nick.to_string()));
-            }
-            EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
-                listed.extend(c.participants.iter().map(ToString::to_string));
-            }
-            EnvelopePayload::DebateState(d)
-            | EnvelopePayload::ContestState(ContestState::Debate(d))
-                if d.debate_id == id =>
-            {
-                rounds = Some(u64::from(d.total_rounds));
-            }
-            _ => {}
-        }
-        let EnvelopePayload::UsageRecord(usage) = &event.content else {
-            continue;
-        };
-        if usage.contest_id != Some(id) {
-            continue;
-        }
-        match &event.base.sender {
-            Actor::Member(nick) => {
-                members.insert(nick.to_string());
-            }
-            Actor::Judge => judge = Some(usage.model.to_string()),
-            _ => {}
-        }
-        date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+    let mut meta = result::metadata(&session.snapshot.events, id, kind, prompt, partial);
+    meta.provenance = squad_core::export::advice::provenance_with_prices(
+        &session.snapshot.events,
+        Some(id),
+        None,
+        &session.snapshot.document_prices,
+    );
+    if session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentSetup(s) if s.contest_id == id && s.jury == TournamentJury::Peers)) {
+        meta.cost_usd = peer::cost(&session.snapshot.events, id);
+        meta.judge = Some("Entrants (peer voting)".into());
     }
-    if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
-        judge = Some("Entrants (peer voting)".into());
-    }
-    let label = {
-        let label = squad_protocol::human::label(&kind);
-        let mut chars = label.chars();
-        chars
-            .next()
-            .map(|c| c.to_uppercase().to_string() + chars.as_str())
-            .unwrap_or_default()
-    };
-    ResultMeta {
-        label,
-        scope: mode_name(kind),
-        topic: prompt.to_owned(),
-        partial,
-        members: if members.is_empty() { listed } else { members }
-            .into_iter()
-            .collect(),
-        judge,
-        rounds: rounds.and_then(|r| u32::try_from(r).ok()),
-        cost_usd: cost,
-        date,
-        session_id: None,
-        contest_id: Some(id.to_string()),
-    }
+    meta
 }
 
 pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
-    squad_store::document::write_private(
-        path,
-        crate::markdown::sanitize(markdown).as_bytes(),
-        false,
-    )
+    squad_store::document::write_private(path, markdown.as_bytes(), false)
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    write_document_numbered(dir, slug, &crate::markdown::sanitize(markdown))
+}
+// Only the structured document builder uses these byte-preserving disk writers.
+// Generic Markdown exports retain their terminal-control safety contract.
+fn write_document_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    let directory = std::path::absolute(dir)?;
+    let dir = directory.as_path();
     let mut n = next_number(dir, slug, "md");
     loop {
         let path = dir.join(format!("{slug}-{n}.md"));
@@ -429,8 +373,13 @@ pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
+    write_document_explicit(path, &crate::markdown::sanitize(markdown))
+}
+fn write_document_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let path = absolute.as_path();
     match write_document(path, markdown) {
-        Ok(()) => Ok(path.to_path_buf()),
+        Ok(()) => Ok(absolute),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let stem = path
@@ -457,15 +406,15 @@ fn write_error(path: &Path, error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound if !parent.exists() => format!(
             "Folder {} does not exist. Try: /save out.md",
-            crate::startup::path_line(parent, 40)
+            crate::startup::tidy_path(parent)
         ),
         std::io::ErrorKind::PermissionDenied => format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            crate::startup::path_line(path, 48)
+            crate::startup::tidy_path(path)
         ),
         _ => format!(
             "Could not save {}: {error}",
-            crate::startup::path_line(path, 48)
+            crate::startup::tidy_path(path)
         ),
     }
 }
@@ -503,6 +452,35 @@ pub struct SavedResult {
     pub markdown: String,
     pub acknowledgement: String,
 }
+impl SavedResult {
+    /// Split only at directory boundaries so menu wrapping retains the filename.
+    pub fn menu_location(&self) -> String {
+        let path = crate::startup::wrap_path(&crate::startup::tidy_path(&self.path), 60);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path}\n(file missing; use /save to save a fresh copy here)")
+        }
+    }
+    pub fn reader_location(&self, width: usize) -> String {
+        let name = self.path.file_name().unwrap_or_default().to_string_lossy();
+        let name = crate::startup::shorten_middle(&name, width);
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            format!("{name} · {path}")
+        } else {
+            format!("{name} · file missing; /save fresh copy · {path}")
+        }
+    }
+    pub fn location(&self) -> String {
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path} (file missing; use /save to save a fresh copy here)")
+        }
+    }
+}
 /// Structured save completion used by guided chaining; no parsing of UI notices.
 async fn prepare_artifact(
     room: &dyn RoomPort,
@@ -514,6 +492,12 @@ async fn prepare_artifact(
     );
     let mut meta = job.meta.clone();
     meta.partial = partial;
+    // Native/text saves also obtain identity from the committed store export.
+    meta.session_id = room
+        .export(ExportScope::Room, None)
+        .await
+        .ok()
+        .and_then(|full| result::managed_session(&full));
     let mut prompt = job.prompt.clone();
     let exported = match &job.source {
         SaveSource::Export { scope, id } | SaveSource::Partial { scope, id } => {
@@ -534,7 +518,14 @@ async fn prepare_artifact(
             result::render_answers(text, &meta)
         }
         (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
-            squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n"
+            if meta.label == "Patch" {
+                // This branch receives the app-owned Patch document builder.
+                let mut document = text.clone();
+                result::append_contributor_changes(&mut document, &meta.contributor_changes);
+                result::finish_saved(&document, &meta)
+            } else {
+                result::render_reply(text, &meta)
+            }
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
             result::render(&md, kind, &meta)
@@ -549,7 +540,8 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
+    // Terminal rendering sanitizes controls; disk artifacts retain authored bytes.
+    Ok((markdown, meta, prompt, partial))
 }
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
@@ -572,8 +564,8 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
     let saved_markdown = markdown.clone();
     match tokio::task::spawn_blocking(move || match explicit {
-        Some(path) => write_explicit(&path, &markdown),
-        None => write_numbered(&cwd, &name, &markdown),
+        Some(path) => write_document_explicit(&path, &markdown),
+        None => write_document_numbered(&cwd, &name, &markdown),
     })
     .await
     {
@@ -586,13 +578,10 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
                     Some(_) => format!("{} result", meta.label),
                 }
             );
-            let width = 80usize
-                .saturating_sub(unicode_width::UnicodeWidthStr::width(prefix.as_str()))
-                .min(48);
             Ok(SavedResult {
                 path: path.clone(),
                 markdown: saved_markdown,
-                acknowledgement: format!("{prefix}{}", crate::startup::path_line(&path, width)),
+                acknowledgement: format!("{prefix}{}", crate::startup::tidy_path(&path)),
             })
         }
         Ok(Err(e)) => Err(write_error(&destination, &e)),
@@ -627,10 +616,11 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
 /// Reuse a result already saved by /save or an earlier TUI session. Only files
 /// with this result's filename prefix and exact provenance marker are read.
 pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
-    let lookup = job.clone();
+    let (prepared, committed_meta, _, _) = prepare_artifact(room, &job).await?;
+    let mut lookup = job.clone();
+    lookup.meta = committed_meta;
     let existing = tokio::task::spawn_blocking(move || {
-        let contest = lookup.meta.contest_id.as_ref()?;
-        let marker = format!("- **Contest ID:** `{contest}`");
+        let marker = result::reference_line(&lookup.meta)?;
         let prefix = slug(&lookup.prompt);
         let suffix = match lookup.kind {
             Some(ContestKind::BlowItUp) => Some("-blown-up"),
@@ -657,7 +647,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
         paths.into_iter().find_map(|path| {
             let markdown = std::fs::read_to_string(&path).ok()?;
             markdown.lines().any(|l| l == marker).then(|| SavedResult {
-                acknowledgement: format!("Saved to {}", crate::startup::path_line(&path, 60)),
+                acknowledgement: format!("Saved to {}", crate::startup::tidy_path(&path)),
                 path,
                 markdown,
             })
@@ -666,7 +656,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     .await
     .map_err(|e| e.to_string())?;
     match existing {
-        Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
+        Some(saved) if prepared == saved.markdown => Ok(saved),
         _ => save_artifact(room, job).await,
     }
 }

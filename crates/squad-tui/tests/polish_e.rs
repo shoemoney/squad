@@ -119,7 +119,9 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let visible = text(&buffer);
     let rows = visible.lines().collect::<Vec<_>>();
     assert!(
-        rows[0].contains("status-page-prd.md") && rows[0].contains("in this session's folder"),
+        rows[0].contains("status-page-prd.md")
+            && rows[0].contains("~/Library/")
+            && rows[0].contains("file missing"),
         "{}",
         rows[0]
     );
@@ -142,12 +144,19 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let buffer = draw(&mut app);
     let shown = text(&buffer);
     let header = shown.lines().next().unwrap();
-    assert_eq!(
-        header.trim_end(),
-        "status-page-with-alerts-and-durable-outage-notifications-prd.md"
-    );
+    assert!(header.starts_with("status-page-with-alerts-and-durable-outage-notifications-prd.md"));
     assert!(
-        !header.contains("Caches") && !header.contains('~'),
+        !header.contains("in this session's folder")
+            && app
+                .now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .saved
+                .as_ref()
+                .unwrap()
+                .reader_location(80)
+                .contains("~/Library/Caches/squad/results/"),
         "{header}"
     );
     assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
@@ -171,7 +180,17 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
         "{header}"
     );
     assert!(
-        !header.contains("Caches") && !header.contains('~'),
+        !header.contains("in this session's folder")
+            && app
+                .now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .saved
+                .as_ref()
+                .unwrap()
+                .reader_location(80)
+                .contains("~/Library/Caches/squad/results/"),
         "{header}"
     );
     assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
@@ -206,7 +225,7 @@ fn patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only
     assert!(saved.starts_with("# Patched plan\n"));
     assert!(
         saved.contains("## Risks addressed")
-            && saved.contains("**Stale worker:**")
+            && saved.contains("**`\"Stale worker\"`:**")
             && saved.contains("Raised by alpha.")
     );
     assert!(

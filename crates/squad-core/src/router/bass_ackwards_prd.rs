@@ -1843,8 +1843,53 @@ fn full_document(
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
-    let mut out = render_reconciled_document(setup, &done(tx, setup.contest_id)?, d, checks);
-    let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
+    let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
+    let done = done(tx, setup.contest_id)?;
+    // The stage computes reconciliation against original data; quotation happens
+    // only at the document boundary, after those decisions have been made.
+    let prose = |text: &str| crate::export::readable::inline(text);
+    let (display_setup, display_doc, mut sections) = script::reconciled_view(setup, d);
+    for line in d.lines() {
+        sections = sections.replace(
+            &format!("- {}\n", line.risk),
+            &format!("- {}\n", prose(&line.risk)),
+        );
+    }
+    let (display_doc, mut sources) = crate::export::owned::protect_typed(
+        &display_doc,
+        validation::schema::<BassAckwardsPrdDocument>(),
+        "Accepted PRD document",
+    )
+    .map_err(|_| invalid())?;
+    let (display_done, done_sources) = crate::export::owned::protect_typed(
+        &done,
+        validation::schema::<BassAckwardsPrdDone>(),
+        "Accepted completion criteria",
+    )
+    .map_err(|_| invalid())?;
+    sources.extend(done_sources);
+    let history = crate::export::bass_ackwards_prd::readable_risks(&setup.end_result)
+        .replace("\n## Risks addressed", "\n#### Previously marked addressed")
+        .replace("\n## Risks still open", "\n#### Previously marked open");
+    let history = if history.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n### Historical review evidence\n\nThese imported dispositions describe earlier revisions. Final tasks govern the build; earlier limits, designs and dispositions are not current requirements or verified results.\n{history}"
+        )
+    };
+    let mut out = crate::export::bass_ackwards_prd::render_document(
+        &display_setup,
+        &display_done,
+        &display_doc,
+        checks,
+    )
+    .replacen(
+        "\n## Appendix",
+        &format!("{sections}\n## Appendix{history}\n"),
+        1,
+    );
+    let gaps = script::request_gaps(d, &done, &setup.end_result);
     let dependencies = script::dependency_findings(d);
     let mut editorial = script::editorial_findings(d);
     editorial.extend(script::review_findings(d, &setup.end_result));
@@ -1856,7 +1901,7 @@ fn full_document(
         out.push_str(&format!("Coverage incomplete: original request terms missing from requirements/tasks: {}. Review before implementation.\n", gaps.join(", ")));
     }
     for finding in dependencies.into_iter().chain(editorial) {
-        out.push_str(&format!("- {finding}\n"));
+        out.push_str(&format!("- {}\n", prose(&finding)));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
     let (reported, estimated) =
@@ -1867,19 +1912,13 @@ fn full_document(
         human_money::micros(reported, Rounding::Nearest),
         human_money::micros(estimated, Rounding::Nearest),
     ));
-    let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)
     {
         let trees: Value = store::get(tx, setup.contest_id, "trees")?;
-        let source = serde_json::to_string_pretty(&trees)?;
-        let longest = source
-            .split(|ch| ch != '~')
-            .map(str::len)
-            .max()
-            .unwrap_or(0);
-        let fence = "~".repeat(longest.saturating_add(1).max(3));
-        out.push_str(&format!("\n### Assembly disclosure and complete source trees\n\nThis specification was assembled without a judge merge. No judge consensus is claimed. The complete accepted source trees below preserve every original task, owner, precondition, risk, mapping and dependency, including any abbreviated index fields.\n\n{fence}json\n{source}\n{fence}\n"));
+        out.push_str(&crate::export::bass_ackwards_prd::source_tree_evidence(
+            &trees, &authors, &done,
+        )?);
     }
     out.push_str("\n### Provenance\n\n");
     for m in &d.milestones {
@@ -1892,16 +1931,18 @@ fn full_document(
             .collect::<Vec<_>>();
         out.push_str(&format!(
             "- {}: {} — {}\n",
-            m.title,
+            prose(&m.title),
             names.join(", "),
-            m.provenance.note
+            prose(&m.provenance.note)
         ));
     }
     for (heading, decisions, log) in [
         ("Changes after review", "decisions:Revising", "review_log"),
         ("Last must-haves", "decisions:Finalizing", "must_have_log"),
     ] {
+        let section_start = out.len();
         out.push_str(&format!("\n### {heading}\n\n"));
+        let content_start = out.len();
         if let Some(v) = store::optional::<Value>(tx, setup.contest_id, decisions)? {
             let logs: Vec<Value> = store::optional(tx, setup.contest_id, log)?.unwrap_or_default();
             if let Some(entries) = v["decisions"].as_array() {
@@ -1912,26 +1953,24 @@ fn full_document(
                         .and_then(|l| l["author"].as_str())
                         .unwrap_or("member");
                     out.push_str(&format!(
-                        "- {} ({}): {}\n",
-                        decision["ref"].as_str().unwrap_or(""),
+                        "- Review by {}: {}\n",
                         author,
-                        crate::export::bass_ackwards_prd::review_prose(
-                            decision["reason"].as_str().unwrap_or("")
-                        )
+                        prose(decision["reason"].as_str().unwrap_or(""))
                     ));
                 }
             }
         }
+        if out.len() == content_start {
+            out.truncate(section_start);
+        }
     }
-    if let Some(notes) = store::optional::<Vec<Value>>(tx, setup.contest_id, "notes")? {
+    if let Some(notes) = store::optional::<Vec<Value>>(tx, setup.contest_id, "notes")?
+        && !notes.is_empty()
+    {
         out.push_str("\n### Human notes\n\n");
         let applied: Option<Value> = store::optional(tx, setup.contest_id, "decisions:Applying")?;
         for note in notes {
-            out.push_str(&format!(
-                "- {}: {}",
-                note["ref"].as_str().unwrap_or(""),
-                note["text"].as_str().unwrap_or("")
-            ));
+            out.push_str(&format!("- {}", prose(note["text"].as_str().unwrap_or(""))));
             if let Some(application) = applied
                 .as_ref()
                 .and_then(|v| v["applied"].as_array())
@@ -1961,7 +2000,18 @@ fn full_document(
             ));
         }
     }
-    Ok(out)
+
+    if store::optional::<bool>(tx, setup.contest_id, "judge_failed")?.unwrap_or(false)
+        && let Some((title, rest)) = out.split_once('\n')
+    {
+        out = format!(
+            "# Partial result — {}\n\nThe accepted draft and review evidence are retained. The judge could not complete the revision; proposed changes have not been applied.\n{}",
+            title.trim_start_matches("# "),
+            rest
+        );
+    }
+
+    Ok(crate::export::owned::restore(&out, &sources))
 }
 
 fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Result<()> {

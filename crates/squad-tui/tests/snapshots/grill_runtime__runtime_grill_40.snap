@@ -3,6 +3,15 @@ source: crates/squad-tui/tests/grill_runtime.rs
 expression: text
 ---
 ▾ GRILL · complete
+Untested model procedure. Model
+questioning does not establish that
+commands are safe or that backup/restore
+works. Inspect paths and permissions and
+test on disposable data before use.
+Retention counts, availability,
+integrity and transfer success are
+proposed, not measured; checksums alone
+do not establish authenticity.
 Leader @alpha · grillers beta
 Shared floor: leader and grillers
 receive committed plans, questions and
@@ -14,12 +23,12 @@ GRILL ROUND 1
 beta ▸ grills ▸ alpha · complete
 Angle: cost
 Q: How is overload handled?
+Untested model procedure; safety and
+backup/restore are not verified.
 A: Use backpressure.
 Plan changes: Bound the queue.
 ▸ PLAN v1
 ▾ PLAN v2 · latest
+Untested model procedure; safety and
+backup/restore are not verified.
 Use a bounded queue and backpressure.
-FINAL PLAN
-Use a bounded queue and backpressure.
-rounds complete
-▸ QUESTION-AND-ANSWER APPENDIX

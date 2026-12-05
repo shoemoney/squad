@@ -441,6 +441,7 @@ async fn execute<R: RoomApi>(
     let mut produced_result = false;
     loop {
         let state = room.state().await;
+        human_context.set_prices(room.document_prices().await);
         // Capture progress before history, then refresh relevance after reading it:
         // terminal progress cannot outrun the final page, and newly linked events
         // cannot be discarded using a relationship snapshot older than the event.
@@ -537,6 +538,7 @@ async fn execute<R: RoomApi>(
                     _ => None,
                 };
                 if let EnvelopePayload::UsageRecord(record) = &event.content {
+                    human_context.observe(&event);
                     usage.insert((record.work_id, record.attempt), event.clone());
                     if !args.verbose {
                         watermark = Some(event.commit.seq);
@@ -558,7 +560,9 @@ async fn execute<R: RoomApi>(
         if progress == Progress::AwaitingHuman {
             let ctx = R::parse_context(&state);
             if let Some(pending) = ctx.pending_human.as_ref() {
-                output.human_pending(pending).map_err(io_error)?;
+                output
+                    .human_pending_with_context(pending, &human_context)
+                    .map_err(io_error)?;
             }
         }
         if progress != Progress::Running {

@@ -5,23 +5,23 @@ expression: screen
  SQUAD / New room
 Free · Session limit $0.00 · paid requests disabled · request limits apply
 No members · /models to choose
- claude · superseded
-   ⟳ Replaced by @claude. This earlier attempt is kept for reference.
-   First attempt answer
 
  grok · incomplete · failed
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
    Half an ans
    — Output stopped: this reply did not finish.
 
  gemini · incomplete · cancelled
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
    Stopped early
    — Output stopped: cancelled before it finished.
 
  claude · complete
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
    Second attempt answer
-
-
-
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…

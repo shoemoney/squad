@@ -146,22 +146,53 @@ pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
 ) -> Result<String, super::ExportError> {
-    let report = snapshot
-        .events
-        .iter()
-        .rev()
-        .find_map(|e| match &e.content {
-            EnvelopePayload::ContestArtifact(a)
-                if a.contest_id == id
-                    && a.artifact_kind.as_str() == "readback.report"
-                    && a.audience == Some(ArtifactAudience::Human) =>
+    let report = snapshot.events.iter().rev().find_map(|e| match &e.content {
+        EnvelopePayload::ContestArtifact(a)
+            if a.contest_id == id
+                && a.artifact_kind.as_str() == "readback.report"
+                && a.audience == Some(ArtifactAudience::Human) =>
+        {
+            a.body.as_ref()
+        }
+        _ => None,
+    });
+    let Some(report) = report else {
+        let mut out = String::new();
+        let mut count = 0;
+        for event in &snapshot.events {
+            if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+                && artifact.contest_id == id
+                && artifact.artifact_kind.as_str() == "readback.interpret"
+                && artifact
+                    .audience
+                    .as_ref()
+                    .is_none_or(|audience| *audience == ArtifactAudience::Human)
             {
-                a.body.as_ref()
+                count += 1;
+                let _ = writeln!(
+                    out,
+                    "\n## Interpretation {count} by {}\n",
+                    human::label(&event.base.sender)
+                );
+                let body = artifact.body.as_ref().unwrap_or(&artifact.data);
+                let _ = writeln!(
+                    out,
+                    "```json\n{}\n```",
+                    serde_json::to_string_pretty(body)
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?
+                );
             }
-            _ => None,
-        })
-        // The caller already verified that the contest exists and is a Readback.
-        .ok_or(super::ExportError::ReportNotReady)?;
+        }
+        if count == 0 {
+            return Ok(
+                "# Readback\n\nNo final rewrite or accepted interpretations were recorded.\n"
+                    .into(),
+            );
+        }
+        return Ok(format!(
+            "# Readback\n\nNo final rewrite was recorded. Accepted interpretations follow.\n{out}"
+        ));
+    };
     let report = validation::decode::<ReadbackReport>(report)
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
     Ok(report_text(&report, true))

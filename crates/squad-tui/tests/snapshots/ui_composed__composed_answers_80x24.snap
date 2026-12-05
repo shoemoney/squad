@@ -5,21 +5,21 @@ expression: output
  SQUAD / How should we build a reliable · Resumed: 10 messages
 Session limit: $0.42 / $2.00 · pending $0.16 · remaining $1.42 ▰▒▱▱▱▱▱▱
 Members · claude · fable · openai · gemini · grok · muse · perplexity
-   makes recovery boring, even when its models are surprising.
-
- grok · complete
-   Twelve models talking at once? Excellent way to discover your supposedly
-   asynchronous UI is a slideshow. Set a frame budget, bound the queues, and
    inject a slow judge. If typing stutters, the benchmark fails. Pretty pixels
    do not get an exemption.
 
  muse · complete
+     Models: meta/muse-wonder · tier: unknown · Cross-check: unknown (
+     independent verification unknown).
    Ship a rehearsal before asking for credentials. Let someone watch an idea
    grow, survive a challenge, and become a better plan. The first minute
    should show the whole journey: question, disagreement, evidence, and a
    verdict that keeps the best part of both answers.
 
  perplexity · complete
+     Models: perplexity/sonar-pro-search · tier: unknown · Cross-check:
+   unknown
+     (independent verification unknown).
    Check time-sensitive claims against primary sources. Keep source URLs
    beside the answer so the reader can inspect the evidence and its date.
 

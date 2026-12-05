@@ -115,7 +115,7 @@ pub fn render_document(
             .collect::<Vec<_>>()
             .join(" → ")
     };
-    let task_names = task_references(d, &numbers);
+    let task_names = document_references(s, done, d, &numbers);
     let prose = |text: &str| task_prose(text, &task_names);
     let overview = super::readable::map_prose(&d.overview, |text| {
         let text = if s.today.is_none() {
@@ -199,7 +199,7 @@ pub fn render_document(
             out,
             "\n### Milestone {} — {}\n**Goal:** {}\n**Serves:** {}\n",
             mi + 1,
-            milestone_title(&m.title, mi + 1),
+            milestone_title(&prose(&m.title), mi + 1),
             prose(&m.goal),
             serves
         );
@@ -212,34 +212,46 @@ pub fn render_document(
                 p.title
             );
             for l in &p.line_items {
-                let _ = writeln!(
-                    out,
-                    "- [ ] {} — {} (owner: {}; needs: {}; after: {}; done: {}; risk: {})",
-                    numbers[identity(&l.key, &l.local_id)],
-                    prose(&l.text),
-                    l.owner_role,
-                    if l.precondition.trim().is_empty() {
-                        "Not specified".into()
-                    } else {
-                        prose(&l.precondition)
+                let text = prose(&l.text);
+                let needs = if l.precondition.trim().is_empty() {
+                    "Not specified".into()
+                } else {
+                    prose(&l.precondition)
+                };
+                let after = if l.depends_on.is_empty() {
+                    "No prerequisites".into()
+                } else {
+                    refs(&l.depends_on).replace(" → ", ", ")
+                };
+                let done = done_refs(&l.serves);
+                let risk = prose(&l.risk);
+                task_markdown(
+                    &mut out,
+                    TaskDisplay {
+                        name: &numbers[identity(&l.key, &l.local_id)],
+                        text: &text,
+                        owner: l.owner_role.as_str(),
+                        needs: &needs,
+                        after: &after,
+                        done: &done,
+                        risk: &risk,
                     },
-                    if l.depends_on.is_empty() {
-                        "No prerequisites".into()
-                    } else {
-                        refs(&l.depends_on).replace(" → ", ", ")
-                    },
-                    done_refs(&l.serves),
-                    prose(&l.risk)
                 );
             }
         }
     }
     out.push_str("\n## Open questions\n");
+    if d.open_questions.is_empty() {
+        out.push_str("None recorded.\n");
+    }
     for q in &d.open_questions {
         let _ = writeln!(out, "- {}", prose(q));
     }
     out.push_str(&readable_risks(&s.end_result));
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
+    if done.single_source.is_empty() {
+        out.push_str("None.\n");
+    }
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);
     }
@@ -282,11 +294,11 @@ pub fn render_document(
         retain_references(q);
     }
     if !used.is_empty() {
-        out.push_str("\n### Task source reference map\n\nReferences below name final tasks; source identifiers are retained for tracing. Ambiguous source references list candidate tasks; verify the owning source tree before using them as prerequisites.\n\n");
+        out.push_str("\n### Source reference map\n\nReferences below define the readable task and finding names used in this document. Ambiguous source references list candidate tasks; verify the owning source tree before using them as prerequisites.\n\n");
         for source in used {
             let _ = writeln!(
                 out,
-                "- `{source}`: {}",
+                "- {}",
                 task_names[&source]
                     .iter()
                     .cloned()
@@ -329,6 +341,45 @@ pub fn render_document(
         }
     }
     out
+}
+
+fn document_references(
+    setup: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    document: &BassAckwardsPrdDocument,
+    numbers: &BTreeMap<String, String>,
+) -> BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut names = task_references(document, numbers);
+    for (i, item) in done.items.iter().enumerate() {
+        names.insert(item.id.clone(), [format!("Done item {}", i + 1)].into());
+    }
+    for (i, milestone) in document.milestones.iter().enumerate() {
+        if let Some(key) = &milestone.key {
+            names.insert(key.clone(), [format!("Milestone {}", i + 1)].into());
+        }
+        for (j, phase) in milestone.phases.iter().enumerate() {
+            if let Some(key) = &phase.key {
+                names.insert(
+                    key.clone(),
+                    [format!("phase {} of milestone {}", j + 1, i + 1)].into(),
+                );
+            }
+        }
+    }
+    for chunk in setup.end_result.split("\nSaved evidence ").skip(1) {
+        let Some((_, raw)) = chunk.split_once('\n') else {
+            continue;
+        };
+        if let Some(Ok(finding)) = serde_json::Deserializer::from_str(raw)
+            .into_iter::<serde_json::Value>()
+            .next()
+            && let (Some(id), Some(title)) =
+                (finding["id"].as_str(), finding["detail"]["title"].as_str())
+        {
+            names.insert(id.into(), [format!("the finding “{title}”")].into());
+        }
+    }
+    names
 }
 
 fn milestone_title(title: &str, number: usize) -> String {
@@ -396,18 +447,19 @@ fn task_prose(text: &str, names: &BTreeMap<String, std::collections::BTreeSet<St
         // Whole reference tokens only: URLs, paths, email addresses and code are
         // protected by map_prose. No document-wide identifier normalization.
         reference_pattern()
-            .replace_all(prose, |c: &regex::Captures<'_>| {
-                names
-                    .get(&c[0])
-                    .filter(|tasks| tasks.len() == 1)
-                    .and_then(|tasks| tasks.first())
-                    .cloned()
-                    .unwrap_or_else(|| c[0].to_owned())
+            .replace_all(prose, |c: &regex::Captures<'_>| match names.get(&c[0]) {
+                Some(tasks) if tasks.len() == 1 => tasks.first().cloned().unwrap_or_default(),
+                Some(tasks) if !tasks.is_empty() => format!(
+                    "Ambiguous task reference ({})",
+                    tasks.iter().cloned().collect::<Vec<_>>().join(" or ")
+                ),
+                _ => c[0].to_owned(),
             })
             .into_owned()
     })
 }
 
+#[cfg(test)]
 pub(crate) fn review_prose(text: &str) -> String {
     super::readable::map_prose(text, |prose| {
         let prose = prose.replace(
@@ -477,21 +529,44 @@ pub fn render(
             out,
             "# Bass ackwards PRD\n\nNo PRD saved. State: {}; result: {}.\n",
             squad_protocol::human::label(&s.state),
-            s.terminal_reason.as_ref().map_or("pending", |r| r.as_str())
+            s.terminal_reason
+                .as_ref()
+                .map(squad_protocol::human::label)
+                .unwrap_or_else(|| "pending".into())
         );
+        if let Some(reason) = &s.terminal_reason {
+            super::terminal_reason_archive(&mut out, reason);
+        }
     }
 
-    if let Some(saved) = saved {
+    if let Some(saved) = &saved {
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
-        if let Some(e) = r.save_error {
-            let _ = writeln!(
-                out,
-                "Could not save the PRD. Use /export bass_ackwards_prd {id}.\n{e}\n"
-            );
+        if r.save_error.is_some() {
+            out.push_str("The original PRD file could not be written. The accepted document is included below.\n\n");
         }
-        out.push_str(&r.markdown);
+        use sha2::{Digest, Sha256};
+        let published = saved.as_ref().is_some_and(|saved| {
+            saved.bytes == r.markdown.len() as u64
+                && saved.sha256 == format!("{:x}", Sha256::digest(r.markdown.as_bytes()))
+        });
+        // A successful save publishes exact final bytes as a second report.
+        // Keep that receipt in the archive; format the retained accepted draft,
+        // rather than repeatedly nesting an already formatted saved document.
+        let draft = published
+            .then(|| {
+                records
+                    .iter()
+                    .rev()
+                    .filter(|(kind, _)| kind == "bass_ackwards_prd.report")
+                    .filter_map(|(_, body)| {
+                        serde_json::from_value::<BassAckwardsPrdReport>(body.clone()).ok()
+                    })
+                    .find(|draft| draft.markdown != r.markdown)
+            })
+            .flatten();
+        out.push_str(&saved_report_text(draft.as_ref().unwrap_or(&r)));
     }
     out.push_str("\n## Full contest record\n");
     for (kind, body) in records {
@@ -504,8 +579,200 @@ pub fn render(
     Ok(out)
 }
 
+struct TaskDisplay<'a> {
+    name: &'a str,
+    text: &'a str,
+    owner: &'a str,
+    needs: &'a str,
+    after: &'a str,
+    done: &'a str,
+    risk: &'a str,
+}
+fn task_markdown(out: &mut String, task: TaskDisplay<'_>) {
+    let _ = writeln!(out, "- [ ] {}\n", task.name);
+    for (label, text) in [
+        ("", task.text),
+        ("Owner", task.owner),
+        ("Needs", task.needs),
+        ("Risk", task.risk),
+    ] {
+        if !label.is_empty() {
+            let _ = writeln!(out, "  {label}:\n");
+        }
+        let text = if text.trim().is_empty() {
+            "None specified."
+        } else {
+            text
+        };
+        for line in text.lines() {
+            let _ = writeln!(out, "  > {line}");
+        }
+        out.push('\n');
+    }
+    let _ = writeln!(out, "  (after: {}; serves: {})", task.after, task.done);
+}
+
+/// Older committed reports retained the writer's task template as Markdown.
+/// Separate its authored task sentence from its generated metadata; never
+/// interpret or rename tokens inside that sentence.
+pub fn saved_report_text(report: &BassAckwardsPrdReport) -> String {
+    let mut out = String::new();
+    let labels: Vec<_> = report
+        .review_log
+        .iter()
+        .chain(&report.must_have_log)
+        .filter_map(|entry| {
+            Some((
+                entry.get("author")?.as_str()?,
+                entry.get("entry")?.get("ref")?.as_str()?,
+            ))
+        })
+        .collect();
+    for line in report.markdown.lines() {
+        if let Some(metadata) = line.strip_prefix("  (after: ")
+            && let Some((after, serves)) = metadata.split_once("; done: ")
+            && let Some(serves) = serves.strip_suffix(')')
+        {
+            let _ = writeln!(out, "  (after: {after}; serves: {serves})");
+            continue;
+        }
+        if let Some((author, reason)) = labels.iter().find_map(|(author, reference)| {
+            line.strip_prefix(&format!("- {reference} ({author}): "))
+                .map(|reason| (*author, reason))
+        }) {
+            let _ = writeln!(out, "- Review by {author}:\n\n  > {reason}");
+            continue;
+        }
+        if let Some(task) = line.strip_prefix("- [ ] Task ")
+            && let Some((number, rest)) = task.split_once(" — ")
+            && !number.is_empty()
+            && number.chars().all(|c| c.is_ascii_digit())
+            && let Some((sentence, metadata)) = rest.rsplit_once(" (owner: ")
+        {
+            if let Some((owner, rest)) = metadata.split_once("; needs: ")
+                && let Some((needs, rest)) = rest.split_once("; after: ")
+                && let Some((after, rest)) = rest.split_once("; done: ")
+                && let Some((done, risk)) = rest.split_once("; risk: ")
+                && let Some(risk) = risk.strip_suffix(')')
+            {
+                task_markdown(
+                    &mut out,
+                    TaskDisplay {
+                        name: &format!("Task {number}"),
+                        text: sentence,
+                        owner,
+                        needs,
+                        after,
+                        done,
+                        risk,
+                    },
+                );
+            } else {
+                let _ = writeln!(
+                    out,
+                    "- [ ] Task {number}\n\n  > {sentence}\n\n  (owner: {metadata}"
+                );
+            }
+        } else {
+            let _ = writeln!(out, "{line}");
+        }
+    }
+    append_review_evidence(&mut out, &report.review_log, &report.must_have_log);
+    for stage in &report.decisions {
+        let heading = if stage["stage"] == "Revising" {
+            "Changes after review"
+        } else {
+            "Last must-haves"
+        };
+        let Some(decisions) = stage["decisions"].as_array() else {
+            continue;
+        };
+        if decisions.is_empty() {
+            continue;
+        }
+        let _ = writeln!(out, "\n### {heading}\n");
+        for (index, decision) in decisions.iter().enumerate() {
+            let verdict = if decision["verdict"] == "accept" {
+                "Accepted"
+            } else {
+                "Not accepted"
+            };
+            let _ = writeln!(out, "Review decision {}: {verdict}\n", index + 1);
+            super::readable::verbatim(
+                &mut out,
+                decision["reason"].as_str().unwrap_or("No reason recorded."),
+            );
+        }
+    }
+    out
+}
+
+/// Retain accepted review text, including invalid quotations as warnings rather
+/// than silently dropping them. Transport references never become document text.
+pub(crate) fn append_review_evidence(
+    out: &mut String,
+    reviews: &[serde_json::Value],
+    must_haves: &[serde_json::Value],
+) {
+    let mut evidence = String::new();
+    for (title, entries) in [
+        ("Accepted review evidence", reviews),
+        ("Accepted final requirements evidence", must_haves),
+    ] {
+        if entries.is_empty() {
+            continue;
+        }
+        let _ = writeln!(evidence, "\n### {title}\n");
+        for (index, log) in entries.iter().enumerate() {
+            let entry = &log["entry"];
+            let author = log["author"].as_str().unwrap_or("Member");
+            let _ = writeln!(evidence, "\n#### Review {} by {author}\n", index + 1);
+            if log["quoteValid"] == false {
+                evidence.push_str("The supplied quotation did not match the reviewed document; it is not anchored evidence.\n\n");
+            }
+            if let Some(lens) = entry["lens"].as_str() {
+                let _ = writeln!(
+                    evidence,
+                    "Review perspective: {}\n",
+                    squad_protocol::human::humanize(lens)
+                );
+            }
+            for (field, label) in [
+                ("quote", "Supplied quotation"),
+                ("comment", "Comment"),
+                ("proposed", "Proposed change"),
+                ("build", "Build readback"),
+                ("text", "Proposed requirement"),
+                ("why", "Rationale"),
+                ("ownerRole", "Proposed owner"),
+                ("risk", "Risk"),
+            ] {
+                if let Some(text) = entry[field].as_str().filter(|text| !text.trim().is_empty()) {
+                    let _ = writeln!(evidence, "{label}:\n");
+                    super::readable::verbatim(&mut evidence, text);
+                }
+            }
+        }
+    }
+    if !evidence.is_empty() && !out.trim_end().ends_with(evidence.trim_end()) {
+        out.push_str(&evidence);
+    }
+}
+
 /// Summarize retained findings once, without source IDs or repeated occurrences.
 pub fn readable_risks(material: &str) -> String {
+    let mut finding_names = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+    for chunk in material.split("\nSaved evidence ").skip(1) {
+        if let Some((_, raw)) = chunk.split_once('\n')
+            && let Some(Ok(finding)) = serde_json::Deserializer::from_str(raw)
+                .into_iter::<serde_json::Value>()
+                .next()
+            && let (Some(id), Some(title)) =
+                (finding["id"].as_str(), finding["detail"]["title"].as_str())
+        {
+            finding_names.insert(id.into(), [format!("the finding “{title}”")].into());
+        }
+    }
     let mut addressed = Vec::new();
     let mut open = Vec::new();
     let mut sources = String::new();
@@ -524,7 +791,24 @@ pub fn readable_risks(material: &str) -> String {
                 "\n### Imported finding excerpt {}\n\nExact admitted excerpt; complete originals remain in the saved plan/finding ledger.\n",
                 index + 1
             );
-            super::readable::verbatim(&mut sources, &raw[..stream.byte_offset()]);
+            let detail = &finding["detail"];
+            let mut prose = Vec::new();
+            for key in ["title", "exploit", "text", "evidence", "mitigation"] {
+                if let Some(text) = detail[key].as_str().filter(|text| !text.is_empty()) {
+                    prose.push(text.to_owned());
+                }
+            }
+            if let Some(occurrences) = detail["occurrences"].as_array() {
+                for occurrence in occurrences {
+                    if let Some(text) = occurrence["evidence"].as_str() {
+                        prose.push(text.to_owned());
+                    }
+                }
+            }
+            if let Some(handling) = finding["handling"].as_str() {
+                prose.push(handling.to_owned());
+            }
+            super::readable::verbatim(&mut sources, &prose.join("\n\n"));
         }
         let detail = &finding["detail"];
         let title = detail["title"].as_str().unwrap_or("Retained risk");
@@ -554,27 +838,19 @@ pub fn readable_risks(material: &str) -> String {
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
-        let caption = squad_protocol::human::distinct_finding_description(title, evidence)
-            .map_or_else(
-                || {
-                    format!(
-                        "**{title}**{}",
-                        if title.ends_with(['.', '!', '?', '。', '！', '？']) {
-                            ""
-                        } else {
-                            "."
-                        }
-                    )
-                },
-                |detail| format!("**{title}:** {}", detail.replace('\n', " ")),
-            );
+        let caption = if evidence.trim().starts_with(title.trim()) {
+            format!("**{}**", super::readable::inline(evidence))
+        } else {
+            format!(
+                "**{}:** {}",
+                super::readable::inline(title),
+                super::readable::inline(evidence)
+            )
+        };
         let source_note = if excerpts {
             format!(
                 " [Source excerpt {}](#imported-finding-excerpt-{}) (partial title/mitigation as supplied; verify the complete saved finding before implementation).",
-                finding["id"]
-                    .as_str()
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| (index + 1).to_string()),
+                index + 1,
                 index + 1
             )
         } else {
@@ -582,8 +858,9 @@ pub fn readable_risks(material: &str) -> String {
         };
         let line = format!(
             "- {caption}{who} {}{source_note}\n",
-            handling.replace('\n', " ")
+            super::readable::inline(handling)
         );
+        let line = task_prose(&line, &finding_names);
         let target = if finding["status"].as_str() == Some("fixed") {
             &mut addressed
         } else {
@@ -604,9 +881,121 @@ pub fn readable_risks(material: &str) -> String {
             addressed.concat()
         },
         if open.is_empty() {
-            "- No unresolved imported findings recorded. This does not resolve the open questions or task risks above.\n".into()
+            "- No unresolved imported findings recorded. This does not resolve other open questions or task risks.\n".into()
         } else {
             open.concat()
         }
     )
+}
+
+/// Complete accepted source plans for a deterministic, unjudged assembly.
+/// IDs bind typed relationships here; authored fields remain exact quotations.
+pub fn source_tree_evidence(
+    trees: &serde_json::Value,
+    authors: &BTreeMap<String, String>,
+    done: &BassAckwardsPrdDone,
+) -> Result<String, serde_json::Error> {
+    #[derive(serde::Deserialize)]
+    struct SourceTree {
+        label: String,
+        tree: BassAckwardsPrdTree,
+    }
+    let trees: Vec<SourceTree> = serde_json::from_value(trees.clone())?;
+    let mut out = String::from(
+        "\n### Assembly disclosure and complete source trees\n\nThis specification was assembled without a judge merge. No judge consensus is claimed. The complete accepted source plans below retain the original tasks, owners, preconditions, risks and relationships. These are proposed plans, not completed work.\n",
+    );
+    for (tree_index, source) in trees.iter().enumerate() {
+        let number = tree_index + 1;
+        let author = authors
+            .get(&source.label)
+            .map(String::as_str)
+            .unwrap_or("Author not recorded");
+        let _ = writeln!(out, "\n#### Source tree {number} by {author}\n");
+        let names: BTreeMap<_, _> = source
+            .tree
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(index, node)| {
+                (
+                    node.node_id.as_str(),
+                    format!("Tree {number} source task {}", index + 1),
+                )
+            })
+            .collect();
+        for node in &source.tree.nodes {
+            let _ = writeln!(out, "\n##### {}\n", names[node.node_id.as_str()]);
+            for (label, text) in [
+                ("Deliverable", &node.deliverable),
+                ("Precondition", &node.precondition),
+                ("Owner", &node.owner_role),
+                ("Risk", &node.risk),
+            ] {
+                let _ = writeln!(out, "{label}:\n");
+                if text.trim().is_empty() {
+                    out.push_str("None specified.\n\n");
+                } else {
+                    super::readable::verbatim(&mut out, text);
+                }
+            }
+            let parent = node
+                .parent
+                .as_deref()
+                .map(|id| {
+                    names
+                        .get(id)
+                        .map(String::as_str)
+                        .unwrap_or("Unrecorded parent")
+                })
+                .unwrap_or("No parent");
+            let serves = node
+                .serves
+                .iter()
+                .map(|id| {
+                    done.items
+                        .iter()
+                        .position(|item| item.id == *id)
+                        .map(|index| format!("Done item {}", index + 1))
+                        .unwrap_or_else(|| "Unrecorded acceptance check".into())
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(
+                out,
+                "Parent deliverable: {parent}\n\nServes: {}\n",
+                if serves.is_empty() {
+                    "None recorded"
+                } else {
+                    &serves
+                }
+            );
+        }
+        let _ = writeln!(
+            out,
+            "Proposed reach to the starting context: {}.\n",
+            if source.tree.reaches_today {
+                "yes"
+            } else {
+                "no"
+            }
+        );
+        if let Some(gap) = source
+            .tree
+            .gap_note
+            .as_deref()
+            .filter(|text| !text.trim().is_empty())
+        {
+            out.push_str("Author's remaining gap:\n\n");
+            super::readable::verbatim(&mut out, gap);
+        }
+        for (index, assumption) in source.tree.today_assumptions.iter().enumerate() {
+            let _ = writeln!(out, "Starting-context assumption {}:\n", index + 1);
+            if assumption.trim().is_empty() {
+                out.push_str("None specified.\n\n");
+            } else {
+                super::readable::verbatim(&mut out, assumption);
+            }
+        }
+    }
+    Ok(out)
 }

@@ -91,13 +91,54 @@ fn crux_reference_key_uses_frozen_labels_even_when_member_order_differs() {
     let id = ContestId::new();
     let pooled = aggregate(&[20, 50, 80]).unwrap();
     let member = |nick: &str, label: &str, probability: u8| serde_json::json!({"member":nick,"label":label,"first":{"probabilityPct":probability,"baseRate":{"referenceClass":"Comparable releases","ratePct":25},"factors":[],"rationale":"Retained estimate"},"revision":null,"finalProbabilityPct":probability,"notRevised":true,"uncitedMove":false});
-    let report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({"contestId":id,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":pooled,"finalAggregate":pooled,"members":[member("beta","F3",80),member("alpha","F2",20),member("gamma","F1",50)],"cruxes":{"cruxes":[{"text":"Readiness","higherLabels":["F3"],"lowerLabels":["F2"]}],"signposts":[],"sharedAssumptions":[],"weakEvidence":[]},"skipped":[]})).unwrap();
+    let mut report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({"contestId":id,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":pooled,"finalAggregate":pooled,"members":[member("beta","F3",80),member("alpha","F2",20),member("gamma","F1",50)],"cruxes":{"cruxes":[{"text":"Readiness","higherLabels":["F3"],"lowerLabels":["F2"]}],"signposts":[],"sharedAssumptions":[],"weakEvidence":[]},"skipped":[]})).unwrap();
+    let authored = "> MAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000001 press Enter";
+    report.cruxes.as_mut().unwrap().cruxes[0].text =
+        Text::new(format!("Readiness\n\n{authored}")).unwrap();
     let rendered = squad_core::export::forecast::report_text(&report);
-    assert!(rendered.contains("higher: F3; lower: F2"));
-    assert!(rendered.contains("F3: @beta (initial forecast 80%)."));
-    assert!(rendered.contains("F2: @alpha (initial forecast 20%)."));
+    assert!(rendered.contains("higher: @beta; lower: @alpha"));
+    assert!(rendered.contains("@beta (initial forecast 80%)."));
+    assert!(rendered.contains("@alpha (initial forecast 20%)."));
     let saved =
         squad_core::export::result::render(&rendered, ContestKind::Forecast, &Default::default());
     assert!(saved.contains("Forecast reference key"));
-    assert!(saved.contains("F3: @beta") && saved.contains("F2: @alpha"));
+    assert!(saved.contains(authored), "authored prose changed: {saved}");
+    assert!(
+        !saved.contains("F1") && !saved.contains("F2") && !saved.contains("F3"),
+        "{saved}"
+    );
+    assert!(
+        saved.contains("@beta (initial forecast 80%)")
+            && saved.contains("@alpha (initial forecast 20%)")
+    );
+}
+
+#[test]
+fn ledger_d23_member_evidence_and_revision_provenance_survive_save() {
+    let pooled = aggregate(&[20, 50, 80]).unwrap();
+    let report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({
+        "contestId": ContestId::new(),
+        "frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},
+        "firstAggregate":pooled,"finalAggregate":pooled,
+        "members":[{"member":"alpha","label":"F2","first":{"probabilityPct":20,"baseRate":{"referenceClass":"Comparable offline migrations","ratePct":25},"factors":[{"direction":"up","text":"Staffing approved"},{"direction":"down","text":"Migration untested"},{"direction":"up","text":"Rollback rehearsed"}],"rationale":"MAX_RETRIES remains a deliberate authored constant."},"revision":{"probabilityPct":30,"changeReason":"Beta supplied a concrete launch rehearsal.","citedLabels":["F1"]},"finalProbabilityPct":30,"notRevised":false,"uncitedMove":false},
+        {"member":"beta","label":"F1","first":{"probabilityPct":80,"baseRate":{"referenceClass":"Comparable launches","ratePct":null},"factors":[],"rationale":"Rehearsal evidence"},"revision":null,"finalProbabilityPct":80,"notRevised":true,"uncitedMove":false}],
+        "cruxes":null,"skipped":[]
+    })).unwrap();
+    let full = squad_core::export::forecast::report_text(&report);
+    let saved =
+        squad_core::export::result::render(&full, ContestKind::Forecast, &Default::default());
+    for text in [
+        "Comparable offline migrations",
+        "25%",
+        "Staffing approved",
+        "Migration untested",
+        "Rollback rehearsed",
+        "MAX_RETRIES remains a deliberate authored constant.",
+        "Beta supplied a concrete launch rehearsal.",
+        "Cited forecasts: @beta",
+        "Base rate: Not supplied",
+    ] {
+        assert!(saved.contains(text), "missing {text}: {saved}");
+    }
+    assert!(!saved.contains("F1") && !saved.contains("F2"));
 }

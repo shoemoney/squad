@@ -5,8 +5,9 @@
 //! Opaque generic artifact/report data is deliberately never serialized here.
 pub mod census;
 mod crosscheck;
+pub(crate) mod owned;
 mod probe;
-mod readable;
+pub(crate) mod readable;
 pub mod result;
 pub mod survey;
 mod tournament;
@@ -23,7 +24,10 @@ pub trait ExportSource {
 
 #[derive(Debug, Clone, Default)]
 pub struct ExportSnapshot {
+    /// Identity persisted by the managed-session registry, never a contest ID.
+    pub session_id: Option<String>,
     pub events: Vec<CommittedEnvelope>,
+    pub prices: Vec<advice::WorkPrice>,
     /// Explicit public projections of committed tournament/grill artifacts.
     /// Keys must identify an artifact/report event in `events`.
     pub artifacts: BTreeMap<EventId, PublicArtifact>,
@@ -32,6 +36,8 @@ pub struct ExportSnapshot {
     /// Post-judgment legends from the exact stored round/replay. Never derive
     /// these from ranking order, which differs from blind assignment order.
     pub tournament_labels: BTreeMap<CaseId, Vec<(String, MemberNick)>>,
+    /// Candidate identities are public only after an accepted Forge judgment.
+    pub forge_candidates: BTreeMap<ContestId, BTreeMap<String, forge::Candidate>>,
 }
 
 /// Only human-visible mode fields belong here. No settings, prompts, label maps,
@@ -110,7 +116,10 @@ pub fn export(
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     let snapshot = source.snapshot()?;
-    let mut body = render(&snapshot, scope.clone(), id)?;
+    let (display, sources) = id
+        .map(|id| owned::protect(&snapshot, id))
+        .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
+    let mut body = render(&display, scope.clone(), id)?;
     for event in &snapshot.events {
         if let EnvelopePayload::UserMessage(message) = &event.content
             && saved_followup_source(message.input.text.as_str()).is_some()
@@ -128,7 +137,14 @@ pub fn export(
         }
     }
     let kind = scope_kind(&scope);
-    let mut output = result::render_export(&body, kind);
+    let protected_document = result::render_export_with_sources(&body, kind, &sources);
+    let mut output = owned::restore(&protected_document, &sources);
+    if let Some(session_id) = &snapshot.session_id {
+        output.push_str(&format!(
+            "\n### Managed session provenance\n\n```json\n{}\n```\n",
+            serde_json::to_string(session_id).map_err(|_| ExportError::InvalidSnapshot)?
+        ));
+    }
     let originals = snapshot
         .events
         .iter()
@@ -136,16 +152,29 @@ pub fn export(
             EnvelopePayload::UserMessage(message)
                 if scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id =>
             {
-                Some(message.input.text.as_str())
+                saved_followup_source(message.input.text.as_str())
+                    .is_none()
+                    .then_some(message.input.text.as_str())
             }
             _ => None,
         })
         .collect::<BTreeSet<_>>();
     if !originals.is_empty() {
-        output.push_str("\n### Verbatim source\n\n");
+        output.push_str("\n### Verbatim user input\n\n");
         for source in originals {
             readable::verbatim(&mut output, source);
         }
+    }
+    if let (Some(kind), Some(id)) = (kind, id) {
+        let mut meta = document_metadata(&snapshot, kind, id)?;
+        meta.sources = sources.clone();
+        meta.source_document = Some(protected_document);
+        use std::fmt::Write;
+        let _ = write!(
+            output,
+            "\n### Document metadata\n\n```json\n{}\n```\n",
+            serde_json::to_string_pretty(&meta).map_err(|_| ExportError::InvalidSnapshot)?
+        );
     }
     Ok(output)
 }
@@ -158,6 +187,125 @@ pub fn export_offline(
 ) -> Result<String, ExportError> {
     export(source, scope, id)
 }
+/// Standalone document for file output. Both interfaces use the same result
+/// builder; the full event/archive export remains available to machine callers.
+pub fn saved_document(
+    source: &impl ExportSource,
+    scope: ExportScope,
+    id: Option<ContestId>,
+) -> Result<String, ExportError> {
+    let snapshot = source.snapshot()?;
+    struct Frozen(ExportSnapshot);
+    impl ExportSource for Frozen {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
+    let Some(kind) = scope_kind(&scope) else {
+        return Ok(result::render_room(
+            &full,
+            &snapshot.events,
+            snapshot.session_id.clone(),
+        ));
+    };
+    let id = id.ok_or(ExportError::ContestIdRequired)?;
+    let meta = document_metadata(&snapshot, kind, id)?;
+    Ok(result::render(&full, kind, &meta))
+}
+
+fn document_metadata(
+    snapshot: &ExportSnapshot,
+    kind: ContestKind,
+    id: ContestId,
+) -> Result<result::ResultMeta, ExportError> {
+    let key = match kind {
+        ContestKind::Rank => "criterion",
+        ContestKind::Forge | ContestKind::Debugging => "brief",
+        ContestKind::Decide => "decision",
+        ContestKind::Negotiate => "ourSide",
+        ContestKind::Readback => "spec",
+        ContestKind::BlowItUp | ContestKind::NegativeNancy => "target",
+        ContestKind::BassAckwardsPrd => "endResult",
+        ContestKind::Tune => "prompt",
+        _ => "question",
+    };
+    let mut topic = None;
+    let mut partial = false;
+    let state_kind = format!("{}.state", kind.as_str());
+    for event in &snapshot.events {
+        if contest_id(&event.content) != Some(id) {
+            continue;
+        }
+        if topic.is_none()
+            && let EnvelopePayload::UserMessage(message) = &event.content
+        {
+            topic = Some(
+                if let Some(source) = saved_followup_source(message.input.text.as_str()) {
+                    resolve_saved_followup(&source, |event_id| {
+                        snapshot
+                            .events
+                            .iter()
+                            .find(|event| event.base.id == event_id)
+                            .map(|event| event.content.clone())
+                    })
+                    .map(|content| content.question)
+                    .unwrap_or_else(|_| "Saved material".into())
+                } else {
+                    message.body.to_string()
+                },
+            );
+        }
+        let value = serde_json::to_value(event).map_err(|_| ExportError::InvalidSnapshot)?;
+        let payload = &value["payload"];
+        if value["kind"]
+            .as_str()
+            .is_some_and(|kind| kind.ends_with(".setup"))
+        {
+            topic = payload["settings"][key]
+                .as_str()
+                .or_else(|| payload["topicText"].as_str())
+                .or_else(|| payload["prompt"].as_str())
+                .or_else(|| payload["focus"].as_str())
+                .or_else(|| payload["initialPlan"].as_str())
+                .or_else(|| payload["plan"].as_str())
+                .or_else(|| payload["plan"]["text"].as_str())
+                .or_else(|| payload["brief"]["observation"].as_str())
+                .or_else(|| payload[key].as_str())
+                .map(str::to_owned)
+                .or(topic);
+        }
+        if value["kind"].as_str() == Some(state_kind.as_str()) {
+            let state = payload["state"]
+                .as_str()
+                .or_else(|| payload["status"].as_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            partial = !matches!(
+                state.as_str(),
+                "complete"
+                    | "completed"
+                    | "complete_with_open_items"
+                    | "complete_unjudged"
+                    | "unjudged"
+            );
+        }
+    }
+    let mut meta = result::metadata(
+        &snapshot.events,
+        id,
+        kind,
+        topic
+            .as_deref()
+            .unwrap_or(&squad_protocol::human::label(&kind)),
+        partial,
+    );
+    meta.provenance =
+        advice::provenance_with_prices(&snapshot.events, Some(id), None, &snapshot.prices);
+    meta.session_id.clone_from(&snapshot.session_id);
+    Ok(meta)
+}
+
 fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
     Some(match scope {
         ExportScope::Debate => ContestKind::Debate,
@@ -199,6 +347,17 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 }
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
+/// Retain a typed controller reason for explicit archive/JSON output only.
+fn terminal_reason_archive(out: &mut String, reason: &impl serde::Serialize) {
+    use std::fmt::Write;
+    let record = serde_json::json!({"terminalReason": reason});
+    let _ = writeln!(
+        out,
+        "\n```squad-archive\n{}\n```\n",
+        serde_json::to_string_pretty(&record).expect("terminal reason serialization")
+    );
+}
+
 fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     let first = text
@@ -209,11 +368,181 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     if first.is_empty() {
         return format!("{kind} {number}");
     }
-    let bounded = first.graphemes(true).take(64).collect::<String>();
-    if bounded == first && text.lines().count() == 1 {
-        return first;
+    if first.graphemes(true).count() <= 64 && text.lines().count() == 1 {
+        return readable::inline(&first);
     }
-    format!("{kind} {number}: {bounded}…")
+    let mut excerpt = String::new();
+    for word in first.split_whitespace() {
+        let next = if excerpt.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{excerpt} {word}")
+        };
+        if next.graphemes(true).count() > 64 {
+            break;
+        }
+        excerpt = next;
+    }
+    if excerpt.is_empty() {
+        format!("{kind} {number}")
+    } else {
+        format!("{kind} {number}: {} …", readable::inline(&excerpt))
+    }
+}
+
+fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> Option<String> {
+    let source = saved_followup_source(input.text.as_str())?;
+    let content = match resolve_saved_followup(&source, |id| {
+        events
+            .iter()
+            .find(|event| event.base.id == id)
+            .map(|event| event.content.clone())
+    }) {
+        Ok(content) => content,
+        Err(reason) => {
+            let issue = reason
+                .split_once(". ")
+                .map_or(reason.as_str(), |(issue, _)| issue);
+            let mut retained = format!(
+                "Frozen input unavailable. {}.\n",
+                issue.trim_end_matches('.')
+            );
+            let event = |id| {
+                events
+                    .iter()
+                    .find(|event| event.base.id == id)
+                    .map(|event| &event.content)
+            };
+            let mut inputs = vec![(
+                "Original question".into(),
+                event(source.question).and_then(stored_question),
+            )];
+            if let Some(plan) = source.plan {
+                inputs.push(("Saved plan".into(), event(plan).and_then(stored_plan)));
+            }
+            for (index, id) in source.final_entries.iter().enumerate() {
+                inputs.push((
+                    format!("Final entry {}", index + 1),
+                    event(*id).and_then(stored_plan),
+                ));
+            }
+            for (label, text) in inputs {
+                let text = text
+                    .as_deref()
+                    .map(result::literal_answer)
+                    .unwrap_or_else(|| "Unavailable in the saved record.\n".into());
+                let _ = writeln!(retained, "\n{label}:\n\n{text}");
+            }
+            for (index, id) in source.findings.iter().enumerate() {
+                if let Some(evidence) = event(*id).and_then(stored_findings) {
+                    let _ = writeln!(
+                        retained,
+                        "\nFrozen finding evidence {}\n\n{}",
+                        index + 1,
+                        result::literal_answer(&evidence)
+                    );
+                } else {
+                    let _ = writeln!(retained, "\nFinding evidence {} is unavailable.", index + 1);
+                }
+            }
+            return Some(retained);
+        }
+    };
+    let finding_contests: BTreeSet<_> = events
+        .iter()
+        .filter(|event| source.findings.contains(&event.base.id))
+        .filter_map(|event| contest_id(&event.content))
+        .collect();
+    let display_events: Vec<_> = events
+        .iter()
+        .filter(|event| {
+            !matches!(&event.content, EnvelopePayload::ContestArtifact(artifact)
+                if !finding_contests.contains(&artifact.contest_id)
+                    && !source.findings.contains(&event.base.id)
+                    && source.plan != Some(event.base.id)
+                    && !source.final_entries.contains(&event.base.id))
+        })
+        .cloned()
+        .collect();
+    let display = followup_display(input, &display_events)?;
+    // The display projection resolves member attribution from the source
+    // vector ledger. Preserve it as evidence without granting its titles
+    // any authority over document structure.
+    let mut rows: Vec<_> = display
+        .rows
+        .iter()
+        .take(content.findings.len())
+        .map(|row| result::literal_answer(row))
+        .collect();
+    for (index, finding) in content.findings.iter().enumerate() {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(finding) else {
+            continue;
+        };
+        rows.push(format!("Source finding {}", index + 1));
+        for (field, label) in [
+            ("title", "Finding"),
+            ("exploit", "How failure occurs"),
+            ("text", "Evidence"),
+            ("evidence", "Evidence"),
+            ("blastRadius", "Impact"),
+            ("mitigation", "Proposed mitigation"),
+            ("residual", "Residual risk"),
+        ] {
+            if let Some(text) = value["detail"][field]
+                .as_str()
+                .filter(|text| !text.is_empty())
+            {
+                rows.push(format!("{label}:\n\n{}", result::literal_answer(text)));
+            }
+        }
+        if let Some(text) = value["handling"].as_str() {
+            rows.push(format!(
+                "Disposition rationale:\n\n{}",
+                result::literal_answer(text)
+            ));
+        }
+        if let Some(occurrences) = value["detail"]["occurrences"].as_array() {
+            for occurrence in occurrences {
+                if let Some(text) = occurrence["evidence"].as_str() {
+                    rows.push(format!(
+                        "Recorded source evidence:\n\n{}",
+                        result::literal_answer(text)
+                    ));
+                }
+            }
+        }
+    }
+    rows.push(format!(
+        "Original question:\n\n{}",
+        result::literal_answer(&content.question)
+    ));
+    if !content.plan.is_empty() {
+        rows.push(format!(
+            "Saved plan:\n\n{}",
+            result::literal_answer(&content.plan)
+        ));
+    }
+    for (i, entry) in content.final_entries.iter().enumerate() {
+        rows.push(format!(
+            "Final entry {}:\n\n{}",
+            i + 1,
+            result::literal_answer(entry)
+        ));
+    }
+    Some(format!("{}\n\n{}", display.message, rows.join("\n")))
+}
+
+fn admitted_followup(event: &CommittedEnvelope, events: &[CommittedEnvelope]) -> Option<String> {
+    let EnvelopePayload::UserMessage(message) = &event.content else {
+        return None;
+    };
+    saved_followup_source(message.input.text.as_str())?;
+    let admitted: Vec<_> = events
+        .iter()
+        .filter(|candidate| candidate.commit.seq <= event.commit.seq)
+        .cloned()
+        .collect();
+    followup_document(&message.input, &admitted)
 }
 
 pub fn render(
@@ -226,10 +555,9 @@ pub fn render(
         let EnvelopePayload::UserMessage(m) = &e.content else {
             continue;
         };
-        let Some(display) = followup_display(&m.input, &snapshot.events) else {
+        let Some(material) = admitted_followup(e, &snapshot.events) else {
             continue;
         };
-        let material = display.readable();
         let contest = m
             .contest_id
             .or(m.debate_id)
@@ -572,17 +900,17 @@ fn render_public(
             out.push_str(&text);
             continue;
         }
-        if let Some(text) = crosscheck::render(&e.content) {
+        if let Some(text) = crosscheck::render_committed(&e.content, events) {
             out.push_str(&text);
             continue;
         }
-        let survey_claims = if let EnvelopePayload::SurveyReport(report) = &e.content {
+        let survey_claims = if let Some(current_contest) = contest_id(&e.content) {
             events
                 .iter()
                 .rev()
                 .find_map(|event| match &event.content {
                     EnvelopePayload::SurveyClaims(claims)
-                        if claims.contest_id == report.contest_id =>
+                        if claims.contest_id == current_contest =>
                     {
                         Some(claims.extraction.claims.as_slice())
                     }
@@ -592,7 +920,15 @@ fn render_public(
         } else {
             &[]
         };
-        if let Some(text) = survey::render_with_claims(&e.content, survey_claims) {
+        let ballots = events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SurveyVote(vote) => Some((false, vote)),
+                EnvelopePayload::SurveyRevote(vote) => Some((true, vote)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        if let Some(text) = survey::render_document(&e.content, survey_claims, &ballots) {
             out.push_str(&text);
             continue;
         }
@@ -645,26 +981,18 @@ fn render_public(
         }
         match &e.content {
             EnvelopePayload::UserMessage(s) => {
-                heading(
-                    &mut out,
-                    &format!("{} · {}", e.base.sender, s.input.message_id),
-                );
+                heading(&mut out, &e.base.sender.to_string());
                 for q in &s.resolved_quotes {
-                    block(
-                        &mut out,
-                        &format!("Quote from {} · {}", q.author, q.event_id),
-                        &q.text,
-                    );
+                    block(&mut out, &format!("Quote from {}", q.author), &q.text);
                 }
-                paragraph(&mut out, &s.body);
+                readable::verbatim(&mut out, s.body.as_str());
             }
             EnvelopePayload::MessageFinal(s) => {
                 heading(
                     &mut out,
                     &format!(
-                        "{} · {}{}",
+                        "{}{}",
                         e.base.sender,
-                        s.completed.generation.message_id,
                         if superseded.contains(&s.completed.generation.message_id) {
                             " · superseded"
                         } else {
@@ -672,18 +1000,15 @@ fn render_public(
                         }
                     ),
                 );
-                paragraph(&mut out, &s.content);
+                readable::verbatim(&mut out, s.content.as_str());
             }
             EnvelopePayload::DebateSetup(s) => {
-                heading(&mut out, &format!("Debate {}", s.debate_id));
+                heading(&mut out, "Debate");
                 block(&mut out, "Topic", &s.topic_text);
                 paragraph(&mut out, &format!("Judge: {}", s.judge_model));
                 for solution in &s.solutions {
-                    block(
-                        &mut out,
-                        &format!("Original solution · {}", solution.nick),
-                        &solution.text,
-                    );
+                    heading(&mut out, &format!("Original solution · {}", solution.nick));
+                    readable::verbatim(&mut out, solution.text.as_str());
                 }
             }
             EnvelopePayload::DebateState(s)
@@ -707,22 +1032,23 @@ fn render_public(
                 if s.state.is_terminal() {
                     block(
                         &mut out,
-                        &format!(
-                            "Debate {} · {}",
-                            s.debate_id,
-                            squad_protocol::human::label(&s.state)
-                        ),
-                        s.terminal_reason.as_deref().unwrap_or(""),
+                        &format!("Debate · {}", squad_protocol::human::label(&s.state)),
+                        &s.terminal_reason
+                            .as_ref()
+                            .map(squad_protocol::human::label)
+                            .unwrap_or_default(),
                     );
+                    if let Some(reason) = &s.terminal_reason {
+                        terminal_reason_archive(&mut out, reason);
+                    }
                 }
             }
             EnvelopePayload::DebateTurn(s) => {
-                heading(
-                    &mut out,
-                    &format!("{} · debate {} · round {}", s.speaker, s.debate_id, s.round),
-                );
+                heading(&mut out, &format!("{} · round {}", s.speaker, s.round));
                 match &s.outcome {
-                    DebateTurnOutcome::Completed { content, .. } => paragraph(&mut out, content),
+                    DebateTurnOutcome::Completed { content, .. } => {
+                        readable::verbatim(&mut out, content.as_str())
+                    }
                     DebateTurnOutcome::Forfeit { reason_code, text } => paragraph(
                         &mut out,
                         &format!(
@@ -733,15 +1059,12 @@ fn render_public(
                 }
             }
             EnvelopePayload::DebateRoundScore(s) => {
-                heading(
-                    &mut out,
-                    &format!("Debate {} · round {} score", s.debate_id, s.round),
-                );
+                heading(&mut out, &format!("Debate · round {} score", s.round));
                 if let Some(scores) = &s.scores {
                     for (nick, score) in scores {
                         paragraph(
                             &mut out,
-                            &format!("{nick}: {}/10 — {}", score.score, score.reason),
+                            &format!("{nick}: {}/10\n\n> {}", score.score, score.reason),
                         );
                     }
                 } else {
@@ -753,13 +1076,7 @@ fn render_public(
             }
             EnvelopePayload::Verdict(s) => {
                 let v = &s.verdict;
-                heading(
-                    &mut out,
-                    &format!(
-                        "Verdict · debate {} · judge {}",
-                        s.debate_id, s.completed.model
-                    ),
-                );
+                heading(&mut out, &format!("Verdict · judge {}", s.completed.model));
                 paragraph(&mut out, &format!("Winner: {}", v.verdict.winner));
                 // These are committed public adjudication reasons, not provider reasoning traces.
                 block(&mut out, "Decision", &v.verdict.reasoning);
@@ -824,34 +1141,29 @@ fn render_public(
                 if let CaseMaterial::Standalone { messages, question } = &s.material {
                     block(
                         &mut out,
-                        &format!("Case {} · judge {}", s.case_id, s.judge_model),
+                        &format!("Case · judge {}", s.judge_model),
                         question.as_str(),
                     );
                     for q in messages {
-                        block(
-                            &mut out,
-                            &format!("Source · {} · {}", q.author, q.event_id),
-                            &q.text,
-                        );
+                        block(&mut out, &format!("Source · {}", q.author), &q.text);
                     }
                 }
             }
             EnvelopePayload::CaseRuling(s) => block(
                 &mut out,
-                &format!("Judge {} · case {}", s.completed.model, s.case_id),
+                &format!("Judge {}", s.completed.model),
                 s.content.as_str(),
             ),
             EnvelopePayload::ContestCollecting(s) => block(
                 &mut out,
-                &format!("{} {} · question", s.kind.as_str(), s.contest_id),
+                &format!("{} · question", s.kind.as_str()),
                 &s.question,
             ),
             EnvelopePayload::ContestPickRequested(s) => paragraph(
                 &mut out,
                 &format!(
-                    "Pick {} for {}: {}",
+                    "Pick {}: {}",
                     s.required_picks,
-                    s.contest_id,
                     s.eligible
                         .iter()
                         .map(ToString::to_string)
@@ -862,8 +1174,7 @@ fn render_public(
             EnvelopePayload::ContestPicked(s) => paragraph(
                 &mut out,
                 &format!(
-                    "Selected for {}: {}",
-                    s.contest_id,
+                    "Selected: {}",
                     s.nicks
                         .iter()
                         .map(ToString::to_string)
@@ -874,18 +1185,10 @@ fn render_public(
             EnvelopePayload::ContestState(ContestState::Selection(s)) => {
                 heading(
                     &mut out,
-                    &format!(
-                        "Selection {} · {}",
-                        s.contest_id,
-                        squad_protocol::human::label(&s.state)
-                    ),
+                    &format!("Selection · {}", squad_protocol::human::label(&s.state)),
                 );
                 for a in &s.answers {
-                    block(
-                        &mut out,
-                        &format!("Answer · {} · {}", a.nick, a.message_id),
-                        &a.text,
-                    );
+                    block(&mut out, &format!("Answer · {}", a.nick), &a.text);
                 }
             }
             EnvelopePayload::ContestState(ContestState::Generic(s)) => {
@@ -915,10 +1218,15 @@ fn render_public(
                 }
                 heading(
                     &mut out,
-                    &format!("{} {} · {}", s.kind.as_str(), s.contest_id, s.status),
+                    &format!(
+                        "{} · {}",
+                        s.kind.as_str(),
+                        squad_protocol::human::label(&s.status)
+                    ),
                 );
                 if let Some(reason) = &s.terminal_reason {
-                    paragraph(&mut out, reason.as_str());
+                    paragraph(&mut out, &squad_protocol::human::label(reason));
+                    terminal_reason_archive(&mut out, reason);
                 }
             }
             EnvelopePayload::ContestArtifact(_) | EnvelopePayload::ContestReport(_) => {
@@ -928,10 +1236,7 @@ fn render_public(
             }
             EnvelopePayload::GrillSetup(v) => {
                 banner(&mut out, Banner::Grill);
-                heading(
-                    &mut out,
-                    &format!("Grill {} · leader @{}", v.contest_id, v.leader),
-                );
+                heading(&mut out, &format!("Grill · leader @{}", v.leader));
                 paragraph(
                     &mut out,
                     &format!(
@@ -955,6 +1260,7 @@ fn render_public(
                     ),
                 );
                 if let Some(reason) = &v.terminal_reason {
+                    let readable = squad_protocol::human::label(reason);
                     paragraph(
                         &mut out,
                         match reason.as_str() {
@@ -963,16 +1269,20 @@ fn render_public(
                             "grillers_exhausted" => "No more questioners are available.",
                             "survived" => "The plan survived the questions.",
                             "stopped" => "Stopped at the user's request.",
-                            _ => reason,
+                            _ => &readable,
                         },
                     );
+                    terminal_reason_archive(&mut out, reason);
                 }
             }
-            EnvelopePayload::GrillPlan(v) => block(
-                &mut out,
-                &format!("Plan v{} · round {}", v.version, v.round),
-                &v.text,
-            ),
+            EnvelopePayload::GrillPlan(v) => {
+                heading(
+                    &mut out,
+                    &format!("Plan v{} · round {}", v.version, v.round),
+                );
+                paragraph(&mut out, advice::GRILL);
+                readable::verbatim(&mut out, &v.text);
+            }
             EnvelopePayload::GrillQuestion(v) => {
                 heading(
                     &mut out,
@@ -982,21 +1292,18 @@ fn render_public(
                     ),
                 );
                 for (i, q) in v.questions.iter().enumerate() {
-                    block(&mut out, &format!("Question {}", i + 1), q);
+                    heading(&mut out, &format!("Question {}", i + 1));
+                    readable::verbatim(&mut out, q);
                 }
             }
             EnvelopePayload::GrillAnswer(v) => {
-                heading(
-                    &mut out,
-                    &format!("@{} answers · {}", v.leader, v.question_event_id),
-                );
+                heading(&mut out, &format!("@{} answers", v.leader));
                 for answer in &v.answers {
-                    block(
-                        &mut out,
-                        &format!("Answer {}", answer.question_index + 1),
-                        &answer.answer,
-                    );
-                    block(&mut out, "Plan changes", &answer.plan_changes);
+                    heading(&mut out, &format!("Answer {}", answer.question_index + 1));
+                    readable::verbatim(&mut out, &answer.answer);
+                    paragraph(&mut out, advice::GRILL);
+                    heading(&mut out, "Plan changes");
+                    readable::verbatim(&mut out, &answer.plan_changes);
                 }
             }
             EnvelopePayload::GrillPass(v) => heading(
@@ -1013,18 +1320,17 @@ fn render_public(
                 ),
             ),
             EnvelopePayload::GrillComplete(v) => {
-                heading(
+                heading(&mut out, &format!("FINAL PLAN v{}", v.final_plan_version));
+                paragraph(
                     &mut out,
-                    &format!(
-                        "FINAL PLAN v{} · {}",
-                        v.final_plan_version, v.final_plan_event_id
-                    ),
+                    "Selected final plan; earlier source proposals are not validated by this selection.",
                 );
+                paragraph(&mut out, advice::GRILL);
                 if let Some(plan) = events.iter().find_map(|e| match &e.content {
                     EnvelopePayload::GrillPlan(p) if e.base.id == v.final_plan_event_id => Some(p),
                     _ => None,
                 }) {
-                    paragraph(&mut out, &plan.text);
+                    readable::verbatim(&mut out, &plan.text);
                     if let Some(setup) = events.iter().find_map(|event| match &event.content {
                         EnvelopePayload::GrillSetup(setup) if setup.contest_id == v.contest_id => {
                             Some(setup)
@@ -1043,16 +1349,19 @@ fn render_public(
                 }
                 heading(&mut out, "Complete attributed question-and-answer appendix");
                 for item in &v.appendix {
-                    block(
+                    heading(
                         &mut out,
                         &format!("@{} · question {}", item.griller, item.question_index + 1),
-                        &item.question,
                     );
+                    readable::verbatim(&mut out, &item.question);
                     if let Some(answer) = &item.answer {
-                        block(&mut out, "Answer", answer);
+                        paragraph(&mut out, advice::GRILL);
+                        heading(&mut out, "Answer");
+                        readable::verbatim(&mut out, answer);
                     }
                     if let Some(changes) = &item.plan_changes {
-                        block(&mut out, "Plan changes", changes);
+                        heading(&mut out, "Plan changes");
+                        readable::verbatim(&mut out, changes);
                     }
                 }
             }
@@ -1271,6 +1580,7 @@ fn render_artifact(out: &mut String, artifact: &PublicArtifact) {
         }
         PublicArtifact::Grill { plans, questions } => {
             for p in plans {
+                paragraph(out, advice::GRILL);
                 block(
                     out,
                     &format!(
@@ -1289,6 +1599,7 @@ fn render_artifact(out: &mut String, artifact: &PublicArtifact) {
                     &format!("Round {} · {} asks", q.round, q.griller),
                     &q.question,
                 );
+                paragraph(out, advice::GRILL);
                 block(out, &format!("{} answers", q.leader), &q.answer);
                 block(out, "Resulting plan changes", &q.plan_changes);
             }
@@ -1327,6 +1638,8 @@ impl ExportSource for squad_store::Store {
 fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSnapshot> {
     let tx = db.transaction()?;
     let events = squad_store::events::page(&tx, None, usize::MAX)?;
+    let session_id = managed_session_id(&tx);
+    let prices = advice::retained_prices(&tx)?;
     let mut tournament_labels = BTreeMap::new();
     for e in &events {
         if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
@@ -1341,13 +1654,41 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
             }
         }
     }
+    let mut forge_candidates = BTreeMap::new();
+    for event in &events {
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && artifact.artifact_kind.as_str() == "forge.judge"
+            && let Ok(value) = squad_store::forge::get(&tx, artifact.contest_id, "candidates")
+            && let Some(identities) = value["identities"].as_object()
+        {
+            let candidates = identities
+                .iter()
+                .filter_map(|(key, identity)| {
+                    Some((
+                        key.clone(),
+                        forge::Candidate {
+                            author: identity["author"].as_str()?.to_owned(),
+                            fusion: identity["fusion"].as_bool()?,
+                            body: value["bodies"][key].as_str()?.to_owned(),
+                        },
+                    ))
+                })
+                .collect();
+            forge_candidates.insert(artifact.contest_id, candidates);
+        }
+    }
     tx.commit()?;
     Ok(ExportSnapshot {
+        prices,
+        session_id,
         events,
         tournament_labels,
+        forge_candidates,
         ..Default::default()
     })
 }
+
+pub mod advice;
 
 pub mod forge;
 
@@ -1374,7 +1715,7 @@ pub mod bass_ackwards_prd;
 
 /// Durable destination, independent of the process working directory.
 pub fn export_dir(data_dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
-    let path = data_dir.join("exports");
+    let path = std::path::absolute(data_dir)?.join("exports");
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -1430,4 +1771,20 @@ mod collision_regression {
         assert_eq!(std::fs::read(path).unwrap(), b"annotated original");
         assert!(result.is_err() || result.unwrap().file_name().unwrap() != "report.md");
     }
+}
+
+/// Read only the persisted managed identity; absent legacy metadata stays absent.
+pub(crate) fn managed_session_id(db: &rusqlite::Connection) -> Option<String> {
+    db.prepare("SELECT id FROM session_meta ORDER BY created LIMIT 2")
+        .ok()
+        .and_then(|mut query| {
+            let ids = query
+                .query_map([], |row| row.get::<_, String>(0))
+                .ok()?
+                .collect::<Result<Vec<_>, _>>()
+                .ok()?;
+            (ids.len() == 1)
+                .then(|| ids[0].clone())
+                .filter(|id| uuid::Uuid::parse_str(id).is_ok())
+        })
 }

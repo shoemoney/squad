@@ -1269,6 +1269,15 @@ impl RoomHandle {
         let _guard = self.gate.read().await;
         crate::export::export(&self.store()?, scope, id).map_err(export_error)
     }
+    /// Private document provenance; excluded from RoomState and wire events.
+    pub async fn document_prices(
+        &self,
+    ) -> Result<Vec<crate::export::advice::WorkPrice>, RoomError> {
+        let _guard = self.gate.read().await;
+        self.store()?
+            .call(|db| crate::export::advice::retained_prices(db))
+            .map_err(RoomError::from)
+    }
     pub async fn shutdown(&self) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;
         let resources = self

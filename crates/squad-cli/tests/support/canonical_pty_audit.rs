@@ -254,10 +254,20 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     let latest: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap()
         .query_row("SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
     pty.wait_for("ordinary reply rendered complete", |screen| {
-        screen
-            .lines()
-            .zip(screen.lines().skip(1))
-            .any(|(header, body)| header.contains("a · complete") && body.contains(&latest))
+        let lines = screen.lines().collect::<Vec<_>>();
+        lines.iter().enumerate().any(|(index, header)| {
+            header.contains("a · complete")
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains("Models: fixture/plain-v1"))
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains(&latest))
+        })
     });
     // F6 preserves a previous selection or leaves it for navigation. Clamp
     // forward to the completed member reply, rather than assuming an offset
@@ -313,10 +323,20 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     // priority over the feed, so two Downs can clamp at the user message if the
     // reply has not been reduced yet. A completed rendered row proves delivery.
     pty.wait_for("quoted reply rendered complete", |screen| {
-        screen
-            .lines()
-            .zip(screen.lines().skip(1))
-            .any(|(header, body)| header.contains("b · complete") && body.contains(&quoted_reply))
+        let lines = screen.lines().collect::<Vec<_>>();
+        lines.iter().enumerate().any(|(index, header)| {
+            header.contains("b · complete")
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains("Models: fixture/plain-v1"))
+                && lines
+                    .iter()
+                    .skip(index + 1)
+                    .take(4)
+                    .any(|line| line.contains(&quoted_reply))
+        })
     });
     pty.send(b"\x1b[17~\x1b[B\x1b[B");
     pty.wait_for("quoted member reply focused", |screen| {

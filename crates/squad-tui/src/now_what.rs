@@ -136,8 +136,53 @@ pub struct NowWhat {
     pub retry_save: Option<(ContestId, SaveJob)>,
     pub retry_save_requested: bool,
 }
-/// One ordered chain table owns both the breadcrumb position and the Enter default.
-/// Recovery overrides this only when the latest attempt or its save failed.
+/// Completion menus have their own navigation copy. Saved documents retain
+/// document-relative directions and exact authored evidence unchanged.
+fn completion_menu_summary(summary: &str, prd: bool) -> String {
+    let guidance = if prd {
+        "Choose Read the PRD to review structure checks."
+    } else {
+        "Choose Read the result to review the result and supporting evidence."
+    };
+    let mut text = summary.to_owned();
+    for (document, menu) in [
+        (
+            "Read the result and its supporting evidence below.",
+            guidance,
+        ),
+        (
+            "Checks have findings; review the PRD structure checks below.",
+            "Checks have findings.",
+        ),
+        (
+            "Reduced participation; details below",
+            "Reduced participation; see the saved result",
+        ),
+        (
+            "Full decision and score reasons below.",
+            "Decision and score reasons are in the saved result.",
+        ),
+        (
+            "The complete champion answer follows below.",
+            "The complete champion answer is in the saved result.",
+        ),
+        ("Read the current evidence and next test below.", guidance),
+        (
+            "The answers are below.",
+            "The saved result contains the answers.",
+        ),
+    ] {
+        text = text.replace(document, menu);
+    }
+    if !text.contains(guidance) {
+        text.push(' ');
+        text.push_str(guidance);
+    }
+    text
+}
+
+/// One ordered chain table owns breadcrumb position and suggested next work.
+/// Guided chains retain their next-work default; report modes lead with Read.
 fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     const STEPS: [(&str, Action, Action); 5] = [
         ("plan", Action::BlowUp, Action::BlowUp),
@@ -854,10 +899,19 @@ impl App {
         if next.exists() {
             next = crate::actions::next_export_path(&next);
         }
+        let meta = squad_core::export::result::reply_metadata(
+            &self.session.snapshot.events,
+            trigger,
+            if action == Action::Patch {
+                "Patch"
+            } else {
+                "Follow-up answer"
+            },
+        );
         let job = SaveJob {
             request_id: EventId::new(),
             source: save::SaveSource::Text(if action == Action::Patch {
-                crate::plan_chain::patch_document(&text, prior.chain.as_ref())
+                crate::plan_chain::patch_document_with_metadata(&text, prior.chain.as_ref(), &meta)
             } else {
                 text
             }),
@@ -866,7 +920,7 @@ impl App {
             prompt: prior.question,
             cwd: path.parent()?.to_path_buf(),
             explicit: Some(next),
-            meta: Default::default(),
+            meta,
         };
         self.now_what.retry_save = Some((id, job.clone()));
         self.now_what.saving = true;
@@ -1142,9 +1196,8 @@ impl App {
                 result
                     .saved
                     .as_ref()
-                    .and_then(|s| s.path.file_name())
+                    .map(|s| s.menu_location())
                     .unwrap_or_default()
-                    .to_string_lossy()
             )
         } else if good && result.action == Some(Action::Patch) {
             "Champion patched the plan".into()
@@ -1161,7 +1214,7 @@ impl App {
                 result.status.label()
             )
         } else if good && result.kind == ContestKind::NegativeNancy {
-            "Negative Nancy revised and tested the plan".into()
+            "Negative Nancy revised and reviewed the plan".into()
         } else if good && result.kind == ContestKind::BlowItUp {
             "Blow it up tested the plan".into()
         } else {
@@ -1189,10 +1242,7 @@ impl App {
         let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
-            format!(
-                "Saved to {}",
-                saved.path.file_name().unwrap_or_default().to_string_lossy()
-            )
+            format!("Saved to {}", saved.menu_location())
         } else if save_failed {
             "Save failed. Choose Save what exists to retry.".into()
         } else if result.can_save {
@@ -1205,7 +1255,29 @@ impl App {
         } else {
             headline
         };
-        let mut title = vec![headline];
+        let trust = result
+            .saved
+            .as_ref()
+            .and_then(|saved| saved.markdown.lines().nth(1))
+            .filter(|line| line.starts_with("Models: "))
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                squad_core::export::advice::provenance_with_prices(
+                    &self.session.snapshot.events,
+                    Some(result.id),
+                    None,
+                    &self.session.snapshot.document_prices,
+                )
+                .line()
+            });
+        // Keep the decision prompt beside the status, without spending another
+        // compact-header row that an expanded menu needs for its outcome.
+        let headline = format!("{headline} · Now what?");
+        let mut title = if good && deterministic.is_none() {
+            vec![trust, headline]
+        } else {
+            vec![headline, trust]
+        };
         if let Some((id, reminder)) = &self.now_what.resume_reminder
             && *id == result.id
         {
@@ -1228,7 +1300,7 @@ impl App {
             .as_ref()
             .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
         {
-            title.push(summary);
+            title.push(completion_menu_summary(&summary, is_prd));
         } else if let Some(finished) =
             self.session
                 .contests
@@ -1306,7 +1378,6 @@ impl App {
                 title.push(format!("> {draft}"));
             }
         }
-        title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
             title.push(format!("Read full error: {ERROR_DETAILS_KEY}."));
@@ -1551,7 +1622,7 @@ impl App {
         // Reading is local and never needs admission or a provider.
         if result.saved.is_some() {
             options.insert(
-                options.len() - 1,
+                if good { 0 } else { options.len() - 1 },
                 row(
                     'v',
                     if is_prd {
@@ -1578,7 +1649,11 @@ impl App {
             );
         }
         let exit = options.len() - 1;
-        let finish = if is_prd { exit } else { finish };
+        let finish = if is_prd {
+            exit
+        } else {
+            finish + usize::from(good && result.saved.is_some())
+        };
         let selected = options
             .iter()
             .position(|o| {
@@ -1758,7 +1833,7 @@ impl App {
             let fallback: &[Action] = if !retained_input {
                 &[Action::Leave]
             } else if good {
-                &[Action::Prd, Action::Read, Action::Leave]
+                &[Action::Read, Action::Prd, Action::Leave]
             } else {
                 &[Action::Models, Action::EditPlan, Action::Leave]
             };

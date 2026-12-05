@@ -91,3 +91,62 @@ fn merge_preserves_minorities_quotes_and_prior_disagreement() {
         assert!(validate_output(&WorkKind::DebuggingMerge, &data, &invalid).is_err());
     }
 }
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn debugging_keeps_all_outcomes_of_the_unselected_supporting_test() {
+    let mut report: squad_protocol::debugging::DebuggingReport = serde_json::from_value(serde_json::json!({
+        "brief":"A stale result", "limits":"Read only", "differential":[],"tables":{},"provenance":{},
+        "rounds":[{"round":1,"proposals":{"Proposal 1":{"tests":[{"localId":"t2","test":"Compare the direct database and app","procedure":"Read both views","effort":"minutes","safety":"read_only","outcomes":["Database old, app old","Database old, app new","Database new, app new","Database new, app lookup error"],"predictions":[]}],"newHypothesis":null}},"selection":null,"result":null,"elimination":null}],
+        "quotes":[],"skipped":[],"rawAnswers":[],"reason":"rounds_complete","patchAllowed":false,"narrative":null
+    })).unwrap();
+    let mut selected = report.rounds[0].proposals["Proposal 1"].tests[0].clone();
+    selected.local_id = "t1".into();
+    selected.test = "Read the application state".into();
+    selected.outcomes = vec!["Old state".into(), "New state".into()];
+    report.rounds[0]
+        .proposals
+        .get_mut("Proposal 1")
+        .unwrap()
+        .tests
+        .push(selected);
+    report.rounds[0].selection = Some(serde_json::from_value(serde_json::json!({
+        "testRef":"Proposal 1:t1", "instruction":"Read the application state",
+        "outcomes":[{"label":"O1","description":"Old state"},{"label":"O2","description":"New state"}],
+        "predictions":[],"addedHypotheses":[],
+        "notSelected":[{"testRef":"Proposal 1:t2","why":"Keep this as supporting evidence; another test was selected."}]
+    })).unwrap());
+    let saved = paid_document(
+        &squad_core::export::debugging::report_text(&report, true),
+        squad_protocol::ContestKind::Debugging,
+    );
+    for outcome in &report.rounds[0].proposals["Proposal 1"].tests[0].outcomes {
+        assert!(saved.contains(outcome), "missing {outcome}");
+    }
+}
+
+#[test]
+fn saved_debug_narrative_preserves_authored_field_names_and_literals() {
+    let literal = "MAX_RETRIES; M1.P2.L3; failedPrediction=null; consistentResults=0; 01900000-0000-7000-8000-000000000099; press Enter\n- **Kept title**: Kept title.";
+    let report: DebuggingReport = serde_json::from_value(json!({
+        "brief":"A diagnostic", "limits":"Read only", "differential":[],"tables":{},"provenance":{},"rounds":[],
+        "quotes":[],"skipped":[],"rawAnswers":[],"reason":"rounds_complete","patchAllowed":false,
+        "narrative":{"summary":literal,"nextTest":null,"patch":null,"patchRationale":"No evidence","risks":[literal]}
+    })).unwrap();
+    let full = report_text(&report, true);
+    let saved = paid_document(&full, ContestKind::Debugging);
+    assert_eq!(saved.matches(literal).count(), 2, "{saved}");
+    assert!(saved.contains("````markdown"));
+    assert!(!saved.contains("no failed prediction recorded"));
+}

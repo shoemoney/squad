@@ -15,6 +15,11 @@ fn check(name: &str, kind: ContestKind) {
         .unwrap();
         let markdown = result::render(&export, kind, &meta);
         let expected = result::outcome_summary(&markdown).unwrap();
+        // Preserve the complete outcome facts; document-relative navigation is
+        // separately required to name the local reader on this menu.
+        let expected = expected
+            .strip_suffix(" Read the result and its supporting evidence below.")
+            .unwrap_or(&expected);
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
         app.now_what.result = Some(ResultPlan {
             repeat: None,
@@ -42,8 +47,16 @@ fn check(name: &str, kind: ContestKind) {
         app.rebuild_now_what();
         let title = app.now_what.menu.as_ref().unwrap().title.join(" ");
         assert!(
-            title.contains(&expected),
+            title.contains(expected),
             "{name}/{state}: {title}\nexpected {expected}"
+        );
+        assert!(
+            title.contains(if kind == ContestKind::BassAckwardsPrd {
+                "Choose Read the PRD to review structure checks."
+            } else {
+                "Choose Read the result to review the result and supporting evidence."
+            }),
+            "{name}/{state}: {title}"
         );
         assert!(
             !title.contains("0 findings remain"),

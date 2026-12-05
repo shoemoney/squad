@@ -257,9 +257,9 @@ fn terminal_retry_and_supersession_publish_without_waiting_for_a_text_flush() {
                 .transcript
                 .message(g.message_id)
                 .unwrap()
-                .before_body[0]
-                .to_string()
-                .contains("@claude")
+                .before_body
+                .iter()
+                .any(|line| line.to_string().contains("@claude"))
         );
         let snapshot = app.session.snapshot.clone();
         app.session.restore(snapshot);

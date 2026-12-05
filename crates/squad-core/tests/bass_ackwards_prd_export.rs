@@ -64,8 +64,8 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     assert!(saved.find("## Overview").unwrap() < saved.find("## Requirements").unwrap());
     assert!(saved.find("## Requirements").unwrap() < saved.find("## Definition of done").unwrap());
     assert!(saved.find("## Milestones").unwrap() < saved.find("## Risks addressed").unwrap());
-    assert!(saved.contains("Raised by alpha. Persist alerts before sending."));
-    assert!(saved.contains("Raised by beta. Accepted: test recovery before launch."));
+    assert!(saved.contains("Raised by alpha. `\"Persist alerts before sending.\"`"));
+    assert!(saved.contains("Raised by beta. `\"Accepted: test recovery before launch.\"`"));
     assert_eq!(saved.matches("Alerts can be lost").count(), 1);
     assert!(!saved.contains("01900000") && !saved.contains("Saved evidence"));
     let shareable = squad_core::export::result::render(
@@ -79,7 +79,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         },
     );
     assert!(
-        shareable.starts_with("# Status page\n\n")
+        shareable.starts_with("# Status page\nModels: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).\n\n")
             && shareable.contains("## Overview\n\nA hosted public page with alerts.")
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
@@ -252,7 +252,7 @@ fn final_task_references_counts_and_parallel_levels_are_readable_without_editing
     assert!(body.contains("Merged into 2 ordered milestones. Keep `four milestones` literally."));
     assert!(body.contains("### Milestone 1 — Foundation\n"));
     assert!(body.contains("- Level 1: Task 1, Task 2\n"));
-    assert!(body.contains("needs: Task 1 and Task 1 complete;"));
+    assert!(body.contains("Needs:\n\n  > Task 1 and Task 1 complete"));
     assert!(body.contains("after: No prerequisites"));
     for literal in [
         format!("`{first_key}`"),
@@ -263,7 +263,7 @@ fn final_task_references_counts_and_parallel_levels_are_readable_without_editing
     ] {
         assert!(body.contains(&literal), "lost {literal}: {body}");
     }
-    assert!(text.contains("`N6`: Task 1"));
+    assert!(text.contains("### Source reference map\n") && text.contains("- Task 1\n"));
     assert!(
         text.contains(&d.overview),
         "exact supplied overview remains in evidence"
@@ -281,11 +281,12 @@ fn summarized_risk_fragments_are_disclosed_and_empty_imports_do_not_claim_no_ris
     assert!(text.contains("An incomplete retained title frag"));
     assert!(text.contains("Use a bounded retry before"));
     assert!(text.contains(
-        "[Source excerpt F1](#imported-finding-excerpt-1) (partial title/mitigation as supplied;"
+        "[Source excerpt 1](#imported-finding-excerpt-1) (partial title/mitigation as supplied;"
     ));
     assert!(text.contains("### Imported finding excerpt 1"));
     assert!(text.contains("No unresolved imported findings recorded."));
-    assert!(text.contains("does not resolve the open questions or task risks"));
+    assert!(text.contains("does not resolve other open questions or task risks."));
+    assert!(!text.contains("task risks above"));
 }
 
 fn render_review_document(d: &BassAckwardsPrdDocument) -> String {
@@ -351,12 +352,159 @@ fn review_bare_local_alias_and_source_suffix_are_disclosed_as_ambiguous() {
     let text = render_review_document(&d);
     let body = text.split("## Appendix").next().unwrap();
     assert!(
-        body.contains("needs: N6 complete; Task 2 complete."),
+        body.contains(
+            "Needs:\n\n  > Ambiguous task reference (Task 1 or Task 2) complete; Task 2 complete."
+        ),
         "{body}"
     );
-    let legend = text.lines().find(|line| line.contains("`N6`: ")).unwrap();
+    let legend = text
+        .lines()
+        .find(|line| line.starts_with("- Task 1, Task 2"))
+        .unwrap();
     assert!(
         legend.contains("Task 1") && legend.contains("Task 2"),
         "{legend}"
     );
+}
+
+#[test]
+fn paid_chain_finding_and_stable_task_references_have_defined_readable_names() {
+    let mut document: BassAckwardsPrdDocument =
+        serde_json::from_value(fixtures::document()).unwrap();
+    mint_keys(&mut document).unwrap();
+    document.milestones[0].phases[0].line_items[0].key = Some("K9".into());
+    document.open_questions = vec!["Review F19, F22, F26 and F27 before K9.".into()];
+    let ledger = [("F19", "Restore epoch guard"), ("F22", "Signed export metadata"), ("F26", "Quota headroom"), ("F27", "Clock change")].into_iter().enumerate().map(|(i,(id,title))| format!("\nSaved evidence {}:\n{}\n", i+1, serde_json::json!({"id":id,"detail":{"title":title},"status":"surviving","handling":"Needs verification"}))).collect::<String>();
+    let setup = BassAckwardsPrdSetup {
+        contest_id: ContestId::new(),
+        end_result: ledger,
+        today: None,
+        participants: vec![],
+        human_review: false,
+        rotation: vec![],
+        models: Default::default(),
+        prompt_refs: Default::default(),
+        room_words: 500,
+        plan_words: 1000,
+        prd_words: 2400,
+        data_dir: "/tmp".into(),
+        redaction_tokens: vec![],
+    };
+    let done = BassAckwardsPrdDone {
+        items: ["D1", "D2", "D3"]
+            .into_iter()
+            .map(|id| BassAckwardsPrdDoneEntry {
+                id: id.into(),
+                test: format!("Verify {id}"),
+                verified_by: "Inspection".into(),
+                support: 2,
+                source_refs: vec![],
+            })
+            .collect(),
+        single_source: vec![],
+    };
+    let text = render_document(&setup, &done, &document, &checks(&document, &done));
+    let questions = text
+        .split("## Open questions")
+        .nth(1)
+        .unwrap()
+        .split("## Risks")
+        .next()
+        .unwrap();
+    for name in [
+        "Restore epoch guard",
+        "Signed export metadata",
+        "Quota headroom",
+        "Clock change",
+        "Task 1",
+    ] {
+        assert!(questions.contains(name), "{questions}");
+    }
+    for code in ["F19", "F22", "F26", "F27", "K9"] {
+        assert!(!questions.contains(code), "{questions}");
+    }
+}
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn prd_native_and_shareable_keep_review_warnings_and_build_readback_without_completion_claims() {
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = serde_json::from_value(serde_json::json!({
+        "reviewLog":[
+            {"author":"alpha","quoteValid":true,"entry":{"ref":"R1:c1","lens":"GAPS","quote":"No prerequisites","comment":"Storage initialization assumes the development environment.","proposed":"Declare the environment prerequisite.","build":null}},
+            {"author":"beta","quoteValid":false,"entry":{"ref":"R2:C1","lens":"READBACK","quote":"An unmatched quotation","comment":"Scaffolding serves the goals; it does not complete them.","proposed":null,"build":"I would create the repository and scripts before implementing persistence."}}],
+        "mustHaveLog":[],"decisions":[],"humanNotes":[],"humanApplication":[],"skippedMembers":[],"droppedQuotes":1,"provenance":{},
+        "markdown":"# Grocery CLI\n\nA draft.\n\n## Overview\nNo prerequisites\n\n## Definition of done\n- Records persist\n\n## Milestones\n- [ ] Task 1\n\n  (after: None; done: Done item 1)\n\n## Appendix\n\n## Validation checks\nChecks have findings.\n",
+        "checks":{"mapped":true,"covered":false,"dependencies":true,"acyclic":true,"uncovered":["D1"],"levels":[],"criticalPath":[]},"path":null,"saveError":null
+    })).unwrap();
+    let native = squad_core::export::bass_ackwards_prd::saved_report_text(&report);
+    let shareable = paid_document(&native, squad_protocol::ContestKind::BassAckwardsPrd);
+    for saved in [&native, &shareable] {
+        for text in [
+            "Storage initialization assumes the development environment.",
+            "Declare the environment prerequisite.",
+            "I would create the repository and scripts before implementing persistence.",
+            "it is not anchored evidence",
+            "serves: Done item 1",
+            "- [ ] Task 1",
+        ] {
+            assert!(saved.contains(text), "missing {text}\n{saved}");
+        }
+        assert!(!saved.contains("R1:c1") && !saved.contains("R2:C1"));
+        assert!(!saved.contains("; done:"));
+    }
+}
+
+#[test]
+fn unjudged_source_tree_disclosure_keeps_author_fields_without_transport_ids() {
+    let mut tree = fixtures::tree();
+    for node in tree["nodes"].as_array_mut().unwrap() {
+        node["nodeId"] = serde_json::json!(format!("T1:{}", node["nodeId"].as_str().unwrap()));
+        if let Some(parent) = node["parent"].as_str() {
+            node["parent"] = serde_json::json!(format!("T1:{parent}"));
+        }
+    }
+    tree["todayAssumptions"] = serde_json::json!(["Repository exists"]);
+    tree["gapNote"] = serde_json::json!("Hosting still needs confirmation");
+    tree["reachesToday"] = serde_json::json!(false);
+    let done: BassAckwardsPrdDone = serde_json::from_value(serde_json::json!({"items":[
+        {"id":"D1","test":"Page reachable","verifiedBy":"Inspect","support":2,"sourceRefs":[]},
+        {"id":"D2","test":"Source retained","verifiedBy":"Inspect","support":2,"sourceRefs":[]}],"singleSource":[]})).unwrap();
+    let source = serde_json::json!([{"label":"T1","tree":tree}]);
+    let text = squad_core::export::bass_ackwards_prd::source_tree_evidence(
+        &source,
+        &std::collections::BTreeMap::from([("T1".into(), "alpha".into())]),
+        &done,
+    )
+    .unwrap();
+    for node in source[0]["tree"]["nodes"].as_array().unwrap() {
+        for field in ["deliverable", "precondition", "ownerRole", "risk"] {
+            assert!(
+                text.contains(node[field].as_str().unwrap()),
+                "missing {field}: {text}"
+            );
+        }
+    }
+    for expected in [
+        "Source tree 1 by alpha",
+        "Parent deliverable: Tree 1 source task 1",
+        "Serves: Done item 2",
+        "Repository exists",
+        "Hosting still needs confirmation",
+        "assembled without a judge merge",
+        "````markdown",
+    ] {
+        assert!(text.contains(expected), "missing {expected}: {text}");
+    }
+    assert!(!text.contains("T1:") && !text.contains("\"nodeId\"") && !text.contains("\"serves\""));
 }

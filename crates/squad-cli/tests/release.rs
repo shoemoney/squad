@@ -580,7 +580,7 @@ async fn send_text_and_json_output_and_exit_codes() {
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
     assert!(
-        text(&human).starts_with("a: Release answer\n"),
+        text(&human).starts_with("Models: fixture/reasoner-v1 · tier: unknown · Cross-check: unknown (independent\nverification unknown).\na: Release answer\n"),
         "{}",
         text(&human)
     );
@@ -996,6 +996,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             "{scope}: {}",
             text(&output)
         );
+        let committed_dir = session_dir(root.path());
         let _guard = lock(root.path());
         let exported = squad(root.path())
             .args(["export", scope, &id, "--data-dir", "data"])
@@ -1038,20 +1039,37 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         assert!(
             saved.starts_with("# ")
                 && saved.contains("## Run details")
-                && saved.contains(
-                    "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
-                ),
+                && !saved.contains("open Squad’s terminal UI")
+                && !saved.contains("choose Save (/save)")
+                && !saved.contains("Reference: `/export"),
             "{scope}: {saved}"
         );
-        // Full audit content remains exact in saved files and machine output.
+        // File and machine outputs each retain their exact owning projection.
+        let scope_value: ExportScope = serde_json::from_value(serde_json::json!(scope)).unwrap();
+        let source = squad_core::export::StoreExportSource::new(committed_dir.join("squad.db"));
+        assert_eq!(
+            saved,
+            squad_core::export::saved_document(
+                &source,
+                scope_value.clone(),
+                Some(id.parse().unwrap())
+            )
+            .unwrap(),
+            "{scope}"
+        );
         let machine = squad(root.path())
             .args(["export", scope, &id, "--json", "--data-dir", "data"])
             .output_when_ready()
             .unwrap();
         assert!(machine.status.success(), "{scope}: {machine:?}");
         let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
-        assert_eq!(record["text"].as_str().unwrap(), saved, "{scope}");
-        assert_eq!(saved.split("\n\n").nth(1).unwrap(), summary, "{scope}");
+        let archive = record["text"].as_str().unwrap();
+        assert_eq!(
+            archive,
+            squad_core::export::export(&source, scope_value, Some(id.parse().unwrap())).unwrap(),
+            "{scope}"
+        );
+        assert_eq!(archive.split("\n\n").nth(1).unwrap(), summary, "{scope}");
         // Human presentation retains the public summary without protocol data.
         assert!(
             !document
@@ -1556,7 +1574,10 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
                 "{markdown}"
             ),
             Some(reason) => assert!(
-                markdown.contains(&format!("· stopped · {reason}")),
+                markdown.contains(&format!(
+                    "· stopped · {}",
+                    squad_protocol::human::humanize(reason)
+                )) && markdown.contains(&format!("\"terminalReason\": \"{reason}\"")),
                 "{markdown}"
             ),
         }

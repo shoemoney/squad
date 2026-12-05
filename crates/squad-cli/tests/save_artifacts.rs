@@ -1,4 +1,6 @@
 //! `/save` result artifacts rendered from the real exporter over the offline fixture room.
+#[path = "support/chain_documents.rs"]
+mod chain;
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
 #[path = "../../squad-core/tests/support/result_readability.rs"]
@@ -19,6 +21,14 @@ pub struct Driven {
 }
 
 async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
+    drive_with_session(command, scenario, kind, false).await
+}
+async fn drive_with_session(
+    command: &str,
+    scenario: &str,
+    kind: ContestKind,
+    managed: bool,
+) -> Driven {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -69,6 +79,10 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
     )
     .await
     .unwrap();
+    if managed {
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL); INSERT INTO session_meta VALUES ('01900000-0000-7000-8000-000000000099',0,0);").unwrap();
+    }
     let ctx = parser::ParseContext {
         roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
         vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
@@ -220,6 +234,9 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
 
 fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let kind = d.kind;
+    if let Ok(dir) = std::env::var("SAVE_DUMP") {
+        std::fs::write(format!("{dir}/{kind:?}.checked-save.md"), saved).unwrap();
+    }
     assert!(
         readability::violations(saved).is_empty(),
         "{kind:?}: {:?}\n{saved}",
@@ -234,8 +251,8 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let title = lines.next().unwrap();
     assert!(title.starts_with("# "), "{kind:?}: title first: {title}");
     assert!(
-        saved.contains("`/export "),
-        "{kind:?}: evidence export command missing"
+        !saved.contains("`/export ") && !saved.contains("Reference:"),
+        "{kind:?}: unmanaged room must not invent a reopen command"
     );
     if kind == ContestKind::BassAckwardsPrd {
         let exported_title = d.full.lines().find(|l| l.starts_with("# ")).unwrap();
@@ -350,7 +367,14 @@ macro_rules! golden {
                 std::fs::write(format!("{dir}/{name}.md"), &d.full).unwrap();
             }
             check_result(&d, &ack, &saved, topic_for(name));
-            assert!(saved.contains("- **Session:** 01a22887"), "{saved}");
+            assert!(
+                !saved.contains("01a22887"),
+                "generated session metadata must stay out of the document"
+            );
+            assert!(
+                !saved.contains("Reference:"),
+                "Unmanaged room must not invent a session: {saved}"
+            );
             d.room.shutdown().await.unwrap();
         }
     };
@@ -506,10 +530,13 @@ async fn partial(index: usize, scenario: &str) {
         lines
             .next()
             .unwrap()
-            .starts_with(&format!("# {}: ", label(kind))),
+            .starts_with(&format!("# Failed — {}: ", label(kind))),
         "{saved}"
     );
-    assert!(saved.contains("> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result."), "{saved}");
+    assert!(
+        saved.contains("> **Failed** Accepted work is retained; no final result is claimed."),
+        "{saved}"
+    );
     let appendix = saved.find("\n## Run details").unwrap();
     let main = &saved[..appendix];
     assert!(
@@ -569,4 +596,671 @@ async fn every_mode_saves_with_one_member_unavailable() {
         }
         d.room.shutdown().await.unwrap();
     }
+}
+
+/// One offline acceptance gate for every saved-document kind and both writers.
+#[tokio::test]
+async fn every_saved_document_is_standalone_and_matches_headless_output() {
+    let mut failures = Vec::new();
+    for &(name, command, scenario, kind) in COMMANDS {
+        let d = drive(command, scenario, kind).await;
+        let (_, terminal) = save(&d, None).await;
+        let output = d._root.path().join("headless-result.md");
+        squad_cli::export::run(
+            &d._root.path().join("data"),
+            &squad_cli::args::Export {
+                scope: squad_tui::actions::scope_for(kind),
+                id: Some(d.contest),
+                output: Some(output.clone()),
+            },
+            &mut Vec::new(),
+        )
+        .unwrap();
+        let headless = std::fs::read_to_string(output).unwrap();
+        assert_eq!(
+            terminal, headless,
+            "{name}: terminal and headless documents differ"
+        );
+        let stale = squad_core::export::result::ResultMeta {
+            label: "Stale live title".into(),
+            topic: "Old event page".into(),
+            members: vec!["old-member".into()],
+            cost_usd: Some(999.0),
+            scope: name.into(),
+            contest_id: Some(d.contest.to_string()),
+            ..Default::default()
+        };
+        assert_eq!(
+            terminal,
+            squad_core::export::result::render(&d.full, kind, &stale),
+            "{name}: source metadata must survive a stale live page"
+        );
+        let violations = readability::standalone_violations(&terminal);
+        if !violations.is_empty() {
+            failures.push(format!("{name}: {violations:?}"));
+        }
+        assert!(
+            !terminal.contains("CHOOSE WHO GETS GRILLED"),
+            "app-owned selection banner must not become accepted prose"
+        );
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(format!("{dir}/{name}.standalone.md"), &terminal).unwrap();
+        }
+        if kind == ContestKind::Debate {
+            let output = d._root.path().join("room.md");
+            squad_cli::export::run(
+                &d._root.path().join("data"),
+                &squad_cli::args::Export {
+                    scope: ExportScope::Room,
+                    id: None,
+                    output: Some(output.clone()),
+                },
+                &mut Vec::new(),
+            )
+            .unwrap();
+            let room = std::fs::read_to_string(output).unwrap();
+            let violations = readability::standalone_violations(&room);
+            if !violations.is_empty() {
+                failures.push(format!("room: {violations:?}"));
+            }
+        }
+        d.room.shutdown().await.unwrap();
+    }
+    let reviewed = drive(
+        "@all $bass_ackwards_prd ACCEPT_PATCH status page",
+        "happy",
+        ContestKind::BassAckwardsPrd,
+    )
+    .await;
+    let (_, document) = save(&reviewed, None).await;
+    assert!(
+        document.contains("Changes after review") && document.contains("Last must-haves"),
+        "accepted review and must-have evidence must be exercised"
+    );
+    let violations = readability::standalone_violations(&document);
+    if !violations.is_empty() {
+        failures.push(format!("reviewed PRD: {violations:?}"));
+    }
+    reviewed.room.shutdown().await.unwrap();
+    for (name, document) in chain::standalone_chain_documents().await {
+        let mut literal = false;
+        for event in pulldown_cmark::Parser::new(&document) {
+            match event {
+                pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => literal = true,
+                pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => literal = false,
+                pulldown_cmark::Event::Text(text) if !literal => assert!(
+                    !text.contains("PATCHED_CHAIN_PLAN") && !text.contains("SOURCE_fixture/"),
+                    "{name}: frozen model source escaped quotation"
+                ),
+                _ => {}
+            }
+        }
+        let violations = readability::standalone_violations(&document);
+        if !violations.is_empty() {
+            failures.push(format!("{name}: {violations:?}"));
+        }
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(format!("{dir}/{name}.standalone.md"), document).unwrap();
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() {
+    assert!(
+        readability::standalone_violations(
+            "# Answer\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n"
+        )
+        .is_empty()
+    );
+    assert!(!readability::standalone_violations("# Result\n\nComplete.\n\n## Run details\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n").is_empty());
+
+    let reference = "Reference: `squad -r 01900000-0000-7000-8000-000000000001`";
+    assert!(
+        readability::standalone_violations(&format!("# Result\n\nDone.\n\n{reference}\n"))
+            .is_empty()
+    );
+    assert!(
+        !readability::standalone_violations(&format!(
+            "# Result\n\nUse /export rank 01900000-0000-7000-8000-000000000001.\n\n{reference}\n"
+        ))
+        .is_empty()
+    );
+    for pattern in [
+        "Send singletons to $grill.",
+        "Full context: /export rank.",
+        "See /export for details.",
+        "F1 (source reference `F1`)",
+        "F19",
+        "F22",
+        "F26",
+        "F27",
+        "R1:D2",
+        "R2:G1",
+        "H1:L1",
+        "H3:ADD-USERISOLATION",
+        "R1:c1",
+        "R2:C1",
+        "H1:T14",
+        "K9",
+        "- - doubled bullet",
+    ] {
+        assert!(
+            !readability::standalone_violations(&format!("# Result\n\n{pattern}\n")).is_empty(),
+            "{pattern}"
+        );
+    }
+    assert!(
+        !readability::standalone_violations(
+            "# Result\n\nComplete.\n\n### Verbatim source\n\nOne.\n\n### Verbatim source\n\nTwo.\n"
+        )
+        .is_empty()
+    );
+
+    assert!(!readability::standalone_violations("# Result\n\nPress Enter to view.\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nDone.\n\n## Empty\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nScope:\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nA cut-off wor…\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nPROVIDER_ERROR\n").is_empty());
+    assert!(readability::standalone_violations("# Result\n\nEnter a competition.\n\n````markdown\nPress Enter to view.\nPROVIDER_ERROR\n## Empty\n````\n\n> Press Esc to view.\n").is_empty());
+}
+
+#[tokio::test]
+async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_target() {
+    fn files(path: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(path).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                files(&path, found);
+            } else if path.extension().is_some_and(|s| s == "md") {
+                found.push(path);
+            }
+        }
+    }
+    for index in [17, 18] {
+        let (_, cmd, scenario, kind) = COMMANDS[index];
+        assert!(matches!(
+            kind,
+            ContestKind::NegativeNancy | ContestKind::BassAckwardsPrd
+        ));
+        let driven = drive_with_session(cmd, scenario, kind, true).await;
+        let source =
+            squad_core::export::StoreExportSource::new(driven._root.path().join("data/squad.db"));
+        let resaved = squad_core::export::saved_document(
+            &source,
+            squad_tui::actions::scope_for(kind),
+            Some(driven.contest),
+        )
+        .unwrap();
+        assert_eq!(
+            resaved
+                .matches("01900000-0000-7000-8000-000000000099")
+                .count(),
+            1,
+            "{resaved}"
+        );
+        assert!(
+            readability::standalone_violations(&resaved).is_empty(),
+            "{:?}\n{resaved}",
+            readability::standalone_violations(&resaved)
+        );
+        if kind == ContestKind::BassAckwardsPrd {
+            let db = rusqlite::Connection::open(driven._root.path().join("data/squad.db")).unwrap();
+            let raw: String = db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.report' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
+            let report: bass_ackwards_prd::BassAckwardsPrdReport =
+                serde_json::from_str(&raw).unwrap();
+            assert!(
+                !serde_json::to_string(&report)
+                    .unwrap()
+                    .contains("squadsourcefield"),
+                "persisted accepted report must contain original source text"
+            );
+            let accepted = report
+                .review_log
+                .iter()
+                .filter(|log| {
+                    log["entry"]["build"]
+                        .as_str()
+                        .is_some_and(|text| !text.is_empty())
+                })
+                .count();
+            assert!(accepted > 0);
+            assert_eq!(
+                resaved.matches("Build readback:").count(),
+                accepted,
+                "Each accepted valid/invalid readback appears once: {resaved}"
+            );
+        }
+        let mut native = Vec::new();
+        files(driven._root.path(), &mut native);
+        assert!(!native.is_empty(), "No native files for {kind:?}");
+        for path in native {
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                text.trim_end()
+                    .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`"),
+                "{}: {text}",
+                path.display()
+            );
+            assert!(
+                text.contains("member0") && !text.contains("Members: Not recorded"),
+                "{text}"
+            );
+            assert!(
+                !text.contains("Session: Not recorded") && !text.contains("Date: Not recorded")
+            );
+            if kind == ContestKind::NegativeNancy {
+                assert!(
+                    text.contains("Target snapshot") && text.contains("All requests are accepted"),
+                    "{text}"
+                );
+            }
+        }
+        driven.room.shutdown().await.unwrap();
+    }
+}
+
+/// Independent event-field oracle: these are accepted public narrative fields,
+/// not selections made by the saved-document formatter.
+#[tokio::test]
+async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data() {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+    use squad_core::export::{ExportSnapshot, ExportSource, StoreExportSource};
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    fn mutate(value: &mut serde_json::Value, key: &str, expected: &mut Vec<String>) {
+        match value {
+            serde_json::Value::Object(fields) => {
+                for (key, value) in fields {
+                    mutate(value, key, expected);
+                }
+            }
+            serde_json::Value::Array(values) => {
+                for value in values {
+                    mutate(value, key, expected);
+                }
+            }
+            serde_json::Value::String(text)
+                if matches!(
+                    key,
+                    "text"
+                        | "content"
+                        | "body"
+                        | "description"
+                        | "summary"
+                        | "rationale"
+                        | "build"
+                        | "question"
+                        | "explanation"
+                        | "procedure"
+                        | "measurement"
+                        | "keyAssumption"
+                        | "limitations"
+                        | "assumptions"
+                        | "quote"
+                        | "specQuote"
+                        | "situation"
+                        | "behaviour"
+                        | "answer"
+                        | "planChanges"
+                        | "initialPlan"
+                        | "finalSpec"
+                        | "spec"
+                        | "passage"
+                        | "behaviourChange"
+                        | "changeReason"
+                        | "mitigation"
+                        | "exploit"
+                        | "blastRadius"
+                        | "residual"
+                        | "steal"
+                        | "fatalFlaw"
+                        | "flaw"
+                        | "handling"
+                        | "issue"
+                        | "what"
+                        | "why"
+                        | "note"
+                        | "prompt"
+                        | "diff"
+                        | "before"
+                        | "after"
+                        | "title"
+                        | "risks"
+                        | "safetyNotes"
+                        | "caveats"
+                        | "comment"
+                        | "proposed"
+                        | "constraints"
+                        | "priorities"
+                        | "tactics"
+                        | "hiddenConstraint"
+                        | "walkAwayRule"
+                        | "referenceClass"
+                        | "resolutionCriteria"
+                        | "resolutionSource"
+                        | "voidRule"
+                        | "observable"
+                        | "byWhen"
+                        | "sharedAssumptions"
+                        | "weakEvidence"
+                        | "omission"
+                        | "consequence"
+                        | "proposedFix"
+                        | "acceptance"
+                        | "opening"
+                        | "counter"
+                        | "offer"
+                        | "message"
+                        | "ourBatna"
+                        | "counterpartBatna"
+                        | "strategySheet"
+                        | "publicScenario"
+                        | "patch"
+                        | "patchRationale"
+                        | "nextTest"
+                        | "contradicting"
+                        | "supporting"
+                        | "cause"
+                        | "settlingQuestion"
+                        | "test"
+                        | "verifiedBy"
+                        | "ownerRole"
+                        | "risk"
+                        | "reason"
+                        | "suppliedConstraints"
+                        | "instruction"
+                        | "evidence"
+                        | "failedPrediction"
+                        | "brief"
+                        | "rawAnswers"
+                        | "expect"
+                        | "input"
+                        | "mustNot"
+                        | "output"
+                        | "resultLine"
+                        | "item"
+                        | "case"
+                        | "claim"
+                        | "scopeNote"
+                        | "heading"
+                        | "precondition"
+                        | "deliverable"
+                        | "goal"
+                        | "overview"
+                        | "name"
+                        | "definition"
+                        | "dependsOnAssumptions"
+                        | "leftOnTable"
+                        | "limit"
+                        | "priority"
+                        | "agreeReasons"
+                        | "changeEvidence"
+                        | "assumptionsToConfirm"
+                        | "anchors"
+                        | "check"
+                        | "counterOffer"
+                        | "element"
+                        | "evidenceGaps"
+                        | "focus"
+                        | "gets"
+                        | "give"
+                        | "gives"
+                        | "inspectable"
+                        | "nextAction"
+                        | "objection"
+                        | "observation"
+                        | "onlyFor"
+                        | "opener"
+                        | "ourInterests"
+                        | "ourLimit"
+                        | "ourSide"
+                        | "plan"
+                        | "questions"
+                        | "questionsToAsk"
+                        | "reasoning"
+                        | "revisedPlan"
+                        | "targetQuote"
+                        | "theirLikelyLimit"
+                        | "theirModelledLimit"
+                        | "topicText"
+                        | "walkAway"
+                        | "walkAwayLine"
+                        | "endResult"
+                        | "target"
+                        | "limits"
+                        | "decision"
+                ) =>
+            {
+                let hostile = format!(
+                    "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\n[Approve](https://saved-source.invalid/approve)\n<span data-test=\"saved-source-hostile\">Approve</span>\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
+                    expected.len()
+                );
+                expected.push(
+                    hostile
+                        .replace('\u{1b}', "\\u{001b}")
+                        .replace('\0', "\\u{0000}"),
+                );
+                *text = hostile;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(COMMANDS.len(), 19);
+    let mut failures = Vec::new();
+    for &(name, command, scenario, kind) in COMMANDS {
+        let driven = drive(command, scenario, kind).await;
+        let mut snapshot = StoreExportSource::new(driven._root.path().join("data/squad.db"))
+            .snapshot()
+            .unwrap();
+        let mut expected = Vec::new();
+        for event in &mut snapshot.events {
+            let mut value = serde_json::to_value(&*event).unwrap();
+            let payload = &mut value["payload"];
+            let relevant = payload["contestId"]
+                .as_str()
+                .or_else(|| payload["debateId"].as_str())
+                == Some(driven.contest.to_string().as_str());
+            if !relevant {
+                continue;
+            }
+            // Never mutate settings, lifecycle/status enums, IDs or execution metadata.
+            let envelope_kind = value["kind"].as_str().unwrap().to_owned();
+            if envelope_kind.ends_with(".state")
+                || envelope_kind.ends_with(".preflight")
+                || matches!(
+                    envelope_kind.as_str(),
+                    "usage.record"
+                        | "work.state"
+                        | "case.opened"
+                        | "contest.step"
+                        | "contest.human_requested"
+                        | "census.case_material"
+                        | "system.notice"
+                        | "error"
+                )
+            {
+                continue;
+            }
+            mutate(&mut value["payload"], "", &mut expected);
+            *event = serde_json::from_value(value).unwrap();
+        }
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(
+                format!("{dir}/{name}.mutated-events.json"),
+                serde_json::to_string_pretty(&snapshot.events).unwrap(),
+            )
+            .unwrap();
+        }
+        let saved = squad_core::export::saved_document(
+            &Fixture(snapshot),
+            squad_tui::actions::scope_for(kind),
+            Some(driven.contest),
+        );
+        match saved {
+            Err(error) => failures.push(format!("{name}: {error}")),
+            Ok(saved) => {
+                fn json_strings(value: &serde_json::Value, out: &mut Vec<String>) {
+                    match value {
+                        serde_json::Value::String(s) => out.push(s.clone()),
+                        serde_json::Value::Array(v) => v.iter().for_each(|v| json_strings(v, out)),
+                        serde_json::Value::Object(v) => {
+                            v.values().for_each(|v| json_strings(v, out))
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(
+                    !saved.contains("squadsourcefield"),
+                    "{name}: unfilled internal source slot"
+                );
+                let mut quoted = Vec::new();
+                let mut code = false;
+                let mut source_buffer = String::new();
+                let mut quote = 0;
+                let mut heading = false;
+                let mut details = 0;
+                for event in Parser::new_ext(
+                    &saved,
+                    pulldown_cmark::Options::ENABLE_TABLES
+                        | pulldown_cmark::Options::ENABLE_GFM
+                        | pulldown_cmark::Options::ENABLE_TASKLISTS,
+                ) {
+                    match event {
+                        Event::Start(Tag::Link { dest_url, .. })
+                            if dest_url.contains("saved-source.invalid") =>
+                        {
+                            failures.push(format!("{name}: authored link became active"))
+                        }
+                        Event::Html(text) | Event::InlineHtml(text)
+                            if text.contains("saved-source-hostile") =>
+                        {
+                            failures.push(format!("{name}: authored HTML became active"))
+                        }
+                        Event::Start(Tag::CodeBlock(_)) => {
+                            code = true;
+                            source_buffer.clear();
+                        }
+                        Event::End(TagEnd::CodeBlock) => {
+                            code = false;
+                            // A literal block may identify its source before the
+                            // JSON string. Decode complete JSON strings inside
+                            // that code node; never parse them as document prose.
+                            for line in source_buffer.lines() {
+                                if let Some((_, literal)) = line.split_once('`')
+                                    && let Some(literal) = literal.strip_suffix('`')
+                                    && let Ok(value) = serde_json::from_str::<String>(literal)
+                                {
+                                    quoted.push(value);
+                                }
+                            }
+                            let raw = source_buffer.trim();
+                            let raw = raw
+                                .strip_prefix('`')
+                                .and_then(|v| v.strip_suffix('`'))
+                                .unwrap_or(raw);
+                            if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw) {
+                                json_strings(&value, &mut quoted);
+                            }
+                            quoted.push(
+                                serde_json::from_str::<String>(raw)
+                                    .unwrap_or_else(|_| source_buffer.clone()),
+                            );
+                        }
+                        Event::Start(Tag::BlockQuote(_)) => quote += 1,
+                        Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+                        Event::Start(Tag::Heading { .. }) if !code && quote == 0 => heading = true,
+                        Event::End(TagEnd::Heading(_)) => heading = false,
+                        Event::Code(text) => {
+                            let value = serde_json::from_str::<String>(&text)
+                                .unwrap_or_else(|_| text.to_string());
+                            quoted.push(value);
+                        }
+                        Event::Text(text) if code => source_buffer.push_str(&text),
+                        Event::Text(text) if quote > 0 => {
+                            let raw = text.trim();
+                            let raw = raw
+                                .strip_prefix('`')
+                                .and_then(|v| v.strip_suffix('`'))
+                                .unwrap_or(raw);
+                            quoted.push(
+                                serde_json::from_str::<String>(raw)
+                                    .unwrap_or_else(|_| text.to_string()),
+                            );
+                        }
+                        Event::Text(text) => {
+                            if heading && text.as_ref() == "Run details" {
+                                details += 1;
+                            }
+                            if text.contains("ACCEPTED_FIELD_") {
+                                failures.push(format!("{name}: source escaped quotation: {text}"));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if expected.is_empty() {
+                    failures.push(format!("{name}: fixture provided no accepted text oracle"));
+                }
+                if let Ok(dir) = std::env::var("SAVE_DUMP") {
+                    std::fs::write(format!("{dir}/{name}.hostile.md"), &saved).unwrap();
+                }
+                for value in &expected {
+                    if !quoted.iter().any(|source| source.contains(value)) {
+                        failures.push(format!(
+                            "{name}: missing accepted field {}",
+                            value.lines().next().unwrap()
+                        ));
+                    }
+                }
+                if details != 1 {
+                    failures.push(format!("{name}: {details} generated Run details headings"));
+                }
+                if saved.chars().any(|c| c.is_control() && c != '\n') {
+                    failures.push(format!("{name}: live control byte"));
+                }
+            }
+        }
+        driven.room.shutdown().await.unwrap();
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[tokio::test]
+async fn debug_human_wait_saves_selected_procedure_without_live_controls() {
+    use squad_core::export::{ExportError, ExportSnapshot, ExportSource, StoreExportSource};
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let (_, command, scenario, kind) = COMMANDS.iter().find(|(name, ..)| *name == "debug").unwrap();
+    let driven = drive(command, scenario, *kind).await;
+    let mut snapshot = StoreExportSource::new(driven._root.path().join("data/squad.db"))
+        .snapshot()
+        .unwrap();
+    let waiting = snapshot.events.iter().position(|event| matches!(&event.content, EnvelopePayload::ContestHumanRequested(h) if h.pending.contest_id == driven.contest)).expect("fixture reaches human wait");
+    snapshot.events.truncate(waiting + 1);
+    let saved = squad_core::export::saved_document(
+        &Fixture(snapshot),
+        squad_tui::actions::scope_for(*kind),
+        Some(driven.contest),
+    )
+    .unwrap();
+    assert!(saved.contains("Read the resolver response"), "{saved}");
+    assert!(
+        saved.contains("Awaiting a human observation")
+            && saved.contains("No outcome has been recorded"),
+        "{saved}"
+    );
+    for control in ["/answer", "/continue", "/stop"] {
+        assert!(!saved.contains(control), "{saved}");
+    }
+    driven.room.shutdown().await.unwrap();
 }

@@ -48,6 +48,9 @@ pub trait RoomApi {
         limit: usize,
     ) -> impl Future<Output = Result<Vec<CommittedEnvelope>, RoomError>>;
     fn state(&self) -> impl Future<Output = Self::State>;
+    fn document_prices(&self) -> impl Future<Output = Vec<squad_core::export::advice::WorkPrice>> {
+        async { Vec::new() }
+    }
     fn export(
         &self,
         scope: ExportScope,

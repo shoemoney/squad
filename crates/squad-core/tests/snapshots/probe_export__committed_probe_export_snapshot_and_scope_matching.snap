@@ -13,7 +13,7 @@ expression: "render(&snapshot, ExportScope::Probe, Some(contest)).unwrap()"
 |_|   |_| \_\\___/|____/|_____|
 ```
 
-## Probe 019b0000-0000-7000-8000-000000000001
+## Probe
 
 ## Diagnostic brief
 
@@ -95,15 +95,15 @@ Do not open or modify the case
 
 ## Frozen anonymous items
 
-## Loose connector
+## `"Loose connector"`
 
 Loose connector
 
-## Regulator vibration
+## `"Regulator vibration"`
 
 Regulator vibration
 
-## Read indicator
+## `"Read indicator"`
 
 Read indicator
 
@@ -133,17 +133,17 @@ delta
 
 ## Prediction matrix
 
-## Explanation Loose connector
+## Explanation `"Loose connector"`
 
-## Check Read indicator
+## Check `"Read indicator"`
 
 red
 
 Conditional on the explanation
 
-## Explanation Regulator vibration
+## Explanation `"Regulator vibration"`
 
-## Check Read indicator
+## Check `"Read indicator"`
 
 green
 
@@ -156,20 +156,20 @@ Start at Step 3
 ## Node Step 1
 
 Remaining possibilities:
-- Regulator vibration
+- `"Regulator vibration"`
 
 Review regulator documentation
 
 ## Node Step 2
 
 Remaining possibilities:
-- Loose connector
+- `"Loose connector"`
 
 Inspect the connector within the brief's limits
 
 ## Node Step 3
 
-Check Read indicator: measure Indicator color
+Check `"Read indicator"`: measure Indicator color
 
 green → Step 1
 
@@ -180,8 +180,8 @@ Unexpected result → Step 4; reopen the diagnostic brief.
 ## Node Step 4
 
 Remaining possibilities:
-- Loose connector
-- Regulator vibration
+- `"Loose connector"`
+- `"Regulator vibration"`
 
 Reopen the brief; neither predicted result occurred
 
