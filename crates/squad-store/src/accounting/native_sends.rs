@@ -1259,6 +1259,29 @@ pub(super) fn reconcile_managed(db: &Connection, record: &UsageRecord) -> Result
     Ok(())
 }
 
+/// On terminal cleanup, release cash still owned by the logical generation.
+/// The attached physical send keeps its own cash, identity and outcome.
+pub(super) fn release_terminal_generation_remainders(db: &Connection, work: WorkId) -> Result<()> {
+    let mut statement = db.prepare(
+        "SELECT start_id,generation_attempt FROM admission_starts
+         WHERE generation_work_id=? AND state IN ('sending','unknown')",
+    )?;
+    let sends = statement
+        .query_map([work.to_string()], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, u32>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (start, attempt) in sends {
+        if marker(db, work, attempt)?.is_some_and(|m| {
+            field(&m, "activeStart").as_str() == Some(start.as_str())
+                && field(&m, "pending").is_null()
+        }) {
+            release_remainder(db, work, attempt)?;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn release_known_generation(db: &Connection, work: WorkId) -> Result<()> {
     // A late bill can coexist with cash returned by a newer unsent grant.
     // The native marker below determines whether that cash can be released.
@@ -2344,6 +2367,100 @@ mod tests {
     }
 
     #[test]
+    fn terminal_deadline_releases_only_the_untransferred_logical_remainder() -> Result<()> {
+        const WIRE: i64 = 17_310;
+        const REMAINDER: i64 = 23_925;
+        const DAY: &str = "2026-12-04";
+
+        for state in ["sending", "unknown", "prepared"] {
+            let store = crate::Store::open(":memory:")?;
+            store.call(move |db| {
+                let mut grant = fixture(db);
+                let work = grant.work.work_id;
+                let now = chrono::Utc::now();
+                let tx = db.transaction()?;
+                tx.execute(
+                    "UPDATE catalog SET context_length=131072,pricing_json=?",
+                    [json!({"prompt":"0.000001","completion":"0"}).to_string()],
+                )?;
+                let hold = prepare_generation(
+                    &tx,
+                    &mut grant,
+                    now,
+                    DAY,
+                    Some((WIRE + REMAINDER) as u64),
+                    1_000_000,
+                )?;
+                assert_eq!(hold.amount_micros(), WIRE + REMAINDER);
+                prepare_wire(&tx, &hold, "deadline", WIRE)?;
+                if state != "prepared" {
+                    send_wire(&tx, "deadline")?;
+                }
+                if state == "unknown" {
+                    tx.execute(
+                        "UPDATE admission_starts SET state='unknown' WHERE start_id='deadline'",
+                        [],
+                    )?;
+                }
+
+                // Lease cleanup alone may leave work recoverable. It must
+                // not release the active generation remainder.
+                release_unstarted_lease(&tx, work)?;
+                assert_eq!(daily(&tx, DAY)?.reserved_micros, WIRE + REMAINDER);
+                let before = marker(&tx, work, 1)?.unwrap();
+                tx.execute(
+                    "UPDATE work SET execution_deadline=? WHERE work_id=?",
+                    params![
+                        (now - chrono::Duration::seconds(1)).to_rfc3339(),
+                        work.to_string()
+                    ],
+                )?;
+                let seq: i64 = tx.query_row("SELECT MAX(seq) FROM events", [], |r| r.get(0))?;
+                crate::work::finish(&tx, work, WorkStatus::Failed, Cursor::new(seq).unwrap())?;
+                release_unstarted_work(&tx, work)?;
+                assert_eq!(marker(&tx, work, 1)?.unwrap(), before);
+                let wire: (String, i64) = tx.query_row(
+                    "SELECT state,amount_micros FROM admission_starts WHERE start_id='deadline'",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
+                assert_eq!(wire, (state.into(), WIRE));
+
+                let spend = daily(&tx, DAY)?;
+                if state == "prepared" {
+                    // The physical permit has not yet proved abandonment.
+                    assert_eq!(
+                        (spend.reserved_micros, spend.unknown_calls),
+                        (WIRE + REMAINDER, 0)
+                    );
+                    release_daily(&tx, DAY, WIRE)?;
+                    native_prepaid::run_delta(&tx, "native-run", -WIRE)?;
+                    tx.execute(
+                        "UPDATE admission_starts SET state='abandoned' WHERE start_id='deadline'",
+                        [],
+                    )?;
+                    abandon_generation_send(&tx, "deadline")?;
+                    abandon_generation_send(&tx, "deadline")?;
+                    assert_eq!(daily(&tx, DAY)?.reserved_micros, 0);
+                } else {
+                    assert_eq!(
+                        (spend.reserved_micros, spend.unknown_calls),
+                        (WIRE, 1),
+                        "{state}"
+                    );
+                    settle_wire(&tx, "deadline", 7, None)?;
+                    finish_generation_send(&tx, "deadline", false)?;
+                    assert_eq!(daily(&tx, DAY)?.spent_micros, 7);
+                    assert_eq!(daily(&tx, DAY)?.reserved_micros, 0);
+                }
+                tx.commit()?;
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+
+    #[test]
     fn deleting_work_during_send_preserves_only_financial_evidence_and_never_recreates_cash() {
         for zero in [false, true] {
             let store = crate::Store::open(":memory:").unwrap();
@@ -2364,6 +2481,7 @@ mod tests {
                     // Normal clear releases the future dispatch pool, then removes
                     // Work while the current physical charge remains unresolved.
                     release_unstarted_work(&tx, grant.work.work_id)?;
+                    assert_eq!(daily(&tx, "2026-12-04")?.reserved_micros, 220);
                     tx.execute(
                         "DELETE FROM work WHERE work_id=?",
                         [grant.work.work_id.to_string()],

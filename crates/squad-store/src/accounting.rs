@@ -132,6 +132,7 @@ pub fn release_unstarted(db: &Connection) -> Result<()> {
             .parse()
             .map_err(|_| invalid("Invalid native generation work"))?;
         native_sends::release_known_generation(db, work)?;
+        native_sends::release_terminal_generation_remainders(db, work)?;
         native_prepaid::release_work(db, work)?;
     }
     let mut query = db.prepare(
@@ -1058,6 +1059,7 @@ pub fn release_prepaid_work_in(tx: &rusqlite::Transaction<'_>, work: WorkId) -> 
 /// Started unknown amounts and the owning plan's remaining pool are independent.
 pub fn release_unstarted_work(db: &Connection, work: WorkId) -> Result<()> {
     release_unstarted_lease(db, work)?;
+    native_sends::release_terminal_generation_remainders(db, work)?;
     native_prepaid::release_work(db, work)
 }
 

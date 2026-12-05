@@ -250,6 +250,7 @@ pub(super) fn release_before_delete(tx: &rusqlite::Transaction<'_>, work: WorkId
         native_sends::abandon_generation_send(tx, &start)?;
     }
     native_sends::release_known_generation(tx, work)?;
+    native_sends::release_terminal_generation_remainders(tx, work)?;
     release_work(tx, work)
 }
 
