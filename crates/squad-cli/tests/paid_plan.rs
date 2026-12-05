@@ -711,7 +711,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             "@member0 @member1 $debate Which queue design?",
             "--json",
         ],
-        vec!["send", "@all $grill Design a durable queue", "--json"],
+        vec!["send", "@member0 @member1 @member2 $grill", "--json"],
         vec!["run", "plan", "Design a durable queue", "--json"],
     ] {
         let root = tempfile::tempdir().unwrap();
@@ -719,6 +719,25 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             .await
             .unwrap();
         let proxy = full_catalog(&server, false).await;
+        let (starting_posts, starting_work) = if args[1].ends_with("$grill") {
+            let seed = command(root.path(), &server)
+                .env("OPENROUTER_BASE_URL", &proxy.base)
+                .args([
+                    "send",
+                    "@member0 Draft a durable queue plan",
+                    "--yes",
+                    "--json",
+                ])
+                .output()
+                .await
+                .unwrap();
+            assert!(seed.status.success(), "{seed:?}");
+            assert_eq!(server.chat_bodies().len(), 1);
+            assert_eq!(work_count(root.path()), 1);
+            (1, 1)
+        } else {
+            (0, 0)
+        };
         let result = tokio::time::timeout(
             std::time::Duration::from_secs(60),
             command(root.path(), &server)
@@ -733,7 +752,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
         .expect("refusal must terminate")
         .unwrap();
         assert!(
-            server.chat_bodies().is_empty(),
+            server.chat_bodies().len() == starting_posts,
             "unapproved {args:?} formed {} provider requests; exit {:?}",
             server.chat_bodies().len(),
             result.status.code()
@@ -787,10 +806,14 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             "{args:?}: {text}"
         );
         assert!(
-            server.chat_bodies().is_empty(),
+            server.chat_bodies().len() == starting_posts,
             "{args:?} formed a provider request"
         );
-        assert_eq!(work_count(root.path()), 0, "{args:?} allocated work");
+        assert_eq!(
+            work_count(root.path()),
+            starting_work,
+            "{args:?} allocated work"
+        );
     }
 }
 
