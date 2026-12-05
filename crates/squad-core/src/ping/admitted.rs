@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 pub(crate) struct Sweep {
     id: String,
+    run_id: EventId,
     policy: AdmissionPolicy,
     calls: BTreeMap<String, DispatchContract>,
     results: Vec<PingResult>,
@@ -118,6 +119,7 @@ pub(crate) async fn start(
     })?;
     let sweep = Sweep {
         id,
+        run_id,
         policy,
         calls,
         results,
@@ -126,37 +128,79 @@ pub(crate) async fn start(
         return Ok(Outcome::Complete(sweep.report()));
     }
     match sweep.admit(store, None)? {
-        AdmissionDecision::Run(_) => Ok(Outcome::Complete(
-            sweep.execute(client, config, store).await?,
-        )),
-        AdmissionDecision::Refuse(reason) => Err(refusal(reason)),
-        AdmissionDecision::NeedsApproval { review, reason } => {
-            let view = QuestionPreflight {
-                run_id,
-                receipt_id: review.receipt_id().to_owned(),
-                quote: AdmissionQuoteView {
-                    fingerprint: review.quote().fingerprint().to_owned(),
-                    upper_bound_micros: review.quote().upper_bound_micros(),
-                    price_class: AdmissionPriceClass::Paid,
-                },
-                work_ids: vec![],
-                expires_at: now
-                    + chrono::Duration::milliseconds(
-                        squad_protocol::constants::PREFLIGHT_EXPIRY_MS as i64,
-                    ),
-                reason: match reason {
-                    ApprovalReason::AboveThreshold => QuestionReviewReason::AboveThreshold,
-                    ApprovalReason::PriceClassChange => QuestionReviewReason::PriceClassChange,
-                    ApprovalReason::ChangedQuote => QuestionReviewReason::Changed,
-                    ApprovalReason::ForcedReview => QuestionReviewReason::Requested,
-                },
-            };
-            Ok(Outcome::Review(view, sweep))
-        }
+        AdmissionDecision::Run(_) => sweep.execute(client, config, store).await,
+        AdmissionDecision::Refuse(reason) => sweep.requote(store, reason),
+        AdmissionDecision::NeedsApproval { review, reason } => Ok(sweep.review(review, reason)),
     }
 }
 
 impl Sweep {
+    fn review(self, review: ReviewQuote, reason: ApprovalReason) -> Outcome {
+        let view = QuestionPreflight {
+            run_id: self.run_id,
+            receipt_id: review.receipt_id().to_owned(),
+            quote: AdmissionQuoteView {
+                fingerprint: review.quote().fingerprint().to_owned(),
+                upper_bound_micros: review.quote().upper_bound_micros(),
+                price_class: match review.quote().price_class() {
+                    PriceClass::Paid => AdmissionPriceClass::Paid,
+                    PriceClass::Free => AdmissionPriceClass::Free,
+                },
+            },
+            work_ids: vec![],
+            expires_at: chrono::Utc::now()
+                + chrono::Duration::milliseconds(
+                    squad_protocol::constants::PREFLIGHT_EXPIRY_MS as i64,
+                ),
+            reason: match reason {
+                ApprovalReason::AboveThreshold => QuestionReviewReason::AboveThreshold,
+                ApprovalReason::PriceClassChange => QuestionReviewReason::PriceClassChange,
+                ApprovalReason::ChangedQuote => QuestionReviewReason::Changed,
+                ApprovalReason::ForcedReview => QuestionReviewReason::Requested,
+            },
+        };
+        Outcome::Review(view, self)
+    }
+
+    fn budget_id(&self) -> String {
+        format!("room-ping:{}", self.run_id)
+    }
+
+    fn requote(mut self, store: &Store, cause: Refusal) -> Result<Outcome, RoomError> {
+        if !matches!(
+            cause,
+            Refusal::ApprovalRequired | Refusal::CallerCeilingExceeded
+        ) {
+            return Err(refusal(cause));
+        }
+        let previous_run = self.budget_id();
+        let job = self.id.clone();
+        let remaining = std::mem::take(&mut self.calls);
+        self.calls = store.call(move |db| {
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            tx.execute(
+                "DELETE FROM admission_approvals WHERE run_id=? AND job_id=? AND accepted=0 AND consumed=0",
+                rusqlite::params![previous_run, job],
+            )?;
+            let refreshed = remaining.into_iter()
+                .map(|(model, call)| Ok((model, call.rebuild(&tx).map_err(rejected)?)))
+                .collect::<squad_store::Result<BTreeMap<_, _>>>()?;
+            tx.commit()?;
+            Ok(refreshed)
+        })?;
+        // The old run keeps its immutable ceiling and any spend already incurred.
+        // Review only unsent probes in a new run, including when the price fell.
+        self.run_id = EventId::new();
+        self.policy.force_review = true;
+        match self.admit(store, None)? {
+            AdmissionDecision::NeedsApproval { review, .. } => {
+                Ok(self.review(review, ApprovalReason::ChangedQuote))
+            }
+            AdmissionDecision::Refuse(reason) => Err(refusal(reason)),
+            AdmissionDecision::Run(_) => Err(refusal(Refusal::InvalidQuote)),
+        }
+    }
+
     fn admit(
         &self,
         store: &Store,
@@ -164,7 +208,7 @@ impl Sweep {
     ) -> Result<AdmissionDecision, RoomError> {
         let job = JobContract::build(self.calls.values().cloned().collect()).map_err(refusal)?;
         let bound = job.quote().upper_bound_micros();
-        let id = self.id.clone();
+        let id = self.budget_id();
         let policy = self.policy.clone();
         Ok(store.call(move |db| {
             let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -191,14 +235,16 @@ impl Sweep {
         client: &OpenRouterClient,
         config: &SquadConfig,
         store: &Store,
-    ) -> Result<PingReport, RoomError> {
+    ) -> Result<Outcome, RoomError> {
         if view.expires_at <= chrono::Utc::now() {
             return Err(refusal(Refusal::InvalidQuote));
         }
         match self.admit(store, Some(view.receipt_id))? {
             AdmissionDecision::Run(_) => self.execute(client, config, store).await,
-            AdmissionDecision::Refuse(reason) => Err(refusal(reason)),
-            AdmissionDecision::NeedsApproval { .. } => Err(refusal(Refusal::InvalidQuote)),
+            AdmissionDecision::Refuse(reason) => self.requote(store, reason),
+            AdmissionDecision::NeedsApproval { .. } => {
+                self.requote(store, Refusal::ApprovalRequired)
+            }
         }
     }
 
@@ -219,12 +265,15 @@ impl Sweep {
         client: &OpenRouterClient,
         config: &SquadConfig,
         store: &Store,
-    ) -> Result<PingReport, RoomError> {
+    ) -> Result<Outcome, RoomError> {
         let result = self.send(client, config, store).await;
-        let id = self.id.clone();
-        store.call(move |db| abandon_job(db, &id, &id).map_err(rejected))?;
-        result?;
-        Ok(self.report())
+        let run = self.budget_id();
+        let job = self.id.clone();
+        store.call(move |db| abandon_job(db, &run, &job).map_err(rejected))?;
+        match result? {
+            Some(reason) => self.requote(store, reason),
+            None => Ok(Outcome::Complete(self.report())),
+        }
     }
 
     async fn send(
@@ -232,32 +281,40 @@ impl Sweep {
         client: &OpenRouterClient,
         config: &SquadConfig,
         store: &Store,
-    ) -> Result<(), RoomError> {
+    ) -> Result<Option<Refusal>, RoomError> {
         let cache = open_ping_cache(config)?;
         let endpoint = cache_scope(config);
         let owner = AdmissionOwner::new(store.clone(), self.policy.clone());
-        for (model, call) in std::mem::take(&mut self.calls) {
-            let id = self.id.clone();
+        while let Some((model, call)) = self.calls.pop_first() {
+            let id = self.budget_id();
             let policy = self.policy.clone();
+            let invocation = call.clone();
             let permit = store.call(move |db| {
                 let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
                 let mut run = RunBudget::resume_in(&tx, &id).map_err(rejected)?;
                 let permit = match decide_admission_in(
                     &tx,
                     &mut run,
-                    AdmissionRequest::Invocation(call),
+                    AdmissionRequest::Invocation(invocation),
                     &policy,
                     None,
                 ) {
                     AdmissionDecision::Run(permit) => permit,
-                    AdmissionDecision::Refuse(reason) => return Err(rejected(reason)),
+                    AdmissionDecision::Refuse(reason) => return Ok(Err(reason)),
                     AdmissionDecision::NeedsApproval { .. } => {
-                        return Err(rejected(Refusal::InvalidQuote));
+                        return Ok(Err(Refusal::ApprovalRequired));
                     }
                 };
                 tx.commit()?;
-                Ok(permit)
+                Ok(Ok(permit))
             })?;
+            let permit = match permit {
+                Ok(permit) => permit,
+                Err(reason) => {
+                    self.calls.insert(model, call);
+                    return Ok(Some(reason));
+                }
+            };
             let started = Instant::now();
             let response = permit
                 .start_nonstreaming(
@@ -268,12 +325,13 @@ impl Sweep {
                 )
                 .await;
             let response = match response {
-                Err(ProviderStartError::Admission(error)) => return Err(refusal(error)),
-                Err(error @ ProviderStartError::AdmissionReview { .. }) => {
-                    return Err(RoomError::new(
-                        Refusal::ApprovalRequired.public_code(),
-                        error.to_string(),
-                    ));
+                Err(ProviderStartError::Admission(reason)) => {
+                    self.calls.insert(model, call);
+                    return Ok(Some(reason));
+                }
+                Err(ProviderStartError::AdmissionReview { .. }) => {
+                    self.calls.insert(model, call);
+                    return Ok(Some(Refusal::ApprovalRequired));
                 }
                 Err(ProviderStartError::Transport(error)) => Err(error),
                 Ok(response) => Ok(response),
@@ -302,6 +360,6 @@ impl Sweep {
                 };
             }
         }
-        Ok(())
+        Ok(None)
     }
 }

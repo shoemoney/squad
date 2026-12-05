@@ -481,6 +481,23 @@ fn send_gate_on_day(
     checkpoint("send.after_commit");
     Ok(outcome)
 }
+fn abandon_refused_permit(tx: &Transaction<'_>, id: &str, reason: Refusal) -> Result<(), Refusal> {
+    tx.execute_batch("SAVEPOINT refused_permit_cleanup")
+        .map_err(storage)?;
+    if let Err(cleanup) = super::abandon_prepared_in(tx, id) {
+        tracing::error!(
+            start_id = id,
+            ?reason,
+            ?cleanup,
+            "Refused permit cleanup failed"
+        );
+        tx.execute_batch("ROLLBACK TO refused_permit_cleanup")
+            .map_err(storage)?;
+    }
+    tx.execute_batch("RELEASE refused_permit_cleanup")
+        .map_err(storage)
+}
+
 fn gate_start_in(
     tx: &Transaction<'_>,
     id: &str,
@@ -503,7 +520,7 @@ fn gate_start_in(
         });
     }
     let refusal = |reason: Refusal| -> Result<GateDecision, Refusal> {
-        super::abandon_prepared_in(tx, id)?;
+        abandon_refused_permit(tx, id, reason)?;
         Ok(GateDecision::Refused {
             reason,
             receipt_id: None,
@@ -620,7 +637,7 @@ fn gate_start_in(
             AdmissionDecision::NeedsApproval { review, .. } => Some(review.id),
             _ => None,
         };
-        super::abandon_prepared_in(tx, id)?;
+        abandon_refused_permit(tx, id, Refusal::ApprovalRequired)?;
         return Ok(GateDecision::Refused {
             reason: Refusal::ApprovalRequired,
             receipt_id,

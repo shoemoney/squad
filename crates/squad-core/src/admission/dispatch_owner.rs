@@ -674,6 +674,10 @@ impl ScopeGuard {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error.to_string());
         }
+        if !sending && status.admission_refusal.is_some() {
+            // The gate's refusal is authoritative. Cleanup has its own storage diagnostic.
+            return Ok(());
+        }
         outcome
     }
 }
