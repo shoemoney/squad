@@ -299,6 +299,9 @@ struct Resources {
 pub struct QuestionAdmissionOptions {
     /// Hard whole-run ceiling in microdollars, rounded down from user input.
     pub ceiling_micros: Option<u64>,
+    /// Pending review replaced in the commit that writes its successor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replace_review: Option<EventId>,
     /// Request a review even when the ceiling is within the configured threshold.
     pub force_review: bool,
 }
@@ -1266,36 +1269,15 @@ impl RoomHandle {
                 ),
             );
         };
-        let response = self
-            .submit_bounded_question(
-                request,
-                QuestionAdmissionOptions {
-                    ceiling_micros,
-                    force_review: true,
-                },
-            )
-            .await;
-        let RequestResult::PendingConfirmation {
-            preflight: PendingPreflight::Question(replacement),
-            ..
-        } = &response
-        else {
-            return response;
-        };
-        // A refusal leaves the original review resumable. Retire it only
-        // after the replacement exists durably.
-        let retire = |run_id| Request::QuestionConfirm {
-            request_id: EventId::new(),
-            run_id,
-            confirm: false,
-        };
-        let cancelled = self.submit(retire(run_id)).await;
-        if matches!(cancelled, RequestResult::Accepted { .. }) {
-            response
-        } else {
-            let _ = self.submit(retire(replacement.run_id)).await;
-            cancelled
-        }
+        self.submit_bounded_question(
+            request,
+            QuestionAdmissionOptions {
+                ceiling_micros,
+                force_review: true,
+                replace_review: Some(run_id),
+            },
+        )
+        .await
     }
     pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
         let _guard = self.gate.read().await;

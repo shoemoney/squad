@@ -401,7 +401,7 @@ fn fixture_room_resize_finishes_within_33ms() {
 
 #[tokio::test]
 async fn question_refresh_keeps_resize_and_exit_responsive() {
-    for phase in 0..3 {
+    for phase in 0..4 {
         question_refresh_phase(phase).await;
     }
 }
@@ -425,7 +425,7 @@ async fn question_refresh_phase(phase: u8) {
         }
         fn refresh_question(&self, _: EventId) -> RoomFuture<'_, RequestResult> {
             Box::pin(async {
-                if self.phase == 1 {
+                if self.phase == 1 || self.phase == 3 {
                     self.reading.notify_one();
                     self.release.notified().await;
                     self.finished.store(1, Ordering::SeqCst);
@@ -569,6 +569,13 @@ async fn question_refresh_phase(phase: u8) {
             room.finished.load(Ordering::SeqCst),
             1,
             "exit abandoned the durable refresh"
+        );
+    }
+    if phase == 3 {
+        assert_eq!(
+            room.finished.load(Ordering::SeqCst),
+            0,
+            "the simulated core refresh was never released"
         );
     }
     if phase == 2 {

@@ -2977,19 +2977,19 @@
   },
   {
     "key": "setup/scan_admission/27e86fc8bddc495e",
-    "state": "setup/scan_admission/280/Scan needs explicit approval; ",
+    "state": "setup/scan_admission/337/Scan needs explicit approval; ",
     "cause": "Scan needs explicit approval; no checks sent.",
     "sites": 1
   },
   {
     "key": "setup/scan_admission/c86c11a5b7facbd3",
-    "state": "setup/scan_admission/266/Injected setup fault",
+    "state": "setup/scan_admission/323/Injected setup fault",
     "cause": "Injected setup fault",
     "sites": 1
   },
   {
     "key": "setup/scan_admission/faf5a7e97b661cf3",
-    "state": "setup/scan_admission/383/Scan changed; return and revie",
+    "state": "setup/scan_admission/440/Scan changed; return and revie",
     "cause": "Scan changed; return and review a fresh quote. No further checks sent.",
     "sites": 1
   },
@@ -3049,7 +3049,7 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1670/Cannot draw model picker.",
+    "state": "setup/wizard/1695/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -3061,7 +3061,7 @@
   },
   {
     "key": "setup/wizard/27b172c83e75a390",
-    "state": "setup/wizard/1816/Cannot draw judge recovery cho",
+    "state": "setup/wizard/1841/Cannot draw judge recovery cho",
     "cause": "Cannot draw judge recovery choices.",
     "sites": 1
   },
@@ -3079,7 +3079,7 @@
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/1099/Cannot draw setup.",
+    "state": "setup/wizard/1115/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 4
   },
@@ -3109,13 +3109,13 @@
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/1102/Cannot read setup input.",
+    "state": "setup/wizard/1118/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 3
   },
   {
     "key": "setup/wizard/4e3bc880e7c354fe",
-    "state": "setup/wizard/1596/Cannot draw exhausted member r",
+    "state": "setup/wizard/1621/Cannot draw exhausted member r",
     "cause": "Cannot draw exhausted member recovery.",
     "sites": 1
   },
@@ -3139,13 +3139,13 @@
   },
   {
     "key": "setup/wizard/64777a1c7cd97767",
-    "state": "setup/wizard/1516/Cannot draw judge selection.",
+    "state": "setup/wizard/1541/Cannot draw judge selection.",
     "cause": "Cannot draw judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/2825/Existing settings need repair.",
+    "state": "setup/wizard/2850/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
@@ -3157,19 +3157,19 @@
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1673/Cannot read picker input.",
+    "state": "setup/wizard/1698/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/75e8f5bc6c2bcc8f",
-    "state": "setup/wizard/1599/Cannot read exhausted recovery",
+    "state": "setup/wizard/1624/Cannot read exhausted recovery",
     "cause": "Cannot read exhausted recovery input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/2796/Cannot read existing settings;",
+    "state": "setup/wizard/2821/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
@@ -3181,7 +3181,7 @@
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/1312/Cannot read scan input.",
+    "state": "setup/wizard/1337/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -3199,7 +3199,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/1205/Invalid candidate nick.",
+    "state": "setup/wizard/1230/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3217,7 +3217,7 @@
   },
   {
     "key": "setup/wizard/b9c9168be788d893",
-    "state": "setup/wizard/1519/Cannot read judge selection.",
+    "state": "setup/wizard/1544/Cannot read judge selection.",
     "cause": "Cannot read judge selection.",
     "sites": 1
   },
@@ -3241,19 +3241,19 @@
   },
   {
     "key": "setup/wizard/d99ac21ba8d4b306",
-    "state": "setup/wizard/1817/Cannot read judge recovery cho",
+    "state": "setup/wizard/1842/Cannot read judge recovery cho",
     "cause": "Cannot read judge recovery choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/da4b947227f6fdd2",
-    "state": "setup/wizard/1498/Judge repair requires an activ",
+    "state": "setup/wizard/1523/Judge repair requires an activ",
     "cause": "Judge repair requires an active room.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/2823/Cannot prepare existing settin",
+    "state": "setup/wizard/2848/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3265,7 +3265,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/1301/Cannot draw setup scan.",
+    "state": "setup/wizard/1326/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },

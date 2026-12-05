@@ -258,3 +258,42 @@ fn small_terminal_interrupt_cancels_the_question_preview() {
     assert_eq!(app.input.text(), draft);
     assert!(app.cost_review().is_none());
 }
+
+#[test]
+fn enter_uses_back_if_question_expires_before_repaint() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.guided.screen = None;
+    let run_id = EventId::new();
+    app.session
+        .snapshot
+        .preflights
+        .push(PendingPreflight::Question(QuestionPreflight {
+            run_id,
+            receipt_id: "fixture".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "fixture".into(),
+                upper_bound_micros: 1_250_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::Requested,
+        }));
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut app, frame, std::time::Duration::ZERO))
+        .unwrap();
+    let PendingPreflight::Question(review) = &mut app.session.snapshot.preflights[0] else {
+        panic!("missing review");
+    };
+    // Move expiry across the wall-clock boundary without redrawing, while
+    // keeping the exact same receipt identity.
+    review.expires_at = "2000-01-01T00:00:00Z".parse().unwrap();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        std::time::Duration::ZERO,
+    );
+    assert!(
+        matches!(app.pending, Some(Request::QuestionCancel { run_id: id, .. }) if id == run_id)
+    );
+}

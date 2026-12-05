@@ -671,6 +671,7 @@ async fn bounded_question_submission_preserves_its_ceiling_as_part_of_request_id
         .submit_bounded_question(
             action.clone(),
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(0),
                 force_review: false,
             },
@@ -698,6 +699,7 @@ async fn bounded_question_submission_preserves_its_ceiling_as_part_of_request_id
         .submit_bounded_question(
             action,
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(20_000_000),
                 force_review: false,
             },
@@ -1210,6 +1212,7 @@ async fn refreshed_question_replaces_the_review_without_sending() {
         .submit_bounded_question(
             question(&f, "@member0 review before sending"),
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(20_000_000),
                 force_review: true,
             },
@@ -1222,7 +1225,36 @@ async fn refreshed_question_replaces_the_review_without_sending() {
     else {
         panic!("expected a review: {result:?}");
     };
-    let refreshed = room.refresh_question(original.run_id).await;
+    // Interrupt the writer where retirement follows replacement insertion.
+    // A rollback must leave only the original review.
+    f.db()
+        .execute_batch(
+            "CREATE TRIGGER fixture_stop_at_retirement BEFORE UPDATE OF status ON room_questions
+         WHEN NEW.status='cancelled' BEGIN SELECT RAISE(ABORT, 'fixture interruption'); END;",
+        )
+        .unwrap();
+    assert!(matches!(
+        room.refresh_question(original.run_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    let pending = room.state().await.pending_preflights;
+    assert!(
+        matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == original.run_id)
+    );
+    f.db()
+        .execute_batch("DROP TRIGGER fixture_stop_at_retirement;")
+        .unwrap();
+    let (first, second) = tokio::join!(
+        room.refresh_question(original.run_id),
+        room.refresh_question(original.run_id),
+    );
+    let refreshed = match (first, second) {
+        (accepted @ RequestResult::PendingConfirmation { .. }, RequestResult::Rejected { .. })
+        | (RequestResult::Rejected { .. }, accepted @ RequestResult::PendingConfirmation { .. }) => {
+            accepted
+        }
+        other => panic!("two refreshes should leave exactly one replacement: {other:?}"),
+    };
     let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Question(fresh),
         ..
@@ -1263,6 +1295,7 @@ async fn rejected_question_requote_preserves_the_durable_review() {
         .submit_bounded_question(
             question(&f, "@member0 review before sending"),
             QuestionAdmissionOptions {
+                replace_review: None,
                 ceiling_micros: Some(20_000_000),
                 force_review: true,
             },

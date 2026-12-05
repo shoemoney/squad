@@ -11,6 +11,8 @@ use squad_core::{
 use squad_protocol::{ErrorCode, config::SquadConfig};
 use std::time::{Duration, Instant};
 
+pub(super) type PaintedScan = (String, Option<String>);
+
 pub(super) struct ScanAdmission {
     db: rusqlite::Connection,
     store: squad_store::Store,
@@ -175,6 +177,55 @@ impl ScanAdmission {
             self.policy.daily_limit_micros as f64 / 1_000_000.
         ))
     }
+    pub(super) fn quote_identity(&self) -> Option<PaintedScan> {
+        if self.refused() {
+            return None;
+        }
+        if let Some(review) = &self.review {
+            Some((
+                review.quote().fingerprint().to_owned(),
+                Some(review.receipt_id().to_owned()),
+            ))
+        } else {
+            self.funded_quote
+                .as_ref()
+                .map(|quote| (quote.fingerprint().to_owned(), None))
+        }
+    }
+
+    pub(super) fn painted_quote(
+        &self,
+        area: ratatui::layout::Rect,
+        buffer: &ratatui::buffer::Buffer,
+    ) -> Option<PaintedScan> {
+        // Leave room for the choices, price, and way out as a usable group.
+        if area.height < 8 {
+            return None;
+        }
+        let text = self.quote_text().ok()?;
+        let maximum = text.split_once(". Includes")?.0;
+        let has = |label: &str| {
+            (area.y..area.bottom()).any(|y| {
+                let row: String = (area.x..area.right())
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect();
+                row.contains(label)
+            })
+        };
+        if has(maximum)
+            && has("Free scan: $0.00")
+            && (has("Approve this exact paid scan")
+                || (has("Optional paid scan (billed)")
+                    && has("Enter/f Check free models")
+                    && has("recommended; no charge"))
+                || has("Include paid models for this saved room (recommended)"))
+        {
+            self.quote_identity()
+        } else {
+            None
+        }
+    }
+
     pub fn refused(&self) -> bool {
         self.refusal.is_some()
     }
@@ -253,6 +304,16 @@ impl ScanAdmission {
             .transpose()
             .map_err(|e| e.message().to_owned())?;
         self.evaluate(token)
+    }
+    pub(super) fn start_painted_event(
+        &mut self,
+        event: crossterm::event::KeyEvent,
+        painted: Option<&PaintedScan>,
+    ) -> Result<bool, String> {
+        if painted.is_none() || self.quote_identity().as_ref() != painted {
+            return Ok(false);
+        }
+        self.start_event(event)
     }
     pub fn start_event(&mut self, event: crossterm::event::KeyEvent) -> Result<bool, String> {
         if event.kind != crossterm::event::KeyEventKind::Press || !event.modifiers.is_empty() {
@@ -449,6 +510,7 @@ impl ScanAdmission {
             self.checkpoint(3)?;
             let now = chrono::Utc::now().timestamp();
             if result.ok
+                && result.cached_age_seconds.is_none()
                 && let Some(response) = &result.response
             {
                 cache

@@ -472,15 +472,19 @@ where
             .unwrap_or_default();
         format!("Resume with: squad --resume{id}")
     });
-    // Finish the durable re-quote operation. The follow-up state read is
-    // read-only and can still be abandoned on exit.
-    if let Some(task) = question_refresh {
-        let _ = task.await;
+    let _exit_deadline = terminal::exit_deadline(resume_hint);
+    // The quote swap commits atomically, so exit can stop waiting without
+    // leaving the room between retirement and replacement.
+    if let Some(mut task) = question_refresh
+        && tokio::time::timeout(Duration::from_secs(1), &mut task)
+            .await
+            .is_err()
+    {
+        task.abort();
     }
     if let Some(task) = question_reconcile {
         task.abort();
     }
-    let _exit_deadline = terminal::exit_deadline(resume_hint);
     if let Some(task) = ack {
         task.abort();
         let _ = task.await;

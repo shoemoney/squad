@@ -305,9 +305,17 @@ pub(crate) fn process(
     let policy = AdmissionPolicy {
         daily_limit_micros: u64::try_from(daily_max).map_err(|_| invalid())?,
         confirmation_threshold_micros: config.budget.ordinary_confirm_micros,
-        force_review: options.is_some_and(|options| options.force_review),
+        force_review: options
+            .is_some_and(|options| options.force_review || options.replace_review.is_some()),
     };
     store.commit(id, "me".into(), digest, move |tx, group| {
+        let replacing = options.and_then(|options| options.replace_review);
+        if let Some(run_id) = replacing
+            && !load(tx, run_id)?.is_some_and(|(status, _)| matches!(status.as_str(), "pending_confirmation" | "expired"))
+        {
+            return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
+        }
+
         if let Some(run_id) = confirm_run {
             let Some((status, mut saved)) = load(tx, run_id)? else {
                 return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
@@ -362,6 +370,9 @@ pub(crate) fn process(
             return Ok(deferred_refusal(id));
         }
         if prepared.ordinary_has_no_work() {
+            if let Some(run_id) = replacing {
+                return Ok(stale_review(id, run_id, None, QuestionReviewReason::Changed));
+            }
             prepared.commit_ordinary_without_work(tx, group, &config)?;
             return Ok(group.accepted(id));
         }
@@ -406,6 +417,10 @@ pub(crate) fn process(
                 };
                 let saved = SavedReview { action: prepared.action().clone(), budget_run_id: budget.id().to_owned(), review: view.clone() };
                 save_row(tx, id, &saved, &prepared, maximum, "pending_confirmation", expires_at)?;
+                if let Some(run_id) = replacing {
+                    retire_review(tx, run_id)?;
+                    tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
+                }
                 let cursor = group.push(tx, crate::router::envelope(
                     id, Actor::System, vec![Recipient::Me],
                     EnvelopePayload::SystemNotice(SystemNotice {

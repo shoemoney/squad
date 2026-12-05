@@ -1696,6 +1696,16 @@ impl App {
     pub(crate) fn reply_running(&self) -> bool {
         self.session.execution_in_flight()
     }
+    fn review_can_cancel(&self, plan: &PendingPreflight) -> bool {
+        match plan {
+            PendingPreflight::Question(q) => {
+                self.viewport_size.width < crate::layout::MIN_WIDTH
+                    || self.viewport_size.height < crate::layout::MIN_HEIGHT
+                    || self.question_controls_were_drawn(q).is_some()
+            }
+            _ => true,
+        }
+    }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
         if self.help.is_some() {
@@ -1706,7 +1716,10 @@ impl App {
             Export
         } else if self.transient.is_some() {
             Transient
-        } else if self.cost_review().is_some() {
+        } else if self
+            .cost_review()
+            .is_some_and(|plan| self.review_can_cancel(plan))
+        {
             if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
@@ -2154,19 +2167,7 @@ impl App {
         }
         if let Some(plan) = self
             .cost_review()
-            .filter(|plan| {
-                !self.awaiting_ack
-                    && (!matches!(plan, PendingPreflight::Question(_))
-                        || self.viewport_size.width < crate::layout::MIN_WIDTH
-                        || self.viewport_size.height < crate::layout::MIN_HEIGHT
-                        || self.price_was_drawn(
-                            crate::widgets::preflight::PreflightView {
-                                plan: (*plan).clone(),
-                                pending: false,
-                            }
-                            .disclosure_id(),
-                        ))
-            })
+            .filter(|plan| !self.awaiting_ack && self.review_can_cancel(plan))
             .cloned()
         {
             self.preflight_cancel_pending = true;
@@ -2952,19 +2953,21 @@ impl App {
                         if let PendingPreflight::Question(q) = &plan {
                             let small = self.viewport_size.width < crate::layout::MIN_WIDTH
                                 || self.viewport_size.height < crate::layout::MIN_HEIGHT;
-                            if !drawn && !small {
+                            let painted_stale = self.question_controls_were_drawn(q);
+                            if painted_stale.is_none() && !small {
                                 return;
                             }
-                            if drawn && crate::widgets::preflight::question_is_stale(q) {
-                                if key.code == KeyCode::Enter {
-                                    self.pending_question_refresh = Some(q.run_id);
-                                    self.awaiting_ack = true;
-                                    self.dirty = true;
-                                    return;
-                                }
-                                if wants_confirm {
-                                    return;
-                                }
+                            if painted_stale == Some(true) && key.code == KeyCode::Enter {
+                                self.pending_question_refresh = Some(q.run_id);
+                                self.awaiting_ack = true;
+                                self.dirty = true;
+                                return;
+                            }
+                            if wants_confirm
+                                && (painted_stale != Some(false)
+                                    || crate::widgets::preflight::question_is_stale(q))
+                            {
+                                return;
                             }
                         }
                         let confirm = wants_confirm && drawn;

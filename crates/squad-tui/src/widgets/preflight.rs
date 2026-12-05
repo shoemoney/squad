@@ -75,9 +75,12 @@ impl PreflightView {
     pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
         use crate::paid_disclosure::ReviewId;
         match &self.plan {
-            PendingPreflight::Question(p) => {
-                ReviewId::Question(p.run_id, p.receipt_id.clone(), p.quote.fingerprint.clone())
-            }
+            PendingPreflight::Question(p) => ReviewId::Question(
+                p.run_id,
+                p.receipt_id.clone(),
+                p.quote.fingerprint.clone(),
+                question_is_stale(p),
+            ),
             PendingPreflight::Debate(p) => ReviewId::Preflight(p.plan_id),
             PendingPreflight::Contest(p) => ReviewId::Preflight(p.plan_id),
         }

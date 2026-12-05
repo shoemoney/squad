@@ -151,7 +151,7 @@ impl App {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ReviewId {
-    Question(EventId, String, String),
+    Question(EventId, String, String, bool),
     Preflight(PlanId),
     Guided(PlanId),
     Quota(EventId),
@@ -189,6 +189,19 @@ impl App {
             id,
             size: self.viewport_size,
         });
+    }
+    pub(crate) fn question_controls_were_drawn(
+        &self,
+        q: &squad_protocol::QuestionPreflight,
+    ) -> Option<bool> {
+        [false, true].into_iter().find(|stale| {
+            self.price_was_drawn(ReviewId::Question(
+                q.run_id,
+                q.receipt_id.clone(),
+                q.quote.fingerprint.clone(),
+                *stale,
+            ))
+        })
     }
     pub(crate) fn price_was_drawn(&self, id: ReviewId) -> bool {
         self.paid_disclosure

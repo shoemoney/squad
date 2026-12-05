@@ -1061,6 +1061,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     false,
                     &[],
                 );
+                let mut painted_quote = None;
                 terminal
                     .draw(|f| {
                         if paid_admission
@@ -1086,6 +1087,21 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 &estimate,
                                 include_paid,
                             );
+                        }
+                        if scan_help.is_none()
+                            && let Some(admission) = &paid_admission
+                        {
+                            painted_quote = admission.painted_quote(f.area(), f.buffer_mut());
+                            if painted_quote.is_none() && !admission.refused() {
+                                use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
+                                Clear.render(f.area(), f.buffer_mut());
+                                Paragraph::new(
+                                    "Make the window taller or wider to read the paid scan maximum.
+Esc/q Back · f Free scan · F1/? Help",
+                                )
+                                .wrap(Wrap { trim: false })
+                                .render(f.area(), f.buffer_mut());
+                            }
                         }
                         if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
@@ -1159,6 +1175,15 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         }
                         bindings::ENTER => {
                             if include_paid
+                                && paid_admission.as_ref().is_some_and(|a| {
+                                    !a.requires_approval()
+                                        && (painted_quote.is_none()
+                                            || a.quote_identity() != painted_quote)
+                                })
+                            {
+                                continue;
+                            }
+                            if include_paid
                                 && let Some(admission) = &mut paid_admission
                                 && !admission.start_event(event)?
                             {
@@ -1171,7 +1196,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             let Some(admission) = &mut paid_admission else {
                                 continue;
                             };
-                            if !admission.start_event(event)? {
+                            if !admission.start_painted_event(event, painted_quote.as_ref())? {
                                 continue;
                             }
                             include_paid = true;
@@ -4484,13 +4509,68 @@ mod session_c_judge_tests {
             assert!(gate.run(&config, &|_| {}).await.is_err());
             assert!(server.received_requests().await.unwrap().is_empty());
         }
+        for height in [4, 6] {
+            for include_paid in [false, true] {
+                let area = ratatui::layout::Rect::new(0, 0, 80, height);
+                let theme = setup_theme(None);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                if include_paid {
+                    gate.render(&theme, area, &mut buffer, true).unwrap();
+                } else {
+                    squad_tui::wizard::render_scan_consent_with_default(
+                        &theme,
+                        area,
+                        &mut buffer,
+                        &quoted,
+                        false,
+                    );
+                }
+                let painted = gate.painted_quote(area, &buffer);
+                assert!(painted.is_none());
+                assert!(
+                    !gate
+                        .start_painted_event(
+                            crossterm::event::KeyEvent::new(
+                                KeyCode::Char('a'),
+                                crossterm::event::KeyModifiers::NONE
+                            ),
+                            painted.as_ref()
+                        )
+                        .unwrap()
+                );
+                assert!(server.received_requests().await.unwrap().is_empty());
+            }
+        }
         db.execute(
             "UPDATE catalog SET pricing_json=?",
             [r#"{"prompt":"0","completion":"0","request":"0.1"}"#],
         )
         .unwrap();
         drop(db);
-        assert!(gate.start_key(KeyCode::Char('a')).unwrap());
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        gate.render(&setup_theme(None), area, &mut buffer, true)
+            .unwrap();
+        let mut free_frame = ratatui::buffer::Buffer::empty(area);
+        squad_tui::wizard::render_scan_consent_with_default(
+            &setup_theme(None),
+            area,
+            &mut free_frame,
+            &gate.quote_text().unwrap(),
+            false,
+        );
+        assert!(gate.painted_quote(area, &free_frame).is_some());
+        let painted = gate.painted_quote(area, &buffer);
+        assert!(
+            gate.start_painted_event(
+                crossterm::event::KeyEvent::new(
+                    KeyCode::Char('a'),
+                    crossterm::event::KeyModifiers::NONE
+                ),
+                painted.as_ref()
+            )
+            .unwrap()
+        );
         gate.run(&config, &|_| {}).await.unwrap();
         assert_eq!(server.received_requests().await.unwrap().len(), 3);
         assert!(
@@ -4650,6 +4730,42 @@ mod session_c_judge_tests {
             server.received_requests().await.unwrap().len(),
             sent_before_refusal
         );
+        drop(refused);
+        server.reset().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        config.budget.daily_max_usd = 5.;
+        config.ping.force = false;
+        config.ping.cache_ttl_seconds = 120;
+        let cache =
+            squad_store::model_ping::PingCache::open(&root.path().join("model-ping.db")).unwrap();
+        let scope = squad_core::ping::cache_scope(&config);
+        let original = chrono::Utc::now().timestamp() - 60;
+        cache.save(&scope, "fixture/paid", original, "OK").unwrap();
+        let mut before = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(
+            before.run(&config, &|_| {}).await.unwrap().models[0]
+                .cached_age_seconds
+                .is_some()
+        );
+        assert_eq!(
+            cache.cached(&scope, "fixture/paid").unwrap().unwrap().0,
+            original
+        );
+        drop(before);
+        server.reset().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        config.ping.cache_ttl_seconds = 1;
+        let mut expired = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        let report = expired.run(&config, &|_| {}).await.unwrap();
+        assert!(!report.models[0].ok);
+        assert!(report.models[0].cached_age_seconds.is_none());
+        assert!(!server.received_requests().await.unwrap().is_empty());
     }
     #[test]
     fn empty_judge_menu_names_its_real_enter_action() {
