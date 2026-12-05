@@ -751,14 +751,10 @@ fn review_reset_guidance_uses_original_receipt_and_local_reset() {
         ws.work_id = work;
         ws.error.as_mut().unwrap().provider_message=Some(serde_json::json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Reset":reset.timestamp_millis().to_string()}}}}).to_string());
         let screen = drawn(&mut a, w, h);
-        let local = squad_protocol::free_quota::line(reset)
-            .split("Resets ")
-            .nth(1)
-            .unwrap()
-            .split(". Wait")
-            .next()
-            .unwrap()
-            .to_owned();
+        let local = reset
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+            .to_string();
         assert!(screen.contains(&local), "{screen}");
         assert!(screen.contains("reset"), "{screen}");
         let (mut unknown, _) = held_app();
@@ -1104,14 +1100,10 @@ fn review_replacement_uses_the_predecessors_account_reset() {
             ws.contest_id = None;
         }
         let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
-        let local = squad_protocol::free_quota::line(reset)
-            .split("Resets ")
-            .nth(1)
-            .unwrap()
-            .split(". Wait")
-            .next()
-            .unwrap()
-            .to_owned();
+        let local = reset
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+            .to_string();
         let screen = drawn(&mut a, w, h);
         assert!(screen.contains(&local), "{screen}");
     }

@@ -1,6 +1,14 @@
 //! Cause-specific repairs for MCP diagnostics. Reading help never retries a request.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "Retry without confirm to get the exact quote and receipt.",
+        "Request a fresh quote without confirm. Review its exact amount and use the matching receipt only if you want to authorize it.",
+    ),
+    (
+        "Worst-case cost {bound:.6} USD exceeds the {threshold:.6} USD confirmation threshold. 0 provider calls started.",
+        "Review the worst-case cost and explicitly confirm within your authorized cap, or reduce the scope and request a fresh quote.",
+    ),
+    (
         "Path is not safe review material. Set --allow-path DIR to an explicit project root, or supply subject text.",
         "Choose text input or a non-secret UTF-8 file inside an explicit --allow-path project directory. Keep private files outside review material.",
     ),

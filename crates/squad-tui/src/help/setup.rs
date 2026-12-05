@@ -1,6 +1,34 @@
 //! Specific repairs for every setup failure construction site.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "Scan needs explicit approval; no checks sent.",
+        "Review the scan scope and approve it explicitly to start checks.",
+    ),
+    (
+        "Scan changed; return and review a fresh quote. No further checks sent.",
+        "Return to scan review. Check the updated scope and price before approving a fresh scan.",
+    ),
+    (
+        "The provider is rate limiting this request.",
+        "Wait until the provider allows requests again, then retry the account check.",
+    ),
+    (
+        "OpenRouter returned an unreadable account check response.",
+        "Retry the account check. If the response is still unreadable, check OpenRouter service status.",
+    ),
+    (
+        "OpenRouter's account check service is temporarily unavailable.",
+        "Wait and retry the account check after OpenRouter recovers.",
+    ),
+    (
+        "OpenRouter could not complete this account check.",
+        "Check OpenRouter account and key settings, then retry the account check.",
+    ),
+    (
+        "Network request failed during the free account check.",
+        "Check connectivity to OpenRouter and retry the free account check.",
+    ),
+    (
         "The validated key cannot be saved safely. Choose session-only or use another key.",
         "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
     ),
