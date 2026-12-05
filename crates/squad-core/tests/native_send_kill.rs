@@ -895,21 +895,35 @@ fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool)
             );
             assert_eq!((cost, no_charge), (None, false));
             let (outcome, _, recorded, unresolved) = logical();
-            assert_eq!(outcome, if committed { "failed" } else { "unknown" });
+            assert_eq!(
+                outcome,
+                if committed && operation == "terminal_id_eof" {
+                    "failed"
+                } else {
+                    "unknown"
+                }
+            );
             assert_eq!((recorded, unresolved), (None, true));
             if committed {
                 let failure: String = db.query_row(
                     r#"SELECT json_extract(scheduling_meta,'$.nativeGenerations."1".failureOutcome') FROM work"#,
                     [], |r| r.get(0),
                 ).unwrap();
-                assert_eq!(failure, "definite");
+                assert_eq!(
+                    failure,
+                    if operation == "terminal_503" {
+                        "unconfirmed"
+                    } else {
+                        "definite"
+                    }
+                );
             }
             if operation == "terminal_503" {
                 let pacing: Option<i64> = db.query_row(
                     r#"SELECT json_extract(scheduling_meta,'$.nativeRetryNotBeforeMs."1"') FROM work"#,
                     [], |r| r.get(0),
                 ).unwrap();
-                assert_eq!(pacing.is_some(), committed);
+                assert!(pacing.is_none());
             }
             assert!(daily().1 >= bound);
             assert_eq!((daily().0, daily().2, debit()), (0, 1, bound));
@@ -1373,7 +1387,7 @@ fn every_native_send_write_is_atomic_across_real_process_termination() {
 }
 
 #[test]
-fn mapped_lease_and_definite_retry_after_commit_atomically() {
+fn mapped_lease_and_gateway_failure_recover_atomically() {
     for (operation, needle) in [
         ("mapped_claim", "'$.quotaPaidApproval'"),
         (

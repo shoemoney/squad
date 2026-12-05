@@ -604,7 +604,8 @@ impl Respond for Faults {
             || (self.kind == Fault::NoCriteria && criteria)
             || (self.kind == Fault::NoScores && score)
         {
-            return ResponseTemplate::new(500);
+            return ResponseTemplate::new(500)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         if (self.kind == Fault::Freeze && freeze) || (self.kind == Fault::Explain && explain) {
             return streaming("{\"winner\":\"invented\"}", "stop");

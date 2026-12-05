@@ -148,7 +148,8 @@ impl Respond for Answers {
             && (spec.contains("SKIP_ONE") && body["model"] == "fixture/member5"
                 || spec.contains("QUORUM") && body["model"] != "fixture/member0")
         {
-            return ResponseTemplate::new(503);
+            return ResponseTemplate::new(503)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         let output = if text.contains("Read this spec independently") {
             if spec.contains("FAIL_MEMBERS")

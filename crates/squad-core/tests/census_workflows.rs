@@ -344,10 +344,9 @@ async fn skipped_member_and_judge_repair_preserve_missing_evidence() {
         .and(wiremock::matchers::body_partial_json(
             serde_json::json!({"model":"fixture/member0"}),
         ))
-        .respond_with(
-            ResponseTemplate::new(500)
-                .set_body_json(serde_json::json!({"error":{"message":"upstream exploded"}})),
-        )
+        .respond_with(ResponseTemplate::new(500).set_body_json(
+            serde_json::json!({"error":{"message":"upstream exploded"},"usage":{"cost":0}}),
+        ))
         .with_priority(1)
         .mount(&f.fake.server)
         .await;

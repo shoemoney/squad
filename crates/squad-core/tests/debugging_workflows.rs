@@ -94,7 +94,8 @@ impl Respond for Answers {
                 .get("$ref")
                 .is_some_and(|v| v.as_str().unwrap_or("").ends_with("DebuggingHypothesis"))
         {
-            return ResponseTemplate::new(503);
+            return ResponseTemplate::new(503)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         let output = if data.get("tables").is_some() {
             if brief.contains("FAIL_JUDGE") || brief.contains("REPAIR_MERGE") && !repair {

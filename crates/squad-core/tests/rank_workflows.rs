@@ -493,7 +493,9 @@ async fn judge_transport_exhaustion_keeps_fitted_order() {
         .and(wiremock::matchers::body_partial_json(
             serde_json::json!({"model":"fixture/judge"}),
         ))
-        .respond_with(ResponseTemplate::new(503))
+        .respond_with(
+            ResponseTemplate::new(503).set_body_json(serde_json::json!({"usage":{"cost":0}})),
+        )
         .with_priority(1)
         .mount(&f.fake.server)
         .await;

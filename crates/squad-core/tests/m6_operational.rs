@@ -10,7 +10,16 @@ use wiremock::{
 
 #[tokio::test]
 async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt() {
-    for (failure, generations) in [(rate_limited("0"), 1), (ResponseTemplate::new(503), 2)] {
+    for (failure, generations) in [
+        (rate_limited("0"), 1),
+        (
+            ResponseTemplate::new(503).set_body_json(serde_json::json!({
+                "error": {"code": 503, "message": "Provider unavailable"},
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0}
+            })),
+            2,
+        ),
+    ] {
         let f = Fixture::new().await;
         f.fake
             .completions(vec![failure, streaming("replacement", "stop")])
@@ -39,6 +48,87 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
             f.scalar("SELECT SUM(spent_micros) FROM spend_daily")
         );
         room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
+    assert_gateway_failure_retains_hold(None).await;
+}
+
+#[tokio::test]
+async fn identified_gateway_failure_without_usage_surfaces_possible_charge() {
+    assert_gateway_failure_retains_hold(Some("gen-gateway-without-usage")).await;
+}
+
+async fn assert_gateway_failure_retains_hold(generation_id: Option<&str>) {
+    for status in [502, 504, 524, 599] {
+        let f = Fixture::new().await;
+        let response = ResponseTemplate::new(status).insert_header("retry-after", "0");
+        let response = if let Some(id) = generation_id {
+            response.set_body_json(serde_json::json!({
+                "id": id,
+                "error": {"code": status, "message": "Gateway failure"}
+            }))
+        } else {
+            response.set_body_string("Gateway failure")
+        };
+        f.fake
+            .completions(vec![response, streaming("unexpected resend", "stop")])
+            .await;
+        let room = f.open(OpenMode::Interactive).await;
+        room.submit(f.request("@member0 check gateway failure"))
+            .await;
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
+            .await;
+        let (work_id, raw): (String, String) = f
+            .db()
+            .query_row(
+                "SELECT work_id,error_json FROM work WHERE status='failed'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+        let recovery = error.recovery.as_ref().unwrap();
+        assert_eq!(recovery.details["resultUnknown"], true, "HTTP {status}");
+        assert_eq!(recovery.details["automaticResubmission"], false);
+        assert!(!error.retryable);
+        assert!(error.retry_action.is_none());
+        assert!(error.text.as_str().contains("possible charge"), "{error:?}");
+        let events = room.events_after(None, 500).await.unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.content,
+            EnvelopePayload::WorkState(state) if state.error.as_ref() == Some(&error)
+        )));
+        let held_id: Option<String> = f
+            .db()
+            .query_row(
+                "SELECT provider_request_id FROM admission_starts WHERE state='unknown'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(held_id.as_deref(), generation_id);
+        assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
+        assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+        let retry = room
+            .submit(Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            })
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(review),
+            ..
+        } = retry
+        else {
+            panic!("HTTP {status}: Retry must request fresh approval: {retry:?}");
+        };
+        assert_eq!(review.reason, QuestionReviewReason::Requested);
+        assert!(review.quote.upper_bound_micros > 0);
+        room.shutdown().await.unwrap();
+        assert_eq!(f.fake.captured_bodies().await.len(), 1, "HTTP {status}");
     }
 }
 
@@ -184,7 +274,7 @@ async fn exhausted_member_does_not_block_other_member_or_persist_provisional_tex
         .await;
     assert_eq!(
         f.scalar("SELECT COUNT(*) FROM attempts WHERE target='member0'"),
-        2
+        1
     );
     assert_eq!(
         f.scalar("SELECT COUNT(*) FROM attempts WHERE target='member1'"),

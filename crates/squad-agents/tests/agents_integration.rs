@@ -2289,6 +2289,38 @@ async fn oversized_patch_repair_is_never_admitted_or_sent() {
 }
 
 #[tokio::test]
+async fn ordinary_reply_retries_a_connection_refused_before_send() {
+    let server = fake::FakeOpenRouter::start().await;
+    let fixture = Fixture::new("alice", "connection refusal fixture");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec).unwrap().client =
+        OpenRouterClient::new("http://127.0.0.1:0/api/v1/", "fixture-key").unwrap();
+
+    assert!(
+        exec.execute(&context, grant, CancellationToken::new())
+            .await
+            .is_err()
+    );
+
+    let requests = fixture.requests.lock().unwrap();
+    assert!(
+        requests
+            .iter()
+            .any(|request| matches!(request, ExecutorRequest::StartAttempt { attempt: 2, .. }))
+    );
+    for attempt in [1, 2] {
+        assert!(requests.iter().any(|request| matches!(request,
+            ExecutorRequest::Account { record, .. }
+                if record.attempt == attempt
+                    && record.provider_metadata.get("knownUnsent") == Some(&serde_json::json!(true))
+                    && record.usage.as_ref().and_then(|usage| usage.cost_usd) == Some(0.0)
+        )));
+    }
+}
+
+#[tokio::test]
 async fn transport_failures_before_dispatch_report_positive_zero() {
     let server = fake::FakeOpenRouter::start().await;
     for invalid_config in [false, true] {

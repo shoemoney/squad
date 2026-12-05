@@ -620,9 +620,9 @@ async fn proven_connection_refusal_releases_authority_and_allows_a_fresh_prepare
         events.iter().any(|e| matches!(
             e,
             StreamEvent::AttemptFailed {
-                error: TransportError::RequestNotSent,
+                error: error @ TransportError::RequestNotSent,
                 ..
-            }
+            } if error.retryable()
         )),
         "{events:?}"
     );

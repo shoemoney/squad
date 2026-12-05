@@ -697,9 +697,12 @@ async fn member_context_outage(on_retry: bool, reject_account: bool) {
     let server = wiremock::MockServer::start().await;
     if on_retry {
         wiremock::Mock::given(wiremock::matchers::method("POST"))
-            .respond_with(wiremock::ResponseTemplate::new(500).set_body_json(
-                serde_json::json!({"error":{"code":500,"message":"provider unavailable"}}),
-            ))
+            .respond_with(
+                wiremock::ResponseTemplate::new(500).set_body_json(serde_json::json!({
+                    "error": {"code": 500, "message": "provider unavailable"},
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0}
+                })),
+            )
             .expect(1)
             .mount(&server)
             .await;

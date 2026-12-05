@@ -348,10 +348,9 @@ async fn crosscheck_failed_reviewer_retains_open_cells() {
             serde_json::json!({"model":"fixture/member0"}),
         ))
         .and(body_string_contains("review your assigned cells"))
-        .respond_with(
-            ResponseTemplate::new(500)
-                .set_body_json(serde_json::json!({"error":{"message":"upstream exploded"}})),
-        )
+        .respond_with(ResponseTemplate::new(500).set_body_json(
+            serde_json::json!({"error":{"message":"upstream exploded"},"usage":{"cost":0}}),
+        ))
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;

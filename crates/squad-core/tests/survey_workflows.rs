@@ -541,7 +541,7 @@ impl Respond for MissingMember {
                     .to_string()
                     .contains("reconsider selected claims"))
         {
-            return http_provider_error(503);
+            return ResponseTemplate::new(503).set_body_json(serde_json::json!({"error":{"code":503,"message":"fixture failure"},"usage":{"cost":0}}));
         }
         Answers.respond(r)
     }

@@ -113,7 +113,8 @@ impl Respond for Answers {
             );
         }
         if matches!(self.scenario, Scenario::SkipOne) && model.ends_with("member2") {
-            return ResponseTemplate::new(500);
+            return ResponseTemplate::new(500)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         let output = if revision {
             json!({"plan":"The revised service authenticates requests, stages rollout and monitors capacity.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The rewritten plan now requires verification."})).collect::<Vec<_>>()})

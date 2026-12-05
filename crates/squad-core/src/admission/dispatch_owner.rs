@@ -575,11 +575,18 @@ impl ScopeGuard {
         let last_error = status.last_error.clone();
         let proof = status.http_proof.clone();
         let observed_usage = status.usage.is_some();
+        let proved_no_charge =
+            receipt.is_some() && status.usage.as_ref().and_then(|usage| usage.cost) == Some(0.0);
         let retry_not_before_ms = status.retry_not_before_ms;
         let definite_failure = terminal
             && last_error.as_ref().is_some_and(|error| {
                 if let Some(proof) = &proof {
-                    return (400..600).contains(&proof.status()) && proof.body_received();
+                    return (400..600).contains(&proof.status())
+                        && proof.body_received()
+                        && (!proof.may_be_gateway_failure()
+                            || proved_no_charge
+                            || (receipt.is_some()
+                                && provider_id.as_ref().is_some_and(|id| !id.trim().is_empty())));
                 }
                 // A body error on an accepted response cannot establish a
                 // definite failure without a durable provider generation ID.

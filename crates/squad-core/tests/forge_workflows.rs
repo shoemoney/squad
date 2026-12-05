@@ -192,7 +192,8 @@ impl Respond for Answers {
             })));
         }
         if matches!(self.scenario, Scenario::InterruptedJudge) && stage == "judge" {
-            return ResponseTemplate::new(500);
+            return ResponseTemplate::new(500)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         if (matches!(self.scenario, Scenario::InterruptedDraft) && stage == "draft")
             || (matches!(self.scenario, Scenario::NoFusions) && stage == "fuse")
