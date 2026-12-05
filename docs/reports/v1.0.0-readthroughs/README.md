@@ -168,3 +168,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-18.md | core 693d2ccd2 | No money/resend gaps left; 2 small: refusal cause lost on cleanup failure, repriced Ping gives no replacement review |
 | fix-check-tournament-7.md | tournament b5170ba07 | No High; 2 medium: archive replay quadratic and repeats prefixes; format 5 fragments shown as invented cumulative bodies |
 | fix-check-saved-documents-6.md | saved docs abb959d8b | 3 new: room guidance can suggest retrying unknown-outcome paid work; comment-joining creates a Patch disposition; room export drops recorded quota reset |
+| fix-check-never-guess-11.md | never guess 9fcb522d5 | 2 low: compact saved-paid consent accepts an unlisted `f` free scan; 20×2 hides the resize cue for the paid option |
+| docs-readme-claims-1.md | README e477bc79b vs RC fabfff310 | 55 claim groups verified; ~20 false/unsupported (Tournament defaults and log.md pending the Tournament lane merge; TERM=dumb exit, Mid-price wording, exit status 7, HTTP token precondition, unknown-charge wording) |
