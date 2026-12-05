@@ -923,14 +923,16 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
                 record["type"] == "cost.quote"
                     && record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0)
             })
-            .expect("--yes must disclose the priced worst case");
+            .unwrap_or_else(|| panic!("{args:?} must disclose the priced worst case: {records:?}"));
         let charged = records
             .iter()
             .rposition(|record| {
                 record["type"] == "usage.total"
                     && record["knownCostUsd"].as_f64().is_some_and(|usd| usd > 0.0)
             })
-            .expect("paid work must disclose a positive receipt after completion");
+            .unwrap_or_else(|| {
+                panic!("{args:?} must disclose a positive receipt after completion: {records:?}")
+            });
         assert!(quote < charged, "quote must precede the charge summary");
         let observed = proxy.quote_seen_before_dispatch.lock().unwrap();
         assert!(
