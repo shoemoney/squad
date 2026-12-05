@@ -812,9 +812,27 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
                 0
             );
         } else {
+            let too_low = (upper / 2.0).to_string();
+            for (flags, code) in [
+                ([].as_slice(), 8),
+                (["--yes"].as_slice(), 8),
+                (["--max-usd", &cap].as_slice(), 8),
+                (["--yes", "--max-usd", &too_low].as_slice(), 6),
+            ] {
+                let refused = run(root.path(), flags).output().await.unwrap();
+                assert_eq!(refused.status.code(), Some(code), "{flags:?}: {refused:?}");
+                assert_eq!(server.chat_bodies().len(), posts_at_crash);
+                assert_eq!(std::fs::read(&path).unwrap(), original_journal);
+                assert_eq!(
+                    db.query_row("SELECT COUNT(*) FROM test_resumed_pool", [], |row| row
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+            }
             let resumed = tokio::time::timeout(
                 std::time::Duration::from_secs(90),
-                run(root.path(), &[]).output(),
+                run(root.path(), &approvals).output(),
             )
             .await
             .expect("the reopened Tournament must advance")
@@ -1042,15 +1060,20 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
         1
     );
     let resumed = resume(&["--json"]).output().await.unwrap();
-    assert_eq!(resumed.status.code(), Some(8), "{resumed:?}");
-    let text = String::from_utf8_lossy(&resumed.stdout);
+    assert_eq!(resumed.status.code(), Some(0), "{resumed:?}");
+    let notices = serde_json::Deserializer::from_slice(&resumed.stdout)
+        .into_iter::<serde_json::Value>()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
     assert!(
-        text.contains("Possible charge up to $0.123456")
-            && text.contains("Planning stopped during Tournament"),
-        "{text}"
+        notices
+            .iter()
+            .any(|record| record["type"] == "plan.possible_charge"
+                && record["stage"] == "tournament"
+                && record["possibleChargeUsd"] == 0.123456)
     );
     let human = resume(&[]).output().await.unwrap();
-    assert_eq!(human.status.code(), Some(8), "{human:?}");
+    assert_eq!(human.status.code(), Some(0), "{human:?}");
     assert!(String::from_utf8_lossy(&human.stderr).contains("Possible charge up to $0.123456"));
     assert_eq!(server.chat_bodies().len(), count);
     db.execute(
@@ -1137,12 +1160,28 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
 #[cfg(unix)]
 #[tokio::test]
 async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
+    assert_interrupted_plan_resumes(false).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn interrupted_plan_resumes_after_a_completed_tournament_with_an_unsettled_entrant() {
+    assert_interrupted_plan_resumes(true).await;
+}
+
+#[cfg(unix)]
+async fn assert_interrupted_plan_resumes(unsettled_entrant: bool) {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
         .unwrap();
     let proxy = full_catalog(&server, false).await;
+    proxy
+        .reject_first_entrant
+        .store(unsettled_entrant, Ordering::SeqCst);
     pause_before_attack(root.path(), &server, &proxy, true).await;
+    let rejected = proxy.proxy_rejected_posts.load(Ordering::SeqCst);
+    assert_eq!(rejected, usize::from(unsettled_entrant));
     let journal = std::fs::read_dir(root.path().join("data/sessions"))
         .unwrap()
         .map(|entry| entry.unwrap().path().join("cli-plan.json"))
@@ -1158,6 +1197,7 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
             .filter(|v| {
                 v.to_string()
                     .contains("Tournament prompt and anonymized answers")
+                    || v.to_string().contains("Tournament entry task: round ")
             })
             .count()
     };
@@ -1196,6 +1236,7 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
         String::from_utf8_lossy(&result.stdout)
     );
     assert!(result.stderr.is_empty());
+    assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), rejected);
     let after: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
     assert_eq!(after["steps"][0]["id"], tournament);
@@ -1214,9 +1255,25 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
         .into_iter::<serde_json::Value>()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    assert!(records.iter().any(|record| record["type"] == "plan.stage"
-        && record["stage"] == "attack"
-        && record["resuming"] == true));
+    let attack = records
+        .iter()
+        .position(|record| {
+            record["type"] == "plan.stage"
+                && record["stage"] == "attack"
+                && record["resuming"] == true
+        })
+        .expect("resumed Attack");
+    assert_eq!(
+        records[..attack]
+            .iter()
+            .any(|record| record["type"] == "plan.possible_charge"
+                && record["stage"] == "tournament"
+                && record["possibleChargeUsd"]
+                    .as_f64()
+                    .is_some_and(|amount| amount > 0.0)),
+        unsettled_entrant
+    );
+    assert!(records.iter().any(|record| record["type"] == "plan.saved"));
 }
 
 #[tokio::test]
