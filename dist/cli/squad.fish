@@ -130,8 +130,8 @@ complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcomm
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes-paid -d 'Explicitly approve paid headless stages above the threshold; ceilings still apply'
-complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes -d 'Approve one exact Question review in this invocation'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes-paid -d 'Compatibility flag for --yes; paid approval above the threshold requires --max-usd'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes -d 'Approve above-threshold stages headlessly with --max-usd (terminals still prompt)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l start-over -d 'Start a new chain in a new session, retaining the previous job and its results'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
