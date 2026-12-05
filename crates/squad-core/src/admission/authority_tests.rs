@@ -1445,7 +1445,7 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
     use std::time::Duration;
     use tokio_util::sync::CancellationToken;
 
-    for expected in [Refusal::DailyLimitReached, Refusal::InvalidQuote] {
+    for expected in [Refusal::DailyLimitReached, Refusal::ApprovalRequired] {
         let mut db = database(true);
         let policy = policy(100_000);
         let contract = DispatchContract::build_nonstream(
@@ -1483,7 +1483,7 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
         ) else {
             panic!("expected invocation permit");
         };
-        if expected == Refusal::InvalidQuote {
+        if expected == Refusal::ApprovalRequired {
             db.execute("UPDATE catalog SET pricing_json=?", [prices(false)])
                 .unwrap();
         }
