@@ -530,19 +530,20 @@ where
         task.abort();
         let _ = task.await;
     }
+    // A quote refresh already submitted to the room has the same brief
+    // opportunity to commit as other admitted work before shutdown.
+    if let Some(mut task) = question_refresh
+        && tokio::time::timeout(Duration::from_millis(250), &mut task)
+            .await
+            .is_err()
+    {
+        task.abort();
+    }
     let shutdown = if interrupted {
         Some(tokio::time::timeout(Duration::from_secs(2), room.shutdown_interrupted()).await)
     } else {
         None
     };
-    if let Some(mut task) = question_refresh
-        && (interrupted
-            || tokio::time::timeout(Duration::from_millis(250), &mut task)
-                .await
-                .is_err())
-    {
-        task.abort();
-    }
     if let Some(task) = question_reconcile {
         task.abort();
     }

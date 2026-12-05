@@ -13,7 +13,7 @@
   "crates/squad-tui/src/app.rs": "9333925726aa380b6f9b0700e0421ef9c845131169bba50d68617234215b31d2",
   "crates/squad-tui/src/clipboard.rs": "7ca275466717f875f1bf486771c7f15e909250cc863d4ea279fea64b10e89d85",
   "crates/squad-tui/src/composed.rs": "3e7396bf75a2646a71da8df81872c41e33309ec521c202da12d86fd053c7942e",
-  "crates/squad-tui/src/event_loop.rs": "1f796022929ec5fd6fca8b6848073bd537b34a08261929a1324fb3041db5de4f",
+  "crates/squad-tui/src/event_loop.rs": "c93f0809419a8c095268b1887cbef2f655fe253f49bb9c4c437925e8d669913f",
   "crates/squad-tui/src/failure_groups.rs": "5ee35af7f102958cf8c8da085bce3daa8d201c4396d7c74a42563a624bc7fa76",
   "crates/squad-tui/src/failure_view.rs": "aa7633f13f0c0409dca16830c5a513251e07130eb5805ea2cc9192e21f476fd7",
   "crates/squad-tui/src/followup_prices.rs": "4769f10b5aad71aca927de6466daae49e7a90791dfffcd067eb8f55f988b3fd9",
