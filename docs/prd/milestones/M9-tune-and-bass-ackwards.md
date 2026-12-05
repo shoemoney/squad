@@ -10,6 +10,7 @@
 - No mode phase edits a file outside its ownership list. Shared-file needs found during a mode phase are routed back to the orchestrator.
 - `$tune` makes at most `m + T + 3H + 3 + G(3T + 4)` calls and reserves `m + 13G + 15` normal calls and `2m + 27G + 33` attempts at admission; `$bass_ackwards_prd` makes `4m + 4` calls and reserves `8m + 12` attempts, or `4m + 5` and `8m + 15` with human review. Both match the **Call counts at a glance** table for six members and for three.
 - Every `$tune` cap in the **Cost caps** table is a constant enforced by application code, and no `(candidateId, caseId)` is ever executed twice.
+  2026-12-04 release note. Tune creates one logical execution per candidate and case pair. An execution may take up to two provider attempts.
 - Every aggregate (the train and held-out split, case and candidate scores, promotion, finalists, the final pick, DoD support counts and the freeze, the lens deal, the four PRD checks, levels and the critical path) is computed by application code from committed records and matches hand-computed fixtures. No judge schema has a field that could override one.
 - Blind steps deliver only the authorized projection: no `tune.mutate` request carries a case, expectation, rubric description, output or held-out fact; no `tune.score` request carries a prompt; an executor request carries the candidate prompt and the case input and nothing else.
 - Every PRD comment is quote-checked by the shared matcher and dropped without repair on failure; revision integrity and the add-only rule are enforced byte for byte.
@@ -17,6 +18,7 @@
 - Member steps get two attempts with one repair after invalid output, executor calls two plain attempts, judge steps three; skipped members are named with their failed step in every report.
 - Each mode stops cleanly at every state and recovers at every state without rerunning an accepted step or stored execution and without redrawing private randomness.
 - Typeahead, TIP rotation, `/help` and the README list each mode only once its switch is true; MCP tools are unchanged (D100).
+  2026-12-04 release note. The scaffold gates interactive discovery on the mode switches. The README is a static inventory, and MCP discovery keeps its own tool list.
 - One review pass covers the milestone, as D63 requires.
 
 Heavy builds and full test suites for this milestone run on dev2 or dev3, never on dev1.
@@ -39,11 +41,13 @@ One worker. Nothing in P2 or P3 starts until this phase is merged.
   - [x] M9.P1.L2.T3 — Add the `tune` and `bass_ackwards_prd` `ExportScope` variants with the `/export` usage strings in crate `squad-protocol`, files `crates/squad-protocol/src/parser/types.rs` and `parser.rs`.
   - [x] M9.P1.L2.T4 — Add every rule in the **Proposed parser strings** table with its canonical `ErrorCode` in crate `squad-protocol`, files `crates/squad-protocol/src/parser/errors.rs`, `validation_strings.json` and `validation_codes.json`.
   - [x] M9.P1.L2.T5 — Add `examples.json` cases for every start form, one refusal per string, the busy error for each new kind and the two exports, leaving existing cases and snapshots unchanged, in crate `squad-protocol`, file `crates/squad-protocol/src/parser/examples.json`; extend `parser_tests.rs` and `round_trip_tests.rs` under the test-only switch override.
+    - 2026-12-04 release note. The mode-specific parser tests are in `new_modes_tests.rs`. The scaffold also updated the typeahead popup snapshot.
   - [x] M9.P1.L2.T6 — Map the new parsed inputs to requests in crate `squad-protocol`, file `crates/squad-protocol/src/requests.rs`.
 
 - **M9.P1.L3 — Store**
   - [x] M9.P1.L3.T1 — Create and register migrations `0019_tune.sql` and `0020_bass_ackwards_prd.sql`, each carrying its mode's kind and work-kind CHECK extensions and variable row, and stub store modules, in crate `squad-store`, files `crates/squad-store/migrations/`, `crates/squad-store/src/schema.rs`, `crates/squad-store/src/{tune,bass_ackwards_prd}.rs` and `crates/squad-store/src/lib.rs`.
   - [x] M9.P1.L3.T2 — Verify the migrations preserve all earlier released records and that clear and stop fencing cover every new work kind, including `tune.execute`, in crate `squad-store`, files `crates/squad-store/tests/mode_migrations.rs` and `crates/squad-store/tests/clear.rs`.
+    - 2026-12-04 release note. The store tests cover migration and clear. The release router fencing tests cover stop for every mode work kind, including Tune execution.
 
 - **M9.P1.L4 — Engine dispatch, executor call and export directory**
   - [x] M9.P1.L4.T1 — Add dispatch arms to stub `tune` and `bass_ackwards_prd` modules for prepare, accepted work, human answer, stop, recover, load state and render export, in crate `squad-core`, files `crates/squad-core/src/router/mod.rs`, `router/stop.rs`, `router/recovery.rs`, `router/preflight.rs`, `orchestrator/mod.rs`, `orchestrator/preflight.rs`, `runtime/mod.rs` and `export/mod.rs`, creating the two stub files in each of `orchestrator/`, `router/`, `runtime/` and `export/`.
@@ -65,6 +69,7 @@ One worker. Nothing in P2 or P3 starts until this phase is merged.
 - All two-mode variants, exact statuses, 14 work kinds, explicit underscore serde names, executor classification, V1/PRD caps and both room-variable bounds are covered by `squad-protocol/tests/contests.rs` and `tests/config.rs`.
 - Additional parser fixtures cover inline and quoted prompts, optional executor removal, the PRD starting point, busy/disabled errors, exports and validation strings. `parser/new_modes_tests.rs` checks round trips, prompt admission caps, PRD note caps and enabled export usage. A quoted tune prompt uses `PlanSource` to retain its source identity until admission.
 - Migrations 0019 and 0020 extend their own kind/work/event CHECKs and variable rows. `squad-store/tests/mode_migrations.rs` verifies both released and populated M8 upgrades, preserved work/indexes/FKs, default-off PRD review and bounds. `squad-core/tests/human_step.rs` fences every new work kind on stop and removes them on clear.
+  2026-12-04 release note. The release checks the full stop and clear work-kind matrix in `squad-core/tests/router_fencing.rs`.
 - `squad-core/tests/executor_call.rs` captures both bare request forms byte-for-byte, frozen binding, absence of template/persona/history/redaction/reasoning/schema inputs, two plain attempts then missing, retained truncated output, and the hand-computed two-attempt reservation. `tests/export_file.rs` verifies atomic replacement, stable destination, Unix modes, failed destination and invalid paths. `tests/contest_storage.rs` checks all eighteen claim kinds.
 - `squad-cli/tests/output.rs` verifies the saved-path line and exact `export.ready` record. Existing MCP discovery and workflows remain unchanged; TUI action tests verify disabled help/typeahead/TIP filtering. Prompt inventory/provenance tests include the four tune and nine PRD placeholders, with no template for the bare executor.
 - Shared dispatch hooks and the worker-owned paths are listed in [Scaffold ownership](M8-scaffold-ownership.md). The corrected `origin/tune-bass-spec` commit 842e982 is merged. Both modes remain disabled; P2/P3 implementation work is untouched.
@@ -167,6 +172,7 @@ One worker, after P2 and P3 are merged.
   - [x] M9.P4.L1.T3 — Crash and recover each mode at assignment, artifact, barrier, execution, human-step, save and next-work boundaries without redrawing private randomness or repeating an execution, in crate `squad-core`, file `crates/squad-core/tests/mode_recovery.rs`. **Evidence (2026-11-27):** `tune_recovers_at_every_boundary_without_repeating_an_execution` (the sweep includes `tune_executions` among the immutable tables, so no accepted execution is repeated or rewritten), `prd_recovers_at_every_boundary` and `prd_recovers_at_every_boundary_and_human_review` (`PRD_HUMAN_REVIEW=1`, crashing before and after the first review note). See M8.P11.L1.T3 for the method.
   - [x] M9.P4.L1.T4 — Add both modes' six-member and three-member call counts and reserved attempts to the table-driven count test, in crate `squad-core`, file `crates/squad-core/tests/new_mode_counts.rs`.
   - [x] M9.P4.L1.T5 — Verify `squad send` output, exit codes and export for each mode, the printed PRD path and `export.ready` record, and the `AWAITING_HUMAN` return with `PRD_HUMAN_REVIEW=1`, in crate `squad-cli`, files `crates/squad-cli/tests/send_commands.rs` and `crates/squad-cli/tests/export.rs`. **Integrator evidence (2026-11-27):** live `squad send` for Tune and Bass Ackwards PRD exited 0, the PRD path was saved and `export.ready` emitted, and offline `export` succeeded for both. `PRD_HUMAN_REVIEW=1` is covered by the public preflight/workflow tests and, since 2026-11-27, by a live run: the CLI returned at `LAST LOOK`, `/answer` then `/continue` saved the file and emitted `export.ready` ([follow-up section](../../live-smoke-2026-11-27-v0.2.0.md)). Live run: [integrated evidence](../../live-smoke-2026-11-27-v0.2.0.md).
+    - 2026-12-04 release note. The integration evidence below records the saved path, export output and human-review return from live runs. Public mode workflow tests also cover the human pause.
 
 - **M9.P4.L2 — Documentation**
   - [x] M9.P4.L2.T1 — Fold `docs/modes/tune.md` and `docs/modes/bass_ackwards_prd.md` into `README.md`: the commands table, the `/set` and `/export` rows, **Contest modes at a glance**, the contents list and one section per mode.
@@ -177,6 +183,7 @@ One worker, after P2 and P3 are merged.
 - **M9.P4.L3 — Review and live check**
   - [ ] M9.P4.L3.T1 — One review pass over the whole milestone against **Tune and bass_ackwards** and D88 to D100, with findings fixed or recorded.
   - [x] M9.P4.L3.T2 — Run one live smoke of each mode on low-cost models with the release binary, `$tune` once with the default executor and once with a named one, and record calls, cost, the saved PRD path and any deviation in `docs/live-smoke-<date>.md`.
+    - 2026-12-04 release note. The paid integration run used the default Tune executor. The named-executor path was exercised in a production-launcher fixture.
 
 Integration evidence for M9.P4.L1.T4 (2026-11-26): `new_mode_counts.rs` passes public preflights for both modes with three and six members, Tune at default G=3 and G=1, and PRD with human review enabled. No provider completion is dispatched. The regression also found and fixed the inline PRD review freeze ordering. Full integration gate evidence is in [v0.2.0 integration](v0.2.0-integration.md).
 

@@ -46,6 +46,7 @@ stalled; this unresolved validation failure is retained in the report.
 
 - **M6.P1.L1 — Protocol and routing coverage**
   - [x] M6.P1.L1.T1 — Add owning-type, parser-string, canonical-limit, and generated parser checks in `crates/squad-protocol/tests/contracts.rs` and `crates/squad-protocol/tests/parser_properties.rs`.
+    - 2026-12-04 release note. The release splits these checks between protocol contract tests and the parser’s own test modules.
   - [x] M6.P1.L1.T2 — Verify persistence before notification, producer authorization, deduplication, and stale-work fencing in `crates/squad-core/tests/router.rs`.
   - [x] M6.P1.L1.T3 — Verify that direct debate submissions create no ordinary reply work, question-first submissions create the prescribed collection replies, and replay follows integer `Cursor` ordering in `crates/squad-core/tests/router.rs`.
   - [x] M6.P1.L1.T4 — Verify environment precedence, roster rules, stored `ROUNDS`, and compile-time limits in `crates/squad-protocol/tests/config.rs` and `crates/squad-core/tests/configuration.rs`.
@@ -54,6 +55,7 @@ stalled; this unresolved validation failure is retained in the report.
   - [x] M6.P1.L1.T7 — Verify daily max, persistent `GRILL_ROUNDS`, plan words, per-member reasoning settings, effects debug settings, reasoning budgets, judge deadlines, plan expiry, work leases, and channel capacities in `crates/squad-protocol/tests/config.rs` and `crates/squad-core/tests/configuration.rs`.
   - [x] M6.P1.L1.T8 — Verify the four new verbs, argument rules, exact parser errors, variable reads and assignments, exclusions, and UTF-8 offsets in `crates/squad-protocol/tests/parser_properties.rs`.
   - [x] M6.P1.L1.T9 — Verify persistent `CENSUS_PASSES`, default 2, bounds 1 to 5, optional environment seeding and precedence, independence from other variables, and absence of `SQUAD_CENSUS_PASSES` from `.env.example` in `crates/squad-protocol/tests/config.rs` and `crates/squad-core/tests/configuration.rs`.
+    - 2026-12-04 release note. The census workflow tests cover persisted-variable precedence. Protocol config defines the default of 2 and limits of 1 to 5, and the shipped environment example omits the optional seed.
   - [x] M6.P1.L1.T10 — Verify the four modes’ envelope kinds, work kinds, visibility rows, ErrorCodes, durable artifacts, and RoomHandle state against their owning contracts in `crates/squad-protocol/tests/contracts.rs` and `crates/squad-core/tests/router.rs`.
 
 - **M6.P1.L2 — Isolation release gate**
@@ -95,6 +97,7 @@ stalled; this unresolved validation failure is retained in the report.
 
 - **M6.P1.L4 — Tournament verification**
   - [x] M6.P1.L4.T1 — Verify named entrants, `@all` exclusions, implied judging, minimum-three validation, and shared contest admission in `crates/squad-core/tests/tournament_workflows.rs` and `crates/squad-protocol/tests/parser_properties.rs`.
+    - 2026-12-04 release note. The tournament workflow tests cover admission, and the parser tests cover entrant selection and validation.
   - [x] M6.P1.L4.T2 — Verify parallel entries, own-result-only histories and provider requests, final placing lists without answer text, and non-entrant exclusion in `crates/squad-core/tests/tournament_isolation.rs`.
   - [x] M6.P1.L4.T3 — Verify shuffled labels each round, a server-only label map, no entrant identity metadata in judge context, and no judge swap when `fable` competes in `crates/squad-core/tests/tournament_isolation.rs`.
   - [x] M6.P1.L4.T4 — Verify strict ranking permutations, no ties, integer scores from 1 to 10, critiques, three-attempt repair, one round replay, and terminal judging failure in `crates/squad-core/tests/tournament_workflows.rs`.
@@ -104,6 +107,7 @@ stalled; this unresolved validation failure is retained in the report.
 
 - **M6.P1.L5 — Grill verification**
   - [x] M6.P1.L5.T1 — Verify latest, selected, and quoted leader plans, default and explicit grillers, first-mention leader selection, missing-plan validation, and independent `GRILL_ROUNDS` in `crates/squad-core/tests/grill_workflows.rs`.
+    - 2026-12-04 release note. The grill workflow tests cover frozen quote sources and execution. The parser and configuration tests cover command forms and variable bounds.
   - [x] M6.P1.L5.T2 — Verify shared-floor delivery to exactly the participants, router-only history writes, and non-participant canary exclusion in `crates/squad-core/tests/grill_isolation.rs`.
   - [x] M6.P1.L5.T3 — Verify sequential roster order rotated by one each round, rotating primary angles, up to three questions, direct answers, and plan changes in `crates/squad-core/tests/grill_workflows.rs`.
   - [x] M6.P1.L5.T4 — Verify exact `PASS` handling, all-pass completion with reason `survived`, required final rebuild behavior, and rebuild skipping when no questions were asked at all in `crates/squad-core/tests/grill_workflows.rs`.
@@ -172,6 +176,7 @@ stalled; this unresolved validation failure is retained in the report.
   - [x] M6.P2.L1.T3 — Verify `--bus-log`, explicit body capture, and F12 inspection against the owning contract in `crates/squad-cli/tests/debug.rs` and `crates/squad-tui/tests/debug.rs`. (covered by crates/squad-cli/tests/release.rs::bus_log_is_written_and_bodies_require_the_explicit_flag; crates/squad-tui/tests/contest_actions.rs::debug_diagnostics_are_redacted_codes_and_counters and ui_composed.rs F12 exercise)
   - [x] M6.P2.L1.T4 — Add boundary checks for message size, queues, context selection, bounded delivery, and durable paging in `crates/squad-core/tests/limits.rs`.
   - [x] M6.P2.L1.T5 — Verify `STORAGE_LIMIT`, history preservation, and transactional `/clear` followed by `VACUUM` in `crates/squad-store/tests/storage.rs`.
+    - 2026-12-04 release note. History retention and clear are covered in `storage_lifecycle.rs`. The store’s clear and writer code implement transactional deletion and the subsequent VACUUM.
   - [x] M6.P2.L1.T6 — Add repeatable latency and whole-process memory measurements in `crates/squad-cli/tests/performance.rs`.
   - [x] M6.P2.L1.T7 — Record streaming and transcript memory results for `squad-cli` and `squad-tui` in `docs/performance.md`. (covered by streaming_memory_audit.rs::six_and_twelve_agent_streaming_for_thirty_minutes and memory_audit.rs::five_hundred_displayed_messages_process_rss; 1,805.88 s / 155,588 KiB streaming and 109,084 KiB transcript, with fixture/reference-host limits in docs/performance.md)
   - [x] M6.P2.L1.T8 — Run the 12-stream latency and memory gate with `SQUAD_FX=full` in `crates/squad-cli/tests/performance.rs` and record results for `squad-cli` and `squad-tui` in `docs/performance.md`.
@@ -184,6 +189,7 @@ stalled; this unresolved validation failure is retained in the report.
   - [x] M6.P2.L1.T13 — Verify palette ownership, internal live/replay tagging, inline settling, colour-only clear, resolved-state roster effects, verdict timing, and unset-only automatic lite mode in `crates/squad-tui/tests/effects.rs`.
   - [x] M6.P2.L1.T14 — Verify new-mode tracing correlates script steps, work attempts, barriers, and reports without default body capture or reasoning disclosure in `crates/squad-core/tests/observability.rs`. (covered by crates/squad-core/src/router/observability_tests.rs::step_attempt_barrier_and_report_traces_exclude_bodies; router/mod.rs::trace_outcome)
   - [x] M6.P2.L1.T15 — Exercise maximum census passes, a capped crosscheck grid, 25 survey claims, and a 12-member probe while verifying paging, bounded delivery, context-fit failures, responsive input, and effects shedding in `crates/squad-core/tests/limits.rs` and `crates/squad-tui/tests/effects.rs`.
+    - 2026-12-04 release note. Mode limits and bounded reads are covered in `limits_new_modes.rs`. Effects shedding is covered separately in `m6_effects.rs`.
 
 - **M6.P2.L2 — Daily spending enforcement**
   - [x] M6.P2.L2.T1 — Verify idempotent reservation reconciliation using the owning accounting contract in `crates/squad-core/tests/budget.rs`.
@@ -230,6 +236,7 @@ stalled; this unresolved validation failure is retained in the report.
   - [x] M6.P3.L1.T14 — Verify census plan versions and lenses, crosscheck cell assignments and audit samples, survey claim provenance and votes, and probe roles and locked predictions survive restart without resampling or duplicate dispatch of completed work in `crates/squad-core/tests/recovery.rs`.
   - [x] M6.P3.L1.T15 — Verify member retry exhaustion skips and names the failed step, missing evidence is not fabricated, judge schema-repair exhaustion follows the script, and accepted artifacts remain available in `crates/squad-core/tests/provider_failures.rs`.
   - [x] M6.P3.L1.T16 — Verify `/stop`, targeted cancellation, and confirmed Escape at each new-mode step reject late results, preserve partial evidence and charges, release holds and admission, and never produce a false successful stop indication in `crates/squad-core/tests/cancellation.rs`.
+    - 2026-12-04 release note. The release uses router fencing tests for global stop and separate TUI action tests for targeted stop and Escape confirmation.
 
 - **M6.P3.L2 — Terminal and credential safety**
   - [x] M6.P3.L2.T1 — Test escape-sequence and OSC 52 sanitisation, including split chunks and alternate control encodings, in `crates/squad-tui/tests/terminal_safety.rs` and `crates/squad-cli/tests/output_safety.rs`.
