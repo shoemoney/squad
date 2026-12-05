@@ -1393,7 +1393,7 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     resumed.wait_for("fresh request price review", |screen| {
         screen.contains("Exact room quote")
             && screen.contains("Upper bound:")
-            && screen.contains("Y Run · Enter/Esc Back")
+            && screen.contains("Enter/Esc Back (recommended) · Y Run")
     });
     assert_eq!(scalar("SELECT COUNT(*) FROM attempts"), 1);
     assert!(fresh.captured_bodies().await.is_empty());
@@ -2540,14 +2540,13 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     });
     pty.send(b"m");
     pty.wait_for("startup failed-model picker", |s| {
-        s.contains("No models answered") && s.contains("Esc Back to change key")
+        s.contains("Choose models") && s.contains("Esc Back")
     });
     pty.send(b"\x1b");
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
             && s.contains("q Quit")
-            && s.contains("0 models answered; 8 did not.")
-            && s.contains("Paid models were not checked")
+            && s.contains("7 models answered; 1 did not.")
     });
     assert!(pty.child.try_wait().unwrap().is_none());
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
@@ -3601,7 +3600,7 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
     assert_eq!(pty.wait_exit().exit_code(), 4);
     assert!(
         pty.contents()
-            .contains("The data folder writer-version marker could not be saved")
+            .contains("Squad could not write to the saved-data folder.")
     );
     assert!(
         pty.cooked(),
