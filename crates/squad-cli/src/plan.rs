@@ -691,7 +691,7 @@ async fn execute(
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        let saved_path = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
+        let Some(saved_path) = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
             failure(
                 ErrorCode::DATA_DIR_NOT_WRITABLE,
                 &format!(
@@ -699,7 +699,10 @@ async fn execute(
                     path.display()
                 ),
             )
-        })?;
+        })? else {
+            writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
+            return Ok(0);
+        };
         saved_path.to_string_lossy().into_owned()
     } else {
         saved.into()

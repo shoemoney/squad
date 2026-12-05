@@ -242,11 +242,6 @@ impl PingResult {
             || self.failure() == Some(FailureKind::NotChecked)
         {
             "No model call was started for this check; no new provider charge is possible for this attempt."
-        } else if matches!(
-            self.failure(),
-            Some(FailureKind::TimedOut | FailureKind::Connection)
-        ) {
-            squad_protocol::public_failure::UNKNOWN_CHARGE
         } else {
             squad_protocol::public_failure::UNKNOWN_CHARGE
         };

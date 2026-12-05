@@ -165,7 +165,7 @@ pub fn export(
             serde_json::to_string_pretty(&meta).map_err(|_| ExportError::InvalidSnapshot)?
         );
     }
-    Ok(squad_protocol::public_failure::shareable_report(&output))
+    Ok(output)
 }
 fn original_user_input(event: &CommittedEnvelope) -> Option<String> {
     let EnvelopePayload::UserMessage(message) = &event.content else {
