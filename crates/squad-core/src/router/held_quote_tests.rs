@@ -912,8 +912,13 @@ fn unit_review7_legacy_paid_approval_refuses_a_matching_pre_fix_unheld_quote() {
         )?;
         let mut saved_quote: PaidQuote = serde_json::from_str(&raw)?;
         assert!(!saved_quote.targeted);
-        saved_quote.material_digest =
-            material_digest(tx, &j.contest.to_string(), &saved_quote.mapping, false)?;
+        saved_quote.material_digest = material_digest(
+            tx,
+            &j.contest.to_string(),
+            &saved_quote.mapping,
+            false,
+            true,
+        )?;
         tx.execute(
             "UPDATE contest_private_maps SET map_json=? WHERE scope_key=?",
             params![serde_json::to_string(&saved_quote)?, key],
