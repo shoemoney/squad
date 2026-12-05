@@ -1082,3 +1082,57 @@ fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quo
         Ok(())
     });
 }
+
+#[test]
+fn outstanding_legacy_paid_quota_receipt_survives_digest_upgrade() {
+    fixture(|tx, group, j| {
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let id = latest_quote(tx)?;
+        let key = format!("{QUOTE_PREFIX}{id}");
+        let raw: String = tx.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",
+            rusqlite::params![j.contest.to_string(), key],
+            |row| row.get(0),
+        )?;
+        let mut saved: PaidQuote = serde_json::from_str(&raw)?;
+        let digest = material_digest(tx, &j.contest.to_string(), &saved.mapping, true, false)?;
+        assert_ne!(saved.material_digest, digest);
+        saved.material_digest = digest;
+        tx.execute(
+            "UPDATE contest_private_maps SET map_json=? WHERE contest_id=? AND scope_key=?",
+            rusqlite::params![serde_json::to_string(&saved)?, j.contest.to_string(), key],
+        )?;
+        assert!(!squad_store::work::record(tx, j.seat)?.unwrap().runnable);
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            Some(id),
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        assert!(squad_store::work::record(tx, j.seat)?.unwrap().runnable);
+        assert!(
+            paid_targeted(
+                tx,
+                group,
+                EventId::new(),
+                Some(id),
+                Some(j.contest),
+                Some(j.seat),
+                1_000_000
+            )
+            .is_err()
+        );
+        Ok(())
+    });
+}

@@ -175,7 +175,9 @@ pub(super) fn confirmation_for_prepared_send(
             Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
                 Refusal::ContestApprovalExceeded
             }
-            _ => Refusal::StaleWork,
+            Some(squad_protocol::ErrorCode::STALE_WORK_ATTEMPT) => Refusal::StaleWork,
+            Some(_) => Refusal::InvalidQuote,
+            None => Refusal::InvalidDailyState,
         },
     )?;
     let saved: bool = tx
@@ -796,6 +798,8 @@ impl AdmissionOwner {
                                 | TransportError::Deadline | TransportError::IdleTimeout
                                 | TransportError::FirstTokenTimeout { .. }) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
+                        Ok(None) if !retry_safe && !matches!(error, TransportError::AdmissionRefused { .. }) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         _ => None,
                     };
                     if let Some(disposition) = disposition {

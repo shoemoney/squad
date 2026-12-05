@@ -474,27 +474,12 @@ impl GenerationHold {
             ));
         }
         if !capped && requires_review && explicitly_confirmed {
-            let kind: String = db.query_row(
-                "SELECT kind FROM contests WHERE contest_id=? AND plan_id=?",
-                params![contest.to_string(), plan],
-                |row| row.get(0),
+            capped_budget::restore_legacy_approved_cap(
+                db,
+                &contest.to_string(),
+                &plan,
+                i64::try_from(self.grant.epoch).map_err(|_| invalid("Invalid generation epoch"))?,
             )?;
-            if matches!(kind.as_str(), "forecast" | "debate") {
-                let amount = ceiling
-                    .and_then(|ceiling| {
-                        if kind == "debate" {
-                            reservation_micros(ceiling).ok()
-                        } else {
-                            reported_micros(ceiling).ok()
-                        }
-                    })
-                    .ok_or_else(|| invalid("Invalid saved contest approval amount"))?;
-                db.execute(
-                    "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
-                     WHERE contest_id=? AND plan_id=?",
-                    params![amount, contest.to_string(), plan],
-                )?;
-            }
         }
         Ok(!rolling || capped)
     }

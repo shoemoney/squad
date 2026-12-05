@@ -427,7 +427,7 @@ fn split_plan_reservation(
         let current = dispatch_unit(db, grant, input_tokens)?;
         if current > amount {
             return Err(StoreError::DomainOwned(
-                ErrorCode::COST_UNKNOWN,
+                ErrorCode::COST_EXCEEDED_APPROVAL,
                 format!(
                     "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
                     current as f64 / 1e6,
@@ -443,10 +443,11 @@ fn split_plan_reservation(
             amount = dispatch_unit(db, grant, input_tokens)?;
         }
         if amount > remaining {
-            return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This call exceeds the request's remaining hard cap; no provider call was started",
-            ));
+            let headroom = cap
+                .amount
+                .saturating_sub(capped_budget::cap_exposure(db, cap.contest)?)
+                .max(0);
+            return Err(capped_budget::insufficient_plan_cash(amount, headroom));
         }
     } else if rolling {
         // The exact assembled prompt plus complete output/reasoning allowance
@@ -541,7 +542,7 @@ pub fn start_priced(
             && dispatch_unit(db, grant, bounded_input)? > remaining
         {
             return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
+                ErrorCode::COST_EXCEEDED_APPROVAL,
                 "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
             ));
         }
@@ -561,7 +562,7 @@ fn enforce_selected_price_class(
 ) -> Result<()> {
     let refuse = |message: &str| {
         StoreError::DomainOwned(
-            ErrorCode::COST_UNKNOWN,
+            ErrorCode::INVALID_STATE_TRANSITION,
             format!(
                 "{message} Review a fresh quote (recommended), choose a free model, or cancel; no provider call was started."
             ),
@@ -740,7 +741,7 @@ fn reserve_dispatch(
     let needed = fallback_remaining(db, grant)?.map_or(needed, |remaining| needed.min(remaining));
     if needed < unit {
         return Err(StoreError::Domain(
-            ErrorCode::DAILY_MAX_REACHED,
+            ErrorCode::COST_EXCEEDED_APPROVAL,
             "This fallback exceeds the step's previewed maximum. Choose cheaper models or go back.",
         ));
     }
