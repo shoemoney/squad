@@ -473,6 +473,23 @@ impl GenerationHold {
                 "The contest has no approval for its whole-plan quote",
             ));
         }
+        if !capped && requires_review && explicitly_confirmed {
+            let kind: String = db.query_row(
+                "SELECT kind FROM contests WHERE contest_id=? AND plan_id=?",
+                params![contest.to_string(), plan],
+                |row| row.get(0),
+            )?;
+            if kind == "forecast" {
+                let amount = ceiling
+                    .and_then(|ceiling| reported_micros(ceiling).ok())
+                    .ok_or_else(|| invalid("Invalid saved Forecast approval amount"))?;
+                db.execute(
+                    "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                     WHERE contest_id=? AND plan_id=?",
+                    params![amount, contest.to_string(), plan],
+                )?;
+            }
+        }
         Ok(!rolling || capped)
     }
 

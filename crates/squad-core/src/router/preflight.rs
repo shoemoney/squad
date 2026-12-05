@@ -268,6 +268,13 @@ pub fn resolve(
                 format!("plan:{plan_id}")
             ],
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![amount, debate.to_string(), plan_id.to_string()],
+            )?;
+        }
         if let Some(raw) = pending
             && let Ok(Request::UserMessage { input, parsed, .. }) =
                 serde_json::from_str::<Request>(&raw)

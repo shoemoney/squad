@@ -234,6 +234,11 @@ fn launch_mode(
         },
     )
     .with_native_contest_threshold(limits.debate_confirm_usd);
+    let owner = if let Some(day) = bus.accounting_day_override() {
+        owner.with_billing_day(move || day.to_string())
+    } else {
+        owner
+    };
     let client = client
         .with_price_limits(price_limits)
         .with_native_generation_sender(owner.native_generation_sender(run));

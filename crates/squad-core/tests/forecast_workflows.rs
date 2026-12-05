@@ -360,6 +360,39 @@ use squad_core::{
 use std::sync::Arc;
 // Capture only the store handle; all execution and recovery use production code.
 struct DefaultForecastLauncher(Arc<std::sync::Mutex<Option<squad_store::Store>>>);
+
+struct PausedForecastRuntime;
+impl RoomRuntime for PausedForecastRuntime {
+    fn ready(&mut self) -> squad_core::room::RoomFuture<'_, ()> {
+        Box::pin(async { Ok(()) })
+    }
+    fn wake(&self, _: &[WorkId]) {}
+    fn shutdown(self: Box<Self>) -> squad_core::room::RoomFuture<'static, ()> {
+        Box::pin(async { Ok(()) })
+    }
+}
+struct PausedForecastLauncher;
+impl RuntimeLauncher for PausedForecastLauncher {
+    fn recover_on_open_mode(
+        &self,
+        store: &squad_store::Store,
+        mode: OpenMode,
+        now: DateTime,
+    ) -> Result<(), RoomError> {
+        squad_core::room::default_launcher().recover_on_open_mode(store, mode, now)
+    }
+    fn start_with_mode(
+        &self,
+        _: &SquadConfig,
+        _: squad_store::Store,
+        _: InProcessBus,
+        _: OpenRouterClient,
+        _: squad_agents::resolver::ResolutionSnapshot,
+        _: OpenMode,
+    ) -> Result<Box<dyn RoomRuntime>, RoomError> {
+        Ok(Box::new(PausedForecastRuntime))
+    }
+}
 impl RuntimeLauncher for DefaultForecastLauncher {
     fn recover_on_open_mode(
         &self,
@@ -611,9 +644,30 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
 
 #[tokio::test]
 async fn approved_forecast_overbill_blocks_later_paid_estimates() {
+    forecast_overbill_blocks_later_paid_estimates(false).await;
+}
+
+#[tokio::test]
+async fn reopened_approved_forecast_restores_the_cap_before_the_first_paid_send() {
+    forecast_overbill_blocks_later_paid_estimates(true).await;
+}
+
+async fn forecast_overbill_blocks_later_paid_estimates(reopen_without_cap: bool) {
     let mut f = Fixture::new().await;
     f.config.budget.debate_confirm_usd = 0.0;
-    let room = f.open(OpenMode::Interactive).await;
+    let room = if reopen_without_cap {
+        RoomHandle::open_with_launcher(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
+            &PausedForecastLauncher,
+        )
+        .await
+        .unwrap()
+    } else {
+        f.open(OpenMode::Interactive).await
+    };
     let preview = f
         .start(
             &room,
@@ -641,6 +695,18 @@ async fn approved_forecast_overbill_blocks_later_paid_estimates() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
+    let room = if reopen_without_cap {
+        room.shutdown().await.unwrap();
+        assert!(f.fake.captured_bodies().await.is_empty());
+        assert_eq!(f.db().execute(
+            "UPDATE contests SET plan_json=json_remove(plan_json,'$.settings.remainingBudgetCapMicros')
+             WHERE contest_id=? AND json_extract(plan_json,'$.settings.remainingBudgetCapMicros')=?",
+            rusqlite::params![plan.contest_id.to_string(), cap],
+        ).unwrap(), 1);
+        f.open(OpenMode::Interactive).await
+    } else {
+        room
+    };
     f.wait(|| state(&f).state.is_terminal()).await;
     let (code, approved): (String, i64) = f
         .db()

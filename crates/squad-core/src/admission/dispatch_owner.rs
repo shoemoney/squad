@@ -23,6 +23,7 @@ pub struct AdmissionOwner {
     pub(super) contest_threshold_usd: Option<f64>,
     policy: Arc<Mutex<AdmissionPolicy>>,
     cleanup: Arc<Cleanup>,
+    billing_day: Option<Arc<dyn Fn() -> String + Send + Sync>>,
 }
 enum CleanupJob {
     Scope(ScopeGuard),
@@ -115,7 +116,15 @@ impl AdmissionOwner {
             contest_threshold_usd: None,
             policy: Arc::new(Mutex::new(policy)),
             cleanup: Arc::new(Cleanup::new()),
+            billing_day: None,
         }
+    }
+    pub(crate) fn with_billing_day(
+        mut self,
+        day: impl Fn() -> String + Send + Sync + 'static,
+    ) -> Self {
+        self.billing_day = Some(Arc::new(day));
+        self
     }
     /// Wait until already-enqueued drop cleanup finishes. Call only outside a
     /// Store writer operation, after its transaction has committed or rolled back.
@@ -422,6 +431,7 @@ impl SendGate {
         let id = self.id.clone();
         let expected = self.expected.clone();
         let binding = self.binding.clone();
+        let billing_day = self.owner.billing_day.clone();
         let decision = self
             .owner
             .store
@@ -432,6 +442,16 @@ impl SendGate {
                 let policy = policy
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some(billing_day) = billing_day {
+                    return Ok(send_gate_on_day(
+                        db,
+                        &id,
+                        &expected,
+                        &policy,
+                        binding.as_deref(),
+                        &billing_day(),
+                    ));
+                }
                 Ok(send_gate(db, &id, &expected, &policy, binding.as_deref()))
             })
             .unwrap_or(Err(Refusal::InvalidDailyState));

@@ -461,20 +461,21 @@ fn send_gate(
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
 ) -> Result<GateDecision, Refusal> {
-    gate_start(db, id, expected, policy, binding, true)
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    send_gate_on_day(db, id, expected, policy, binding, &day)
 }
-fn gate_start(
+fn send_gate_on_day(
     db: &mut Connection,
     id: &str,
     expected: &DispatchContract,
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
-    sending: bool,
+    billing_day: &str,
 ) -> Result<GateDecision, Refusal> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(storage)?;
-    let outcome = gate_start_in(&tx, id, expected, policy, binding, sending)?;
+    let outcome = gate_start_in(&tx, id, expected, policy, binding, billing_day)?;
     checkpoint("send.before_commit");
     tx.commit().map_err(storage)?;
     checkpoint("send.after_commit");
@@ -486,7 +487,7 @@ fn gate_start_in(
     expected: &DispatchContract,
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
-    sending: bool,
+    billing_day: &str,
 ) -> Result<GateDecision, Refusal> {
     let row:Option<(String,String,String,String,i64,String,bool)>=tx.query_row("SELECT run_id,job_id,fingerprint,day,amount_micros,state,approved FROM admission_starts WHERE start_id=?",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).optional().map_err(storage)?;
     let Some((run, job, fingerprint, old_day, amount, state, approved)) = row else {
@@ -548,17 +549,11 @@ fn gate_start_in(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(storage)?;
-    let billing_day = if native {
-        // Native preparation records the router's billing day on its job.
-        job_day.clone()
-    } else {
-        chrono::Local::now().format("%Y-%m-%d").to_string()
-    };
     let daily =
-        squad_store::accounting::daily(tx, &billing_day).map_err(|_| Refusal::InvalidDailyState)?;
+        squad_store::accounting::daily(tx, billing_day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         tx,
-        &billing_day,
+        billing_day,
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)?;
@@ -651,14 +646,11 @@ fn gate_start_in(
             return refusal(Refusal::StaleWork);
         }
     }
-    if !sending {
-        return Ok(GateDecision::Allowed);
-    }
     if old_day != billing_day {
         squad_store::accounting::release_daily(tx, &old_day, amount)
             .map_err(|_| Refusal::InvalidDailyState)?;
         checkpoint("send.release_old_day");
-        reserve(tx, &billing_day, amount as u64)?;
+        reserve(tx, billing_day, amount as u64)?;
         tx.execute(
             "UPDATE admission_starts SET day=? WHERE start_id=?",
             params![billing_day, id],
@@ -685,10 +677,10 @@ fn gate_start_in(
     }
     tx.execute(
         "INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",
-        [&billing_day],
+        [billing_day],
     )
     .map_err(storage)?;
-    let unknown = squad_store::accounting::daily(tx, &billing_day)
+    let unknown = squad_store::accounting::daily(tx, billing_day)
         .map_err(|_| Refusal::InvalidDailyState)?
         .unknown_calls
         .checked_add(1)
