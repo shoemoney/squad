@@ -85,6 +85,7 @@ pub struct RoomSnapshot {
     pub trophies: BTreeMap<Nick, u64>,
     pub scoreboard: Vec<Score>,
     pub events: Vec<CommittedEnvelope>,
+    pub tournament_entry_changes: BTreeMap<MessageId, bool>,
 }
 /// M3 implements this port for RoomHandle. Receivers report lag explicitly.
 /// A subscribe cursor requests committed events strictly after that position;
@@ -351,6 +352,11 @@ pub struct Session {
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
     pub debates: BTreeMap<ContestId, crate::widgets::debate::DebateView>,
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
+    pub full_log_path: Option<std::path::PathBuf>,
+    pub(crate) archived_tournament_through: Option<Cursor>,
+    pub(crate) tournament_entry_changes: BTreeMap<MessageId, bool>,
+    tournament_previous_text: BTreeMap<(ContestId, MemberNick), (u32, u64)>,
+    tournament_ballots: BTreeMap<(ContestId, u32, u8), BTreeSet<MemberNick>>,
     pub debate_messages: BTreeSet<MessageId>,
     pub debate_streams: BTreeMap<MessageId, Delta>,
     pub cases: BTreeMap<CaseId, crate::widgets::case::CaseView>,
@@ -410,6 +416,10 @@ impl Session {
         self.contests.clear();
         self.debates.clear();
         self.tournaments.clear();
+        self.tournament_ballots.clear();
+        self.archived_tournament_through = None;
+        self.tournament_entry_changes.clear();
+        self.tournament_previous_text.clear();
         self.grills.clear();
         self.probes.clear();
         self.debate_streams.clear();
@@ -441,6 +451,8 @@ impl Session {
                 &mut queue,
             );
         }
+        self.tournament_entry_changes
+            .extend(authoritative.tournament_entry_changes);
         let reports = self
             .snapshot
             .context
@@ -530,6 +542,68 @@ impl Session {
             self.transcript.restore_unread(unread);
         }
     }
+    /// Keep standings and provenance in the room while the completed exchange
+    /// lives in the flushed session log. The current round retains its full text.
+    fn archive_tournament_rounds(&mut self, id: ContestId, current: u32, boundary: Cursor) {
+        self.archived_tournament_through = Some(boundary);
+        let mut archived_cases = BTreeSet::new();
+        self.snapshot.events.retain_mut(|event| {
+            match &mut event.content {
+                EnvelopePayload::ContestReport(report) if report.contest_id == id
+                    && report.data["tournamentEntryChunk"]["round"].as_u64()
+                        .is_some_and(|round| round < u64::from(current)) => return false,
+                EnvelopePayload::TournamentEntry(entry) if entry.contest_id == id && entry.round < current => {
+                    self.transcript.cards.remove(&entry.generation.message_id);
+                    self.tournament_entry_changes.remove(&entry.generation.message_id);
+                    return false;
+                }
+                EnvelopePayload::ContestReport(report) if report.contest_id == id
+                    && report.data.get("peerBallot").is_some()
+                    && report.data["round"].as_u64().is_some_and(|round| round < u64::from(current)) => return false,
+                EnvelopePayload::CaseOpened(case) if case.contest_id == Some(id)
+                    && matches!(&case.material, CaseMaterial::Tournament { material } if material.round < current) => {
+                    archived_cases.insert(case.case_id);
+                    return false;
+                }
+                EnvelopePayload::TournamentRanking(rank) if rank.contest_id == id && rank.round < current => {
+                    if let Some(peer) = &mut rank.peer {
+                        peer.ballots.clear();
+                    }
+                    for row in &mut rank.ranking {
+                        row.critique = None;
+                    }
+                }
+                EnvelopePayload::TournamentResult(result) if result.contest_id == id && result.round < current => {
+                    result.critique = None;
+                }
+                _ => {}
+            }
+            true
+        });
+        self.cases.retain(|id, _| !archived_cases.contains(id));
+        if let Some(contest) = self.contests.get_mut(&id) {
+            contest.reports.retain(|_, report| {
+                report.data.get("peerBallot").is_none()
+                    || report.data["round"]
+                        .as_u64()
+                        .is_none_or(|round| round >= u64::from(current))
+            });
+        }
+        if let Some(view) = self.tournaments.get_mut(&id) {
+            for round in view
+                .rounds
+                .iter_mut()
+                .filter(|round| round.number < current)
+            {
+                round.entries.clear();
+                for row in &mut round.ranking {
+                    row.critique.clear();
+                }
+                round.vote_details.clear();
+            }
+        }
+    }
+
     /// Add an older durable page while preserving newer authoritative state,
     /// reading anchor and the caller-owned pending request/draft.
     pub async fn page_older(&mut self, room: &dyn RoomPort) -> Result<usize, RoomError> {
@@ -1956,11 +2030,44 @@ impl Session {
                     .entry(s.contest_id)
                     .or_default()
                     .apply_payload(content);
+                if let Some(commit) = committed
+                    && s.state == TournamentStatus::Answering
+                    && s.round > 1
+                    && self.full_log_path.as_deref().is_some_and(|path| {
+                        crate::tournament_scrollback::log_covers(path, commit.seq.get())
+                            .unwrap_or(false)
+                    })
+                {
+                    self.archive_tournament_rounds(s.contest_id, s.round, commit.seq);
+                }
                 self.restore_contest(ContestState::Tournament(s.clone()));
                 self.snapshot.context.active_contest =
                     (!s.state.is_terminal()).then(|| ContestState::Tournament(s.clone()));
             }
             EnvelopePayload::TournamentEntry(e) => {
+                if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                    let work = e.generation.work_id.to_string();
+                    self.snapshot.events.retain(|event| {
+                        !matches!(&event.content, EnvelopePayload::ContestReport(report)
+                            if report.data["tournamentEntryChunk"]["workId"].as_str() == Some(&work)
+                                && report.data["tournamentEntryChunk"]["attempt"].as_u64()
+                                    == Some(u64::from(e.generation.attempt)))
+                    });
+                    use std::hash::{DefaultHasher, Hash, Hasher};
+                    let mut hasher = DefaultHasher::new();
+                    content.hash(&mut hasher);
+                    let fingerprint = hasher.finish();
+                    let key = (e.contest_id, e.entrant.clone());
+                    if let Some((previous_round, previous)) = self
+                        .tournament_previous_text
+                        .insert(key, (e.round, fingerprint))
+                        && previous_round.checked_add(1) == Some(e.round)
+                    {
+                        self.tournament_entry_changes
+                            .insert(e.generation.message_id, previous != fingerprint);
+                    }
+                }
+                self.debate_streams.remove(&e.generation.message_id);
                 self.debate_messages.insert(e.generation.message_id);
                 if let Some(card) = self.transcript.cards.get_mut(&e.generation.message_id) {
                     card.complete = true;
@@ -2354,7 +2461,15 @@ impl Session {
                     // is a contest artifact, not a standalone case.ruling.
                     // Tune currently uses Standalone material for these jobs, so
                     // classify by the owning contest rather than case material.
-                    self.cases.insert(c.case_id, c.into());
+                    let mut view = crate::widgets::case::CaseView::from(c);
+                    if let Some(tournament) = c
+                        .contest_id
+                        .and_then(|id| self.tournaments.get(&id))
+                        .filter(|t| t.judge_model == "peers")
+                    {
+                        view.tournament_honorary_judge = Some(tournament.honorary_judge.clone());
+                    }
+                    self.cases.insert(c.case_id, view);
                 }
             }
             EnvelopePayload::CaseRuling(r) => {
@@ -2543,7 +2658,22 @@ impl Session {
                     .artifacts
                     .insert(base.id, a.clone());
             }
+            EnvelopePayload::ContestReport(r) if r.is_entry_checkpoint() => {}
             EnvelopePayload::ContestReport(r) => {
+                if let Some(round) = r.data["round"].as_u64().and_then(|n| u32::try_from(n).ok())
+                    && let Some(voter) = r.data["peerBallot"]["voter"]
+                        .as_str()
+                        .and_then(|nick| nick.parse().ok())
+                {
+                    let replay = r.data["replay"]
+                        .as_u64()
+                        .and_then(|n| u8::try_from(n).ok())
+                        .unwrap_or(0);
+                    self.tournament_ballots
+                        .entry((r.contest_id, round, replay))
+                        .or_default()
+                        .insert(voter);
+                }
                 self.record(base, committed, "contest.report", None, None, String::new());
                 if let Some(record) = self
                     .snapshot
@@ -2722,6 +2852,10 @@ impl Session {
                 self.contests.clear();
                 self.debates.clear();
                 self.tournaments.clear();
+                self.tournament_ballots.clear();
+                self.archived_tournament_through = None;
+                self.tournament_entry_changes.clear();
+                self.tournament_previous_text.clear();
                 self.grills.clear();
                 self.probes.clear();
                 self.debate_streams.clear();
@@ -3898,22 +4032,46 @@ impl Session {
             .work_states
             .get(work)
             .and_then(|(_, w)| self.work_contest_id(w))
-            && let Some(mut view) = self.tournaments.get(&id).cloned()
+            && let Some(view) = self.tournaments.get(&id)
         {
-            crate::widgets::tournament::progress::prepare(&mut view, self, false);
-            if let Some(progress) = view
-                .rounds
-                .iter()
-                .find(|r| r.number == view.current_round)
-                .and_then(|r| r.peer_progress.as_ref())
+            if view.state == "ANSWERING"
+                && let Some(round) = view.rounds.last()
             {
-                let count = progress
-                    .split(" · ")
-                    .nth(1)
-                    .unwrap_or(progress)
-                    .replace(" ballots received", " in");
+                let phase = if round.number == 1 {
+                    "Writing entries"
+                } else {
+                    "Revising"
+                };
+                let count = round
+                    .entries
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(entry.status.as_str(), "waiting" | "running" | "streaming")
+                    })
+                    .count();
                 return Some(format!(
-                    "Voting: {count} · this vote {}:{:02}{limit} · /stop cancels",
+                    "{phase} · {count} of {} in · {}:{:02}{limit} · /stop cancels",
+                    round.remaining,
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
+            if view.state == "JUDGING" && view.judge_model == "peers" {
+                let replay = self
+                    .contests
+                    .get(&id)
+                    .and_then(|contest| match &contest.state {
+                        Some(ContestState::Tournament(state)) => Some(state.replay),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                let count = self
+                    .tournament_ballots
+                    .get(&(id, view.current_round, replay))
+                    .map_or(0, BTreeSet::len);
+                return Some(format!(
+                    "Voting: {count} of {} in · this vote {}:{:02}{limit} · /stop cancels",
+                    view.entrants.len(),
                     elapsed / 60,
                     elapsed % 60
                 ));

@@ -13,6 +13,14 @@ use std::{
     time::Duration,
 };
 
+fn show_full_log(app: &mut crate::app::App, config: &SquadConfig) {
+    let path = config.data_dir.join("log.md");
+    app.notice = Some(format!("Full log: {}", path.display()));
+    app.session.full_log_path = Some(path);
+}
+
+pub(crate) const REOPEN_EVENT_PAGE_SIZE: usize = 64;
+
 fn error(e: squad_core::room::RoomError) -> RoomError {
     RoomError {
         code: e.code,
@@ -33,7 +41,17 @@ pub fn snapshot(state: &RoomState, events: Vec<CommittedEnvelope>) -> RoomSnapsh
             &mut cues,
         );
     }
+    finish_snapshot(state, session, events)
+}
+
+fn finish_snapshot(
+    state: &RoomState,
+    session: Session,
+    events: Vec<CommittedEnvelope>,
+) -> RoomSnapshot {
+    let entry_changes = session.tournament_entry_changes;
     let mut view = session.snapshot;
+    view.tournament_entry_changes = entry_changes;
     view.context.roster = state.participants.iter().map(|p| p.nick.clone()).collect();
     view.context.vars = [
         (VariableName::Rounds, state.vars.rounds),
@@ -155,11 +173,33 @@ impl RoomPort for RoomHandle {
     }
     fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
         Box::pin(async move {
-            let events = match history(self).await {
-                Ok(events) => events,
-                Err(_) => return snapshot(&self.state().await, Vec::new()),
-            };
-            let mut view = snapshot(&self.state().await, events);
+            let path = self.full_log_path();
+            let mut replay = Session::default();
+            if path.is_file() {
+                replay.full_log_path = Some(path);
+            }
+            let mut cues = crate::fx::FxQueue::new();
+            let mut after = None;
+            loop {
+                let page = match self.events_after(after, REOPEN_EVENT_PAGE_SIZE).await {
+                    Ok(page) => page,
+                    Err(_) => return snapshot(&self.state().await, Vec::new()),
+                };
+                if page.is_empty() {
+                    break;
+                }
+                after = page.last().map(|event| event.commit.seq);
+                for event in page {
+                    replay.reduce(
+                        FeedItem::Committed(event),
+                        crate::fx::FeedOrigin::Replay,
+                        Duration::ZERO,
+                        &mut cues,
+                    );
+                }
+            }
+            let events = std::mem::take(&mut replay.snapshot.events);
+            let mut view = finish_snapshot(&self.state().await, replay, events);
             view.cancelled_admissions = self.cancelled_admission_inputs().await.unwrap_or_default();
             view
         })
@@ -436,6 +476,7 @@ pub async fn run_started_navigable(
         .zip(session_id.as_deref())
         .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
+    show_full_log(&mut app, &config);
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
     if let Some(draft) = draft {
@@ -537,6 +578,7 @@ pub async fn run_started_navigable(
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;
+                show_full_log(&mut next, &config);
                 if let Some(error) = shutdown_error {
                     next.notice = Some(format!(
                         "Previous session could not finish closing: {error}. Its draft is kept; repair storage before reopening it."
@@ -560,7 +602,22 @@ pub async fn run_started_navigable(
                 // The old room stays open until the new one opens successfully.
                 app.session_switching.store(false, Ordering::Release);
                 app.quit = false;
-                app.session_picker = None;
+                if navigation.reserved_member(&target).is_some() {
+                    app.open_sessions();
+                    if let Some(picker) = &mut app.session_picker {
+                        if let Some(index) =
+                            picker.entries.iter().position(|entry| entry.id == target)
+                        {
+                            picker.selected = index;
+                        }
+                        picker.notice = Some(
+                            "This session has a reserved nickname. Press m to rename the member."
+                                .into(),
+                        );
+                    }
+                } else {
+                    app.session_picker = None;
+                }
                 app.notice = Some(format!(
                     "Could not switch sessions: {message}. Current room and draft kept. /sessions tries another; Esc closes."
                 ));

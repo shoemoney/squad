@@ -293,10 +293,10 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
             .iter()
             .any(|s| s.contains("@grok @deepseek $debate"))
     );
-    assert!(examples.iter().any(|s| s.ends_with("@peers")));
+    assert!(examples.iter().any(|s| s.starts_with("$tournament ")));
     assert_eq!(
         typeahead::describe("@peers", &[]),
-        "Tournament peer jury: all original entrants vote"
+        "Tournament default: participants judging"
     );
     assert_ne!(typeahead::tip(&context(), 0), typeahead::tip(&context(), 8));
     for width in [80, 50] {

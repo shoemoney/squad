@@ -16,6 +16,19 @@ use wiremock::{
 mod tournament_fixture;
 use tournament_fixture::*;
 
+async fn committed_events(room: &RoomHandle) -> Vec<CommittedEnvelope> {
+    let mut after = None;
+    let mut events = Vec::new();
+    loop {
+        let page = room.events_after(after, 256).await.unwrap();
+        let Some(last) = page.last() else {
+            return events;
+        };
+        after = Some(last.commit.seq);
+        events.extend(page);
+    }
+}
+
 #[tokio::test]
 async fn tournament_happy_path_is_blind_private_and_exactly_once() {
     let _ = tracing_subscriber::fmt()
@@ -27,7 +40,7 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
     let result = room
         .submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 $tournament Design a bridge @judge",
         ))
         .await;
     assert!(
@@ -243,7 +256,7 @@ impl Fixture {
         calls
     }
 }
-const COMMAND: &str = "@member0 @member1 @member2 $tournament Design a bridge";
+const COMMAND: &str = "@member0 @member1 @member2 $tournament Design a bridge @judge";
 #[tokio::test]
 async fn tournament_repairs_twice_then_accepts_without_replay() {
     let f = Fixture::new().await;
@@ -556,7 +569,7 @@ async fn tournament_fable_competes_without_judge_substitution_and_oneshot_drives
     let result = room
         .submit(request(
             &f.config,
-            "@fable @member1 @member2 $tournament Design a bridge",
+            "@fable @member1 @member2 $tournament Design a bridge @judge",
         ))
         .await;
     assert!(
@@ -654,7 +667,7 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
 async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
-    confirm_tournament_review(&f, &room, "@all $tournament Design a bridge").await;
+    confirm_tournament_review(&f, &room, "@all $tournament Design a bridge @judge").await;
     f.wait(|| f.terminal("COMPLETE")).await;
     assert_eq!(f.count("tournament.entry"), 20);
     assert_eq!(f.count("tournament.ranking"), 5);
@@ -1051,7 +1064,7 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
         .await;
     room.submit(request(
         &f.config,
-        "@all -member3 -member4 -member5 $tournament Design a bridge",
+        "@all -member3 -member4 -member5 $tournament Design a bridge @judge",
     ))
     .await;
     assert!(f.terminal("WAITING_FOR_ENTRANTS"));
@@ -1285,9 +1298,23 @@ impl Respond for PeerCases {
             {
                 return ResponseTemplate::new(503);
             }
-            if self.delay && b["model"] == "fixture/member2" {
-                return Answers.respond(r).set_delay(Duration::from_millis(500));
-            }
+            let voter = b["model"]
+                .as_str()
+                .unwrap()
+                .strip_prefix("fixture/")
+                .unwrap();
+            let round = data["round"].as_u64().unwrap();
+            let reply = structured_judge(serde_json::json!({
+                "ranking": data["entries"].as_array().unwrap().iter().map(|entry| {
+                    let label = entry["label"].as_str().unwrap();
+                    serde_json::json!({"label":label,"score":8,"critique":format!("Ballot {voter}/{round}/{label} | distinct note  ")})
+                }).collect::<Vec<_>>()
+            }));
+            return if self.delay && voter == "member2" {
+                reply.set_delay(Duration::from_millis(500))
+            } else {
+                reply
+            };
         } else if self.judge_failure && user.contains("Tournament prompt and anonymized answers") {
             return ResponseTemplate::new(503);
         }
@@ -1307,6 +1334,300 @@ async fn peer_fixture(cases: PeerCases) -> Fixture {
     f
 }
 const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers";
+
+#[tokio::test]
+async fn renamed_legacy_peer_finishes_saved_bracket_under_its_original_identity() {
+    check_renamed_legacy_peer_resume("@all $tournament Design a bridge").await;
+}
+
+#[tokio::test]
+async fn renamed_legacy_peer_finishes_a_saved_single_judge_bracket() {
+    check_renamed_legacy_peer_resume("@all $tournament Design a bridge @judge").await;
+}
+
+async fn check_renamed_legacy_peer_resume(command: &str) {
+    let _ = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::ERROR)
+        .with_test_writer()
+        .try_init();
+    let mut f = Fixture::new().await;
+    f.config.budget.daily_max_usd = 100.;
+    f.config.budget.debate_confirm_usd = 100.;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(PeerCases {
+            quorum_failure: false,
+            judge_failure: false,
+            delay: false,
+        })
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
+    f.config.agents.truncate(4);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(wiremock::matchers::body_string_contains(
+            "\"model\":\"fixture/member0\"",
+        ))
+        .and(wiremock::matchers::body_string_contains(
+            "Tournament entry task:",
+        ))
+        .respond_with(
+            raw_sse(stream_body_chunked(
+                "A legacy entrant's proposal.",
+                "stop",
+                8,
+            ))
+            .set_delay(Duration::from_secs(2)),
+        )
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, command)).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.count("tournament.entry") > 0).await;
+    let count_entries = |fixture: &Fixture, name: &str| {
+        fixture.db().query_row(
+            "SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')=? AND json_extract(payload,'$.outcome.status')='completed'",
+            [name], |row| row.get::<_, i64>(0),
+        ).unwrap()
+    };
+    assert_eq!(count_entries(&f, "member0"), 0);
+    room.shutdown().await.unwrap();
+
+    // Construct the pre-reservation fixture without admitting a new reserved
+    // roster using today's model resolution path.
+    f.db().execute_batch(r#"
+        UPDATE contests SET state_json=replace(state_json, '"member0"', '"peers"')
+            WHERE active=1 AND kind='tournament';
+        UPDATE contest_private_maps SET map_json=replace(map_json, '"member0"', '"peers"')
+            WHERE contest_id IN (SELECT contest_id FROM contests WHERE active=1 AND kind='tournament');
+        UPDATE history SET context_id='peers' WHERE context_id='member0';
+        UPDATE work SET target='peers', context_id=replace(context_id,'member0','peers'),
+            scheduling_meta=replace(replace(scheduling_meta, '"member0"', '"peers"'), ':member0"', ':peers"')
+            WHERE target='member0' AND contest_id IN (SELECT contest_id FROM contests WHERE active=1 AND kind='tournament');
+    "#).unwrap();
+    f.config.agents[0].nick = nick("reviewer");
+    f.config.resume_tournament_peer_as = Some(nick("reviewer"));
+    let room = f.open(OpenMode::Interactive).await;
+    let roster = room.state().await.participants;
+    assert!(
+        roster
+            .iter()
+            .any(|presence| presence.nick.as_str() == "reviewer")
+    );
+    assert!(
+        roster
+            .iter()
+            .all(|presence| presence.nick.as_str() != "peers")
+    );
+    f.wait(|| f.terminal("COMPLETE")).await;
+    assert!(
+        count_entries(&f, "peers") > 0,
+        "legacy entry: {}. Worker result: {}",
+        f.db().query_row(
+            "SELECT COALESCE(group_concat(payload), 'missing') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='peers'",
+            [],
+            |row| row.get::<_, String>(0),
+        ).unwrap(),
+        f.db().query_row(
+            "SELECT COALESCE(group_concat(error_json), 'missing') FROM work WHERE target='peers'",
+            [],
+            |row| row.get::<_, String>(0),
+        ).unwrap()
+    );
+    f.assert_ledger();
+    let fresh = room
+        .submit(request(&f.config, "@reviewer Summarize the bridge plan."))
+        .await;
+    assert!(matches!(fresh, RequestResult::Accepted { .. }), "{fresh:?}");
+    f.wait(|| f.count("message.final") > 0).await;
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
+    const PREFIX: &str = "A partial bridge plan from the disconnected fixture.";
+    let f = Fixture::new().await;
+    // The configured fixture credential and two recognized formats each
+    // straddle provider chunk boundaries. Each surrounding marker must stay.
+    let parts = [
+        PREFIX,
+        "\nconfigured=fake-",
+        "key\nopenai=sk-proj-12345678",
+        "87654321\ngithub=ghp_abcdefgh",
+        "ijklmnop\nend of interrupted text",
+    ];
+    let body = parts
+        .iter()
+        .map(|part| {
+            event(serde_json::json!({
+                "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": null}]
+            }))
+        })
+        .collect::<String>();
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(wiremock::matchers::body_string_contains(
+            "\"model\":\"fixture/member0\"",
+        ))
+        .respond_with(raw_sse(body))
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge @judge"
+        ))
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.count("tournament.entry") >= 3).await;
+    room.shutdown().await.unwrap();
+    let room = f.open(OpenMode::Interactive).await;
+    let events = committed_events(&room).await;
+    let id = events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report)
+                if report
+                    .entry_checkpoint()
+                    .is_some_and(|chunk| chunk.text.contains(PREFIX)) =>
+            {
+                Some(report.contest_id)
+            }
+            _ => None,
+        })
+        .expect("the streamed prefix must be durable");
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    let export = room
+        .export(ExportScope::Tournament, Some(id))
+        .await
+        .unwrap();
+    for text in [log, export] {
+        assert!(text.contains(PREFIX));
+        assert!(text.contains("Interrupted submission"));
+        for label in ["configured", "openai", "github"] {
+            assert!(text.contains(&format!("{label}=[REDACTED]")));
+        }
+        assert!(text.contains("end of interrupted text"));
+        for fragment in parts
+            .iter()
+            .skip(1)
+            .flat_map(|part| part.split_whitespace())
+        {
+            assert!(
+                !text.contains(fragment) || fragment.len() < 5 || matches!(fragment, "interrupted")
+            );
+        }
+    }
+    room.shutdown().await.unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn peer_log_recovers_after_sigkill() {
+    const CHILD_DIR: &str = "SQUAD_TEST_KILL_LOG_DIR";
+    const FIXTURE_URL: &str = "SQUAD_TEST_KILL_LOG_URL";
+    if let Some(root) = std::env::var_os(CHILD_DIR) {
+        let root = std::path::Path::new(&root);
+        let mut config = Fixture::config(root);
+        config.budget.daily_max_usd = 100.;
+        config.budget.debate_confirm_usd = 100.;
+        let client =
+            OpenRouterClient::new(&std::env::var(FIXTURE_URL).unwrap(), "fake-key").unwrap();
+        let room =
+            RoomHandle::open_with_client(config.clone(), "main", OpenMode::Interactive, client)
+                .await
+                .unwrap();
+        assert!(matches!(
+            room.submit(request(&config, PEER_COMMAND)).await,
+            RequestResult::Accepted { .. }
+        ));
+        std::future::pending::<()>().await;
+        return;
+    }
+
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: false,
+        delay: true,
+    })
+    .await;
+    let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "peer_log_recovers_after_sigkill", "--nocapture"])
+        .env_clear()
+        .env(CHILD_DIR, f._dir.path())
+        .env(FIXTURE_URL, f.fake.base_url())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let path = f.config.data_dir.join("log.md");
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            if std::fs::read_to_string(&path)
+                .is_ok_and(|log| log.contains(" · accepted") && !log.contains("Round 2 ·"))
+            {
+                break;
+            }
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "fixture child exited early"
+            );
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("a ballot must commit while round one is active");
+    child.start_kill().unwrap();
+    use std::os::unix::process::ExitStatusExt;
+    assert_eq!(child.wait().await.unwrap().signal(), Some(9));
+
+    let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let events = committed_events(&room).await;
+    let evidence_ids = events
+        .iter()
+        .filter(|event| match &event.content {
+            EnvelopePayload::TournamentEntry(_)
+            | EnvelopePayload::TournamentRanking(_)
+            | EnvelopePayload::TournamentChampion(_) => true,
+            EnvelopePayload::TournamentResult(result) => !result.survived,
+            EnvelopePayload::ContestReport(report) => report.data.get("peerBallot").is_some(),
+            _ => false,
+        })
+        .map(|event| event.base.id.to_string())
+        .collect::<Vec<_>>();
+    assert!(evidence_ids.len() > 20);
+    let log = std::fs::read_to_string(path).unwrap();
+    let frames = log
+        .lines()
+        .filter_map(|line| line.strip_prefix("<!-- squad-end ")?.strip_suffix(" -->"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        frames.len(),
+        frames
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    );
+    let logged = frames
+        .into_iter()
+        .filter(|id| evidence_ids.iter().any(|expected| expected == id))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        logged, evidence_ids,
+        "every saved submission, ballot, ranking and champion appears exactly once and in order"
+    );
+    room.shutdown().await.unwrap();
+}
+
 #[tokio::test]
 async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     let f = peer_fixture(PeerCases {
@@ -1341,10 +1662,81 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
             "{text}"
         );
     }
+    let log_path = room.full_log_path();
     let exported = room
         .export(ExportScope::Tournament, Some(rounds[0].contest_id))
         .await
         .unwrap();
+    let live_log = std::fs::read_to_string(&log_path).unwrap();
+    // Follow the durable event order, including the eliminated entries and
+    // failed ballots. Every complete fixture entry and critique is exported.
+    let events = committed_events(&room).await;
+    let mut rest = exported
+        .split_once("### Tournament exchange (verbatim)")
+        .unwrap()
+        .1;
+    let mut saved = live_log.as_str();
+    let mut submissions = 0;
+    let mut critiques = 0;
+    let mut failures = 0;
+    for event in events {
+        match event.content {
+            EnvelopePayload::TournamentEntry(entry) => {
+                let DebateTurnOutcome::Completed { content, .. } = entry.outcome else {
+                    panic!("fixture entry forfeited");
+                };
+                let name = entry.entrant.as_str().strip_prefix("member").unwrap();
+                assert_eq!(
+                    content,
+                    format!("ANSWER_{name}: I am MEMBER0 from fixture/member0. PERSONA_0")
+                );
+                let section = format!(
+                    "Round {} · replay {} · {} · attempt {}",
+                    entry.round, entry.replay, entry.entrant, entry.generation.attempt
+                );
+                rest = rest.split_once(&section).unwrap().1;
+                rest = rest.split_once(&content).unwrap().1;
+                saved = saved.split_once(&section).unwrap().1;
+                saved = saved.split_once(&content).unwrap().1;
+                submissions += 1;
+            }
+            EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
+                let ballot: TournamentBallot =
+                    serde_json::from_value(report.data["peerBallot"].clone()).unwrap();
+                let heading = format!(
+                    "Peer ballot · round {} · {} · ",
+                    report.data["round"], ballot.voter
+                );
+                rest = rest.split_once(&heading).unwrap().1;
+                saved = saved.split_once(&heading).unwrap().1;
+                if let Some(response) = ballot.response {
+                    for note in response.ranking {
+                        assert_eq!(
+                            note.critique,
+                            format!(
+                                "Ballot {}/{}/{} | distinct note  ",
+                                ballot.voter, report.data["round"], note.label
+                            )
+                        );
+                        rest = rest.split_once(&note.critique).unwrap().1;
+                        saved = saved.split_once(&note.critique).unwrap().1;
+                        critiques += 1;
+                    }
+                } else {
+                    assert!(rest.starts_with("unavailable"));
+                    rest = rest
+                        .split_once(ballot.failure.as_deref().unwrap())
+                        .unwrap()
+                        .1;
+                    failures += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(submissions, 9);
+    assert_eq!(critiques, 22);
+    assert_eq!(failures, 2);
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
     let summary = saved
@@ -1376,6 +1768,17 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     );
     f.assert_ledger();
     room.shutdown().await.unwrap();
+    // Simulate a torn append after SQLite commits the last display event.
+    let end = live_log.rfind("<!-- squad-end ").unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&log_path)
+        .unwrap()
+        .set_len(u64::try_from(end + 7).unwrap())
+        .unwrap();
+    let reopened = f.open(OpenMode::Interactive).await;
+    assert_eq!(std::fs::read_to_string(&log_path).unwrap(), live_log);
+    reopened.shutdown().await.unwrap();
 }
 #[tokio::test]
 async fn peer_below_quorum_is_labelled_as_judge_fallback() {
@@ -1398,6 +1801,30 @@ async fn peer_below_quorum_is_labelled_as_judge_fallback() {
         .unwrap();
     let r: TournamentRanking = serde_json::from_str(&raw).unwrap();
     assert!(r.peer.unwrap().rule.starts_with("judge fallback"));
+    let events = committed_events(&room).await;
+    let labels = events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report) => {
+                squad_core::export::honorary_judge_labels(report)
+            }
+            _ => None,
+        })
+        .expect("the accepted honorary judgment records its blind labels");
+    assert_eq!(
+        labels
+            .lines()
+            .filter(|line| line.starts_with("Blind entry "))
+            .count(),
+        4
+    );
+    let markdown = room
+        .export(ExportScope::Tournament, Some(r.contest_id))
+        .await
+        .unwrap();
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    assert!(markdown.contains(&labels));
+    assert!(log.contains(&labels));
     assert!(
         r.ranking
             .iter()
@@ -1459,7 +1886,16 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
         .query_map([], |r| r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
     assert!(!interrupted.is_empty());
     let completed_count = completed.len();
+    let log_path = room.full_log_path();
     room.shutdown().await.unwrap();
+    let prefix = std::fs::read_to_string(&log_path).unwrap();
+    let trailer = prefix.rfind("<!-- squad-end ").unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&log_path)
+        .unwrap()
+        .set_len(u64::try_from(trailer + 6).unwrap())
+        .unwrap();
     hold.store(false, std::sync::atomic::Ordering::SeqCst);
     let unknown_holds: Vec<_> = interrupted
         .iter()
@@ -1567,6 +2003,16 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
             "manual recovery must not make an earlier sent ballot free"
         );
     }
+    let restored_log = std::fs::read_to_string(&log_path).unwrap();
+    assert!(restored_log.starts_with(&prefix));
+    let ids = restored_log
+        .lines()
+        .filter_map(|line| line.strip_prefix("<!-- squad-end "))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids.len(),
+        ids.iter().collect::<std::collections::BTreeSet<_>>().len()
+    );
     f.assert_ledger();
     room.shutdown().await.unwrap();
 }
@@ -1613,6 +2059,22 @@ async fn peer_stop_releases_unstarted_votes() {
     f.wait(|| f.terminal("JUDGING")).await;
     room.submit(request(&f.config, "/stop")).await;
     f.wait(|| f.terminal("STOPPED")).await;
+    let events = committed_events(&room).await;
+    let ballots = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report) => report.data.get("peerBallot"),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(ballots.len(), 4);
+    assert!(
+        ballots
+            .iter()
+            .any(|ballot| ballot["failure"] == "voting stopped before this ballot resolved")
+    );
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    assert!(log.contains("voting stopped before this ballot resolved"));
     let reserved: i64 = f
         .db()
         .query_row(
@@ -1654,13 +2116,18 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
             .collect::<Result<Vec<_>, _>>()
             .unwrap()
     };
+    room.shutdown().await.unwrap();
+    f.db().execute_batch(
+        "UPDATE events SET payload=json_remove(payload,'$.jury') WHERE kind='tournament.setup';
+         UPDATE events SET payload=json_remove(payload,'$.base.settings.jury') WHERE kind='tournament.preflight';
+         UPDATE contest_private_maps SET map_json=json_remove(map_json,'$.jury') WHERE scope_key='tournament.setup';"
+    ).unwrap();
     let old_events = events(&f.db());
     assert!(
         old_events
             .iter()
             .all(|s| !s.contains("\"jury\"") && !s.contains("\"peer\""))
     );
-    room.shutdown().await.unwrap();
     // Restore the complete version-20 schema, including removing every later migration object.
     f.db().execute_batch("ALTER TABLE attempts DROP COLUMN settled_cost_micros; DROP TABLE session_lifecycle; DROP INDEX work_round_judge_idx; CREATE UNIQUE INDEX work_round_judge_idx ON work(debate_id,round) WHERE kind='judge.round'; DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
     if let Err(error) = squad_store::Store::open(f.config.data_dir.join("squad.db")) {
@@ -1777,7 +2244,7 @@ async fn entry_admission_bound_covers_the_question_in_history_and_current_task()
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
     let question = "Explain milestones, owners and acceptance checks. ".repeat(150);
-    let command = format!("@member0 @member1 @member2 $tournament {question}");
+    let command = format!("@member0 @member1 @member2 $tournament {question} @judge");
     assert!(matches!(
         room.submit(request(&f.config, &command)).await,
         RequestResult::Accepted { .. }
@@ -1923,7 +2390,7 @@ async fn check_real_router_normal_stop(case: ReminderCase) {
     assert!(matches!(
         room.submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge"
+            "@member0 @member1 @member2 $tournament Design a bridge @judge"
         ))
         .await,
         RequestResult::Accepted { .. }

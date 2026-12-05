@@ -1,0 +1,532 @@
+//! The live view keeps the current round; earlier text is paged from the session log.
+use crate::markdown::wrap_lines;
+use ratatui::{
+    style::Stylize,
+    text::{Line, Span},
+};
+use std::{
+    collections::VecDeque,
+    fs::File,
+    io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
+    path::Path,
+};
+
+pub(crate) const TOURNAMENT_SCROLLBACK_LINES: usize = 256;
+const SCROLLBACK_SEGMENT_BYTES: usize = 4096;
+
+/// The writer appends complete frames in commit order. Never evict evidence
+/// until the boundary event's complete frame is available on disk.
+pub(crate) fn log_covers(path: &Path, boundary: i64) -> io::Result<bool> {
+    let mut reader = BufReader::new(File::open(path)?);
+    let mut line = String::new();
+    while reader.read_line(&mut line)? != 0 {
+        if let Some(frame) = line
+            .strip_prefix("<!-- squad-event ")
+            .and_then(|line| line.strip_suffix(" -->\n"))
+        {
+            let mut fields = frame.split_ascii_whitespace();
+            let seq = number::<i64>(fields.next())?;
+            let id = fields.next().ok_or_else(invalid_frame)?;
+            let bytes = number::<i64>(fields.next())?;
+            if bytes < 0 || seq > boundary {
+                return Ok(false);
+            }
+            reader.seek_relative(bytes)?;
+            let mut trailer = String::new();
+            reader.read_line(&mut trailer)?;
+            if trailer != format!("<!-- squad-end {id} -->\n") {
+                return Ok(false);
+            }
+            if seq == boundary {
+                return Ok(true);
+            }
+        }
+        line.clear();
+    }
+    Ok(false)
+}
+
+pub(crate) struct LogPage {
+    pub(crate) first: usize,
+    pub(crate) end: usize,
+    pub(crate) total: usize,
+    pub(crate) top: usize,
+    source: Vec<String>,
+    headings: Vec<bool>,
+    pub(crate) line_starts: Vec<usize>,
+    pub(crate) rows: Vec<Line<'static>>,
+    through: i64,
+    offsets: std::sync::Arc<Vec<(usize, u64)>>,
+}
+
+impl LogPage {
+    pub(crate) fn open(
+        path: &Path,
+        through: i64,
+        prior_end: Option<usize>,
+        previous: Option<&Self>,
+        width: u16,
+    ) -> io::Result<Self> {
+        let mut reader = BufReader::new(File::open(path)?);
+        let mut lines = VecDeque::new();
+        let previous = previous.filter(|page| page.through == through && prior_end.is_some());
+        let known_total = previous.map(|page| page.total);
+        let mut offsets = Vec::new();
+        let mut total = 0;
+        if let (Some(page), Some(end)) = (previous, prior_end) {
+            let first = end.saturating_sub(TOURNAMENT_SCROLLBACK_LINES);
+            let count = page.offsets.partition_point(|&(line, _)| line <= first);
+            if let Some(&(line, offset)) = page.offsets.get(count.saturating_sub(1)) {
+                reader.seek(SeekFrom::Start(offset))?;
+                total = line;
+            }
+        }
+        let mut header = String::new();
+        'frames: loop {
+            let offset = reader.stream_position()?;
+            if reader.read_line(&mut header)? == 0 {
+                break;
+            }
+            if let Some(frame) = header
+                .strip_prefix("<!-- squad-event ")
+                .and_then(|line| line.strip_suffix(" -->\n"))
+            {
+                let mut fields = frame.split_ascii_whitespace();
+                let seq = number::<i64>(fields.next())?;
+                if seq >= through {
+                    break;
+                }
+                let id = fields.next().ok_or_else(invalid_frame)?;
+                let bytes = number::<u64>(fields.next())?;
+                let mut record = (&mut reader).take(bytes);
+                let mut line = String::new();
+                let mut first = true;
+                while record.read_line(&mut line)? != 0 {
+                    if first && !is_tournament_record(&line) {
+                        let remaining = record.limit();
+                        if record
+                            .get_mut()
+                            .seek_relative(i64::try_from(remaining).map_err(|_| invalid_frame())?)
+                            .is_err()
+                        {
+                            return Err(invalid_frame());
+                        }
+                        record.set_limit(0);
+                        break;
+                    }
+                    if first && previous.is_none() {
+                        offsets.push((total, offset));
+                    }
+                    if line.ends_with('\n') {
+                        line.pop();
+                    }
+                    let heading = first && line.starts_with("## ");
+                    let mut rest = line.as_str();
+                    loop {
+                        if prior_end.is_some_and(|end| total == end) && known_total.is_some() {
+                            break 'frames;
+                        }
+                        let mut split = rest.len().min(SCROLLBACK_SEGMENT_BYTES);
+                        while !rest.is_char_boundary(split) {
+                            split -= 1;
+                        }
+                        let (segment, next) = rest.split_at(split);
+                        if prior_end.is_none_or(|end| total < end) {
+                            if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
+                                lines.pop_front();
+                            }
+                            lines.push_back((segment.to_owned(), heading && first));
+                        }
+                        total += 1;
+                        first = false;
+                        if next.is_empty() {
+                            break;
+                        }
+                        rest = next;
+                    }
+                    line.clear();
+                }
+                if record.limit() != 0 {
+                    return Err(invalid_frame());
+                }
+                let mut trailer = String::new();
+                reader.read_line(&mut trailer)?;
+                if trailer != format!("<!-- squad-end {id} -->\n") {
+                    return Err(invalid_frame());
+                }
+            }
+            header.clear();
+        }
+        let end = prior_end.unwrap_or(total).min(total);
+        let (source, headings): (Vec<_>, Vec<_>) = lines.into_iter().unzip();
+        let mut page = Self {
+            first: end.saturating_sub(source.len()),
+            end,
+            total: known_total.unwrap_or(total),
+            top: 0,
+            source,
+            headings,
+            rows: Vec::new(),
+            line_starts: Vec::new(),
+            through,
+            offsets: previous
+                .map_or_else(|| std::sync::Arc::new(offsets), |page| page.offsets.clone()),
+        };
+        page.reflow(width);
+        Ok(page)
+    }
+
+    pub(crate) fn reflow(&mut self, width: u16) {
+        self.rows.clear();
+        self.line_starts.clear();
+        for (text, heading) in self.source.iter().zip(&self.headings) {
+            self.line_starts.push(self.rows.len());
+            let text = if *heading {
+                text.trim_start_matches("## ")
+            } else {
+                text
+            };
+            for mut row in wrap_lines(
+                &[Line::raw(text.to_owned())],
+                usize::from(width.saturating_sub(5)).max(1),
+            ) {
+                row.spans
+                    .insert(0, Span::raw(if *heading { "▸ " } else { "│ " }));
+                if *heading {
+                    row = row.bold();
+                }
+                self.rows.push(row);
+            }
+        }
+        self.top = self.top.min(self.rows.len().saturating_sub(1));
+    }
+}
+
+fn is_tournament_record(line: &str) -> bool {
+    [
+        "## Tournament ·",
+        "## Round ",
+        "Round ",
+        "## Peer ballot ·",
+        "## Interrupted submission ·",
+        "## Champion @",
+        "Eliminated @",
+    ]
+    .iter()
+    .any(|prefix| line.starts_with(prefix))
+}
+
+fn invalid_frame() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "Invalid session log record")
+}
+
+fn number<T: std::str::FromStr>(field: Option<&str>) -> io::Result<T> {
+    field
+        .and_then(|text| text.parse().ok())
+        .ok_or_else(invalid_frame)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        composed::Composed,
+        fx::{ColorTier, FeedOrigin, FxQueue, Palette},
+        room_adapter::REOPEN_EVENT_PAGE_SIZE,
+        session::Session,
+    };
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_protocol::*;
+    use std::io::Write;
+    use std::time::{Duration, Instant};
+
+    fn record(events: &mut Vec<CommittedEnvelope>, content: EnvelopePayload) {
+        let now = std::time::SystemTime::now().into();
+        events.push(CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(events.len() as i64 + 1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content,
+        });
+    }
+
+    #[test]
+    fn backward_page_seeks_past_the_log_prefix() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        for round in 1..=4 {
+            let body = format!("## Round {round}\n{}", "fixture\n".repeat(255));
+            writeln!(
+                file,
+                "<!-- squad-event {round} fixture {bytes} -->",
+                bytes = body.len()
+            )
+            .unwrap();
+            writeln!(file, "{body}<!-- squad-end fixture -->").unwrap();
+        }
+        let latest = LogPage::open(file.path(), 5, None, None, 80).unwrap();
+        assert_eq!(latest.first, 768);
+        file.as_file_mut().seek(SeekFrom::Start(0)).unwrap();
+        file.as_file_mut().write_all(&[0xff]).unwrap();
+        let previous =
+            LogPage::open(file.path(), 5, Some(latest.first), Some(&latest), 80).unwrap();
+        assert_eq!(previous.first, 512);
+        assert_eq!(previous.source.first().unwrap(), "## Round 3");
+    }
+
+    #[test]
+    fn an_incomplete_log_frame_cannot_enable_archive_eviction() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        assert!(!log_covers(file.path(), 2).unwrap());
+        write!(file, "<!-- squad-event 2 fixture 5 -->\nbody\n<!-- squad-").unwrap();
+        assert!(!log_covers(file.path(), 2).unwrap());
+        writeln!(file, "end fixture -->").unwrap();
+        assert!(log_covers(file.path(), 2).unwrap());
+    }
+
+    #[test]
+    fn large_saved_bracket_keeps_current_text_and_pages_round_one() {
+        let id = ContestId::new();
+        let roster = (0..12)
+            .map(|member| format!("member{member}").parse::<MemberNick>().unwrap())
+            .collect::<Vec<_>>();
+        let mut events = Vec::new();
+        record(
+            &mut events,
+            EnvelopePayload::TournamentSetup(TournamentSetup {
+                entry_tokens: None,
+                jury: TournamentJury::Peers,
+                contest_id: id,
+                prompt_message_id: MessageId::new(),
+                prompt: "Offline saved bracket".into(),
+                entrants: roster.clone(),
+                judge_model: String::new(),
+                total_rounds: 11,
+            }),
+        );
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        for round in 1..=11 {
+            let remaining = 13 - round as usize;
+            record(
+                &mut events,
+                EnvelopePayload::TournamentState(TournamentState {
+                    contest_id: id,
+                    state: TournamentStatus::Answering,
+                    state_version: u64::from(round),
+                    round,
+                    replay: 0,
+                    survivors: roster[..remaining].to_vec(),
+                    eliminated: roster[remaining..].to_vec(),
+                    terminal_reason: None,
+                }),
+            );
+            let state = events.last().unwrap();
+            writeln!(
+                file,
+                "<!-- squad-event {} {} 0 -->\n<!-- squad-end {} -->",
+                state.commit.seq.get(),
+                state.base.id,
+                state.base.id
+            )
+            .unwrap();
+            for member in &roster[..remaining] {
+                let body = format!(
+                    "Round {round} @{member}\n{}\n{}\nRound 3 · cut @lookalike\nTAIL {round}/{member}",
+                    "unchanged long offline fixture text\n".repeat(24),
+                    "橋".repeat(91)
+                );
+                record(
+                    &mut events,
+                    EnvelopePayload::TournamentEntry(TournamentEntry {
+                        generation: GenerationIdentity {
+                            work_id: WorkId::new(),
+                            attempt: 1,
+                            message_id: MessageId::new(),
+                            trigger_event_id: EventId::new(),
+                        },
+                        contest_id: id,
+                        round,
+                        replay: 0,
+                        entrant: member.clone(),
+                        outcome: DebateTurnOutcome::Completed {
+                            content: body.clone(),
+                            model: Text::new("fixture/model").unwrap(),
+                            finish_reason: FinishReason::Stop,
+                            usage: None,
+                        },
+                    }),
+                );
+                let event = events.last().unwrap();
+                let bytes = format!("{body}\n");
+                writeln!(
+                    file,
+                    "<!-- squad-event {} {} {} -->",
+                    event.commit.seq.get(),
+                    event.base.id,
+                    bytes.len()
+                )
+                .unwrap();
+                writeln!(file, "{bytes}<!-- squad-end {} -->", event.base.id).unwrap();
+            }
+        }
+        file.flush().unwrap();
+        let mut archive_boundary = None;
+        let second_round_end = events.iter().position(|event| matches!(&event.content, EnvelopePayload::TournamentState(state) if state.round == 3)).unwrap();
+        let palette = Palette::new(ColorTier::NoColor);
+        for (rounds, history) in [(2, &events[..second_round_end]), (11, &events[..])] {
+            let mut saved = tempfile::NamedTempFile::new().unwrap();
+            for event in history {
+                serde_json::to_writer(&mut saved, event).unwrap();
+                writeln!(saved).unwrap();
+            }
+            let reopen = || {
+                let mut replay = Session::default();
+                replay.full_log_path = Some(file.path().to_owned());
+                let mut cues = FxQueue::new();
+                let mut reader =
+                    serde_json::Deserializer::from_reader(BufReader::new(saved.reopen().unwrap()))
+                        .into_iter::<CommittedEnvelope>();
+                loop {
+                    let page = reader
+                        .by_ref()
+                        .take(REOPEN_EVENT_PAGE_SIZE)
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap();
+                    if page.is_empty() {
+                        break;
+                    }
+                    for event in page {
+                        if event.commit.seq == history.last().unwrap().commit.seq {
+                            continue;
+                        }
+                        replay.reduce(
+                            FeedItem::Committed(event),
+                            FeedOrigin::Replay,
+                            Duration::ZERO,
+                            &mut cues,
+                        );
+                        assert!(
+                            replay
+                                .snapshot
+                                .events
+                                .iter()
+                                .filter(|event| matches!(
+                                    event.content,
+                                    EnvelopePayload::TournamentEntry(_)
+                                ))
+                                .count()
+                                <= 12
+                        );
+                    }
+                }
+                replay
+            };
+            let area = Rect::new(0, 0, 80, 24);
+            let mut buffer = Buffer::empty(area);
+            let mut update = Duration::ZERO;
+            let mut redraw = Duration::ZERO;
+            const SAMPLES: u32 = 30;
+            let mut session = reopen();
+            for sample in 0..SAMPLES {
+                if sample != 0 {
+                    session = reopen();
+                }
+                let mut composed = Composed::default();
+                composed.prepare(&session, 80, &palette);
+                let mut cues = FxQueue::new();
+                let started = Instant::now();
+                session.reduce(
+                    FeedItem::Committed(history.last().unwrap().clone()),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut cues,
+                );
+                composed.prepare(&session, 80, &palette);
+                update += started.elapsed();
+                let top = composed.transcript.total_rows().saturating_sub(24);
+                crate::widgets::transcript::render(
+                    &composed.transcript,
+                    top,
+                    area,
+                    &mut buffer,
+                    &palette,
+                );
+                let started = Instant::now();
+                for _ in 0..100 {
+                    composed.prepare(&session, 80, &palette);
+                    crate::widgets::transcript::render(
+                        &composed.transcript,
+                        top,
+                        area,
+                        &mut buffer,
+                        &palette,
+                    );
+                }
+                redraw += started.elapsed();
+            }
+            eprintln!(
+                "{rounds} rounds: redraw {:?}; committed entry update {:?}",
+                redraw / (100 * SAMPLES),
+                update / SAMPLES
+            );
+            let view = &session.tournaments[&id];
+            let retained = session
+                .snapshot
+                .events
+                .iter()
+                .filter(|event| matches!(event.content, EnvelopePayload::TournamentEntry(_)))
+                .count();
+            assert_eq!(retained, 13 - view.current_round as usize);
+            assert!(
+                view.rounds
+                    .iter()
+                    .filter(|round| round.number < view.current_round)
+                    .all(|round| round.entries.is_empty())
+            );
+            let mut composed = Composed::default();
+            composed.prepare(&session, 80, &palette);
+            let prepared = composed.prepared_tournament_cards;
+            for _ in 0..100 {
+                composed.prepare(&session, 80, &palette);
+            }
+            assert_eq!(composed.prepared_tournament_cards, prepared);
+            archive_boundary = session.archived_tournament_through;
+        }
+        let before = archive_boundary.unwrap().get();
+        let mut page = LogPage::open(file.path(), before, None, None, 80).unwrap();
+        assert!(page.first > 0);
+        while page.first > 0 {
+            assert!(page.source.len() <= TOURNAMENT_SCROLLBACK_LINES);
+            page = LogPage::open(file.path(), before, Some(page.first), Some(&page), 80).unwrap();
+        }
+        assert!(page.source.iter().any(|line| line == "Round 1 @member0"));
+        assert!(page.source.iter().any(|line| line == "TAIL 1/member0"));
+        assert!(page.source.iter().any(|line| line == &"橋".repeat(91)));
+        assert!(
+            page.rows
+                .iter()
+                .any(|line| line.to_string().starts_with("│ ")
+                    && line.to_string().contains("Round 3 · cut @lookalike"))
+        );
+        assert!(
+            page.rows
+                .iter()
+                .all(|line| line.to_string().starts_with("│ "))
+        );
+    }
+}

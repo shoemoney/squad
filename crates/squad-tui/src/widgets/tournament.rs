@@ -1,6 +1,6 @@
 //! Static tournament presentation. M5 adapters supply committed values; no local ranking.
+pub(crate) mod exchange;
 pub(crate) mod paint;
-pub(crate) mod progress;
 pub(crate) mod votes;
 use crate::fx::Palette;
 use paint::{Painter, heading};
@@ -52,6 +52,7 @@ pub struct TournamentView {
     pub reason: Option<String>,
     pub judge_model: String,
     pub jury_rule: Option<String>,
+    pub honorary_judge: String,
     pub provider_details: Vec<String>,
     pub provider_details_expanded: bool,
     pub entrants: Vec<Entrant>,
@@ -126,7 +127,7 @@ impl TournamentView {
         let winning = round.ranking.iter().find(|r| &r.nick == winner)?;
         let opponent = round.ranking.iter().find(|r| &r.nick != winner)?;
         Some(format!(
-            "Champion: @{winner} {} over @{} {} · entrants voted",
+            "Champion: @{winner} {} over @{} {} · participants judging",
             winning.peer_score.as_deref().unwrap_or("—"),
             opponent.nick,
             opponent.peer_score.as_deref().unwrap_or("forfeit")
@@ -147,7 +148,7 @@ pub fn render(
                 "{} TOURNAMENT · {}",
                 if view.expanded { "▾" } else { "▸" },
                 if view.judge_model == "peers" && view.state == "JUDGING" {
-                    "PEER VOTING"
+                    "PARTICIPANTS JUDGING"
                 } else {
                     &view.state
                 }
@@ -164,7 +165,7 @@ pub fn render(
     let mut facts = vec![];
     if !view.judge_model.is_empty() {
         facts.push(if view.judge_model == "peers" {
-            "Peer voting · entrants score each other blind".into()
+            squad_protocol::tournament_peer_jury(&view.honorary_judge, None)
         } else {
             format!("Judge {}", view.judge_model)
         });

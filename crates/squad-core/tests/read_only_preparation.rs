@@ -1075,7 +1075,7 @@ fn literal_contest(f: &Fixture, command: &str) -> Request {
 async fn paid_peer_tournament_quote_is_read_only_and_confirms_one_capped_run() {
     let f = Fixture::with_roster(4).await;
     let room = f.open(OpenMode::OneShot).await;
-    let command = literal_contest(&f, "@all $tournament literal review @peers");
+    let command = literal_contest(&f, "$tournament literal review");
     let db = readonly(&f);
     let before = counts(&db);
     let posts = f.fake.captured_bodies().await.len();

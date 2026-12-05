@@ -19,7 +19,7 @@ pub static Debate: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export debate",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -48,7 +48,7 @@ pub static Grill: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export grill",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -71,20 +71,20 @@ pub static Tournament: HelpTopic = HelpTopic {
     ],
     commands: &[
         (
-            "@all $tournament Design a puzzle game @peers",
-            "Start with all entrants voting; omit @peers for one judge",
+            "$tournament Design a puzzle game",
+            "Enter the first four available members. Add @all for everyone or name the entrants.",
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
         (
             "/export tournament",
-            "Export latest contest transcript and evidence for this mode",
+            "Export the full saved exchange, including unavailable ballots",
         ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
-        "With @peers, the round block counts received ballots. F7 toggles ballot progress, entries and critiques. Voter numbers follow the original entrant order, including eliminated entrants.",
-        "Entrants vote blind on other entries, never their own. Five or more valid voters use the mean; fewer use the median. The round result explains any tie or judge fallback.",
+        "The transcript shows submissions as they stream and feedback when saved. Page Up past the live view reads the session log. F7 toggles the compact scoreboard.",
+        "Entrants vote blind on other entries, never their own. Five or more valid voters use the mean; fewer use the median. The round result explains any tie or honorary judge fallback.",
     ],
     see_also: &[HelpContext::Composer],
 };
@@ -108,7 +108,7 @@ pub static Census: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export census",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -137,7 +137,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export crosscheck",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -167,7 +167,7 @@ pub static Survey: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export survey",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -196,7 +196,7 @@ pub static Probe: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export probe",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -226,7 +226,7 @@ pub static Forge: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export forge",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -255,7 +255,7 @@ pub static Forecast: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export forecast",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -284,7 +284,7 @@ pub static Decide: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export decide",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -313,7 +313,7 @@ pub static Negotiate: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export negotiate",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -342,7 +342,7 @@ pub static BlowItUp: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export blow_it_up",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -375,7 +375,7 @@ pub static NegativeNancy: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export negative_nancy",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -406,7 +406,7 @@ pub static Readback: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export readback",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -436,7 +436,7 @@ pub static Debugging: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export debug",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -466,7 +466,7 @@ pub static Trace: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export trace",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -496,7 +496,7 @@ pub static Rank: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export rank",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -525,7 +525,7 @@ pub static Tune: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export tune",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[
@@ -555,7 +555,7 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
         ("/save", "Save selected result"),
         (
             "/export bass_ackwards_prd",
-            "Export latest contest transcript and evidence for this mode",
+            "Export this contest transcript and its evidence",
         ),
     ],
     tips: &[

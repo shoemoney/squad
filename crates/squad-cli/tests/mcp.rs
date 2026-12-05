@@ -563,6 +563,7 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     let start_args = json!({
         "prompt": "Plan a Supabase migration with a rollback drill.",
         "participants": ["a", "b", "c"],
+        "jury": "judge",
         "request_id": "019a0000-0000-7000-8000-000000000001"
     });
     let start = session
@@ -1071,6 +1072,7 @@ mod offline;
 
 #[tokio::test]
 async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
+    use squad_protocol::{DebateTurnOutcome, EnvelopePayload, MessageId};
     use squad_tui::{
         composed::Composed,
         fx::{ColorTier, Palette},
@@ -1117,7 +1119,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             roster["participants"].as_array().unwrap().len(),
             if count == 4 { 5 } else { 7 }
         );
-        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
@@ -1141,7 +1143,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert_eq!(result["usage"]["calls"], if count == 4 { 12 } else { 33 });
         assert_eq!(result["usage"]["unknownCalls"], 0);
         eprintln!("R5 result {count} entrants: {result}");
-        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(
             calibrated["estimatedUsd"].as_f64().unwrap() < start["estimatedUsd"].as_f64().unwrap(),
             "calibration did not use prior runs: {calibrated}"
@@ -1166,28 +1168,23 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             ..Default::default()
         });
         let mut composed = Composed::default();
-        composed.toggle_verdict(); // F7, the advertised Details action.
         composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
-        let id = start["contestId"].as_str().unwrap().parse().unwrap();
-        let card = composed.transcript.message(id).unwrap();
-        for (contest, view) in &session.tournaments {
-            if contest.to_string() != start["contestId"].as_str().unwrap() {
-                continue;
-            }
-            for round in &view.rounds {
-                for entry in &round.entries {
-                    assert!(card.source.contains(&entry.text), "missing answer");
-                }
-                for rank in &round.ranking {
-                    assert!(card.source.contains(&rank.critique), "missing critique");
-                }
+        for event in &session.snapshot.events {
+            if let EnvelopePayload::TournamentEntry(entry) = &event.content
+                && let DebateTurnOutcome::Completed { content, .. } = &entry.outcome
+            {
+                let id = MessageId::from_event(event.base.id);
+                let card = composed.transcript.message(id).unwrap();
+                let body = card
+                    .before_body
+                    .iter()
+                    .skip(1)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert_eq!(&body, content);
             }
         }
-        assert!(
-            card.source.contains("F7"),
-            "missing details key: {}",
-            card.source
-        );
     }
 }
 
@@ -1435,17 +1432,21 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             .contains("judge or peers")
     );
     let judge = session
-        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
+        .tool(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","jury":"judge"}),
+        )
         .await;
     session.tool("squad_contest_cancel", run_args(&judge)).await;
     let peer = session
-        .tool(
-            "squad_tournament_start",
-            json!({"prompt":"Plan","jury":"peers"}),
-        )
+        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
         .await;
     assert!(peer["estimatedUsd"].as_f64().unwrap() > judge["estimatedUsd"].as_f64().unwrap());
     assert!(peer["reservedUsd"].as_f64().unwrap() > judge["reservedUsd"].as_f64().unwrap());
+    assert_eq!(peer["participants"], json!(["a", "b", "c"]));
+    assert_eq!(peer["defaultField"]["selected"], 3);
+    assert_eq!(peer["defaultField"]["available"], 3);
+    assert_eq!(peer["honoraryJudgeReservedCallsOnlyIfNeeded"], 6);
     assert_eq!(peer["jury"], "peers");
     assert_eq!(peer["votingCalls"], 6);
     let run = run_args(&peer);
@@ -1498,12 +1499,44 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
         "{result}"
     );
+    let log = result["fullLogPath"].as_str().unwrap();
+    assert!(log.ends_with("log.md"));
+    assert!(
+        std::fs::read_to_string(log)
+            .unwrap()
+            .contains("Peer ballot")
+    );
     let markdown = result["markdown"].as_str().unwrap();
-    assert!(markdown.contains("Entrants voted:"), "{result}");
+    assert!(markdown.contains("Participants judging:"), "{result}");
     assert!(markdown.contains("Ballot unavailable"), "{result}");
-    assert!(markdown.contains("Judge (fallback):"), "{result}");
+    assert!(markdown.contains("Honorary judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
-    assert!(!markdown.contains("score 9.000/10"));
+    let (summary, exchange) = markdown
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING.trim())
+        .expect("the result includes the saved exchange");
+    assert!(!summary.contains("score 9.000/10"));
+    assert!(exchange.contains("saved feedback for @"));
+    assert!(exchange.contains("score 9.000/10"));
+    let id = result["rankings"][0]["contestId"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let file = root.path().join("parity.md");
+    let mut cli_stdout = Vec::new();
+    let mut args = squad_cli::args::Export {
+        scope: squad_protocol::ExportScope::Tournament,
+        id: Some(id),
+        output: None,
+    };
+    squad_cli::export::run(&data, &args, &mut cli_stdout).unwrap();
+    args.output = Some(file.clone());
+    squad_cli::export::run(&data, &args, &mut Vec::new()).unwrap();
+    let mut tui_export = Vec::new();
+    squad_tui::actions::save_export(&mut tui_export, markdown).unwrap();
+    assert_eq!(cli_stdout, markdown.as_bytes());
+    assert_eq!(std::fs::read(file).unwrap(), markdown.as_bytes());
+    assert_eq!(tui_export, markdown.as_bytes());
     session.finish().await;
 }
 

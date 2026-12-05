@@ -92,6 +92,7 @@ pub struct App {
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub session_name: Option<String>,
+    pub(crate) tournament_archive: Option<crate::tournament_scrollback::LogPage>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -155,6 +156,7 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    tournament_field_change: Option<(String, bool, u32)>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
@@ -443,6 +445,7 @@ impl App {
             session: Session::default(),
             session_id: None,
             session_name: None,
+            tournament_archive: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -512,6 +515,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            tournament_field_change: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
@@ -551,6 +555,11 @@ impl App {
                 .recovery_entry_tokens
                 .take()
                 .or(input.tournament_entry_tokens);
+            if squad_protocol::parser::uses_default_tournament_field(input.text.as_str()) {
+                input
+                    .tournament_entry_tokens
+                    .get_or_insert(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+            }
         }
         if self.palette_replay
             && !matches!(
@@ -1059,6 +1068,21 @@ impl App {
         self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
+        if let Some((draft, all, tokens)) = self.tournament_field_change.take()
+            && cancelled_admission
+        {
+            self.input.restore_submission(&draft);
+            self.recovery_entry_tokens = Some(tokens);
+            self.refresh_preview();
+            if all {
+                self.submit();
+            } else {
+                self.completion_open = true;
+                self.notice = Some(
+                    "Choose entrants with @ mentions, then Enter to get a fresh quote.".into(),
+                );
+            }
+        }
         if std::mem::take(&mut self.interrupt_pending) {
             if cancelled_preflight {
                 self.request_quit();
@@ -1899,6 +1923,38 @@ impl App {
     }
     /// Keys a visible read-only surface lets through. `handle` and the palette
     /// both ask this, so the palette cannot offer a key `handle` swallows.
+    pub(crate) fn choose_tournament_field(&mut self, all: bool) -> bool {
+        if self.awaiting_ack {
+            return false;
+        }
+        let Some(PendingPreflight::Contest(plan)) = self.session.snapshot.preflights.first() else {
+            return false;
+        };
+        if !plan.settings["defaultField"].is_object() {
+            return false;
+        }
+        let Some(draft) = &self.submitted_draft else {
+            return false;
+        };
+        let draft = if all {
+            format!("@all {draft}")
+        } else {
+            format!("{draft} @")
+        };
+        let tokens = plan.settings["entryVisibleTokens"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let cancel = actions::preflight(&PendingPreflight::Contest(plan.clone()), false);
+        self.tournament_field_change = Some((draft, all, tokens));
+        self.guided_chain_review = None;
+        self.guided.admission_origin = None;
+        self.preflight_cancel_pending = true;
+        self.preflight_restore_pending = true;
+        self.queue(cancel);
+        true
+    }
+
     pub(crate) fn read_only_allows(&self, key: &crossterm::event::KeyEvent) -> bool {
         if self.debug_open {
             bindings::matches(key, Action::Debug)
@@ -2016,6 +2072,9 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.tournament_archive_event(&event) {
+            return;
+        }
         if matches!(&event, Event::Key(key)
             if key.code == KeyCode::Enter && !key.modifiers.is_empty())
         {
@@ -2751,7 +2810,19 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.open_error_details() || self.open_followup_details() {
+                        if self.open_error_details() {
+                            return;
+                        }
+                        if self
+                            .session
+                            .latest_lifecycle()
+                            .is_some_and(|lifecycle| lifecycle.kind == ContestKind::Tournament)
+                        {
+                            self.composed.toggle_verdict();
+                            self.dirty = true;
+                            return;
+                        }
+                        if self.open_followup_details() {
                             return;
                         }
                         if !self.status_notices.is_empty() {
@@ -2839,6 +2910,11 @@ impl App {
                         let text = format!("{} ", self.last_recipients.join(" "));
                         self.focus_input = true;
                         self.edit(EditorAction::Insert(text));
+                        return;
+                    }
+                    KeyCode::Char(choice @ ('2' | '3'))
+                        if self.choose_tournament_field(choice == '2') =>
+                    {
                         return;
                     }
                     _ if (bindings::matches(key, Action::Confirm)
@@ -2939,6 +3015,96 @@ impl App {
             }
         }
     }
+    fn open_tournament_archive(&mut self, next_end: Option<usize>, bottom: bool) {
+        let (Some(path), Some(through)) = (
+            &self.session.full_log_path,
+            self.session.archived_tournament_through,
+        ) else {
+            return;
+        };
+        match crate::tournament_scrollback::LogPage::open(
+            path,
+            through.get(),
+            next_end,
+            self.tournament_archive.as_ref(),
+            self.composed.viewport.width,
+        ) {
+            Ok(mut page) if !page.rows.is_empty() => {
+                if bottom {
+                    page.top = page.rows.len().saturating_sub(usize::from(
+                        self.composed.viewport.height.saturating_sub(3),
+                    ));
+                }
+                self.tournament_archive = Some(page);
+            }
+            Ok(_) => {}
+            Err(_) => {
+                self.notice =
+                    Some("Could not load earlier Tournament text from the session log.".into())
+            }
+        }
+        self.dirty = true;
+    }
+
+    fn tournament_archive_event(&mut self, event: &Event) -> bool {
+        let Some(page) = &mut self.tournament_archive else {
+            return false;
+        };
+        if let Event::Resize(width, _) = event {
+            page.reflow(*width);
+            return false;
+        }
+        let Event::Key(key) = event else {
+            return true;
+        };
+        if key.kind == KeyEventKind::Release {
+            return true;
+        }
+        let height = usize::from(self.composed.viewport.height.saturating_sub(3)).max(1);
+        let page_size = crate::tournament_scrollback::TOURNAMENT_SCROLLBACK_LINES;
+        match key.code {
+            KeyCode::Esc | KeyCode::End => self.tournament_archive = None,
+            KeyCode::Up | KeyCode::PageUp => {
+                if page.top > 0 {
+                    page.top =
+                        page.top
+                            .saturating_sub(if key.code == KeyCode::Up { 1 } else { height });
+                } else if page.first > 0 {
+                    let end = page.first;
+                    self.open_tournament_archive(Some(end), true);
+                }
+            }
+            KeyCode::Down | KeyCode::PageDown => {
+                let bottom = page.rows.len().saturating_sub(height);
+                if page.top < bottom {
+                    page.top =
+                        (page.top + if key.code == KeyCode::Down { 1 } else { height }).min(bottom);
+                } else if page.end < page.total {
+                    let end = page.end.saturating_add(page_size).min(page.total);
+                    let overlap = page_size.saturating_sub(end.saturating_sub(page.end));
+                    self.open_tournament_archive(Some(end), false);
+                    if let Some(page) = &mut self.tournament_archive {
+                        page.top = page
+                            .line_starts
+                            .get(overlap)
+                            .copied()
+                            .unwrap_or(0)
+                            .min(page.rows.len().saturating_sub(height));
+                    }
+                } else {
+                    self.tournament_archive = None;
+                }
+            }
+            _ if bindings::matches(key, Action::Quit) => {
+                self.tournament_archive = None;
+                return false;
+            }
+            _ => {}
+        }
+        self.dirty = true;
+        true
+    }
+
     /// Scrolls by rows, anchored to source; reaching the bottom resumes live following.
     pub fn scroll_transcript(&mut self, delta: isize) {
         if self.session.transcript.follow {
@@ -2948,6 +3114,11 @@ impl App {
                 .transcript
                 .total_rows()
                 .saturating_sub(usize::from(self.composed.viewport.height));
+        }
+        if delta < 0 && self.composed.top == 0 && self.session.archived_tournament_through.is_some()
+        {
+            self.open_tournament_archive(None, true);
+            return;
         }
         if self.composed.scroll(delta) && delta > 0 {
             self.resume_live();

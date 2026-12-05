@@ -359,6 +359,44 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
 }
 
 #[test]
+fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
+    let view = contest(
+        ContestKind::Tournament,
+        4,
+        21,
+        json!({
+            "jury": "peers",
+            "defaultField": {"selected": 4, "available": 6},
+            "votingCalls": 12,
+            "honoraryJudgeReservedCalls": 9,
+            "worstCaseUsd": 58.25
+        }),
+    );
+    let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+    let mut buffer = ratatui::buffer::Buffer::empty(area);
+    squad_tui::widgets::preflight::render_with_source(&view, "", area, &mut buffer);
+    let screen = buffer
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    for expected in [
+        "m0 vs m1 vs m2 vs m3",
+        "12 voting calls",
+        "only if needed",
+        "9 reserved attempts",
+        "first 4 of your 6 members",
+        "$58.2500",
+        "4 models (recommended)",
+        "All 6 models",
+        "Choose…",
+        "Back",
+    ] {
+        assert!(screen.contains(expected), "{expected}: {screen}");
+    }
+}
+
+#[test]
 fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
     for mut view in [
         debate(3, true, false, false, 10),

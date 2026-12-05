@@ -80,6 +80,7 @@ fn session_editor_and_confirmation_have_their_own_footer() {
                 PickerEdit::Rename {
                     text: "name".into(),
                     cursor: 4,
+                    member: None,
                 },
                 "Enter saves",
                 "Enter switch",

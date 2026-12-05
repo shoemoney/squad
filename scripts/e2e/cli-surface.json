@@ -1151,6 +1151,36 @@
   },
   {
     "area": "cli",
+    "feature": "squad sessions rename-member",
+    "id": "cli.command.squad.sessions.rename-member"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename-member <id>",
+    "id": "cli.arg.squad.sessions.rename-member.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename-member <old>",
+    "id": "cli.arg.squad.sessions.rename-member.old"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename-member <new>",
+    "id": "cli.arg.squad.sessions.rename-member.new"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename-member --help / -h",
+    "id": "cli.arg.squad.sessions.rename-member.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename-member --version / -V",
+    "id": "cli.arg.squad.sessions.rename-member.version"
+  },
+  {
+    "area": "cli",
     "feature": "squad sessions delete",
     "id": "cli.command.squad.sessions.delete"
   },
@@ -1198,6 +1228,11 @@
     "area": "cli",
     "feature": "squad sessions help rename",
     "id": "cli.command.squad.sessions.help.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help rename-member",
+    "id": "cli.command.squad.sessions.help.rename-member"
   },
   {
     "area": "cli",
@@ -1438,6 +1473,11 @@
     "area": "cli",
     "feature": "squad help sessions rename",
     "id": "cli.command.squad.help.sessions.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions rename-member",
+    "id": "cli.command.squad.help.sessions.rename-member"
   },
   {
     "area": "cli",

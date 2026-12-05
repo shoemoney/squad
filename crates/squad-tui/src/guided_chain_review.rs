@@ -96,6 +96,7 @@ impl App {
         if !self.guided.enabled
             || tournament.kind != ContestKind::Tournament
             || tournament.estimate.reserved_usd == 0.
+            || (tournament.settings["defaultField"].is_object() && self.guided.admission_origin.is_none())
             // The kind alone is not authority to replace a native review or
             // another guided editor. Only the planner's whole-chain contract
             // owns this overlay; legacy previews keep their normal controls.
@@ -166,6 +167,14 @@ impl App {
         if review.changing.is_some() {
             return true;
         }
+        if matches!(key.code, KeyCode::Char('a' | 'm'))
+            && self.choose_tournament_field(key.code == KeyCode::Char('a'))
+        {
+            return true;
+        }
+        let Some(review) = &mut self.guided_chain_review else {
+            return true;
+        };
         review.enter_runs = crate::widgets::preflight::PreflightView {
             plan: review.plan.clone(),
             pending: false,
@@ -372,6 +381,16 @@ pub fn render(
                 prices[0], ceiling
             )),
         );
+        lines.insert(
+            1,
+            Line::raw(
+                crate::widgets::preflight::PreflightView {
+                    plan: review.plan.clone(),
+                    pending: false,
+                }
+                .breakdown(),
+            ),
+        );
     }
     lines.push(Line::raw(format!(
         "Session limit: {}",
@@ -397,6 +416,14 @@ pub fn render(
             "PRD projection uses partial source coverage; approval is required later.",
             theme.warning(),
         ));
+    }
+    if let PendingPreflight::Contest(plan) = &review.plan
+        && let Some(field) = plan.settings.get("defaultField")
+    {
+        lines.push(Line::raw(format!(
+            "{} models (recommended) · [a] All {} models · [m] Choose… · [Esc] Back",
+            field["selected"], field["available"]
+        )));
     }
     if !review.enter_runs {
         lines.push(Line::raw(

@@ -9,12 +9,17 @@ mod probe;
 mod readable;
 pub mod result;
 pub mod survey;
-mod tournament;
+pub(crate) mod tournament;
+pub use tournament::{
+    entry_diagnostics, entry_usage, honorary_judge_labels, rank_movement, revision_feedback_label,
+};
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
+
+pub const TOURNAMENT_EXCHANGE_HEADING: &str = "\n### Tournament exchange (verbatim)\n\n";
 
 /// A store adapter supplies a consistent, committed snapshot, without a runtime lock.
 pub trait ExportSource {
@@ -129,6 +134,32 @@ pub fn export(
     }
     let kind = scope_kind(&scope);
     let mut output = result::render_export(&body, kind);
+    let tournament_ids = match scope {
+        ExportScope::Tournament => id.into_iter().collect(),
+        ExportScope::Room => snapshot
+            .events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::TournamentSetup(setup) => Some(setup.contest_id),
+                _ => None,
+            })
+            .collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    let mut archive = String::new();
+    for id in tournament_ids {
+        let evidence = tournament::verbatim_exchange(&snapshot.events, id);
+        if !evidence.is_empty() {
+            archive.push_str(TOURNAMENT_EXCHANGE_HEADING);
+            archive.push_str(&evidence);
+        }
+    }
+    if !archive.is_empty() {
+        let before_record = output
+            .find("\n## Complete record\n")
+            .unwrap_or(output.len());
+        output.insert_str(before_record, &archive);
+    }
     let originals = snapshot
         .events
         .iter()
@@ -147,7 +178,13 @@ pub fn export(
             readable::verbatim(&mut output, source);
         }
     }
-    Ok(output)
+    Ok(canonical_markdown(&output))
+}
+
+pub fn canonical_markdown(markdown: &str) -> String {
+    let mut result = crate::session_log::strip_controls(markdown);
+    result.retain(|ch| !matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'));
+    squad_protocol::config::redact_credentials(&result)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -601,15 +638,6 @@ fn render_public(
         }
         match &e.content {
             EnvelopePayload::CaseRuling(r) if peer_cases.contains(&r.case_id) => continue,
-            EnvelopePayload::ContestReport(r)
-                if r.data.get("peerBallot").is_some()
-                    && r.data["round"]
-                        .as_u64()
-                        .and_then(|n| u32::try_from(n).ok())
-                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n))) =>
-            {
-                continue;
-            }
             EnvelopePayload::TournamentChampion(c) if peer_ids.contains(&c.contest_id) => {
                 banner(&mut out, Banner::Champion);
                 heading(
@@ -626,7 +654,7 @@ fn render_public(
                     paragraph(
                         &mut out,
                         &format!(
-                            "Final: {} {} over {} {} · entrants voted.",
+                            "Final: {} {} over {} {} · participants judging.",
                             c.champion,
                             tournament_votes::score(p, &c.champion)
                                 .unwrap_or_else(|| "forfeit".into()),

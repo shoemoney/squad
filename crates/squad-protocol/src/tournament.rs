@@ -20,7 +20,7 @@ pub enum TournamentStatus {
 pub struct TournamentSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry_tokens: Option<u32>,
-    #[serde(default, skip_serializing_if = "TournamentJury::is_judge")]
+    #[serde(default)]
     pub jury: TournamentJury,
     pub contest_id: ContestId,
     pub prompt_message_id: MessageId,
@@ -226,8 +226,8 @@ impl TournamentState {
             "survivors and eliminated must be disjoint",
         )?;
         ensure(
-            self.survivors.len() + self.eliminated.len() >= 3,
-            "tournament needs at least three entrants",
+            self.survivors.len() + self.eliminated.len() >= 2,
+            "tournament needs at least two entrants",
         )?;
         ensure(
             self.state != TournamentStatus::Complete || self.survivors.len() == 1,
@@ -271,7 +271,7 @@ impl TournamentStatus {
     }
 }
 
-/// The default is omitted on the wire to preserve historical judge events.
+/// Historical setup events without a jury were scored by a separate judge.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TournamentJury {
@@ -308,4 +308,49 @@ pub struct TournamentPeerRound {
     pub scores: Vec<TournamentPeerScore>,
     pub rule: String,
     pub actual_voters: usize,
+}
+
+/// Describe who decided a peer round, including historical fallback rules.
+pub fn tournament_peer_jury(judge: &str, rule: Option<&str>) -> String {
+    if judge.is_empty() {
+        return "Participants judging".into();
+    }
+    match rule.unwrap_or_default() {
+        rule if !rule.contains("unavailable") && rule.ends_with("tie-break: judge") => {
+            format!("Tie broken by honorary judge: {judge}")
+        }
+        rule if !rule.contains("unavailable") && rule.starts_with("judge fallback") => {
+            format!("Scored by honorary judge: {judge} · too few ballots")
+        }
+        _ => format!("Participants judging · honorary judge: {judge}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_records_new_jury_and_reads_legacy_judge() {
+        let setup = TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Peers,
+            contest_id: ContestId::new(),
+            prompt_message_id: MessageId::from_event(EventId::new()),
+            prompt: "Compare plans".into(),
+            entrants: vec!["alpha".parse().unwrap(), "beta".parse().unwrap()],
+            judge_model: "fixture/judge".into(),
+            total_rounds: 1,
+        };
+        let mut wire = serde_json::to_value(&setup).unwrap();
+        assert_eq!(wire["jury"], "peers");
+        assert_eq!(
+            serde_json::from_value::<TournamentSetup>(wire.clone()).unwrap(),
+            setup
+        );
+        wire.as_object_mut().unwrap().remove("jury");
+        let legacy = serde_json::from_value::<TournamentSetup>(wire).unwrap();
+        assert_eq!(legacy.jury, TournamentJury::Judge);
+        assert_eq!(serde_json::to_value(legacy).unwrap()["jury"], "judge");
+    }
 }

@@ -15,6 +15,9 @@ pub struct SquadConfig {
     pub ping: PingConfig,
     pub user: UserConfig,
     pub agents: Vec<AgentConfig>,
+    /// New roster name for the former `peers` member in a saved Tournament.
+    /// This only restores that Tournament's frozen executor identity.
+    pub resume_tournament_peer_as: Option<Nick>,
     pub judge: JudgeConfig,
     pub defaults: RoomDefaults,
     pub budget: BudgetConfig,
@@ -42,15 +45,24 @@ pub struct PingConfig {
 /// Not serializable. Only the provider integration should request the secret.
 #[derive(Clone, PartialEq, Eq)]
 pub struct OpenRouterApiKey(String);
+/// Remove supported credential formats from an assembled output body.
+pub fn redact_credentials(text: &str) -> String {
+    static SECRETS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?im)^(?:[ \t]*export[ \t]+)?[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|PASSWORD|SECRET|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=.*$|\bsk-(?:or-v1-|proj-)?[0-9a-z_-]{16,}|\bBearer[ \t]+[0-9a-z._~+/-]{12,}|\b(?:gh[pousr]_|github_pat_|xox[baprs]-|AIza)[0-9a-z_-]{12,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
+            .expect("constant credential expression")
+    });
+    SECRETS.replace_all(text, "[REDACTED]").into_owned()
+}
+
 impl OpenRouterApiKey {
     pub fn has_standard_prefix(&self) -> bool {
         self.0.starts_with("sk-or-")
     }
     pub fn redact(&self, text: &str) -> String {
         if self.0.is_empty() {
-            text.to_owned()
+            redact_credentials(text)
         } else {
-            text.replace(&self.0, "[REDACTED]")
+            redact_credentials(&text.replace(&self.0, "[REDACTED]"))
         }
     }
 
@@ -83,10 +95,17 @@ pub struct Nick(String);
 impl<'de> serde::Deserialize<'de> for Nick {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let value = <String as serde::Deserialize>::deserialize(d)?;
-        Self::new(&value).map_err(serde::de::Error::custom)
+        Self::from_saved(&value).map_err(serde::de::Error::custom)
     }
 }
 impl Nick {
+    /// Decode historical member identities. New names use `Nick::new`.
+    pub fn from_saved(value: &str) -> Result<Self, NickError> {
+        if value == "peers" {
+            return Ok(Self(value.to_owned()));
+        }
+        Self::new(value)
+    }
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -109,7 +128,9 @@ impl fmt::Display for NickError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Invalid => write!(f, "Invalid member nick: use {NICK_PATTERN}."),
-            Self::Reserved => f.write_str("Reserved member nick."),
+            Self::Reserved => f.write_str(
+                "This nickname is a Squad command selector. Choose another name, such as reviewer.",
+            ),
         }
     }
 }
@@ -296,7 +317,7 @@ impl fmt::Display for ConfigError {
                 write!(f, "Invalid member nick in {variable}: use {NICK_PATTERN}.")
             }
             Self::ReservedNick { variable, nick } => {
-                write!(f, "Reserved member nick in {variable}: {nick}.")
+                write!(f, "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer.")
             }
             Self::DuplicateNick(n) => write!(f, "Duplicate member nick: {n}."),
             Self::EmptyModel(v) => write!(f, "{v} must contain an OpenRouter model slug."),
@@ -874,6 +895,7 @@ impl EffectiveEnvironment {
             },
             user: UserConfig { name },
             agents,
+            resume_tournament_peer_as: None,
             judge: JudgeConfig {
                 model: take!(
                     model(
@@ -1242,6 +1264,22 @@ mod review_regressions {
             SquadConfig::load_with_env(&options, &env),
             Err(ConfigError::WordLimit("SQUAD_PLAN_WORDS".into()))
         );
+    }
+
+    #[test]
+    fn tournament_selectors_are_reserved_for_new_members() {
+        for name in ["judge", "peers"] {
+            let error = Nick::new(name).unwrap_err();
+            assert!(error.to_string().contains("such as reviewer"));
+            assert!(
+                nick(name, "member")
+                    .unwrap_err()
+                    .to_string()
+                    .contains("command selector")
+            );
+        }
+        let old: Nick = serde_json::from_str(r#""peers""#).unwrap();
+        assert_eq!(old.as_str(), "peers");
     }
 
     #[test]

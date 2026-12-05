@@ -256,12 +256,16 @@ impl InProcessBus {
                         ingress.contest_approval,
                     ) {
                         Ok(outcome) => {
-                            let notify = !outcome.events.is_empty();
+                            let checkpoint = outcome.events.iter().any(|event| {
+                                matches!(&event.content, EnvelopePayload::ContestReport(report) if report.is_entry_checkpoint())
+                            });
+                            let notify = !checkpoint && !outcome.events.is_empty();
                             // The router returns only after COMMIT. Failures cannot reach this path.
                             if let Err(error) = flush_committed(&router, &feed, &mut high_water) {
                                 tracing::warn!(?error, "Request event forwarding failed");
                             }
                             if let Some(content) = ephemeral
+                                && !checkpoint
                                 && matches!(outcome.result, RequestResult::Accepted { .. })
                             {
                                 let sender = match ingress.owner {

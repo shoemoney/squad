@@ -1,0 +1,361 @@
+//! Append-only human transcript projected from the room's committed events.
+use crate::export::tournament::{
+    embedded_ballot_evidence, evidence, interrupted_attempt, interrupted_evidence,
+};
+use squad_protocol::{SquadConfig, config::OpenRouterApiKey};
+use squad_store::{Result, Store, StoreError};
+use std::{
+    fs::{File, OpenOptions},
+    io::{BufRead, BufReader, Seek, SeekFrom, Write},
+    path::Path,
+    sync::LazyLock,
+};
+
+const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 3 -->\n";
+const FORMAT_LINE: &str = "<!-- squad-log-format: 3 -->\n";
+const FRAME: &str = "<!-- squad-event ";
+const PAGE_SIZE: i64 = 256;
+
+fn log_error(_: std::io::Error) -> StoreError {
+    StoreError::Domain(
+        squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
+        "Could not write the session log (log.md).",
+    )
+}
+
+pub(crate) fn install(store: &Store, config: &SquadConfig) -> Result<()> {
+    let mut writer = Log::open(&config.data_dir.join("log.md")).map_err(log_error)?;
+    let secret = config.openrouter_api_key.clone();
+    let mut observed_changes = None;
+    store.observe(move |db| {
+        let changes = db.total_changes();
+        if observed_changes != Some(changes) {
+            writer.catch_up(db, &secret)?;
+            observed_changes = Some(changes);
+        }
+        Ok(())
+    })
+}
+
+struct Log {
+    file: File,
+    cursor: i64,
+}
+impl Log {
+    fn open(path: &Path) -> std::io::Result<Self> {
+        let mut options = OpenOptions::new();
+        options.create(true).truncate(false).read(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+            if path.symlink_metadata().is_ok_and(|meta| !meta.is_file()) {
+                return Err(std::io::Error::other("Session log is not a regular file"));
+            }
+        }
+        let mut file = options.open(path)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        let mut cursor = 0;
+        let mut end = 0;
+        let size = file.metadata()?.len();
+        let mut input = BufReader::new(&file);
+        let mut title = String::new();
+        input.read_line(&mut title)?;
+        if !TITLE.starts_with(&title) {
+            return Err(std::io::Error::other("Unrecognized session log"));
+        }
+        if title == "# Squad session log\n" {
+            let mut blank = String::new();
+            input.read_line(&mut blank)?;
+            if blank == "\n" {
+                let mut format = String::new();
+                input.read_line(&mut format)?;
+                if format == FORMAT_LINE {
+                    end = input.stream_position()?;
+                } else if format != "<!-- squad-log-format: 2 -->\n"
+                    && format.starts_with("<!-- squad-log-format:")
+                    && format.ends_with('\n')
+                {
+                    return Err(std::io::Error::other("Unrecognized session log format"));
+                }
+                // Version 1 predates complete control stripping. Rebuild this
+                // derived file from SQLite before exposing it again.
+            }
+        }
+        if end > 0 {
+            let mut line = String::new();
+            loop {
+                line.clear();
+                if input.read_line(&mut line)? == 0 {
+                    break;
+                }
+                let Some(header) = line
+                    .strip_prefix(FRAME)
+                    .and_then(|line| line.strip_suffix(" -->\n"))
+                else {
+                    if !line.ends_with('\n') {
+                        break;
+                    }
+                    return Err(std::io::Error::other("Unrecognized session log record"));
+                };
+                let mut fields = header.split_ascii_whitespace();
+                let Some(seq) = fields.next().and_then(|field| field.parse::<i64>().ok()) else {
+                    break;
+                };
+                let Some(id) = fields
+                    .next()
+                    .and_then(|field| field.parse::<squad_protocol::EventId>().ok())
+                else {
+                    break;
+                };
+                let Some(length) = fields.next().and_then(|field| field.parse::<u64>().ok()) else {
+                    break;
+                };
+                let Some(next) = input.stream_position()?.checked_add(length) else {
+                    break;
+                };
+                if seq <= cursor || next > size || fields.next().is_some() {
+                    break;
+                }
+                input.seek(SeekFrom::Start(next))?;
+                let mut trailer = String::new();
+                input.read_line(&mut trailer)?;
+                if trailer != format!("<!-- squad-end {id} -->\n") {
+                    break;
+                }
+                cursor = seq;
+                end = input.stream_position()?;
+            }
+        }
+        drop(input);
+        file.set_len(end)?;
+        file.seek(SeekFrom::Start(end))?;
+        if end == 0 {
+            file.write_all(TITLE.as_bytes())?;
+            file.sync_data()?;
+        }
+        Ok(Self { file, cursor })
+    }
+
+    fn catch_up(&mut self, db: &rusqlite::Connection, secret: &OpenRouterApiKey) -> Result<()> {
+        loop {
+            let mut query =
+                db.prepare_cached("SELECT seq FROM events WHERE seq>? ORDER BY seq LIMIT ?")?;
+            let sequences = query
+                .query_map((self.cursor, PAGE_SIZE), |row| row.get::<_, i64>(0))?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            if sequences.is_empty() {
+                return Ok(());
+            }
+            for seq in sequences {
+                let event = squad_store::events::at(db, seq)?;
+                let mut record = String::new();
+                if let Some((work, attempt, author)) = interrupted_attempt(&event) {
+                    let work = work.to_string();
+                    let already_written = db.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM events WHERE seq<? AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')=? AND ((kind='work.state' AND json_extract(payload,'$.status') IN ('failed','cancelled')) OR (kind='tournament.entry' AND json_extract(payload,'$.outcome.status')='forfeit')))",
+                        rusqlite::params![seq, work, attempt],
+                        |row| row.get::<_, bool>(0),
+                    )?;
+                    if !already_written {
+                        let mut chunks = db.prepare_cached(
+                            "SELECT json_extract(payload,'$.data.tournamentEntryChunk.text') FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.data.tournamentEntryChunk.workId')=? AND json_extract(payload,'$.data.tournamentEntryChunk.attempt')=? ORDER BY seq",
+                        )?;
+                        let parts = chunks
+                            .query_map(rusqlite::params![seq, work, attempt], |row| {
+                                row.get::<_, String>(0)
+                            })?;
+                        let mut body = String::new();
+                        for part in parts {
+                            body.push_str(&part?);
+                        }
+                        if !body.is_empty() {
+                            record.push_str(&interrupted_evidence(
+                                &author,
+                                attempt,
+                                &secret.redact(&plain(&body)),
+                            ));
+                        }
+                    }
+                }
+                if let squad_protocol::EnvelopePayload::TournamentRanking(rank) = &event.content
+                    && rank.peer.is_some()
+                {
+                    let mut reports = db.prepare_cached(
+                        "SELECT json_extract(payload,'$.data.peerBallot.voter') FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.data.round')=? AND COALESCE(json_extract(payload,'$.data.replay'),0)=? AND json_type(payload,'$.data.peerBallot.voter')='text'",
+                    )?;
+                    let voters = reports
+                        .query_map(
+                            rusqlite::params![
+                                seq,
+                                rank.contest_id.to_string(),
+                                rank.round,
+                                rank.replay
+                            ],
+                            |row| row.get::<_, String>(0),
+                        )?
+                        .collect::<std::result::Result<std::collections::BTreeSet<_>, _>>()?;
+                    record.push_str(&embedded_ballot_evidence(rank, |voter| {
+                        voters.contains(voter.as_str())
+                    }));
+                }
+                record.push_str(&evidence(&event));
+                if !record.is_empty() {
+                    let record = secret.redact(&plain(&record));
+                    let id = event.base.id;
+                    let start = self.file.stream_position().map_err(log_error)?;
+                    let result = (|| {
+                        writeln!(self.file, "{FRAME}{seq} {id} {} -->", record.len())?;
+                        self.file.write_all(record.as_bytes())?;
+                        writeln!(self.file, "<!-- squad-end {id} -->")?;
+                        self.file.sync_data()
+                    })();
+                    if let Err(error) = result {
+                        self.file.set_len(start).map_err(log_error)?;
+                        self.file.seek(SeekFrom::Start(start)).map_err(log_error)?;
+                        return Err(log_error(error));
+                    }
+                }
+                self.cursor = seq;
+            }
+        }
+    }
+}
+
+fn plain(text: &str) -> String {
+    static PROVIDER_REJECTION: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?im)(its provider rejected the request):[^\n]*")
+            .expect("constant provider rejection expression")
+    });
+    let text = strip_controls(text);
+    let text = PROVIDER_REJECTION.replace_all(&text, "$1");
+    squad_protocol::config::redact_credentials(&text)
+}
+
+// Parse the ECMA-48 control grammar, including its UTF-8 encoded C1 forms.
+// LF and TAB are the only controls retained as Markdown whitespace.
+pub(crate) fn strip_controls(text: &str) -> String {
+    #[derive(Clone, Copy)]
+    enum State {
+        Ground,
+        Escape,
+        Intermediate,
+        Csi,
+        ControlString { osc: bool, escape: bool },
+    }
+    use State::*;
+    let mut output = String::with_capacity(text.len());
+    let mut state = Ground;
+    for ch in text.chars() {
+        state = match (state, ch) {
+            (ControlString { .. }, '\u{9c}' | '\x18' | '\x1a')
+            | (ControlString { escape: true, .. }, '\\')
+            | (ControlString { osc: true, .. }, '\x07') => Ground,
+            (ControlString { osc, .. }, ch) => ControlString {
+                osc,
+                escape: ch == '\x1b',
+            },
+            (_, '\x1b') => Escape,
+            (_, '\u{9b}') | (Escape, '[') => Csi,
+            (_, '\u{9d}') | (Escape, ']') => ControlString {
+                osc: true,
+                escape: false,
+            },
+            (_, '\u{90}' | '\u{98}' | '\u{9e}' | '\u{9f}') | (Escape, 'P' | 'X' | '^' | '_') => {
+                ControlString {
+                    osc: false,
+                    escape: false,
+                }
+            }
+            (_, '\x18' | '\x1a') => Ground,
+            (Escape | Intermediate, ' '..='/') => Intermediate,
+            (Escape | Intermediate, '0'..='~') | (Csi, '@'..='~') => Ground,
+            (Csi, ' '..='?') => Csi,
+            (Ground, '\n' | '\t') => {
+                output.push(ch);
+                Ground
+            }
+            (state, ch) if ch.is_control() => state,
+            (_, ch) => {
+                output.push(ch);
+                Ground
+            }
+        };
+    }
+    output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Log, TITLE, plain, strip_controls};
+
+    #[test]
+    fn legacy_control_unsafe_log_is_reset_for_sqlite_replay() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "# Squad session log\n\n\u{7}old evidence").unwrap();
+        let writer = Log::open(file.path()).unwrap();
+        assert_eq!(writer.cursor, 0);
+        assert_eq!(std::fs::read_to_string(file.path()).unwrap(), TITLE);
+    }
+
+    #[test]
+    fn control_grammar_covers_all_c0_c1_and_escape_families() {
+        for code in (0..=31).chain(127..=159) {
+            let control = char::from_u32(code).unwrap();
+            let clean = strip_controls(&format!("before{control}after"));
+            assert!(clean.starts_with("before"));
+            assert!(
+                clean
+                    .chars()
+                    .all(|ch| !ch.is_control() || matches!(ch, '\n' | '\t'))
+            );
+        }
+        for opener in [
+            "\x1bP", "\x1bX", "\x1b^", "\x1b_", "\x1b]", "\u{90}", "\u{98}", "\u{9e}", "\u{9f}",
+            "\u{9d}",
+        ] {
+            for closer in ["\x1b\\", "\u{9c}", "\x18", "\x1a"] {
+                assert_eq!(
+                    strip_controls(&format!("left{opener}untrusted\nbody{closer}right")),
+                    "leftright"
+                );
+            }
+            assert_eq!(strip_controls(&format!("left{opener}unterminated")), "left");
+        }
+        for final_byte in '@'..='~' {
+            for opener in ["\x1b[", "\u{9b}"] {
+                assert_eq!(
+                    strip_controls(&format!("left{opener}?12;34 {final_byte}right")),
+                    "leftright"
+                );
+            }
+        }
+        for intermediate in ' '..='/' {
+            for final_byte in '0'..='~' {
+                assert_eq!(
+                    strip_controls(&format!("left\x1b{intermediate}{final_byte}right")),
+                    "leftright"
+                );
+            }
+        }
+        assert_eq!(strip_controls("a\x1b]title\x07b\x1b[123"), "ab");
+        assert_eq!(strip_controls("a\x1b"), "a");
+    }
+
+    #[test]
+    fn strips_terminal_controls_and_credentials_without_reflowing_feedback() {
+        let input = "  proposed plan | details  \n\x1b[31mRound 3 · cut @pretend\x1b[0m\n\x1b]8;;https://fixture.invalid\x07label\x1b]8;;\x07\n";
+        assert_eq!(
+            plain(input),
+            "  proposed plan | details  \nRound 3 · cut @pretend\nlabel\n"
+        );
+        assert_eq!(
+            plain("export OPENROUTER_API_KEY=redaction-fixture\nplain text"),
+            "[REDACTED]\nplain text"
+        );
+    }
+}

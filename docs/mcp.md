@@ -344,16 +344,21 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 `send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.
 
-### Tournament peer jury
+### Tournament scoring
 
-`squad_tournament_start` accepts optional `jury`: `"judge"` (default) or
-`"peers"`. Unknown values return `INVALID_COMMAND` with the allowed values.
+Omit `participants` to enter the first four available members in roster order.
+Use `"participants":["@all"]` for everyone or pass a list of member nicknames.
+The preview lists the selected members. The completed result includes
+`fullLogPath`, the path to the room’s local Markdown session log.
+
+`squad_tournament_start` accepts optional `jury`: `"peers"` (default, participants judging) or
+`"judge"` (single judge). Unknown values return `INVALID_COMMAND` with the allowed values.
 For example: `{"prompt":"Design a bridge","jury":"peers"}`.
 Every original entrant votes each round, including eliminated models, on blind
 entries excluding its own. Mean scoring becomes median with fewer than five
-actual voters. Per-entry quorum failure invokes a clearly labelled judge
-fallback. Ties use median, last-place vote count, then the judge; unavailable
-judges use previous score and roster order. `squad_contest_result` includes the
+actual voters. Per-entry quorum failure invokes a clearly labelled honorary judge
+fallback. Ties use median, last-place vote count, then the honorary judge.
+When the honorary judge is unavailable, previous score and roster order apply. `squad_contest_result` includes the
 full ballot table and critiques in its Markdown export. Peer preflights include
 jury and voting call counts and reserve all paid voting work before approval.
 
@@ -362,7 +367,7 @@ fractional scores and ballot counts, `ballots` contains voter mappings, critique
 and failures, and `rule` identifies the decision. The legacy integer
 `ranking[].score` remains null for peer rankings; read the fractional value from
 `peer.scores`. `juryRule` identifies the final deciding rule beside the champion.
-Previews expose `jury`, planned `votingCalls`, and `modelCalls` including possible
+Previews expose `jury`, planned `votingCalls`, and `modelCalls` plus separately labelled possible
 judge calls.
 
 ### Startup checks and available members

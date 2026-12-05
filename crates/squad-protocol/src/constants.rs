@@ -52,6 +52,7 @@ pub const PLAN_WORDS: u32 = 1_200;
 pub const REPLY_VISIBLE_TOKENS: u32 = 2_048;
 
 /// Complete tournament plans may use a larger visible answer allowance.
+pub const DEFAULT_TOURNAMENT_FIELD_SIZE: usize = 4;
 pub const TOURNAMENT_ENTRY_VISIBLE_TOKENS: u32 = 8_192;
 
 /// Debate turn visible output ceiling.
@@ -198,7 +199,7 @@ pub const MIN_TOURNAMENT_ENTRANTS: usize = 3;
 pub const NICK_PATTERN: &str = "^[a-z][a-z0-9_]{0,31}$";
 
 /// Nicks reserved for protocol roles and commands.
-pub const RESERVED_NICKS: [&str; 5] = ["me", "all", "judge", "system", "squad"];
+pub const RESERVED_NICKS: [&str; 6] = ["me", "all", "judge", "peers", "system", "squad"];
 
 /// Default member reasoning effort; unsupported implicit defaults are omitted.
 pub const DEFAULT_MEMBER_REASONING_EFFORT: crate::config::ReasoningEffort =

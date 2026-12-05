@@ -258,20 +258,49 @@ pub fn prepare(
             "A contest is already running",
         ));
     }
-    if entrants.len() < 3 || !validation::unique(entrants) {
+    let tokens = parser::lexer::tokenize(&conversation.raw).map_err(|_| invalid())?;
+    let default_field = parser::uses_default_tournament_field(&conversation.raw);
+    let available = config.filter(|_| default_field).map(|config| {
+        config
+            .agents
+            .iter()
+            .filter(|agent| bindings.contains_key(agent.nick.as_str()))
+            .map(|agent| agent.nick.clone())
+            .collect::<Vec<_>>()
+    });
+    let default_members = available.as_deref().unwrap_or(entrants);
+    let entrants = if default_field {
+        &default_members[..default_members
+            .len()
+            .min(constants::DEFAULT_TOURNAMENT_FIELD_SIZE)]
+    } else {
+        entrants
+    };
+    if entrants.len() < 2 || !validation::unique(entrants) {
         return Err(StoreError::DomainOwned(
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
             format!(
-                "Tournament requires at least 3 distinct entrants; {} selected. Add entrants or choose different models; cancel to keep your draft.",
+                "Tournament requires at least 2 distinct entrants; {} selected. Add entrants or choose different models; cancel to keep your draft.",
                 entrants.len()
             ),
         ));
     }
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
-    let judge = bindings.get("judge").ok_or(StoreError::Domain(
-        ErrorCode::MODEL_UNAVAILABLE,
-        "No judge is available (0 configured); this tournament needs 1 separate judge, including peer fallback. Choose a judge in /models, or cancel and keep your draft.",
-    ))?;
+    let jury = if tokens
+        .iter()
+        .any(|t| matches!(&t.kind, parser::lexer::TokenKind::Mention(n) if n == "judge"))
+    {
+        TournamentJury::Judge
+    } else {
+        TournamentJury::Peers
+    };
+    let judge = bindings.get("judge");
+    if jury == TournamentJury::Judge && judge.is_none() {
+        return Err(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "No judge is available. Choose a judge in /models, or run with participants judging.",
+        ));
+    }
     let missing = entrants
         .iter()
         .filter(|n| !bindings.contains_key(n.as_str()))
@@ -300,20 +329,12 @@ pub fn prepare(
     let contest = ContestId::new();
     let setup = TournamentSetup {
         entry_tokens: Some(entry_tokens),
-        jury: if parser::lexer::tokenize(&conversation.raw)
-            .map_err(|_| invalid())?
-            .iter()
-            .any(|t| matches!(&t.kind, parser::lexer::TokenKind::Mention(n) if n == "peers"))
-        {
-            TournamentJury::Peers
-        } else {
-            TournamentJury::Judge
-        },
+        jury,
         contest_id: contest,
         prompt_message_id: input.message_id,
         prompt: prompt.into(),
         entrants: entrants.to_vec(),
-        judge_model: judge.model.to_string(),
+        judge_model: judge.map_or_else(String::new, |judge| judge.model.to_string()),
         total_rounds: entrants.len() as u32 - 1,
     };
     let state = TournamentState {
@@ -433,11 +454,19 @@ pub fn prepare(
         "tournament.identities",
         &serde_json::json!({"tokens":tokens}),
     )?;
-    let (normal, reserved) = if setup.jury == TournamentJury::Peers {
+    let (mut normal, mut reserved) = if setup.jury == TournamentJury::Peers {
         super::tournament_jury::call_counts(entrants.len() as u32)
     } else {
         crate::orchestrator::tournament::call_counts(entrants.len() as u32)
     };
+    let honorary_calls =
+        u32::from(jury == TournamentJury::Peers && judge.is_some()) * setup.total_rounds;
+    if jury == TournamentJury::Peers {
+        normal -= setup.total_rounds;
+        if judge.is_none() {
+            reserved -= setup.total_rounds * 3;
+        }
+    }
     let pack = PromptPack::from_override_dir(config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     if setup.jury == TournamentJury::Peers {
@@ -494,6 +523,9 @@ pub fn prepare(
             setup.jury,
             visible,
         )?;
+        if judge.is_none() {
+            steps.retain(|step| step.target != "judge");
+        }
         for step in &mut steps {
             step.data = step.data.saturating_add(if step.kind == WorkKind::Reply {
                 system_extra
@@ -524,7 +556,7 @@ pub fn prepare(
                 })
                 .cloned()
                 .collect::<Vec<_>>();
-            if survivors.len() >= 3 && survivors.len() < entrants.len() {
+            if survivors.len() >= 2 && survivors.len() < entrants.len() {
                 let alternate = plan_for(&survivors, entry_tokens)?;
                 if let Ok(priced) = super::bounds::price(tx, bindings, &alternate) {
                     let forecast = super::expected_cost::expected(tx, bindings, &alternate)?;
@@ -638,8 +670,16 @@ pub fn prepare(
                 settings["rollingReservation"] = true.into();
                 settings["estimateMethod"] = "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations".into();
                 settings["reservedCalls"] = reserved.into();
+                settings["jury"] = serde_json::to_value(setup.jury)?;
+                if default_field {
+                    settings["defaultField"] = serde_json::json!({
+                        "selected": entrants.len(),
+                        "available": default_members.len(),
+                    });
+                }
                 if setup.jury == TournamentJury::Peers {
-                    settings["jury"] = "peers".into();
+                    settings["honoraryJudgeCalls"] = honorary_calls.into();
+                    settings["honoraryJudgeReservedCalls"] = (honorary_calls * 3).into();
                     settings["votingCalls"] = (entrants.len() * (entrants.len() - 1)).into();
                 }
                 settings["replays"] = if setup.jury == TournamentJury::Peers {
@@ -1188,7 +1228,7 @@ pub fn entry_forfeit(
                 1,
             )
         } else {
-            crate::contest_failure::reason(failure)
+            crate::contest_failure::saved_reason(failure)
         }
     } else if timeout {
         entry_timeout_text(work).trim_end_matches('.').replacen(
@@ -1269,8 +1309,8 @@ fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -
             .map(|n| format!("@{n}"))
             .collect::<Vec<_>>()
             .join(" "),
-        if jury == TournamentJury::Peers {
-            "@peers "
+        if jury == TournamentJury::Judge {
+            "@judge "
         } else {
             ""
         },

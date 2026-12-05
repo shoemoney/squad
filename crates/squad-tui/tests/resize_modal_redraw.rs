@@ -56,6 +56,7 @@ fn sessions(kind: usize) {
                 1 => PickerEdit::Rename {
                     text: "retained résumé".into(),
                     cursor: 6,
+                    member: None,
                 },
                 2 => PickerEdit::Delete {
                     choice: 0,
@@ -69,7 +70,7 @@ fn sessions(kind: usize) {
         a.handle(Event::Resize(size.0, size.1), Duration::ZERO);
         assert!(a.dirty, "{kind}, {size:?}");
         assert_eq!(a.viewport_size, ratatui::layout::Size::new(size.0, size.1));
-        if let PickerEdit::Rename { text, cursor } = &a.session_picker.as_ref().unwrap().edit {
+        if let PickerEdit::Rename { text, cursor, .. } = &a.session_picker.as_ref().unwrap().edit {
             assert_eq!(text, "retained résumé");
             assert_eq!(*cursor, 6);
         }

@@ -57,9 +57,10 @@ pub struct Composed {
     pub participants: widgets::participants::ParticipantsState,
     pub banners: widgets::banner::BannerCache,
     pub graphics: BTreeMap<MessageId, Graphics>,
-    signature: Option<(usize, usize, usize, u16)>,
+    signature: Option<(usize, usize, usize, u16, Option<Cursor>)>,
     /// Number of reply cards inspected, independent of widget/anchor work.
     pub prepared_cards: usize,
+    pub prepared_tournament_cards: usize,
     card_revision: u64,
     pub started: bool,
     pub verdict_expanded: bool,
@@ -74,7 +75,9 @@ pub struct Composed {
     pick_id: Option<MessageId>,
     epoch: u64,
     transcript_epoch: u64,
-    artifact_signature: Option<(usize, usize, u16)>,
+    artifact_signature: Option<(usize, usize, u16, Option<Cursor>)>,
+    exchange_ids: std::collections::BTreeSet<MessageId>,
+    live_checkpoints: BTreeMap<(WorkId, u32), MessageId>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct TerminalKey {
@@ -258,9 +261,43 @@ impl Composed {
             session.transcript.cards.len(),
             session.transcript.revision as usize,
             width,
+            session.snapshot.cursor,
         );
         if self.signature == Some(signature) && !self.outcome_dirty {
             return;
+        }
+        if !self.outcome_dirty
+            && let Some((old_count, cards, revision, old_width, old_cursor)) = self.signature
+            && signature.0 > old_count
+            && (cards, revision, old_width) == (signature.1, signature.2, width)
+            && session
+                .snapshot
+                .events
+                .get(old_count.wrapping_sub(1))
+                .map(|event| event.commit.seq)
+                == old_cursor
+        {
+            let updates = session.snapshot.events[old_count..]
+                .iter()
+                .map(|event| {
+                    let EnvelopePayload::ContestReport(report) = &event.content else {
+                        return None;
+                    };
+                    let chunk = report.entry_checkpoint()?;
+                    let id = *self
+                        .live_checkpoints
+                        .get(&(chunk.generation.work_id, chunk.generation.attempt))?;
+                    self.transcript.message(id)?;
+                    Some((id, chunk.text))
+                })
+                .collect::<Option<Vec<_>>>();
+            if let Some(updates) = updates {
+                for (id, text) in updates {
+                    self.transcript.append_checkpoint(id, &text);
+                }
+                self.signature = Some(signature);
+                return;
+            }
         }
         self.outcome_dirty = false;
         let full = self.signature.is_none_or(|old| old.1 > signature.1);
@@ -362,6 +399,7 @@ impl Composed {
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
         let mut models = Vec::new();
+        let mut tournament_order = None;
         let mut ids = if full {
             session.transcript.cards.keys().copied().collect::<Vec<_>>()
         } else {
@@ -384,6 +422,24 @@ impl Composed {
             let Some(card) = session.transcript.cards.get(&id) else {
                 continue;
             };
+            let live_tournament = !card.complete
+                && session.debate_streams.get(&card.id).is_some_and(|delta| {
+                    delta.case_id.is_none()
+                        && delta.contest_id.is_some_and(|id| {
+                            session
+                                .tournaments
+                                .get(&id)
+                                .is_some_and(|view| view.state == "ANSWERING")
+                        })
+                });
+            if live_tournament && !self.verdict_expanded {
+                let mut model =
+                    TranscriptMessage::new(card.id, format!("{} · submitting", card.author), "");
+                model.complete = false;
+                model.push_literal(&card.text);
+                models.push(model);
+                continue;
+            }
             if session.debate_messages.contains(&card.id) {
                 if self.transcript.message(card.id).is_some() {
                     self.transcript.retain(|id| id != card.id);
@@ -494,6 +550,7 @@ impl Composed {
                 .map(|c| c.text.len())
                 .sum(),
             width,
+            session.snapshot.cursor,
         );
         if self.artifact_signature != Some(artifact_signature) {
             self.artifact_signature = Some(artifact_signature);
@@ -636,11 +693,10 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.cases {
-                if source
-                    .opened
-                    .contest_id
-                    .is_some_and(|owner| widgets::tournament::progress::is_peer(session, owner))
-                {
+                if matches!(
+                    source.opened.material,
+                    squad_protocol::CaseMaterial::Tournament { .. }
+                ) {
                     continue;
                 }
                 let mut view = source.clone();
@@ -700,43 +756,71 @@ impl Composed {
                 model.presentation.report_revision = revision;
                 models.push(model);
             }
-            for (id, source) in &session.tournaments {
-                if session
-                    .contests
-                    .get(id)
-                    .and_then(|c| c.outcome())
-                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
-                {
-                    continue;
+            if expanded {
+                let hidden = session
+                    .snapshot
+                    .events
+                    .iter()
+                    .filter_map(|event| match &event.content {
+                        EnvelopePayload::TournamentEntry(_) => {
+                            Some(MessageId::from_event(event.base.id))
+                        }
+                        EnvelopePayload::ContestReport(report)
+                            if report.data.get("peerBallot").is_some() =>
+                        {
+                            Some(MessageId::from_event(event.base.id))
+                        }
+                        _ => None,
+                    })
+                    .collect::<std::collections::BTreeSet<_>>();
+                self.transcript.retain(|id| !hidden.contains(&id));
+            }
+            let exchange = widgets::tournament::exchange::cards(
+                &session.snapshot.events,
+                expanded,
+                session.full_log_path.as_deref(),
+                &session.tournament_entry_changes,
+                session.archived_tournament_through,
+            );
+            self.live_checkpoints = exchange
+                .iter()
+                .filter_map(|card| card.checkpoint.map(|key| (key, card.id)))
+                .collect();
+            self.prepared_tournament_cards += exchange.len();
+            let exchange_ids = exchange
+                .iter()
+                .map(|card| card.id)
+                .collect::<std::collections::BTreeSet<_>>();
+            if self.exchange_ids != exchange_ids {
+                self.transcript
+                    .retain(|id| !self.exchange_ids.contains(&id) || exchange_ids.contains(&id));
+                self.exchange_ids = exchange_ids;
+            }
+            if !exchange.is_empty() {
+                let mut order = std::collections::BTreeMap::new();
+                let mut work_order = std::collections::BTreeMap::new();
+                for event in &session.snapshot.events {
+                    order.insert(MessageId::from_event(event.base.id), event.commit.seq);
+                    match &event.content {
+                        EnvelopePayload::UserMessage(message) => {
+                            order.insert(message.input.message_id, event.commit.seq);
+                        }
+                        EnvelopePayload::MessageFinal(message) => {
+                            order.insert(message.completed.generation.message_id, event.commit.seq);
+                        }
+                        EnvelopePayload::WorkState(work) => {
+                            work_order.insert(work.work_id, event.commit.seq);
+                        }
+                        _ => {}
+                    }
                 }
-                let mut view = source.clone();
-                widgets::tournament::progress::prepare(&mut view, session, expanded);
-                if expanded {
-                    view.rounds
-                        .iter_mut()
-                        .for_each(|round| round.expanded = true);
+                for reply in session.transcript.cards.values() {
+                    if let Some(seq) = reply.work_id.and_then(|id| work_order.get(&id)) {
+                        order.entry(reply.id).or_insert(*seq);
+                    }
                 }
-                let view = &view;
-                let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 4096));
-                let geometry =
-                    widgets::tournament::render(view, scratch.area, &mut scratch, palette);
-                let height = (0..scratch.area.height)
-                    .rfind(|y| (0..body_width).any(|x| scratch[(x, *y)].symbol() != " "))
-                    .map_or(0, |y| usize::from(y) + 1);
-                let mut model = TranscriptMessage::new(identity(id), "TOURNAMENT", "");
-                model.widget_rows = rows(&scratch, height);
-                model.presentation.revision = revision;
-                model.presentation.expanded = view.expanded;
-                model.presentation.rankings_expanded =
-                    view.rounds.iter().all(|round| round.expanded);
-                self.graphics.insert(
-                    model.id,
-                    Graphics {
-                        tournament: Some(geometry),
-                        ..Default::default()
-                    },
-                );
-                models.push(model);
+                tournament_order = Some(order);
+                models.extend(exchange);
             }
             for (id, source) in &session.grills {
                 if session
@@ -1037,6 +1121,14 @@ impl Composed {
                 if contest.outcome() == Some(widgets::contest_status::RunOutcome::Running) {
                     continue;
                 }
+                if matches!(state, ContestState::Tournament(_))
+                    && session
+                        .tournaments
+                        .get(id)
+                        .is_some_and(|view| !view.prompt.is_empty())
+                {
+                    continue;
+                }
                 let cache_key = TerminalKey {
                     version: widgets::contest_status::identity(state).1,
                     artifacts: contest.artifacts.len(),
@@ -1193,81 +1285,6 @@ impl Composed {
                                 lines.push(format!(
                                     "Round {} · @{}\n{}",
                                     round.round, turn.nick, turn.text
-                                ));
-                            }
-                        }
-                    }
-                }
-                if let Some(view) = session.tournaments.get(id) {
-                    if view.judge_model == "peers" {
-                        let mut view = view.clone();
-                        widgets::tournament::progress::prepare(&mut view, session, expanded);
-                        if !expanded {
-                            let verdict = view
-                                .peer_verdict()
-                                .unwrap_or_else(|| "Peer tournament".into());
-                            let missing = view.missing_votes();
-                            lines.push(if missing.is_empty() {
-                                verdict
-                            } else {
-                                format!("{verdict} · {missing}")
-                            });
-                            if view.champion.is_some() {
-                                lines.push(format!(
-                                    "Champion's final answer: {}",
-                                    crate::markdown::plain_summary(
-                                        view.champion_answer().unwrap_or("Did not answer")
-                                    )
-                                ));
-                            }
-                        }
-                        if expanded {
-                            let mut scratch =
-                                Buffer::empty(Rect::new(0, 0, body_width.max(1), 8192));
-                            widgets::tournament::render(&view, scratch.area, &mut scratch, palette);
-                            let height = (0..scratch.area.height)
-                                .rfind(|y| {
-                                    (0..scratch.area.width)
-                                        .any(|x| scratch[(x, *y)].symbol() != " ")
-                                })
-                                .map_or(0, |y| usize::from(y) + 1);
-                            styled_report = rows(&scratch, height);
-                        }
-                    } else {
-                        if let Some(champion) = &view.champion {
-                            lines.push(format!("Champion: @{champion}"));
-                            lines.push(format!(
-                                "Champion's final answer: {}",
-                                crate::markdown::plain_summary(
-                                    view.champion_answer().unwrap_or("Did not answer")
-                                )
-                            ));
-                        }
-                        if !view.placements.is_empty() {
-                            lines.push("Final placements".into());
-                            lines.extend(
-                                view.placements
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
-                            );
-                        }
-                        if let Some(rule) = &view.jury_rule {
-                            lines.push(format!("Last accepted round · peers · {rule}"));
-                        }
-                        for round in view.rounds.iter().filter(|_| expanded) {
-                            for entry in &round.entries {
-                                if !entry.text.is_empty() {
-                                    lines.push(format!("@{}: {}", entry.nick, entry.text));
-                                }
-                            }
-                            for rank in &round.ranking {
-                                lines.push(format!(
-                                    "@{} · {} · {}",
-                                    rank.nick,
-                                    widgets::tournament::votes::score(rank)
-                                        .unwrap_or_else(|| rank.score.to_string()),
-                                    rank.critique
                                 ));
                             }
                         }
@@ -1512,6 +1529,16 @@ impl Composed {
         }
         for model in models {
             self.transcript.upsert(model);
+        }
+        if let Some(order) = tournament_order {
+            self.transcript.order_by_key(|model| {
+                (
+                    model.author == "PICK",
+                    !order.contains_key(&model.id),
+                    order.get(&model.id).copied(),
+                    model.id,
+                )
+            });
         }
     }
     pub fn graphic_rect(&self, id: MessageId, local: Rect, top: usize, area: Rect) -> Rect {

@@ -536,7 +536,11 @@ impl App {
                 let selection_input = self.input.text().to_owned();
                 let selection_editor = self.input.clone();
                 let recipients = if self.input.text().trim().is_empty() {
-                    "@all".into()
+                    if m == "$tournament" {
+                        String::new()
+                    } else {
+                        "@all".into()
+                    }
                 } else {
                     self.input
                         .text()
@@ -571,7 +575,11 @@ impl App {
                 self.input.save_for_replacement();
                 // Use the same structural lexer/parser as typed and headless input.
                 // Wrapping material here hides documented -- boundaries from it.
-                let command = format!("{recipients} {m}\n{input}");
+                let command = if recipients.is_empty() {
+                    format!("{m}\n{input}")
+                } else {
+                    format!("{recipients} {m}\n{input}")
+                };
                 let _ = self.input.apply(EditorAction::Insert(command));
                 self.refresh_preview();
                 if let Err(error) = &self.preview {
@@ -755,6 +763,11 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                     "This mode needs four participating models; the judge is separate.".into(),
                 );
                 lines.push("> Enter: choose a roster (recommended) · Esc back".into());
+            } else if m == "$tournament" && app.input.text().trim().is_empty() {
+                lines.push(format!(
+                    "> Enter: first {} available (recommended) · type all, numbers or names",
+                    squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE
+                ));
             } else if app.input.text().trim().is_empty() {
                 lines.push(
                     "> Enter: everyone (all) (recommended) · or type model numbers below".into(),

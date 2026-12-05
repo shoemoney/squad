@@ -540,6 +540,7 @@ impl Backend {
         result["rankings"] = json!(run.rankings);
         result["placements"] = json!(run.champion.map(|c| &c.placements));
         result["markdown"] = json!(markdown);
+        result["fullLogPath"] = json!(room.full_log_path().display().to_string());
         Ok(result)
     }
 
@@ -602,9 +603,10 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
     let mut raw = room_command(&args.prompt, args.participants.as_deref(), true)?;
-    match args.jury.as_deref().unwrap_or("judge") {
-        "judge" => {}
-        "peers" => raw.push_str(" @peers"),
+    match args.jury.as_deref() {
+        None => {}
+        Some("judge") => raw.push_str(" @judge"),
+        Some("peers") => raw.push_str(" @peers"),
         _ => {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
@@ -626,7 +628,9 @@ fn room_command(
         ));
     }
     let mut raw = match participants {
+        None if tournament => String::new(),
         None => "@all".to_owned(),
+        Some([all]) if tournament && all == "@all" => "@all".to_owned(),
         Some(names) => {
             let mut seen = BTreeSet::new();
             let mut mentions = Vec::new();
@@ -645,7 +649,7 @@ fn room_command(
                 }
                 mentions.push(format!("@{nick}"));
             }
-            if mentions.len() < if tournament { 3 } else { 1 } {
+            if mentions.len() < if tournament { 2 } else { 1 } {
                 return Err(BackendError::new(
                     if tournament {
                         ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
@@ -655,7 +659,7 @@ fn room_command(
                     format!(
                         "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
                         mentions.len(),
-                        if tournament { 3 } else { 1 },
+                        if tournament { 2 } else { 1 },
                         if tournament {
                             "tournament entrants are"
                         } else {
@@ -667,7 +671,12 @@ fn room_command(
             mentions.join(" ")
         }
     };
-    raw.push_str(if tournament { " $tournament " } else { " " });
+    if !raw.is_empty() {
+        raw.push(' ');
+    }
+    if tournament {
+        raw.push_str("$tournament ");
+    }
     for ch in prompt.chars() {
         // Treat the brief as text even if it contains Squad control syntax.
         if matches!(ch, '@' | '$' | '\\' | '`') {
@@ -877,12 +886,26 @@ impl<'a> Run<'a> {
             "usage": activity.usage,
             "errors": self.errors,
         });
-        if let Some(p) = self.preflight
-            && p.settings["jury"] == "peers"
-        {
-            summary["jury"] = "peers".into();
-            summary["votingCalls"] = p.settings["votingCalls"].clone();
+        if let Some(p) = self.preflight {
+            summary["jury"] = p
+                .settings
+                .get("jury")
+                .cloned()
+                .unwrap_or_else(|| json!("judge"));
+            if summary["jury"] == "peers" {
+                summary["votingCalls"] = p.settings["votingCalls"].clone();
+                summary["honoraryJudgeCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeCalls"].clone();
+                summary["honoraryJudgeReservedCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeReservedCalls"].clone();
+            }
             summary["modelCalls"] = p.estimate.model_calls.into();
+            if let Some(field) = p.settings.get("defaultField") {
+                summary["defaultField"] = json!({
+                    "selected": field["selected"], "available": field["available"],
+                    "change": "Pass participants: [\"@all\"] for everyone, or a list of member nicknames."
+                });
+            }
         }
         summary
     }
@@ -1062,7 +1085,7 @@ mod command_tests {
         };
         assert_eq!(
             tournament_command(&args).unwrap(),
-            "@all $tournament Compare \\@peers and \\$tournament literally @peers"
+            "$tournament Compare \\@peers and \\$tournament literally @peers"
         );
         args.jury = None;
         assert!(!tournament_command(&args).unwrap().ends_with(" @peers"));

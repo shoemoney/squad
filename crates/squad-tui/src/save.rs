@@ -377,8 +377,20 @@ fn run_meta(
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
-    if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
-        judge = Some("Entrants (peer voting)".into());
+    if let Some(setup) = session
+        .snapshot
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::TournamentSetup(setup)
+                if setup.contest_id == id && setup.jury == TournamentJury::Peers =>
+            {
+                Some(setup)
+            }
+            _ => None,
+        })
+    {
+        judge = Some(tournament_peer_jury(&setup.judge_model, None));
     }
     let label = {
         let label = squad_protocol::human::label(&kind);
@@ -537,7 +549,7 @@ async fn prepare_artifact(
             squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n"
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
-            result::render(&md, kind, &meta)
+            render_saved_export(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
             return Err(format!(
@@ -545,12 +557,26 @@ async fn prepare_artifact(
                 job.mode, prompt, job.mode
             ));
         }
-        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Ok(md))) => render_saved_export(&md, kind, &meta),
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
     Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
 }
+
+fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -> String {
+    let mut rendered = result::render(md, kind, meta);
+    if kind == ContestKind::Tournament
+        && let Some(start) = md.find(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+    {
+        let end = md.rfind("\n## Complete record\n").unwrap_or(md.len());
+        if let Some(exchange) = md.get(start..end) {
+            rendered.push_str(exchange);
+        }
+    }
+    rendered
+}
+
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
     let lines = result::line_count(&markdown);
@@ -668,5 +694,23 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     match existing {
         Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
         _ => save_artifact(room, job).await,
+    }
+}
+
+#[cfg(test)]
+mod tournament_exchange_tests {
+    #[test]
+    fn saved_result_keeps_the_export_exchange_bytes() {
+        let exchange = format!(
+            "{}## Round 1\n\n```markdown\n  First | line  \n\tsecond\n```\n",
+            squad_core::export::TOURNAMENT_EXCHANGE_HEADING
+        );
+        let export = format!("# Tournament\n{exchange}\n## Complete record\n");
+        let saved = super::render_saved_export(
+            &export,
+            squad_protocol::ContestKind::Tournament,
+            &Default::default(),
+        );
+        assert!(saved.ends_with(&exchange));
     }
 }

@@ -1425,7 +1425,7 @@ impl Router {
                     delta.contest_id,
                     delta.step_id,
                 );
-                self.store.call(move |db| {
+                let entrant = self.store.call(move |db| {
                     let work = squad_store::work::check_fence(
                         db,
                         work_id,
@@ -1445,10 +1445,49 @@ impl Router {
                     {
                         return Err(authorization::forbidden());
                     }
-                    Ok(())
+                    if let (WorkKind::Reply, Some(contest), Some(_), Target::Member(nick)) =
+                        (work.kind, work.contest_id, work.round, work.target)
+                        && db.query_row(
+                            "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND kind='tournament')",
+                            [contest.to_string()],
+                            |row| row.get::<_, bool>(0),
+                        )?
+                    {
+                        return Ok(Some(nick));
+                    }
+                    Ok(None)
                 })?;
                 if !self.ephemeral.chunk(&delta) {
                     return Ok(empty());
+                }
+                if let Some(nick) = entrant {
+                    let id = EventId::new();
+                    let digest = squad_store::commit::digest(&delta)?;
+                    return self.store.commit(
+                        id,
+                        serde_json::to_string(&owner)?,
+                        digest,
+                        move |tx, group| {
+                            group.push(
+                                tx,
+                                envelope(
+                                    delta.generation.trigger_event_id,
+                                    Actor::Member(nick),
+                                    vec![Recipient::Me],
+                                    EnvelopePayload::ContestReport(ContestReport {
+                                        contest_id: delta
+                                            .contest_id
+                                            .expect("validated tournament scope"),
+                                        step_id: StepId::new(),
+                                        artifact_event_ids: Vec::new(),
+                                        skipped_work_ids: Vec::new(),
+                                        data: serde_json::json!({"tournamentEntryChunk": delta}),
+                                    }),
+                                ),
+                            )?;
+                            Ok(group.accepted(id))
+                        },
+                    );
                 }
                 Ok(CommitOutcome {
                     result: RequestResult::Accepted {

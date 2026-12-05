@@ -437,7 +437,11 @@ impl Backend {
             }
             members.retain(is_free);
         }
-        let min = if tool == "squad_grill" { 2 } else { 3 };
+        let min = if matches!(tool, "squad_grill" | "squad_tournament") {
+            2
+        } else {
+            3
+        };
         if members.len() < min
             || members.iter().collect::<BTreeSet<_>>().len() != members.len()
             || members

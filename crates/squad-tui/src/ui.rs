@@ -1063,6 +1063,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.mark_price_drawn(id);
         }
     }
+    if let Some(page) = &app.tournament_archive {
+        let rect = geometry.transcript;
+        dialog = Some(rect);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        let block = theme.overlay("Earlier Tournament text · PgUp/PgDn · Esc back");
+        let inner = block.inner(rect);
+        frame.render_widget(block, rect);
+        let visible = page
+            .rows
+            .iter()
+            .skip(page.top)
+            .take(usize::from(inner.height))
+            .cloned()
+            .collect::<Vec<_>>();
+        frame.render_widget(Paragraph::new(visible), inner);
+    }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
         let target = if ping { area } else { geometry.transcript };

@@ -25,6 +25,7 @@ impl From<StoreError> for RoomOpenError {
         Self::Store(e)
     }
 }
+type Observer = Box<dyn FnMut(&Connection) -> Result<()> + Send>;
 type Job = Box<dyn FnOnce(&mut Connection) + Send>;
 enum Message {
     Job(Job),
@@ -38,6 +39,7 @@ pub struct Store {
     errors: Arc<std::sync::Mutex<Option<String>>>,
     upgrade_notice: Option<Arc<String>>,
     recovery_copy: Option<Arc<std::path::PathBuf>>,
+    observer: Arc<std::sync::Mutex<Option<Observer>>>,
 }
 impl Store {
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self> {
@@ -112,6 +114,7 @@ impl Store {
                 .as_ref()
                 .map(|notice| Arc::new(notice.recovery_copy.clone())),
             upgrade_notice: pending_notice.map(|notice| Arc::new(notice.text)),
+            observer: Arc::default(),
         })
     }
     /// Re-read durable facts and check the recovery file on every call.
@@ -156,14 +159,43 @@ impl Store {
             let _ = done.recv();
         }
     }
+    /// Install a projection that follows committed changes on the single writer thread.
+    pub fn observe(
+        &self,
+        observer: impl FnMut(&Connection) -> Result<()> + Send + 'static,
+    ) -> Result<()> {
+        let slot = self.observer.clone();
+        self.call(move |connection| {
+            let mut observer: Observer = Box::new(observer);
+            observer(connection)?;
+            *slot
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(observer);
+            Ok(())
+        })
+    }
     pub fn call<T: Send + 'static>(
         &self,
         job: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
     ) -> Result<T> {
         let (sender, receiver) = mpsc::sync_channel(1);
+        let observer = self.observer.clone();
+        let errors = self.errors.clone();
         self.sender
             .send(Message::Job(Box::new(move |connection| {
-                let _ = sender.send(job(connection));
+                let result = job(connection);
+                if let Some(observer) = observer
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_mut()
+                    && let Err(error) = observer(connection)
+                {
+                    *errors
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(error.to_string());
+                }
+                let _ = sender.send(result);
             })))
             .map_err(|_| StoreError::Unavailable)?;
         receiver

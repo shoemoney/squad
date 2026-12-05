@@ -327,17 +327,21 @@ impl Palette {
                 title: format!("Start ${name} …"),
                 description: topic.map_or("Reserved mode", |t| t.summary).into(),
                 key: "",
-                effect: Effect::Insert(format!("@all ${name} ")),
+                effect: Effect::Insert(if *name == "tournament" {
+                    "$tournament ".into()
+                } else {
+                    format!("@all ${name} ")
+                }),
                 unavailable: verb
                     .reserved()
                     .then(|| "Reserved mode; not implemented".into()),
             });
         }
         entries.push(Entry {
-            title: "Start $tournament with @peers …".into(),
-            description: "All original entrants vote every round; excludes self votes".into(),
+            title: "Start $tournament with @judge …".into(),
+            description: "Use one judge. By default Tournament uses participants judging, with an honorary judge only if needed".into(),
             key: "",
-            effect: Effect::Insert("@all $tournament <brief> @peers".into()),
+            effect: Effect::Insert("$tournament <brief> @judge".into()),
             unavailable: None,
         });
         for spec in VARIABLE_INVENTORY {

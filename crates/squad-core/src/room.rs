@@ -387,7 +387,7 @@ impl RoomHandle {
         &self.startup_checks
     }
     async fn open_with_launcher_progress(
-        config: SquadConfig,
+        mut config: SquadConfig,
         room: &str,
         mode: OpenMode,
         client: OpenRouterClient,
@@ -424,6 +424,7 @@ impl RoomHandle {
         }
         let path = config.data_dir.join("squad.db");
         let store = open_configured_store(&config, &path)?;
+        crate::session_log::install(&store, &config)?;
         let mut persistence = crate::startup_consent::ConsentStore::new(store.clone(), daily_max)?;
         let client =
             client.with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
@@ -547,6 +548,20 @@ impl RoomHandle {
             return Err(report.error());
         }
         launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
+        if config.resume_tournament_peer_as.is_some()
+            && !store.call(|db| Ok(db.query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM contests c
+                    JOIN contest_private_maps m ON m.contest_id=c.contest_id AND m.scope_key='tournament.setup'
+                    JOIN json_each(m.map_json,'$.entrants') entrant
+                    WHERE c.kind='tournament' AND c.active=1 AND entrant.value='peers'
+                )",
+                [],
+                |row| row.get::<_, bool>(0),
+            )?))?
+        {
+            config.resume_tournament_peer_as = None;
+        }
         let mut bindings = BTreeMap::new();
         for (index, pinned) in resolution
             .members
@@ -665,6 +680,9 @@ impl RoomHandle {
             offline: offline.clone(),
             observations: Mutex::new((receiver, offline)),
         })
+    }
+    pub fn full_log_path(&self) -> std::path::PathBuf {
+        self.ping_config.data_dir.join("log.md")
     }
     pub fn storage_errors(&self) -> Option<std::sync::Arc<std::sync::Mutex<Option<String>>>> {
         self.resources
@@ -1267,7 +1285,9 @@ impl RoomHandle {
         id: Option<ContestId>,
     ) -> Result<String, RoomError> {
         let _guard = self.gate.read().await;
-        crate::export::export(&self.store()?, scope, id).map_err(export_error)
+        crate::export::export(&self.store()?, scope, id)
+            .map(|markdown| self.ping_config.openrouter_api_key.redact(&markdown))
+            .map_err(export_error)
     }
     pub async fn shutdown(&self) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;

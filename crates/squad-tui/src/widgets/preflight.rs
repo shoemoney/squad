@@ -152,15 +152,24 @@ impl PreflightView {
                 match p.kind {
                     ContestKind::Tournament => {
                         let answers: u32 = (2..=n).sum();
+                        let field =
+                            tournament_field(p).map_or_else(String::new, |(picked, available)| {
+                                format!(" · default: first {picked} of your {available} members")
+                            });
+                        let ceiling = p.settings["worstCaseUsd"]
+                            .as_f64()
+                            .map_or_else(String::new, |usd| format!(" · full ceiling ${usd:.4}"));
                         if p.settings["jury"] == "peers" {
                             return format!(
-                                "jury peers · {n} voters · {answers} answer calls · {} voting calls · up to {} fallback/tie judge calls",
+                                "Participants judging · {answers} answer calls · {} voting calls · honorary judge only if needed ({} reserved attempts){field}{ceiling}",
                                 p.settings["votingCalls"],
-                                n.saturating_sub(1)
+                                p.settings["honoraryJudgeReservedCalls"]
+                                    .as_u64()
+                                    .unwrap_or(u64::from(n.saturating_sub(1)) * 3)
                             );
                         }
                         format!(
-                            "{n} entrants · {answers} answer calls · {} judge calls",
+                            "{n} entrants · {answers} answer calls · {} judge calls{field}{ceiling}",
                             n.saturating_sub(1)
                         )
                     }
@@ -619,6 +628,27 @@ fn table(
             ]));
         }
     }
+    if !view.pending
+        && let PendingPreflight::Contest(plan) = &view.plan
+        && let Some((picked, available)) = tournament_field(plan)
+    {
+        let choices =
+            format!("{picked} models (recommended) · 2 All {available} models · 3 Choose…");
+        let choice_rows = wrap_phrases(&choices, value_width)
+            .into_iter()
+            .enumerate()
+            .map(|(index, piece)| {
+                let label = if index == 0 { "Field" } else { "" };
+                Line::from(vec![
+                    ratatui::text::Span::styled(
+                        format!("{label:<LABEL_WIDTH$}  "),
+                        theme.quiet_chrome(),
+                    ),
+                    ratatui::text::Span::raw(piece),
+                ])
+            });
+        rows.splice(2.min(rows.len())..2.min(rows.len()), choice_rows);
+    }
     (rows, controls.to_owned())
 }
 
@@ -823,4 +853,9 @@ pub fn render_themed_with_limit(
         buffer,
     );
     true
+}
+
+fn tournament_field(plan: &ContestPreflight) -> Option<(u64, u64)> {
+    let field = &plan.settings["defaultField"];
+    Some((field["selected"].as_u64()?, field["available"].as_u64()?))
 }

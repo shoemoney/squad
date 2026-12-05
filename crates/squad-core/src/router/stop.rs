@@ -310,6 +310,9 @@ fn stop_tournament(
     id: EventId,
     state: &mut TournamentState,
 ) -> Result<()> {
+    if state.state == TournamentStatus::Judging {
+        super::tournament_jury::record_stopped_voters(tx, group, id, state)?;
+    }
     let old = state.state_version;
     state.state_version = state.state_version.saturating_add(1);
     state.state = TournamentStatus::Stopped;

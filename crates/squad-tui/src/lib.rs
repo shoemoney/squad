@@ -64,3 +64,4 @@ mod stage_failure_progress;
 pub mod guided_chain_review;
 
 pub(crate) mod paid_disclosure;
+mod tournament_scrollback;
