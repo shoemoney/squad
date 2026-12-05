@@ -176,8 +176,13 @@ pub(super) fn confirmation_for_prepared_send(
                 Refusal::ContestApprovalExceeded
             }
             Some(squad_protocol::ErrorCode::STALE_WORK_ATTEMPT) => Refusal::StaleWork,
-            Some(_) => Refusal::InvalidQuote,
-            None => Refusal::InvalidDailyState,
+            Some(squad_protocol::ErrorCode::PRODUCER_FORBIDDEN) => Refusal::ProducerForbidden,
+            Some(squad_protocol::ErrorCode::INVALID_STATE_TRANSITION) => Refusal::ApprovalRequired,
+            Some(
+                squad_protocol::ErrorCode::INVALID_REFERENCE
+                | squad_protocol::ErrorCode::INVALID_COMMAND,
+            ) => Refusal::InvalidQuote,
+            _ => Refusal::InvalidDailyState,
         },
     )?;
     let saved: bool = tx

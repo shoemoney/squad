@@ -192,6 +192,7 @@ pub enum Refusal {
     AcceptedQuoteExhausted,
     SessionRetired,
     StaleWork,
+    ProducerForbidden,
     ApprovalRequired,
 }
 impl Refusal {
@@ -210,6 +211,7 @@ impl Refusal {
             | Self::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
             Self::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
             Self::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+            Self::ProducerForbidden => ErrorCode::PRODUCER_FORBIDDEN,
         }
     }
 
@@ -224,6 +226,9 @@ impl Refusal {
             }
             Self::ApprovalRequired => {
                 "A new explicit approval is required before sending. Review the exact quote (recommended), choose cheaper models, or cancel."
+            }
+            Self::ProducerForbidden => {
+                "This executor no longer owns the work. Refresh the room (recommended), or stop this request."
             }
             Self::StaleWork => {
                 "This work changed before sending. Refresh the work (recommended), review a new quote, or cancel."
