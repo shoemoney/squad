@@ -191,3 +191,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-headless-plan-1.md | headless run plan 2a31bbd3f (Kimi) | CHANGES: float threshold compare; NOT_READY without stage name; saved error code missing from stderr |
 | fix-check-first-run-wording-2.md | first-run wording 319ba984e (Kimi) | ACCEPT: Nancy cutoff test now reaches its assertion |
 | fix-check-plain-mode-4.md | plain mode d69d32238 (Kimi + coordinator check) | ACCEPT: every approval default uses the worst-case ceiling + needs-confirmation; $4/$9 test present |
+| fix-check-headless-plan-2.md | headless run plan f082b1c01 (Kimi) | ACCEPT: integer threshold, stage-named errors, exact error codes; free-only 429 settlement verified on all five money conditions; first-run PRD chain reproduced |
