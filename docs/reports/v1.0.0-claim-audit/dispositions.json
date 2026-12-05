@@ -51567,6 +51567,1686 @@
       "id": "e5fb4f1e1c68aab5",
       "classification": "not a product claim",
       "rule": "table-header"
+    },
+    {
+      "id": "b40724e806137be1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/m5_debate_audit.rs:114`, `crates/squad-core/tests/agents_judge.rs:237`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4ff31ac264335dfc",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "`crates/squad-agents/src/worker.rs:179`, `crates/squad-store/src/readers.rs:242`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e55d1d0b4af7ff2e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/isolation.rs:4`, `crates/squad-agents/tests/compile_fail/no_alternate_context.rs:1`, `crates/squad-agents/tests/compile_fail/no_context_bus.rs:1`, `crates/squad-agents/tests/compile_fail/no_store.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d995ae0e1c664d82",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_judge.rs:215`, `crates/squad-agents/src/context.rs:356`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "12240187e6408b81",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/mod.rs:279`, `crates/squad-core/src/runtime/mod.rs:313`, `crates/squad-core/src/router/cases.rs:5`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1eea8e379d87f2a3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/judge.rs:39`, `crates/squad-core/src/runtime/judge.rs:75`, `crates/squad-core/src/runtime/judge.rs:152`, `crates/squad-agents/src/registry.rs:235`, `crates/squad-agents/tests/agents_judge.rs:439`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "98958f512dc414ce",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_context.rs:124`, `crates/squad-core/tests/agent_retry_audit.rs:7`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b9f747b3f800ecdb",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:293`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a453ca99f7c6a4a6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:211`, `crates/squad-core/src/prompts/embedded.rs:223`, `crates/squad-core/src/prompts/embedded.rs:227`, `crates/squad-core/src/prompts/embedded.rs:231`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "aded8bcb5343f014",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:255`, `crates/squad-core/src/prompts/embedded.rs:259`, `crates/squad-core/src/prompts/embedded.rs:268`, `crates/squad-core/src/prompts/embedded.rs:276`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2b0ac11a43237c01",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:215`, `crates/squad-core/src/prompts/embedded.rs:239`, `crates/squad-core/src/prompts/embedded.rs:301`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4c39e3f0e41236cf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:2`, `crates/squad-core/src/prompts/load.rs:21`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "9d997789a809def0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:261`, `crates/squad-core/prompts/manifest.json:422`, `crates/squad-core/prompts/manifest.json:959`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "162cb34474af1462",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:219`, `crates/squad-core/src/prompts/embedded.rs:235`, `crates/squad-core/src/router/contests.rs:440`, `crates/squad-core/src/router/contests.rs:475`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bbce4ca85f3794fa",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:181`, `crates/squad-core/src/prompts/embedded.rs:183`, `crates/squad-core/src/prompts/embedded.rs:186`, `crates/squad-core/src/prompts/embedded.rs:188`, `crates/squad-core/src/prompts/tests.rs:165`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7cf16a1dc8779601",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:191`, `crates/squad-core/src/prompts/embedded.rs:195`, `crates/squad-core/src/prompts/embedded.rs:199`, `crates/squad-core/src/prompts/embedded.rs:203`, `crates/squad-core/src/prompts/embedded.rs:207`, `crates/squad-core/src/prompts/tests.rs:165`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5d629107b63e9cc6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:305`, `crates/squad-core/src/prompts/embedded.rs:309`, `crates/squad-core/src/prompts/embedded.rs:313`, `crates/squad-core/src/prompts/embedded.rs:315`, `crates/squad-core/src/prompts/tests.rs:165`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "92f198ec94169f86",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/embedded.rs:280`, `crates/squad-core/src/prompts/embedded.rs:283`, `crates/squad-core/src/prompts/embedded.rs:287`, `crates/squad-core/src/prompts/embedded.rs:291`, `crates/squad-core/src/prompts/tests.rs:165`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "cb30d4a1bf7946e7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/agents/member.rs:196`, `crates/squad-agents/src/agents/tournament.rs:140`, `crates/squad-agents/src/context.rs:203`, `crates/squad-agents/src/registry.rs:188`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bc4d760739f70910",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/member.rs:180`, `crates/squad-agents/src/agents/grill.rs:10`, `crates/squad-agents/src/registry.rs:158`, `crates/squad-core/tests/prompt_requests_grill.rs:131`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1b0b4eb0075cf7e3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_isolation.rs:342`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5258a72f917b0998",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_workflows.rs:548`, `crates/squad-core/tests/room_state.rs:823`, `crates/squad-core/tests/m5b_debate_audit.rs:166`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4ab344525df782b3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/member.rs:191`, `crates/squad-agents/src/agents/census.rs:31`, `crates/squad-agents/src/agents/census.rs:209`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "178af3071628e0af",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/judge.rs:75`, `crates/squad-agents/src/agents/census.rs:18`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0d360ef4696c2111",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/member.rs:133`, `crates/squad-core/src/runtime/crosscheck.rs:29`, `crates/squad-core/tests/prompt_requests_crosscheck.rs:75`, `crates/squad-core/tests/prompt_requests_crosscheck.rs:117`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a6310dab4f943036",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/judge.rs:53`, `crates/squad-core/src/runtime/crosscheck.rs:29`, `crates/squad-core/tests/prompt_requests_crosscheck.rs:95`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fb2fd64e9dc2c4ee",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/crosscheck.rs:29`, `crates/squad-core/tests/prompt_requests_crosscheck.rs:117`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "279895a6c3a54e53",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/member.rs:202`, `crates/squad-core/src/runtime/member.rs:221`, `crates/squad-agents/src/agents/survey.rs:255`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b4f7177f3147b8d3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/judge.rs:95`, `crates/squad-agents/src/agents/survey.rs:27`, `crates/squad-agents/src/agents/survey.rs:288`, `crates/squad-store/src/readers.rs:279`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5eb918c48fd1f4ce",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/member.rs:157`, `crates/squad-core/src/runtime/probe.rs:58`, `crates/squad-core/src/runtime/probe.rs:94`, `crates/squad-agents/src/agents/probe.rs:120`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e18c10204a39685f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/runtime/judge.rs:152`, `crates/squad-core/src/runtime/probe.rs:131`, `crates/squad-core/tests/probe_workflows.rs:562`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bfd9958c1b3392b6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/openrouter.rs:1170`, `crates/squad-agents/src/agents/mod.rs:365`, `crates/squad-agents/src/agents/mod.rs:394`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f65d34f1919586ad",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/agents/member.rs:256`, `crates/squad-agents/src/agents/member.rs:271`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "408a712b0629ad31",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/agents/census.rs:209`, `crates/squad-agents/src/agents/crosscheck.rs:133`, `crates/squad-agents/src/agents/survey.rs:189`, `crates/squad-agents/src/agents/probe.rs:120`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ab4bdf60c66c91c8",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "`crates/squad-agents/src/worker.rs:145`, `crates/squad-agents/src/worker.rs:224`, `crates/squad-agents/src/openrouter.rs:753`, `crates/squad-agents/src/openrouter.rs:1109`, `crates/squad-agents/tests/agents_openrouter.rs:438`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "47c92bc91a9714c8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_integration.rs:477`, `crates/squad-core/tests/agents_judge.rs:147`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d64ff378a9009412",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`Cargo.toml:3`, `crates/squad-test-support/Cargo.toml:2`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ef7bb415cdaf91db",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/input.rs:103`, `crates/squad-tui/src/widgets/input.rs:142`, `crates/squad-tui/src/ui.rs:486`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a6b9040b3b940fe6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/widgets/budget.rs:87`, `crates/squad-tui/src/widgets/budget.rs:277`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "3e062c5d06f8388f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/help/bindings.rs:701`, `crates/squad-tui/src/ui.rs:898`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a0ae2c86d95a1226",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/help/bindings.rs:701`, `crates/squad-tui/src/ui.rs:898`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "024c3f2e96d7d33d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8f3677f7c9bb8eb1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:1756`, `crates/squad-tui/tests/app_shell.rs:24`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "cf74ceeb715a42b2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/help/bindings.rs:195`, `crates/squad-tui/src/app.rs:2707`, `crates/squad-tui/src/app.rs:2787`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "98b422f6f7b6e331",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "`crates/squad-core/src/banner/mod.rs:11`, `crates/squad-core/src/banner/mod.rs:13`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d43ea3aa9bbb99b0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/ui.rs:477`, `crates/squad-tui/src/widgets/budget.rs:241`, `crates/squad-tui/src/widgets/budget.rs:277`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2f05edd262a3354b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/app.rs:2707`, `crates/squad-tui/src/app.rs:2748`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "25cf1740b68d29ca",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/search.rs:179`, `crates/squad-tui/src/help/bindings.rs:249`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bec884cf50df6d63",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/help/bindings.rs:204`, `crates/squad-tui/src/app.rs:2108`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fcc0eff4efeb5190",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "README.md:241\u2013252,301\u2013305",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "9a0905a4ee726911",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/accessibility.rs:15`, `crates/squad-protocol/src/config.rs:536`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5486629d40129943",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/constants.rs:196`, `crates/squad-protocol/src/constants.rs:248`, `crates/squad-core/src/router/census.rs:263`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8f9dac00ad8aba9d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/schema.rs:15; crates/squad-store/migrations/0001_initial.sql:306; crates/squad-store/migrations/0001_initial.sql:324; crates/squad-store/migrations/0026_judge_replacements.sql:4",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7c668cd5d38b197c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:694",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d54995d45675a4ae",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_debates.rs:121; crates/squad-core/tests/router_debates.rs:233; crates/squad-core/tests/router_store.rs:648",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bea5c96f4b699835",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/src/router/references.rs:4; crates/squad-core/tests/router_validation.rs:156; crates/squad-core/tests/router_debates.rs:602",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c5ede715683769ce",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:60",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "eb2082baafe6224e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:732",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a4a4926d3d6f6086",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:648",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0b43a42190afc6fa",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_debates.rs:602; crates/squad-core/tests/router_debates.rs:943; crates/squad-core/tests/router_debates.rs:1222",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a506336a9883827d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_debates.rs:602",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "431f3035c96b2424",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_debates.rs:1576",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7d2b75f45f202529",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:297; crates/squad-core/tests/router_store.rs:774",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1472d1960dd6c481",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/history.rs:101; crates/squad-store/src/history.rs:105; crates/squad-core/tests/router_store.rs:578",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d70e100542843c14",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_debates.rs:1291; crates/squad-core/tests/router_debates.rs:1304",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ab4d58989fc7844e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_store.rs:297; crates/squad-core/tests/router_store.rs:550",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a5c755be7e2acd5f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/src/router/verdict.rs:4; crates/squad-core/src/router/verdict.rs:34; crates/squad-core/tests/router_debates.rs:602; crates/squad-protocol/tests/verdict.rs:13",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "433c023dc16cd9dd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/judge_repairs.rs:7; crates/squad-store/src/judge_repairs.rs:57; crates/squad-store/tests/readers.rs:425; crates/squad-store/tests/clear.rs:7",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1f8629c3b3c3076b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/cases.rs:7; crates/squad-store/src/cases.rs:37; crates/squad-store/src/cases.rs:182; crates/squad-core/tests/router_debates.rs:992; crates/squad-core/tests/router_debates.rs:1070",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "aafb3e627756786f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/accounting.rs:619,755\u2013795; crates/squad-tui/src/widgets/budget.rs:31\u201338,87\u201395",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "52916d69d0585e5f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/accounting.rs:134,286,449,625,688; crates/squad-core/src/router/accounting.rs:5,36",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4b92b2f4a4929641",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/router_fencing.rs:208; crates/squad-core/tests/recovery.rs:352; crates/squad-store/tests/attempt_recovery.rs:25; crates/squad-core/tests/router_debates.rs:943",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fe6c90b71281ac55",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/room_feed.rs:6; crates/squad-core/tests/room_feed.rs:368",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7145686590a8bd93",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/storage.rs:18; crates/squad-core/src/router/mod.rs:738\u2013753; crates/squad-core/tests/router_store.rs:886",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c6ef0d7c9f2543d5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/tests/storage_lifecycle.rs:6; crates/squad-store/tests/clear.rs:7",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "516192bdc5068a94",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/dispatch_reservations.rs:204; crates/squad-core/tests/router_debates.rs:332; crates/squad-store/tests/daily_spend.rs:121",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "93eb2f8cb3ab3f88",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`Cargo.lock:1196`, `crates/squad-core/src/banner/mod.rs:13`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e5e5784eaa4fdb53",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/theme/palette.rs:260`, `crates/squad-tui/src/theme/palette.rs:267`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7ab6df79d52990ab",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/debate.rs:36`, `crates/squad-tui/src/fx/debate.rs:294`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a97ef96b733e2270",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/banner.rs:185`, `crates/squad-tui/src/fx/banner.rs:368`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2f4089e58ace1341",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/command.rs:39`, `crates/squad-tui/src/fx/command.rs:114`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2ff19172086db513",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/verdict.rs:350`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "70d1a3168554b635",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/src/fx/verdict.rs:219`, `crates/squad-tui/src/fx/verdict.rs:290`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1fb61396dbf0dbd2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/config.rs:866; crates/squad-protocol/src/roster.rs:10",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1ad7ac4d4f90cce1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/config.rs:875; crates/squad-protocol/src/constants.rs:201; crates/squad-agents/src/registry.rs:210; crates/squad-agents/src/openrouter.rs:184; crates/squad-agents/src/openrouter.rs:209",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d7bd6adeac3cb30e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/prompts/grill.question.md:3; crates/squad-core/prompts/grill.question.md:9; crates/squad-core/prompts/grill.question.md:20; crates/squad-protocol/src/constants.rs:46; crates/squad-protocol/src/grill.rs:259",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1ef7fdb034759044",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "crates/squad-store/src/accounting.rs:634; crates/squad-store/src/accounting.rs:694; crates/squad-store/src/accounting.rs:731; crates/squad-store/src/accounting.rs:736\u2013775",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ff5878445c80f102",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/accounting.rs:133; crates/squad-store/src/accounting.rs:159; crates/squad-store/src/accounting.rs:185; crates/squad-store/src/accounting.rs:160\u2013182",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a5cabc1f8734b4b8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-cli/tests/m3_diagnostics_audit.rs:9; crates/squad-cli/tests/m6_credential_safety.rs:5; crates/squad-cli/src/logging.rs:27; crates/squad-cli/src/logging.rs:121",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2110b7e9832e5095",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "README.md:203\u2013205,267\u2013279; crates/squad-cli/src/args.rs:694\u2013737; crates/squad-core/tests/recovery.rs:91",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d199187870f85aff",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/sessions.rs:125`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "70f9258419fe278c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/types.rs:436`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8c7cd6c84fcd0c75",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:224`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d5970463a13c0577",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fc9d5d6b20cb82a2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "66f3f0a3a846f0cf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:772`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "082b09fdf976a7c3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:875`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "08884c042eb1cfe3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:772`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1a7c46d0ae1d48e8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:408`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "510bc84e3b4afe48",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:418`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e3dd49ec7f22d145",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c822482e0243556c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b6b99ba339651a3a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:224`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "af3956371b6eab1a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:247`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a1b8996560a60065",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:174`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "72c4c0f34ca6f34c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:430`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bf47c7dd7f63b0c2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1c1ad028d2c656d0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0603ca4d370ad29d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "6b41393969c8b321",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7c785e3345bc2e6f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:418`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "63911ef241cbdded",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "eb18f8f6c552e4b6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:705`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "39701da819b2efaf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:399`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7cc15fb00d2c11ee",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b656a38b86bc2ac4",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4bc5c86090b75fe2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ecaea1190c185181",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "80644fa1b8740aee",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "3cb321711b0c8020",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0298b92970b680f4",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b000422781396779",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ce52cc2600a0321a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "9a90020f1429c6e1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2f362fcd0fc1ade0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/probe.rs:159`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7f9c6ac9fcc5de55",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/router/probe.rs:159`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8768fe75888cab38",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:247`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "12d8ae65b58dcca2",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:114`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "87d873f1ec6be368",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:1302`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b6eaa3f33634a774",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/tests/config.rs:440\u2013505",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d2967d84654cf5d1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/tests/config.rs:465\u2013505",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2292841711f97ad7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/contest.rs:8; crates/squad-protocol/src/parser/types.rs:659",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "6166f625192b06a7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/tests/forge_workflows.rs:273; crates/squad-tui/src/typeahead.rs:9; crates/squad-core/tests/forge_workflows.rs:425\u2013430",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "85e34b9befe8b7d6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/forge.rs:7; crates/squad-protocol/src/debugging.rs:6; crates/squad-tui/src/typeahead.rs:197",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ddd2747cd2adc400",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/parser/errors.rs:137",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c923c5cc7800d542",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-tui/src/typeahead.rs:8; crates/squad-tui/src/typeahead.rs:43",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f8b09548706f2571",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-cli/src/mcp/mod.rs:203; crates/squad-cli/src/mcp/mod.rs:219; crates/squad-cli/src/mcp/mod.rs:251; crates/squad-cli/src/mcp/mod.rs:267; crates/squad-cli/src/mcp/mod.rs:295; crates/squad-cli/src/mcp/mod.rs:360\u2013367",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fae54a801f50aefc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-agents/src/agents/forge.rs:1; crates/squad-agents/tests/support/offline/forge.rs:1",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "eded839db2be1fdf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/constants.rs:16; crates/squad-protocol/src/constants.rs:19; crates/squad-protocol/src/constants.rs:22; crates/squad-protocol/src/parser/parser_tests.rs:219",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4d1fd07c551fd204",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "crates/squad-protocol/src/parser/errors.rs:224; crates/squad-protocol/src/parser/parser.rs:294\u2013305, crates/squad-protocol/src/parser/validate_context.rs:67",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "06819b0ebddc21b7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-cli/src/args.rs:238; crates/squad-cli/src/args.rs:278",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ff49c7f1b2f96508",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/lib.rs:10; crates/squad-cli/src/args.rs:273",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5313959b2d417772",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-tui/Cargo.toml:23; crates/squad-cli/src/args.rs:238",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "850004ff8c2cf92e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-store/src/lib.rs:10",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7c96e3ccc32b4a9a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-cli/src/args.rs:238; crates/squad-cli/src/args.rs:278",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c63b40fd8e31fe39",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-cli/src/args.rs:52; crates/squad-cli/src/args.rs:304; crates/squad-protocol/src/config.rs:493\u2013518",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f4e708cb704a809d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/contest.rs:8; crates/squad-protocol/src/parser/types.rs:659",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fa7e2088975aa574",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/contest.rs:250,297; crates/squad-store/src/lib.rs:18; crates/squad-store/src/leases.rs:135",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "224694a2041ba060",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/grill.question.md:6`, `crates/squad-core/prompts/grill.answer.md:9`, `crates/squad-core/tests/prompt_requests.rs:467`, `crates/squad-core/prompts/grill.question.md:9`, `crates/squad-protocol/src/grill.rs:259`, `crates/squad-protocol/src/constants.rs:46`, `crates/squad-core/prompts/grill.rebuild.md:8`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "691c93bc648e7382",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:229`, `crates/squad-protocol/src/parser/parser_tests.rs:178`, `crates/squad-protocol/src/parser/review_tests.rs:351`, `crates/squad-core/tests/m5_debate_audit.rs:488`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ee6893a24c7241f1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/room.system.md:1`, `crates/squad-core/prompts/room.user.md:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "19a50019f10c6878",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/manifest.json:164`, `crates/squad-core/prompts/manifest.json:900-943`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "3cd40c61a89cf07d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/manifest.json:390-475`, `crates/squad-core/prompts/manifest.json:959-1013`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "6fa877db0beff419",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/squad.notice.md:1`, `crates/squad-core/prompts/debate.forfeit.md:1`, `crates/squad-core/prompts/debate.verdict.md:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "39d3f12da51dc8b8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/manifest.json:2`, `crates/squad-core/prompts/manifest.json:164`, `crates/squad-core/prompts/manifest.json:900`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0c03efd0ecc786de",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/judge.round.md:1`, `crates/squad-core/prompts/manifest.json:422`, `crates/squad-core/prompts/manifest.json:959`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "77fba1b3b582ec44",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/judge.system.md:1`, `crates/squad-core/prompts/judge.user.md:1`, `crates/squad-core/prompts/judge.repair.md:1`, `crates/squad-core/prompts/debate.verdict.md:1`, `crates/squad-core/prompts/manifest.json:2`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ec9ada936e5142ae",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/debate.setup.md:1`, `crates/squad-core/prompts/debate.opening.md:1`, `crates/squad-core/prompts/manifest.json:187`, `crates/squad-agents/src/context.rs:101`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c6bbe745ff564575",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/room.system.md:1`, `crates/squad-core/prompts/manifest.json:1017`, `crates/squad-agents/src/context.rs:207`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "9772a9da0774a810",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:7-29`, `crates/squad-core/tests/prompt_requests.rs:65`, `crates/squad-core/tests/agents_judge.rs:7`, `crates/squad-core/src/prompts/tests.rs:90`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "cef6894f38e24c8f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:102-134`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "49ff2ffe60bde022",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_judge.rs:60`, `crates/squad-agents/tests/agents_judge.rs:215`, `crates/squad-agents/tests/agents_judge.rs:295`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "16384b469bd2f858",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_judge.rs:7`, `crates/squad-core/tests/prompt_requests.rs:219`, `crates/squad-agents/tests/agents_judge.rs:524`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b9d10a86bfa12c98",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/m5_judge_fixtures_audit.rs:7`, `crates/squad-core/tests/orchestrator/judge.rs:33`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "baa5ac8b57e6b273",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/src/context.rs:101-114`, `crates/squad-core/tests/m6_debate_recovery.rs:119`, `crates/squad-core/tests/e2e_room.rs:688`, `crates/squad-agents/tests/agents_context.rs:91`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "beb389068e5dbe3c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:135`, `crates/squad-agents/tests/agents_judge.rs:215-250`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "bb8cef667351ea7a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/verdict.rs:63`, `crates/squad-agents/tests/agents_judge.rs:295`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "dbe40295c0fb40b3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests.rs:322`, `crates/squad-core/tests/m5_debate_audit.rs:200`, `crates/squad-core/tests/router_debates.rs:602`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1c6595ed0437267e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:126`, `crates/squad-core/tests/prompt_requests.rs:422`, `crates/squad-core/tests/m5b_debate_audit.rs:340`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1eab489c27f5a7b0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-protocol/tests/verdict.rs:13-61`, `crates/squad-agents/tests/agents_judge.rs:60`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4394ee61a8d90135",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/m5_debate_audit.rs:114`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "62fc4e3396b68419",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_judge.rs:30`, `crates/squad-core/tests/agents_judge.rs:237`, `crates/squad-agents/tests/agents_judge.rs:257`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "fba3408ad230c0e8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/m5b_debate_audit.rs:49`, `crates/squad-core/tests/m5b_debate_audit.rs:166`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "29587d1c7a4d7cc3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/agents_judge.rs:215`, `crates/squad-agents/tests/agents_judge.rs:439`, `crates/squad-agents/tests/agents_resolver.rs:213`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ff58c5071e6f4103",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/tests.rs:133`, `crates/squad-agents/tests/agents_judge.rs:439`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "2ffc40c1b8e5e1de",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/tests.rs:165-285`, `crates/squad-core/tests/grill_workflows.rs:619`, `crates/squad-core/tests/provenance_prompts.rs:26`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e7ef4701691b15ee",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:216`, `crates/squad-core/tests/crosscheck_room.rs:201`, `crates/squad-core/tests/crosscheck_room.rs:299`, `crates/squad-core/tests/survey_workflows.rs:197`, `crates/squad-core/tests/survey_workflows.rs:347`, `crates/squad-core/tests/probe_workflows.rs:1`, `crates/squad-core/tests/probe_workflows.rs:301`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "1177971e4161bcca",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/tournament.entrant.md:1`, `crates/squad-core/prompts/manifest.json:1017`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d438dfb238d8f7df",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/tournament.judge.md:1`, `crates/squad-core/prompts/manifest.json:1031-1045`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "998678f580b194f8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/tournament.result.md:1`, `crates/squad-core/prompts/tournament.final.md:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "c1fb628801c6f329",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_tournament.rs:1`, `crates/squad-core/src/orchestrator/provenance.rs:5`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "31c89f5c65743ec3",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/grill.question.md:4-24`, `crates/squad-protocol/src/grill.rs:259`, `crates/squad-protocol/src/constants.rs:46`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7ffe4fab3361e9a1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/grill.answer.md:1-25`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7ed114c71e806b67",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/prompts/grill.rebuild.md:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "45c06dbe91461f8f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_grill.rs:36-95`, `crates/squad-core/tests/prompt_requests_grill.rs:79`, `crates/squad-core/src/orchestrator/provenance.rs:5`, `crates/squad-core/prompts/manifest.json:1064`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "273419e590b2dfc6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_isolation.rs:342`, `crates/squad-core/tests/prompt_requests_grill.rs:79`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "763b28c7b94a449c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_grill.rs:79`, `crates/squad-core/tests/grill_workflows.rs:370`, `crates/squad-core/tests/grill_script.rs:17`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e046b047f1027d52",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_workflows.rs:411`, `crates/squad-core/tests/export.rs:438`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "18e1f98bc28ea305",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_census.rs:1-44`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a9402e564d15a725",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_export.rs:10-114`, `crates/squad-core/tests/census_workflows.rs:216`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "5b694af1cb330dde",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_crosscheck.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "febdc6c831225681",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:77`, `crates/squad-core/tests/crosscheck_room.rs:201`, `crates/squad-core/tests/crosscheck_room.rs:771`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b09d5e1e685abd58",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:117`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "64e304ca936b9357",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:216`, `crates/squad-protocol/tests/crosscheck.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7506c7458a704b05",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:290`, `crates/squad-core/tests/crosscheck_room.rs:201`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "eb162f36bded6fea",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_survey.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7d7cbdbd22c27ba9",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/survey_workflows.rs:197`, `crates/squad-core/tests/survey_workflows.rs:726`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d88a29cc070d28f6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/survey_workflows.rs:429`, `crates/squad-core/tests/survey_workflows.rs:571`, `crates/squad-core/tests/survey_workflows.rs:1296`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "17ab01b89934fef6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/src/prompts/inputs_probe.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8409040851600746",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_probe.rs:108-199`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7dc5379f49b15800",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_probe.rs:200`, `crates/squad-core/tests/probe_workflows.rs:1`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f76648c55a1c2137",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/probe_export.rs:27`, `crates/squad-core/tests/prompt_requests_probe.rs:200`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4525e0471aae9fc9",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:33`, `crates/squad-agents/tests/agents_resolver.rs:213`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "061fd0526c903c9f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/room_clear.rs:18`, `crates/squad-store/tests/clear.rs:117`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "86dfe18299fdb1c8",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_debates.rs:892`, `crates/squad-core/tests/room_judge.rs:1`, `crates/squad-core/tests/room_judge.rs:211`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8ed98976e03b2abc",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/m5b_debate_audit.rs:1`, `crates/squad-core/tests/m6_debate_recovery.rs:119`, `crates/squad-core/tests/m5b_debate_audit.rs:340`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "956d785f84ce34e7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:346`, `crates/squad-core/tests/tournament_workflows.rs:379`, `crates/squad-core/tests/tournament_workflows.rs:503`, `crates/squad-core/tests/tournament_workflows.rs:718`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "54992eeed49a335c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:272`, `crates/squad-store/src/clear.rs:66`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e8b711978c90da42",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-store/src/tournaments.rs:79`, `crates/squad-core/tests/tournament_workflows.rs:18`, `crates/squad-core/tests/tournament_workflows.rs:324`, `crates/squad-core/src/router/tournaments.rs:1009`, `crates/squad-core/src/router/tournaments.rs:1067`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "0170c0574d1d8d48",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:18`, `crates/squad-core/tests/tournament_workflows.rs:503`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "9d0738c07c56ad25",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/tournament_workflows.rs:18`, `crates/squad-core/tests/tournament_workflows.rs:234`, `crates/squad-core/tests/tournament_workflows.rs:324`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "12093e92fbcd7fe7",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/router_fencing.rs:250`, `crates/squad-store/tests/clear.rs:7`, `crates/squad-core/tests/grill_workflows.rs:704`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "720a09faefcd820e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_isolation.rs:342`, `crates/squad-core/tests/export.rs:438`, `crates/squad-store/src/grill.rs:96`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f2ca8531fa754f27",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/grill_isolation.rs:342`, `crates/squad-core/tests/prompt_requests_grill.rs:79`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8e980340c71dba5b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:216`, `crates/squad-core/tests/census_tally.rs:73-98`, `crates/squad-core/tests/census_export.rs:10`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "6724142caf24f7a0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_crosscheck.rs:77`, `crates/squad-core/tests/prompt_requests_crosscheck.rs:117`, `crates/squad-core/tests/crosscheck_policy.rs:89`, `crates/squad-core/tests/crosscheck_room.rs:771`, `crates/squad-store/tests/crosscheck.rs:80`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b74f787e90fd7c95",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:216`, `crates/squad-core/tests/crosscheck_policy.rs:290`, `crates/squad-store/src/crosscheck.rs:108`, `crates/squad-store/tests/crosscheck.rs:26`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4bc6de8e63b4da4d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/prompt_requests_probe.rs:136-199`, `crates/squad-store/src/probe.rs:143-176`, `crates/squad-core/tests/probe_workflows.rs:301`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b2292df489134f10",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "`crates/squad-protocol/src/census.rs:1`, `crates/squad-protocol/src/envelopes.rs:361`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "20404b5d416462e1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-tui/src/typeahead.rs:20-46",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7b40ce2402df364b",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/src/router/bass_ackwards_prd.rs:1266, crates/squad-core/src/router/bass_ackwards_prd.rs:1302, crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:640",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f44721e696d30204",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-core/src/router/bass_ackwards_prd.rs:1266, crates/squad-core/src/router/bass_ackwards_prd.rs:1302, crates/squad-core/tests/bass_ackwards_prd_workflows.rs:314-322",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "82e51d7e7d9d4fbd",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "scripts/e2e/run-tui.sh:4; scripts/e2e/tui.py:382\u2013398,413\u2013417,570",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "b358c27d9cd20da0",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "Cargo.toml:3,23\u201328; crates/squad-agents/Cargo.toml:10\u201329",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a2a292efec843f5c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/config.rs:866\u2013873; crates/squad-protocol/src/roster.rs:10",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "4b24490989a90977",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/config.rs:646\u2013675; crates/squad-core/src/orchestrator/judge.rs:8\u201328",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e6ea941d857ec3e6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-agents/tests/isolation.rs:4`, `crates/squad-agents/Cargo.toml:10`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "f82ee4f5e6fd5373",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/room_judge.rs:109`, `crates/squad-core/tests/room_judge.rs:211`, `crates/squad-core/tests/orchestrator/judge.rs:153`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "7f68baf37c7a326a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/contest_storage.rs:250`, `crates/squad-core/tests/e2e_room.rs:688`, `crates/squad-core/tests/grill_workflows.rs:548`, `crates/squad-tui/tests/preflight.rs:235`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "528c5951a2a3b353",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/contest_storage.rs:325`, `crates/squad-core/tests/m5b_debate_audit.rs:166`, `crates/squad-tui/tests/m4b_fx_input_audit.rs:113`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d81cf55efefca561",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_tally.rs:180`, `crates/squad-protocol/src/census.rs:413`, `crates/squad-protocol/src/census.rs:538`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "801979d4ecbc51a6",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:75`, `crates/squad-core/tests/crosscheck_room.rs:200`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "e51b9e87ed1dad6c",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/tests/m6_performance.rs:31`, `crates/squad-tui/benches/composed_streams.rs:95`, `docs/performance.md:342`, `docs/performance.md:347`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "d1a6975f59873d74",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-tui/tests/m6_effects.rs:12`, `crates/squad-tui/tests/m6_effects.rs:41`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "a0f28993dc6acfce",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:333`, `crates/squad-protocol/src/constants.rs:64`, `crates/squad-protocol/src/constants.rs:116`, `crates/squad-protocol/src/constants.rs:201`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "ce5fed51e6cea86e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:262`, `crates/squad-core/tests/orchestrator/judge.rs:363`, `crates/squad-core/tests/agents_judge.rs:147`, `crates/squad-core/tests/agents_judge.rs:178`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "73f7297e142f836f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/census_workflows.rs:258`, `crates/squad-core/tests/crosscheck_room.rs:222`, `crates/squad-core/tests/survey_workflows.rs:212`, `crates/squad-core/tests/probe_workflows.rs:320`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "60a8cff51b06b32f",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-core/tests/agents_judge.rs:95`, `crates/squad-core/tests/agents_judge.rs:178`, `crates/squad-core/tests/room_judge.rs:211`, `crates/squad-core/tests/orchestrator/judge.rs:262`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "efad84a64d785a43",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/main.rs:739`, `crates/squad-cli/src/main.rs:765`, `crates/squad-cli/tests/lifecycle.rs:53`, `crates/squad-core/tests/room_lifecycle.rs:72`, `crates/squad-cli/tests/send.rs:686`",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "075f36d383385945",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-tui/src/wizard.rs:1425\u20131469; crates/squad-tui/src/help/bindings.rs:103\u2013140; crates/squad-tui/src/wizard.rs:1545\u20131589",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     }
   ]
 }

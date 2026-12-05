@@ -6,12 +6,14 @@
       "doc": "docs/prd/11-new-modes.md:7",
       "document_revision": "93a71f277",
       "queue_id": "2292841711f97ad7",
-      "source": "`crates/squad-protocol/src/contest.rs:8`; `crates/squad-protocol/src/parser/types.rs:659`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/contest.rs:8; crates/squad-protocol/src/parser/types.rs:659",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cRelease trunk defines 19 contest kinds, including all nine modes specified here.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:3",
-      "note": "Imported reader verdict."
+      "note": "The nine-mode scope is historical. The release defines nineteen kinds.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "Everything in [Contests](08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md) still applies unless this section says otherwise: the shared contest engine and its eight moves, one active-contest claim per room, structural blindness, blind text redaction, preflight and admission, participant holds, the daily cap, `/stop`, restart recovery, and the markdown export path. The nine modes are scripts over the same moves. They add one engine capability, the **human step**, specified below.",
@@ -43,12 +45,14 @@
       "doc": "docs/prd/11-new-modes.md:26",
       "document_revision": "93a71f277",
       "queue_id": "6166f625192b06a7",
-      "source": "`crates/squad-core/tests/forge_workflows.rs:273`; `crates/squad-tui/src/typeahead.rs:9`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-core/tests/forge_workflows.rs:273; crates/squad-tui/src/typeahead.rs:9; crates/squad-core/tests/forge_workflows.rs:425\u2013430",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cForge selects a fusion or retains the best original draft. Tournament selects a winning entry.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:6",
-      "note": "Imported reader verdict."
+      "note": "The workflow covers both fusion and original winners.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| A dated probability with spread, cruxes and signposts | `$forecast` | Survey bands claims; it produces no number. |",
@@ -370,12 +374,14 @@
       "doc": "docs/prd/11-new-modes.md:114",
       "document_revision": "93a71f277",
       "queue_id": "85e34b9befe8b7d6",
-      "source": "`crates/squad-protocol/src/forge.rs:7`; `crates/squad-protocol/src/debugging.rs:6`; `crates/squad-tui/src/typeahead.rs:197`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/forge.rs:7; crates/squad-protocol/src/debugging.rs:6; crates/squad-tui/src/typeahead.rs:197",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cEach of these modes ships with its protocol ENABLED switch set to true.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:32",
-      "note": "Imported reader verdict."
+      "note": "The scaffold instruction is historical. All nine release switches are true.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Variables (D77) | `NEGOTIATE_ROUNDS` (default 3, 1 to 6), `READBACK_ROUNDS` (default 2, 1 to 4), `DEBUG_ROUNDS` (default 3, 1 to 6) in `VariableName`, `/set`, inline `$NAME=n`, `SquadConfig` and the optional `SQUAD_<NAME>` seeds. Not added to `.env.example`. An admitted contest keeps its frozen value. | `crates/squad-protocol/src/parser/types.rs`, `parser.rs`, `config.rs`; `crates/squad-core/src/router/variables.rs`; `crates/squad-cli/src/env-help.md` |",
@@ -472,12 +478,14 @@
       "doc": "docs/prd/11-new-modes.md:168",
       "document_revision": "93a71f277",
       "queue_id": "ddd2747cd2adc400",
-      "source": "`crates/squad-protocol/src/parser/errors.rs:137`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/parser/errors.rs:137",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201c$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:40",
-      "note": "Imported reader verdict."
+      "note": "The current string distinguishes participating members from the judge.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Decide options | `$decide takes two to four options after --, one per line.` |",
@@ -532,12 +540,14 @@
       "doc": "docs/prd/11-new-modes.md:180",
       "document_revision": "93a71f277",
       "queue_id": "c923c5cc7800d542",
-      "source": "`crates/squad-tui/src/typeahead.rs:8`; `crates/squad-tui/src/typeahead.rs:43`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-tui/src/typeahead.rs:8; crates/squad-tui/src/typeahead.rs:43",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cThe nine modes appear throughout MODE_INVENTORY.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:45",
-      "note": "Imported reader verdict."
+      "note": "The inventory distributes the nine entries throughout the list.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$forge` | Blind drafts fused into one best artifact |",
@@ -652,12 +662,14 @@
       "doc": "docs/prd/11-new-modes.md:196",
       "document_revision": "93a71f277",
       "queue_id": "f8b09548706f2571",
-      "source": "`crates/squad-cli/src/mcp/mod.rs:203`; `crates/squad-cli/src/mcp/mod.rs:219`; `crates/squad-cli/src/mcp/mod.rs:251`; `crates/squad-cli/src/mcp/mod.rs:267`; `crates/squad-cli/src/mcp/mod.rs:295`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-cli/src/mcp/mod.rs:203; crates/squad-cli/src/mcp/mod.rs:219; crates/squad-cli/src/mcp/mod.rs:251; crates/squad-cli/src/mcp/mod.rs:267; crates/squad-cli/src/mcp/mod.rs:295; crates/squad-cli/src/mcp/mod.rs:360\u2013367",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cMCP exposes roster discovery, ask, Negative Nancy, Blow It Up, Grill, Forge and tournament tools.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:55",
-      "note": "Imported reader verdict."
+      "note": "Preserved the M8 plan and recorded the wider release tool list.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `squad-protocol` | `src/<module>.rs`, `tests/<module>.rs` |",
@@ -689,12 +701,14 @@
       "doc": "docs/prd/11-new-modes.md:204",
       "document_revision": "93a71f277",
       "queue_id": "fae54a801f50aefc",
-      "source": "`crates/squad-agents/src/agents/forge.rs:1`; `crates/squad-agents/tests/support/offline/forge.rs:1`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-agents/src/agents/forge.rs:1; crates/squad-agents/tests/support/offline/forge.rs:1",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cForge\u2019s agent source is in src/agents/forge.rs and its offline fixture is in tests/support/offline/forge.rs.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:58",
-      "note": "Imported reader verdict."
+      "note": "Preserved the worker file plan and noted the shipped Forge fixture path.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `squad-core` | `src/orchestrator/<module>.rs` (script and pure tally functions), `src/router/<module>.rs` (commits and transitions), `src/runtime/<module>.rs`, `src/prompts/inputs_<module>.rs`, `prompts/<wire name>.*.md`, `src/export/<module>.rs`, `tests/<module>_workflows.rs`, `tests/<module>_tallies.rs`, `tests/<module>_export.rs` |",
@@ -2574,12 +2588,14 @@
       "doc": "docs/prd/decisions.md:28",
       "document_revision": "93a71f277",
       "queue_id": "eded839db2be1fdf",
-      "source": "`crates/squad-protocol/src/constants.rs:16`; `crates/squad-protocol/src/constants.rs:19`; `crates/squad-protocol/src/constants.rs:22`; `crates/squad-protocol/src/parser/parser_tests.rs:219`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/constants.rs:16; crates/squad-protocol/src/constants.rs:19; crates/squad-protocol/src/constants.rs:22; crates/squad-protocol/src/parser/parser_tests.rs:219",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cROUNDS defaults to 10 and accepts 1\u201320. Inline $ROUNDS=n changes the room variable.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:207",
-      "note": "Imported reader verdict."
+      "note": "The release default is 10 and the accepted range is 1\u201320.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D17 | `Esc` or `/stop` stops everything generating. `/stop @nick` stops one model. A stopped debate keeps its transcript and skips the judge. `/judge` summons the judge on a stopped (or finished) debate's existing transcript. |",
@@ -2677,48 +2693,56 @@
       "doc": "docs/prd/decisions.md:41",
       "document_revision": "93a71f277",
       "queue_id": "4d1fd07c551fd204",
-      "source": "`crates/squad-protocol/src/parser/errors.rs:224`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/parser/errors.rs:224; crates/squad-protocol/src/parser/parser.rs:294\u2013305, crates/squad-protocol/src/parser/validate_context.rs:67",
+      "verdict": "reader wrong",
       "reader_verdict": "false",
       "reader_wording": "\u201c$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:215",
-      "note": "Imported reader verdict."
+      "note": "A question-first debate can collect more than two candidates. The parser still requires exactly two debaters.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D36 | Opening the desktop app starts the Squad server inside the Electron main process (or a child process it owns), so no separate `squad serve` step is needed. If a Squad server is already listening on the configured port, the app attaches to it instead of starting a second. The TUI attaches to the same server. Quitting the app stops a server it started, never one it merely attached to. |",
       "doc": "docs/prd/decisions.md:49",
       "document_revision": "93a71f277",
       "queue_id": "06819b0ebddc21b7",
-      "source": "`crates/squad-cli/src/args.rs:238`; `crates/squad-cli/src/args.rs:278`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-cli/src/args.rs:238; crates/squad-cli/src/args.rs:278",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cThe release ships a terminal CLI with an MCP server subcommand.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:216",
-      "note": "Imported reader verdict."
+      "note": "The release provides a terminal interface and an MCP server command.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D37 | v1 desktop expects Redis to be reachable (default `redis://127.0.0.1:6379`). If it is not, the app shows a setup screen with the exact command to start it and a Retry button. Bundling a Redis binary in the app is later roadmap. |",
       "doc": "docs/prd/decisions.md:50",
       "document_revision": "93a71f277",
       "queue_id": "ff49c7f1b2f96508",
-      "source": "`crates/squad-store/src/lib.rs:10`; `crates/squad-cli/src/args.rs:273`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-store/src/lib.rs:10; crates/squad-cli/src/args.rs:273",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cThe release uses SQLite for local storage and provides squad setup.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:217",
-      "note": "Imported reader verdict."
+      "note": "The local store is SQLite and the CLI includes setup.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "- Milestone M4 is renamed **Desktop UI (Vue renderer)**. All \"web\", \"browser\", \"responsive/mobile layout\" requirements are rewritten for a resizable desktop window (minimum window size instead of mobile breakpoints).",
       "doc": "docs/prd/decisions.md:55",
       "document_revision": "93a71f277",
       "queue_id": "5313959b2d417772",
-      "source": "`crates/squad-tui/Cargo.toml:23`; `crates/squad-cli/src/args.rs:238`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-tui/Cargo.toml:23; crates/squad-cli/src/args.rs:238",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cM4\u2019s implemented interface is the Rust terminal UI.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:218",
-      "note": "Imported reader verdict."
+      "note": "Preserved the M4 decision and recorded the shipped terminal interface.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D39 | `$debate` works on a fresh topic with no prior solutions (e.g. `@grok @claude $debate tabs vs spaces`). The orchestrator then runs an opening round 0 in which each debater states its position (each picks its own side unless the user's text assigns sides); those positions become the \"solutions\". Round 0 does not count toward `$ROUNDS`. If only one debater has a prior solution on the topic, round 0 is run for both. |",
@@ -2764,12 +2788,14 @@
       "doc": "docs/prd/decisions.md:69",
       "document_revision": "93a71f277",
       "queue_id": "850004ff8c2cf92e",
-      "source": "`crates/squad-store/src/lib.rs:10`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-store/src/lib.rs:10",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cSquad uses SQLite for its local store.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:222",
-      "note": "Imported reader verdict."
+      "note": "The shipped local store is SQLite.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D46 | Config `user.name` (default \"the user\") is given to models in the system prompt. The human still appears as `me` in their own clients. |",
@@ -2789,12 +2815,14 @@
       "doc": "docs/prd/decisions.md:72",
       "document_revision": "93a71f277",
       "queue_id": "7c96e3ccc32b4a9a",
-      "source": "`crates/squad-cli/src/args.rs:238`; `crates/squad-cli/src/args.rs:278`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-cli/src/args.rs:238; crates/squad-cli/src/args.rs:278",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cThe shipped interactive interface is terminal-based.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:224",
-      "note": "Imported reader verdict."
+      "note": "Preserved the desktop feature decision and recorded the shipped interface.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D53 | The repo ships a `./setup.sh` that installs every dependency on macOS and Linux, so a fresh machine goes from clone to a running `squad` with one script. |",
@@ -2826,12 +2854,14 @@
       "doc": "docs/prd/decisions.md:86",
       "document_revision": "93a71f277",
       "queue_id": "c63b40fd8e31fe39",
-      "source": "`crates/squad-cli/src/args.rs:52`; `crates/squad-cli/src/args.rs:304`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-cli/src/args.rs:52; crates/squad-cli/src/args.rs:304; crates/squad-protocol/src/config.rs:493\u2013518",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cThe CLI supports an environment file, and squad models lists the configured roster.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:227",
-      "note": "Imported reader verdict."
+      "note": "The release merges process overrides and seeds a default roster when needed.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D59 | The TUI goes heavy on visual effects and flair: animated banners, reveals, gradients, a verdict sequence, per-model colour identity. Effects must never cost smoothness or readability, must degrade on limited terminals, and can be turned down or off (`SQUAD_FX`). |",
@@ -2941,12 +2971,14 @@
       "doc": "docs/prd/decisions.md:110",
       "document_revision": "93a71f277",
       "queue_id": "f4e708cb704a809d",
-      "source": "`crates/squad-protocol/src/contest.rs:8`; `crates/squad-protocol/src/parser/types.rs:659`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/contest.rs:8; crates/squad-protocol/src/parser/types.rs:659",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cRelease trunk defines 19 contest kinds, including these nine modes.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:236",
-      "note": "Imported reader verdict."
+      "note": "Preserved the original count and recorded the nineteen release kinds.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| D74 | Registry-first build. The scaffold lands every shared-file change (kinds, states, work kinds, parser verbs and AST, export scopes, fixtures, migrations, dispatch arms, prompt registration, typeahead) and each mode then owns only its own module files. Each mode's protocol module has an `ENABLED` switch that keeps its verb out of the parser, typeahead and `/help` until the mode is built. Artifacts of the nine modes travel in one generic `contest.artifact` carrier whose body is validated by the owning mode, so a new artifact type never edits a shared enum. The typed structs in each mode's protocol module stay the normative schema. Rust identifiers for `$debug` use the `Debugging` prefix and module `debugging`; `blow_it_up` carries explicit serde renames. |",
@@ -4139,12 +4171,14 @@
       "doc": "docs/prd/milestones/M8-scaffold-ownership.md:19",
       "document_revision": "93a71f277",
       "queue_id": "fa7e2088975aa574",
-      "source": "`crates/squad-protocol/src/contest.rs:250`; `crates/squad-protocol/src/contest.rs:297`; `crates/squad-store/src/lib.rs:18`; `crates/squad-store/src/leases.rs:135`",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-protocol/src/contest.rs:250,297; crates/squad-store/src/lib.rs:18; crates/squad-store/src/leases.rs:135",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cContestTransition and ContestArtifact live in contest.rs. The store exposes leases, which implements work claims.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-7-verdicts.md:333",
-      "note": "Imported reader verdict."
+      "note": "The release store exposes work claims through `squad_store::leases` in `src/leases.rs`.",
+      "worker_result": "shards/claimfix-D-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     }
   ]
 }

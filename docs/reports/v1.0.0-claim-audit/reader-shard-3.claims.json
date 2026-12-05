@@ -116,12 +116,14 @@
       "doc": "docs/prd/05-foundations-room-api-and-cli.md:109",
       "document_revision": "93a71f277",
       "queue_id": "9a0905a4ee726911",
-      "source": "`crates/squad-cli/src/args.rs:18-19`, `crates/squad-cli/src/args.rs:64-66`, `crates/squad-protocol/src/constants.rs:78-153`",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-tui/src/accessibility.rs:15`, `crates/squad-protocol/src/config.rs:536`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Configuration also accepts `SQUAD_PLAIN` and `SQUAD_CATALOG`. Protocol defines compile-time limits.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:12",
-      "note": "Imported reader verdict."
+      "note": "Both environment controls are accepted and absent from the table.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Reserved nicks | `me`, `all`, `judge`, `system`, `squad` |",
@@ -152,12 +154,14 @@
       "doc": "docs/prd/05-foundations-room-api-and-cli.md:120",
       "document_revision": "93a71f277",
       "queue_id": "5486629d40129943",
-      "source": "`crates/squad-protocol/src/constants.rs:196-206`, `crates/squad-protocol/src/config.rs:840-890`",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/constants.rs:196`, `crates/squad-protocol/src/constants.rs:248`, `crates/squad-core/src/router/census.rs:263`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Medium for members and census, crosscheck, survey and probe judges. Low for `judge.round`. Other final judges default to high.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:15",
-      "note": "Imported reader verdict."
+      "note": "Several mode judges use fixed medium effort. Tournament uses fixed high.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Ordinary reply timeouts | Connect 15,000 ms; first token 90,000 ms; idle 30,000 ms; total 300,000 ms |",

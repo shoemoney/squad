@@ -7,11 +7,13 @@
       "document_revision": "93a71f277",
       "queue_id": "82e51d7e7d9d4fbd",
       "source": "scripts/e2e/run-tui.sh:4; scripts/e2e/tui.py:382\u2013398,413\u2013417,570",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Run `scripts/e2e/run-tui.sh BINARY` with optional `--fast` for smoke journeys. Full mode covers both terminal sizes. The fixture defaults to `examples/mock_openrouter` next to BINARY and can be overridden. Results default to a new directory in `/tmp`. Full release mode fails on GAP or NOT_RUN.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:3",
-      "note": "Imported reader verdict."
+      "note": "The fixture path is a default with two supported overrides.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| tui-binding-case-header-enter-help | Enter on a focused case header opens its contextual help and returns | crates/squad-tui/src/app.rs:1247 | slice-c:case-card |",
@@ -1388,11 +1390,13 @@
       "document_revision": "93a71f277",
       "queue_id": "b358c27d9cd20da0",
       "source": "Cargo.toml:3,23\u201328; crates/squad-agents/Cargo.toml:10\u201329",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The workspace has seven crates, including squad-test-support. squad-agents owns executors and provider access and has no direct store or rusqlite dependency.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:118",
-      "note": "Imported reader verdict."
+      "note": "The workspace glob includes squad-test-support.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "`SquadConfig` is the shared typed configuration struct in `crates/squad-protocol/src/config.rs`. Foundations owns its environment-variable loading and validation. Configuration comes from one `.env` file, with process environment variables taking precedence.",
@@ -1938,11 +1942,13 @@
       "document_revision": "93a71f277",
       "queue_id": "a2a292efec843f5c",
       "source": "crates/squad-protocol/src/config.rs:866\u2013873; crates/squad-protocol/src/roster.rs:10",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The default judge model is baidu/ernie-5.5-flash-preview:free. SQUAD_JUDGE_MODEL overrides it.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:163",
-      "note": "Imported reader verdict."
+      "note": "The default judge is the free ERNIE model, with an environment override.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "A debate judge conflicts when its resolved concrete model equals either debater\u2019s resolved concrete model, regardless of nick. Select the first nonconflicting configured fallback, defaulting to Claude\u2019s model and then OpenAI\u2019s model. Skip unconfigured default fallback nicks, participating fallback members, and models that match either debater. Validate explicitly configured fallback entries at startup.",
@@ -1950,11 +1956,13 @@
       "document_revision": "93a71f277",
       "queue_id": "4b24490989a90977",
       "source": "crates/squad-protocol/src/config.rs:646\u2013675; crates/squad-core/src/orchestrator/judge.rs:8\u201328",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Fallbacks default to every configured member in roster order. The first eligible fallback must differ by member and resolved model from both debaters. Explicit fallback entries are validated at startup.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:164",
-      "note": "Imported reader verdict."
+      "note": "Fallbacks default to roster order and filter by nick and resolved model.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "Judge sources and fallback configuration use `SquadConfig`, populated from `SQUAD_JUDGE_MODEL` and `SQUAD_JUDGE_FALLBACKS`. Resolution and availability checks use **Agents and OpenRouter**. An unavailable or conflicting required judge is reported through the canonical error contract. A member persona is never applied to the judge.",
@@ -3391,24 +3399,28 @@
       "doc": "docs/prd/milestones/M6-hardening.md:62",
       "document_revision": "93a71f277",
       "queue_id": "e6ea941d857ec3e6",
-      "source": "crates/squad-agents/tests/isolation.rs:4; crates/squad-agents/tests/compile_fail/no_context_bus.rs:2; crates/squad-agents/Cargo.toml:10\u201324",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-agents/tests/isolation.rs:4`, `crates/squad-agents/Cargo.toml:10`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Compile-fail cases live in squad-agents/tests/compile_fail. squad-agents has no direct squad-store or rusqlite dependency.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:279",
-      "note": "Imported reader verdict."
+      "note": "Recorded the release test location and dependency boundary.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P1.L3.T3 \u2014 Verify optional judging, later `/judge`, standalone rulings, case follow-ups, winner selection, and computed totals in `crates/squad-core/tests/judge_workflows.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:79",
       "document_revision": "93a71f277",
       "queue_id": "f82ee4f5e6fd5373",
-      "source": "crates/squad-core/tests/room_judge.rs:109,163,211; crates/squad-core/tests/orchestrator/judge.rs:153",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/room_judge.rs:109`, `crates/squad-core/tests/room_judge.rs:211`, `crates/squad-core/tests/orchestrator/judge.rs:153`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "room_judge.rs covers standalone, follow-up and later judging. orchestrator/judge.rs checks computed totals and verdict validation.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:280",
-      "note": "Imported reader verdict."
+      "note": "Recorded the suites covering rulings and verdicts.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P1.L3.T11 \u2014 Verify fenced default-font banners in markdown export and embedded font licences without external rendering commands in `crates/squad-core/tests/export.rs` and `crates/squad-core/tests/banners.rs`. (covered by crates/squad-core/tests/banner.rs::export_is_fixed_while_viewport_and_modes_change; tests/export.rs snapshots and font_licences_audit.rs::vendored_font_licence_and_notice_ship_with_both_embedded_fonts)",
@@ -3453,24 +3465,28 @@
       "doc": "docs/prd/milestones/M6-hardening.md:117",
       "document_revision": "93a71f277",
       "queue_id": "7f68baf37c7a326a",
-      "source": "crates/squad-core/src/router/picks.rs:260\u2013374; crates/squad-core/src/router/grill.rs:814",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/contest_storage.rs:250`, `crates/squad-core/tests/e2e_room.rs:688`, `crates/squad-core/tests/grill_workflows.rs:548`, `crates/squad-tui/tests/preflight.rs:235`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The router implements debate and grill picks, including their frozen sources and default debate judging.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:284",
-      "note": "Imported reader verdict."
+      "note": "Recorded release coverage for pick validation, answer reuse and post-pick preflight.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P1.L6.T7 \u2014 Verify `/stop` and confirmed Escape cancellation produce `STOPPED` with reason `pick_cancelled`, preserve ordinary answers and private histories, and release the active-contest slot in `crates/squad-core/tests/contest_picks.rs` and `crates/squad-tui/tests/contest_picks.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:120",
       "document_revision": "93a71f277",
       "queue_id": "528c5951a2a3b353",
-      "source": "crates/squad-core/tests/contest_storage.rs:325\u2013351; crates/squad-core/tests/m5b_debate_audit.rs:166; crates/squad-core/src/router/stop.rs:33\u201368",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/contest_storage.rs:325`, `crates/squad-core/tests/m5b_debate_audit.rs:166`, `crates/squad-tui/tests/m4b_fx_input_audit.rs:113`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "contest_storage.rs and m5b_debate_audit.rs check stopped picks and retained answers. The router records pick_cancelled and releases the slot.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:285",
-      "note": "Imported reader verdict."
+      "note": "Recorded the release checks for stopped picks, retained replies and Escape handling.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P1.L8.T1 \u2014 Verify plan-source selection, minimum participants, pass limits, lens order, repeated and rotated lenses, and up to eight omissions with consequences in `crates/squad-core/tests/census_workflows.rs`.",
@@ -3490,24 +3506,28 @@
       "doc": "docs/prd/milestones/M6-hardening.md:134",
       "document_revision": "93a71f277",
       "queue_id": "d81cf55efefca561",
-      "source": "crates/squad-core/tests/census_tally.rs:180\u2013240; crates/squad-protocol/src/census.rs:413\u2013437,455\u2013465,538\u2013546",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/census_tally.rs:180`, `crates/squad-protocol/src/census.rs:413`, `crates/squad-protocol/src/census.rs:538`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "census_tally.rs checks the tally inputs and quiet boundaries. The protocol owns the estimate formula and headline.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:287",
-      "note": "Imported reader verdict."
+      "note": "Recorded where tally checks and estimate logic live.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P1.L9.T2 \u2014 Verify inventory provenance, every single and cross-lens pair, the 18-item and 153-cell default fixture, the 200-cell priority cap, balanced assignment, and no self-review in `crates/squad-core/tests/crosscheck_workflows.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:140",
       "document_revision": "93a71f277",
       "queue_id": "801979d4ecbc51a6",
-      "source": "crates/squad-core/tests/crosscheck_policy.rs:75\u2013124; crates/squad-core/tests/crosscheck_room.rs:200\u2013235",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/crosscheck_policy.rs:75`, `crates/squad-core/tests/crosscheck_room.rs:200`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Crosscheck grid, cap and assignment checks live in crosscheck_policy.rs and crosscheck_room.rs.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:288",
-      "note": "Imported reader verdict."
+      "note": "Recorded the release grid, cap and assignment suites.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P2.L1.T3 \u2014 Verify `--bus-log`, explicit body capture, and F12 inspection against the owning contract in `crates/squad-cli/tests/debug.rs` and `crates/squad-tui/tests/debug.rs`. (covered by crates/squad-cli/tests/release.rs::bus_log_is_written_and_bodies_require_the_explicit_flag; crates/squad-tui/tests/contest_actions.rs::debug_diagnostics_are_redacted_codes_and_counters and ui_composed.rs F12 exercise)",
@@ -3551,24 +3571,28 @@
       "doc": "docs/prd/milestones/M6-hardening.md:171",
       "document_revision": "93a71f277",
       "queue_id": "e51b9e87ed1dad6c",
-      "source": "crates/squad-cli/tests/m6_performance.rs:31; docs/performance.md:341\u2013345",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-cli/tests/m6_performance.rs:31`, `crates/squad-tui/benches/composed_streams.rs:95`, `docs/performance.md:342`, `docs/performance.md:347`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The six- and twelve-worker gate lives in m6_performance.rs. The historical latency and RSS results are recorded in docs/performance.md.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:292",
-      "note": "Imported reader verdict."
+      "note": "Recorded the CLI latency and memory gate, the TUI full-effects benchmark and both receipts.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P2.L1.T9 \u2014 Verify the frame-budget governor sheds effects under load and that `SQUAD_FX=off` and `NO_COLOR` each produce no animation frames when idle in `crates/squad-tui/tests/effects.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:172",
       "document_revision": "93a71f277",
       "queue_id": "d1a6975f59873d74",
-      "source": "crates/squad-tui/tests/m6_effects.rs:12,41",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-tui/tests/m6_effects.rs:12`, `crates/squad-tui/tests/m6_effects.rs:41`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "m6_effects.rs checks governor shedding and idle disarming under SQUAD_FX=off and NO_COLOR.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:293",
-      "note": "Imported reader verdict."
+      "note": "Recorded the actual governor and idle-frame suite.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P2.L1.T14 \u2014 Verify new-mode tracing correlates script steps, work attempts, barriers, and reports without default body capture or reasoning disclosure in `crates/squad-core/tests/observability.rs`. (covered by crates/squad-core/src/router/observability_tests.rs::step_attempt_barrier_and_report_traces_exclude_bodies; router/mod.rs::trace_outcome)",
@@ -3600,24 +3624,28 @@
       "doc": "docs/prd/milestones/M6-hardening.md:187",
       "document_revision": "93a71f277",
       "queue_id": "a0f28993dc6acfce",
-      "source": "crates/squad-protocol/src/constants.rs:16\u201322,64,116,201; crates/squad-core/tests/orchestrator/judge.rs:126",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/orchestrator/admission.rs:333`, `crates/squad-protocol/src/constants.rs:64`, `crates/squad-protocol/src/constants.rs:116`, `crates/squad-protocol/src/constants.rs:201`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Protocol constants set the round limits, attempt allowance, reasoning effort and visible ceiling. orchestrator/judge.rs checks final judging waits for scoring.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:296",
-      "note": "Imported reader verdict."
+      "note": "Recorded the reservation check and the protocol constants it relies on.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P2.L2.T8 \u2014 Verify no round-scoring reservations for debates without automatic judging, no retroactive scoring charges for later `/judge`, and correct reconciliation after failed or cancelled round scoring in `crates/squad-core/tests/budget.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:188",
       "document_revision": "93a71f277",
       "queue_id": "ce5fed51e6cea86e",
-      "source": "crates/squad-core/tests/orchestrator/judge.rs:262,363; crates/squad-core/tests/agents_judge.rs:147,178",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/orchestrator/judge.rs:262`, `crates/squad-core/tests/orchestrator/judge.rs:363`, `crates/squad-core/tests/agents_judge.rs:147`, `crates/squad-core/tests/agents_judge.rs:178`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The orchestrator judge tests check manual preflight and retained scoring. Agent judge tests cover exhaustion and late accounting.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:297",
-      "note": "Imported reader verdict."
+      "note": "Recorded the suites covering manual preflight, prior scores and late accounting.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [ ] M6.P2.L2.T10 \u2014 Verify local calendar-day rollover, separate saved-session ledgers, restart persistence, and `/clear` preserving daily accounting in `crates/squad-store/tests/spend_daily.rs` and `crates/squad-core/tests/budget.rs`. The earlier checked description overstated machine-wide scope; this docs pass verified session-local ownership by source inspection only, not a fresh test run.",
@@ -3636,36 +3664,42 @@
       "doc": "docs/prd/milestones/M6-hardening.md:196",
       "document_revision": "93a71f277",
       "queue_id": "73f7297e142f836f",
-      "source": "crates/squad-core/tests/census_workflows.rs:258\u2013273; crates/squad-core/tests/crosscheck_room.rs:222,313; crates/squad-core/tests/survey_workflows.rs:212; crates/squad-core/tests/probe_workflows.rs:320",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/census_workflows.rs:258`, `crates/squad-core/tests/crosscheck_room.rs:222`, `crates/squad-core/tests/survey_workflows.rs:212`, `crates/squad-core/tests/probe_workflows.rs:320`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Census, Crosscheck, Survey and Probe workflow tests check the respective call counts.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:299",
-      "note": "Imported reader verdict."
+      "note": "Recorded the release workflow suites that assert call counts.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P3.L1.T9 \u2014 Verify `/stop` cancels outstanding round-scoring work, rejects late results, and later `/judge` uses existing scores without retroactive scoring in `crates/squad-core/tests/cancellation.rs`; verify `COMPLETE_UNJUDGED` debates create no round-scoring work in `crates/squad-core/tests/judge_workflows.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:212",
       "document_revision": "93a71f277",
       "queue_id": "60a8cff51b06b32f",
-      "source": "crates/squad-core/tests/agents_judge.rs:95,178; crates/squad-core/tests/room_judge.rs:211; crates/squad-core/tests/orchestrator/judge.rs:262,363",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/tests/agents_judge.rs:95`, `crates/squad-core/tests/agents_judge.rs:178`, `crates/squad-core/tests/room_judge.rs:211`, `crates/squad-core/tests/orchestrator/judge.rs:262`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Agent judge tests cover cancellation and late results. Room and orchestrator judge tests cover later judging without retroactive scoring.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:300",
-      "note": "Imported reader verdict."
+      "note": "Recorded where cancellation and later-judge coverage live.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P3.L1.T10 \u2014 Verify `OpenMode::Interactive` and `OpenMode::OneShot`, unrelated-work preservation, models and doctor avoiding room open, and `--no-wait` printing the accepted cursor and deferring execution in `crates/squad-core/tests/recovery.rs` and `crates/squad-cli/tests/send.rs`.",
       "doc": "docs/prd/milestones/M6-hardening.md:213",
       "document_revision": "93a71f277",
       "queue_id": "efad84a64d785a43",
-      "source": "crates/squad-cli/src/main.rs:739\u2013787; crates/squad-cli/src/room_api.rs:75\u201378; crates/squad-cli/src/send.rs:388; crates/squad-cli/tests/send.rs:686; crates/squad-core/tests/recovery.rs:1",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-cli/src/main.rs:739`, `crates/squad-cli/src/main.rs:765`, `crates/squad-cli/tests/lifecycle.rs:53`, `crates/squad-core/tests/room_lifecycle.rs:72`, `crates/squad-cli/tests/send.rs:686`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Models and doctor return before room open. One-shot send preserves unrelated work, and send --no-wait prints the accepted cursor and defers execution.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:301",
-      "note": "Imported reader verdict."
+      "note": "Recorded the release open-policy and send checks, and the models and doctor early returns.",
+      "worker_result": "shards/claimfix-E-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M6.P3.L1.T16 \u2014 Verify `/stop`, targeted cancellation, and confirmed Escape at each new-mode step reject late results, preserve partial evidence and charges, release holds and admission, and never produce a false successful stop indication in `crates/squad-core/tests/cancellation.rs`.",
@@ -3888,12 +3922,14 @@
       "doc": "docs/plans/v0.7.0-on-ramp.md:71",
       "document_revision": "93a71f277",
       "queue_id": "075f36d383385945",
-      "source": "crates/squad-tui/src/wizard.rs:1425\u20131469; crates/squad-tui/src/help/bindings.rs:103\u2013140",
-      "verdict": "false \u2014 pending source review",
+      "source": "crates/squad-tui/src/wizard.rs:1425\u20131469; crates/squad-tui/src/help/bindings.rs:103\u2013140; crates/squad-tui/src/wizard.rs:1545\u20131589",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Model rows show [x] or [ ], nick, FREE or PAID, status and a note when space permits. The selected model ID appears in the details.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:319",
-      "note": "Imported reader verdict."
+      "note": "Preserved the picker plan and recorded the shipped row, details and free-model shortcut.",
+      "worker_result": "shards/claimfix-F-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| 3.7 Limits | Too few or too many ticked: Enter is refused with a message saying what to change |",

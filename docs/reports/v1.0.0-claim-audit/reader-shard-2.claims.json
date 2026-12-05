@@ -105,24 +105,28 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:344",
       "document_revision": "93a71f277",
       "queue_id": "d199187870f85aff",
-      "source": "crates/squad-protocol/src/config.rs:494\u2013514 and crates/squad-core/src/room.rs:473",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-cli/src/sessions.rs:125`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "SQUAD_MODEL_<NICK> supplies environment roster entries. The room also has its own roster.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:11",
-      "note": "Imported reader verdict."
+      "note": "Resuming a session restores its saved member configuration.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "`ROUNDS`, `GRILL_ROUNDS`, and `CENSUS_PASSES` are the v1 variables. Bare `$ROUNDS`, `$GRILL_ROUNDS`, and `$CENSUS_PASSES` expand to their effective values for this submission.",
       "doc": "docs/prd/03-command-grammar-and-parser.md:360",
       "document_revision": "93a71f277",
       "queue_id": "70f9258419fe278c",
-      "source": "crates/squad-protocol/src/parser/types.rs:517\u2013528 and crates/squad-protocol/src/parser/parser.rs:114\u2013127",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/types.rs:436`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The three listed variables expand to their effective values. Five more room variables are in the registry.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:12",
-      "note": "Imported reader verdict."
+      "note": "The registry contains eight variables, and bare references use staged values.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "`SQUAD_ROUNDS` seeds `ROUNDS` when the room has no stored value. Its default is 10, with a minimum of 1 and maximum of 20. A stored room value takes precedence over that seed.",
@@ -409,24 +413,28 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:588",
       "document_revision": "93a71f277",
       "queue_id": "8c7cd6c84fcd0c75",
-      "source": "crates/squad-protocol/src/parser/parser.rs:299\u2013304 and crates/squad-protocol/src/parser/errors.rs:224",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:224`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:36",
-      "note": "Imported reader verdict."
+      "note": "One candidate triggers the minimum diagnostic. Zero candidates trigger the empty roster error first.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$debate` | Fewer than two explicit members without `@all` | `$debate requires exactly two distinct debaters.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:589",
       "document_revision": "93a71f277",
       "queue_id": "d5970463a13c0577",
-      "source": "crates/squad-protocol/src/parser/parser.rs:330\u2013333 and crates/squad-protocol/src/parser/errors.rs:207",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:37",
-      "note": "Imported reader verdict."
+      "note": "The direct debate diagnostic explains how to name two members.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$grill` | Exactly one explicit member, with or without free text, and an eligible prior or selected plan | Direct grill; all other configured members grill. |",
@@ -542,12 +550,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:599",
       "document_revision": "93a71f277",
       "queue_id": "fc9d5d6b20cb82a2",
-      "source": "crates/squad-protocol/src/parser/parser.rs:372\u2013379",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Tournament needs at least 3 entrants; {count} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:47",
-      "note": "Imported reader verdict."
+      "note": "The tournament diagnostic includes the entrant count and recovery guidance.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$tournament` | At least three entrants without free text | `Add a prompt after $tournament.` |",
@@ -579,12 +589,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:638",
       "document_revision": "93a71f277",
       "queue_id": "66f3f0a3a846f0cf",
-      "source": "crates/squad-protocol/src/parser/parser.rs:772\u2013790 and crates/squad-protocol/src/parser/types.rs:517\u2013528",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:772`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "/set NAME value updates any setting in the room-variable registry. /set lists settings and ranges.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:50",
-      "note": "Imported reader verdict."
+      "note": "The name lookup uses the full registry and zero arguments opens settings.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `/stop` | Emit a room-wide stop action under the cancellation contracts in **Agents and OpenRouter** and **Contests**. |",
@@ -639,12 +651,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:643",
       "document_revision": "93a71f277",
       "queue_id": "082b09fdf976a7c3",
-      "source": "crates/squad-protocol/src/parser/parser.rs:875\u2013922",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:875`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Use /export scope [id] for Markdown. Scope is required and includes room and mode scopes. The room scope takes no ID.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:55",
-      "note": "Imported reader verdict."
+      "note": "The parser accepts more scopes and rejects an ID for room.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `/continue [\"<plan>\"]` | Continue the active census at `WAITING_FOR_PLAN`; absent plan keeps the current plan, while a quoted string supplies replacement text. A single eligible quote attachment may supply the replacement instead. |",
@@ -738,12 +752,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:671",
       "document_revision": "93a71f277",
       "queue_id": "08884c042eb1cfe3",
-      "source": "crates/squad-protocol/src/parser/parser.rs:772\u2013789 and crates/squad-protocol/src/parser/types.rs:438\u2013442",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:772`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Wrong /set arity shows \u201cUse /set NAME VALUE; /set lists settings and ranges.\u201d followed by \u201cTry: /set ROUNDS 10\u201d. Zero arguments opens settings.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:63",
-      "note": "Imported reader verdict."
+      "note": "Zero arguments are valid. Invalid arity produces a message and example.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "`/judge` targets debates only; it does not judge grills, restart tournament ranking, or start an additional ruling for census, crosscheck, survey, or probe. Judge-only admission, confirmation, cancellation, and restoration of a debate\u2019s prior status belong to **Contests**.",
@@ -823,12 +839,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:706",
       "document_revision": "93a71f277",
       "queue_id": "1a7c46d0ae1d48e8",
-      "source": "crates/squad-protocol/src/parser/errors.rs:324,408\u2013417",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:408`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "INVALID_COMMAND. \u201cUnknown mode; did you mean ${best}?\u201d then \u201cTry: @all ${best} <prompt>\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:70",
-      "note": "Imported reader verdict."
+      "note": "The mode diagnostic suggests a supported mode and an example.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| More than one `$verb` | `INVALID_COMMAND` | `Use only one $ command per submission.` |",
@@ -847,12 +865,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:711",
       "document_revision": "93a71f277",
       "queue_id": "510bc84e3b4afe48",
-      "source": "crates/squad-protocol/src/parser/errors.rs:329,418\u2013428",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:418`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "INVALID_COMMAND. \u201cUnknown variable; did you mean {best}? Valid: {names}.\u201d then \u201cTry: /set {best} {default}\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:72",
-      "note": "Imported reader verdict."
+      "note": "The variable diagnostic lists valid names and suggests a default.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Quotes attached to a control operation other than `/continue` | `INVALID_REFERENCE` | `Quotes require a conversational message.` |",
@@ -883,12 +903,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:725",
       "document_revision": "93a71f277",
       "queue_id": "e3dd49ec7f22d145",
-      "source": "crates/squad-protocol/src/parser/parser.rs:330\u2013333 and crates/squad-protocol/src/parser/errors.rs:207,343",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "INVALID_COMMAND. \u201c$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:75",
-      "note": "Imported reader verdict."
+      "note": "The direct debate diagnostic explains how to name two members.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Ordinary message has no non-whitespace body | `INVALID_COMMAND` | `Enter message text after the recipients.` |",
@@ -919,12 +941,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:733",
       "document_revision": "93a71f277",
       "queue_id": "c822482e0243556c",
-      "source": "crates/squad-protocol/src/parser/parser.rs:372\u2013379 and crates/squad-protocol/src/parser/errors.rs:351",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "TOURNAMENT_ENTRANTS_REQUIRED. \u201cTournament needs at least 3 entrants; {count} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:78",
-      "note": "Imported reader verdict."
+      "note": "The tournament diagnostic includes the entrant count and recovery guidance.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Direct grill has no griller | `GRILL_PARTICIPANTS_REQUIRED` | `$grill needs at least one griller.` |",
@@ -955,12 +979,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:740",
       "document_revision": "93a71f277",
       "queue_id": "b6b99ba339651a3a",
-      "source": "crates/squad-protocol/src/parser/parser.rs:299\u2013304 and crates/squad-protocol/src/parser/errors.rs:224,358",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:224`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "INVALID_COMMAND. \u201c$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:81",
-      "note": "Imported reader verdict."
+      "note": "The candidate minimum diagnostic includes model and judge guidance.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Question-first grill has fewer than two candidates | `INVALID_COMMAND` | `$grill needs at least two candidates.` |",
@@ -1003,12 +1029,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:754",
       "document_revision": "93a71f277",
       "queue_id": "af3956371b6eab1a",
-      "source": "crates/squad-protocol/src/parser/parser.rs:480\u2013483 and crates/squad-protocol/src/parser/errors.rs:247,373",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:247`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "PROBE_PARTICIPANTS_REQUIRED. \u201c$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:85",
-      "note": "Imported reader verdict."
+      "note": "The probe diagnostic explains the separate judge, retry, and odd-count rule.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| Invalid `/continue` quoted text, empty replacement, or both attachment and text | `INVALID_COMMAND` | `Usage: /continue [\"<plan>\"]` |",
@@ -1027,12 +1055,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:765",
       "document_revision": "93a71f277",
       "queue_id": "a1b8996560a60065",
-      "source": "crates/squad-protocol/src/parser/errors.rs:174\u2013175,315",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:174`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "INVALID_STATE_TRANSITION. \u201cNothing is waiting; /continue resumes a paused plan or review.\u201d then \u201cTry: @all $census Draft a plan\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:87",
-      "note": "Imported reader verdict."
+      "note": "The no-waiting state covers both census and paused review.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `/continue` quote cannot select one eligible plan | `CENSUS_SOURCE_MISSING` | `Select exactly one member reply or grill plan version for /continue.` |",
@@ -1087,12 +1117,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:771",
       "document_revision": "93a71f277",
       "queue_id": "72c4c0f34ca6f34c",
-      "source": "crates/squad-protocol/src/parser/parser.rs:860\u2013864 and crates/squad-protocol/src/parser/errors.rs:331,430\u2013435",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:430`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Malformed cellId: INVALID_COMMAND, \u201cInvalid cellId; find IDs in /export room.\u201d then \u201cTry: /export room\u201d. A stale cell yields CROSSCHECK_ACCEPTANCE_STALE.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:92",
-      "note": "Imported reader verdict."
+      "note": "Malformed IDs get export guidance. Well-formed IDs are checked against the grid.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "For the occupied-room error, `{kind}` is the active contest\u2019s lowercase kind: `debate`, `tournament`, `grill`, `census`, `crosscheck`, `survey`, or `probe`. For the daily-max error, `{max}` is formatted with two decimal places; the default produces `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.`",
@@ -1136,12 +1168,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:794",
       "document_revision": "93a71f277",
       "queue_id": "bf47c7dd7f63b0c2",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425 and crates/squad-protocol/src/parser/parser.rs:529\u2013589",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "@all excludes the named configured members. The remaining default members are claude, fable, openai, gemini, and perplexity.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:96",
-      "note": "Imported reader verdict."
+      "note": "Perplexity remains after both exclusions.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all -grok -grok Hello` | Default roster | Exclude `grok` once. |",
@@ -1232,60 +1266,70 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:819",
       "document_revision": "93a71f277",
       "queue_id": "1c1ad028d2c656d0",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cROUNDS must be an integer from 1 to 20.\u201d followed by \u201cTry: /set ROUNDS 10\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:104",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$ROUNDS=3.5` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:820",
       "document_revision": "93a71f277",
       "queue_id": "0603ca4d370ad29d",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cROUNDS must be an integer from 1 to 20.\u201d followed by \u201cTry: /set ROUNDS 10\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:105",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$ROUNDS=` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:821",
       "document_revision": "93a71f277",
       "queue_id": "6b41393969c8b321",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cROUNDS must be an integer from 1 to 20.\u201d followed by \u201cTry: /set ROUNDS 10\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:106",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$OTHER=2` | None | `Unknown variable: OTHER.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:823",
       "document_revision": "93a71f277",
       "queue_id": "7c785e3345bc2e6f",
-      "source": "crates/squad-protocol/src/parser/errors.rs:418\u2013428 and crates/squad-protocol/src/parser/types.rs:517\u2013528",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:418`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cUnknown variable; did you mean {best}? Valid: {names}.\u201d then \u201cTry: /set {best} {default}\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:107",
-      "note": "Imported reader verdict."
+      "note": "The diagnostic suggests ROUNDS and lists the eight valid names.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@grok $debate` | None | `$debate requires exactly two distinct debaters.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:843",
       "document_revision": "93a71f277",
       "queue_id": "63911ef241cbdded",
-      "source": "crates/squad-protocol/src/parser/parser.rs:330\u2013333 and crates/squad-protocol/src/parser/errors.rs:207",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:207`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201c$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:108",
-      "note": "Imported reader verdict."
+      "note": "The direct debate diagnostic explains how to name two members.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `/help` | None | Slash action `help`. |",
@@ -1436,24 +1480,28 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:861",
       "document_revision": "93a71f277",
       "queue_id": "eb18f8f6c552e4b6",
-      "source": "crates/squad-protocol/src/parser/parser.rs:705\u2013710,875\u2013877",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:705`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cInvalid export scope or arguments; see /help export.\u201d then \u201cTry: /export room\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:121",
-      "note": "Imported reader verdict."
+      "note": "Missing export scope produces export help and a room example.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `/unknown` | None | `Unknown slash command: /unknown.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:862",
       "document_revision": "93a71f277",
       "queue_id": "39701da819b2efaf",
-      "source": "crates/squad-protocol/src/parser/parser.rs:730\u2013737 and crates/squad-protocol/src/parser/errors.rs:399\u2013406",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:399`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cUnknown command; did you mean /{best}? See /help.\u201d then \u201cTry: /{best}\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:122",
-      "note": "Imported reader verdict."
+      "note": "The slash diagnostic suggests /answer for this input.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$GRILL_ROUNDS=3` | None | Assignment-only operation setting `GRILL_ROUNDS` to 3. |",
@@ -1484,24 +1532,28 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:865",
       "document_revision": "93a71f277",
       "queue_id": "7cc15fb00d2c11ee",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cGRILL_ROUNDS must be an integer from 1 to 10.\u201d followed by \u201cTry: /set GRILL_ROUNDS 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:125",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$GRILL_ROUNDS=11` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:866",
       "document_revision": "93a71f277",
       "queue_id": "b656a38b86bc2ac4",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cGRILL_ROUNDS must be an integer from 1 to 10.\u201d followed by \u201cTry: /set GRILL_ROUNDS 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:126",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$ROUNDS=5 $GRILL_ROUNDS=3` | None | One assignment control operation staging both independent updates. |",
@@ -1532,36 +1584,42 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:870",
       "document_revision": "93a71f277",
       "queue_id": "4bc5c86090b75fe2",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425 and crates/squad-protocol/src/parser/parser.rs:372\u2013388,529\u2013589",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Tournament with all seven default entrants.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:129",
-      "note": "Imported reader verdict."
+      "note": "The built-in roster has seven members. Judging is automatic.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all -muse $tournament Design a useful CLI` | Default roster | Tournament with the five remaining entrants. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:871",
       "document_revision": "93a71f277",
       "queue_id": "ecaea1190c185181",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425 and crates/squad-protocol/src/parser/parser.rs:372\u2013388,529\u2013589",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Tournament with six default entrants after excluding muse.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:130",
-      "note": "Imported reader verdict."
+      "note": "Excluding muse leaves six of seven default entrants.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@grok @gemini $tournament Design a useful CLI` | None | `$tournament needs at least three entrants.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:873",
       "document_revision": "93a71f277",
       "queue_id": "80644fa1b8740aee",
-      "source": "crates/squad-protocol/src/parser/parser.rs:372\u2013379",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:374`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cTournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:131",
-      "note": "Imported reader verdict."
+      "note": "The tournament diagnostic includes the entrant count and recovery guidance.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all $tournament` | Default roster | `Add a prompt after $tournament.` |",
@@ -1593,12 +1651,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:886",
       "document_revision": "93a71f277",
       "queue_id": "3cb321711b0c8020",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425 and crates/squad-protocol/src/parser/parser.rs:294\u2013328,529\u2013589",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/config.rs:417`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Question-first debate with six default candidates after excluding muse.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:134",
-      "note": "Imported reader verdict."
+      "note": "Excluding muse leaves six question-first debate candidates.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all $grill Design a backup plan` | Default roster | Question-first grill; ordinary answers, then a one-member leader pick. |",
@@ -1703,48 +1763,56 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:918",
       "document_revision": "93a71f277",
       "queue_id": "0298b92970b680f4",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cCENSUS_PASSES must be an integer from 1 to 5.\u201d followed by \u201cTry: /set CENSUS_PASSES 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:143",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$CENSUS_PASSES=6` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:919",
       "document_revision": "93a71f277",
       "queue_id": "b000422781396779",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cCENSUS_PASSES must be an integer from 1 to 5.\u201d followed by \u201cTry: /set CENSUS_PASSES 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:144",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$CENSUS_PASSES=2.5` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:920",
       "document_revision": "93a71f277",
       "queue_id": "ce52cc2600a0321a",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cCENSUS_PASSES must be an integer from 1 to 5.\u201d followed by \u201cTry: /set CENSUS_PASSES 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:145",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$CENSUS_PASSES=` | None | Same integer error. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:921",
       "document_revision": "93a71f277",
       "queue_id": "9a90020f1429c6e1",
-      "source": "crates/squad-protocol/src/parser/parser.rs:19\u201344 and crates/squad-protocol/src/parser/errors.rs:454\u2013462",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:19`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201cCENSUS_PASSES must be an integer from 1 to 5.\u201d followed by \u201cTry: /set CENSUS_PASSES 2\u201d.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:146",
-      "note": "Imported reader verdict."
+      "note": "The range diagnostic is followed by a /set example using the default value.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$ROUNDS=5 $GRILL_ROUNDS=3 $CENSUS_PASSES=0` | Stored values 10, 2, and 2 | Reject; all stored values remain unchanged. |",
@@ -1775,36 +1843,42 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:935",
       "document_revision": "93a71f277",
       "queue_id": "2f362fcd0fc1ade0",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425 and crates/squad-protocol/src/parser/parser.rs:480\u2013491",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/src/router/probe.rs:159`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Probe parses seven default members and the extracted brief.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:149",
-      "note": "Imported reader verdict."
+      "note": "The parser keeps seven selections. The engine removes the last participant for an odd count.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all -muse $probe Requests stall; inspect logs.` | Default roster | Five selected members accepted; the last in resolved roster order sits out before the engine splits roles. |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:936",
       "document_revision": "93a71f277",
       "queue_id": "7f9c6ac9fcc5de55",
-      "source": "crates/squad-protocol/src/config.rs:417\u2013425, crates/squad-protocol/src/parser/parser.rs:480\u2013491 and crates/squad-core/src/router/probe.rs:161",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-core/src/router/probe.rs:159`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Excluding muse selects six default members. No member sits out for an even count.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:150",
-      "note": "Imported reader verdict."
+      "note": "Excluding muse leaves an even count, so everyone participates.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@grok @grok @gemini @claude $probe Requests stall.` | None | `$probe needs at least four members; an odd selection leaves the last member out.` |",
       "doc": "docs/prd/03-command-grammar-and-parser.md:938",
       "document_revision": "93a71f277",
       "queue_id": "8768fe75888cab38",
-      "source": "crates/squad-protocol/src/parser/parser.rs:176\u2013185,480\u2013483 and crates/squad-protocol/src/parser/errors.rs:247",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/errors.rs:247`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "\u201c$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.\u201d",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:151",
-      "note": "Imported reader verdict."
+      "note": "The probe diagnostic explains the separate judge, retry, and odd-count rule.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `@all $probe` | Default roster | `Add an observation, what is ruled out, and what can be inspected after $probe.` |",
@@ -1871,12 +1945,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:976",
       "document_revision": "93a71f277",
       "queue_id": "12d8ae65b58dcca2",
-      "source": "crates/squad-protocol/src/parser/parser.rs:114\u2013127,187 and crates/squad-protocol/src/parser/types.rs:438\u2013456",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:114`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Inline assignments stage before expansion. The last assignment per name wins. An invalid assignment rejects the entire submission.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:157",
-      "note": "Imported reader verdict."
+      "note": "Assignments stage before rendering and any invalid assignment aborts the submission.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "refusals and do not enter help, completion or idle tips.",
@@ -1980,12 +2056,14 @@
       "doc": "docs/prd/03-command-grammar-and-parser.md:1008",
       "document_revision": "93a71f277",
       "queue_id": "87d873f1ec6be368",
-      "source": "crates/squad-protocol/src/parser/parser.rs:1302\u20131325",
-      "verdict": "false \u2014 pending source review",
+      "source": "`crates/squad-protocol/src/parser/parser.rs:1302`",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "$trace takes a question and 1\u201312 total sources. Pasted sources follow -- separators and quoted sources append.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:166",
-      "note": "Imported reader verdict."
+      "note": "Quoted sources count toward the same total and can supply all sources.",
+      "worker_result": "shards/claimfix-B-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "| `$rank` | Criterion, then `--` and three to forty item lines, at most sixty words each. |",
@@ -3491,11 +3569,13 @@
       "document_revision": "93a71f277",
       "queue_id": "b6eaa3f33634a774",
       "source": "crates/squad-protocol/tests/config.rs:440\u2013505",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Banner and effects defaults, process overrides and empty-value errors are tested in crates/squad-protocol/tests/config.rs.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:287",
-      "note": "Imported reader verdict."
+      "note": "The banner and effects configuration tests are in `crates/squad-protocol/tests/config.rs`.",
+      "worker_result": "shards/claimfix-D-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M0.P2.L2.T6 \u2014 Test environment precedence for `SQUAD_DAILY_MAX_USD`, `SQUAD_GRILL_ROUNDS`, `SQUAD_PLAN_WORDS`, `SQUAD_REASONING_EFFORT_<NICK>`, and `SQUAD_FX_DEBUG` in `crates/squad-cli/tests/config.rs`; verify the complete updated `.env.example`.",
@@ -3503,11 +3583,13 @@
       "document_revision": "93a71f277",
       "queue_id": "d2967d84654cf5d1",
       "source": "crates/squad-protocol/tests/config.rs:465\u2013505",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The protocol configuration tests exercise file and process precedence for the added settings.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:288",
-      "note": "Imported reader verdict."
+      "note": "The environment precedence tests are in `crates/squad-protocol/tests/config.rs`.",
+      "worker_result": "shards/claimfix-D-result.md",
+      "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
     },
     {
       "claim": "  - [x] M0.P2.L2.T8 \u2014 Load optional `SQUAD_CENSUS_PASSES` through the existing environment precedence path in `crates/squad-cli/src/config.rs`; test defaults, file values, process overrides, and invalid empty overrides in `crates/squad-cli/tests/config.rs`, and assert `.env.example` remains verbatim without this optional variable. (covered by crates/squad-cli/tests/foundations_audit.rs::census_seed_reaches_cli_with_file_and_process_precedence)",
