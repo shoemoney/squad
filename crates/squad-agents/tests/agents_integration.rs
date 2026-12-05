@@ -2597,7 +2597,9 @@ async fn nancy_revision_discloses_the_granted_cutoff_before_streaming() {
             reasoning_effort: ReasoningEffort::Low,
             reasoning_explicit: false,
             response_format: None,
-            policy: ExecutionPolicy::OrdinaryReply,
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
+                visible_tokens: constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+            }),
         },
         CancellationToken::new(),
         false,
