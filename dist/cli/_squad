@@ -167,8 +167,8 @@ _arguments "${_arguments_options[@]}" : \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
-'--yes-paid[Compatibility flag for --yes; paid approval above the threshold requires --max-usd]' \
-'--yes[Approve above-threshold stages headlessly with --max-usd (terminals still prompt)]' \
+'--yes-paid[Legacy option. Use --yes with --max-usd to approve paid plan stages]' \
+'--yes[Approve paid stages headlessly with --max-usd (terminals still prompt)]' \
 '--start-over[Start a new chain in a new session, retaining the previous job and its results]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \

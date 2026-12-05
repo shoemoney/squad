@@ -221,9 +221,9 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --max-usd <MAX_USD>      Hard complete-chain ceiling in USD, retained when resuming
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
-      --yes-paid               Compatibility flag for --yes; paid approval above the threshold requires --max-usd
+      --yes-paid               Legacy option. Use --yes with --max-usd to approve paid plan stages
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --yes                    Approve above-threshold stages headlessly with --max-usd (terminals still prompt)
+      --yes                    Approve paid stages headlessly with --max-usd (terminals still prompt)
       --start-over             Start a new chain in a new session, retaining the previous job and its results
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
