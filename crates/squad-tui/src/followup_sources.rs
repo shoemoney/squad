@@ -90,6 +90,7 @@ impl App {
         {
             let mut latest: BTreeMap<_, _> = self
                 .session
+                .snapshot
                 .archived_tournament_entries
                 .get(&root)
                 .into_iter()

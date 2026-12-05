@@ -87,6 +87,8 @@ pub struct RoomSnapshot {
     pub scoreboard: Vec<Score>,
     pub events: Vec<CommittedEnvelope>,
     pub tournament_entry_changes: BTreeMap<MessageId, bool>,
+    /// Latest accepted references for archived Tournament entrants.
+    pub archived_tournament_entries: BTreeMap<ContestId, BTreeMap<MemberNick, (Cursor, EventId)>>,
 }
 /// M3 implements this port for RoomHandle. Receivers report lag explicitly.
 /// A subscribe cursor requests committed events strictly after that position;
@@ -370,9 +372,6 @@ pub struct Session {
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
     pub full_log_path: Option<std::path::PathBuf>,
     pub(crate) archived_tournament_through: Option<Cursor>,
-    /// Each archived entrant keeps an opaque reference for later Forge requests.
-    pub(crate) archived_tournament_entries:
-        BTreeMap<ContestId, BTreeMap<MemberNick, (Cursor, EventId)>>,
     pub(crate) tournament_entry_changes: BTreeMap<MessageId, bool>,
     tournament_previous_text: BTreeMap<(ContestId, MemberNick), (u32, u64)>,
     tournament_ballots: BTreeMap<(ContestId, u32, u8), BTreeSet<MemberNick>>,
@@ -429,6 +428,7 @@ impl Session {
         let follow = self.transcript.follow;
         let unread = self.transcript.unread_ids();
         let events = std::mem::take(&mut snapshot.events);
+        let archived = std::mem::take(&mut snapshot.archived_tournament_entries);
         self.snapshot = snapshot;
         self.phase_notice = None;
         self.seen.clear();
@@ -437,7 +437,6 @@ impl Session {
         self.tournaments.clear();
         self.tournament_ballots.clear();
         self.archived_tournament_through = None;
-        self.archived_tournament_entries.clear();
         self.tournament_entry_changes.clear();
         self.tournament_previous_text.clear();
         self.grills.clear();
@@ -555,6 +554,17 @@ impl Session {
                 .filter(|r| r.message_id.is_some())
                 .count(),
         );
+        for (contest, members) in archived {
+            let restored = self
+                .snapshot
+                .archived_tournament_entries
+                .entry(contest)
+                .or_default();
+            for (member, original) in members {
+                let entry = restored.entry(member).or_insert(original);
+                *entry = (*entry).max(original);
+            }
+        }
         self.dismiss_error(); // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
@@ -566,7 +576,11 @@ impl Session {
     /// lives in the flushed session log. The current round retains its full text.
     fn archive_tournament_rounds(&mut self, id: ContestId, current: u32, boundary: Cursor) {
         self.archived_tournament_through = Some(boundary);
-        let archived_entries = self.archived_tournament_entries.entry(id).or_default();
+        let archived_entries = self
+            .snapshot
+            .archived_tournament_entries
+            .entry(id)
+            .or_default();
         let mut archived_cases = BTreeSet::new();
         self.snapshot.events.retain_mut(|event| {
             match &mut event.content {
@@ -641,15 +655,7 @@ impl Session {
             .count();
         let mut snapshot = self.snapshot.clone();
         snapshot.events.extend(page);
-        let archived = std::mem::take(&mut self.archived_tournament_entries);
         self.restore(snapshot);
-        for (contest, members) in archived {
-            let restored = self.archived_tournament_entries.entry(contest).or_default();
-            for (member, original) in members {
-                let entry = restored.entry(member).or_insert(original);
-                *entry = (*entry).max(original);
-            }
-        }
         Ok(count)
     }
     // A terminal contest retires its internal placeholder, but an explicit
@@ -2923,7 +2929,7 @@ impl Session {
                 self.tournaments.clear();
                 self.tournament_ballots.clear();
                 self.archived_tournament_through = None;
-                self.archived_tournament_entries.clear();
+                self.snapshot.archived_tournament_entries.clear();
                 self.tournament_entry_changes.clear();
                 self.tournament_previous_text.clear();
                 self.grills.clear();
