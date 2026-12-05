@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+          ┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────────────────────────┐
+          │ Blow It Up                                                                                       │
+          │ What can I do here?                                                                              │
+          │ Now running: Blow It Up · Challenging                                                            │
+          │ Models are challenging attacks to see which survive. Wait for rulings or use /stop.              │
+          │ Next: review the result and choose a follow-up or return to the composer.                        │
+          │ A reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear │
+          │ in the room. Enter waits; F6 reads earlier replies; /stop stops work.                            │
+          │ F7 details                                                                                       │
+          │ /help blow_it_up: mode reference                                                                 │
+          │ See also: /help participants · budget and pending reserves                                       │
+          │ Provider calls have time and silence limits. F7 opens per-member call details; Esc closes help.  │
+          │ Red-team a plan and retain surviving attacks. Choose it to challenge attacks as well as the      │
+          │ plan; choose Negative Nancy for repeated objections. Review surviving findings, then patch the   │
+          │ plan.                                                                                            │
+          │ Local keys                                                                                       │
+          │ F1: Help                                                                                         │
+          │ Esc: Back one step; press twice to stop a contest                                                │
+          │ PgUp: Page up                                                                                    │
+          │ PgDn: Page down                                                                                  │
+          │ @all $blow_it_up All requests are accepted without authentication.: Start (use your configured   │
+          │ roster)                                                                                          │
+          │ /stop: Stop active work                                                                          │
+          │ /save: Save selected result                                                                      │
+          │ /export blow_it_up: Export latest contest transcript and evidence for this mode                  │
+          │ If this went wrong                                                                               │
+          │ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    │
+          │ Availability and participant requirements are checked before admission.                          │
+          │ Enter inserts this example as a draft; review before sending.                                    │
+          │ Cost before you start                                                                            │
+          │ Paid models: historical six-member study $1.77 per run (cost study).                             │
+          │ Topics: Blow It Up · / search · Tab index                                                        │
+          │ 1-30 of 55 · PgDn more                                                                           │
+          └ Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search ────────────────────────┘
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+super · FREE            version detection fails, causing migrator to misapply transformations or reject valid backups.
+ready                   Addition · Service Worker cache-first without versioning serves stale HTML: Cache-first
+36826 tok · $0.00       strategy with no version key or update check means updated task.html stays cached until SW
+ultra · FREE            lifecycle evicts it. User sees old version indefinitely. self.clients.claim() on activate only
+thinking                takes control, doesn't invalidate cache. No fetch handler logic to check for updates or skip
+20300 tok · $0.00       cache on navigation.
+nano · FREE             Addition · Inline module script violates declared CSP and blocks execution: The file is
+ready                   assembled with inline <script type=module> while CSP declares script-src 'self'; without '
+29258 tok · $0.00       unsafe-inline', a nonce, or a hash, browsers refuse to execute the inline module, so the
+                        tracker never starts.
+                        Addition · File System Access API backup/restore unavailable on file://: The overview promises
+                        file:// operation plus File System Access API backup/restore, but that API is unavailable or
+                        errors on file:// origins in major browsers. Export and Import fail for the simplest
+                        deployment path.
+                        Addition · File System Access API unavailable on file://: User opening task.html directly
+                        cannot use Export/Import because API unavailable on file://, making backup/restore impossible.
+                        Addition · CSP blocks inline script, app cannot start: Inline module script blocked by CSP,
+                        preventing app execution.
+                        Unchallenged vectors (6): the false-positive filter did not run on these.
+                        Backup schema version inconsistency breaks migration, Service Worker cache-first without
+                        versioning serves stale HTML, Inline module script violates declared CSP and blocks execution,
+                        File System Access API backup/restore unavailable on file://, File System Access API
+                        unavailable on file://, CSP blocks inline script, app cannot start
+                        Killed appendix · 0 vectors (collapsed)
+                        /save · /export blow_it_up · F7 details
+
+                      me · complete
+                        Patch the holes: fixing 7 surviving findings from Blow it up
+                        7 findings · F7 to view
+
+  ultra: this attempt 0:01 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

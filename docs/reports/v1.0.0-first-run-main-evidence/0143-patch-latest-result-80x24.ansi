@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 1 replies in progress
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  [1;3mDay 4 — Acceptance Run & Release[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  • Manual AT-1…AT-16
+[38;2;167;139;250m [38;2;255;255;255m  • Profile 1k tasks (console-generated)
+[38;2;167;139;250m [38;2;255;255;255m  • Minify inline CSS/JS (optional)
+[38;2;167;139;250m [38;2;255;255;255m  • Size check: <20 KB gzipped
+[38;2;167;139;250m [38;2;255;255;255m  • [38;2;230;200;120mREADME.md[38;2;255;255;255m with usage, backup instructions, browser support, [1mCSP hash[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m    [1mregeneration steps[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  [1mFile Output[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  [38;2;145;149;157mtask.html          # ~15 KB raw, ~5 KB gzipped[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  [38;2;145;149;157mREADME.md          # documentation only[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  No other files.
+[38;2;167;139;250m [38;2;255;255;255m  [1mPrivacy & Security[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  • Zero network requests after first load (SW caches only [38;2;230;200;120mtask.html[38;2;255;255;255m)
+[38;2;167;139;250m [38;2;255;255;255m  • No analytics, telemetry, CDN, external resources
+[38;2;167;139;250m [38;2;255;255;255m  • Backup never leaves device unless user shares
+[38;2;167;139;250m▌[38;2;255;255;255m  • CSP blocks [38;2;230;200;120mconnect-src[38;2;255;255;255m; IndexedDB and[38;2;167;139;250m█[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m
+  ultra: this attempt 0:26 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

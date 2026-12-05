@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+   Detection: Transaction abort
+   Recovery: Atomic transaction: clear() + bulkPut() in single readwrite
+   transaction; rollback on any error
+
+   Failure: Power loss mid-write
+   Detection: IDB transaction abort
+   Recovery: Atomic per-task; no partial state possible
+
+   Failure: Clock skew
+   Detection: N/A
+   Recovery: Sort tiebreaker: id lexicographic; import rejects updatedAt >
+   Date.now() + 3600000
+   ────
+   Implementation Plan (4 Days)
+   Day 1 — Core Logic & Render (~350 lines JS)
+▌  • db.js (IIFE█
+
+  ultra: this attempt 0:59 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

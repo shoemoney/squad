@@ -114,3 +114,145 @@
 {"t": 74.874, "utc": "2026-12-05T10:58:28.077340+00:00", "kind": "help-check", "label": "tournament-answering", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
 {"t": 95.538, "utc": "2026-12-05T10:58:48.741371+00:00", "kind": "checkpoint", "path": "checkpoints/0073-periodic"}
 {"t": 125.572, "utc": "2026-12-05T10:59:18.774856+00:00", "kind": "checkpoint", "path": "checkpoints/0073-periodic"}
+{"t": 151.379, "utc": "2026-12-05T10:59:44.582655+00:00", "kind": "capture", "path": "0074-tournament-final-round-before-help-80x24", "size": [80, 24]}
+{"t": 151.617, "utc": "2026-12-05T10:59:44.820683+00:00", "kind": "capture", "path": "0075-tournament-final-round-help-80x24", "size": [80, 24]}
+{"t": 151.852, "utc": "2026-12-05T10:59:45.055144+00:00", "kind": "capture", "path": "0076-tournament-final-round-after-help-80x24", "size": [80, 24]}
+{"t": 152.16, "utc": "2026-12-05T10:59:45.363660+00:00", "kind": "capture", "path": "0077-tournament-final-round-before-help-120x36", "size": [120, 36]}
+{"t": 152.423, "utc": "2026-12-05T10:59:45.625917+00:00", "kind": "capture", "path": "0078-tournament-final-round-help-120x36", "size": [120, 36]}
+{"t": 152.682, "utc": "2026-12-05T10:59:45.884859+00:00", "kind": "capture", "path": "0079-tournament-final-round-after-help-120x36", "size": [120, 36]}
+{"t": 152.946, "utc": "2026-12-05T10:59:46.149449+00:00", "kind": "checkpoint", "path": "checkpoints/0079-tournament-final-round"}
+{"t": 152.947, "utc": "2026-12-05T10:59:46.149875+00:00", "kind": "help-check", "label": "tournament-final-round", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"t": 155.784, "utc": "2026-12-05T10:59:48.987628+00:00", "kind": "checkpoint", "path": "checkpoints/0079-periodic"}
+{"t": 173.915, "utc": "2026-12-05T11:00:07.118032+00:00", "kind": "capture", "path": "0080-tournament-live-status-80x24", "size": [80, 24]}
+{"t": 185.829, "utc": "2026-12-05T11:00:19.032531+00:00", "kind": "checkpoint", "path": "checkpoints/0080-periodic"}
+{"t": 208.729, "utc": "2026-12-05T11:00:41.932699+00:00", "kind": "capture", "path": "0081-tournament-current-80x24", "size": [80, 24]}
+{"t": 215.872, "utc": "2026-12-05T11:00:49.075487+00:00", "kind": "checkpoint", "path": "checkpoints/0081-periodic"}
+{"t": 216.581, "utc": "2026-12-05T11:00:49.783929+00:00", "kind": "capture", "path": "0082-tournament-saved-result-before-help-80x24", "size": [80, 24]}
+{"t": 216.82, "utc": "2026-12-05T11:00:50.023168+00:00", "kind": "capture", "path": "0083-tournament-saved-result-help-80x24", "size": [80, 24]}
+{"t": 217.048, "utc": "2026-12-05T11:00:50.251716+00:00", "kind": "capture", "path": "0084-tournament-saved-result-after-help-80x24", "size": [80, 24]}
+{"t": 217.336, "utc": "2026-12-05T11:00:50.538979+00:00", "kind": "capture", "path": "0085-tournament-saved-result-before-help-120x36", "size": [120, 36]}
+{"t": 217.593, "utc": "2026-12-05T11:00:50.796563+00:00", "kind": "capture", "path": "0086-tournament-saved-result-help-120x36", "size": [120, 36]}
+{"t": 217.831, "utc": "2026-12-05T11:00:51.033913+00:00", "kind": "capture", "path": "0087-tournament-saved-result-after-help-120x36", "size": [120, 36]}
+{"t": 218.096, "utc": "2026-12-05T11:00:51.299331+00:00", "kind": "checkpoint", "path": "checkpoints/0087-tournament-saved-result"}
+{"t": 218.097, "utc": "2026-12-05T11:00:51.299752+00:00", "kind": "help-check", "label": "tournament-saved-result", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 218.188, "utc": "2026-12-05T11:00:51.391167+00:00", "kind": "capture", "path": "0088-default-blow-it-up-before-80x24", "size": [80, 24]}
+{"t": 218.199, "utc": "2026-12-05T11:00:51.402313+00:00", "kind": "checkpoint", "path": "checkpoints/0088-default-blow-it-up"}
+{"t": 218.203, "utc": "2026-12-05T11:00:51.406307+00:00", "kind": "key", "key": "Enter", "label": "default-blow-it-up"}
+{"t": 218.552, "utc": "2026-12-05T11:00:51.755497+00:00", "kind": "capture", "path": "0089-blow-it-up-confirmation-before-help-80x24", "size": [80, 24]}
+{"t": 218.791, "utc": "2026-12-05T11:00:51.994459+00:00", "kind": "capture", "path": "0090-blow-it-up-confirmation-help-80x24", "size": [80, 24]}
+{"t": 219.022, "utc": "2026-12-05T11:00:52.225508+00:00", "kind": "capture", "path": "0091-blow-it-up-confirmation-after-help-80x24", "size": [80, 24]}
+{"t": 219.316, "utc": "2026-12-05T11:00:52.519715+00:00", "kind": "capture", "path": "0092-blow-it-up-confirmation-before-help-120x36", "size": [120, 36]}
+{"t": 219.576, "utc": "2026-12-05T11:00:52.779209+00:00", "kind": "capture", "path": "0093-blow-it-up-confirmation-help-120x36", "size": [120, 36]}
+{"t": 219.82, "utc": "2026-12-05T11:00:53.023460+00:00", "kind": "capture", "path": "0094-blow-it-up-confirmation-after-help-120x36", "size": [120, 36]}
+{"t": 220.086, "utc": "2026-12-05T11:00:53.288753+00:00", "kind": "checkpoint", "path": "checkpoints/0094-blow-it-up-confirmation"}
+{"t": 220.086, "utc": "2026-12-05T11:00:53.289164+00:00", "kind": "help-check", "label": "blow-it-up-confirmation", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 220.18, "utc": "2026-12-05T11:00:53.382795+00:00", "kind": "capture", "path": "0095-blow-it-up-price-80x24", "size": [80, 24]}
+{"t": 224.517, "utc": "2026-12-05T11:00:57.719773+00:00", "kind": "capture", "path": "0096-run-free-attack-before-80x24", "size": [80, 24]}
+{"t": 224.527, "utc": "2026-12-05T11:00:57.730501+00:00", "kind": "checkpoint", "path": "checkpoints/0096-run-free-attack"}
+{"t": 224.531, "utc": "2026-12-05T11:00:57.734528+00:00", "kind": "key", "key": "Enter", "label": "run-free-attack"}
+{"t": 224.884, "utc": "2026-12-05T11:00:58.087076+00:00", "kind": "capture", "path": "0097-attack-running-before-help-80x24", "size": [80, 24]}
+{"t": 225.123, "utc": "2026-12-05T11:00:58.325814+00:00", "kind": "capture", "path": "0098-attack-running-help-80x24", "size": [80, 24]}
+{"t": 225.355, "utc": "2026-12-05T11:00:58.558141+00:00", "kind": "capture", "path": "0099-attack-running-after-help-80x24", "size": [80, 24]}
+{"t": 225.658, "utc": "2026-12-05T11:00:58.860937+00:00", "kind": "capture", "path": "0100-attack-running-before-help-120x36", "size": [120, 36]}
+{"t": 225.919, "utc": "2026-12-05T11:00:59.121828+00:00", "kind": "capture", "path": "0101-attack-running-help-120x36", "size": [120, 36]}
+{"t": 226.172, "utc": "2026-12-05T11:00:59.375071+00:00", "kind": "capture", "path": "0102-attack-running-after-help-120x36", "size": [120, 36]}
+{"t": 226.438, "utc": "2026-12-05T11:00:59.640954+00:00", "kind": "checkpoint", "path": "checkpoints/0102-attack-running"}
+{"t": 226.438, "utc": "2026-12-05T11:00:59.641392+00:00", "kind": "help-check", "label": "attack-running", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 246.191, "utc": "2026-12-05T11:01:19.393768+00:00", "kind": "checkpoint", "path": "checkpoints/0102-periodic"}
+{"t": 254.756, "utc": "2026-12-05T11:01:27.958823+00:00", "kind": "capture", "path": "0103-attack-progress-80x24", "size": [80, 24]}
+{"t": 276.274, "utc": "2026-12-05T11:01:49.477513+00:00", "kind": "checkpoint", "path": "checkpoints/0103-periodic"}
+{"t": 300.839, "utc": "2026-12-05T11:02:14.042736+00:00", "kind": "capture", "path": "0104-attack-challenge-status-80x24", "size": [80, 24]}
+{"t": 306.356, "utc": "2026-12-05T11:02:19.558872+00:00", "kind": "checkpoint", "path": "checkpoints/0104-periodic"}
+{"t": 319.573, "utc": "2026-12-05T11:02:32.775899+00:00", "kind": "capture", "path": "0105-attack-challenging-before-help-80x24", "size": [80, 24]}
+{"t": 319.811, "utc": "2026-12-05T11:02:33.014432+00:00", "kind": "capture", "path": "0106-attack-challenging-help-80x24", "size": [80, 24]}
+{"t": 320.043, "utc": "2026-12-05T11:02:33.246139+00:00", "kind": "capture", "path": "0107-attack-challenging-after-help-80x24", "size": [80, 24]}
+{"t": 320.345, "utc": "2026-12-05T11:02:33.548452+00:00", "kind": "capture", "path": "0108-attack-challenging-before-help-120x36", "size": [120, 36]}
+{"t": 320.606, "utc": "2026-12-05T11:02:33.809556+00:00", "kind": "capture", "path": "0109-attack-challenging-help-120x36", "size": [120, 36]}
+{"t": 320.859, "utc": "2026-12-05T11:02:34.062392+00:00", "kind": "capture", "path": "0110-attack-challenging-after-help-120x36", "size": [120, 36]}
+{"t": 321.124, "utc": "2026-12-05T11:02:34.327548+00:00", "kind": "checkpoint", "path": "checkpoints/0110-attack-challenging"}
+{"t": 321.125, "utc": "2026-12-05T11:02:34.327959+00:00", "kind": "help-check", "label": "attack-challenging", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 328.917, "utc": "2026-12-05T11:02:42.120718+00:00", "kind": "capture", "path": "0111-attack-live-progress-2-80x24", "size": [80, 24]}
+{"t": 336.495, "utc": "2026-12-05T11:02:49.698122+00:00", "kind": "checkpoint", "path": "checkpoints/0111-periodic"}
+{"t": 366.575, "utc": "2026-12-05T11:03:19.777933+00:00", "kind": "checkpoint", "path": "checkpoints/0111-periodic"}
+{"t": 371.244, "utc": "2026-12-05T11:03:24.447280+00:00", "kind": "capture", "path": "0112-attack-rule-or-result-80x24", "size": [80, 24]}
+{"t": 376.395, "utc": "2026-12-05T11:03:29.598631+00:00", "kind": "capture", "path": "0113-attack-ruling-before-help-80x24", "size": [80, 24]}
+{"t": 376.634, "utc": "2026-12-05T11:03:29.836978+00:00", "kind": "capture", "path": "0114-attack-ruling-help-80x24", "size": [80, 24]}
+{"t": 376.865, "utc": "2026-12-05T11:03:30.068388+00:00", "kind": "capture", "path": "0115-attack-ruling-after-help-80x24", "size": [80, 24]}
+{"t": 377.167, "utc": "2026-12-05T11:03:30.370187+00:00", "kind": "capture", "path": "0116-attack-ruling-before-help-120x36", "size": [120, 36]}
+{"t": 377.428, "utc": "2026-12-05T11:03:30.630827+00:00", "kind": "capture", "path": "0117-attack-ruling-help-120x36", "size": [120, 36]}
+{"t": 377.68, "utc": "2026-12-05T11:03:30.883474+00:00", "kind": "capture", "path": "0118-attack-ruling-after-help-120x36", "size": [120, 36]}
+{"t": 377.947, "utc": "2026-12-05T11:03:31.150457+00:00", "kind": "checkpoint", "path": "checkpoints/0118-attack-ruling"}
+{"t": 377.948, "utc": "2026-12-05T11:03:31.150874+00:00", "kind": "help-check", "label": "attack-ruling", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"t": 396.804, "utc": "2026-12-05T11:03:50.006831+00:00", "kind": "checkpoint", "path": "checkpoints/0118-periodic"}
+{"t": 417.721, "utc": "2026-12-05T11:04:10.923875+00:00", "kind": "capture", "path": "0119-attack-current-result-80x24", "size": [80, 24]}
+{"t": 422.523, "utc": "2026-12-05T11:04:15.726690+00:00", "kind": "capture", "path": "0120-attack-saved-findings-before-help-80x24", "size": [80, 24]}
+{"t": 422.761, "utc": "2026-12-05T11:04:15.963872+00:00", "kind": "capture", "path": "0121-attack-saved-findings-help-80x24", "size": [80, 24]}
+{"t": 422.99, "utc": "2026-12-05T11:04:16.193277+00:00", "kind": "capture", "path": "0122-attack-saved-findings-after-help-80x24", "size": [80, 24]}
+{"t": 423.278, "utc": "2026-12-05T11:04:16.480959+00:00", "kind": "capture", "path": "0123-attack-saved-findings-before-help-120x36", "size": [120, 36]}
+{"t": 423.536, "utc": "2026-12-05T11:04:16.739662+00:00", "kind": "capture", "path": "0124-attack-saved-findings-help-120x36", "size": [120, 36]}
+{"t": 423.775, "utc": "2026-12-05T11:04:16.977847+00:00", "kind": "capture", "path": "0125-attack-saved-findings-after-help-120x36", "size": [120, 36]}
+{"t": 424.042, "utc": "2026-12-05T11:04:17.245060+00:00", "kind": "checkpoint", "path": "checkpoints/0125-attack-saved-findings"}
+{"t": 424.042, "utc": "2026-12-05T11:04:17.245478+00:00", "kind": "help-check", "label": "attack-saved-findings", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 424.135, "utc": "2026-12-05T11:04:17.338373+00:00", "kind": "capture", "path": "0126-default-patch-before-80x24", "size": [80, 24]}
+{"t": 424.147, "utc": "2026-12-05T11:04:17.350498+00:00", "kind": "checkpoint", "path": "checkpoints/0126-default-patch"}
+{"t": 424.151, "utc": "2026-12-05T11:04:17.354609+00:00", "kind": "key", "key": "Enter", "label": "default-patch"}
+{"t": 424.501, "utc": "2026-12-05T11:04:17.704133+00:00", "kind": "capture", "path": "0127-patch-confirmation-before-help-80x24", "size": [80, 24]}
+{"t": 424.741, "utc": "2026-12-05T11:04:17.944062+00:00", "kind": "capture", "path": "0128-patch-confirmation-help-80x24", "size": [80, 24]}
+{"t": 424.973, "utc": "2026-12-05T11:04:18.176546+00:00", "kind": "capture", "path": "0129-patch-confirmation-after-help-80x24", "size": [80, 24]}
+{"t": 425.269, "utc": "2026-12-05T11:04:18.472296+00:00", "kind": "capture", "path": "0130-patch-confirmation-before-help-120x36", "size": [120, 36]}
+{"t": 425.53, "utc": "2026-12-05T11:04:18.733318+00:00", "kind": "capture", "path": "0131-patch-confirmation-help-120x36", "size": [120, 36]}
+{"t": 425.776, "utc": "2026-12-05T11:04:18.978913+00:00", "kind": "capture", "path": "0132-patch-confirmation-after-help-120x36", "size": [120, 36]}
+{"t": 426.045, "utc": "2026-12-05T11:04:19.248271+00:00", "kind": "checkpoint", "path": "checkpoints/0132-patch-confirmation"}
+{"t": 426.045, "utc": "2026-12-05T11:04:19.248698+00:00", "kind": "help-check", "label": "patch-confirmation", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 426.142, "utc": "2026-12-05T11:04:19.345217+00:00", "kind": "capture", "path": "0133-patch-price-80x24", "size": [80, 24]}
+{"t": 427.017, "utc": "2026-12-05T11:04:20.219751+00:00", "kind": "checkpoint", "path": "checkpoints/0133-periodic"}
+{"t": 433.815, "utc": "2026-12-05T11:04:27.017752+00:00", "kind": "capture", "path": "0134-run-free-patch-before-80x24", "size": [80, 24]}
+{"t": 433.827, "utc": "2026-12-05T11:04:27.030041+00:00", "kind": "checkpoint", "path": "checkpoints/0134-run-free-patch"}
+{"t": 433.831, "utc": "2026-12-05T11:04:27.034168+00:00", "kind": "key", "key": "Enter", "label": "run-free-patch"}
+{"t": 434.187, "utc": "2026-12-05T11:04:27.390563+00:00", "kind": "capture", "path": "0135-patch-running-before-help-80x24", "size": [80, 24]}
+{"t": 434.424, "utc": "2026-12-05T11:04:27.627594+00:00", "kind": "capture", "path": "0136-patch-running-help-80x24", "size": [80, 24]}
+{"t": 434.661, "utc": "2026-12-05T11:04:27.864689+00:00", "kind": "capture", "path": "0137-patch-running-after-help-80x24", "size": [80, 24]}
+{"t": 434.976, "utc": "2026-12-05T11:04:28.178885+00:00", "kind": "capture", "path": "0138-patch-running-before-help-120x36", "size": [120, 36]}
+{"t": 435.227, "utc": "2026-12-05T11:04:28.430740+00:00", "kind": "capture", "path": "0139-patch-running-help-120x36", "size": [120, 36]}
+{"t": 435.49, "utc": "2026-12-05T11:04:28.693435+00:00", "kind": "capture", "path": "0140-patch-running-after-help-120x36", "size": [120, 36]}
+{"t": 435.757, "utc": "2026-12-05T11:04:28.960636+00:00", "kind": "checkpoint", "path": "checkpoints/0140-patch-running"}
+{"t": 435.758, "utc": "2026-12-05T11:04:28.961065+00:00", "kind": "help-check", "label": "patch-running", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 457.12, "utc": "2026-12-05T11:04:50.322948+00:00", "kind": "checkpoint", "path": "checkpoints/0140-periodic"}
+{"t": 487.256, "utc": "2026-12-05T11:05:20.459668+00:00", "kind": "checkpoint", "path": "checkpoints/0140-periodic"}
+{"t": 493.254, "utc": "2026-12-05T11:05:26.457076+00:00", "kind": "capture", "path": "0141-patch-current-80x24", "size": [80, 24]}
+{"t": 503.017, "utc": "2026-12-05T11:05:36.219973+00:00", "kind": "capture", "path": "0142-patch-settlement-80x24", "size": [80, 24]}
+{"t": 517.4, "utc": "2026-12-05T11:05:50.603678+00:00", "kind": "checkpoint", "path": "checkpoints/0142-periodic"}
+{"t": 547.213, "utc": "2026-12-05T11:06:20.416040+00:00", "kind": "capture", "path": "0143-patch-latest-result-80x24", "size": [80, 24]}
+{"t": 547.553, "utc": "2026-12-05T11:06:20.756261+00:00", "kind": "checkpoint", "path": "checkpoints/0143-periodic"}
+{"t": 564.092, "utc": "2026-12-05T11:06:37.295235+00:00", "kind": "capture", "path": "0144-patch-saved-result-before-help-80x24", "size": [80, 24]}
+{"t": 564.329, "utc": "2026-12-05T11:06:37.532423+00:00", "kind": "capture", "path": "0145-patch-saved-result-help-80x24", "size": [80, 24]}
+{"t": 564.556, "utc": "2026-12-05T11:06:37.759716+00:00", "kind": "capture", "path": "0146-patch-saved-result-after-help-80x24", "size": [80, 24]}
+{"t": 564.843, "utc": "2026-12-05T11:06:38.046119+00:00", "kind": "capture", "path": "0147-patch-saved-result-before-help-120x36", "size": [120, 36]}
+{"t": 565.101, "utc": "2026-12-05T11:06:38.304071+00:00", "kind": "capture", "path": "0148-patch-saved-result-help-120x36", "size": [120, 36]}
+{"t": 565.337, "utc": "2026-12-05T11:06:38.540592+00:00", "kind": "capture", "path": "0149-patch-saved-result-after-help-120x36", "size": [120, 36]}
+{"t": 565.605, "utc": "2026-12-05T11:06:38.808074+00:00", "kind": "checkpoint", "path": "checkpoints/0149-patch-saved-result"}
+{"t": 565.605, "utc": "2026-12-05T11:06:38.808490+00:00", "kind": "help-check", "label": "patch-saved-result", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 565.696, "utc": "2026-12-05T11:06:38.899627+00:00", "kind": "capture", "path": "0150-default-negative-nancy-before-80x24", "size": [80, 24]}
+{"t": 565.709, "utc": "2026-12-05T11:06:38.912042+00:00", "kind": "checkpoint", "path": "checkpoints/0150-default-negative-nancy"}
+{"t": 565.713, "utc": "2026-12-05T11:06:38.916302+00:00", "kind": "key", "key": "Enter", "label": "default-negative-nancy"}
+{"t": 566.06, "utc": "2026-12-05T11:06:39.263045+00:00", "kind": "capture", "path": "0151-nancy-confirmation-before-help-80x24", "size": [80, 24]}
+{"t": 566.298, "utc": "2026-12-05T11:06:39.501625+00:00", "kind": "capture", "path": "0152-nancy-confirmation-help-80x24", "size": [80, 24]}
+{"t": 566.529, "utc": "2026-12-05T11:06:39.732492+00:00", "kind": "capture", "path": "0153-nancy-confirmation-after-help-80x24", "size": [80, 24]}
+{"t": 566.824, "utc": "2026-12-05T11:06:40.027310+00:00", "kind": "capture", "path": "0154-nancy-confirmation-before-help-120x36", "size": [120, 36]}
+{"t": 567.083, "utc": "2026-12-05T11:06:40.286701+00:00", "kind": "capture", "path": "0155-nancy-confirmation-help-120x36", "size": [120, 36]}
+{"t": 567.328, "utc": "2026-12-05T11:06:40.531583+00:00", "kind": "capture", "path": "0156-nancy-confirmation-after-help-120x36", "size": [120, 36]}
+{"t": 567.595, "utc": "2026-12-05T11:06:40.798443+00:00", "kind": "checkpoint", "path": "checkpoints/0156-nancy-confirmation"}
+{"t": 567.596, "utc": "2026-12-05T11:06:40.798861+00:00", "kind": "help-check", "label": "nancy-confirmation", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 567.69, "utc": "2026-12-05T11:06:40.893251+00:00", "kind": "capture", "path": "0157-nancy-price-80x24", "size": [80, 24]}
+{"t": 571.926, "utc": "2026-12-05T11:06:45.129612+00:00", "kind": "capture", "path": "0158-run-free-nancy-before-80x24", "size": [80, 24]}
+{"t": 571.939, "utc": "2026-12-05T11:06:45.142289+00:00", "kind": "checkpoint", "path": "checkpoints/0158-run-free-nancy"}
+{"t": 571.943, "utc": "2026-12-05T11:06:45.146469+00:00", "kind": "key", "key": "Enter", "label": "run-free-nancy"}
+{"t": 572.294, "utc": "2026-12-05T11:06:45.497557+00:00", "kind": "capture", "path": "0159-nancy-running-first-step-before-help-80x24", "size": [80, 24]}
+{"t": 572.535, "utc": "2026-12-05T11:06:45.737781+00:00", "kind": "capture", "path": "0160-nancy-running-first-step-help-80x24", "size": [80, 24]}
+{"t": 572.77, "utc": "2026-12-05T11:06:45.972935+00:00", "kind": "capture", "path": "0161-nancy-running-first-step-after-help-80x24", "size": [80, 24]}
+{"t": 573.084, "utc": "2026-12-05T11:06:46.287180+00:00", "kind": "capture", "path": "0162-nancy-running-first-step-before-help-120x36", "size": [120, 36]}
+{"t": 573.346, "utc": "2026-12-05T11:06:46.549574+00:00", "kind": "capture", "path": "0163-nancy-running-first-step-help-120x36", "size": [120, 36]}
+{"t": 573.61, "utc": "2026-12-05T11:06:46.813568+00:00", "kind": "capture", "path": "0164-nancy-running-first-step-after-help-120x36", "size": [120, 36]}
+{"t": 573.877, "utc": "2026-12-05T11:06:47.080196+00:00", "kind": "checkpoint", "path": "checkpoints/0164-nancy-running-first-step"}
+{"t": 573.877, "utc": "2026-12-05T11:06:47.080614+00:00", "kind": "help-check", "label": "nancy-running-first-step", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"t": 577.668, "utc": "2026-12-05T11:06:50.871170+00:00", "kind": "checkpoint", "path": "checkpoints/0164-periodic"}

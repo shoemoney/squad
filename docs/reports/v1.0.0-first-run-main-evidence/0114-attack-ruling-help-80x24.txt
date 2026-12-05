@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Blow It Up                                                                   │
+│ What can I do here?                                                          │
+│ Now running: Blow It Up · Ruling                                             │
+│ The judge is reviewing the evidence. Wait for the ruling or use /stop.       │
+│ Next: review the result and choose a follow-up or return to the composer.    │
+│ A reply usually takes seconds to a few minutes; elapsed time and provider    │
+│ retry deadlines appear in the room. Enter waits; F6 reads earlier replies;   │
+│ /stop stops work.                                                            │
+│ F7 details                                                                   │
+│ /help blow_it_up: mode reference                                             │
+│ See also: /help participants · budget and pending reserves                   │
+│ Provider calls have time and silence limits. F7 opens per-member call        │
+│ details; Esc closes help.                                                    │
+│ Red-team a plan and retain surviving attacks. Choose it to challenge attacks │
+│ as well as the plan; choose Negative Nancy for repeated objections. Review   │
+│ surviving findings, then patch the plan.                                     │
+│ Local keys                                                                   │
+│ F1: Help                                                                     │
+│ Topics: Blow It Up · / search · Tab index                                    │
+│ 1-18 of 62 · PgDn more                                                       │
+└ Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search ────┘
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

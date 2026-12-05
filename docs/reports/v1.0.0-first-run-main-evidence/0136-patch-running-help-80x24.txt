@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Patch in progress                                                            │
+│ What can I do here?                                                          │
+│ Provider calls have time and silence limits. F7 opens per-member call        │
+│ details; Esc closes help.                                                    │
+│ A member is revising the saved plan against the finding ledger, recording    │
+│ which findings are fixed or accepted. A reply usually takes seconds to a few │
+│ minutes; the room shows elapsed time and provider retries. Wait for the      │
+│ patched plan and its next-step menu.                                         │
+│ Local keys                                                                   │
+│ Enter: Keep waiting                                                          │
+│ Esc: Stop active work                                                        │
+│ F1: Help                                                                     │
+│ Ctrl+C: Cancel active work                                                   │
+│ /stop: Stop the patch                                                        │
+│ If this went wrong                                                           │
+│ You can read earlier replies while the patch runs. Completed evidence        │
+│ remains saved if you stop.                                                   │
+│ Related topics                                                               │
+│ Topics: Patch in progress · / search · Tab index                             │
+│ 1-18 of 21 · PgDn more                                                       │
+└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge
+super · FREE            • Final size check: <20 KB gzipped
+ready                   • README.md (separate file) with usage, backup instructions, browser support table
+36826 tok · $0.00       ────
+ultra · FREE            File Output
+ready                   task.html          # single file, ~15 KB raw, ~5 KB gzipped
+20300 tok · $0.00       README.md          # documentation only
+nano · FREE             No other files. No manifest.json, no icons, no separate CSS/JS modules.
+ready                   ────
+29258 tok · $0.00       Privacy & Security
+                        • Zero network requests after first load (SW caches only task.html)
+                        • No analytics, telemetry, CDN, or external resources
+                        • Backup file never leaves device unless user shares it
+                        • CSP blocks all connect-src; IndexedDB and File System Access are same-origin
+                        ────
+                        Migration Path (Post-v1)
+                        Backup includes "schemaVersion": 1. Future version increments version, adds onupgradeneeded
+                        migrator that transforms old records on DB open. Export always writes current schema version.
+                        Final placements
+                        1. @ultra
+                        2. @super
+                        3. @nano
+                        /save · /export tournament · F7 details
+
+                      me · complete
+                        Blow it up: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                      BLOW IT UP
+                      ruling
+
+  judge: this attempt 0:12 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

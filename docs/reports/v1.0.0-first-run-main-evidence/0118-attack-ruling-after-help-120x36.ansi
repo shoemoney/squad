@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  • Final size check: <20 KB gzipped
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  • [38;2;230;200;120mREADME.md[38;2;255;255;255m (separate file) with usage, backup instructions, browser support table
+[3m36826 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  [38;2;145;149;157m────[38;2;255;255;255m
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  File Output
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  [38;2;145;149;157mtask.html          # single file, ~15 KB raw, ~5 KB gzipped[38;2;255;255;255m
+[3m20300 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  [38;2;145;149;157mREADME.md          # documentation only[38;2;255;255;255m
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  No other files. No [38;2;230;200;120mmanifest.json[38;2;255;255;255m, no icons, no separate CSS/JS modules.
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  [38;2;145;149;157m────[38;2;255;255;255m
+[3m29258 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Privacy & Security
+                     [38;2;224;130;90m [38;2;255;255;255m  • Zero network requests after first load (SW caches only [38;2;230;200;120mtask.html[38;2;255;255;255m)
+                     [38;2;224;130;90m [38;2;255;255;255m  • No analytics, telemetry, CDN, or external resources
+                     [38;2;224;130;90m [38;2;255;255;255m  • Backup file never leaves device unless user shares it
+                     [38;2;224;130;90m [38;2;255;255;255m  • CSP blocks all [38;2;230;200;120mconnect-src[38;2;255;255;255m; IndexedDB and File System Access are same-origin
+                     [38;2;224;130;90m [38;2;255;255;255m  [38;2;145;149;157m────[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m  Migration Path (Post-v1)
+                     [38;2;224;130;90m [38;2;255;255;255m  Backup includes [38;2;230;200;120m"schemaVersion": 1[38;2;255;255;255m. Future version increments version, adds [38;2;230;200;120monupgradeneeded[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m  migrator that transforms old records on DB open. Export always writes current schema version.
+                     [38;2;224;130;90m [38;2;255;255;255m  Final placements
+                     [38;2;224;130;90m [38;2;255;255;255m  1. @ultra
+                     [38;2;224;130;90m [38;2;255;255;255m  2. @super
+                     [38;2;224;130;90m [38;2;255;255;255m  3. @nano
+                     [38;2;224;130;90m [38;2;255;255;255m  /save · /export tournament · F7 details
+                     [38;2;224;130;90m [38;2;255;255;255m
+                      [1mme · complete
+[0m[38;2;255;255;255m[48;2;0;0;0m                        Blow it up: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                     [38;2;224;130;90m [38;2;255;255;255mBLOW IT UP
+                     [38;2;224;130;90m [38;2;255;255;255mruling
+                     [38;2;224;130;90m [38;2;255;255;255m
+  judge: this attempt 0:12 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

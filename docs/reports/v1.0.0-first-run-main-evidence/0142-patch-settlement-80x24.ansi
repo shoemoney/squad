@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 1 replies in progress
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  • [38;2;230;200;120msw.js[38;2;255;255;255m: [1mversioned cache[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;230;200;120m'task-v1'[38;2;255;255;255m; install caches [38;2;230;200;120mtask.html[38;2;255;255;255m; activate
+[38;2;167;139;250m [38;2;255;255;255m    deletes old caches; [38;2;230;200;120mself.clients.claim()[38;2;255;255;255m; on [38;2;230;200;120mfetch[38;2;255;255;255m, cache-first for
+[38;2;167;139;250m [38;2;255;255;255m    [38;2;230;200;120mtask.html[38;2;255;255;255m only
+[38;2;167;139;250m [38;2;255;255;255m  • Register SW inline; on [38;2;230;200;120mcontrollerchange[38;2;255;255;255m, reload once to ensure fresh HTML
+[38;2;167;139;250m [38;2;255;255;255m  [1;3mDay 3 — Single-File Assembly & Polish[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  • Inline CSS ([38;2;230;200;120m<style>[38;2;255;255;255m), JS ([38;2;230;200;120m<script type=module>[38;2;255;255;255m), HTML
+[38;2;167;139;250m [38;2;255;255;255m  • [1mCSP meta[0m[38;2;255;255;255m[48;2;0;0;0m: [38;2;230;200;120mdefault-src 'self'; script-src 'self' 'sha256-<[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m    [38;2;230;200;120mCOMPUTED_HASH_OF_INLINE_MODULE>'; style-src 'self'; connect-src 'none'[38;2;255;255;255m —
+[38;2;167;139;250m [38;2;255;255;255m    [1mhash computed at build and embedded[0m[38;2;255;255;255m[48;2;0;0;0m; documented regeneration step
+[38;2;167;139;250m [38;2;255;255;255m  • Verify [38;2;230;200;120mfile://[38;2;255;255;255m works (IndexedDB + SW allowed in Chrome/Edge/Firefox;
+[38;2;167;139;250m [38;2;255;255;255m    Safari requires [38;2;230;200;120mhttp://localhost[38;2;255;255;255m — document limitation)
+[38;2;167;139;250m [38;2;255;255;255m  • Keyboard focus order, [38;2;230;200;120maria-live[38;2;255;255;255m for toasts, native [38;2;230;200;120m<dialog>[38;2;255;255;255m for modal
+[38;2;167;139;250m [38;2;255;255;255m  [1;3mDay 4 — Acceptance Run & Release[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;167;139;250m [38;2;255;255;255m  • Manual run AT-1…AT-16
+[38;2;167;139;250m [38;2;255;255;255m  • Profile 1k tasks (generate via console)
+[38;2;167;139;250m▌[38;2;255;255;255m  • Minify inline[38;2;167;139;250m█[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m
+  ultra: this attempt 1:08 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

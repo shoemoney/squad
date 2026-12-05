@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+   • sw.js: versioned cache 'task-v1'; install caches task.html; activate
+     deletes old caches; self.clients.claim(); on fetch, cache-first for
+     task.html only
+   • Register SW inline; on controllerchange, reload once to ensure fresh HTML
+   Day 3 — Single-File Assembly & Polish
+   • Inline CSS (<style>), JS (<script type=module>), HTML
+   • CSP meta: default-src 'self'; script-src 'self' 'sha256-<
+     COMPUTED_HASH_OF_INLINE_MODULE>'; style-src 'self'; connect-src 'none' —
+     hash computed at build and embedded; documented regeneration step
+   • Verify file:// works (IndexedDB + SW allowed in Chrome/Edge/Firefox;
+     Safari requires http://localhost — document limitation)
+   • Keyboard focus order, aria-live for toasts, native <dialog> for modal
+   Day 4 — Acceptance Run & Release
+   • Manual run AT-1…AT-16
+   • Profile 1k tasks (generate via console)
+▌  • Minify inline█
+
+  ultra: this attempt 1:08 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

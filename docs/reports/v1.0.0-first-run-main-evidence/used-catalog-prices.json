@@ -1,0 +1,72 @@
+[
+  {
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "google/gemma-4-31b-it:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "particle-ai/particle-1:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "stealth/tinsel-alpha",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "recursive/flint-v1.1:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  },
+  {
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "pricing": {
+      "completion": "0",
+      "prompt": "0"
+    }
+  }
+]

@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 1 replies in progress
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m**Day 2 — Edit, complete, search.** Inline title/notes editor; `updatedAt` auto-set. Checkbox
+[3m11153 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mtoggle for `status`; CSS strikethrough for done tasks; active-before-done sort. Search input
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mfiltering the rendered list.
+[1m[38;2;167;139;250mreplying            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m
+[3m28.7 tok/s · q0     [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m**Day 3 — Backup and restore.** Export versioned JSON with download and textarea fallback. Restore
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mwith `<input type="file">`, `FileReader`, JSON.parse, schema validation, atomic `replaceAllTasks`.
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mError toasts for parse failure, schema failure, and quota errors.
+out of contest       [38;2;224;130;90m [38;2;255;255;255m
+[3m2686 tok · $0.00    [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m**Day 4 — Acceptance tests and hardening.** Run AT-1 through AT-10 against fresh and seeded
+                     [38;2;224;130;90m [38;2;255;255;255mprofiles. Test storage-full path by filling quota in dev tools. Confirm the page opens from
+                     [38;2;224;130;90m [38;2;255;255;255m`file://` and works fully offline.
+                     [38;2;224;130;90m [38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m**Day 5 — Ship v1.** Code review, keep the single file readable, publish as one HTML file.
+                     [38;2;224;130;90m [38;2;255;255;255mDocument that browser data clearing is permanent without an exported backup.
+                     [38;2;224;130;90m [38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m## Out of scope for v1
+                     [38;2;224;130;90m [38;2;255;255;255mDue dates, priorities, tags, categories, reminders, attachments, recurring tasks, multi-user sync,
+                     [38;2;224;130;90m [38;2;255;255;255mcloud backup, dark mode, keyboard shortcuts, and bulk actions. These are candidates for version 2
+                     [38;2;224;130;90m [38;2;255;255;255mafter the core loop is proven.
+                     [38;2;224;130;90m [38;2;167;139;250m@ultra · waiting[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: ernie[0m[38;2;255;255;255m[48;2;0;0;0m
+                     [38;2;224;130;90m [38;2;255;255;255mTournament · round 1 · Design a local-first task tracker for one person. It must work offline, let
+                     [38;2;224;130;90m [38;2;255;255;255musers add, edit, complete and search tasks, and export a backup they can restore. Keep the first
+                     [38;2;224;130;90m [38;2;255;255;255mversion small. Include concrete acceptance tests, failure recovery, and an implementation plan.
+                     [38;2;224;130;90m [38;2;255;255;255m@super · advanced · score 9
+                     [38;2;224;130;90m [38;2;255;255;255m@ultra · advanced · score 8
+                     [38;2;224;130;90m [38;2;255;255;255m@nano · cut · score 7
+                     [38;2;224;130;90m [38;2;255;255;255m
+  ultra: this attempt 0:36 / 10 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

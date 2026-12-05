@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 3 replies in progress
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[38;2;224;130;90m [38;2;255;255;255m  Migration Path (Post-v1)
+[38;2;224;130;90m [38;2;255;255;255m  Backup includes [38;2;230;200;120m"schemaVersion": 1[38;2;255;255;255m. Future version increments version, adds
+[38;2;224;130;90m [38;2;255;255;255m  [38;2;230;200;120monupgradeneeded[38;2;255;255;255m migrator that transforms old records on DB open. Export
+[38;2;224;130;90m [38;2;255;255;255m  always writes current schema version.
+[38;2;224;130;90m [38;2;255;255;255m  Final placements
+[38;2;224;130;90m [38;2;255;255;255m  1. @ultra
+[38;2;224;130;90m [38;2;255;255;255m  2. @super
+[38;2;224;130;90m [38;2;255;255;255m  3. @nano
+[38;2;224;130;90m [38;2;255;255;255m  /save · /export tournament · F7 details
+[38;2;224;130;90m [38;2;255;255;255m
+ [1mme · complete
+[0m[38;2;255;255;255m[48;2;0;0;0m   Blow it up: using the saved plan and original question
+   Saved plan · F7 to view
+
+[38;2;224;130;90m [38;2;255;255;255mBLOW IT UP
+[38;2;224;130;90m [38;2;255;255;255mattacking
+[38;2;224;130;90m [38;2;255;255;255m
+  ultra: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

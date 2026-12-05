@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 1 replies in progress
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  version detection fails, causing migrator to misapply transformations or reject valid backups.
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Addition · Service Worker cache-first without versioning serves stale HTML: Cache-first
+[3m36826 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  strategy with no version key or update check means updated task.html stays cached until SW
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  lifecycle evicts it. User sees old version indefinitely. [38;2;230;200;120mself.clients.claim()[38;2;255;255;255m on activate only
+[1m[38;2;167;139;250mthinking            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  takes control, doesn't invalidate cache. No [38;2;230;200;120mfetch[38;2;255;255;255m handler logic to check for updates or skip
+[3m20300 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  cache on navigation.
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Addition · Inline module script violates declared CSP and blocks execution: The file is
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  assembled with inline [38;2;230;200;120m<script type=module>[38;2;255;255;255m while CSP declares [38;2;230;200;120mscript-src 'self'[38;2;255;255;255m; without [38;2;230;200;120m'[38;2;255;255;255m
+[3m29258 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  [38;2;230;200;120munsafe-inline'[38;2;255;255;255m, a nonce, or a hash, browsers refuse to execute the inline module, so the
+                     [38;2;224;130;90m [38;2;255;255;255m  tracker never starts.
+                     [38;2;224;130;90m [38;2;255;255;255m  Addition · File System Access API backup/restore unavailable on file://: The overview promises
+                     [38;2;224;130;90m [38;2;255;255;255m  file:// operation plus File System Access API backup/restore, but that API is unavailable or
+                     [38;2;224;130;90m [38;2;255;255;255m  errors on file:// origins in major browsers. Export and Import fail for the simplest
+                     [38;2;224;130;90m [38;2;255;255;255m  deployment path.
+                     [38;2;224;130;90m [38;2;255;255;255m  Addition · File System Access API unavailable on file://: User opening task.html directly
+                     [38;2;224;130;90m [38;2;255;255;255m  cannot use Export/Import because API unavailable on file://, making backup/restore impossible.
+                     [38;2;224;130;90m [38;2;255;255;255m  Addition · CSP blocks inline script, app cannot start: Inline module script blocked by CSP,
+                     [38;2;224;130;90m [38;2;255;255;255m  preventing app execution.
+                     [38;2;224;130;90m [38;2;255;255;255m  Unchallenged vectors (6): the false-positive filter did not run on these.
+                     [38;2;224;130;90m [38;2;255;255;255m  Backup schema version inconsistency breaks migration, Service Worker cache-first without
+                     [38;2;224;130;90m [38;2;255;255;255m  versioning serves stale HTML, Inline module script violates declared CSP and blocks execution,
+                     [38;2;224;130;90m [38;2;255;255;255m  File System Access API backup/restore unavailable on file://, File System Access API
+                     [38;2;224;130;90m [38;2;255;255;255m  unavailable on file://, CSP blocks inline script, app cannot start
+                     [38;2;224;130;90m [38;2;255;255;255m  Killed appendix · 0 vectors (collapsed)
+                     [38;2;224;130;90m [38;2;255;255;255m  /save · /export blow_it_up · F7 details
+                     [38;2;224;130;90m [38;2;255;255;255m
+                      [1mme · complete
+[0m[38;2;255;255;255m[48;2;0;0;0m                        Patch the holes: fixing 7 surviving findings from Blow it up
+                        7 findings · F7 to view
+
+  ultra: this attempt 0:01 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[1m[38;2;255;210;63m┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mPatch in progress[0m[38;2;255;255;255m[48;2;0;0;0m                                                            [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Provider calls have time and silence limits. F7 opens per-member call        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m details; Esc closes help.                                                    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m A member is revising the saved plan against the finding ledger, recording    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m which findings are fixed or accepted. A reply usually takes seconds to a few [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m minutes; the room shows elapsed time and provider retries. Wait for the      [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m patched plan and its next-step menu.                                         [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Enter: Keep waiting                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Esc: Stop active work                                                        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Ctrl+C: Cancel active work                                                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m /stop: Stop the patch                                                        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mIf this went wrong[0m[38;2;255;255;255m[48;2;0;0;0m                                                           [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m You can read earlier replies while the patch runs. Completed evidence        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m remains saved if you stop.                                                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mRelated topics[0m[38;2;255;255;255m[48;2;0;0;0m                                                               [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Patch in progress · / search · Tab index                            [38;2;255;255;255m [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 21 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m│
+└[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m────────┘
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

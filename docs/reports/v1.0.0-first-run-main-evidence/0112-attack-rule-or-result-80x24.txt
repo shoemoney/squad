@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge
+Members · super · ultra · nano
+   Migration Path (Post-v1)
+   Backup includes "schemaVersion": 1. Future version increments version, adds
+   onupgradeneeded migrator that transforms old records on DB open. Export
+   always writes current schema version.
+   Final placements
+   1. @ultra
+   2. @super
+   3. @nano
+   /save · /export tournament · F7 details
+
+ me · complete
+   Blow it up: using the saved plan and original question
+   Saved plan · F7 to view
+
+ BLOW IT UP
+ ruling
+
+  judge: this attempt 0:05 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
