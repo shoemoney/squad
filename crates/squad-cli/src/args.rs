@@ -1124,12 +1124,6 @@ pub struct Plan {
     /// Output file ending in -prd.md (default: saved result path)
     #[arg(short = 'o', long)]
     pub output: Option<PathBuf>,
-    /// Approve paid stages headlessly; requires --max-usd (terminals still prompt)
-    #[arg(long, requires = "max_usd")]
-    pub yes: bool,
-    /// Hard total planning allowance in USD; each stage must fit the remaining allowance
-    #[arg(long, value_parser = parse_budget)]
-    pub max_usd: Option<f64>,
     /// Emit schemaVersion 1 JSON lines
     #[arg(skip)]
     pub json: bool,

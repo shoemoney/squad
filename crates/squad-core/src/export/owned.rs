@@ -494,6 +494,12 @@ pub fn protect(snapshot: &ExportSnapshot, id: ContestId) -> (ExportSnapshot, Vec
             if report.data.get("tuneArchive").is_some() {
                 protect_tune(&mut value["payload"]["data"], &context, &mut registry);
             }
+            if report.entry_checkpoint().is_some()
+                && let Some(Value::String(text)) =
+                    value["payload"]["data"]["tournamentEntryChunk"].get_mut("text")
+            {
+                registry.field(text, &context);
+            }
         } else {
             if kind.ends_with(".setup")
                 && !value["payload"]["sourceEventIds"]

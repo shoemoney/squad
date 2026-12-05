@@ -576,7 +576,7 @@ pub fn render(
     for (index, _) in records.into_iter().enumerate() {
         let _ = writeln!(
             out,
-            "Record {} in retained contest {id}. Technical payloads are omitted from shareable exports.",
+            "Record {} in the retained contest. Technical payloads are omitted from shareable exports.",
             index + 1
         );
     }

@@ -2734,41 +2734,24 @@ fn partial_public_artifacts(doc: &Doc, details: usize, kind: ContestKind) -> Vec
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let recovered_prd =
         kind == ContestKind::BassAckwardsPrd && super::bass_ackwards_prd::has_input_coverage(full);
-    let (record, exchange) = match full.split_once(RECORD_HEADING) {
-        Some((summary, record)) if kind == ContestKind::Tournament => {
-            // The export owns this heading. Ignore matching text inside a
-            // fenced answer or quoted source.
-            let exchange = pulldown_cmark::Parser::new(summary)
-                .into_offset_iter()
-                .find_map(|(event, range)| {
-                    use pulldown_cmark::{Event, HeadingLevel, Tag};
-                    (matches!(
-                        event,
-                        Event::Start(Tag::Heading {
-                            level: HeadingLevel::H3,
-                            ..
-                        })
-                    ) && summary[range.clone()].trim()
-                        == super::TOURNAMENT_EXCHANGE_HEADING.trim())
-                    .then(|| summary[range.start..].trim_end())
-                });
-            (record, exchange)
-        }
-        Some((_, record)) => (record, None),
-        None => (full, None),
-    };
-    let with_exchange = |rendered: String| {
+    let boundary = super::readable::heading_range(full, "## Complete record");
+    let (record, exchange) = boundary.map_or((full, None), |range| {
+        let summary = &full[..range.start];
+        let exchange = (kind == ContestKind::Tournament)
+            .then(|| {
+                super::readable::heading_range(summary, super::TOURNAMENT_EXCHANGE_HEADING.trim())
+            })
+            .flatten()
+            .map(|range| summary[range.start..].trim_end());
+        (full[range.end..].trim_start_matches('\n'), exchange)
+    });
+    let with_exchange = |mut rendered: String| {
         if let Some(exchange) = exchange
-            && let Some(details) = rendered.find("\n## Run details\n")
+            && let Some(details) = super::readable::heading_range(&rendered, "## Run details")
         {
-            format!(
-                "{}\n{exchange}\n\n{}",
-                &rendered[..details],
-                &rendered[details + 1..]
-            )
-        } else {
-            rendered
+            rendered.insert_str(details.start, &format!("{exchange}\n\n"));
         }
+        rendered
     };
     let full = strip_saved_line(strip_note(record));
     // The second line is an app-owned header field, never an answer body.

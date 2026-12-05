@@ -367,6 +367,18 @@ pub(super) fn document(markdown: &str) -> String {
     document_with_references(markdown, true)
 }
 
+/// Find an application heading without matching quoted Markdown or fences.
+pub(super) fn heading_range(markdown: &str, heading: &str) -> Option<std::ops::Range<usize>> {
+    use pulldown_cmark::{Event, Parser, Tag};
+    Parser::new(markdown)
+        .into_offset_iter()
+        .find_map(|(event, range)| {
+            (matches!(event, Event::Start(Tag::Heading { .. }))
+                && markdown[range.clone()].trim() == heading)
+                .then_some(range)
+        })
+}
+
 pub(super) fn saved_document(markdown: &str) -> String {
     document_with_references(markdown, false)
 }

@@ -36,7 +36,7 @@ squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|faf0d7109c8a5972|1
-squad-cli/src/args.rs|8950f1c5141cdc89|1
+squad-cli/src/args.rs|c37e2ffac1b59037|1
 squad-cli/src/async_runtime.rs|185a95ada9755a30|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|a2fcf862ff83bbaa|1
@@ -109,7 +109,7 @@ squad-core/src/bus/mod.rs|ffbd9ae74364a2d2|1
 squad-core/src/constraints.rs|29974443227d7aec|1
 squad-core/src/contest_failure.rs|37dc64829c995b31|1
 squad-core/src/export/advice.rs|8fa7b98f895a0bde|1
-squad-core/src/export/bass_ackwards_prd.rs|22398add3ad6ad13|1
+squad-core/src/export/bass_ackwards_prd.rs|8b6527d2dac91d99|1
 squad-core/src/export/blow_it_up.rs|5469412571741777|1
 squad-core/src/export/census.rs|cb02a5d980e82304|1
 squad-core/src/export/crosscheck.rs|4ba4b13c90d5c9ce|1
@@ -117,15 +117,15 @@ squad-core/src/export/debugging.rs|0c68dfa84ffcdac5|1
 squad-core/src/export/decide.rs|f833309052fc1831|1
 squad-core/src/export/forecast.rs|032b9fcce40cadd7|1
 squad-core/src/export/forge.rs|812db33de9edd1c6|1
-squad-core/src/export/mod.rs|b30178bf6bd1a0f7|1
+squad-core/src/export/mod.rs|8e337d468418874b|1
 squad-core/src/export/negative_nancy.rs|4375df117885d371|1
 squad-core/src/export/negotiate.rs|5101c9dcd389003b|1
-squad-core/src/export/owned.rs|0eb84b4676fd2480|1
+squad-core/src/export/owned.rs|9eb48ae423395e53|1
 squad-core/src/export/probe.rs|260bf96cf17042d6|1
 squad-core/src/export/rank.rs|ed9dfcffb3e71bd0|1
-squad-core/src/export/readable.rs|00a5600800071f16|1
+squad-core/src/export/readable.rs|d272a170f54b004c|1
 squad-core/src/export/readback.rs|fea07ef066503ab9|1
-squad-core/src/export/result.rs|7592abb9d9c00082|1
+squad-core/src/export/result.rs|b7cfc363294e076b|1
 squad-core/src/export/survey.rs|de43e75bbb382333|1
 squad-core/src/export/tournament.rs|87b8d509ba8cc122|1
 squad-core/src/export/tournament_votes.rs|c731921043b46df6|1

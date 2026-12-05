@@ -202,9 +202,8 @@ pub(crate) fn export_with_checkpoint_scrubber(
         }
     }
     if !archive.is_empty() {
-        let before_record = output
-            .find("\n## Complete record\n")
-            .unwrap_or(output.len());
+        let before_record = readable::heading_range(&output, "## Complete record")
+            .map_or(output.len(), |range| range.start);
         output.insert_str(before_record, &archive);
     }
     let originals = original_inputs(&snapshot.events, id)
