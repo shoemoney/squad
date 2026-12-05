@@ -158,3 +158,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-14.md | core 9538c923 | New: daily-limited pool trips approval latch below the approved ceiling; Start refusal causes still collapse |
 | fix-check-core-unit-15.md | core 2c7d0577 | Repair OK; new: judge budget refusal can requeue, pre-wire cap refusal mislabeled as overcharge |
 | fix-check-core-unit-16.md | core f7a7059bc | New: idless in-band SSE error classified definite, allows paid resend |
+| fix-check-saved-documents-4.md | saved docs 67dadb729 | 4 new: raw provider diagnostics, dropped user input, table pipes, Cancel as write failure |
