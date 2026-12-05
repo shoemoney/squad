@@ -1,7 +1,7 @@
 {
   "crates/squad-cli/src/cli.rs": "f1a9c3c139b459475aa56a9fd0901c087d9d4cdcf7b8ccd2cda8ff458af721e9",
   "crates/squad-cli/src/lib.rs": "27be339a018cf3387cce4b3df8b6af89535b271556b10ebb5d1f370eb968227c",
-  "crates/squad-cli/src/main.rs": "feaffb580566308e7e26be676342e08c6a82221e5de5d344330f26121dc88b86",
+  "crates/squad-cli/src/main.rs": "a7651dfe061956093f001a9d8473319c889634caa3517dff7629b22d159651cf",
   "crates/squad-cli/src/models.rs": "8f72679fb7057928e7b5d3e5b127edf2df5767f4a711a645a2fe4460399d55fb",
   "crates/squad-cli/src/onboarding.rs": "5b6b974548f173caf9df9fa2314bd947d66cc89b27aa64a3042f30275aea26b8",
   "crates/squad-cli/src/sessions.rs": "0293a613a8037302ef6446e4bc80f834fe51930229b86f5fe09aaf2fd53cf7a7",
@@ -89,7 +89,7 @@
   "crates/squad-tui/src/plan_chain.rs": "8bcdd7b6eed034989db703f3de5dd7f41cfe5680b97a2eba4995960f1cad8450",
   "crates/squad-tui/src/quotes.rs": "eccaff4e48c66f41548db9492ee4c19490177a4c9eb503b2c05f3b8ce3fdb882",
   "crates/squad-tui/src/readiness_admission.rs": "5eb705a51834245a3a0ebcaba94690aaee1c3be8ddb991dc98fed3e02c813159",
-  "crates/squad-tui/src/recovery.rs": "d0e878eaf4b531de8a6bbb27b532fdfa10039a1c27aa712dd1e7ab77de20cc49",
+  "crates/squad-tui/src/recovery.rs": "32a5334d82f91c684e0f16b8b9851d382b57e3efd80d79d4c498546db591e8ec",
   "crates/squad-tui/src/review_state.rs": "17988b8ad7db4b65b2d2bf06a86c10aff4920820870d88a11b4dbe224d47709d",
   "crates/squad-tui/src/room_adapter.rs": "08867cb7474af657a443ce6cbb2e62cf6d8de4bfd1e0c3124945935f5a317d90",
   "crates/squad-tui/src/save.rs": "4a76cd0b6bf0e1ca2a7112680f81494b3809b3a04c249a5b9436f9dad5bc8ef9",

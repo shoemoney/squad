@@ -548,7 +548,7 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
         let mut snapshot = debate();
         let work_id = uuid(401);
         snapshot.events.push(event(400, "work.state", json!({"workId":work_id,"triggerEventId":uuid(1),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","contestId":CONTEST,"error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false,"workId":work_id}})));
-        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe}}})));
+        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe},"legacy":{"kind":"message.final","payload":{"error":{"code":"PROVIDER_ERROR","text":"Bearer export-canary-40717"}}}}})));
         struct Source(ExportSnapshot);
         impl ExportSource for Source {
             fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
@@ -565,6 +565,7 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
             for private in [
                 "sk-or-v1-another",
                 "another-private-token",
+                "export-canary-40717",
                 "PRIVATE_FULL_REQUEST_BODY",
             ] {
                 assert!(

@@ -722,5 +722,20 @@ mod presentation_tests {
         }
         assert!(app.session.error_payload.is_some());
         assert!(app.pending.is_none());
+        while {
+            let menu = &app.recovery_menu_view.as_ref().unwrap().1;
+            menu.selected != menu.exit
+        } {
+            assert!(key(
+                &mut app,
+                &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)
+            ));
+        }
+        assert!(key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+        ));
+        assert!(decision(&app).is_none());
+        assert!(app.pending.is_none());
     }
 }
