@@ -13,6 +13,8 @@ All four failures reproduce at **80×24 and 120×36**. They remain executable as
 
 These need changes to focus/record projection or Patch lifecycle routing. They were not changed speculatively in this coverage slice.
 
+**2026-12-03 release update:** Transcript selection includes eligible case events. F1 can identify an in-flight reply from a saved Patch action and open Patch progress.
+
 ## Scope and result
 
 The original slice contains **93 GAP rows: 46 help topics and 47 bindings**. Final evidence proves **84 rows**, retains **4 XFAIL rows**, and identifies **5 reference-only exceptions**. Nothing outside the slice receives a new journey mapping.
@@ -21,7 +23,7 @@ The final post-merge run executed 80 journeys in **239.495 seconds**: 72 PASS an
 
 The built candidate's Rust source is `b6270a150ae1826cbf19c184fdfd444ceb07edc7`; the final driver is in `8186e4e`. The branch merged `origin/release-1.0.0` at `2ba7d61870950151927dd6108ac7de76f586b9fc`. A full slice run also completed before that merge.
 
-[Machine-readable slice evidence](tui-slice-c-results.json) records all 93 row dispositions, executed geometries, journey results, candidate/fixture/driver hashes, and workspace-gate reruns. Raw PTY frames, ANSI, recordings, structural journals and private synthetic stores remain in `/tmp/squad-slice-c-release-final/`. No private settings or databases are committed.
+[Machine-readable slice evidence](tui-slice-c-results.json) records all 93 row dispositions, executed geometries, journey results, candidate/fixture/driver hashes, and workspace-gate reruns. The 2026-12-03 run stored raw PTY frames, ANSI, recordings, structural journals and private synthetic stores in `/tmp/squad-slice-c-release-final/`. No private settings or databases are committed.
 
 ## Product defects fixed
 
@@ -56,7 +58,7 @@ Every failed case was rerun individually with its original deadline:
 
 The remaining core failure is `hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection`: it still timed out after 15 seconds alone. It is unresolved; no test or deadline was changed. The evidence JSON lists every rerun's exact name, command, duration, result, log path and hash.
 
-After the small accounting wording fix, the unchanged accounting assertion passed alone, both inventory/staleness tests passed, formatting passed, and the complete slice was rebuilt and rerun with the results above. The full workspace gate was not repeated after that wording fix. Its log is `/tmp/squad-slice-c-gate.log`; isolated rerun results are `/tmp/squad-slice-c-isolated-reruns.json`.
+After the small accounting wording fix, the unchanged accounting assertion passed alone, both inventory/staleness tests passed, formatting passed, and the complete slice was rebuilt and rerun with the results above. The full workspace gate was not repeated after that wording fix. On 2026-12-03 the gate wrote its log to `/tmp/squad-slice-c-gate.log` and its isolated rerun results to `/tmp/squad-slice-c-isolated-reruns.json`.
 
 The gate used the requested environment-unset command, `CARGO_BUILD_JOBS=6`, and `/Users/shoemoney/squad-targets/e2e-tui-c`, with one build at a time.
 

@@ -98,7 +98,7 @@ The render loop exposes a post-render effects pass and an effects manager hook. 
 
 Enable raw mode, the alternate screen, bracketed paste, and mouse capture for the session. Restore terminal modes, keyboard enhancements, cursor visibility, and synchronized-output state on normal exit, initialization failure, drawing failure, and panic.
 
-Ctrl+C, empty-draft Ctrl+D, and `q` outside the input invoke the shared shutdown lifecycle before leaving the process. Shutdown and unfinished-work recovery remain owned by Room API and CLI and Protocol, store and bus.
+Ctrl+C and `q` from transcript focus invoke the shared shutdown lifecycle before leaving the process. Shutdown and unfinished-work recovery remain owned by Room API and CLI and Protocol, store and bus.
 
 Logs use the Foundations file logging configuration. Logs must not write to the terminal while the TUI is active.
 
@@ -371,7 +371,7 @@ The typed direct debate request remains pending until admission. It becomes a du
 
 Display `WAITING_FOR_DEBATERS` while earlier work drains. Ordinary messages addressed to debaters during a debate appear queued. Other members remain usable. A second contest request displays `A {kind} is already running. Stop it before starting another.` using the active contest's kind. Held-message history delivery and frozen round boundaries remain owned by the contest engine.
 
-Every `$verb` mode displays its authoritative model-call count and cost estimate before starting its contest work. Tournament and grill preflight use the shared contest engine's plan and confirmation contracts, including admission against the remaining daily amount. A pending pick occupies the room's one active contest slot.
+The original design called for every mode to display a model-call count and estimate before starting. **2026-12-04 release note:** The interface shows paid estimates when approval is required. Tournament and grill preflight use the shared contest engine's plan and confirmation contracts, including admission against the remaining daily amount. A pending pick occupies the room's one active contest slot.
 
 Expanded blocks show debate ID, debaters, topic, original solutions, retained instruction, effective rounds, state, and round markers. Turns stack vertically in stable participant order. Show parallel streams independently, including retries, forfeits, truncation or filtering indicators, and closing statements.
 
@@ -663,7 +663,7 @@ Verify terminal behavior directly on the release platforms, including supported 
 
 | Key | Action |
 |---|---|
-| Enter | Accept active completion; otherwise submit valid input when input has focus |
+| Enter | Accept completion when selected with Tab or when it changes the token. Otherwise submit valid input from the composer |
 | Ctrl+J, Alt+Enter | Insert an explicit newline |
 | Shift+Enter | Insert a newline when the terminal distinguishes it |
 | Left, Right | Move the input cursor by grapheme |
@@ -671,7 +671,7 @@ Verify terminal behavior directly on the release platforms, including supported 
 | Home, End | Move to start or end of the visual input row |
 | Alt+Up, Alt+Down | Navigate accepted input history and restore the saved draft |
 | Page Up, Page Down | Page transcript by its height minus two rows |
-| Ctrl+Home, Ctrl+End | Move to oldest loaded transcript position or live tail |
+| End | Return to the live transcript |
 | Tab | Open completion or accept its highlighted item |
 | Ctrl+R | Reinsert previous accepted recipients at the caret |
 | Escape | Close the topmost transient element first; otherwise request global stop, requiring a second Escape within 2 s during a contest |
@@ -682,7 +682,7 @@ Verify terminal behavior directly on the release platforms, including supported 
 | Enter or Down, Shift+Enter or Up | Move to the next or previous match while search is open |
 | Up, Down with transcript focus | Navigate messages |
 | Space with transcript focus | Toggle focused-message selection |
-| Enter with participant focus | Insert the participant mention |
+| Up, Down in participant details | Move through the roster |
 | Enter with transcript focus | Open labeled message actions |
 | Enter with action focus | Activate the labeled action |
 | F12 | Toggle the debug pane |

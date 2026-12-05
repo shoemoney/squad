@@ -48,7 +48,7 @@ Roster variables use `SQUAD_MODEL_<NICK>`. Verify file order, lowercase nick val
 
 Concrete slugs are validated against the startup catalog. A `~...-latest` alias is probed at startup and its concrete response `model` is fixed until restart. The probe sends `max_tokens: 16` with the lowest reasoning setting the model accepts; on a 400 it retries once with `max_tokens: 2048`. Every completion uses the resolved concrete slug. Verify stored concrete identities, the version shown next to each nick, per-attempt response `model` recording, mismatch warnings, and mismatch reporting by `squad doctor`. Do not infer a model from a naming pattern.
 
-Timeouts, attempt counts, queue depth, output token ceilings, reasoning budgets, message size limits, preflight expiry, work leases, and channel capacities are compile-time constants in `squad-protocol`.
+Shared defaults and limits, including work attempt counts, message size, and leases, are defined in `squad-protocol`. Configuration can select reasoning effort and set word limits.
 
 Verify the optional environment variables owned by **Foundations**: `SQUAD_BANNERS` accepts `on` by default, `compact`, or `off`; `SQUAD_FX` accepts `full` by default, `lite`, or `off`. Automatic lite mode applies only when `SQUAD_FX` is unset. Also verify `SQUAD_REASONING_EFFORT_<NICK>`, `SQUAD_PLAN_WORDS`, and `SQUAD_FX_DEBUG`, where `1` shows the effects-grade tag.
 
@@ -81,7 +81,7 @@ Enforce canonical limits through their owning sections. TUI validation provides 
 - Bounded ingress, mailbox wake-ups, feed delivery, and durable paging follow **Protocol, store and bus** and **Room API and CLI**.
 - The TUI loads recent events first and pages older events on scroll through `RoomHandle.page_events`.
 - At the storage ceiling, reject new work with `STORAGE_LIMIT`, preserve history, and provide markdown export and `/clear` guidance.
-- There is no automatic retention deletion in v1. `/clear` is the only room-deletion operation. It deletes the room’s rows, including its scoreboard, in one transaction and then runs `VACUUM`, following **Protocol, store and bus**. It does not reset the session-local daily spending total.
+- There is no automatic retention deletion in v1. `/clear` deletes the active room’s transcript, contest records, and scoreboard in one transaction and then attempts `VACUUM`, following **Protocol, store and bus**. Deleting a saved session is a separate operation. It does not reset the session-local daily spending total.
 
 TUI readability, resizing, transcript navigation, and keyboard behavior follow **TUI (Ratatui)**.
 
@@ -216,7 +216,7 @@ Reconcile reservations against the attempt accounting owned by **Agents and Open
 > ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
 
 
-At the daily max, reject new paid generation requests, including queued calls that have not been dispatched, with `DAILY_MAX_REACHED`. In-flight calls finish. With the default max, the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` Format the amount from the configured max. Refuse a contest before it starts when its preflight estimate would exceed the remaining daily amount, using the same code. New requests may proceed on the next local day or after the max is raised, subject to reservations and the owning admission contract.
+At the daily max, reject new paid generation requests, including queued calls that have not been dispatched, with `DAILY_MAX_REACHED`. In-flight calls finish. The refusal shows the configured session limit and, when known, the required amount and funds available after existing reservations. Refuse a contest before it starts when its preflight estimate would exceed the remaining daily amount, using the same code. New requests may proceed on the next local day or after the max is raised, subject to reservations and the owning admission contract.
 
 The daily total counts only Squad’s own calls. It does not include other applications using the same key. In-flight calls and uncertain billing mean the local daily max is not a guaranteed provider invoice cap.
 

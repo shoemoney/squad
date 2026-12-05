@@ -233,9 +233,9 @@ caught a new proof-fixture setup error (two members where tune requires three),
 which was fixed before the final measured 60 runs. No product assertion failed
 in that smoke. Only processes started by this task were stopped.
 
-The final measured logs, binary SHA256s, load samples and individual exit codes
-are in `/tmp/squad-ci-contention-final/`. The exact measurement driver is
-`/tmp/squad-contention-final.py`; these remain after `cargo clean`.
+On 2026-11-30 the final run wrote logs, binary SHA256s, load samples and
+individual exit codes to `/tmp/squad-ci-contention-final/`. The run used
+`/tmp/squad-contention-final.py`, outside the build directory.
 
 The deliberately stalled proof uses commit-only admission of a real three-member
 OneShot tune contest, with no wake. Its isolated child exits unsuccessfully at
@@ -246,15 +246,15 @@ timed out waiting for deliberately stalled tune contest to complete after 100ms 
 ```
 
 The shorter base budget keeps this regression check fast; it uses the same
-`Deadline` and multiplier implementation as the 15s and 90s guards. The raw
-proof output is `/tmp/squad-stalled-proof.log`.
+`Deadline` and multiplier implementation as the 15s and 90s guards. The 2026-11-30 proof wrote its raw
+output to `/tmp/squad-stalled-proof.log`.
 
 There is no behavioral failure or persistently stuck workflow in these samples.
 A separate multiplier-1 `happy_prd` probe passed in **35.28s wall / 35.05s user
 CPU / 0.13s system**, peaking at 66,364 KiB RSS. The debug PRD fixture therefore
 has substantial CPU cost in addition to scheduling pressure. This is a useful
 profiling candidate for the speed branch's optimization work; it does not prove
-a release-mode product performance regression. Raw evidence is
+a release-mode product performance regression. The 2026-11-30 probe wrote raw evidence to
 `/tmp/squad-prd-profile.log`. No assertion was relaxed to accommodate that cost.
 The contention test covers CPU/scheduler load, not recovery from host-wide memory
 exhaustion. Product timing/performance assertions remain strict.

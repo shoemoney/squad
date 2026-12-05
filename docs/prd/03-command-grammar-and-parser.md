@@ -772,7 +772,7 @@ Invalid `/accept` cell syntax uses `INVALID_COMMAND` with `Invalid cellId; find 
 
 For invalid slash identifiers, `{argument}` is exactly `debateId`, `messageId`, `cellId`, or `id`, as applicable.
 
-For the occupied-room error, `{kind}` is the active contest’s lowercase kind: `debate`, `tournament`, `grill`, `census`, `crosscheck`, `survey`, or `probe`. For the daily-max error, `{max}` is formatted with two decimal places; the default produces `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.`
+For the occupied-room error, `{kind}` names the active contest. The daily-max error shows the configured session limit and includes required and available amounts when known.
 
 Missing recipients use `RECIPIENT_REQUIRED`; unknown recipients use `UNKNOWN_RECIPIENT`. Reserved future commands use `COMMAND_NOT_IMPLEMENTED`. Shared-topic failures use `DEBATE_TOPIC_MISMATCH`; daily-max failures use `DAILY_MAX_REACHED`. Occupied-room, contest-admission, and pick failures use the canonical code assignments in **Message protocol and bus**.
 
@@ -1025,6 +1025,5 @@ and `PRD_HUMAN_REVIEW` (0, 0–1) to the existing three stored variables. Admiss
 freezes the effective inline value before pricing. Optional `SQUAD_<NAME>` seeds
 remain absent from `.env.example`.
 
-Each enabled mode adds `/export <mode> [id]`. The complete scope inventory has
-nineteen scopes, including `room`; room export takes no contest ID. Shell contest
+Export accepts `/export <mode> [id]` for the enabled export scopes listed in command help. The `room` scope takes no contest ID. Shell contest
 export takes an explicit ID, while room controls can resolve a retained report.

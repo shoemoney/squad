@@ -32,8 +32,8 @@ Seven current contracts fail against this older beta:
 
 These are retained FAIL results, not expected passes. The resumed-room check sees both recovered replies; its new idle-hint assertion fails before attempting exit, so it does not show that recovery itself failed. The first four are visible
 flow/contract differences; this run does not prove that the beta cannot finish a
-chain when driven according to its older interface. Exact assertions and rendered
-screens remain in `/tmp/squad-tui-final-release-installed-r2/pty-*.log`. The development
+chain when driven according to its older interface. The 2026-12-03 check captured exact assertions and rendered
+screens in `/tmp/squad-tui-final-release-installed-r2/pty-*.log`. The development
 candidate is checked separately against the same current contracts.
 
 The run used the existing prebuilt native PTY kit with SQUAD_E2E_BINARY pointing
