@@ -180,3 +180,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-never-guess-13.md | never guess 0a97f1ec8 (Kimi) | 3 low test gaps only; lane accepted, gaps on the 1.0.x list |
 | docs-readme-claims-3.md | README 09c4d9bb9 (Kimi) | Clean: no false claims, links, images, attribution or secrets |
 | billing-rc-repairs-kimi-2.md | billing RC b07a7959b..bad0fc581 (Kimi) | All 7 ordered money-test items closed fully, none vacuous; no weakened assertions; test-only delta |
+| fix-check-tournament-10.md | tournament a6000785a (Kimi) | Sparse anchors in place; tail: 100 MB single record re-read per page, patch spans grow with round count (both deferred to 1.0.x: bounded by max output and entrant count), truncation maps to UnexpectedEof (fix now) |
