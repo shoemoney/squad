@@ -879,7 +879,8 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
     let (setup_json, plan_json): (String, String) = db
         .query_row(
-            "SELECT r.setup_json,c.plan_json FROM census_runs r JOIN contests c USING(contest_id)",
+            "SELECT setup_json, (SELECT payload FROM events WHERE kind='contest.preflight' ORDER BY seq DESC LIMIT 1)
+         FROM census_runs",
             [],
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
@@ -954,6 +955,14 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
         ceiling
     );
     let (old_forecast, old_ceiling) = calculate(false);
+    eprintln!(
+        "Census quote in microdollars: before wire schema {old_forecast}/{old_ceiling}; with wire schema {forecast}/{ceiling}"
+    );
+    assert_eq!(db.query_row(
+        "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [],
+        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
+    ).unwrap(), (0, 0, 0));
     assert_eq!((old_forecast + 5000) / 10000, 85);
     assert_eq!(old_ceiling.div_ceil(10000), 267);
     assert!(!out.contains("Accepted"));
