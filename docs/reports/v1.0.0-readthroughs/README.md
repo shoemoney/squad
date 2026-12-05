@@ -164,3 +164,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-17.md | core 138cbd770 | Paid-retry fix closed; open: prepared Forge peer can send after an unknown-outcome pause; refusal codes; Failure wrapping |
 | fix-check-never-guess-10.md | never-guess a786e4179 | Expiry race closed; 1 medium (newer-db recovery diagnostic), 2 low; owner full runs show 47 CLI / 44 TUI failures |
 | fix-check-saved-documents-5.md | saved docs 44fc7d31f | 2 new: hidden HTML comment marks finding fixed; room failure summary lacks cause/next step |
+| fix-check-tournament-6.md | tournament 6c5707b10 | No High; 3 medium (archive shows checkpoint fragments, discard prompt drops paste/no default, older honorary critiques missing), 1 low |
