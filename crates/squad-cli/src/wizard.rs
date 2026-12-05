@@ -1046,6 +1046,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             None
         };
         if !free_only {
+            use scan_admission::ClippedConsent;
             let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
                 let estimate = match &paid_admission {
@@ -1062,8 +1063,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     &[],
                 );
                 let mut painted_quote = None;
-                let mut quote_clipped = false;
-                let mut resize_only = false;
+                let mut clipped = None;
                 terminal
                     .draw(|f| {
                         if paid_admission
@@ -1094,13 +1094,12 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             && let Some(admission) = &paid_admission
                         {
                             painted_quote = admission.painted_quote(f.area(), f.buffer_mut());
-                            quote_clipped = painted_quote.is_none() && !admission.refused();
-                            if quote_clipped {
-                                resize_only = !scan_admission::render_resize_consent(
+                            if painted_quote.is_none() && !admission.refused() {
+                                clipped = Some(scan_admission::render_resize_consent(
                                     f.area(),
                                     f.buffer_mut(),
                                     include_paid,
-                                );
+                                ));
                             }
                         }
                         if let Some(help) = &scan_help {
@@ -1155,12 +1154,24 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                     "Enter or f checks free models. No paid models are available to check."
                                 } else if paid_admission.as_ref().is_some_and(|a| a.refused()) {
                                     "Paid checks are unavailable. Press f for free checks or Esc to go Back."
-                                } else if resize_only {
-                                    "Make the window larger to see the scan choices."
-                                } else if quote_clipped && include_paid {
-                                    "Enter goes Back without checks. Make the window larger to read the paid maximum. Press f for free checks."
-                                } else if quote_clipped {
-                                    "Enter or f checks free models. Make the window larger to read the paid maximum and see the paid choice."
+                                } else if let Some(layout) = clipped {
+                                    match (layout, include_paid) {
+                                        (ClippedConsent::ResizeOnly, _) => {
+                                            "Make the window larger to see the scan choices."
+                                        }
+                                        (ClippedConsent::Compact, true) => {
+                                            "Enter goes Back without checks. Make the window larger to see the scan choices."
+                                        }
+                                        (ClippedConsent::Compact, false) => {
+                                            "Enter checks free models. Make the window larger to see the paid choice."
+                                        }
+                                        (ClippedConsent::Full, true) => {
+                                            "Enter goes Back without checks. Make the window larger to read the paid maximum. Press f for free checks."
+                                        }
+                                        (ClippedConsent::Full, false) => {
+                                            "Enter or f checks free models. Make the window larger to read the paid maximum and see the paid choice."
+                                        }
+                                    }
                                 } else if include_paid
                                     && paid_admission
                                         .as_ref()
@@ -1175,7 +1186,15 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             ));
                             scan_help = Some(help);
                         }
-                        bindings::FREE_MODELS | bindings::ENTER if resize_only => (),
+                        bindings::FREE_MODELS
+                            if matches!(
+                                clipped,
+                                Some(ClippedConsent::Compact | ClippedConsent::ResizeOnly)
+                            ) =>
+                        {
+                            continue;
+                        }
+                        bindings::ENTER if clipped == Some(ClippedConsent::ResizeOnly) => continue,
                         bindings::FREE_MODELS => {
                             include_paid = false;
                             break;

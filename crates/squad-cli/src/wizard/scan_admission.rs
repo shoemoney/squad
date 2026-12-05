@@ -598,24 +598,35 @@ pub(super) fn render_free_consent(
         .render(body, buffer);
 }
 
-/// Returns whether the selected scan action and a way back both fit.
+/// The controls painted when the paid quote does not fit.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum ClippedConsent {
+    ResizeOnly,
+    Compact,
+    Full,
+}
+
 pub(super) fn render_resize_consent(
     area: ratatui::layout::Rect,
     buffer: &mut ratatui::buffer::Buffer,
     include_paid: bool,
-) -> bool {
+) -> ClippedConsent {
     use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
     Clear.render(area, buffer);
     if area.width < 42 || area.height < 4 {
         let text = match (area.width, area.height, include_paid) {
-            (20.., 2.., true) => "> Back (recommended)\nEnter/Esc Back\nMake window larger",
-            (20.., 2.., false) => "> Free (recommended)\nEnter · Esc Back\nMake window larger",
+            (20.., 2.., true) => "> Back (recommended)\n↵/Esc Back · Resize",
+            (20.., 2.., false) => "> Free (recommended)\n↵ Esc Back · Resize",
             (17.., 0..=1, _) => "Resize · Esc Back",
             (_, 0..=1, _) => "Resize / Esc",
             _ => "Resize window\nEsc Back",
         };
         Paragraph::new(text).render(area, buffer);
-        return area.width >= 20 && area.height >= 2;
+        return if area.width >= 20 && area.height >= 2 {
+            ClippedConsent::Compact
+        } else {
+            ClippedConsent::ResizeOnly
+        };
     }
     let choices = if include_paid {
         "> [Enter/Esc/q] Back (recommended)
@@ -631,7 +642,7 @@ Make the window taller or wider to read the paid scan maximum.
     ))
     .wrap(Wrap { trim: false })
     .render(area, buffer);
-    true
+    ClippedConsent::Full
 }
 
 pub(super) fn render_review(
@@ -758,7 +769,10 @@ mod tests {
         let area = ratatui::layout::Rect::new(0, 0, 20, 2);
         for (include_paid, selected) in [(false, "Free"), (true, "Back")] {
             let mut buffer = ratatui::buffer::Buffer::empty(area);
-            assert!(render_resize_consent(area, &mut buffer, include_paid));
+            assert_eq!(
+                render_resize_consent(area, &mut buffer, include_paid),
+                ClippedConsent::Compact
+            );
             let row = |y| -> String { (0..area.width).map(|x| buffer[(x, y)].symbol()).collect() };
             assert!(
                 row(0).starts_with(&format!("> {selected} (recommended)")),
@@ -766,6 +780,7 @@ mod tests {
                 row(0)
             );
             assert!(row(1).contains("Esc Back"), "{}", row(1));
+            assert!(row(1).contains("Resize"), "{}", row(1));
         }
     }
 
@@ -773,7 +788,10 @@ mod tests {
     fn resize_notice_keeps_escape_when_the_default_cannot_fit() {
         let area = ratatui::layout::Rect::new(0, 0, 18, 2);
         let mut buffer = ratatui::buffer::Buffer::empty(area);
-        assert!(!render_resize_consent(area, &mut buffer, false));
+        assert_eq!(
+            render_resize_consent(area, &mut buffer, false),
+            ClippedConsent::ResizeOnly
+        );
         let screen: String = buffer.content().iter().map(|cell| cell.symbol()).collect();
         assert!(screen.contains("Resize window"));
         assert!(screen.contains("Esc Back"));

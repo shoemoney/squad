@@ -555,6 +555,69 @@ async fn clipped_saved_paid_consent_help_describes_back_and_resize() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compact_saved_paid_ignores_hidden_free_scan() {
+    for (cols, rows) in [(20, 2), (30, 3)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let mut pty = consent(root.path(), &server.base_url, true, (80, 24));
+        let compact = |s: &str| s.contains("> Back (recommended)") && !s.contains("Free scan");
+        pty.resize(cols, rows);
+        pty.wait_for("compact Back choice", compact);
+        // Help acknowledges that the earlier f event was processed.
+        pty.send(b"f\x1bOP");
+        pty.wait_for("Help or an unintended scan", |s| {
+            s.contains("Terminal too small") || !server.ping_requests().is_empty()
+        });
+        assert!(server.ping_requests().is_empty());
+        assert!(server.probe_requests().is_empty());
+        pty.send(b"\x1b");
+        pty.wait_for("same compact consent after Help", compact);
+        pty.resize(80, 24);
+        pty.wait_for("restored consent", |s| {
+            s.contains("Approve this exact paid scan")
+        });
+        exit_setup(&mut pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compact_free_first_resize_restores_paid_maximum_before_approval() {
+    let root = tempfile::tempdir().unwrap();
+    let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = consent(root.path(), &server.base_url, false, (80, 24));
+    pty.resize(20, 2);
+    pty.wait_for("compact free default and resize cue", |s| {
+        s.contains("> Free (recommended)") && s.contains("↵ Esc Back · Resize")
+    });
+    pty.send(b"a\x1bOP");
+    pty.wait_for("Help or an unintended scan", |s| {
+        s.contains("Terminal too small") || !server.ping_requests().is_empty()
+    });
+    assert!(server.ping_requests().is_empty());
+    assert!(server.probe_requests().is_empty());
+    pty.resize(80, 24);
+    pty.wait_for("Help after resize", |s| s.contains("Approve a model scan"));
+    pty.send(b"\x1b");
+    pty.wait_for("restored exact paid maximum", |s| {
+        s.contains("Exact scan maximum: $") && s.contains("Optional paid scan (billed)")
+    });
+    assert!(server.ping_requests().is_empty());
+    pty.send(b"a");
+    pty.wait_for("approved scan", |s| s.contains("Choose models"));
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .any(|model| !model.ends_with(":free"))
+    );
+    exit_setup(&mut pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn narrow_setup_enter_checks_free_and_escape_goes_back() {
     for key in [b"\r".as_slice(), b"\x1b".as_slice()] {
         let root = tempfile::tempdir().unwrap();
@@ -564,7 +627,7 @@ async fn narrow_setup_enter_checks_free_and_escape_goes_back() {
         let mut pty = consent(root.path(), &server.base_url, false, (80, 24));
         pty.resize(20, 2);
         pty.wait_for("compact setup choices", |s| {
-            s.contains("> Free (recommended)") && s.contains("Enter · Esc Back")
+            s.contains("> Free (recommended)") && s.contains("↵ Esc Back · Resize")
         });
         pty.send(key);
         pty.wait_for("key consumed at 20×2", |s| {
