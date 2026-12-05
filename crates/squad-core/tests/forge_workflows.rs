@@ -1515,6 +1515,17 @@ async fn approved_forge_overbill_blocks_every_later_stage_send() {
         .unwrap(),
         0
     );
+    let latch: (String, i64, i64) = db
+        .query_row(
+            "SELECT json_extract(map_json,'$.code'),json_extract(map_json,'$.approvedMicros'),
+                json_extract(map_json,'$.exposureMicros')
+         FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded'",
+            [plan.contest_id.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((&*latch.0, latch.1), ("COST_EXCEEDED_APPROVAL", bound));
+    assert!(latch.2 >= 3_000_000);
     let later_posts = f
         .fake
         .captured_bodies()
