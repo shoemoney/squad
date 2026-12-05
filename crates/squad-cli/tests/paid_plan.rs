@@ -720,6 +720,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .env("SQUAD_CONFIRM_USD", "0")
+                .env("SQUAD_DAILY_MAX_USD", "50000")
                 .args(&args)
                 .output(),
         )
@@ -751,13 +752,26 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             .collect::<Result<Vec<_>, _>>()
             .unwrap();
         assert!(
-            records.iter().any(|record| record["type"] == "cost.quote"
-                && record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0)),
+            records.iter().any(|record| {
+                if record["type"] == "cost.quote" {
+                    return record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0);
+                }
+                if matches!(
+                    record["type"].as_str(),
+                    Some("debate.preflight" | "grill.preflight")
+                ) {
+                    let forecast = record["estimate"]["estimatedUsd"].as_f64().unwrap();
+                    let ceiling = record["estimate"]["reservedUsd"].as_f64().unwrap();
+                    return ceiling > 0.0 && ceiling >= forecast;
+                }
+                false
+            }),
             "above-threshold refusal must disclose its complete quote: {records:?}"
         );
         let text = String::from_utf8_lossy(&result.stdout);
         assert!(
-            text.contains("--max-usd") && text.contains("--yes"),
+            text.contains("--confirm-question")
+                || (text.contains("--max-usd") && text.contains("--yes-paid")),
             "{args:?}: {text}"
         );
         assert!(

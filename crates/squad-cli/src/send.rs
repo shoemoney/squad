@@ -496,13 +496,13 @@ async fn execute<R: RoomApi>(
                     output
                         .public_error(
                             Some(request_id),
-                            ErrorCode::INVALID_COMMAND,
+                            ErrorCode::COST_EXCEEDED_APPROVAL,
                             &crate::failure::PublicCause::fixed(
                                 crate::failure::PublicPhrase::PaidConfirmation,
                             ),
                         )
                         .map_err(io_error)?;
-                    return Ok(2);
+                    return Ok(crate::explain::exit_code(ErrorCode::COST_EXCEEDED_APPROVAL));
                 }
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
@@ -771,8 +771,8 @@ async fn execute<R: RoomApi>(
             if progress == Progress::Running {
                 return Err(RoomError {
                     code: ErrorCode::NOT_READY,
-                    message: "Room feed closed before request completion.".into(),
-                    retryable: true,
+                    message: "Room feed closed before completion; accepted work may still have run and its final charge may be unknown. Inspect saved history and usage (recommended): squad -r export room --json with the same --data-dir and session selection before retrying. Retry only after reviewing that record; a new request may cost more. Cancel: exit and keep the saved session.".into(),
+                    retryable: false,
                 });
             }
             if progress == Progress::Failed && !reported_failure {

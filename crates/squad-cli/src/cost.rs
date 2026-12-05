@@ -227,7 +227,7 @@ pub async fn authorize(
     }
     if !terminal && usd > threshold && limit.is_none() && !yes_paid {
         return Err(error(
-            ErrorCode::INVALID_COMMAND,
+            ErrorCode::COST_EXCEEDED_APPROVAL,
             format!(
                 "{label} needs paid approval above the ${threshold:.6} threshold. Run with a ceiling (recommended): --max-usd {}. Explicit paid approval without a job ceiling: --yes-paid. Use free models: squad setup. Cancel: retain saved results. No provider request was dispatched.",
                 flag_amount(required)
