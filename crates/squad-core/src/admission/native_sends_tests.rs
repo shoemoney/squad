@@ -1883,3 +1883,119 @@ async fn prepared_native_send_checks_the_new_day_at_the_http_gate() {
         }
     }
 }
+
+#[tokio::test]
+async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{NativeFailureDisposition, OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for fault in [
+        "BEFORE UPDATE OF provider_request_id ON admission_starts WHEN NEW.provider_request_id IS NOT NULL",
+        "BEFORE UPDATE OF state ON admission_starts WHEN OLD.state='sending' AND NEW.state IN ('settled','unknown')",
+    ] {
+        let (dir, store, mut db, mut grant) = fixture();
+        let request = request();
+        let day = chrono::Local::now().date_naive().to_string();
+        let max = 1_000_000;
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            max,
+        )
+        .unwrap();
+        let run = RunBudget::open_in(&tx, "native-accounting-fault", Some(max as u64)).unwrap();
+        tx.execute_batch(&format!(
+            "CREATE TRIGGER test_native_write_failure {fault}
+             BEGIN SELECT RAISE(ABORT,'fixture accounting fault'); END;"
+        ))
+        .unwrap();
+        tx.commit().unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"id\":\"sent-once\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n"))
+            .mount(&server).await;
+        let owner = AdmissionOwner::new(
+            store,
+            AdmissionPolicy {
+                daily_limit_micros: max as u64,
+                confirmation_threshold_micros: max as u64,
+                force_review: false,
+            },
+        );
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let sender = owner.native_generation_sender(run);
+        let work_id = grant.work.work_id;
+        let events = sender
+            .stream(client, request, grant, CancellationToken::new(), None)
+            .collect::<Vec<_>>()
+            .await;
+        assert!(events.iter().any(|event| matches!(event, StreamEvent::AttemptFailed {error,..}
+            if error.native_failure().is_some_and(|(disposition, _)| disposition == NativeFailureDisposition::OutcomeUnknown))), "{fault}: {events:?}");
+        owner.flush_cleanup().unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        let exposure: (i64, i64) = db
+            .query_row(
+                "SELECT COUNT(*),COALESCE(SUM(amount_micros),0) FROM admission_starts
+             WHERE sent_at IS NOT NULL AND state IN ('sending','unknown')",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(exposure.0, 1);
+        assert!(exposure.1 > 0);
+        let unstarted: i64 = db.query_row(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=0",
+            [work_id.to_string()], |row| row.get(0),
+        ).unwrap();
+        let daily = squad_store::accounting::daily(&db, &day).unwrap();
+        assert_eq!(
+            (
+                daily.spent_micros,
+                daily.reserved_micros,
+                daily.unknown_calls
+            ),
+            (0, exposure.1 + unstarted, 1),
+            "{fault}"
+        );
+
+        // The interrupted write never authorizes replay. Once the writer can
+        // commit again, normal reopen releases the unstarted remainder only.
+        db.execute_batch("DROP TRIGGER test_native_write_failure")
+            .unwrap();
+        drop(sender);
+        drop(owner);
+        drop(db);
+        let reopened = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let recovered = crate::router::recovery::recover_on_open(&reopened).unwrap();
+        assert!(
+            recovered
+                .eligible
+                .iter()
+                .all(|entry| entry.work_id != work_id)
+        );
+        let day_after = day.clone();
+        reopened
+            .call(move |db| {
+                let daily = squad_store::accounting::daily(db, &day_after)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (0, exposure.1, 1)
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
