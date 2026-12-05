@@ -726,29 +726,43 @@ pub fn redact_credentials(text: &str) -> String {
             out.push_str(whitespace);
             continue;
         }
+        let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
         if bearer {
-            out.push_str("[REDACTED]");
-            bearer = false;
+            let start = token.find(is_token).unwrap_or(token.len());
+            let end = token[start..]
+                .find(|c| !is_token(c))
+                .map_or(token.len(), |i| start + i);
+            out.push_str(&token[..start]);
+            if end > start {
+                out.push_str("[REDACTED]");
+                bearer = false;
+            }
+            out.push_str(&token[end..]);
         } else if token
-            .to_ascii_lowercase()
             .trim_matches(|c: char| !c.is_ascii_alphanumeric())
-            .ends_with("bearer")
+            .eq_ignore_ascii_case("bearer")
         {
-            out.push_str("Bearer");
+            out.push_str(token);
             bearer = true;
-        } else if token
-            .to_ascii_lowercase()
-            .match_indices("sk-")
-            .any(|(index, _)| {
-                token[index..].len() >= 12
-                    && (index == 0
-                        || !token[..index]
-                            .chars()
-                            .last()
-                            .is_some_and(char::is_alphanumeric))
-            })
+        } else if let Some((start, _)) =
+            token
+                .to_ascii_lowercase()
+                .match_indices("sk-")
+                .find(|(index, _)| {
+                    token[*index..].chars().take_while(|c| is_token(*c)).count() >= 12
+                        && (*index == 0
+                            || !token[..*index]
+                                .chars()
+                                .last()
+                                .is_some_and(char::is_alphanumeric))
+                })
         {
+            let end = token[start..]
+                .find(|c| !is_token(c))
+                .map_or(token.len(), |i| start + i);
+            out.push_str(&token[..start]);
             out.push_str("[REDACTED]");
+            out.push_str(&token[end..]);
         } else {
             out.push_str(token);
         }

@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Keep unapproved paid repairs off the default recovery action, return a session-relative PRD reference, and preserve JSON punctuation when masking credentials.
+
 - **Fixed:** Keep recovery keys aligned with the highlighted action, scrub nested saved failures, retain failed PRD copy references, and show declined paid startup checks as uncharged.
 
 - **Fixed:** Make Enter follow the recommended recovery exit after failed startup checks, keep successful CLI JSON content intact, and preserve charge uncertainty when startup checks or saved failures lack a durable send record.

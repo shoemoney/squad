@@ -157,12 +157,7 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
-        let diagnostic = if self.json {
-            shared_diagnostic(message)
-        } else {
-            message
-        };
-        let message = crate::failure::render(code, diagnostic);
+        let message = crate::failure::render(code, message);
         self.presented_error(id, code, &message, retryable)
     }
     pub fn argument_error(&mut self, error: &clap::Error, diagnostic: &str) -> io::Result<()> {
@@ -207,30 +202,47 @@ impl Output<'_> {
         retryable: bool,
         session: Option<&str>,
     ) -> io::Result<()> {
-        let artifact = retained_plan_artifact(code, message);
-        if session.is_none() && artifact.is_none() {
+        if session.is_none() {
             return self.error(id, code, message, retryable);
         }
-        let diagnostic = if self.json {
-            shared_diagnostic(message)
-        } else {
-            message
-        };
-        let message = crate::failure::render_with_session(code, diagnostic, session);
+        let message = crate::failure::render_with_session(code, message, session);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
-            if let Some(path) = artifact {
-                value["error"]["artifactPath"] = json!(path);
-                if let Some(session) = session {
-                    value["error"]["sessionId"] = json!(session);
-                }
-            }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
             self.record_presented(value)
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        }
+    }
+    pub fn plan_copy_failure(
+        &mut self,
+        session: Option<&str>,
+        retained: &std::path::Path,
+        kind: io::ErrorKind,
+    ) -> io::Result<()> {
+        let cause = match kind {
+            io::ErrorKind::NotFound => "The requested destination folder does not exist.",
+            io::ErrorKind::PermissionDenied => {
+                "Squad was denied permission to write the requested copy."
+            }
+            _ => "Squad could not write the requested copy.",
+        };
+        let message = format!(
+            "{cause} Your PRD is saved.\n1. Recommended: open the retained PRD.\n2. Copy it to a writable folder.\n3. Exit and keep the saved PRD."
+        );
+        if self.json {
+            self.record_presented(json!({"type":"error","error":{
+                "code":ErrorCode::DATA_DIR_NOT_WRITABLE,"message":message,"retryable":false,
+                "sessionId":session,"artifactName":retained.file_name().map(|name| name.to_string_lossy())
+            }}))
+        } else {
+            writeln!(
+                self.stderr,
+                "{message}\nSaved PRD: {}",
+                squad_tui::markdown::sanitize(&retained.to_string_lossy())
+            )
         }
     }
     pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
@@ -884,26 +896,6 @@ fn committed_failure(error: &ErrorPayload) -> String {
     rendered
 }
 
-/// Extract the retained artifact from the plan copy error emitted by plan.rs.
-fn retained_plan_artifact(code: ErrorCode, message: &str) -> Option<String> {
-    if code != ErrorCode::DATA_DIR_NOT_WRITABLE {
-        return None;
-    }
-    let (_, artifact) = message
-        .strip_prefix("Cannot write plan output to ")?
-        .rsplit_once(". The completed PRD remains at ")?;
-    let path = artifact.strip_suffix(". Choose a writable destination or keep that file.")?;
-    Some(squad_protocol::public_failure::redact_text(path))
-}
-
-fn shared_diagnostic(message: &str) -> &str {
-    if message.starts_with("Cannot write plan output to ") {
-        "Cannot write plan output to the selected destination. The completed PRD is retained in the session."
-    } else {
-        message
-    }
-}
-
 fn terminal_json(json: String) -> String {
     use std::fmt::Write as _;
     let mut output = String::with_capacity(json.len());
@@ -1009,5 +1001,44 @@ mod human_tests {
         for line in text.lines() {
             assert!(ratatui::text::Line::from(line).width() <= 12, "{line}");
         }
+    }
+}
+
+#[cfg(test)]
+mod plan_copy_tests {
+    use super::*;
+
+    #[test]
+    fn retained_plan_reference_keeps_local_path_out_of_json() {
+        let path = std::path::Path::new("/tmp/request body: project/retained.md");
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        for json in [true, false] {
+            Output {
+                quiet: false,
+                json,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            }
+            .plan_copy_failure(
+                Some("fixture-session"),
+                path,
+                io::ErrorKind::PermissionDenied,
+            )
+            .unwrap();
+        }
+        let record: Value = serde_json::from_slice(&stdout).unwrap();
+        assert_eq!(record["error"]["artifactName"], "retained.md");
+        assert_eq!(record["error"]["sessionId"], "fixture-session");
+        assert!(
+            !String::from_utf8(stdout)
+                .unwrap()
+                .contains("request body: project")
+        );
+        assert!(
+            String::from_utf8(stderr)
+                .unwrap()
+                .contains(path.to_str().unwrap())
+        );
     }
 }

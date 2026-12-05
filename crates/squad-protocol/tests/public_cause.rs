@@ -291,3 +291,17 @@ fn lookalike_answer_envelopes_cannot_hide_nested_failure_diagnostics() {
         assert!(!projected.to_string().contains(canary));
     }
 }
+
+#[test]
+fn exported_bearer_example_keeps_json_delimiters() {
+    let original = "Example:\n```json\n{\"Authorization\": \"Bearer fixture-token-137\"}\n```";
+    let projected = public_failure::redact_credentials(original);
+    let example = projected
+        .split('`')
+        .nth(3)
+        .unwrap()
+        .trim_start_matches("json")
+        .trim();
+    let parsed: serde_json::Value = serde_json::from_str(example).unwrap();
+    assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+}

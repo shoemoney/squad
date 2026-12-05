@@ -111,8 +111,10 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             &KeyEvent::new(crate::help::bindings::ESCAPE, KeyModifiers::NONE),
         );
     }
+    let budget = recovery.details["budget"] == true;
     let shared_menu = (app.guided_menus_enabled() && app.guided.admission_origin.is_some())
-        || recovery.options.len() > 4;
+        || recovery.options.len() > 4
+        || budget;
     if shared_menu
         && !app.recovery_dispatching
         && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown)
@@ -123,11 +125,12 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             crate::widgets::menu::Choice::Pending => {
                 let selected = menu.selected;
                 app.recovery_menu_view = Some((signature, menu));
-                if let Some(recovery) = app
-                    .session
-                    .error_payload
-                    .as_mut()
-                    .and_then(|e| e.recovery.as_mut())
+                if !budget
+                    && let Some(recovery) = app
+                        .session
+                        .error_payload
+                        .as_mut()
+                        .and_then(|e| e.recovery.as_mut())
                 {
                     for (i, o) in recovery.options.iter_mut().enumerate() {
                         o.selected = i == selected;
@@ -154,11 +157,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             crate::widgets::menu::Choice::Prompt => return false,
         }
     }
-    let selected = recovery
-        .options
-        .iter()
-        .position(|o| o.selected)
-        .unwrap_or(0);
+    let selected = selected_option(recovery);
     if matches!(key.code, KeyCode::Up | KeyCode::Down) {
         let len = recovery.options.len();
         if len == 0 {
@@ -458,10 +457,29 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     }
     let mut menu = recovery_menu(recovery);
     menu.folded_primary = Some(menu.selected);
-    if recovery.options[menu.exit].action == RecoveryAction::Cancel {
+    if recovery.details["budget"] != true
+        && recovery.options[menu.exit].action == RecoveryAction::Cancel
+    {
         menu.selected = menu.exit;
     }
     menu
+}
+fn selected_option(recovery: &RecoveryDecision) -> usize {
+    let selected = recovery
+        .options
+        .iter()
+        .position(|option| option.selected)
+        .unwrap_or(0);
+    if recovery.details["budget"] == true
+        && recovery.options[selected].action == RecoveryAction::Submit
+    {
+        return recovery
+            .options
+            .iter()
+            .position(|option| option.action == RecoveryAction::Cancel)
+            .unwrap_or(selected);
+    }
+    selected
 }
 fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
     use crate::widgets::menu::{Menu, OptionRow};
@@ -487,7 +505,9 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
-                label: if o.action == RecoveryAction::Cancel {
+                label: if (recovery.details["budget"] == true && i == selected_option(recovery))
+                    || (recovery.details["budget"] != true && o.action == RecoveryAction::Cancel)
+                {
                     format!("Recommended: {label}")
                 } else {
                     label
@@ -511,11 +531,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .position(|o| o.action == RecoveryAction::Cancel)
         .unwrap_or_else(|| recovery.options.len().saturating_sub(1));
     let mut menu = Menu::new(vec![], options, exit);
-    menu.selected = recovery
-        .options
-        .iter()
-        .position(|o| o.selected)
-        .unwrap_or(0);
+    menu.selected = selected_option(recovery);
     if let Some(disabled) = recovery.details["disabled"].as_object() {
         for (index, reason) in disabled {
             if let (Ok(index), Some(reason)) = (index.parse(), reason.as_str()) {
@@ -544,17 +560,20 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     );
     let menu = presentation_menu(app, recovery);
     let shared_menu = (app.guided_menus_enabled() && app.guided.admission_origin.is_some())
-        || recovery.options.len() > 4;
+        || recovery.options.len() > 4
+        || recovery.details["budget"] == true;
     let options = Paragraph::new(
         recovery
             .options
             .iter()
-            .map(|o| {
+            .enumerate()
+            .map(|(index, o)| {
+                let selected = index == selected_option(recovery);
                 Line::from(format!(
                     "{} {}. {}",
-                    if o.selected { ">" } else { " " },
+                    if selected { ">" } else { " " },
                     o.key,
-                    if o.action == squad_protocol::RecoveryAction::Cancel {
+                    if o.action == RecoveryAction::Cancel {
                         format!("Recommended: {}", o.label)
                     } else {
                         o.label.clone()
@@ -679,6 +698,35 @@ mod presentation_tests {
         let menu = recovery_menu(&recovery);
         assert!(!menu.options[0].label.contains("Recommended"));
         assert!(menu.options[1].label.starts_with("Recommended:"));
+    }
+    #[test]
+    fn first_enter_never_submits_an_unapproved_budget_repair() {
+        for guided in [false, true] {
+            let mut app = App::new(
+                crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+            );
+            app.guided.enabled = guided;
+            app.session.error_payload = Some(serde_json::from_value(serde_json::json!({
+                "code":"DAILY_MAX_REACHED","text":"Budget refusal","retryable":false,
+                "recovery":{"details":{"preStart":true,"budget":true},"options":[
+                    {"key":"1","label":"Run with fewer models","action":"submit","selected":true,"draft":"@all $blow_it_up fixture"},
+                    {"key":"Esc","label":"Keep the saved result","action":"cancel","selected":false}
+                ]}
+            })).unwrap());
+            let menu = presentation_menu(&app, decision(&app).unwrap());
+            assert!(
+                menu.options[menu.selected]
+                    .label
+                    .starts_with("Recommended:")
+            );
+            assert_eq!(menu.selected, menu.exit);
+            assert!(key(
+                &mut app,
+                &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            ));
+            assert!(app.pending.is_none());
+            assert!(decision(&app).is_none());
+        }
     }
     #[test]
     fn refusal_actions_expand_without_changing_the_recovery_inventory() {

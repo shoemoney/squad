@@ -20,13 +20,14 @@ fn io_error(_: std::io::Error) -> RoomError {
 }
 
 pub async fn run(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
-    run_until(room, args, output, tokio::signal::ctrl_c()).await
+    run_until(room, args, output, None, tokio::signal::ctrl_c()).await
 }
 
 pub async fn run_until(
     room: &RoomHandle,
     args: &Plan,
     output: &mut Output<'_>,
+    session: Option<&str>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, RoomError> {
     let start = RoomApi::state(room)
@@ -35,7 +36,7 @@ pub async fn run_until(
         .last()
         .map(|e| e.commit.seq);
     let result = tokio::select! {
-        result = execute(room, args, output) => result,
+        result = execute(room, args, output, session) => result,
         signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
     };
     let result = match result {
@@ -212,7 +213,12 @@ async fn follow(
     .await?;
     wait(room, id).await
 }
-async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
+async fn execute(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    session: Option<&str>,
+) -> Result<u8, RoomError> {
     let message = format!("@all $tournament {}", args.goal);
     let state = RoomApi::state(room).await;
     let context = RoomHandle::parse_context(&state);
@@ -306,15 +312,12 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        crate::export::write_private(path, markdown.as_bytes()).map_err(|_| {
-            failure(
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                &format!(
-                    "Cannot write plan output to {}. The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
-                    path.display()
-                ),
-            )
-        })?;
+        if let Err(error) = crate::export::write_private(path, markdown.as_bytes()) {
+            output
+                .plan_copy_failure(session, std::path::Path::new(saved), error.kind())
+                .map_err(io_error)?;
+            return Ok(1);
+        }
         path.to_string_lossy().into_owned()
     } else {
         saved.into()
