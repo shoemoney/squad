@@ -244,14 +244,7 @@ pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
 ) -> Result<String, super::ExportError> {
-    let archive = snapshot.events.iter().rev().find_map(|e| match &e.content {
-        EnvelopePayload::ContestReport(r)
-            if r.contest_id == id && r.data.get("tuneArchive").is_some() =>
-        {
-            Some(&r.data)
-        }
-        _ => None,
-    });
+    let archive = saved_archive(snapshot, id);
     let Some(archive) = archive else {
         let events: Vec<_> = snapshot
             .events
@@ -266,13 +259,51 @@ pub fn render(
     };
     let run: squad_store::tune::TuneRun = serde_json::from_value(archive["tuneArchive"].clone())
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
-    let mut out = report(&run);
-    out.push_str("\n## Reusable suite and full archive\n\nThe archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.\n\n```json\n");
-    out.push_str(
-        &serde_json::to_string_pretty(archive).map_err(|_| super::ExportError::InvalidSnapshot)?,
-    );
-    out.push_str("\n```\n");
-    Ok(out)
+    Ok(report(&run))
+}
+
+fn saved_archive(snapshot: &super::ExportSnapshot, id: ContestId) -> Option<&serde_json::Value> {
+    snapshot.events.iter().rev().find_map(|e| match &e.content {
+        EnvelopePayload::ContestReport(r)
+            if r.contest_id == id && r.data.get("tuneArchive").is_some() =>
+        {
+            Some(&r.data)
+        }
+        _ => None,
+    })
+}
+
+/// The reusable archive is a typed export, independent of the diagnostic
+/// Markdown scrubber. The scrubber treats deep serialized requests as private.
+pub(super) fn reusable_archive(
+    snapshot: &super::ExportSnapshot,
+    id: ContestId,
+    scrub: &impl Fn(&str) -> String,
+) -> Result<Option<String>, super::ExportError> {
+    use serde_json::{Value, json};
+    let Some(archive) = saved_archive(snapshot, id) else {
+        return Ok(None);
+    };
+    let run: squad_store::tune::TuneRun = serde_json::from_value(archive["tuneArchive"].clone())
+        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+    let executions: Vec<TuneExecution> = serde_json::from_value(archive["executions"].clone())
+        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+    fn redact(value: &mut Value, scrub: &impl Fn(&str) -> String) {
+        match value {
+            Value::String(text) => *text = scrub(text),
+            Value::Array(items) => items.iter_mut().for_each(|item| redact(item, scrub)),
+            Value::Object(fields) => fields.values_mut().for_each(|item| redact(item, scrub)),
+            _ => {}
+        }
+    }
+    let mut value = json!({"tuneArchive": run, "executions": executions});
+    redact(&mut value, scrub);
+    let archive =
+        serde_json::to_string_pretty(&value).map_err(|_| super::ExportError::InvalidSnapshot)?;
+    Ok(Some(format!(
+        "\n## Reusable suite and full archive\n\nThis archive includes proposals, the frozen split, candidates, executions, label maps, and lineage.\n\n{fence}json\n{archive}\n{fence}\n",
+        fence = char::from(96).to_string().repeat(3)
+    )))
 }
 
 /// Explain an existing terminal code; this formatter does not assign terminal state.

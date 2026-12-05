@@ -206,6 +206,12 @@ pub(crate) fn export_with_checkpoint_scrubber(
             .map_or(output.len(), |range| range.start);
         output.insert_str(before_record, &archive);
     }
+    if scope == ExportScope::Tune
+        && let Some(id) = id
+        && let Some(archive) = tune::reusable_archive(&snapshot, id, scrub_checkpoint)?
+    {
+        output.push_str(&archive);
+    }
     let originals = original_inputs(&snapshot.events, id)
         .into_iter()
         .collect::<BTreeSet<_>>();
