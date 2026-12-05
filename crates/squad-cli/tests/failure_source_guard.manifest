@@ -24,7 +24,7 @@ squad-agents/src/catalog/retirement.rs|aba8248c9aa7110d|1
 squad-agents/src/context.rs|4dfdb98e62ecad19|1
 squad-agents/src/judge.rs|07fbd3b76625166e|1
 squad-agents/src/lib.rs|56866d7d0979b6ff|1
-squad-agents/src/openrouter.rs|45271c5078340a8d|1
+squad-agents/src/openrouter.rs|24c7ecea0899c2c0|1
 squad-agents/src/openrouter/credentials.rs|06599e326fd2b27c|1
 squad-agents/src/openrouter/failure.rs|e7a07f09a274d6ca|1
 squad-agents/src/openrouter/rate_limit.rs|0e802eb5da9fff33|1
@@ -91,7 +91,7 @@ squad-core/src/admission/authority_nonstream.rs|4d06feee19eaad74|1
 squad-core/src/admission/authority_tests.rs|8fc3b40b97f79fb8|1
 squad-core/src/admission/capability_docs.rs|8805bb933fdec3b2|1
 squad-core/src/admission/contract.rs|e92322dd4faabc6f|1
-squad-core/src/admission/dispatch_owner.rs|daf0155eda854eaa|1
+squad-core/src/admission/dispatch_owner.rs|351538b9a02a44f3|1
 squad-core/src/admission/identity.rs|69e7f15e5290391c|1
 squad-core/src/admission/lifecycle.rs|84e1781669dfe02a|1
 squad-core/src/admission/lifecycle_tests.rs|7f36509066405a62|1
