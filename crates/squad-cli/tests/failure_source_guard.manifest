@@ -36,7 +36,7 @@ squad-agents/src/resolver.rs|dd1d4a484c46199d|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
 squad-cli/src/adapter.rs|f5387b892c237f57|1
-squad-cli/src/args.rs|8593e311071161ee|1
+squad-cli/src/args.rs|b70ff73eea6397c4|1
 squad-cli/src/async_runtime.rs|185a95ada9755a30|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|a2fcf862ff83bbaa|1
@@ -68,12 +68,12 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|769e987ea099c686|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|7044ebc3f5a8e362|1
+squad-cli/src/plan.rs|e61b3aa3d7e64031|1
 squad-cli/src/presentation.rs|83fce995da4a4c11|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
 squad-cli/src/send.rs|f39bbeadd168f67c|1
-squad-cli/src/sessions.rs|68630e303399bee8|1
+squad-cli/src/sessions.rs|8efdd92d9edfcb30|1
 squad-cli/src/themes.rs|780d4ce8b55a4e6e|1
 squad-cli/src/wizard.rs|55dc81419c43e262|1
 squad-cli/src/wizard/credential.rs|282e80ef9c33be27|1
