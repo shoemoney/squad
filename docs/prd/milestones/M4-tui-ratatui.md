@@ -3,6 +3,8 @@
 **Goal:** Deliver the Ratatui interface for streamed chat, editing, quotes, debates, tournaments, grills, census, crosscheck, survey, probe, question-first picks, judging, history, recovery, daily accounting, and Markdown export through `RoomHandle`. **Exit criteria:**
 
 - The initial 12-stream spike passes its measured drawing, input-latency, and CPU gate on both release platforms using a throwaway renderer with effects off; after M4.P5, the real transcript widget passes the same gate with `SQUAD_FX=full`.
+
+  **2026-11-27 update:** The five-minute full-effects real-widget gate passed on macOS arm64 and Linux x64. The effects-off spike ran for five minutes per viewport on macOS and 30 seconds per viewport in the recorded Linux integration run.
 - Both viewports preserve input, selection, readable participant information, and anchored scrolling.
 - Markdown caches finalized blocks, highlights fenced code, and renders only visible transcript rows.
 - Keyboard enhancement and fallbacks, bracketed paste, mouse scrolling, search, OSC 52 copy, and terminal restoration pass verification.
@@ -73,6 +75,8 @@
 - **M4.P2.L2 — Implement virtualised history and stable streaming**
   - [x] M4.P2.L2.T1 — Implement visible-row rendering, bounded overscan, wrapped-height caches, and cumulative height lookup in `crates/squad-tui/src/widgets/transcript.rs`.
   - [x] M4.P2.L2.T2 — Implement stable reply cards, attempt replacement, 50 ms token batching, and immediate terminal outcomes in `crates/squad-tui/src/transcript.rs`.
+
+    **2026-12-05 update:** The session reducer owns the 50 ms token batching deadline and updates reply cards as work states arrive.
   - [x] M4.P2.L2.T3 — Implement anchored paging, mouse wheel scrolling, suspended live following, and new-activity counts in `crates/squad-tui/src/transcript.rs`. (covered by crates/squad-tui/tests/m4_paging.rs: page, wheel, live-follow and new-activity regressions)
   - [x] M4.P2.L2.T4 — Implement coalesced resize reflow and source-grapheme anchor preservation in `crates/squad-tui/src/layout.rs`.
   - [x] M4.P2.L2.T5 — Verify offscreen streams do not move the viewport or cause full-history drawing in `crates/squad-tui/tests/transcript.rs`.
@@ -101,6 +105,8 @@
   - [x] M4.P2.L6.T2 — Implement the always-visible spend bar, lighter pending segment, `~` unknown-cost prefix, explicit amounts, footer-to-status placement, and undersized-terminal display in `crates/squad-tui/src/widgets/budget.rs`, `crates/squad-tui/src/layout.rs`, and `crates/squad-tui/src/screens.rs`.
   - [x] M4.P2.L6.T3 — Present `DAILY_MAX_REACHED`, the exact effective-max message, refused preflight, continued in-flight work, and 75% and 90% heat hooks in `crates/squad-tui/src/widgets/budget.rs` and `crates/squad-tui/src/widgets/preflight.rs`.
   - [x] M4.P2.L6.T4 — Verify actual-cost replacement, billed failures and cancellations, unknown costs, duplicate events, day rollover, a raised max, limit boundaries, no-color labels, and persistent visibility in `crates/squad-tui/tests/daily_spend.rs`.
+
+    **2026-12-05 update:** The TUI meter tests cover transitions, limits and labels. The store's daily-spend tests cover ledger behavior.
   - [x] M4.P2.L6.T5 — Verify authoritative room clearing preserves billed daily totals and that judge usage remains distinct from member `fable` in `crates/squad-tui/tests/daily_spend.rs`.
 
 - **M4.P2.L7 — Restore contest views and tag feed origin**
@@ -144,6 +150,8 @@
 
 - **M4.P3.L4 — Render ASCII round banners**
   - [x] M4.P3.L4.T1 — Integrate the M3 core-owned in-process banner renderer and embedded fonts in `crates/squad-tui/src/widgets/banner.rs` without adding a TUI font copy or moving banner generation out of `squad-core`.
+
+    **2026-12-05 update:** The TUI calls the core renderer from `src/fx/banner.rs`. The embedded fonts live in `squad-core`.
   - [x] M4.P3.L4.T2 — Derive `OPENING`, `ROUND n`, `FINAL ROUND`, and `VERDICT` boundaries from live and replayed `debate.state` transitions in `crates/squad-tui/src/widgets/debate.rs` without creating banner events, placing `VERDICT` on entering `JUDGING`.
   - [x] M4.P3.L4.T3 — Implement centred presentation of core-rendered default-font, compact-font, and one-line banner fallbacks, theme accent, plain `NO_COLOR` output, and the Foundations `SQUAD_BANNERS` modes in `crates/squad-tui/src/widgets/banner.rs`.
   - [x] M4.P3.L4.T4 — Consume core-owned default-font export banners through the shared export operation in `crates/squad-tui/src/actions.rs`, independent of terminal width and banner mode and without external commands.
@@ -249,11 +257,15 @@
   - [x] M4.P4.L5.T1 — Verify input-first handling, feed batches bounded to 256, drawing during sustained feed bursts, token-batch deadlines, a 60 Hz cap, and a disarmed idle timer in `crates/squad-tui/tests/event_loop.rs`.
   - [x] M4.P4.L5.T2 — Verify transient-first Escape, second-Escape confirmation within 2 s, expired confirmation, animation input preservation, and `q` outside input in `crates/squad-tui/tests/interaction.rs`.
   - [ ] M4.P4.L5.T3 — After M4.P5, rerun the five-minute 12-stream workload with the real transcript widget and `SQUAD_FX=full` at both viewports on macOS arm64 and Linux x64 in `crates/squad-tui/benches/twelve_streams.rs`, requiring the M4.P1.L1 latency and CPU limits. (open: Linux full-effects measurements exist in docs/reports/perf-gates-2026-11-25; required five-minute macOS arm64 measurements are missing)
+
+    **2026-11-27 update:** The five-minute full-effects real-widget rerun passed on macOS arm64 in `composed_streams.rs` at 140×42, 80×24 and 200×60. The Linux x64 results are in the performance report.
   - [ ] M4.P4.L5.T4 — Record final full-effects hardware, versions, measurement methods, results, and the completed M4.P5 dependency in `crates/squad-tui/README.md`; block M4 exit until both platforms pass. (open: README records Linux hardware and results, but M4 exit remains blocked on the missing macOS arm64 release gate)
 
 - **M4.P4.L6 — Verify census and crosscheck presentation**
   - [x] M4.P4.L6.T1 — Snapshot census source previews, pass and lens labels, ranked ledger, singletons, covered citations, member-by-gap details, skipped members, and collapsed reports at both viewports in `crates/squad-tui/tests/census.rs`.
   - [x] M4.P4.L6.T2 — Verify exact authoritative census range text, adjacent caveat, discovery curve, plan-version changes, quiet guidance, and distinct pass-limit, stopped, and failed completion in `crates/squad-tui/tests/census.rs`, without testing estimate arithmetic in the TUI.
+
+    **2026-12-05 update:** The census widget tests cover committed states and finder drilldown. The census effects tests cover displayed ranges and partial reports.
   - [x] M4.P4.L6.T3 — Snapshot crosscheck optional extraction, blind-inventory labels, grid summaries, retained count and trimming, every cell disposition, citations, exclusions, gaps, fixes, and skipped reviews in `crates/squad-tui/tests/crosscheck.rs`.
   - [x] M4.P4.L6.T4 — Verify auditor sample and challenge details, accepted rulings, retained cells, explicit risk-acceptance acknowledgement, and bounded stop guidance in `crates/squad-tui/tests/crosscheck.rs`.
   - [x] M4.P4.L6.T5 — Verify census and crosscheck display the authoritative call counts, pass count, optional extraction call, estimates, and remaining daily amount from M5 fixtures in `crates/squad-tui/tests/census.rs` and `crates/squad-tui/tests/crosscheck.rs`. (covered by crates/squad-tui/tests/m4b_conversation_audit.rs::new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim using real M5 SQLite admission, both extraction paths and displayed estimates)
@@ -281,15 +293,23 @@
   - [x] M4.P5.L1.T2 — `squad-tui/src/fx/caps.rs`: colour tier from `NO_COLOR`/`COLORTERM`/`TERM`, sync-output probe with 100 ms timeout, SSH and tmux flags, auto-downgrade to `Lite` only when `SQUAD_FX` is unset; disable full-buffer passes without synchronized output at every level.
   - [x] M4.P5.L1.T3 — `squad-tui/src/fx/palette.rs`: per-model hues, OKLCH interpolation, 256 and 16-colour mapping, slots 7 to 12 generator, snapshot of all tiers.
   - [x] M4.P5.L1.T4 — `squad-tui/src/fx/caps.rs`: test unset versus explicit `full`, `lite` and `off` over SSH and without synchronized output; assert the canonical six-member ANSI mapping and default-foreground human body text.
+
+    **2026-12-05 update:** Override behavior is tested in `tests/fx_caps.rs`. The ANSI mapping and default body foreground are tested in `tests/fx_palette.rs`.
 - **M4.P5.L2 — Clock, effects manager and cue queue**
   - [x] M4.P5.L2.T1 — `squad-tui/src/fx/clock.rs`: `Clock` trait, `SystemClock`, `ManualClock`.
   - [x] M4.P5.L2.T2 — `squad-tui/src/fx/cue.rs`: `FxCue` enum and bounded queue; `squad-tui/src/feed.rs` emits cues for internally tagged `Live` delivery only, without adding an origin field to Protocol's `FeedItem`.
+
+    **2026-12-05 update:** The TUI tags feed delivery in `src/session.rs`. Its bounded effects queue suppresses replay cues. Protocol’s `FeedItem` carries no origin field.
   - [x] M4.P5.L2.T3 — `squad-tui/src/fx/manager.rs`: `FxManager::{pre, post, next_wake}`, `FxKey` replacement, 48-effect cap, 2 s stale-cue drop, protected-rect clipping.
   - [x] M4.P5.L2.T4 — `squad-tui/Cargo.toml`: add `tachyonfx = "0.25"`; `squad-tui/src/fx/pass.rs` adapter wrapping `tachyonfx::Effect`. Consume banner text from `squad-core`; `figlet-rs` and embedded fonts belong to that crate.
   - [x] M4.P5.L2.T5 — `squad-tui/src/fx/cue.rs` and `squad-tui/src/feed.rs`: add the daily-spend, tournament, grill and pick cues; derive persistent markers from reduced state and suppress entrances during replay.
+
+    **2026-12-05 update:** Session reduction emits the daily-spend and pick notices. The Grill and Tournament widgets derive cues from reduced state, and replay suppresses entrances.
 - **M4.P5.L3 — Frame-budget governor and idle halt**
   - [x] M4.P5.L3.T1 — `squad-tui/src/fx/governor.rs`: EWMA, byte-rate input, G0 to G3 thresholds, 3 s hysteresis, table-driven tests.
   - [x] M4.P5.L3.T2 — `squad-tui/src/event_loop.rs`: integrate `next_wake()` with the TUI-owned event loop; test zero draws over 5 s after idle effects end and continued drawing during bounded feed batches.
+
+    **2026-12-05 update:** The event loop uses the effects wake deadline. Tests check for no extra draws over five idle seconds with effects off or no colour and verify drawing between bounded feed batches.
   - [x] M4.P5.L3.T3 — `squad-tui/benches/fx_frame.rs`: 12 streams plus verdict at 200x60 under 6 ms.
 - **M4.P5.L4 — Test harness**
   - [x] M4.P5.L4.T1 — `squad-tui/tests/fx_support/mod.rs`: `render_at(cues, t)` helper over `TestBackend` and `ManualClock`.
@@ -324,21 +344,31 @@
 - **M4.P5.L12 — Grill effects**
   - [x] M4.P5.L12.T1 — `squad-tui/src/fx/grill.rs`: turn handoff, plan version badge bump and `SURVIVED` treatment keyed to the authoritative completion reason; preserve plan and Q&A glyphs.
   - [x] M4.P5.L12.T2 — `squad-tui/tests/fx_grill.rs`: snapshots and state-change tests for sequential handoff, `PASS`, rebuild, survived early end, normal completion and leader failure retaining the last good plan.
+
+    **2026-12-05 update:** The effects tests snapshot Grill handoff, badge and survival treatments and verify that failure keeps the last plan.
 - **M4.P5.L13 — Question-first pick effects**
   - [x] M4.P5.L13.T1 — `squad-tui/src/fx/banner.rs` and `squad-tui/src/fx/pick.rs`: animate `CHOOSE YOUR DEBATE BROS` and `CHOOSE WHO GETS GRILLED` inline; retain the TUI-owned hint and highlight only eligible candidate rows while the pick is pending.
   - [x] M4.P5.L13.T2 — `squad-tui/src/fx/pick.rs`: remove candidate effects on accepted pick, cancellation or failure; use static markers in `lite`, `off` and `NO_COLOR`, and after replay restoration.
   - [x] M4.P5.L13.T3 — `squad-tui/tests/fx_pick.rs`: snapshots of both banners and hints at wide and narrow sizes; rejected picks retain highlights, ordinary chat remains usable, accepted picks clear highlights and restored pending picks produce no entrance.
+
+    **2026-12-05 update:** `tests/fx_pick.rs` covers banners, highlights and replay. Ordinary chat during a pick is covered by the contest action tests.
 - **M4.P5.L14 — Effects integration gates**
   - [x] M4.P5.L14.T1 — `squad-tui/tests/fx_input.rs`: assert animation skip preserves typed keys and the TUI-owned Escape priority and contest-stop confirmation, including a pending pick. (covered by crates/squad-tui/tests/m4b_fx_input_audit.rs for all 18 catalogue families, transient Escape, second-Escape stop and pending picks)
   - [x] M4.P5.L14.T2 — `squad-tui/tests/fx_invariants.rs`: extend end-state, protected-glyph, resize and replay properties to daily spend, tournament, grill and pick effects.
   - [ ] M4.P5.L14.T3 — `squad-tui/benches/fx_frame.rs` and `squad-tui/tests/fx_integration.rs`: re-run the real-widget 12-stream full-effects gate after M4.P5 on both release platforms, including sustained feed bursts and idle timer disarming, as the M4 exit gate referenced by M6.P2.L1.T8. (open: Linux renderer results and sustained-feed/idle tests exist, but the required macOS arm64 real-widget release rerun is missing)
+
+    **2026-11-27 update:** The five-minute real-widget run passed on macOS arm64 in the November 27 workflow. The frame benchmark and invariant tests ran separately.
 - **M4.P5.L15 — Shared engine cues and four-mode banners**
   - [x] M4.P5.L15.T1 — `squad-tui/src/fx/cue.rs` and `squad-tui/src/feed.rs`: add `ModeBannerReady`, `CensusEstimateReady`, `CrosscheckCellsReady`, `SurveyTallyReady` and `ProbeTreeReady`; emit them only for accepted live state or committed artifacts, never judge streams, rejected output or repair attempts.
+
+    **2026-12-05 update:** Session reduction emits mode banners and committed Crosscheck, Survey and Probe notices. The Census report widget displays the accepted estimate directly.
   - [x] M4.P5.L15.T2 — `squad-tui/src/fx/manager.rs`: key effects by contest and artifact identifiers, suppress duplicate entrances, replace superseded tweens and settle report effects on collapse, stop, failure or resize; retain partial committed state.
   - [x] M4.P5.L15.T3 — `squad-tui/src/fx/banner.rs`: reuse the shared entrance for `CENSUS`, `CROSSCHECK`, `SURVEY` and `PROBE` in gold, with step-divider accents, immediate settlement on early output and existing `SQUAD_BANNERS` behavior.
   - [x] M4.P5.L15.T4 — `squad-tui/tests/fx_banner.rs`: snapshot all four banners at wide and narrow sizes in all levels and colour tiers; cover disabled banners, early output, duplicate setup/state delivery and static restart restoration.
 - **M4.P5.L16 — Census effects**
   - [x] M4.P5.L16.T1 — `squad-tui/src/fx/census.rs`: implement the pass-to-pass estimate count-down in a dedicated graphic rect using stored range endpoints; preserve the exact headline, shared-blind-spots caveat, ledger, citations, singleton markers and discovery curve.
+
+    **2026-12-05 update:** The released report shows the stored estimate and caveat directly. The standalone effects tests cover the animated range counter.
   - [x] M4.P5.L16.T2 — `squad-tui/tests/fx_census.rs`: snapshot first-pass, falling, rising and unavailable estimates; assert no invented zero, no forced decline, and no quiet message unless present in the authoritative report.
   - [x] M4.P5.L16.T3 — `squad-tui/tests/fx_census.rs`: cover partial member failure, stop, replay, collapse, resize and all effect levels against the static census report.
 - **M4.P5.L17 — Crosscheck effects**
@@ -357,4 +387,6 @@
   - [x] M4.P5.L20.T1 — `squad-tui/tests/fx_invariants.rs`: extend final-render, protected-glyph, dropped-cue, duplicate-cue, resize and replay properties to the four modes, including restoration of partial committed reports.
   - [x] M4.P5.L20.T2 — `squad-tui/tests/fx_input.rs` and `squad-tui/tests/fx_integration.rs`: verify normal input, skip and Escape handling during each new effect; assert that animation never delays a shared move or barrier and leaves member deliveries and Markdown exports unchanged. (covered by crates/squad-tui/tests/m4b_fx_input_audit.rs and m4b_fx_integration_audit.rs::new_effects_do_not_gate_moves_barriers_or_change_deliveries_and_export)
   - [ ] M4.P5.L20.T3 — `squad-tui/benches/fx_frame.rs`: include the 200-cell grid, survey bars and probe tree in real-widget effect workloads; preserve the 256-cue queue, 48-effect cap, under-6-ms frame gate, governor degradation and idle timer disarming on both release platforms. (open: fx_frame.rs includes catalogue grid/bars/tree effects, but full real-widget workloads and the under-6-ms macOS release measurement are not established)
+
+    **2026-11-27 update:** The macOS arm64 catalogue benchmark measured a 5.608 ms warm-frame mean. The sustained real-widget run is recorded separately.
 
