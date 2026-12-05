@@ -19,6 +19,8 @@ struct CatalogProxy {
     reject_tournament_judging: Arc<AtomicBool>,
     reject_first_entrant: Arc<AtomicBool>,
     proxy_rejected_posts: Arc<AtomicUsize>,
+    hold_first_entrant: Arc<AtomicBool>,
+    held_entrant_posts: Arc<AtomicUsize>,
 }
 impl Drop for CatalogProxy {
     fn drop(&mut self) {
@@ -43,6 +45,10 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let reject_first_entrant = Arc::new(AtomicBool::new(false));
     let reject_draft = reject_first_entrant.clone();
     let rejected = proxy_rejected_posts.clone();
+    let hold_first_entrant = Arc::new(AtomicBool::new(false));
+    let held_entrant_posts = Arc::new(AtomicUsize::new(0));
+    let hold_entrant = hold_first_entrant.clone();
+    let entrant_posts = held_entrant_posts.clone();
     let observed_log = quote_log.clone();
     let observations = quote_seen_before_dispatch.clone();
     let app = Router::new().fallback(any(move |request: Request| {
@@ -52,6 +58,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let observations = observations.clone();
         let reject = reject.clone();
         let reject_draft = reject_draft.clone();
+        let hold_entrant = hold_entrant.clone();
+        let entrant_posts = entrant_posts.clone();
         let rejected = rejected.clone();
         async move {
             let (parts, body) = request.into_parts();
@@ -79,10 +87,19 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
             let judge_refusal = reject.load(Ordering::SeqCst)
                 && String::from_utf8_lossy(&body)
                     .contains("Tournament prompt and anonymized answers");
-            let entrant_refusal = reject_draft.load(Ordering::SeqCst)
-                && String::from_utf8_lossy(&body).contains("Tournament entry task: round 1.")
-                && serde_json::from_slice::<serde_json::Value>(&body)
-                    .is_ok_and(|body| body["model"] == "fixture/member0");
+            let first_entrant = || {
+                String::from_utf8_lossy(&body).contains("Tournament entry task: round 1.")
+                    && serde_json::from_slice::<serde_json::Value>(&body)
+                        .is_ok_and(|body| body["model"] == "fixture/member0")
+            };
+            if path.ends_with("/chat/completions")
+                && hold_entrant.load(Ordering::SeqCst)
+                && first_entrant()
+            {
+                entrant_posts.fetch_add(1, Ordering::SeqCst);
+                return std::future::pending().await;
+            }
+            let entrant_refusal = reject_draft.load(Ordering::SeqCst) && first_entrant();
             if path.ends_with("/chat/completions") && (judge_refusal || entrant_refusal) {
                 rejected.fetch_add(1, Ordering::SeqCst);
                 return Response::builder()
@@ -169,6 +186,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         reject_tournament_judging,
         reject_first_entrant,
         proxy_rejected_posts,
+        hold_first_entrant,
+        held_entrant_posts,
     }
 }
 fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
@@ -571,6 +590,264 @@ fn saved_plan_path(root: &std::path::Path) -> std::path::PathBuf {
         .map(|entry| entry.unwrap().path().join("cli-plan.json"))
         .find(|path| path.is_file())
         .expect("saved plan cursor")
+}
+
+#[tokio::test]
+async fn unreadable_plan_journal_exits_with_storage_failure_without_dispatch() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let probe = command(root.path(), &server)
+        .args(["run", "plan", "Design a durable queue", "--json"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(probe.status.code(), Some(8), "{probe:?}");
+    let path = saved_plan_path(root.path());
+    let original = std::fs::read(&path).unwrap();
+    let mut invalid: serde_json::Value = serde_json::from_slice(&original).unwrap();
+    invalid["steps"][0]["stage"] = serde_json::json!(99);
+    let run = || {
+        let mut cmd = command(root.path(), &server);
+        cmd.args(["run", "plan", "--yes", "--max-usd", "50000", "--json"]);
+        cmd
+    };
+
+    for bytes in [
+        b"{ invalid JSON".to_vec(),
+        serde_json::to_vec(&invalid).unwrap(),
+    ] {
+        std::fs::write(&path, &bytes).unwrap();
+        let failed = run().output().await.unwrap();
+        assert_eq!(failed.status.code(), Some(4), "{failed:?}");
+        assert!(String::from_utf8_lossy(&failed.stdout).contains("DATA_DIR_NOT_WRITABLE"));
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert!(server.chat_bodies().is_empty());
+    }
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    let failed = run().output().await.unwrap();
+    assert_eq!(failed.status.code(), Some(4), "{failed:?}");
+    assert!(String::from_utf8_lossy(&failed.stdout).contains("DATA_DIR_NOT_WRITABLE"));
+    assert!(path.is_dir());
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reservation() {
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    let run = |root: &std::path::Path, options: &[&str]| {
+        let mut cmd = command(root, &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_DAILY_MAX_USD", "50000")
+            .args(["run", "plan", "--json"])
+            .args(options);
+        cmd
+    };
+    let records = |bytes: &[u8]| {
+        serde_json::Deserializer::from_slice(bytes)
+            .into_iter::<serde_json::Value>()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap()
+    };
+    let probe = tempfile::tempdir().unwrap();
+    let quote = run(probe.path(), &["Design a durable queue"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(quote.status.code(), Some(8), "{quote:?}");
+    let upper = records(&quote.stdout)
+        .into_iter()
+        .find(|value| value["type"] == "cost.quote")
+        .unwrap()["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let cap = (upper + 0.05).to_string();
+
+    // The cap permits precisely the Tournament. Record its unbroken request
+    // inventory against the same loopback catalog and prompts.
+    let baseline = tempfile::tempdir().unwrap();
+    let complete = run(
+        baseline.path(),
+        &["Design a durable queue", "--yes", "--max-usd", &cap],
+    )
+    .output()
+    .await
+    .unwrap();
+    assert_eq!(complete.status.code(), Some(6), "{complete:?}");
+    let original_count = server.chat_bodies().len();
+    assert!(original_count > 6);
+    let first_entrant_posts = |since: usize| {
+        server
+            .chat_bodies()
+            .iter()
+            .skip(since)
+            .filter(|body| {
+                body["model"] == "fixture/member0"
+                    && body["messages"]
+                        .to_string()
+                        .contains("Tournament entry task: round 1.")
+            })
+            .count()
+    };
+    assert_eq!(first_entrant_posts(0), 1);
+
+    for unknown in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let before = server.chat_bodies().len();
+        let opened = run(root.path(), &[]).output().await.unwrap();
+        assert_eq!(opened.status.code(), Some(2), "{opened:?}");
+        let database = std::fs::read_dir(root.path().join("data/sessions"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path().join("squad.db"))
+            .find(|path| path.is_file())
+            .expect("new plan room database");
+        let path = database.with_file_name("cli-plan.json");
+        assert!(!path.exists());
+        let db = rusqlite::Connection::open(database).unwrap();
+        db.busy_timeout(std::time::Duration::from_secs(1)).unwrap();
+        // Fence fixture scheduling without touching approval, billing or
+        // attempt state. The first entrant is the only runnable draft.
+        db.execute_batch(
+            "CREATE TABLE test_plan_allocations(reservation_id TEXT);
+             CREATE TRIGGER test_track_plan_allocation AFTER INSERT ON reservations
+             WHEN NEW.reservation_id LIKE 'plan:%'
+             BEGIN INSERT INTO test_plan_allocations VALUES (NEW.reservation_id); END;
+             CREATE TRIGGER test_hold_sibling_drafts AFTER INSERT ON work
+             WHEN NEW.kind='reply' AND NEW.round=1 AND NEW.target<>'member0'
+             BEGIN UPDATE work SET runnable=0 WHERE work_id=NEW.work_id; END;",
+        )
+        .unwrap();
+        proxy.hold_first_entrant.store(unknown, Ordering::SeqCst);
+        let approvals = ["--yes", "--max-usd", cap.as_str()];
+        let stdout = root.path().join("crash-child.jsonl");
+        let stderr = root.path().join("crash-child.stderr");
+        let mut child = run(
+            root.path(),
+            &["Design a durable queue", "--yes", "--max-usd", &cap],
+        )
+        .stdout(std::fs::File::create(&stdout).unwrap())
+        .stderr(std::fs::File::create(&stderr).unwrap())
+        .spawn()
+        .unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            loop {
+                assert!(child.try_wait().unwrap().is_none(), "the stage exited before the crash: {} {}",
+                    std::fs::read_to_string(&stdout).unwrap(), std::fs::read_to_string(&stderr).unwrap());
+
+                let ready = if unknown {
+                    proxy.held_entrant_posts.load(Ordering::SeqCst) == 1
+                } else {
+                    db.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id
+                         WHERE w.target='member0' AND w.round=1 AND w.status='completed'
+                           AND a.outcome='completed' AND a.unresolved=0 AND a.reported_cost_micros IS NOT NULL)",
+                        [], |row| row.get::<_, bool>(0),
+                    ).unwrap()
+                };
+                if ready {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        }).await.expect("first POST reached the requested crash point");
+        child.kill().await.unwrap();
+        assert!(!child.wait().await.unwrap().success());
+        let posts_at_crash = server.chat_bodies().len();
+        assert_eq!(posts_at_crash - before, usize::from(!unknown));
+        assert_eq!(db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='reply' AND round=1 AND status='queued' AND runnable=0",
+            [], |row| row.get::<_, i64>(0),
+        ).unwrap(), 5);
+        let reservation: (String, i64) = db.query_row(
+            "SELECT reservation_id,amount_micros FROM reservations WHERE reservation_id LIKE 'plan:%'",
+            [], |row| Ok((row.get(0)?,row.get(1)?)),
+        ).unwrap();
+        assert!(reservation.1 > 0);
+        let original_journal = std::fs::read(&path).unwrap();
+        let approved_ceiling = || {
+            db.query_row(
+                "SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros')
+             FROM contests WHERE kind='tournament'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+        };
+        let ceiling_at_crash = approved_ceiling();
+        db.execute_batch(
+            "DROP TRIGGER test_hold_sibling_drafts;
+             CREATE TABLE test_resumed_pool(reservation_id TEXT, amount_micros INTEGER);
+             CREATE TRIGGER test_snapshot_original_pool BEFORE UPDATE OF status ON work
+             WHEN OLD.status='queued' AND NEW.status='running' AND NEW.round=1
+                  AND NOT EXISTS(SELECT 1 FROM test_resumed_pool)
+             BEGIN
+                 INSERT INTO test_resumed_pool SELECT reservation_id,amount_micros
+                 FROM reservations WHERE reservation_id LIKE 'plan:%';
+             END;
+             UPDATE work SET runnable=1 WHERE kind='reply' AND round=1 AND status='queued';",
+        )
+        .unwrap();
+
+        if unknown {
+            let refused = run(root.path(), &approvals).output().await.unwrap();
+            assert_eq!(refused.status.code(), Some(8), "{refused:?}");
+            let text = String::from_utf8_lossy(&refused.stdout);
+            assert!(
+                text.contains("outcome unknown") && text.contains("Possible charge up to $"),
+                "{text}"
+            );
+            assert_eq!(server.chat_bodies().len(), posts_at_crash);
+            assert_eq!(proxy.held_entrant_posts.load(Ordering::SeqCst), 1);
+            assert_eq!(std::fs::read(path).unwrap(), original_journal);
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM test_resumed_pool", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+        } else {
+            let resumed = tokio::time::timeout(
+                std::time::Duration::from_secs(90),
+                run(root.path(), &[]).output(),
+            )
+            .await
+            .expect("the reopened Tournament must advance")
+            .unwrap();
+            assert_eq!(resumed.status.code(), Some(6), "{resumed:?}");
+            assert!(
+                records(&resumed.stdout)
+                    .iter()
+                    .any(|value| { value["type"] == "plan.stage" && value["stage"] == "attack" }),
+                "{resumed:?}"
+            );
+            assert_eq!(server.chat_bodies().len() - before, original_count);
+            assert_eq!(first_entrant_posts(before), 1);
+            assert_eq!(
+                db.query_row(
+                    "SELECT reservation_id,amount_micros FROM test_resumed_pool",
+                    [],
+                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                )
+                .unwrap(),
+                reservation
+            );
+        }
+        assert_eq!(approved_ceiling(), ceiling_at_crash);
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM test_plan_allocations", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+            1
+        );
+    }
 }
 
 #[tokio::test]

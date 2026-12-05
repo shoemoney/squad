@@ -798,10 +798,34 @@ async fn execute(
         .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
         .map_err(|_| cost::unknown())?;
     let signature = json!({"templates":templates,"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars});
-    let mut job=match std::fs::read(&path){Ok(bytes)=>serde_json::from_slice::<Job>(&bytes).map_err(|_|failure(ErrorCode::CONFIG_INVALID,"Cannot read the saved plan cursor. Keep results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'."))?,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{
-        if args.goal.trim().is_empty(){return Err(failure(ErrorCode::INVALID_COMMAND,"No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.").into())}
-        Job{version:1,goal:args.goal.clone(),max_usd:args.max_usd,forecast:None,signature:signature.clone(),steps:vec![]}
-    },Err(e)=>return Err(io_error(e).into())};
+    let mut job = match std::fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice::<Job>(&bytes).map_err(|_| {
+            failure(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Cannot decode the saved plan cursor. Keep results (recommended): squad export room. Start a separate plan: squad run plan --start-over '<goal>'.",
+            )
+        })?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if args.goal.trim().is_empty() {
+                return Err(failure(
+                    ErrorCode::INVALID_COMMAND,
+                    "No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.",
+                ).into());
+            }
+            Job {
+                version: 1,
+                goal: args.goal.clone(),
+                max_usd: args.max_usd,
+                forecast: None,
+                signature: signature.clone(),
+                steps: vec![],
+            }
+        }
+        Err(_) => return Err(failure(
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
+            "Cannot read the saved plan cursor. Repair storage (recommended), then resume. Cancel: keep saved results.",
+        ).into()),
+    };
     let valid = job.max_usd.is_none_or(|n| n.is_finite() && n >= 0.0)
         && job
             .forecast
@@ -811,13 +835,13 @@ async fn execute(
             .steps
             .iter()
             .all(|s| s.stage < 5 && s.authorized.is_none_or(|n| n.is_finite() && n >= 0.0));
-    if !valid {
+    if !valid || job.version != 1 {
         return Err(failure(
-            ErrorCode::CONFIG_INVALID,
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
             "The saved plan cursor has invalid stages or prices. Keep saved results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'. Cancel: leave the job paused.",
         ).into());
     }
-    if job.version != 1 || job.signature != signature {
+    if job.signature != signature {
         return Err(failure(
             ErrorCode::CONFIG_INVALID,
             "Saved plan prices, model mapping or settings changed. Keep results (recommended): squad export room. Start over with reviewed settings: squad run plan --start-over '<goal>'. No saved job was dispatched.",
@@ -849,7 +873,7 @@ async fn execute(
         .any(|(stage, step)| step.stage != stage)
     {
         return Err(failure(
-            ErrorCode::CONFIG_INVALID,
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
             "The saved plan contains a repeated or out-of-order stage. Inspect saved results (recommended): squad -r export room. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep the saved plan.",
         ).into());
     }
@@ -916,12 +940,8 @@ async fn execute(
         for step in &job.steps {
             all_owned.extend(room.gate.owned(&room.room, step.id).await?)
         }
-        if room
-            .gate
-            .unfinished()?
-            .iter()
-            .any(|id| !all_owned.contains(id))
-        {
+        let unfinished = room.gate.unfinished()?;
+        if unfinished.iter().any(|id| !all_owned.contains(id)) {
             return Err(failure(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
@@ -945,6 +965,44 @@ async fn execute(
             writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;
         }
         let remaining = remaining_question_budget(room, &job, index, stage_cap).await?;
+        // A journal amount alone is not consent: it is saved before
+        // confirmation. Only a committed Tournament confirmation with its
+        // original pool can reopen dispatch without another approval.
+        if stage == 0
+            && let Some(authorized) = job.steps[index].authorized
+            && let Some(confirmed) = crate::adapter::invocation_events(&state, id)
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::ContestPreflightResult(result)
+                        if result.status == PreflightStatus::Confirmed
+                            && result.confirmation == Some(Confirmation::Explicit) =>
+                    {
+                        Some(result)
+                    }
+                    _ => None,
+                })
+        {
+            let maximum = squad_core::admission::upper_bound_from_usd(authorized)
+                .map_err(|_| cost::unknown())?;
+            check_allowance(maximum, remaining)
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            let queued = room
+                .gate
+                .owned(&room.room, id)
+                .await?
+                .into_iter()
+                .filter(|id| unfinished.contains(id))
+                .collect::<Vec<_>>();
+            room.room
+                .resume_tournament_engine(confirmed.contest_id, confirmed.plan_id, maximum)
+                .await
+                .map_err(crate::adapter::error)
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            room.gate.allow(Some(&queued));
+            finish_stage(room, output, &job.steps[index]).await?;
+            stage += 1;
+            continue;
+        }
         let request = request(&room.room, &job, stage, id)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;

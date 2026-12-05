@@ -16,6 +16,12 @@ type AccountingOperation = Box<
 >;
 enum Ingress {
     Request(Box<RequestIngress>),
+    ResumeTournament {
+        contest: ContestId,
+        plan: PlanId,
+        maximum_micros: i64,
+        reply: oneshot::Sender<squad_store::Result<()>>,
+    },
     Accounting {
         operation: AccountingOperation,
         reply: oneshot::Sender<squad_store::Result<()>>,
@@ -234,6 +240,33 @@ impl InProcessBus {
                     }
                     let ingress = match ingress {
                         Ingress::Request(ingress) => *ingress,
+                        Ingress::ResumeTournament { contest, plan, maximum_micros, reply } => {
+                            let active = router.store.call(move |db| {
+                                Ok(db.query_row(
+                                    "SELECT EXISTS(SELECT 1 FROM contests c
+                                     JOIN reservations r ON r.contest_id=c.contest_id AND r.plan_id=c.plan_id
+                                     WHERE c.contest_id=?1 AND c.plan_id=?2 AND c.kind='tournament'
+                                       AND c.active=1 AND r.reservation_id='plan:' || c.plan_id
+                                       AND json_type(c.plan_json,'$.base.settings.remainingBudgetCapMicros')='integer'
+                                       AND json_extract(c.plan_json,'$.base.settings.remainingBudgetCapMicros')
+                                           BETWEEN 0 AND ?3)",
+                                    rusqlite::params![contest.to_string(), plan.to_string(), maximum_micros],
+                                    |row| row.get::<_, bool>(0),
+                                )?)
+                            });
+                            let result = active.and_then(|active| match &mut router.engine_scope {
+                                Some(scope) if active => {
+                                    scope.insert(contest);
+                                    Ok(())
+                                }
+                                _ => Err(squad_store::StoreError::Domain(
+                                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                                    "The saved Tournament has no active approved reservation.",
+                                )),
+                            });
+                            let _ = reply.send(result);
+                            continue;
+                        }
                         Ingress::Accounting { operation, reply } => {
                             let (day, max) = accounting_view(&router);
                             let result = operation(&router.store, day, max)
@@ -329,6 +362,27 @@ impl InProcessBus {
             owner: key,
         })
     }
+    pub(crate) async fn resume_tournament(
+        &self,
+        contest: ContestId,
+        plan: PlanId,
+        maximum_micros: i64,
+    ) -> squad_store::Result<()> {
+        let (reply, received) = oneshot::channel();
+        self.ingress
+            .send(Ingress::ResumeTournament {
+                contest,
+                plan,
+                maximum_micros,
+                reply,
+            })
+            .await
+            .map_err(|_| squad_store::StoreError::Unavailable)?;
+        received
+            .await
+            .map_err(|_| squad_store::StoreError::Unavailable)?
+    }
+
     /// Serialize internal billing mutations with requests and publish only the
     /// committed result. Provider I/O belongs outside this synchronous closure.
     pub(crate) async fn commit_accounting(

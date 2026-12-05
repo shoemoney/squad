@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|26130d463db7204c|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|b9d64209327be470|1
+squad-cli/src/plan.rs|889f976459115d3d|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -104,7 +104,7 @@ squad-core/src/admission/policy_tests.rs|57f7afede0386471|1
 squad-core/src/admission/transport_failure_tests.rs|ef396a828aff9df7|1
 squad-core/src/banner/mod.rs|5010658d7fc25a98|1
 squad-core/src/bus/diagnostics.rs|7065250be4e03442|1
-squad-core/src/bus/in_process.rs|276a35820f82a712|1
+squad-core/src/bus/in_process.rs|4f331b8b94cad9ea|1
 squad-core/src/bus/mod.rs|ffbd9ae74364a2d2|1
 squad-core/src/constraints.rs|29974443227d7aec|1
 squad-core/src/contest_failure.rs|37dc64829c995b31|1
@@ -201,7 +201,7 @@ squad-core/src/prompts/render.rs|100b1f8ef0381620|1
 squad-core/src/prompts/tests.rs|9449c6fc7c14241d|1
 squad-core/src/resolution.rs|f375caccd2e1e238|1
 squad-core/src/resolution_tests.rs|22d8f9bb70e6e4cc|1
-squad-core/src/room.rs|590d40de4c5bbed7|1
+squad-core/src/room.rs|9446fd982540384c|1
 squad-core/src/router/accounting.rs|5bdcee9a7c7165a7|1
 squad-core/src/router/authorization.rs|c58b30509c23eace|1
 squad-core/src/router/bass_ackwards_prd.rs|da3167b07f060549|1
