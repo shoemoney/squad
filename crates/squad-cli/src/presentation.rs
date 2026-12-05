@@ -56,7 +56,9 @@ pub fn text(source: &str) -> String {
                 token.to_owned(),
             ))
             .is_ok();
-            if token.contains('_') && code {
+            // Brackets mark an explicit diagnostic code intended for lookup.
+            let explicit = source[..at].ends_with('[') && rest[end..].starts_with(']');
+            if token.contains('_') && code && !explicit {
                 output.push_str(&token.to_ascii_lowercase().replace('_', " "));
             } else {
                 output.push_str(token);

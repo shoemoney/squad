@@ -343,7 +343,7 @@ async fn actual_terminal_enter_declines_without_provider_post() {
                 answered = true;
             }
             if let Some(status) = child.try_wait().unwrap() {
-                for bytes in receiver.try_iter() {
+                while let Ok(bytes) = receiver.recv_timeout(Duration::from_millis(100)) {
                     transcript.push_str(&String::from_utf8_lossy(&bytes));
                 }
                 assert!(!status.success(), "{transcript}");
@@ -363,6 +363,10 @@ async fn actual_terminal_enter_declines_without_provider_post() {
     .await
     .unwrap();
     assert!(transcript.contains("[y/N]"), "{transcript}");
+    assert!(
+        transcript.lines().any(|line| line == "Planning stopped during Tournament [WORK_CANCELLED]. Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume."),
+        "{transcript}"
+    );
     assert!(
         server.chat_bodies().is_empty(),
         "Enter must never send a generation"

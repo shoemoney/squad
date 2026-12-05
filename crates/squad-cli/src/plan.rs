@@ -73,7 +73,7 @@ pub async fn run_until_with_confirmation(
     }
     let mut consent = Consent {
         args,
-        threshold_usd,
+        threshold_micros: cap_micros(threshold_usd),
         interactive,
         authorized: 0,
         remaining: args.max_usd.map(cap_micros),
@@ -156,18 +156,13 @@ pub async fn run_until_with_confirmation(
 // Preserve exact six-decimal replay ceilings despite binary floating-point
 // multiplication, while still rounding genuinely fractional microdollars down.
 fn cap_micros(usd: f64) -> u64 {
-    let scaled = usd * 1e6;
-    let nearest = scaled.round();
-    if nearest / 1e6 <= usd {
-        nearest as u64
-    } else {
-        scaled.floor() as u64
-    }
+    let nearest = (usd * 1e6).round() as u64;
+    nearest.saturating_sub(u64::from(nearest as f64 / 1e6 > usd))
 }
 
 struct Consent<'a> {
     args: &'a Plan,
-    threshold_usd: f64,
+    threshold_micros: u64,
     interactive: bool,
     authorized: u64,
     remaining: Option<u64>,
@@ -209,7 +204,7 @@ impl Consent<'_> {
                         "Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume.",
                     ));
                 }
-                None if maximum as f64 / 1e6 > self.threshold_usd => {
+                None if maximum > self.threshold_micros => {
                     return Err(failure(
                         ErrorCode::INVALID_COMMAND,
                         &format!(
@@ -317,8 +312,8 @@ fn accepted(result: RequestResult) -> Result<EventId, RoomError> {
 }
 fn stage_failure(stage: &str, mut error: RoomError) -> RoomError {
     error.message = format!(
-        "Planning stopped during {stage}. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
-        error.message
+        "Planning stopped during {stage} [{:?}]. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
+        error.code, error.message
     );
     error
 }
@@ -405,11 +400,28 @@ async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, R
 }
 fn latest(
     state: &crate::adapter::State,
+    stage: &str,
     kind: &str,
     artifact: Option<&str>,
 ) -> Result<EventId, RoomError> {
-    state.events.iter().rev().find(|e| serde_json::to_value(e).is_ok_and(|v| v["kind"] == kind) && artifact.is_none_or(|name| matches!(&e.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str() == name)))
-        .map(|e| e.base.id).ok_or_else(|| failure(ErrorCode::NOT_READY, "Planning step produced no saved material"))
+    state
+        .events
+        .iter()
+        .rev()
+        .find(|event| {
+            serde_json::to_value(event).is_ok_and(|value| value["kind"] == kind)
+                && artifact.is_none_or(|name| {
+                    matches!(&event.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str() == name)
+                })
+        })
+        .map(|event| event.base.id)
+        .ok_or_else(|| {
+            let material = artifact.unwrap_or(kind);
+            stage_failure(
+                stage,
+                failure(ErrorCode::NOT_READY, &format!("Missing saved material `{material}`.")),
+            )
+        })
 }
 async fn follow(
     room: &RoomHandle,
@@ -589,7 +601,7 @@ async fn execute(
     let state = wait(room, id)
         .await
         .map_err(|error| stage_failure("Tournament", error))?;
-    let question = latest(&state, "user.message", None)?;
+    let question = latest(&state, "Tournament", "user.message", None)?;
     let champion = state
         .events
         .iter()
@@ -598,7 +610,12 @@ async fn execute(
             EnvelopePayload::TournamentChampion(c) => Some(&c.champion),
             _ => None,
         })
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Tournament has no champion"))?;
+        .ok_or_else(|| {
+            stage_failure(
+                "Tournament",
+                failure(ErrorCode::NOT_READY, "Tournament has no champion"),
+            )
+        })?;
     let plan = state
         .events
         .iter()
@@ -608,7 +625,12 @@ async fn execute(
                 && matches!(e.content, EnvelopePayload::TournamentEntry(_))
         })
         .map(|e| e.base.id)
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
+        .ok_or_else(|| {
+            stage_failure(
+                "Tournament",
+                failure(ErrorCode::NOT_READY, "Champion has no plan"),
+            )
+        })?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
     }
@@ -623,7 +645,12 @@ async fn execute(
     )
     .await
     .map_err(|error| stage_failure("Blow it up", error))?;
-    let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
+    let attack = latest(
+        &state,
+        "Blow it up",
+        "contest.artifact",
+        Some("blow_it_up.report"),
+    )?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
     }
@@ -638,7 +665,7 @@ async fn execute(
     )
     .await
     .map_err(|error| stage_failure("Patch", error))?;
-    let patch = latest(&state, "message.final", None)?;
+    let patch = latest(&state, "Patch", "message.final", None)?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
     }
@@ -653,8 +680,13 @@ async fn execute(
     )
     .await
     .map_err(|error| stage_failure("Negative Nancy", error))?;
-    let nancy = latest(&state, "negative_nancy.state", None)?;
-    let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
+    let nancy = latest(&state, "Negative Nancy", "negative_nancy.state", None)?;
+    let report = latest(
+        &state,
+        "Negative Nancy",
+        "contest.artifact",
+        Some("negative_nancy.report"),
+    )?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
     }
@@ -669,7 +701,12 @@ async fn execute(
     )
     .await
     .map_err(|error| stage_failure("PRD", error))?;
-    let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
+    let id = latest(
+        &state,
+        "PRD",
+        "contest.artifact",
+        Some("bass_ackwards_prd.report"),
+    )?;
     let body = state
         .events
         .iter()
@@ -677,13 +714,13 @@ async fn execute(
             EnvelopePayload::ContestArtifact(a) if e.base.id == id => a.body.as_ref(),
             _ => None,
         })
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
+        .ok_or_else(|| stage_failure("PRD", failure(ErrorCode::NOT_READY, "PRD report missing")))?;
     let saved = body["path"]
         .as_str()
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
-    let markdown = body["markdown"]
-        .as_str()
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+        .ok_or_else(|| stage_failure("PRD", failure(ErrorCode::NOT_READY, "PRD path missing")))?;
+    let markdown = body["markdown"].as_str().ok_or_else(|| {
+        stage_failure("PRD", failure(ErrorCode::NOT_READY, "PRD content missing"))
+    })?;
     let path = if let Some(path) = &args.output {
         let saved_path = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
             failure(
@@ -711,4 +748,87 @@ async fn execute(
         .map_err(io_error)?;
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn noninteractive_confirmation_checks_integer_threshold_boundaries() {
+        let args = Plan {
+            goal: "Design a bounded queue".into(),
+            file: None,
+            output: None,
+            yes: false,
+            max_usd: None,
+            json: true,
+        };
+        let mut output = Output {
+            quiet: false,
+            json: true,
+            stdout: &mut std::io::sink(),
+            stderr: &mut std::io::sink(),
+        };
+        for (threshold, expected) in [
+            (0.29_f64, 290_000),
+            (0.010_000_9, 10_000),
+            (0.29_f64.next_down(), 289_999),
+        ] {
+            let mut consent = Consent {
+                args: &args,
+                threshold_micros: cap_micros(threshold),
+                interactive: false,
+                authorized: 0,
+                remaining: None,
+                confirm: &mut || panic!("headless review must never prompt"),
+            };
+            assert_eq!(consent.threshold_micros, expected);
+            assert!(consent.review("Tournament", expected, &mut output).is_ok());
+            assert_eq!(
+                consent
+                    .review("Tournament", expected + 1, &mut output)
+                    .unwrap_err()
+                    .code,
+                ErrorCode::INVALID_COMMAND
+            );
+        }
+    }
+
+    #[test]
+    fn missing_prd_artifact_names_stage_and_code_in_stderr() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let state = crate::adapter::State {
+            room: store
+                .call(|db| {
+                    squad_core::state::snapshot(db, &[], &Default::default(), "2026-12-05", 0)
+                })
+                .unwrap(),
+            events: vec![],
+            read_failed: false,
+        };
+        let error = latest(
+            &state,
+            "PRD",
+            "contest.artifact",
+            Some("bass_ackwards_prd.report"),
+        )
+        .unwrap_err();
+        assert_eq!(error.code, ErrorCode::NOT_READY);
+
+        let mut stderr = Vec::new();
+        Output {
+            quiet: false,
+            json: false,
+            stdout: &mut std::io::sink(),
+            stderr: &mut stderr,
+        }
+        .error(None, error.code, &error.message, false)
+        .unwrap();
+        assert_eq!(
+            String::from_utf8(stderr).unwrap().lines().next().unwrap(),
+            "Planning stopped during PRD [NOT_READY]. Missing saved material `bass_ackwards_prd.report`."
+        );
+    }
 }
