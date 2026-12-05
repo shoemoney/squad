@@ -710,9 +710,9 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     for control in ["↑/↓ Move", "e Expert", "f All free", "F1 Help"] {
         assert!(frame.contains(control), "missing {control}: {frame}");
     }
-    assert!(frame.contains("4 more models below ↓"), "{frame}");
+    assert!(frame.contains("3 more models below ↓"), "{frame}");
     assert!(
-        frame.contains("model12"),
+        frame.contains("model13"),
         "the extra visible row must match the hidden count: {frame}"
     );
     assert!(
@@ -1349,13 +1349,10 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 .content
                 .chunks(usize::from(area.width))
                 .position(|row| {
-                    row.iter().map(|c| c.symbol()).collect::<String>().contains(
-                        if tone == Tone::Working {
-                            "> Wait (recommended)"
-                        } else {
-                            "> [Enter] Check this key"
-                        },
-                    )
+                    row.iter()
+                        .map(|c| c.symbol())
+                        .collect::<String>()
+                        .contains("> [Enter] Check this key")
                 })
                 .expect("key setup visibly selects its default action");
             let row = &buf.content[selected_row * usize::from(area.width)
@@ -1387,27 +1384,16 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     );
                 }
             }
-            let controls = if tone == Tone::Working {
-                vec![
-                    message,
-                    "Esc Back to key entry",
-                    "Ctrl+C Cancel check",
-                    "F1 Help",
-                    "Wait (recommended)",
-                ]
-            } else {
-                vec![
+            check(
+                &buf,
+                &[
                     message,
                     "Alt+o Open key page",
                     "Enter Check key",
                     "Esc Quit setup options",
                     "F1 Help",
-                ]
-            };
-            check(&buf, &controls);
-            check(
-                &buf,
-                &["Saved only when you finish setup or choose Save my key and try again later:"],
+                    "Saved only when you finish setup or choose Save my key and try again later:",
+                ],
             );
         }
         for (estimate, displayed) in [

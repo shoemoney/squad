@@ -808,10 +808,9 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
         "the real event loop must open the menu"
     );
     assert_eq!(
-        app.now_what.menu.as_ref().unwrap().options[app.now_what.menu.as_ref().unwrap().selected]
-            .action,
-        Action::BlowUp,
-        "Down must navigate from Read to the explicit next stage"
+        app.now_what.menu.as_ref().unwrap().selected,
+        1,
+        "Down must navigate the automatically opened result menu"
     );
     assert_eq!(
         app.now_what
@@ -927,8 +926,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 app.now_what.menu.as_ref().unwrap().options
                     [app.now_what.menu.as_ref().unwrap().selected]
                     .action,
-                Action::Read,
-                "Keep the saved result selected; PRD remains an explicit next step"
+                Action::Prd,
+                "Nancy already ran; retain open findings and advance to the PRD"
             );
         }
         if full {

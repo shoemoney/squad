@@ -280,7 +280,10 @@ async fn ordinary_stream_loss_and_terminal_response_both_return_before_another_p
 
 #[tokio::test]
 async fn ordinary_failures_preserve_partial_output_without_issuing_another_post() {
-    for first in [fake::disconnected(), ResponseTemplate::new(503)] {
+    for (first, expected_partial) in [
+        (fake::disconnected(), "partial"),
+        (ResponseTemplate::new(503), ""),
+    ] {
         let fake = fake::FakeOpenRouter::start().await;
         fake.completions(vec![
             first,
@@ -303,6 +306,7 @@ async fn ordinary_failures_preserve_partial_output_without_issuing_another_post(
             StreamEvent::AttemptStarted { attempt: 2.. } | StreamEvent::Complete { .. }
         )));
         assert_eq!(visible(&events, 2), "");
+        assert_eq!(visible(&events, 1), expected_partial);
         assert_eq!(fake.captured_bodies().await.len(), 1);
     }
 }

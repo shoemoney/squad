@@ -251,11 +251,11 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
     }
 }
 
-#[test]
-fn selected_retry_still_requires_provider_start_admission() {
+fn retry_start_refusal(reprice: bool) {
     for size in [(80, 24), (120, 36)] {
         let store = squad_store::Store::open(":memory:").unwrap();
         let nick = Nick::new("claude").unwrap();
+        let daily_max = 0i64;
         let mut router = squad_core::router::Router::new(
             store.clone(),
             vec![nick.clone()],
@@ -266,10 +266,17 @@ fn selected_retry_still_requires_provider_start_admission() {
                     effort: ReasoningEffort::Low,
                 },
             )]),
-            0,
+            daily_max,
         )
         .unwrap();
-        store.call(|db|{db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-11-25T00:00:00Z')",[])?;Ok(())}).unwrap();
+        let initial_price = if reprice { "0" } else { "1" };
+        store.call(move |db| {
+            db.execute(
+                "INSERT INTO catalog VALUES ('test/model',131072,65536,?,'[]','2026-11-25T00:00:00Z')",
+                [serde_json::json!({"prompt":initial_price,"completion":initial_price}).to_string()],
+            )?;
+            Ok(())
+        }).unwrap();
         let meta = parser::SubmissionMeta::default();
         let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
         router
@@ -310,7 +317,7 @@ fn selected_retry_still_requires_provider_start_admission() {
             Duration::ZERO,
         );
         let request = a.pending.take().expect("explicit Retry choice");
-        assert!(matches!(request,Request::Retry{work_id,..} if work_id==g.work_id));
+        assert!(matches!(request, Request::Retry { work_id, .. } if work_id == g.work_id));
         router.process(request, None).unwrap();
         let replacement: String = store
             .call(|db| {
@@ -332,17 +339,19 @@ fn selected_retry_still_requires_provider_start_admission() {
             )
             .unwrap();
         let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
-            panic!("claim")
+            panic!("claim: {:?}", claimed.result);
         };
-        store
-            .call(|db| {
-                db.execute(
-                    "UPDATE catalog SET pricing_json='{\"prompt\":\"1\",\"completion\":\"1\"}'",
-                    [],
-                )?;
-                Ok(())
-            })
-            .unwrap();
+        if reprice {
+            store
+                .call(|db| {
+                    db.execute(
+                        "UPDATE catalog SET pricing_json='{\"prompt\":\"1\",\"completion\":\"1\"}'",
+                        [],
+                    )?;
+                    Ok(())
+                })
+                .unwrap();
+        }
         let started = router
             .process(
                 Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
@@ -354,16 +363,54 @@ fn selected_retry_still_requires_provider_start_admission() {
                 Some(owner),
             )
             .unwrap();
-        assert!(
-            matches!(&started.result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
-            "{:?}",
-            started.result
-        );
-        let attempts: i64 = store
-            .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?))
+        let RequestResult::Rejected { error, .. } = started.result else {
+            panic!("expected provider start refusal: {:?}", started.result);
+        };
+        if reprice {
+            assert_eq!(error.code, ErrorCode::INVALID_STATE_TRANSITION);
+            assert!(error.text.as_str().contains("selected as free"));
+        } else {
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{error:?}");
+        }
+        let ledger: (i64, i64, i64, i64, i64, i64) = store
+            .call(|db| {
+                Ok(db.query_row(
+                    "SELECT (SELECT COUNT(*) FROM attempts),
+                        (SELECT COUNT(*) FROM admission_starts),
+                        (SELECT COUNT(*) FROM reservations),
+                        COALESCE(SUM(spent_micros),0),
+                        COALESCE(SUM(reserved_micros),0),
+                        COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+                    [],
+                    |r| {
+                        Ok((
+                            r.get(0)?,
+                            r.get(1)?,
+                            r.get(2)?,
+                            r.get(3)?,
+                            r.get(4)?,
+                            r.get(5)?,
+                        ))
+                    },
+                )?)
+            })
             .unwrap();
-        assert_eq!(attempts, 0, "no provider attempt above the limit");
+        assert_eq!(
+            ledger,
+            (0, 0, 0, 0, 0, 0),
+            "a refusal cannot start or hold provider work"
+        );
     }
+}
+
+#[test]
+fn selected_retry_still_requires_provider_start_admission() {
+    retry_start_refusal(true);
+}
+
+#[test]
+fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
+    retry_start_refusal(false);
 }
 
 #[test]

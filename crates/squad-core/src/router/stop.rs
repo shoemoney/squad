@@ -226,15 +226,84 @@ pub fn contest(
         }
         _ => super::new_mode_stop(kind, tx, group, id, contest_id)?,
     }
+    cancel_contest_work(tx, group, id, contest_id)
+}
+
+pub(crate) fn cancel_contest_work(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    contest_id: ContestId,
+) -> Result<()> {
     let mut query = tx.prepare(
         "SELECT work_id FROM work WHERE contest_id=? AND status IN ('queued','running') ORDER BY trigger_event_seq,work_id",
     )?;
     let ids = query
         .query_map([contest_id.to_string()], |row| row.get(0))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut prepared = tx.prepare(
+        "SELECT start_id FROM admission_starts WHERE generation_work_id=? AND state='prepared'
+           AND sent_at IS NULL AND provider_request_id IS NULL",
+    )?;
+    for work in &ids {
+        let starts = prepared
+            .query_map([work], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for start in starts {
+            crate::admission::abandon_prepared_in(tx, &start)
+                .map_err(|_| StoreError::Unavailable)?;
+        }
+    }
     cancel_work(tx, group, id, ids)
 }
 
+pub(crate) fn release_terminal_plan(tx: &Transaction<'_>, contest: ContestId) -> Result<()> {
+    let contest = contest.to_string();
+    let mut reservations = tx.prepare(
+        "SELECT r.reservation_id,r.day,r.amount_micros FROM reservations r
+         JOIN contests c ON c.contest_id=r.contest_id
+         WHERE c.contest_id=? AND c.active=0 AND c.kind IN ('debate','tournament')
+           AND r.work_id IS NULL AND r.unresolved=0",
+    )?;
+    let rows = reservations
+        .query_map([&contest], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let in_flight: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM attempts a
+         WHERE (a.contest_id=?1 OR a.debate_id=?1) AND (a.unresolved=1 OR EXISTS(
+             SELECT 1 FROM admission_starts s WHERE s.state IN ('sending','unknown')
+             AND ((s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt)
+               OR (s.work_id=a.work_id AND s.attempt=a.attempt)))))",
+        [&contest],
+        |row| row.get(0),
+    )?;
+    for (reservation, day, amount) in rows {
+        if amount != 0 {
+            squad_store::accounting::release_daily(tx, &day, amount)?;
+        }
+        if in_flight {
+            tx.execute(
+                "UPDATE reservations SET amount_micros=0,amount_usd=0 WHERE reservation_id=?",
+                [reservation],
+            )?;
+        } else {
+            tx.execute(
+                "DELETE FROM reservations WHERE reservation_id=?",
+                [reservation],
+            )?;
+        }
+    }
+    Ok(())
+}
 fn stop_tournament(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,

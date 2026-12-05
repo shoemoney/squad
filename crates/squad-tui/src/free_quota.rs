@@ -3,6 +3,7 @@ use crate::{app::App, help::bindings, paid_disclosure::ReviewId, session::Sessio
 use crossterm::event::{Event, KeyEventKind};
 use ratatui::{
     Frame,
+    layout::{Rect, Size},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
@@ -519,74 +520,6 @@ fn rows_for_work(app: &App, work: WorkId) -> Option<HeldRow> {
     held_work(app).into_iter().find(|((id, _), _)| *id == work)
 }
 
-#[derive(Clone)]
-pub(crate) enum QuotaChoice {
-    Stay,
-    Leave,
-    Review,
-    Approve(EventId),
-}
-pub(crate) fn pause_menu(app: &App, reset: DateTime) -> crate::widgets::menu::Menu<QuotaChoice> {
-    use crate::widgets::menu::{Menu, OptionRow};
-    let row = |key, label: &str, description: &str, action| OptionRow {
-        key,
-        label: label.into(),
-        compact_label: None,
-        description: description.into(),
-        price: None,
-        action,
-    };
-    let active = running(app);
-    let mut title = vec![squad_protocol::free_quota::line(reset)];
-    if let Some((_, quote)) = latest_quote(app) {
-        title.push(quote.into());
-    }
-    if let Some(notice) = app.notice.as_deref().or(app.session.last_error.as_deref()) {
-        title.push(notice.into());
-    }
-    let mut options = vec![
-        row(
-            's',
-            "Stay; wait for the free reset",
-            "Keep this room and exact quote. No paid work is approved; costs nothing.",
-            QuotaChoice::Stay,
-        ),
-        row(
-            'q',
-            if active {
-                "Cancel active work; keep room open"
-            } else {
-                "Quit; keep saved session"
-            },
-            if active {
-                "Cancel the active work and keep this room open."
-            } else {
-                "Exit now; retain saved work and the exact quote."
-            },
-            QuotaChoice::Leave,
-        ),
-        row(
-            'p',
-            "Review PAID switching",
-            "Request a read-only quote; review its exact price before approval.",
-            QuotaChoice::Review,
-        ),
-    ];
-    if let Some((id, _)) = latest_quote(app) {
-        options.push(row(
-            'c',
-            "Run the exact displayed PAID quote",
-            "Explicit paid approval; the current spending limit still applies.",
-            QuotaChoice::Approve(id),
-        ));
-    }
-    let mut menu = Menu::new(title, options, 0);
-    menu.selected = app.session.quota_choice.min(menu.options.len() - 1);
-    menu.recommended = Some(0);
-    menu.hint = "↑/↓ select · Enter choose · Esc Stay · q/Ctrl+C quit/cancel · F1 help".into();
-    menu
-}
-
 pub fn handle(app: &mut App, event: &Event) -> bool {
     if reset(app).is_none() {
         return false;
@@ -680,27 +613,32 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             _ => {}
         }
     }
-    let mut menu = pause_menu(app, reset(app).expect("quota surface"));
-    let choice = menu.key(*key);
-    app.session.quota_choice = menu.selected;
-    match choice {
-        crate::widgets::menu::Choice::Selected(QuotaChoice::Stay) => app.session.quota_choice = 0,
-        crate::widgets::menu::Choice::Selected(QuotaChoice::Leave) => app.interrupt(),
-        crate::widgets::menu::Choice::Selected(QuotaChoice::Review) => {
+    if held(app).is_some() {
+        return true;
+    }
+    match key.code {
+        bindings::ENTER | bindings::QUIT_LETTER => app.interrupt(),
+        // Esc never exits Squad, abandons a quote, or approves paid work.
+        bindings::ESCAPE => {}
+        bindings::FREE_QUOTA_REVIEW => {
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
                 quote_id: None,
-            })
+            });
         }
-        crate::widgets::menu::Choice::Selected(QuotaChoice::Approve(id)) => {
-            if key.code != bindings::FREE_QUOTA_APPROVE || !app.price_was_drawn(ReviewId::Quota(id))
-            {
-                return true;
+        bindings::FREE_QUOTA_APPROVE => {
+            let quote = pause_quote(app).and_then(|(quote_id, text)| {
+                let reset = provider_reset(app)?;
+                (disclosure_fits(app, reset, Some(text), app.viewport_size)
+                    && app.price_was_drawn(ReviewId::Quota(quote_id)))
+                .then_some(quote_id)
+            });
+            if let Some(quote) = quote {
+                app.queue(Request::FreeQuotaPaid {
+                    request_id: EventId::new(),
+                    quote_id: Some(quote),
+                });
             }
-            app.queue(Request::FreeQuotaPaid {
-                request_id: EventId::new(),
-                quote_id: Some(id),
-            })
         }
         _ => {}
     }
@@ -750,29 +688,6 @@ fn complete_text_fits(text: &str, area: ratatui::layout::Rect) -> bool {
             .line_count(area.width.max(1))
             <= usize::from(area.height)
 }
-// Preserve complete model identities: Menu normally compacts oversized words.
-fn wrap_quote_words(menu: &mut crate::widgets::menu::Menu<QuotaChoice>, width: u16) {
-    use unicode_width::UnicodeWidthChar;
-    for line in &mut menu.title {
-        let mut wrapped = String::new();
-        for word in line.split_whitespace() {
-            if !wrapped.is_empty() {
-                wrapped.push(' ');
-            }
-            let mut used = 0;
-            for ch in word.chars() {
-                let cells = ch.width().unwrap_or(0);
-                if !word.contains('$') && used + cells > usize::from(width.max(1)) {
-                    wrapped.push(' ');
-                    used = 0;
-                }
-                wrapped.push(ch);
-                used += cells;
-            }
-        }
-        *line = wrapped;
-    }
-}
 fn quote_width(app: &App, text: &str, width: u16) -> u16 {
     use unicode_width::UnicodeWidthStr;
     let size = ratatui::layout::Rect::new(0, 0, width.max(crate::layout::MIN_WIDTH), 24);
@@ -797,9 +712,9 @@ fn render_quote_too_small(app: &App, frame: &mut Frame<'_>, needed: ratatui::lay
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
-    let Some(reset) = reset(app) else {
+    if reset(app).is_none() {
         return false;
-    };
+    }
     if let Some(since) = held(app) {
         let held_rows = rows(app);
         let selected = selected(app).unwrap();
@@ -935,37 +850,162 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
         }
         return true;
     }
+    render_pause(app, frame)
+}
+
+/// The same wrapped content is measured before drawing and before accepting c.
+/// A larger-window refusal never paints a partial monetary disclosure.
+fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
+    let choices = if running(app) {
+        "> Enter: cancel active work; keep this room open (recommended)\n[q] Cancel active work; keep this room open · Ctrl+C cancels"
+    } else {
+        "> Enter: wait and resume this saved session later (exit now) (recommended)\n[q] Quit; keep the saved session · Ctrl+C quits when idle"
+    };
+    let approval = if quote.is_some() {
+        "\n[c] Run the exact displayed paid quote"
+    } else {
+        ""
+    };
+    let quote = quote
+        .map(|quote| format!("{quote}\n\n"))
+        .unwrap_or_default();
+    let notice = app
+        .notice
+        .as_deref()
+        .or(app.session.last_error.as_deref())
+        .or(app.transient.as_deref())
+        .unwrap_or("");
+    format!(
+        "{quote}{notice}\n\n{}\n\n{choices}\n[p] Review paid switching{approval}\n[Esc] Stay here; keep session and quote\n[F1 / ?] Quota help",
+        squad_protocol::free_quota::line(reset)
+    )
+}
+
+// Do not wrap a dollar token onto another row, even for unusual long numbers.
+fn money_width(text: &str) -> usize {
+    use unicode_width::UnicodeWidthStr;
+    text.split_whitespace()
+        .filter(|word| word.contains('$'))
+        .map(UnicodeWidthStr::width)
+        .max()
+        .unwrap_or(0)
+}
+
+// The themed frame has padding as well as borders. Share its exact geometry
+// with both the renderer and the approval guard, so no money token can split.
+fn quote_body(app: &App, size: Size) -> Rect {
+    app.theme
+        .panel_focused("Account free quota exhausted")
+        .inner(Rect::new(0, 0, size.width, size.height))
+}
+
+fn required_size(app: &App, reset: DateTime, quote: Option<&str>, width: u16) -> Size {
+    let content = content(app, reset, quote);
+    let size = Size::new(
+        width.max(crate::layout::MIN_WIDTH),
+        crate::layout::MIN_HEIGHT,
+    );
+    let body = quote_body(app, size);
+    let width = usize::from(size.width)
+        .max(
+            money_width(&content)
+                .saturating_add(usize::from(size.width.saturating_sub(body.width))),
+        )
+        .min(usize::from(u16::MAX)) as u16;
+    let size = Size::new(width, crate::layout::MIN_HEIGHT);
+    let body = quote_body(app, size);
+    let rows = Paragraph::new(content)
+        .wrap(Wrap { trim: false })
+        .line_count(body.width.max(1));
+    Size::new(
+        width,
+        rows.saturating_add(usize::from(size.height.saturating_sub(body.height)))
+            .max(usize::from(crate::layout::MIN_HEIGHT))
+            .min(usize::from(u16::MAX)) as u16,
+    )
+}
+
+fn disclosure_fits(app: &App, reset: DateTime, quote: Option<&str>, size: Size) -> bool {
+    let content = content(app, reset, quote);
+    let body = quote_body(app, size);
+    size.width >= crate::layout::MIN_WIDTH
+        && size.height >= crate::layout::MIN_HEIGHT
+        && money_width(&content) <= usize::from(body.width)
+        && Paragraph::new(content)
+            .wrap(Wrap { trim: false })
+            .line_count(body.width.max(1))
+            <= usize::from(body.height)
+}
+
+fn render_pause(app: &mut App, frame: &mut Frame<'_>) -> bool {
+    let Some(reset) = provider_reset(app) else {
+        return false;
+    };
     let area = frame.area();
     app.viewport_size = area.as_size();
     Clear.render(area, frame.buffer_mut());
-    let block = app.theme.panel_focused("Account free quota exhausted");
-    let inner = block.inner(area);
-    block.clone().render(area, frame.buffer_mut());
-    let mut menu = pause_menu(app, reset);
-    wrap_quote_words(&mut menu, inner.width);
-    let quote_id = latest_quote(app).map(|(id, _)| id);
-    if quote_id.is_some()
-        && (menu.content_height(inner.width) > inner.height
-            || !menu.title.iter().all(|line| money_fits(line, inner.width)))
-    {
-        app.paid_disclosure = None;
-        let width = quote_width(app, &menu.title.join("\n"), area.width);
-        let outer = ratatui::layout::Rect::new(0, 0, width, crate::layout::MIN_HEIGHT);
-        let inner = block.inner(outer);
-        let mut menu = pause_menu(app, reset);
-        wrap_quote_words(&mut menu, inner.width);
-        let height = menu
-            .content_height(inner.width)
-            .saturating_add(outer.height - inner.height)
-            .max(crate::layout::MIN_HEIGHT);
-        render_quote_too_small(app, frame, ratatui::layout::Size::new(width, height));
+    let quote = pause_quote(app).map(|(id, text)| (id, text.to_owned()));
+    let text = quote.as_ref().map(|(_, text)| text.as_str());
+    if !disclosure_fits(app, reset, text, area.as_size()) {
+        let needed = required_size(app, reset, text, area.width);
+        let block = app.theme.panel_focused("Paid quote paused");
+        let body = block.inner(area);
+        block.render(area, frame.buffer_mut());
+        let footer_rows = body.height.min(4);
+        let reason = format!(
+            "Window too small: needs {}×{}; has {}×{}.\nResize to read the complete quote. Paid approval is disabled.",
+            needed.width, needed.height, area.width, area.height
+        );
+        Paragraph::new(reason).wrap(Wrap { trim: false }).render(
+            Rect::new(
+                body.x,
+                body.y,
+                body.width,
+                body.height.saturating_sub(footer_rows),
+            ),
+            frame.buffer_mut(),
+        );
+        let actions = if running(app) {
+            "> Enter/q: Cancel work (recommended)\n[p] Review paid switching\n[Esc] Stay here\n[F1/?] Help · Ctrl+C cancel"
+        } else {
+            "> Enter/q: Exit (recommended)\n[p] Review paid switching\n[Esc] Stay here\n[F1/?] Help · Ctrl+C quit"
+        };
+        Paragraph::new(actions).render(
+            Rect::new(
+                body.x,
+                body.bottom().saturating_sub(footer_rows),
+                body.width,
+                footer_rows,
+            ),
+            frame.buffer_mut(),
+        );
         return true;
     }
-    menu.render(inner, frame.buffer_mut(), &app.theme, false);
-    if let Some(id) = quote_id {
+    let body = content(app, reset, text);
+    Paragraph::new(body)
+        .block(app.theme.panel_focused("Account free quota exhausted"))
+        .wrap(Wrap { trim: false })
+        .render(area, frame.buffer_mut());
+    if let Some((id, _)) = quote {
         app.mark_price_drawn(ReviewId::Quota(id));
     }
     true
+}
+
+fn pause_quote(app: &App) -> Option<(EventId, &str)> {
+    events(app)
+        .filter(|event| event.base.sender == Actor::System)
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::SystemNotice(n) if n.work_id.is_none() => n
+                .code
+                .as_str()
+                .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
+                .and_then(|id| id.parse::<EventId>().ok())
+                .map(|id| (event.commit.seq, id, n.text.as_str())),
+            _ => None,
+        })
+        .max_by_key(|(seq, _, _)| *seq)
+        .map(|(_, id, text)| (id, text))
 }
 
 fn latest_quote(app: &App) -> Option<(EventId, &str)> {

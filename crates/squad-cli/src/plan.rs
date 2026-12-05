@@ -113,6 +113,18 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
                 // Running the chain explicitly authorizes its plans, within the
                 // configured daily budget. Admission still enforces that budget.
                 let request = match preflight {
+                    PendingPreflight::Question(p) => {
+                        let _ = room
+                            .submit_commit_only(Request::QuestionCancel {
+                                request_id: EventId::new(),
+                                run_id: p.run_id,
+                            })
+                            .await;
+                        return Err(failure(
+                            ErrorCode::INVALID_COMMAND,
+                            "This chain requires a separate room quote. Open the saved room to review it.",
+                        ));
+                    }
                     PendingPreflight::Contest(p) => Request::ContestConfirm {
                         request_id: EventId::new(),
                         contest_id: p.contest_id,

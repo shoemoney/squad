@@ -11,7 +11,22 @@ pub(super) async fn execute(
     models: &squad_agents::resolver::Catalog,
 ) -> Result<(), ReaderError> {
     match prepare(context, &grant, client, config, pack, models).await {
-        Ok(executor) => executor.execute(context, grant, cancel).await,
+        Ok(executor) => {
+            let grant = if grant.price_ceiling.is_none() {
+                // Rule material includes all saved reviews and audits. Price
+                // the rendered request, including its emitted response schema.
+                squad_agents::worker::start_attempt_sized(
+                    context,
+                    &grant,
+                    grant.work.attempt,
+                    Some(squad_agents::context::estimate_request(&executor.request)),
+                )
+                .await?
+            } else {
+                grant
+            };
+            executor.execute(context, grant, cancel).await
+        }
         Err(error) => {
             squad_agents::agents::failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await?;
             Err(error)

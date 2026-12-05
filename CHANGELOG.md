@@ -6,17 +6,20 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
-- Saved repair screens use Enter to advance only when the repair has a proven price review. Saved Patch, Ask, Debate rematch and Repeat original default to Back.
+- Saved work held at the free allowance retry limit stays visible after reopening. Quit preserves it, and paid continuation requires a quote for that contest.
 
-- Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
+Changes since v0.9.0-beta.1.
 
-- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
+- **Changed:** Use exact reviewed ceilings for paid room work, including model checks, and preserve the approved plan across retries and restarts. Each provider send is accounted for separately. Unconfirmed charges remain visible until reconciled or conservatively estimated.
+- **Changed:** Saved sessions upgrade to schema 28 with a recovery copy before migration. Keep that copy if you need to reopen the session with an older build.
 
-- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
+- **Fixed:** Keep one recommended repair and route financial keys to the visible review. The terminal app checks the price class of the models the repair will call. Core can still replace a failed paid judge with a free one in a retained PRD repair. Ordinary Patch and Ask repairs require the printed key.
+
+- **Fixed:** Spending reviews require the complete current quote and a fresh press of the printed approval key: `y` or Shift+`Y`, or the guided `3`/`t`/Shift+`T` choice. Held repeats, unprinted numeric aliases and modified Enter cannot approve. Back is the default when Enter would start work above the confirmation limit. Enter remains available when a repair only opens a priced review or runs within the limit. Covering a quote or resizing requires it to be drawn again. Setup scan consent also rejects modified and repeated approval shortcuts.
+- **Fixed:** Preserve spaces after wrapped content containing only zero-width characters in Markdown readers, including hanging-indented lists.
+
 - Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
 - Budget details reuse their header prices and give complete resize instructions.
-
-- **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
 
 - **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
 
@@ -46,21 +49,42 @@ All notable changes to Squad will be documented in this file, following
 
 - **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
 
-- **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
-Changes since v0.9.0-beta.1.
+- **Changed:** Explain session-limit scope in F1 while preserving sub-cent prices.
 
-- **Fixed:** Held-work screens retain valid runtime facts when an optional release reason is unfamiliar; actual reopen events retire the hold while preserving queued work until its provider start. Paid quotes keep complete model identities and block approval until every term fits.
+- **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
 
-- **Fixed:** Held allowance defaults to Stay without payment, tolerates optional or unfamiliar release reasons, and hides quotes once their own held work is released. Paid execution requires its printed plain key after the complete quote is drawn.
+- **Fixed:** Make paid F1 describe the exact live plan and keep retired reviews from blocking help examples.
 
-- **Fixed:** Free-quota choices default to Stay, preserving the room and exact quote at no charge; the recommendation remains visible while browsing, with complete idle/active paid-quote frames at 80×24.
+- **Fixed:** Let completed sessions return to guided work, palette commands and session switching when only retired preflight metadata remains; live price reviews still block navigation.
 
-- **Fixed:** Held-work controls use the selected contest’s paid quote and exact saved cancel marker; typed reset/rearm facts retire stale screens, and standalone replies, cases and debates show wait/cancel without unsupported paid choices.
+- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
 
-- **Fixed:** Held allowance screens show trusted local reset guidance, discard the selected saved contest only, filter obsolete errors and quotes, and name waiting chain stages. Legacy markers keep Ctrl+C safe, quota choices name the recommended free wait, and unsupported scoped actions keep work saved.
+- **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
 
-- **Fixed:** Automatically held free work stays saved after reset expiry and reopening; quitting preserves it, paid continuation requires a quote, and discard requires confirmation.
-- **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
+- **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
+
+- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
+
+- **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
+
+- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
+
+- **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
+
+- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
+
+- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
+- **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
+
+- **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
+
+- **Fixed:** When a debate fails, unused funding returns immediately and its plan stays available for settling requests already sent.
+
+- **Fixed:** Native judge and Tune candidate requests validate the pinned model’s capabilities without adding a response format to their provider requests.
+
+- **Fixed:** Paid quota continuation keeps a contest within its accepted quote across later calls. A tournament that needs more money pauses with a new quote or a choice to keep its saved answers.
+
+- **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
 
 - **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.
 
@@ -103,57 +127,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Requests blocked by an earlier unknown result report their own identity and unsent state while retaining the earlier cause for review.
 
 - **Changed:** Interrupted requests with a durable provider start and no committed local result remain result-unknown and are never resubmitted automatically. Saved answers and unresolved charges are retained; recovery offers an explicit Stop before a fresh reviewed request. Unstarted claims still resume, and committed rejected-output repairs keep their admitted repair path.
-- **Fixed:** Keep menu recommendations pinned while scrolling, prefer keeping or reading retained work over new paid steps, and use a distinct Wait action while saving diagnostics. Recovery, scanning and accounting screens name their safe default; reply guidance names the required focus.
-
-- **Fixed:** Retained no-judge cards also avoid claiming input keys; real terminal fixtures prove saved-key Esc cancels a pending check at narrow and large sizes.
-
-- **Tests:** Add full 80×24 setup, model recovery, quote waiting, accounting, save-failure and unsaved-quit fixtures; retain an explicitly ignored red test for paid setup pending the shared admission signature.
-
-- **Fixed:** Narrow setup and human-pause controls retain exits; incomplete replies and failed judging show next steps; saving results explicitly recommends Wait.
-
-- **Fixed:** Retained failed-contest cards name prompt commands and exit controls instead of claiming result-menu shortcuts own input.
-
-- **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.
-
-- **Fixed:** Decision menus, setup choices and draft exit keep a visible recommended action when the cursor moves.
-- **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
-
-- **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
-
-- **Fixed:** Make paid F1 describe the exact live plan and keep retired reviews from blocking help examples.
-
-- **Fixed:** Let completed sessions return to guided work, palette commands and session switching when only retired preflight metadata remains; live price reviews still block navigation.
-
-- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
-
-- **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
-
-- **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
-
-- **Fixed:** Apply the complete-price approval guard to saved-result quotes and measure monetary tokens against actual padded panels and the current confirmation limit.
-
-- **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
-
-- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
-
-- **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
-
-- **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.
-
-- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
-
-- **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
-
-- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
-
-- **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
-
-- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
-
-- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
-- **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
-
-- **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 
 ### Compatibility and scripting
 
@@ -166,6 +139,15 @@ Changes since v0.9.0-beta.1.
 - **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
+
+### CLI contracts
+
+- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
+- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
+- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
+
+- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
+
 - **Fixed:** Structured provider refusals forfeit only their tournament seat, distinguish a model declining from provider filtering, and retain the original response for review.
 - **Fixed:** Remove prose refusal inference for 1.0: valid paid answers such as “Sorry.” remain answers unless a structured provider or local bounded-reminder outcome says otherwise; heuristic refusal detection is a 1.1 candidate.
 - **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
@@ -194,6 +176,46 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Terminal work releases its unused generation reservation while retaining the possible charge for a request already sent.
+
+- **Fixed:** Native sends use the billing day assigned at Start for daily limits and settlement.
+
+- **Added:** Tournament and direct-review admission can preview the whole-run maximum and confirm the exact quote once by receipt.
+
+- **Fixed:** Paid retries and regenerations ask for a fresh quote when the earlier price choice cannot be established.
+- **Fixed:** Provider timeouts keep their explanation and possible charge without triggering an automatic resend when the result is unknown.
+- **Fixed:** Ordinary replies held by a contest stay queued without funding until release.
+- **Fixed:** Input remains available for export even when every selected member's queue is full.
+- **Fixed:** Lease recovery preserves unsent attempts and carries confirmed-failure timing forward without releasing unresolved charges.
+
+- **Fixed:** Admission includes published prompt cache-write premiums in request quotes.
+- **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
+- **Fixed:** Reopened native work keeps its original spending run across retries.
+- **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
+- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history, including when a prepared successor is abandoned after cancellation.
+
+- **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
+
+- **Fixed:** Native provider sends use the confirmation already granted for their logical quote while continuing to enforce the current spending limits.
+
+- **Added:** Exact ordinary Question reviews carry the full reply and retry quote, recover after reopening and move the same hold to the provider call.
+
+- **Fixed:** A provider charge above its request bound immediately reduces the contest’s unused approval. When it uses all remaining funds, the contest stops paid sends and offers a fresh quote.
+
+- **Fixed:** Native recovery preserves unsent attempts and valid approvals, counts late earlier receipts, and carries bounded cooldown credit and fallback pacing across sends.
+
+- **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
+
+- **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.
+
+- **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
+
+- **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.
+
+- **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.
+
+- **Fixed:** Native rate-limit retries retain one logical reply attempt while each physical send has its own settled rejection and returned hold before the next admission.
+
 - **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
 - **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
 
@@ -319,13 +341,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
 
 ### CLI contracts
-
-- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
-- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
-- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
-
-- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
-
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
 - **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
 
@@ -380,6 +395,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Show exact micro-dollar amounts in spending refusals when the cost, remaining budget or limit is below one cent.
+
 - **Fixed:** Preserve the admitted history snapshot when a reply is replaced, so messages arriving during a quota pause cannot alter its resumed input.
 - **Fixed:** Recheck automatic quota limits at provider start, renew held dispatch clocks and publish real resumed starts while keeping paid review available for a held contest after its reset.
 
@@ -403,7 +420,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
 
 - **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
-- **Fixed:** Show exact micro-dollar amounts in spending refusals when the cost, remaining budget or limit is below one cent.
 - **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
 - **Fixed:** Anchor direct quota-failure admission to its original acceptance receipt, preserving the pause and replacement after the shared reset-parser upgrade.
 

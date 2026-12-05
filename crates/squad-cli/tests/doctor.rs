@@ -144,6 +144,7 @@ fn defaults_effective_values_and_sources_are_reported_for_every_documented_varia
         ("SQUAD_BANNERS", "on", "on"),
         ("SQUAD_FX", "full", "full"),
         ("SQUAD_DAILY_MAX_USD", "150", "150"),
+        ("SQUAD_CONFIRM_USD", "2", "2"),
         ("SQUAD_GRILL_ROUNDS", "2", "2"),
         ("SQUAD_PLAN_WORDS", "1200", "1200"),
         ("SQUAD_FX_DEBUG", "unset", "unset"),
@@ -551,4 +552,12 @@ fn database_version_reads_the_saved_schema_without_changing_it() {
     drop(db);
     std::fs::write(root.path().join("squad.db"), "corrupt fixture").unwrap();
     assert!(squad_cli::diagnostics::database_version(root.path()).is_err());
+}
+
+#[test]
+fn doctor_reports_configured_ordinary_confirmation_threshold() {
+    let temp = tempfile::tempdir().unwrap();
+    let (ok, text) = doctor(temp.path(), &[("SQUAD_CONFIRM_USD", "0.5000009")], &[]);
+    assert!(ok, "{text}");
+    assert!(line(&text, "SQUAD_CONFIRM_USD").contains("effective 0.5; source process environment"));
 }

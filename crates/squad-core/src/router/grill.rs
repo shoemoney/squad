@@ -290,7 +290,7 @@ pub fn prepare(
             model_calls: setup.normal_calls(),
         },
         participants: setup.participants(),
-        confirmation_required: nominal > threshold && !preconfirmed,
+        confirmation_required: priced.requires_confirmation(threshold) && !preconfirmed,
         warning: None,
         settings: {
             let mut settings = serde_json::to_value(&frozen)?;

@@ -114,26 +114,52 @@ fn assert_feed_matches_history(feed: &[CommittedEnvelope], history: &[CommittedE
 #[tokio::test]
 async fn lost_attempt_deltas_precede_the_ordered_unknown_without_a_replacement_final() {
     let f = live::Fixture::new().await;
-    f.fake
-        .completions(vec![
-            disconnected(),
-            streaming("MUST_NOT_BUY_REPLACEMENT", "stop"),
-        ])
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
+    let provider = live::InFlightReply::start(&f, GENERATION).await;
+    let room = provider.open(&f, OpenMode::Interactive).await;
     let mut feed = room.subscribe();
-    room.submit(f.request("@member0 retain a lost stream without retry"))
-        .await;
-    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    assert!(matches!(
+        room.submit(f.request("@member0 retain a lost stream without retry"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
     let mut items = Vec::new();
-    squad_test_support::timeout(Duration::from_secs(15),"unknown result delivered to feed",async {
-        loop {
-            let item=feed.recv().await.unwrap();
-            let done=matches!(&item,FeedItem::Committed(e) if matches!(&e.content,EnvelopePayload::WorkState(state) if state.error.as_ref().and_then(|error|error.recovery.as_ref()).is_some_and(|recovery|recovery.details["resultUnknown"]==true)));
-            items.push(item);if done {break;}
-        }
-    }).await.unwrap();
-    items.extend(drain_settled(&mut feed, &room).await);
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "provisional delta delivered to feed",
+        async {
+            loop {
+                let item = feed.recv().await.unwrap();
+                let delta = matches!(&item, FeedItem::Delta(_));
+                items.push(item);
+                if delta {
+                    break;
+                }
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let sending: i64 = f.db().query_row(
+        "SELECT COUNT(*) FROM admission_starts WHERE provider_request_id=? AND state='sending' AND sent_at IS NOT NULL",
+        [GENERATION], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        sending, 1,
+        "restart must cut the saved ID before provider EOF"
+    );
+    room.shutdown().await.unwrap();
+    items.extend(drain(&mut feed));
+    drop(room);
+    let room = provider.open(&f, OpenMode::Interactive).await;
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let cursor = committed(&items).last().map(|event| event.commit.seq);
+    items.extend(
+        room.events_after(cursor, 500)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(FeedItem::Committed),
+    );
     let deltas: Vec<&Delta> = items
         .iter()
         .filter_map(|item| match item {
@@ -174,7 +200,7 @@ async fn lost_attempt_deltas_precede_the_ordered_unknown_without_a_replacement_f
     assert_eq!(state.attempt, 1);
     assert_eq!(state.status, WorkStatus::Failed);
     let error = state.error.as_ref().unwrap();
-    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
     let recovery = error.recovery.as_ref().unwrap();
     assert_eq!(recovery.details["automaticResubmission"], false);
     assert_eq!(
@@ -185,7 +211,7 @@ async fn lost_attempt_deltas_precede_the_ordered_unknown_without_a_replacement_f
             .count(),
         1
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
     assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
     assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);

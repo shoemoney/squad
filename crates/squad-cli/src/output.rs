@@ -96,13 +96,21 @@ impl Output<'_> {
         &mut self,
         id: EventId,
         error: &ErrorPayload,
-        reset: DateTime,
+        reset: Option<DateTime>,
     ) -> io::Result<()> {
-        let local = reset
-            .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S %Z (%:z)");
+        let reset_line = reset.map_or_else(
+            || "The provider did not supply a reliable reset time.".to_owned(),
+            |reset| {
+                format!(
+                    "Resets {}.",
+                    reset
+                        .with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+                )
+            },
+        );
         let message = format!(
-            "Account daily free-request quota exhausted; completed work is saved. Resets {local}.\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
             self.record(json!({"type":"error","requestId":id,"error":{
@@ -194,6 +202,7 @@ impl Output<'_> {
         preflight: &PendingPreflight,
     ) -> io::Result<()> {
         let (kind, mut value) = match preflight {
+            PendingPreflight::Question(p) => ("question".to_owned(), json!(p)),
             PendingPreflight::Debate(p) => ("debate".to_owned(), json!(p)),
             PendingPreflight::Contest(p) => (
                 serde_json::to_value(p.kind)?
@@ -207,8 +216,18 @@ impl Output<'_> {
             value["type"] = json!(format!("{kind}.preflight"));
             value["requestId"] = json!(request_id);
             self.record(value)
+        } else if let PendingPreflight::Question(p) = preflight {
+            writeln!(
+                self.stdout,
+                "Room preflight: exact quote up to {}",
+                squad_protocol::human_money::micros(
+                    p.quote.upper_bound_micros,
+                    squad_protocol::human_money::Rounding::Up
+                ),
+            )
         } else {
             let estimate = match preflight {
+                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
                 PendingPreflight::Debate(p) => &p.estimate,
                 PendingPreflight::Contest(p) => &p.estimate,
             };
@@ -237,6 +256,7 @@ impl Output<'_> {
                 "Search fees: Sonar Pro Search per request; unbounded fees refused."
             )?;
             match preflight {
+                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
                 PendingPreflight::Debate(p) => {
                     writeln!(
                         self.stdout,

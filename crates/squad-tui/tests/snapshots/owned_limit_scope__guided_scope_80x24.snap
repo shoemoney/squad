@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/owned_limit_scope.rs
+assertion_line: 80
 expression: text
 ---
 ┌ Whole guided path · before paid work ────────────────────────────────────────┐
@@ -9,10 +10,11 @@ expression: text
 │ New sessions have separate ledgers.                                          │
 │ Whole path worst case $17.39 exceeds available session funds $4.00; quote    │
 │ stages separately.                                                           │
+│ Explicit paid approval required: Enter goes back; 3/t/T approves this plan.  │
 │   1/f Free models · $0.00; keep the brief                                    │
 │   2/c Choose cheaper paid models; keep the brief                             │
-│ > 3/t/T Keep chosen models · Run stage by stage (recommended)                │
-│   4/q Cancel · keep the brief                                                │
+│   3/t/T Keep chosen models · Run stage by stage                              │
+│ > 4/q Cancel · keep the brief (recommended)                                  │
 │ Planned full-attempt bounds: upper limits, not charges.                      │
 │ tournament: first-pass bound $2.35; all attempts $3.53                       │
 │ attack: first-pass bound $4.74; all attempts $12.66                          │
@@ -23,6 +25,5 @@ expression: text
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
-│ ↑/↓ Highlight · Enter Use selected · 3/t/T Run · Esc/q Cancel · F1 Help      │
+│ 1/2 Choose models · Enter Back · 3/t/T Run · Esc/q Cancel · F1 Help          │
 └──────────────────────────────────────────────────────────────────────────────┘

@@ -293,6 +293,16 @@ pub fn offer(
             draft: Some(serde_json::to_string(&draft_source(s, token, action)?)?),
         })
     };
+    let paid_cap_stop = matches!(
+        s.terminal_reason.as_deref(),
+        Some("DAILY_MAX_REACHED" | "COST_EXCEEDED_APPROVAL")
+    ) && tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contests c JOIN contest_private_maps m USING(contest_id)
+             WHERE c.contest_id=? AND m.scope_key='quota.paid'
+             AND json_type(c.plan_json,'$.base.settings.remainingBudgetCapMicros')='integer')",
+        [s.contest_id.to_string()],
+        |row| row.get::<_, bool>(0),
+    )?;
     let mut options = Vec::new();
     // Even unavailable choices execute a precise refusal and retain this menu;
     // they never silently change models, price class, or the spending limit.
@@ -301,10 +311,11 @@ pub fn offer(
         offer.retry.as_ref().map_or_else(
             || "Retry failed seats (quote unavailable)".into(),
             |q| {
-                format!(
-                    "Retry failed seats (at most ${}; keep accepted answers)",
-                    dollars(q.micros)
-                )
+                if paid_cap_stop {
+                    format!("Approve a new amount to retry failed seats (at most ${}; keep accepted answers)", dollars(q.micros))
+                } else {
+                    format!("Retry failed seats (at most ${}; keep accepted answers)", dollars(q.micros))
+                }
             },
         ),
         false,
@@ -314,19 +325,45 @@ pub fn offer(
         offer.keep.as_ref().map_or_else(
             || "Continue with existing answers (none usable or quote unavailable)".into(),
             |q| {
-                format!(
-                    "Continue with existing answers (at most ${})",
-                    dollars(q.micros)
-                )
+                if paid_cap_stop {
+                    format!(
+                        "Approve a new amount to continue with existing answers (at most ${})",
+                        dollars(q.micros)
+                    )
+                } else {
+                    format!(
+                        "Continue with existing answers (at most ${})",
+                        dollars(q.micros)
+                    )
+                }
             },
         ),
         false,
     )?);
     options.push(option(
         "stop",
-        "Stop (recommended: safest; no new calls)".into(),
+        if paid_cap_stop {
+            "Stop and keep saved answers (recommended; no new calls)".into()
+        } else {
+            "Stop (recommended: safest; no new calls)".into()
+        },
         true,
     )?);
+    if paid_cap_stop {
+        options.push(RecoveryOption {
+            key: "Esc".into(),
+            label: "Cancel and return to the room".into(),
+            action: RecoveryAction::Cancel,
+            selected: false,
+            draft: None,
+            entry_tokens: None,
+        });
+    }
+    let reason = if paid_cap_stop {
+        "a later call could not fit the approved contest amount and the current daily limit"
+    } else {
+        s.terminal_reason.as_deref().unwrap_or("cannot continue")
+    };
     let mut error = super::error(
         ErrorCode::INVALID_STATE_TRANSITION,
         format!(
@@ -336,7 +373,7 @@ pub fn offer(
             } else {
                 "failed"
             },
-            s.terminal_reason.as_deref().unwrap_or("cannot continue")
+            reason
         ),
     );
     error.contest_id = Some(s.contest_id);
@@ -855,7 +892,7 @@ mod tests {
                 "carol".parse().unwrap(),
             ],
             eliminated: vec![],
-            terminal_reason: Some("fixture".into()),
+            terminal_reason: Some("judge_failed".into()),
         };
         let roster = state.survivors.clone();
         state.validate().unwrap();

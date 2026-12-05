@@ -6,6 +6,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 struct RequestIngress {
     request: Request,
     owner: Option<ExecutorKey>,
+    options: Option<crate::room::QuestionAdmissionOptions>,
+    contest_approval: Option<crate::router::contest_quote::ContestApproval>,
     reply: oneshot::Sender<RequestResult>,
 }
 type AccountingOperation = Box<
@@ -130,8 +132,13 @@ pub struct InProcessBus {
     ingress: mpsc::Sender<Ingress>,
     feed: broadcast::Sender<FeedItem>,
     mailboxes: Mailboxes,
+    accounting_day: Option<chrono::NaiveDate>,
 }
 impl InProcessBus {
+    pub(crate) fn accounting_day_override(&self) -> Option<chrono::NaiveDate> {
+        self.accounting_day
+    }
+
     pub fn start(mut router: Router) -> squad_store::Result<Self> {
         let unavailable = |error: std::io::Error| {
             squad_store::StoreError::DomainOwned(
@@ -155,6 +162,7 @@ impl InProcessBus {
             ingress: sender,
             feed: feed.clone(),
             mailboxes: mailboxes.clone(),
+            accounting_day: router.accounting_day,
         };
         std::thread::Builder::new()
             .name("squad-router".into())
@@ -247,7 +255,12 @@ impl InProcessBus {
                         )) => Some(EnvelopePayload::Presence(presence.clone())),
                         _ => None,
                     };
-                    match router.process(ingress.request, ingress.owner.clone()) {
+                    match router.process_with_admission(
+                        ingress.request,
+                        ingress.owner.clone(),
+                        ingress.options,
+                        ingress.contest_approval,
+                    ) {
                         Ok(outcome) => {
                             let notify = !outcome.events.is_empty();
                             // The router returns only after COMMIT. Failures cannot reach this path.
@@ -337,7 +350,29 @@ impl InProcessBus {
             .unwrap_or(Err(squad_store::StoreError::Unavailable))
     }
 
-    async fn submit(&self, request: Request, owner: Option<ExecutorKey>) -> RequestResult {
+    pub(crate) async fn submit_question(
+        &self,
+        request: Request,
+        options: crate::room::QuestionAdmissionOptions,
+    ) -> RequestResult {
+        self.submit(request, None, Some(options), None).await
+    }
+
+    pub(crate) async fn confirm_contest(
+        &self,
+        approval: crate::router::contest_quote::ContestApproval,
+    ) -> RequestResult {
+        self.submit(approval.request().clone(), None, None, Some(approval))
+            .await
+    }
+
+    async fn submit(
+        &self,
+        request: Request,
+        owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<crate::router::contest_quote::ContestApproval>,
+    ) -> RequestResult {
         let id = request_id(&request);
         let (reply, receiver) = oneshot::channel();
         if self
@@ -345,6 +380,8 @@ impl InProcessBus {
             .send(Ingress::Request(Box::new(RequestIngress {
                 request,
                 owner,
+                options,
+                contest_approval,
                 reply,
             })))
             .await
@@ -359,7 +396,7 @@ impl InProcessBus {
 }
 impl Bus for InProcessBus {
     fn send(&self, request: Request) -> SubmitFuture<'_> {
-        Box::pin(self.submit(request, None))
+        Box::pin(self.submit(request, None, None, None))
     }
     fn subscribe(&self) -> FeedReceiver {
         self.feed.subscribe()
@@ -384,6 +421,8 @@ impl ExecutorSubmit for ScopedSubmit {
         Box::pin(self.bus.submit(
             Request::Internal(InternalRequest::Executor(request)),
             Some(self.owner.clone()),
+            None,
+            None,
         ))
     }
 }

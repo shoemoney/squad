@@ -35,6 +35,11 @@ pub(crate) fn try_next(
     if work.kind == WorkKind::TuneExecute && !quota {
         return Ok(false);
     }
+    // The contest owns the ruling sequence: one primary repair, then one
+    // participant ruling. Generic fallback must not create extra ruling seats.
+    if !quota && work.kind == WorkKind::BlowItUpRule {
+        return Ok(false);
+    }
     if !quota
         && work.kind == WorkKind::JudgeTournament
         && let Some(contest) = work.contest_id
@@ -329,15 +334,7 @@ pub(crate) fn try_next(
                 }
             }
         }
-        let fallback_data = if work.kind == WorkKind::BlowItUpRule && !quota {
-            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
-            tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
-            Some(super::blow_it_up::stage_input(
-                tx,
-                &super::blow_it_up::load_state(tx, contest)?,
-                &Target::Judge,
-            )?)
-        } else if quota {
+        let fallback_data = if quota {
             meta.get("fallbackData").cloned()
         } else {
             None

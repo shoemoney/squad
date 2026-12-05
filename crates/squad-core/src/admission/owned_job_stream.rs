@@ -34,6 +34,7 @@ fn remap(event: &mut StreamEvent, number: u8) {
 
 fn refusal(reason: Refusal, receipt_id: Option<String>) -> TransportError {
     TransportError::AdmissionRefused {
+        code: reason.public_code(),
         message: reason.message().into(),
         receipt_id,
     }

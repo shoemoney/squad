@@ -729,7 +729,7 @@ pub fn prepare(
         },
         participants: participants.clone(),
         confirmation_required: priced.remaining_budget_cap_micros.is_some()
-            || priced.estimated_usd > a.confirmation_threshold,
+            || priced.requires_confirmation(a.confirmation_threshold),
         warning: priced.cap_warning(),
         settings,
     };
@@ -1861,7 +1861,12 @@ fn full_document(
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
     let (reported, estimated) =
         squad_store::accounting::settled_cost_totals(tx, Some(setup.contest_id), None)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: {}. Provider-reported: {}. Conservative estimates awaiting receipts: {}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", human_money::micros(cost_micros,Rounding::Nearest),human_money::micros(reported,Rounding::Nearest),human_money::micros(estimated,Rounding::Nearest)));
+    out.push_str(&format!(
+        "\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: {}. Provider-reported: {}. Conservative estimates awaiting receipts: {}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n",
+        human_money::micros(cost_micros, Rounding::Nearest),
+        human_money::micros(reported, Rounding::Nearest),
+        human_money::micros(estimated, Rounding::Nearest),
+    ));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)
@@ -2186,20 +2191,23 @@ mod accounting_tests {
 
     #[test]
     fn prd_stage_cost_includes_conservative_settlements() {
-        let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE attempts(contest_id TEXT,reported_cost_micros INTEGER,settled_cost_micros INTEGER,unresolved INTEGER,estimated_cost_usd REAL,day TEXT);").unwrap();
-        let contest = ContestId::new();
-        db.execute(
-            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,NULL,500000,0)",
-            [contest.to_string()],
-        )
-        .unwrap();
-        db.execute(
-            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,125000,125000,0)",
-            [contest.to_string()],
-        )
-        .unwrap();
-        assert_eq!(stage_accounting(&db, contest).unwrap(), (625_000, 0));
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store
+            .call(|db| {
+                let contest = ContestId::new();
+                let now = chrono::Utc::now();
+                for (reported, settled) in [(None, 500_000), (Some(125_000), 125_000)] {
+                    db.execute(
+                        "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,
+                         started_at,ended_at,outcome,reported_cost_micros,settled_cost_micros,unresolved,contest_id)
+                         VALUES (?1,1,1,'judge','fixture','fixture/model',?2,?3,?3,'completed',?4,?5,0,?6)",
+                        params![WorkId::new().to_string(), now.format("%Y-%m-%d").to_string(), now.to_rfc3339(), reported, settled, contest.to_string()],
+                    )?;
+                }
+                assert_eq!(stage_accounting(db, contest)?, (625_000, 0));
+                Ok(())
+            })
+            .unwrap();
     }
 }
 

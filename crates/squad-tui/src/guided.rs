@@ -194,6 +194,7 @@ impl App {
             return false;
         };
         let kind = match preflight {
+            PendingPreflight::Question(_) => return false,
             PendingPreflight::Debate(_) => ContestKind::Debate,
             PendingPreflight::Contest(plan) => plan.kind,
         };

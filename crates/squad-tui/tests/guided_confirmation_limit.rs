@@ -78,11 +78,11 @@ fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
 }
 #[test]
 fn guided_inside_limit_80x24() {
-    contract((80, 24), 3.0, true);
+    contract((80, 24), 4.0, true);
 }
 #[test]
 fn guided_inside_limit_120x36() {
-    contract((120, 36), 3.0, true);
+    contract((120, 36), 4.0, true);
 }
 #[test]
 fn guided_above_limit_80x24() {
@@ -91,6 +91,102 @@ fn guided_above_limit_80x24() {
 #[test]
 fn guided_above_limit_120x36() {
     contract((120, 36), 0.1, false);
+}
+#[test]
+fn guided_between_estimate_and_ceiling_80x24() {
+    guided_between_estimate_and_ceiling((80, 24));
+}
+#[test]
+fn guided_between_estimate_and_ceiling_120x36() {
+    guided_between_estimate_and_ceiling((120, 36));
+}
+fn guided_between_estimate_and_ceiling(size: (u16, u16)) {
+    let draft = "@claude test the three-dollar boundary";
+    let draw_review = || {
+        let mut app = app();
+        app.viewport_size = size.into();
+        app.confirmation_limit_usd = 3.;
+        app.input.restore_submission(draft);
+        let plan = paid_plan();
+        let PendingPreflight::Contest(tournament) = &plan else {
+            unreachable!();
+        };
+        let id = (tournament.contest_id, tournament.plan_id);
+        assert!(tournament.estimate.estimated_usd < app.confirmation_limit_usd);
+        assert!(app.confirmation_limit_usd < tournament.estimate.reserved_usd);
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: plan,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let visible: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(visible.contains("> 4/q Cancel"), "{size:?}: {visible}");
+        assert_eq!(
+            visible.matches("(recommended)").count(),
+            1,
+            "{size:?}: {visible}"
+        );
+        assert!(
+            visible.contains("Explicit paid approval required"),
+            "{size:?}: {visible}"
+        );
+        assert!(visible.contains("3/t/T Run"), "{size:?}: {visible}");
+        (app, id)
+    };
+
+    let (mut app, expected) = draw_review();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::ContestCancel {
+        request_id,
+        contest_id,
+        plan_id,
+    }) = app.pending.take()
+    else {
+        panic!("{size:?}: Enter must cancel: {:?}", app.pending);
+    };
+    assert_eq!((contest_id, plan_id), expected);
+    assert_eq!(app.input.text(), draft);
+    app.acknowledge(RequestResult::Accepted {
+        request_id,
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert_eq!(
+        app.input.text(),
+        draft,
+        "{size:?}: draft must survive cancellation"
+    );
+    assert!(app.guided_chain_review.is_none());
+
+    let (mut app, expected) = draw_review();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::ContestConfirm {
+        contest_id,
+        plan_id,
+        ..
+    }) = app.pending
+    else {
+        panic!("{size:?}: explicit key must confirm: {:?}", app.pending);
+    };
+    assert_eq!((contest_id, plan_id), expected);
+    assert!(app.guided_chain_review.is_none());
 }
 #[test]
 fn guided_no_limit_80x24() {

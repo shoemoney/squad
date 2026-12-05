@@ -15,6 +15,7 @@ fn quote(amount: u64) -> Quote {
 
 fn input(quote: &Quote) -> AdmissionInput<'_> {
     AdmissionInput {
+        confirmation: ConfirmationCheck::AtQuote,
         upper_bound_micros: quote.upper_bound_micros(),
         confirmation_threshold_micros: 10,
         force_review: false,

@@ -117,18 +117,22 @@ async fn traced_judge_rejections(
             );
             let id = self.id;
             self.store.call(move |db| {
-                let (attempt,meta):(u32,String)=db.query_row("SELECT attempt,scheduling_meta FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
-                assert_eq!(attempt,index as u32+1,"one durable ordinal for each physical POST");
-                let meta:serde_json::Value=serde_json::from_str(&meta)?;
-                for previous in 1..attempt {
-                    let proof=&meta["privateAttemptResults"][format!("attempt{previous}")];
-                    assert_eq!(proof["outcome"],"failed");
-                    assert_eq!(proof["providerTerminalResponse"]["status"],429);
-                    assert!(proof["providerTerminalResponse"]["error"]["prefix"].as_str().unwrap().contains("429"));
-                    let ended:bool=db.query_row("SELECT ended_at IS NOT NULL FROM attempts WHERE work_id=? AND attempt=?",rusqlite::params![id.to_string(),previous],|r|r.get(0))?;
-                    assert!(ended,"previous HTTP rejection is committed before another send");
-                }
-                assert_ne!(meta["resultUnknown"],true,"unknown response must never authorize another send");
+                let attempt: u32 = db.query_row(
+                    "SELECT attempt FROM work WHERE work_id=?",
+                    [id.to_string()], |r| r.get(0),
+                )?;
+                assert_eq!(attempt, 1, "throttling keeps one logical generation");
+                let sends: (i64, i64) = db.query_row(
+                    "SELECT count(*), coalesce(sum(state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND generation_no_charge=1 AND provider_request_id IS NULL),0) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=?",
+                    rusqlite::params![id.to_string(), attempt], |r| Ok((r.get(0)?,r.get(1)?)),
+                )?;
+                assert_eq!(sends, (index as i64 + 1, index as i64),
+                    "every earlier rejection is durably settled before accepting the next POST");
+                let ordinal: i64 = db.query_row(
+                    "SELECT max(attempt_no) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=?",
+                    rusqlite::params![id.to_string(), attempt], |r| r.get(0),
+                )?;
+                assert_eq!(ordinal, index as i64 + 1);
                 Ok(())
             }).unwrap();
             self.responses[index].clone()
@@ -313,8 +317,9 @@ async fn judges_retry_rate_limits_and_cancel_queued_and_active_calls() {
 #[tokio::test]
 async fn round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call() {
     for (limit, expected_attempts) in [(20_000_000, 2), (45, 1)] {
-        let f = Fixture::new(2, limit).await;
+        let mut f = Fixture::new(2, limit).await;
         f.use_paid_prices();
+        pin_saved_catalog_pricing(&mut f);
         f.fake
             .completions(vec![malformed_round_score(), malformed_round_score()])
             .await;
@@ -528,6 +533,42 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
 }
 
 #[tokio::test]
+async fn judge_throttling_stops_after_four_physical_sends_in_one_generation() {
+    let f = Fixture::new(2, 20_000_000).await;
+    let (id, _) = f.standalone("exhaust physical throttle budget");
+    traced_judge_rejections(
+        &f,
+        id,
+        (0..4)
+            .map(|_| {
+                wiremock::ResponseTemplate::new(429)
+                    .insert_header("Retry-After", "0")
+                    .set_body_json(
+                        serde_json::json!({"error":{"code":429,"message":"rate limited"}}),
+                    )
+            })
+            .collect(),
+    )
+    .await;
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| f.status(id) == WorkStatus::Failed).await;
+    runtime.shutdown().await.unwrap();
+    assert_eq!(f.fake.captured_bodies().await.len(), 4);
+    f.store.call(move |db| {
+        let generations: i64 = db.query_row(
+            "SELECT count(*) FROM attempts WHERE work_id=?", [id.to_string()], |r|r.get(0),
+        )?;
+        assert_eq!(generations, 1);
+        let sends: i64 = db.query_row(
+            "SELECT count(*) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=1 AND state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND generation_no_charge=1",
+            [id.to_string()], |r|r.get(0),
+        )?;
+        assert_eq!(sends, 4);
+        Ok(())
+    }).unwrap();
+}
+
+#[tokio::test]
 async fn final_debate_verdict_survives_two_rate_limits() {
     let f = Fixture::new(2, 20_000_000).await;
     let (id, _) = f.final_case();
@@ -555,4 +596,112 @@ async fn final_debate_verdict_survives_two_rate_limits() {
             .any(|event| matches!(event.content, EnvelopePayload::Verdict(_)))
     );
     runtime.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn structured_capable_round_judge_prices_and_sends_plain_wire_request() {
+    let mut f = Fixture::new(2, 20_000_000).await;
+    f.use_paid_prices();
+    enable_structured_catalog(&f);
+    pin_saved_catalog_pricing(&mut f);
+    f.fake
+        .completions(vec![tied_round_score("member0", "member1")])
+        .await;
+    let (id, _) = f.round_case();
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| matches!(f.status(id), WorkStatus::Completed | WorkStatus::Failed))
+        .await;
+    let requests = f.fake.captured_bodies().await;
+    let record = f
+        .store
+        .call(move |db| squad_store::work::record(db, id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.status,
+        WorkStatus::Completed,
+        "error={:?}; POSTs={}",
+        record.error,
+        requests.len()
+    );
+    assert_eq!(requests.len(), 1);
+    assert!(requests[0].get("response_format").is_none());
+    let paid_send = f
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT COUNT(*) FROM admission_starts
+                 WHERE generation_work_id=? AND amount_micros>0 AND state='settled'",
+                [id.to_string()],
+                |row| row.get::<_, i64>(0),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(paid_send, 1);
+    runtime.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn round_judge_without_quoted_capability_gets_a_typed_refusal_before_send() {
+    let mut f = Fixture::new(2, 20_000_000).await;
+    f.use_paid_prices();
+    enable_structured_catalog(&f);
+    let disable = |model: &mut squad_agents::resolver::Model| {
+        model.supported_parameters.retain(|p| p == "reasoning");
+    };
+    disable(f.snapshot.judge.model.as_mut().unwrap());
+    for model in f.snapshot.catalog.models.values_mut() {
+        disable(model);
+    }
+    let (id, _) = f.round_case();
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| f.status(id) == WorkStatus::Failed).await;
+    let error = f
+        .store
+        .call(move |db| Ok(squad_store::work::record(db, id)?.unwrap().error.unwrap()))
+        .unwrap();
+    assert_eq!(error.code, ErrorCode::INVALID_REFERENCE);
+    assert!(error.text.as_str().contains("quote does not cover"));
+    assert!(
+        error
+            .recovery
+            .unwrap()
+            .options
+            .iter()
+            .any(|option| option.selected)
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    runtime.shutdown().await.unwrap();
+}
+
+fn enable_structured_catalog(f: &Fixture) {
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+}
+
+fn pin_saved_catalog_pricing(f: &mut Fixture) {
+    let pricing: serde_json::Value = f
+        .store
+        .call(|db| {
+            let pricing: String =
+                db.query_row("SELECT pricing_json FROM catalog", [], |row| row.get(0))?;
+            Ok(serde_json::from_str(&pricing)?)
+        })
+        .unwrap();
+    for model in f.snapshot.catalog.models.values_mut().chain(
+        f.snapshot
+            .members
+            .iter_mut()
+            .chain([&mut f.snapshot.judge])
+            .filter_map(|seat| seat.model.as_mut()),
+    ) {
+        model.pricing.clone_from(&pricing);
+    }
 }

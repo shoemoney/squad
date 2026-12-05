@@ -20,7 +20,7 @@ pub(super) struct Executor {
 }
 impl squad_agents::worker::WorkExecutor for Executor {
     fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
-        grant.work.kind.new_mode_kind().is_some()
+        grant.work.kind.new_mode_kind().is_some() || grant.work.kind.is_crosscheck()
     }
 
     fn estimate_input<'a>(
@@ -75,7 +75,7 @@ impl JudgeAttemptRunner for Runner {
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,
-        mut grant: ExecutionGrant,
+        grant: ExecutionGrant,
         cancel: CancellationToken,
     ) -> JudgeExecutionFuture<'a> {
         Box::pin(async move {
@@ -168,7 +168,9 @@ impl JudgeAttemptRunner for Runner {
                 )
                 .await;
             }
-            let prepared = self.prepare(context, &mut grant).await;
+            // Composition selection can change the renderer's prompt reference.
+            // Keep the authorized work identity intact for the native sender.
+            let prepared = self.prepare(context, &mut grant.clone()).await;
             let (request, debaters, tally, invocation, rubric) = match prepared {
                 Ok(prepared) => prepared,
                 Err(e) => {
@@ -181,9 +183,8 @@ impl JudgeAttemptRunner for Runner {
                 match stream_attempt(context, &grant, &self.client, request, cancel, false).await {
                     Ok(output) => output,
                     Err(ExecutionError::Reader(e)) => return Err(e),
-                    // Every HTTP rejection returns to the writer before a new
-                    // send. It owns bounded 429 ordinals and invalid-output repairs;
-                    // a lost provider result is never retried here.
+                    // The native sender already finished its bounded physical
+                    // retry loop. This path reports the logical outcome.
                     Err(ExecutionError::Transport(e) | ExecutionError::RetryAfter(e, _)) => {
                         let code = match &e {
                             squad_agents::openrouter::TransportError::Cancelled => {
@@ -547,7 +548,7 @@ impl Runner {
                 (key, encoded)
             })
             .collect();
-        let request = squad_agents::judge::prepare_attempt(
+        let mut request = squad_agents::judge::prepare_attempt(
             context,
             grant,
             values,
@@ -559,6 +560,9 @@ impl Runner {
             tracing::error!(composition=%id,error=?e,"Judge composition failed");
             e
         })?;
+        // Admission uses the pinned capability even though this judge sends
+        // the schema in its prompt and does not request a wire response format.
+        request.supports_structured_output = model.supports_structured_output();
         let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
             .as_u64()
             .ok_or(ReaderError::NotRunnable)?;

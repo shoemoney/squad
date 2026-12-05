@@ -41,6 +41,8 @@ This version adds checked guided recovery, state-preserving help, clearer saved 
 
 Updates on this branch keep the **0.9.0-beta.1** version until 1.0 is tagged. Paid approval requires a fresh press of the key printed beside Run, with the complete quote visible. Markdown readers also preserve spaces after wrapped zero-width content, including indented lists.
 
+Paid room work is reviewed against its reserved ceiling when it exceeds your confirmation limit. The review covers the whole planned action, including model checks that need approval. The session ledger distinguishes reported charges, conservative estimates and money still held for unfinished calls. Existing sessions upgrade to saved-data version 28 with a recovery copy before migration.
+
 ## 🗺️ Contents
 
 <details open>
@@ -196,13 +198,13 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
+| **Confirmation** | By default, prepared ordinary and contest quote ceilings above **$2** require approval |
 | **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
 
-Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the session limit. The setting keeps its existing name for compatibility. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
+Settings include `SQUAD_CONFIRM_USD` for ordinary confirmation (default $2), `SQUAD_DEBATE_CONFIRM_USD` for contest confirmation, and `SQUAD_DAILY_MAX_USD` for the session limit. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
 
 Press the printed approval key once (`y` or Shift+`Y` on a cost review). Held keys, unprinted number shortcuts and Ctrl/Alt combinations do not approve. **Modified Enter does nothing while a spending review is open.** Enter runs work only when the displayed confirmation limit permits it; a recovery choice that only opens the required cost review can remain the default without spending. On a review above the limit, Enter goes Back and Run needs its explicit key. Resizing or covering the quote requires it to be shown again before approval.
 
@@ -250,8 +252,6 @@ squad
 The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
 
 The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
-
-Setup marks its recommended action separately from the cursor. Saved and new key checks can be cancelled with Esc to return to key entry.
 
 Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
 
@@ -376,5 +376,3 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 🥊 Bring a question. Leave with fewer untested assumptions.
 
 [Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
-
-Decision menus keep a named recommended choice visible while you browse. After a saved result, Enter reads it; choose the next paid step explicitly to review its quote.

@@ -384,6 +384,9 @@ fn current_cost(
             "prompt",
             "completion",
             "internal_reasoning",
+            "input_cache_read",
+            "input_cache_write",
+            "input_cache_write_1h",
             "request",
             "web_search",
         ] {
@@ -534,6 +537,15 @@ mod tests {
         );
         assert!(contract.quote().upper_bound_micros() >= 132);
     }
+    #[test]
+    fn quote_includes_cache_write_premiums_from_reachable_tiers() {
+        let db = db(json!({"prompt":"0.000001","completion":"0.000001",
+            "input_cache_write":"0.000002",
+            "overrides":[{"min_prompt_tokens":20,"input_cache_write":"0.000003"}]}));
+        let contract = DispatchContract::build(&db, spec()).unwrap();
+        assert_eq!(contract.quote().upper_bound_micros(), 79); // 21 × 3 + 16 × 1
+    }
+
     #[test]
     fn request_identity_and_current_capabilities_are_required() {
         let db = db(json!({"prompt":"0","completion":"0"}));

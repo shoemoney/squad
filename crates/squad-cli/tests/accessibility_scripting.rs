@@ -405,7 +405,8 @@ async fn real_budget_refusal_exits_6_without_dispatching() {
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(records[0]["type"], "ack");
+    assert_eq!(records[0]["type"], "error");
+    assert!(records.iter().all(|record| record["type"] != "ack"));
     assert!(records.iter().all(|record| record["schemaVersion"] == 1));
     assert!(
         records

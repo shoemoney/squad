@@ -260,10 +260,7 @@ async fn largest_accepted_entries_cover_actual_later_round_requests_and_money_sh
         "@member0 @member1 @member2 @member3 @member4 @peers $tournament {}",
         "x".repeat(744)
     );
-    assert!(matches!(
-        room.submit(request(&f.config, &command)).await,
-        RequestResult::Accepted { .. }
-    ));
+    confirm_tournament_review(&f, &room, &command).await;
     f.wait(|| f.terminal("COMPLETE")).await;
     let raw: String = f
         .db()
@@ -385,10 +382,7 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
         "@member0 @member1 @member2 @member3 @member4 $tournament {}",
         "x".repeat(744)
     );
-    assert!(matches!(
-        room.submit(request(&f.config, &raw)).await,
-        RequestResult::Accepted { .. }
-    ));
+    confirm_tournament_review(&f, &room, &raw).await;
     // This deliberately exhausts every judge before each of four replays.
     // Synchronize on committed feed progress and the terminal barrier rather
     // than treating the whole maximum-size workflow as a 15-second operation.

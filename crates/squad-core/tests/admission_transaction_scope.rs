@@ -103,9 +103,7 @@ async fn outer_rollback_removes_job_and_start_and_its_permit_cannot_send() {
                 Duration::from_secs(2)
             )
             .await,
-        Err(ProviderStartError::Transport(
-            squad_agents::openrouter::TransportError::AdmissionRefused { .. }
-        ))
+        Err(ProviderStartError::Admission(Refusal::InvalidQuote))
     ));
     assert!(server.received_requests().await.unwrap().is_empty());
 }

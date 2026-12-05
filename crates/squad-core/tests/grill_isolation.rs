@@ -3,6 +3,10 @@
 //! pass, mid-rebuild and after a plan commit).
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -82,32 +86,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         squad_test_support::timeout(Duration::from_secs(15), "grill_isolation.rs::wait", async {
@@ -506,9 +485,9 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
     drop(room);
     let before_calls = f.fake.captured_bodies().await;
     let before = grill_saved_restart_evidence(&f.db());
-    let held_before:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
+    let held_before = unknown_exposure::unresolved_holds(&f.db(), &unknown);
     assert!(
-        held_before > 0,
+        !held_before.is_empty(),
         "accepted interrupted rebuild keeps an unknown charge"
     );
     let room = f.open(OpenMode::Interactive).await;
@@ -643,7 +622,10 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
             .unwrap(),
         0
     );
-    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held_before);
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&f.db(), &unknown),
+        held_before
+    );
     assert_eq!(grill_saved_restart_evidence(&f.db()), before);
     f.assert_ledger();
     room.shutdown().await.unwrap();

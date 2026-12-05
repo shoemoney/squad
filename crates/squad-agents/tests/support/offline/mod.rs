@@ -183,6 +183,7 @@ struct Contracts {
     negotiate: negotiate::Answers,
     blow_it_up: blow_it_up::Answers,
     patch_calls: std::sync::atomic::AtomicUsize,
+    singleton_judge_calls: std::sync::atomic::AtomicUsize,
     patch_failed_model: std::sync::Mutex<Option<String>>,
     chaos_failed_models: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
@@ -449,6 +450,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         && v["model"] == "fixture/judge"
         && !contracts.tune.is_execution(&v)
     {
+        if prompt.contains("UNCERTAIN_429_WITNESS")
+            && contracts
+                .singleton_judge_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                == 3
+        {
+            return raw_sse(
+                "data: {\"error\":{\"code\":503,\"message\":\"upstream stopped\"}}\n\n".into(),
+            );
+        }
         return provider_error(429);
     }
     if scenario == "singleton-429" && prompt.starts_with("Grill ") {

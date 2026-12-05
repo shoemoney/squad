@@ -42,6 +42,7 @@ fn material_digest(
     contest: &str,
     mapping: &BTreeMap<String, String>,
     targeted: bool,
+    semantic: bool,
 ) -> Result<String> {
     let mut snapshot = BTreeMap::new();
     let mut query = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")?;
@@ -74,20 +75,32 @@ fn material_digest(
         } else {
             continue;
         };
-        snapshot.insert(table, canonical_rows(tx, &sql, contest)?);
+        snapshot.insert(table, canonical_rows(tx, &sql, contest, semantic)?);
     }
-    snapshot.insert("accepted-events".into(), canonical_rows(tx, "SELECT e.* FROM events e JOIN contest_events c ON c.event_seq=e.seq WHERE c.contest_id=? AND COALESCE(json_extract(e.payload,'$.code'),'') NOT GLOB 'FREE_QUOTA_PAID_*'", contest)?);
+    snapshot.insert("accepted-events".into(), canonical_rows(tx, "SELECT e.* FROM events e JOIN contest_events c ON c.event_seq=e.seq WHERE c.contest_id=? AND COALESCE(json_extract(e.payload,'$.code'),'') NOT GLOB 'FREE_QUOTA_PAID_*'", contest, semantic)?);
     if !targeted {
         snapshot.insert(
             "reviewed-roster".into(),
-            canonical_rows(tx, "SELECT * FROM models WHERE ? IS NOT NULL", contest)?,
+            canonical_rows(
+                tx,
+                "SELECT nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json
+                 FROM models WHERE ? IS NOT NULL",
+                contest,
+                semantic,
+            )?,
         );
     }
     let mut prices = BTreeMap::new();
     for model in mapping.keys().chain(mapping.values()) {
         prices.insert(
             model,
-            canonical_rows(tx, "SELECT * FROM catalog WHERE slug=?", model)?,
+            canonical_rows(
+                tx,
+                "SELECT slug,context_length,max_output,pricing_json,supported_params_json
+                 FROM catalog WHERE slug=?",
+                model,
+                semantic,
+            )?,
         );
     }
     squad_store::commit::digest(&(snapshot, prices, mapping))
@@ -97,15 +110,24 @@ fn canonical_rows(
     tx: &rusqlite::Transaction<'_>,
     sql: &str,
     parameter: &str,
+    semantic: bool,
 ) -> Result<Vec<String>> {
     use rusqlite::types::ValueRef;
     let mut query = tx.prepare(sql)?;
-    let count = query.column_count();
+    let columns: Vec<_> = query
+        .column_names()
+        .map(|name| {
+            (
+                name.ends_with("_json") || matches!(name, "payload" | "scheduling_meta"),
+                name == "supported_params_json",
+            )
+        })
+        .collect();
     let mut rows = query.query([parameter])?;
     let mut result = Vec::new();
     while let Some(row) = rows.next()? {
         let mut values = Vec::new();
-        for index in 0..count {
+        for (index, (is_json, unordered)) in columns.iter().copied().enumerate() {
             let value = match row.get_ref(index)? {
                 ValueRef::Null => serde_json::Value::Null,
                 ValueRef::Integer(n) => serde_json::json!(n),
@@ -116,7 +138,16 @@ fn canonical_rows(
                     serde_json::json!(n)
                 }
                 ValueRef::Text(text) => {
-                    serde_json::json!(std::str::from_utf8(text).map_err(|_| stale())?)
+                    let text = std::str::from_utf8(text).map_err(|_| stale())?;
+                    if semantic && is_json {
+                        let mut value: serde_json::Value = serde_json::from_str(text)?;
+                        if unordered && let Some(values) = value.as_array_mut() {
+                            values.sort_by_key(serde_json::Value::to_string);
+                        }
+                        value
+                    } else {
+                        serde_json::json!(text)
+                    }
                 }
                 ValueRef::Blob(bytes) => serde_json::json!({"blob":bytes}),
             };
@@ -314,6 +345,21 @@ fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<
     Ok(models.into_iter().collect())
 }
 
+// All paid entry points share the same durable held-work definition. An
+// unrelated account pause is not authority to price or convert another job.
+fn current_held_contest(
+    tx: &rusqlite::Transaction<'_>,
+    epoch: i64,
+    contest: Option<ContestId>,
+    work: Option<WorkId>,
+) -> Result<Option<String>> {
+    Ok(tx.query_row(
+        "SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.epoch=?1 AND c.epoch=?1 AND c.active=1 AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND (?2 IS NULL OR w.contest_id=?2) AND (?3 IS NULL OR w.work_id=?3) AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id) ORDER BY w.rowid DESC LIMIT 1",
+        params![epoch,contest.map(|id|id.to_string()),work.map(|id|id.to_string())],
+        |row|row.get(0),
+    ).optional()?)
+}
+
 pub fn paid(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
@@ -336,7 +382,6 @@ pub fn paid_targeted(
     work_id: Option<WorkId>,
     max: i64,
 ) -> Result<()> {
-    let account_paused = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     let reviewed: Option<PaidQuote> = if let Some(quote_id) = confirm {
         let mut query =
@@ -379,56 +424,34 @@ pub fn paid_targeted(
         .map(|quote| quote.contest_id)
         .or(contest_id);
     let work_contest = if let Some(work) = selected_work {
-        let owner: Option<(Option<String>, bool)> = tx.query_row(
-            "SELECT contest_id,json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 FROM work WHERE work_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",
-            params![work.to_string(), epoch], |row| Ok((row.get(0)?, row.get::<_, Option<bool>>(1)?.unwrap_or(false)))
+        let owner: Option<Option<String>> = tx.query_row(
+            "SELECT contest_id FROM work WHERE work_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",
+            params![work.to_string(), epoch], |row| row.get(0),
         ).optional()?;
-        let (owner, held) = owner.ok_or_else(stale)?;
+        let owner = owner.ok_or_else(stale)?;
         let owner = owner.ok_or(StoreError::Domain(ErrorCode::INVALID_COMMAND,
             "This saved job has no reviewed paid continuation plan. Keep waiting for its free allowance reset, or cancel this selected job; another job's paid quote cannot approve it."))?;
         let owner: ContestId = owner.parse().map_err(|_| stale())?;
         if selected_contest.is_some_and(|selected| selected != owner) {
             return Err(stale());
         }
-        if targeted {
-            let current_held: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.work_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![work.to_string(),epoch],|r|r.get(0))?;
-            if !current_held {
-                return Err(stale());
-            }
-        } else if !account_paused && !held {
-            return Err(unavailable());
+        if current_held_contest(tx, epoch, Some(owner), Some(work))?.is_none() {
+            return Err(stale());
         }
         Some(owner)
     } else {
         None
     };
-    // Explicit selection is authoritative. Legacy callers without a selection
-    // retain their existing newest-contest behavior.
+    // Explicit selection is authoritative. An unselected legacy caller may
+    // choose only the newest contest with its own valid current held work.
     let contest = if let Some(selected) = selected_contest.or(work_contest) {
         selected.to_string()
     } else {
-        tx.query_row("SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.status='queued' AND c.active=1 AND w.epoch=(SELECT epoch FROM room_meta) AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND (? OR json_extract(w.scheduling_meta,'$.quotaAutomaticHold')=1) ORDER BY w.rowid DESC LIMIT 1", [account_paused], |r| r.get::<_, String>(0)).optional()?.ok_or_else(unavailable)?
+        current_held_contest(tx, epoch, None, None)?.ok_or_else(unavailable)?
     };
-    let live: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![contest,epoch],|row|row.get(0))?;
-    if !live {
+    if current_held_contest(tx, epoch, Some(contest.parse().map_err(|_| stale())?), None)?.is_none()
+    {
         return Err(stale());
-    }
-    let active: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND active=1 AND epoch=?)",
-        params![contest, epoch],
-        |r| r.get(0),
-    )?;
-    if !active {
-        return Err(stale());
-    }
-    let held: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1)", [&contest], |r|r.get(0))?;
-    if targeted {
-        let current_held:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![contest,epoch],|r|r.get(0))?;
-        if !current_held {
-            return Err(stale());
-        }
-    } else if !account_paused && !held {
-        return Err(unavailable());
     }
     let models = if targeted {
         selected_models(tx, &contest)?
@@ -503,12 +526,14 @@ pub fn paid_targeted(
         .filter(|q| *q > 0)
         .ok_or_else(unavailable)?;
 
-    let digest = material_digest(tx, &contest, &mapping, targeted)?;
-    let quote_id = if let Some(mut accepted) = reviewed {
+    let digest = material_digest(tx, &contest, &mapping, targeted, true)?;
+    let quote_id = if let Some(accepted) = reviewed {
         if accepted.amount_micros != quote
             || accepted.unit_micros != unit
             || accepted.mapping != mapping
-            || accepted.material_digest != digest
+            || (accepted.material_digest != digest
+                && accepted.material_digest
+                    != material_digest(tx, &contest, &mapping, targeted, false)?)
         {
             return Err(stale());
         }
@@ -517,8 +542,8 @@ pub fn paid_targeted(
             .with_timezone(&chrono::Local)
             .format("%Y-%m-%d")
             .to_string();
-        let pool: Option<(String, i64, String)> = tx.query_row("SELECT reservation_id,amount_micros,day FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL", [&contest], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
-        let (pool, remaining, old_day) = pool.ok_or_else(unavailable)?;
+        let pool: Option<(String, i64, String, String)> = tx.query_row("SELECT reservation_id,amount_micros,day,plan_id FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL", [&contest], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional()?;
+        let (pool, remaining, old_day, plan_id) = pool.ok_or_else(unavailable)?;
         let temporary = format!("quota-paid:{id}");
         let total = quote.max(remaining);
         let additional = if old_day == day {
@@ -542,15 +567,34 @@ pub fn paid_targeted(
             &mut plan
         };
         base["estimate"]["reservedUsd"] = serde_json::json!(quote as f64 / 1e6);
-        if let Some(settings) = base["settings"].as_object_mut() {
-            settings.remove("attemptShares");
+        if base.get("settings").is_none() {
+            base["settings"] = serde_json::json!({});
         }
+        let settings = base["settings"].as_object_mut().ok_or_else(unavailable)?;
+        settings.remove("attemptShares");
+        settings.remove("rollingReservation");
+        // Consent covers this exact integer ceiling for the whole contest.
+        // The existing cap ledger counts prior settled cost and live wire
+        // exposure before making any of the remaining pool available.
+        settings.insert("remainingBudgetCapMicros".into(), quote.into());
         tx.execute(
             "UPDATE contests SET plan_json=? WHERE contest_id=?",
             params![plan.to_string(), contest],
         )?;
-        tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;
+        squad_store::accounting::accept_contest_paid_receipt_in(
+            tx,
+            contest.parse().map_err(|_| stale())?,
+            accepted.quote_id,
+        )?;
+        squad_store::accounting::refresh_capped_plan_pool(
+            tx,
+            contest.parse().map_err(|_| stale())?,
+            plan_id.parse().map_err(|_| stale())?,
+            &day,
+            max,
+        )?;
+        tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         // Paid approval is one logical-contest conversion. Retire each current
         // held marker with matching facts before its metadata is removed; all
         // writes remain in this same validated approval transaction.
@@ -575,15 +619,6 @@ pub fn paid_targeted(
         }
         tx.execute("UPDATE work SET runnable=CASE WHEN json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 THEN 1 ELSE runnable END,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold','$.quotaAutomaticReplacements','$.quotaFirstPauseMs','$.tournamentDispatchDeadline') WHERE contest_id=? AND status='queued'", [&contest])?;
 
-        accepted.used = true;
-        tx.execute(
-            "UPDATE contest_private_maps SET map_json=? WHERE contest_id=? AND scope_key=?",
-            params![
-                serde_json::to_string(&accepted)?,
-                contest,
-                format!("{QUOTE_PREFIX}{}", accepted.quote_id)
-            ],
-        )?;
         accepted.quote_id
     } else {
         let quote_id = EventId::new();
@@ -610,11 +645,40 @@ pub fn paid_targeted(
         quote_id
     };
     let approved = confirm.is_some();
-    group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
-        code: Text::diagnostic(if approved { "FREE_QUOTA_PAID_APPROVED".into() } else { format!("FREE_QUOTA_PAID_QUOTE:{quote_id}") }),
-        text: Text::diagnostic(format!("{}: up to {} for the whole contest's full call bound, including all held seats. Paid members: {}. {}", if approved {"Paid continuation approved"} else {"Paid continuation quote"}, human_money::micros(quote,Rounding::Up), mapping.values().cloned().collect::<Vec<_>>().join(", "), if approved {"Resuming all held seats in this whole contest; the selected work identifies the contest, not a per-seat purchase."} else {"Press c to accept this quote, or Enter to wait for the free reset."})),
-        work_id: selected_work, debate_id: None, case_id: None, contest_id: Some(contest.parse().map_err(|_| stale())?),
-    })))?;
+    group.push(
+        tx,
+        envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic(if approved {
+                    "FREE_QUOTA_PAID_APPROVED".into()
+                } else {
+                    format!("FREE_QUOTA_PAID_QUOTE:{quote_id}")
+                }),
+                text: Text::diagnostic(format!(
+                    "{}: up to {} for the whole contest's full call bound, including all held seats. Paid members: {}. {}",
+                    if approved {
+                        "Paid continuation approved"
+                    } else {
+                        "Paid continuation quote"
+                    },
+                    human_money::micros(quote, Rounding::Up),
+                    mapping.values().cloned().collect::<Vec<_>>().join(", "),
+                    if approved {
+                        "Resuming all held seats in this whole contest; the selected work identifies the contest, not a per-seat purchase."
+                    } else {
+                        "Press c to accept this quote, or Enter to wait for the free reset."
+                    }
+                )),
+                work_id: selected_work,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(contest.parse().map_err(|_| stale())?),
+            }),
+        ),
+    )?;
     Ok(())
 }
 
@@ -625,3 +689,27 @@ mod tests;
 #[cfg(test)]
 #[path = "held_quote_tests.rs"]
 mod held_quote_tests;
+
+#[cfg(test)]
+#[test]
+fn paid_quote_digest_uses_semantic_json_without_reordering_prompt_material() {
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    let tx = db.transaction().unwrap();
+    let select = "SELECT ? AS pricing_json,'[\"reasoning\",\"response_format\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered_prompt = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"two\",\"one\"]' AS scheduling_meta";
+    let original = canonical_rows(&tx, select, r#"{"prompt":"1","completion":"2"}"#, true).unwrap();
+    let same_price = r#"{ "completion" : "2", "prompt": "1" }"#;
+    assert_eq!(
+        original,
+        canonical_rows(&tx, reordered, same_price, true).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered_prompt, same_price, true).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered, r#"{"prompt":"2","completion":"2"}"#, true).unwrap()
+    );
+}

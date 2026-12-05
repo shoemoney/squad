@@ -114,15 +114,10 @@ pub fn default_row(context: &ParseContext) -> Option<String> {
         if next.label == UNAVAILABLE_LABEL {
             return UNAVAILABLE_ROW.into();
         }
-        let label = match next.label.as_str() {
-            "Continue with unanswered readings open" => "Continue; readings OPEN",
-            "Continue with an unknown test result" => "Continue; test unknown",
-            "Accept this review and continue" => "Accept review",
-            "Accept the current plan" => "Accept plan",
-            "Cancel selection: not enough eligible participants" => "Cancel: too few participants",
-            label => label,
-        };
-        format!("> [Enter] {label} (recommended) · /stop cancels")
+        format!(
+            "> [Enter] {} (recommended) · or type {} · /stop cancels",
+            next.label, next.command
+        )
     })
 }
 

@@ -178,7 +178,7 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
     );
     draw_current(&mut app);
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     assert!(
@@ -268,6 +268,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
     ] {
         for covers_full_path in [false, true] {
             let mut app = app();
+            app.confirmation_limit_usd = 4.0;
             app.guided_chain_price_class = Some(class);
             app.session.snapshot.context.roster =
                 ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();

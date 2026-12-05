@@ -8,12 +8,18 @@ use tokio_util::sync::CancellationToken;
 #[derive(Debug)]
 pub enum ProviderStartError {
     Admission(Refusal),
+    AdmissionReview { receipt_id: String },
     Transport(TransportError),
 }
 impl std::fmt::Display for ProviderStartError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Admission(error) => f.write_str(error.message()),
+            Self::AdmissionReview { receipt_id } => write!(
+                f,
+                "{} Approval receipt: {receipt_id}.",
+                Refusal::ApprovalRequired.message()
+            ),
             Self::Transport(error) => std::fmt::Display::fmt(error, f),
         }
     }

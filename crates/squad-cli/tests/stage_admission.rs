@@ -269,35 +269,31 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, 
     let [estimate_micros, reserve_micros, remaining_micros] =
         prices.map(|amount| (amount * 1_000_000.0).round() as i64);
     assert_eq!((estimate_micros + 5_000) / 10_000, 69);
-    assert_eq!((reserve_micros + 9_999) / 10_000, 619);
+    assert_eq!((reserve_micros + 9_999) / 10_000, 634);
     assert_eq!(remaining_micros / 10_000, 1_884);
-    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.19", "$18.84"]);
+    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.34", "$18.84"]);
     assert!(
         frame.lines().any(|line| {
-            line.contains("Likely $0.69; at most $6.19") && line.contains("$18.84")
+            line.contains("Likely $0.69; at most $6.34") && line.contains("$18.84")
         }),
         "estimate, ceiling and remainder must retain their meanings: {frame}"
     );
     assert_eq!(app.confirmation_limit_usd, 2.0);
-    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 0);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 1);
     assert!(
-        frame.lines().any(|line| {
-            line.contains("Run this step")
-                && line.contains("at most $6.19")
-                && line.contains("(recommended)")
-        }),
-        "the inherited estimate-based policy currently recommends Run: {frame}"
+        frame
+            .lines()
+            .any(|line| line.contains("Back") && line.contains("(recommended)")),
+        "{frame}"
     );
-    // This inherited default follows the estimate, not the ceiling. The
-    // one-admission batch will intentionally change it to Back for this quote.
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     let approved = app
         .pending
         .take()
-        .expect("Enter must explicitly approve the displayed stage");
+        .expect("the printed key approves the displayed stage");
     let Request::FollowupApprove {
         quote_request_id,
         fingerprint,
@@ -314,6 +310,7 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, 
         "the same frozen, affordable Nancy plan must consume its first explicit quote approval; result={}",
         match &started.result {
             RequestResult::PendingConfirmation { preflight, .. } => match preflight {
+                PendingPreflight::Question(plan) => format!("pending room quote {}", plan.run_id),
                 PendingPreflight::Contest(plan) => format!(
                     "pending kind={:?} calls={} max={:.6} reason={}",
                     plan.kind,
@@ -481,6 +478,9 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                         });
                         if resumed {
                             let mut preflight = saved_followups::committed(match &plan {
+                                PendingPreflight::Question(_) => {
+                                    panic!("expected a saved contest plan")
+                                }
                                 PendingPreflight::Debate(plan) => {
                                     EnvelopePayload::DebatePreflight(plan.clone())
                                 }
@@ -953,7 +953,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             );
             draw_review(&mut app, size);
             app.handle(
-                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,
             );
             let Some(Request::FollowupStart { source, .. }) = app.pending.take() else {

@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -84,32 +86,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -742,10 +719,25 @@ impl SendTrace {
                 .iter()
                 .all(|c| c["active"] == 0)
         );
-        assert!(
-            saved["reservations"].as_array().unwrap().is_empty(),
-            "terminal releases unused capacity and settled physical holds"
-        );
+        for row in saved["reservations"].as_array().unwrap() {
+            assert_eq!(
+                (row["amount_micros"].as_i64(), row["unresolved"].as_i64()),
+                (Some(0), Some(0))
+            );
+            assert!(row["work_id"].is_string() && row["attempt"].is_u64());
+            assert!(
+                saved["admission_starts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|start| {
+                        start["generation_work_id"] == row["work_id"]
+                            && start["generation_attempt"] == row["attempt"]
+                            && start["state"] == "settled"
+                    }),
+                "a terminal reservation must identify its settled physical send: {row}"
+            );
+        }
         for row in saved["spend_daily"].as_array().unwrap() {
             assert_eq!(row["reserved_micros"], 0);
             assert_eq!(row["unknown_calls"], 0);
@@ -1004,7 +996,9 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| calls(&f, "grill.question") == 1).await;
     let later = send(&f, &room, "@member2 Later ordinary request").await;
-    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
+    assert!(matches!(later, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     let held: i64 = f
         .db()
         .query_row(
@@ -1013,7 +1007,7 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(held, 1);
+    assert_eq!(held, 0);
     let result = room
         .submit(Request::Stop {
             request_id: EventId::new(),
@@ -1025,8 +1019,10 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
         "{result:?}"
     );
     assert_eq!(status(&f), "STOPPED");
-    f.wait(|| f.count("message.final") == 2).await;
     tokio::time::sleep(Duration::from_millis(2200)).await;
+    let later = send(&f, &room, "@member2 Later ordinary request").await;
+    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
+    f.wait(|| f.count("message.final") == 2).await;
     assert_eq!(f.count("grill.pass"), 0);
     assert_eq!(f.count("grill.question"), 0);
     no_reservation(&f);
@@ -1539,7 +1535,7 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
         tx.commit().unwrap();
         changed==1
     }).await;
-    f.wait(||f.db().query_row("SELECT status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
+    f.wait(||f.db().query_row("SELECT status='failed' AND completed_event_seq IS NOT NULL AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
     let before = f.fake.captured_bodies().await;
     assert_eq!(
         before
@@ -1586,8 +1582,52 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
     assert_eq!(f.count("grill.question"), 0);
     assert_eq!(f.count("grill.complete"), 0);
     assert_eq!(f.count("grill.plan"), 1);
-    let held:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
-    assert!(held > 0, "no saved result cannot mean a known zero charge");
+    let witness: String = f.db().query_row(
+        "SELECT json_object(
+            'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
+            'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
+            'reservations',(SELECT json_group_array(json_array(w.kind,r.attempt,r.day,r.amount_micros,r.unresolved,r.plan_id IS NOT NULL))
+                FROM reservations r LEFT JOIN work w USING(work_id)),
+            'all_wires',(SELECT json_group_array(json_array(w.kind,s.generation_attempt,s.day,s.state,s.amount_micros))
+                FROM admission_starts s LEFT JOIN work w ON s.generation_work_id=w.work_id
+                WHERE s.state IN ('prepared','sending','unknown')),
+            'prepaid',(SELECT json_group_array(json_array(day,held_micros)) FROM admission_jobs WHERE held_micros<>0),
+            'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+        [&unknown], |row| row.get(0),
+    ).unwrap();
+    eprintln!("PHASE_HOLD_WITNESS {witness}");
+    let retained_wire = || {
+        f.db()
+            .query_row(
+                "SELECT start_id,day,amount_micros FROM admission_starts
+         WHERE generation_work_id=? AND generation_attempt=1 AND state IN ('sending','unknown')",
+                [&unknown],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                    ))
+                },
+            )
+            .unwrap()
+    };
+    let held = retained_wire();
+    assert!(held.2 > 0, "the one started wire keeps its possible charge");
+    let (remainder, pool_count, plan_pool, daily_held): (i64,i64,i64,i64) = f.db().query_row(
+        "SELECT
+         (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1),
+         (SELECT COUNT(*) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT reserved_micros FROM spend_daily WHERE day=?2)",
+        rusqlite::params![&unknown,&held.1],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        (remainder, pool_count, plan_pool, daily_held),
+        (0, 1, 0, held.2),
+        "pause releases unused scopes and retains the canonical plan and original wire"
+    );
     f.assert_ledger();
     let stopped = room
         .submit(Request::Stop {
@@ -1620,7 +1660,7 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
             .unwrap(),
         1
     );
-    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held);
+    assert_eq!(retained_wire(), held);
     assert_eq!(
         f.fake.captured_bodies().await,
         before,
@@ -1650,4 +1690,84 @@ async fn preflight_plan_expires_after_ten_minutes() {
         ttl > chrono::Duration::minutes(9) && ttl <= chrono::Duration::minutes(10),
         "{ttl}"
     );
+}
+
+#[tokio::test]
+async fn paid_grill_completes_under_its_exact_reviewed_receipt() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::OneShot).await;
+    let request = Request::GrillPlanPreview {
+        input: UserMessageInput {
+            message_id: MessageId::new(),
+            text: Text::diagnostic("Review this plan"),
+            quote: None,
+            reply_to: None,
+            tournament_entry_tokens: None,
+        },
+        plan: "Build a database service with rollback and authentication.".into(),
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        rounds: 1,
+        focus: "Review this plan".into(),
+    };
+    let quote = room
+        .quote_contest(request, Some(100_000_000))
+        .await
+        .unwrap();
+    assert_eq!(quote.kind, ContestKind::Grill);
+    assert!(quote.maximum_micros > 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let result = room.confirm_contest_quote(quote.receipt_id).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| terminal(&f)).await;
+    let db = f.db();
+    let exposure: (i64, i64, i64) = db
+        .query_row(
+            "SELECT SUM(spent_micros),SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    let mut q = db
+        .prepare("SELECT kind,status,error_json FROM work ORDER BY rowid")
+        .unwrap();
+    let work = q
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+            ))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        status(&f),
+        "COMPLETE",
+        "quote={quote:?}, exposure={exposure:?}, work={work:?}"
+    );
+    assert_eq!(
+        f.count("grill.question"),
+        2,
+        "quote={quote:?}, exposure={exposure:?}, work={work:?}"
+    );
+    assert_eq!(f.count("grill.answer"), 2);
+    assert_eq!(f.count("grill.complete"), 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 5);
+    assert!(exposure.0 > 0 && exposure.0 <= quote.maximum_micros as i64);
+    assert_eq!((exposure.1, exposure.2), (0, 0));
+    assert!(matches!(
+        room.confirm_contest_quote(quote.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.fake.captured_bodies().await.len(), 5);
+    room.shutdown().await.unwrap();
 }

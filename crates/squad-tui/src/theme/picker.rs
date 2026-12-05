@@ -62,7 +62,6 @@ impl Picker {
             .iter()
             .position(|o| o.action == theme.name())
             .unwrap_or(0);
-        menu.recommended = Some(menu.selected);
         menu.hint =
             "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
         Self {

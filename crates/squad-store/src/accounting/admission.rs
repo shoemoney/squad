@@ -33,6 +33,7 @@ pub fn adopt_admission_start(
     input_tokens: u64,
     ceiling: &serde_json::Value,
 ) -> Result<()> {
+    native_prepaid::refuse_raw_start(db, grant.work.work_id)?;
     let work = crate::work::check_fence(
         db,
         grant.work.work_id,

@@ -198,6 +198,42 @@ pub struct ContestPreflightResult {
     pub error: Option<ErrorPayload>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum AdmissionPriceClass {
+    Free,
+    Paid,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AdmissionQuoteView {
+    pub fingerprint: String,
+    pub upper_bound_micros: u64,
+    pub price_class: AdmissionPriceClass,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum QuestionReviewReason {
+    AboveThreshold,
+    Requested,
+    Expired,
+    Changed,
+    PriceClassChange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionPreflight {
+    pub run_id: EventId,
+    pub receipt_id: String,
+    pub quote: AdmissionQuoteView,
+    pub work_ids: Vec<WorkId>,
+    pub expires_at: DateTime,
+    pub reason: QuestionReviewReason,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(
     tag = "kind",
@@ -206,6 +242,7 @@ pub struct ContestPreflightResult {
     rename_all_fields = "camelCase"
 )]
 pub enum PendingPreflight {
+    Question(QuestionPreflight),
     Debate(DebatePreflight),
     Contest(ContestPreflight),
 }

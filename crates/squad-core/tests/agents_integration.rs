@@ -72,8 +72,15 @@ async fn six_and_twelve_members_stream_independently_without_foreign_history() {
 async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
     // This exercises one accounting day, independently of the wall clock.
     let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
-    let f = Fixture::with_accounting_day(2, 45, day).await;
+    let mut f = Fixture::with_accounting_day(2, 45, day).await;
     f.use_paid_prices();
+    // Startup snapshots and the saved catalog use the same price in a real room.
+    let price = serde_json::json!({"prompt":"0.000000000001","completion":"0.000000000001"});
+    f.snapshot.catalog.models.get_mut(MODEL).unwrap().pricing = price.clone();
+    for member in &mut f.snapshot.members {
+        member.model.as_mut().unwrap().pricing = price.clone();
+    }
+    f.snapshot.judge.model.as_mut().unwrap().pricing = price;
     f.fake
         .completions(vec![
             streaming("first", "stop").set_delay(Duration::from_millis(150)),
@@ -82,8 +89,9 @@ async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
         .await;
     f.send("@all parallel").await;
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.counts().1 == 2).await;
-    f.until(|| f.counts().0 == 1).await;
+    wait_for_daily_limit_checkpoint(&f, "both in-flight attempts opened", || f.counts().1 == 2)
+        .await;
+    wait_for_daily_limit_checkpoint(&f, "first reply settled", || f.counts().0 == 1).await;
     let completed_target = f
         .store
         .call(|db| {
@@ -95,11 +103,45 @@ async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
         })
         .unwrap();
     let refused = f.send(&format!("@{completed_target} next call")).await[0];
-    f.until(|| f.status(refused) == WorkStatus::Failed).await;
-    f.until(|| f.counts().0 == 2).await;
+    wait_for_daily_limit_checkpoint(&f, "third call refused at the daily cap", || {
+        f.status(refused) == WorkStatus::Failed
+    })
+    .await;
+    wait_for_daily_limit_checkpoint(&f, "already in-flight reply finished", || f.counts().0 == 2)
+        .await;
     assert_eq!(f.counts(), (2, 2, 90));
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
     runtime.shutdown().await.unwrap();
+}
+
+async fn wait_for_daily_limit_checkpoint(
+    f: &Fixture,
+    checkpoint: &str,
+    mut reached: impl FnMut() -> bool,
+) {
+    let result = squad_test_support::timeout(Duration::from_secs(10), checkpoint, async {
+        while !reached() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    if let Err(error) = result {
+        let witness: String = f.store.call(|db| {
+            Ok(db.query_row(
+                "SELECT json_object(
+                  'daily', (SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily),
+                  'attempts', (SELECT json_group_array(json_array(a.attempt,a.day,a.outcome,a.reported_cost_micros,a.unresolved)) FROM attempts a),
+                  'physical', (SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts),
+                  'work', (SELECT json_group_array(json_array(attempt,status,json_extract(error_json,'$.code'),json_extract(error_json,'$.text'))) FROM work))",
+                [],
+                |row| row.get(0),
+            )?)
+        }).unwrap();
+        panic!(
+            "{error}; POST count={}; {witness}",
+            f.fake.captured_bodies().await.len()
+        );
+    }
 }
 
 #[tokio::test]

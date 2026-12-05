@@ -236,7 +236,11 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
-                if let Some(reset) = squad_protocol::free_quota::reset(&error) {
+                if squad_protocol::free_quota::is_allowance_refusal(&error) {
+                    let reset = squad_protocol::free_quota::reset_at(
+                        &error,
+                        squad_protocol::free_quota::now().timestamp_millis(),
+                    );
                     output
                         .free_quota(request_id, &error, reset)
                         .map_err(io_error)?;
@@ -278,6 +282,9 @@ async fn execute<R: RoomApi>(
                 ..
             } => {
                 requested_reserve = Some(match &preflight {
+                    PendingPreflight::Question(p) => {
+                        p.quote.upper_bound_micros as f64 / 1_000_000.0
+                    }
                     PendingPreflight::Debate(p) => p.estimate.reserved_usd,
                     PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                 });
@@ -295,6 +302,10 @@ async fn execute<R: RoomApi>(
                     // PRD 05: a noninteractive refusal never admits the contest. Cancel the
                     // stored pending plan so the --yes re-run is not rejected as busy.
                     let cancel = match &preflight {
+                        PendingPreflight::Question(p) => Request::QuestionCancel {
+                            request_id: EventId::new(),
+                            run_id: p.run_id,
+                        },
                         PendingPreflight::Debate(p) => Request::DebateCancel {
                             request_id: EventId::new(),
                             debate_id: p.debate_id,
@@ -320,10 +331,19 @@ async fn execute<R: RoomApi>(
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
                 let request = match &preflight {
+                    PendingPreflight::Question(p) if yes => Request::QuestionConfirm {
+                        request_id: next_id,
+                        run_id: p.run_id,
+                        confirm: true,
+                    },
                     PendingPreflight::Debate(p) if yes => Request::DebateConfirm {
                         request_id: next_id,
                         debate_id: p.debate_id,
                         plan_id: p.plan_id,
+                    },
+                    PendingPreflight::Question(p) => Request::QuestionCancel {
+                        request_id: next_id,
+                        run_id: p.run_id,
                     },
                     PendingPreflight::Debate(p) => Request::DebateCancel {
                         request_id: next_id,
@@ -349,6 +369,9 @@ async fn execute<R: RoomApi>(
                 if !yes && !matches!(result, RequestResult::Rejected { .. }) {
                     if output.json {
                         let value = match preflight {
+                            PendingPreflight::Question(p) => {
+                                json!({"type":"question.cancelled","requestId":next_id,"runId":p.run_id})
+                            }
                             PendingPreflight::Debate(p) => {
                                 json!({"type":"debate.cancelled","requestId":next_id,"debateId":p.debate_id,"planId":p.plan_id})
                             }
@@ -449,7 +472,7 @@ async fn execute<R: RoomApi>(
                                 {"id":"cancel","label":"Cancel and keep the saved session"}
                             ]
                         })).map_err(io_error)?;
-                    } else {
+                    } else if !output.quiet {
                         writeln!(
                             output.stderr,
                             "{}",
@@ -458,18 +481,16 @@ async fn execute<R: RoomApi>(
                         .map_err(io_error)?;
                     }
                 }
-                if let Some(reset) = event_error.and_then(|error| {
-                    squad_protocol::free_quota::reset_at(
+                if let Some(error) = event_error
+                    && squad_protocol::free_quota::is_allowance_refusal(error)
+                {
+                    let reset = squad_protocol::free_quota::reset_at(
                         error,
                         event.commit.accepted_at.timestamp_millis(),
-                    )
-                }) {
-                    if let Some(error) = event_error {
-                        output
-                            .free_quota(request_id, error, reset)
-                            .map_err(io_error)?;
-                    }
-
+                    );
+                    output
+                        .free_quota(request_id, error, reset)
+                        .map_err(io_error)?;
                     return Ok(7);
                 }
                 if let Some(error) = event_error

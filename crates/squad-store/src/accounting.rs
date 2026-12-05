@@ -6,7 +6,16 @@ pub use admission::{
     settle_admission_receipt,
 };
 mod capped_budget;
-pub use capped_budget::{reserve_capped_plan, start_budgeted};
+pub use capped_budget::{
+    accept_contest_paid_receipt_in, refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
+    trim_native_contest_pool_after_receipt,
+};
+mod native_pacing;
+pub use native_pacing::*;
+mod native_prepaid;
+pub use native_prepaid::NativePrepaidScope;
+mod native_sends;
+pub use native_sends::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InvalidAmount;
 fn convert(usd: f64, reservation: bool) -> std::result::Result<i64, InvalidAmount> {
@@ -111,6 +120,22 @@ pub fn settle_reserved_probe(db: &Connection, day: &str, amount: i64) -> Result<
 }
 /// Clear only unstarted holds, preserving in-flight and unresolved costs.
 pub fn release_unstarted(db: &Connection) -> Result<()> {
+    // Managed generations have an attempt ordinal before any physical send.
+    // Their known-unsent cash still belongs to this cleanup operation.
+    let mut managed_query = db.prepare(
+        "SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeGenerations')='object' OR json_type(scheduling_meta,'$.nativeJob') IS NOT NULL",
+    )?;
+    let managed_work = managed_query
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for work in managed_work {
+        let work = work
+            .parse()
+            .map_err(|_| invalid("Invalid native generation work"))?;
+        native_sends::release_known_generation(db, work)?;
+        native_sends::release_terminal_generation_remainders(db, work)?;
+        native_prepaid::release_work(db, work)?;
+    }
     let mut query = db.prepare(
         "SELECT day,amount_micros FROM reservations WHERE attempt IS NULL AND unresolved=0",
     )?;
@@ -429,7 +454,8 @@ fn split_plan_reservation(
         ),
         _ => return Err(invalid("Incomplete frozen attempt reservation")),
     };
-    if let Some(quote) = crate::work::debate_attempt_quote(db, &grant.work)? {
+    let debate_quote = crate::work::debate_attempt_quote(db, &grant.work)?;
+    if let Some(quote) = &debate_quote {
         if quote.plan_id != plan {
             return Err(invalid(
                 "Frozen Debate quote does not match the approved plan",
@@ -449,15 +475,33 @@ fn split_plan_reservation(
         "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0) FROM contests WHERE contest_id=?",
         [contest.to_string()], |r| r.get(0),
     )?;
-    if let Some(cap) = capped_budget::plan_cap(db, grant)? {
+    let cap = capped_budget::plan_cap(db, grant)?;
+    if debate_quote.is_some() || (cap.is_none() && !rolling) {
+        // An approved plan ceiling and a frozen per-attempt share are independent limits.
+        let current = dispatch_unit(db, grant, input_tokens)?;
+        if current > amount {
+            return Err(StoreError::DomainOwned(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                format!(
+                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
+                    current as f64 / 1e6,
+                    amount as f64 / 1e6
+                ),
+            ));
+        }
+    }
+    if let Some(cap) = cap {
         remaining = capped_budget::refresh_pool(db, &cap, day, max)?;
         old_day = day.to_owned();
-        amount = dispatch_unit(db, grant, input_tokens)?;
+        if debate_quote.is_none() {
+            amount = dispatch_unit(db, grant, input_tokens)?;
+        }
         if amount > remaining {
-            return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This call exceeds the request's remaining hard cap; no provider call was started",
-            ));
+            let headroom = cap
+                .amount
+                .saturating_sub(capped_budget::cap_exposure(db, cap.contest)?)
+                .max(0);
+            return Err(capped_budget::insufficient_plan_cash(amount, headroom));
         }
     } else if rolling {
         // The exact assembled prompt plus complete output/reasoning allowance
@@ -482,24 +526,8 @@ fn split_plan_reservation(
             update_daily(db, day, 0, extra, 0)?;
             remaining = amount;
         }
-    } else {
-        // A saved share is authorization for that amount, not for today's
-        // potentially dearer catalog. Check the same full call bound used to
-        // admit ordinary work before freezing the current wire price.
-        let current = dispatch_unit(db, grant, input_tokens)?;
-        if current > amount {
-            return Err(StoreError::DomainOwned(
-                ErrorCode::COST_UNKNOWN,
-                format!(
-                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
-                    current as f64 / 1e6,
-                    amount as f64 / 1e6
-                ),
-            ));
-        }
-        if amount > remaining {
-            return Err(invalid("Attempt exceeds remaining plan reservation"));
-        }
+    } else if amount > remaining {
+        return Err(invalid("Attempt exceeds remaining plan reservation"));
     }
     ensure_day(db, day)?;
     db.execute(
@@ -543,6 +571,11 @@ pub fn start_priced(
             |r| r.get(0),
         )?;
         let meta: serde_json::Value = serde_json::from_str(&meta)?;
+        if meta.get("nativeJob").is_some() {
+            return Err(invalid(
+                "Prepaid native work requires a scoped generation start",
+            ));
+        }
         if !started {
             enforce_selected_price_class(db, grant, &meta)?;
         }
@@ -563,8 +596,8 @@ pub fn start_priced(
             && dispatch_unit(db, grant, bounded_input)? > remaining
         {
             return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                "This fallback would exceed the step's previewed maximum. Review a fresh quote (recommended), choose cheaper models, or go back.",
             ));
         }
         start_inner(db, grant, now, day, max, bounded_input)
@@ -583,7 +616,7 @@ fn enforce_selected_price_class(
 ) -> Result<()> {
     let refuse = |message: &str| {
         StoreError::DomainOwned(
-            ErrorCode::COST_UNKNOWN,
+            ErrorCode::INVALID_STATE_TRANSITION,
             format!(
                 "{message} Review a fresh quote (recommended), choose a free model, or cancel; no provider call was started."
             ),
@@ -633,19 +666,21 @@ fn enforce_selected_price_class(
     match choice {
         Some("paid") => Ok(()),
         _ => {
-            let raw: Option<String> = db
+            let catalog: Option<(String, String)> = db
                 .query_row(
-                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
                     [grant.binding.model.as_str()],
-                    |row| row.get(0),
+                    |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            let free = raw
-                .as_deref()
-                .and_then(|raw| serde_json::from_str(raw).ok())
-                .as_ref()
-                .is_some_and(pricing_is_free);
-            if free {
+            let (pricing, supported) = catalog.ok_or(StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Resolved model pricing is unavailable",
+            ))?;
+            let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
+            if pricing_is_free(&pricing) {
                 return Ok(());
             }
             Err(refuse(if choice == Some("free") {
@@ -762,7 +797,7 @@ fn reserve_dispatch(
     let needed = fallback_remaining(db, grant)?.map_or(needed, |remaining| needed.min(remaining));
     if needed < unit {
         return Err(StoreError::Domain(
-            ErrorCode::DAILY_MAX_REACHED,
+            ErrorCode::COST_EXCEEDED_APPROVAL,
             "This fallback exceeds the step's previewed maximum. Choose cheaper models or go back.",
         ));
     }
@@ -798,7 +833,8 @@ pub fn start(
     // The router may commit a refusal event after a daily gate failure. Keep
     // reservation splitting/day transfer atomic even in that transaction.
     db.execute_batch("SAVEPOINT provider_start")?;
-    let result = start_inner(db, grant, now, day, max, None);
+    let result = native_prepaid::refuse_raw_start(db, grant.work.work_id)
+        .and_then(|()| start_inner(db, grant, now, day, max, None));
     if result.is_err() {
         db.execute_batch("ROLLBACK TO provider_start")?;
     }
@@ -852,6 +888,7 @@ fn start_inner(
 /// Work without an authoritative receipt settles conservatively after five
 /// minutes. Only a matching, current, genuinely live lease delays settlement.
 const FINALIZABLE_RECEIPT: &str = "a.unresolved=1 AND a.settled_cost_micros IS NULL
+    AND NOT EXISTS (SELECT 1 FROM admission_starts s WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt)
     AND a.context_id <> ('probe:' || a.target)
     AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
     AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
@@ -939,7 +976,11 @@ pub fn settled_cost_totals(
     contest: Option<ContestId>,
     day: Option<&str>,
 ) -> Result<(i64, i64)> {
-    let mut query = db.prepare("SELECT reported_cost_micros,settled_cost_micros,estimated_cost_usd,unresolved FROM attempts WHERE (?1 IS NULL OR contest_id=?1) AND (?2 IS NULL OR day=?2)")?;
+    // Native physical receipts belong to one logical row but can have different
+    // billing days and a mixture of actual and estimated charges. Count each
+    // physical settlement once instead of treating the latest logical receipt
+    // as the entire generation's cost.
+    let mut query = db.prepare("SELECT a.reported_cost_micros,a.settled_cost_micros,a.estimated_cost_usd,a.unresolved FROM attempts a WHERE (?1 IS NULL OR a.contest_id=?1) AND (?2 IS NULL OR a.day=?2) AND NOT EXISTS(SELECT 1 FROM admission_starts s WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt) UNION ALL SELECT CASE WHEN s.estimated=0 THEN s.settled_cost_micros ELSE NULL END,s.settled_cost_micros,NULL,0 FROM admission_starts s JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt WHERE (?1 IS NULL OR a.contest_id=?1) AND (?2 IS NULL OR s.day=?2) AND s.state='settled'")?;
     let rows = query.query_map(params![contest.map(|id| id.to_string()), day], |row| {
         Ok((
             row.get::<_, Option<i64>>(0)?,
@@ -962,6 +1003,9 @@ pub fn settled_cost_totals(
 
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
+    if native_sends::managed(db, record.work_id, record.attempt)? {
+        return native_sends::reconcile_managed(db, record);
+    }
     let normalized = admission::conservative_record(db, record)?;
     let record = &normalized;
     if record.validate().is_err() {
@@ -1062,9 +1106,25 @@ pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> 
     })
 }
 
+/// Return prepaid funding that is proved unsent before permanently deleting
+/// this work. Call while the work row still exists, in the caller's deletion
+/// transaction. Repeating the call is safe. Sending and unknown holds remain
+/// in the ledger for settlement.
+pub fn release_prepaid_work_in(tx: &rusqlite::Transaction<'_>, work: WorkId) -> Result<()> {
+    native_prepaid::release_before_delete(tx, work)
+}
+
 /// Terminal work releases only calls that never received a durable provider start.
 /// Started unknown amounts and the owning plan's remaining pool are independent.
 pub fn release_unstarted_work(db: &Connection, work: WorkId) -> Result<()> {
+    release_unstarted_lease(db, work)?;
+    native_sends::release_terminal_generation_remainders(db, work)?;
+    native_prepaid::release_work(db, work)
+}
+
+/// Lease recovery requeues work. Its untouched job scopes still fund that work.
+pub(crate) fn release_unstarted_lease(db: &Connection, work: WorkId) -> Result<()> {
+    native_sends::release_known_generation(db, work)?;
     let mut query=db.prepare("SELECT day,SUM(amount_micros) FROM reservations WHERE work_id=? AND attempt IS NULL AND unresolved=0 GROUP BY day")?;
     let rows = query
         .query_map([work.to_string()], |r| {
@@ -1166,6 +1226,16 @@ impl CatalogPrices {
             }
         };
         let prompt = price(pricing, "prompt")?;
+        let cache_fields = [
+            "input_cache_read",
+            "input_cache_write",
+            "input_cache_write_1h",
+        ];
+        let cache_rates = cache_fields
+            .map(|key| optional(pricing, key, 0.0))
+            .into_iter()
+            .collect::<Result<Vec<_>>>()?;
+        let effective_prompt = cache_rates.iter().copied().fold(prompt, f64::max);
         let completion = price(pricing, "completion")?;
         let reasoning = optional(pricing, "internal_reasoning", completion)?;
         let request = optional(pricing, "request", 0.0)?;
@@ -1196,7 +1266,10 @@ impl CatalogPrices {
                 // Take the component-wise maximum of every reachable tier. This
                 // also bounds overlapping/time-dependent overrides and inherited
                 // keys without relying on wall-clock time at provider dispatch.
-                let p = optional(row, "prompt", prompt)?;
+                let mut p = optional(row, "prompt", prompt)?;
+                for (key, rate) in cache_fields.into_iter().zip(cache_rates.iter().copied()) {
+                    p = p.max(optional(row, key, rate)?);
+                }
                 let c = optional(row, "completion", completion)?;
                 let r = optional(row, "internal_reasoning", reasoning)?;
                 let request = optional(row, "request", request)?;
@@ -1212,9 +1285,10 @@ impl CatalogPrices {
             }
         }
         // Image/audio prices do not apply: the transport sends text messages and
-        // requests no image/audio output. Cache discounts cannot raise this bound.
+        // requests no image/audio output. Budget every input token at the
+        // highest reachable input rate, including automatic cache-write charges.
         Ok(Self {
-            prompt,
+            prompt: effective_prompt,
             completion: completion.max(reasoning),
             fixed,
             request,

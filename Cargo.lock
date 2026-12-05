@@ -3896,7 +3896,6 @@ dependencies = [
 name = "squad-tui"
 version = "0.9.0-beta.1"
 dependencies = [
- "chrono",
  "criterion",
  "crossterm",
  "insta",
@@ -3913,7 +3912,6 @@ dependencies = [
  "squad-store",
  "squad-test-support",
  "stats_alloc",
- "syn 2.0.119",
  "syntect",
  "tachyonfx",
  "tempfile",

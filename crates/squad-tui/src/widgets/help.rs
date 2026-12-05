@@ -243,55 +243,65 @@ impl HelpState {
             && !app.awaiting_ack
             && let Some(plan) = app.cost_review()
         {
-            let (kind, participants, estimate) = match plan {
-                squad_protocol::PendingPreflight::Debate(plan) => (
+            if let squad_protocol::PendingPreflight::Question(plan) = plan {
+                help.notice = Some(format!(
+                    "Exact room quote: up to {}. Back (recommended): Enter or Esc. Run: close help, then press Y on the visible quote.",
+                    squad_protocol::human_money::micros(
+                        plan.quote.upper_bound_micros,
+                        squad_protocol::human_money::Rounding::Up
+                    ),
+                ));
+            } else if let Some((kind, participants, estimate)) = match plan {
+                squad_protocol::PendingPreflight::Question(_) => None,
+                squad_protocol::PendingPreflight::Debate(plan) => Some((
                     squad_protocol::ContestKind::Debate,
                     plan.debaters
                         .iter()
                         .map(ToString::to_string)
                         .collect::<Vec<_>>(),
                     &plan.estimate,
-                ),
-                squad_protocol::PendingPreflight::Contest(plan) => (
+                )),
+                squad_protocol::PendingPreflight::Contest(plan) => Some((
                     plan.kind,
                     plan.participants
                         .iter()
                         .map(ToString::to_string)
                         .collect::<Vec<_>>(),
                     &plan.estimate,
-                ),
-            };
-            let topic = help::topic(help::kind_context(kind));
-            let choices = if crate::paid_disclosure::within_limit(
-                estimate,
-                app.confirmation_limit_usd,
-            ) {
-                "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
-            } else {
-                "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
-            };
-            help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
-                topic.title,
-                participants.join(", "),
-                squad_protocol::human_money::quote_usd(
-                    estimate.estimated_usd,
-                    estimate.reserved_usd,
-                    estimate.remaining_usd
-                )[0],
-                squad_protocol::human_money::quote_usd(
-                    estimate.estimated_usd,
-                    estimate.reserved_usd,
-                    estimate.remaining_usd
-                )[1],
-                squad_protocol::human_money::quote_usd(
-                    estimate.estimated_usd,
-                    estimate.reserved_usd,
-                    estimate.remaining_usd
-                )[2],
-                crate::widgets::preflight::SESSION_LIMIT_SCOPE,
-                choices,
-            ));
+                )),
+            } {
+                let topic = help::topic(help::kind_context(kind));
+                let choices = if crate::paid_disclosure::within_limit(
+                    estimate,
+                    app.confirmation_limit_usd,
+                ) {
+                    "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
+                } else {
+                    "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
+                };
+                help.notice = Some(format!(
+                    "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
+                    topic.title,
+                    participants.join(", "),
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[0],
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[1],
+                    squad_protocol::human_money::quote_usd(
+                        estimate.estimated_usd,
+                        estimate.reserved_usd,
+                        estimate.remaining_usd
+                    )[2],
+                    crate::widgets::preflight::SESSION_LIMIT_SCOPE,
+                    choices,
+                ));
+            }
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
             let admission = &app.readiness_admission;

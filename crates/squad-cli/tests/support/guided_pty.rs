@@ -1,25 +1,3 @@
-// Successful saved results recommend free reading. These journey tests explicitly
-// choose their next paid stage; they still inspect and approve its quote separately.
-fn choose_next_or_selected(pty: &Pty) {
-    let screen = pty.contents();
-    let next = if screen.contains("Now what?") && screen.contains("Read the result (recommended)") {
-        if screen.contains("[Tournament]") {
-            Some(b"b".as_slice())
-        } else if screen.contains("[Blow it up]") {
-            Some(b"p".as_slice())
-        } else if screen.contains("[Patch]") {
-            Some(b"n".as_slice())
-        } else if screen.contains("[Negative Nancy]") {
-            Some(b"w".as_slice())
-        } else {
-            None
-        }
-    } else {
-        None
-    };
-    pty.send(next.unwrap_or(b"\r"));
-}
-
 use super::*;
 fn saved_result_screen(screen: &str, _expert: bool) -> bool {
     (screen.contains("Saved to") || screen.contains("PRD saved:"))
@@ -166,7 +144,7 @@ fn wait_for_after_whole_path_review(
                 "whole-path review repeated after approval"
             );
             if !approved.replace(true) {
-                choose_next_or_selected(pty);
+                pty.send(b"\r");
             }
             return false;
         }
@@ -207,12 +185,12 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         pty.send(door);
         pty.wait_for("door", |s| s.contains(mode));
         capture(&pty, mode);
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("input step", |s| s.contains("Type below"));
         pty.send(input.as_bytes());
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         wait_for_after_whole_path_review(&pty, "contest admitted", true, |_| {
             !work_statuses(root.path()).is_empty() && !server.chat_log().is_empty()
         });
@@ -247,7 +225,7 @@ async fn guided_pty_back_escape_expert_and_saved_offer() {
     pty.wait_for("start", |s| s.contains("What are you here"));
     pty.send(b"p");
     pty.wait_for("build", |s| s.contains("Compete to choose"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("input", |s| s.contains("Type below"));
     pty.send(b"A plan\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
@@ -312,11 +290,11 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             s.contains("Compete to choose the best plan")
         });
         capture(&pty, "integration-build-door");
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("plan question", |s| s.contains("Type below"));
         pty.send(b"Design a useful offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         wait_for_after_whole_path_review(&pty, "saved tournament decision", true, |s| {
             if expert {
                 s.contains("Congratulations!")
@@ -396,7 +374,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
                 s.to_lowercase().contains("negative nancy")
-                    && s.contains("Read the result (recommended)")
+                    && s.contains("[w]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
@@ -423,14 +401,11 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
-        pty.wait_for(
-            "saved patch recommends reading and keeps explicit PRD action",
-            |s| {
-                s.contains("Champion patched the plan")
-                    && s.contains("Read the result (recommended)")
-                    && saved_result_screen(s, expert)
-            },
-        );
+        pty.wait_for("saved patch recommends PRD", |s| {
+            s.contains("Champion patched the plan")
+                && s.contains("[w]")
+                && saved_result_screen(s, expert)
+        });
         capture(
             &pty,
             if expert {
@@ -505,11 +480,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         }
         pty.send(b"p");
         pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("question", |s| s.contains("Type below"));
         pty.send(b"Design a bounded offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         // The first menu frame can precede the asynchronous save. Expert mode
         // omits the acknowledgement, so use the persisted result in both forms.
         let manifest = super::session_dir(root.path()).join("plan-chains.json");
@@ -582,9 +557,8 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn explicit_steps_guided_chain_saves_prd_reads_and_leaves() {
-    if pty_deadline::run_test("guided_pty::explicit_steps_guided_chain_saves_prd_reads_and_leaves")
-    {
+async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
+    if pty_deadline::run_test("guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves") {
         return;
     }
     let server = guided_offline::OfflineServer::start("happy", 0, 0)
@@ -594,14 +568,14 @@ async fn explicit_steps_guided_chain_saves_prd_reads_and_leaves() {
     let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     capture(&pty, "enter-01-start");
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("question", |s| s.contains("Type below"));
-    // Material is the only text input; later paid stages are chosen explicitly.
+    // Material is the only text input; all decisions use Enter alone.
     pty.send(b"Design a bounded offline marketplace\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     for (name, saved) in [
         ("enter-02-tournament", "Congratulations!"),
         ("enter-03-attack", "-blown-up.md"),
@@ -637,11 +611,11 @@ async fn explicit_steps_guided_chain_saves_prd_reads_and_leaves() {
             );
             assert!(document.contains("## Requirements"), "{document}");
         }
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         if name != "enter-06-prd" {
             pty.wait_for("quoted next step", |s| s.contains("Run this step"));
             capture(&pty, &format!("{name}-next"));
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         }
     }
     pty.wait_for("PRD reader", |s| {
@@ -651,12 +625,12 @@ async fn explicit_steps_guided_chain_saves_prd_reads_and_leaves() {
             && !s.contains("Now what?")
     });
     capture(&pty, "enter-07-reader");
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("room or guidance preference", |s| {
         s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
     });
     if pty.contents().contains("Switch to expert mode?") {
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
     }
     capture(&pty, "enter-08-left");
@@ -671,20 +645,19 @@ async fn explicit_steps_guided_chain_saves_prd_reads_and_leaves() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn explicit_steps_chaos_chain_is_the_v090_release_bar() {
-    if pty_deadline::run_test("guided_pty::explicit_steps_chaos_chain_is_the_v090_release_bar") {
+async fn enter_only_chaos_chain_is_the_v090_release_bar() {
+    if pty_deadline::run_test("guided_pty::enter_only_chaos_chain_is_the_v090_release_bar") {
         return;
     }
-    run_explicit_steps_chaos_chain(false).await;
+    run_enter_only_chaos_chain(false).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn explicit_steps_paid_small_context_chaos_chain_saves_prd() {
-    if pty_deadline::run_test("guided_pty::explicit_steps_paid_small_context_chaos_chain_saves_prd")
-    {
+async fn enter_only_paid_small_context_chaos_chain_saves_prd() {
+    if pty_deadline::run_test("guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd") {
         return;
     }
-    run_explicit_steps_chaos_chain(true).await;
+    run_enter_only_chaos_chain(true).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -789,13 +762,13 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
     chain_env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     let mut pty = Pty::spawn_sized(root.path(), None, &chain_env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("question", |s| s.contains("Type below"));
     pty.send(b"Design a synthetic recovery test service\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     for saved in [
         "Congratulations!",
         "-blown-up.md",
@@ -809,9 +782,9 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
             |s| s.contains(saved) && s.contains("Saved to") && s.contains("Now what?"),
         );
         if saved != "-nancy.md" {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("next paid chain quote", |s| s.contains("Run this step"));
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         }
     }
     pty.send(b"\x03");
@@ -847,7 +820,7 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
     config.judge.model = "fixture/judge".into();
     // Capped admission now correctly fits the cheapest three-member summary
     // at the historical $4.12 balance (observed likely $3.60). Use $1 here so
-    // the Explicit-step regression still exercises genuine model recovery.
+    // the Enter-only regression still exercises genuine model recovery.
     config.budget.daily_max_usd = 1.0;
     config.budget.debate_confirm_usd = 200.;
     let room = squad_core::room::RoomHandle::open_with_client(
@@ -1364,7 +1337,7 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
     {
         let name = "run13-live";
         let pty = &mut resumed;
-        choose_next_or_selected(pty);
+        pty.send(b"\r");
         pty.wait_for("saved PRD reader", |s| {
             (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
                 && !s.contains("Now what?")
@@ -1376,17 +1349,17 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         });
         assert!(!pty.contents().contains("Run this step"));
         capture(pty, &format!("{name}-finished"));
-        choose_next_or_selected(pty);
+        pty.send(b"\r");
         pty.wait_for("reopened saved PRD reader", |s| {
             (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
                 && !s.contains("Now what?")
         });
-        choose_next_or_selected(pty);
+        pty.send(b"\r");
         pty.wait_for("normal room after reader Enter", |s| {
             normal_idle_room(s) || s.contains("Switch to expert mode?")
         });
         if pty.contents().contains("Switch to expert mode?") {
-            choose_next_or_selected(pty);
+            pty.send(b"\r");
             pty.wait_for("normal start after guidance preference", normal_idle_room);
         }
         pty.send(b"\x03");
@@ -1442,13 +1415,13 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     ]);
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("question", |s| s.contains("Type below"));
     pty.send(b"Design a synthetic resilient queue\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     for saved in ["Congratulations!", "-blown-up.md"] {
         wait_for_after_whole_path_review(
             &pty,
@@ -1456,9 +1429,9 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             saved == "Congratulations!",
             |s| s.contains(saved) && s.contains("Saved to") && s.contains("Now what?"),
         );
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("next stage quote", |s| s.contains("Run this step"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
     }
     let session = super::session_dir(root.path());
     let mut decisions = std::collections::BTreeSet::new();
@@ -1501,7 +1474,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             "Patch must progress after Enter saves working models: {frame}"
         );
         capture(&pty, &format!("run13-patch-failed-{step}"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         if models_selected {
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
@@ -1527,14 +1500,14 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
                 );
             }
             if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
             }
             pty.wait_for("working model picker", |s| {
                 s.contains("Choose models") && s.contains("Save and open")
             });
             capture(&pty, "run13-patch-model-picker");
             let repair_picker = pty.contents();
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             repaired = true;
             pty.wait_for("Patch retry rebound after model save", |s| {
                 s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
@@ -1547,7 +1520,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
                 pty.contents(),
             );
             if !pty.contents().contains("Run this step") {
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
             }
         }
         pty.wait_for("rebound Patch quote", |s| {
@@ -1569,7 +1542,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             std::fs::read_to_string(session.join("session-roster.json")).unwrap(),
             pty.contents(),
         );
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
     }
     assert!(
         repaired,
@@ -1632,9 +1605,9 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         failed_works, 2,
         "original author and one automatic alternate must fail once each; never recycle either binding"
     );
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("Nancy quote", |s| s.contains("Run this step"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("saved Nancy before normal quit", |s| {
         s.contains("-nancy.md") && s.contains("Saved to") && s.contains("Now what?")
     });
@@ -1666,7 +1639,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         retained, checkpoint,
         "Nancy checkpoint events must survive resume byte-for-byte"
     );
-    resumed.send(b"w");
+    resumed.send(b"\r");
     let mut prd_decisions = std::collections::BTreeSet::new();
     for step in 0..4 {
         resumed.wait_for("resumed PRD admission progress", |s| {
@@ -1735,9 +1708,9 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explicit_steps() {
+async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only() {
     if pty_deadline::run_test(
-        "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explicit_steps",
+        "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
     ) {
         return;
     }
@@ -1756,15 +1729,15 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explic
     pty.wait_for("five-member start", |s| {
         s.contains("What are you here to do?")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("five-member build", |s| {
         s.contains("Compete to choose the best plan")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("five-member question", |s| s.contains("Type below"));
     pty.send(b"Design a queue with measurable automatic recovery\r");
     pty.wait_for("five-member participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     let mut decisions = std::collections::BTreeSet::new();
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -1801,11 +1774,11 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explic
         );
         capture(&pty, &format!("patch-five-{stage}"));
         if stage != "prd" {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("automatic failover next-stage quote", |s| {
                 s.contains("Run this step")
             });
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         }
     }
     let session = super::session_dir(root.path());
@@ -1898,7 +1871,7 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explic
         ).unwrap();
         assert_eq!(
             completed, 1,
-            "the Explicit-step chain must complete {kind} on its first request"
+            "the Enter-only chain must complete {kind} on its first request"
         );
     }
     let manifest: serde_json::Value =
@@ -1913,16 +1886,16 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explic
             .unwrap()
             .contains("## Requirements")
     );
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("five-member PRD reader", |s| {
         s.contains("Enter/q: room") && !s.contains("Now what?")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("five-member chain finished", |s| {
         s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
     });
     if pty.contents().contains("Switch to expert mode?") {
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("five-member normal start", |s| {
             s.contains("What are you here to do?")
         });
@@ -1932,7 +1905,7 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explic
     assert_restored(&pty);
 }
 
-async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
+async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     let scenario = if paid_small_context {
         "chaos-chain-paid"
     } else {
@@ -1951,13 +1924,13 @@ async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
         .1 = if paid_small_context { "200" } else { "0" };
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("question", |s| s.contains("Type below"));
     pty.send(b"NO_CONSENSUS Design a bounded offline marketplace\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     if paid_small_context {
         pty.wait_for("computed tournament context recovery", |s| {
             s.contains("Shorter plans for all 4 entrants")
@@ -1965,14 +1938,14 @@ async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
                 && s.contains("forecast $")
         });
         capture(&pty, "chaos-paid-tournament-context-recovery");
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for(
             "whole paid chain forecast before tournament spend",
             whole_path_review_ready,
         );
         assert_forward_whole_path_review(&pty.contents());
         capture(&pty, "chaos-paid-whole-chain-forecast");
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
     }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -1988,31 +1961,23 @@ async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
         });
         capture(&pty, &format!("{scenario}-{stage}"));
         if stage != "prd" {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("quoted next step or computed context recovery", |s| {
                 s.contains("Run this step")
                     || (paid_small_context
+                        && stage == "nancy"
                         && s.contains("Use an extractive summary")
                         && s.contains("selected"))
             });
             if pty.contents().contains("Run this step") {
-                choose_next_or_selected(&pty);
-            }
-            if paid_small_context
-                && stage != "nancy"
-                && pty.contents().contains("Use an extractive summary")
-            {
-                // Completed prompt admission can now require a checked repair
-                // before Nancy as well as before the final PRD.
-                capture(&pty, &format!("chaos-paid-context-recovery-after-{stage}"));
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
             }
             if paid_small_context && stage == "nancy" {
                 pty.wait_for("computed PRD context recovery", |s| {
                     s.contains("Use an extractive summary") && s.contains("selected")
                 });
                 capture(&pty, "chaos-paid-context-recovery");
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
                 // The selected recovery already carries an authoritative quote
                 // and submits directly; no second estimate screen is required.
                 pty.wait_for("summary PRD admission", |s| {
@@ -2117,7 +2082,7 @@ async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
     );
     assert!(server.chat_log().iter().any(|(_, status)| *status == 429));
     assert!(server.chat_log().iter().any(|(_, status)| *status == 400));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("PRD reader", |s| {
         s.contains("Enter/q: room")
             && s.contains("Home/End")
@@ -2125,12 +2090,12 @@ async fn run_explicit_steps_chaos_chain(paid_small_context: bool) {
             && !s.contains("Now what?")
     });
     capture(&pty, &format!("{scenario}-reader"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("room or guidance preference", |s| {
         s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
     });
     if pty.contents().contains("Switch to expert mode?") {
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
     }
     capture(&pty, &format!("{scenario}-left"));
@@ -2181,7 +2146,7 @@ async fn keyboard_contract_root_exits_restore_terminal() {
                 pty.send(b"\x03");
                 pty.wait_for("discard choice", |s| s.contains("Discard unsaved draft?"));
                 capture(&pty, "discard-draft");
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
                 pty.wait_for("default keeps editing", |s| {
                     !s.contains("Discard unsaved draft?") && s.contains("keep this draft")
                 });
@@ -2204,9 +2169,9 @@ async fn keyboard_contract_root_exits_restore_terminal() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves_prd() {
+async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd() {
     if pty_deadline::run_test(
-        "guided_pty::explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+        "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
     ) {
         return;
     }
@@ -2218,13 +2183,13 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
     env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("brief", |s| s.contains("Type below"));
     pty.send(b"Design an authenticated bounded offline marketplace\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("first-stage context refusal", |s| {
         s.contains("Request cannot start") && s.contains("Currently selected:")
     });
@@ -2303,7 +2268,7 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
         }
         assert!(
             std::time::Instant::now() < deadline,
-            "Explicit-step 8192-token chain did not finish:\n{screen}"
+            "Enter-only 8192-token chain did not finish:\n{screen}"
         );
         if whole_path_review_ready(&screen) {
             assert_forward_whole_path_review(&screen);
@@ -2312,7 +2277,7 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
                 "whole-path review repeated after approval: {screen}"
             );
             if !whole_path_approved {
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
                 whole_path_approved = true;
             }
         } else if whole_path_approved && !screen.contains("Whole guided path · before paid work") {
@@ -2328,7 +2293,7 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
                 || screen.contains("Run this step")
                 || screen.contains("[Enter/Y: Run (recommended)]"));
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             last_dispatched = screen;
             squad_test_support::pty_progress();
         }
@@ -2419,17 +2384,17 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     pty.wait_for("captured-demo start", |s| {
         s.contains("What are you here to do?")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured-demo build", |s| {
         s.contains("Compete to choose the best plan")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured-demo question", |s| s.contains("Type below"));
     pty.send(b"Design a public status page for a model-routing API: what it shows, how incidents are declared and how customers are notified.\r");
     pty.wait_for("captured-demo participants", |s| {
         s.contains("Who takes part")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured-demo saved tournament", |s| {
         s.contains("Congratulations!") && s.contains("Now what?") && s.contains("Saved to")
     });
@@ -2451,11 +2416,11 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             "discovery may offer fresh members for recovery but cannot alter the captured initial three"
         );
     }
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured-demo attack quote", |s| {
         s.contains("Run this step")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     if a_case {
         pty.wait_for("captured A1 actual failure", |s| {
             s.contains("Now what?")
@@ -2470,9 +2435,9 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                 .any(|line| line.contains("> ") && line.contains("Retry a shorter attack")),
             "first failure must preselect a changed shorter request: {first}"
         );
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("captured A2 shorter quote", |s| s.contains("Run this step"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("captured A2 stops repeating", |s| {
             s.contains("Now what?")
                 && !s.contains("Saving result")
@@ -2486,19 +2451,19 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             "the exact A2 replies lack evidence in the real outline; Models must replace another identical retry: {second}"
         );
         capture(&pty, "captured-a-summary-failed");
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("captured A native model recovery", |s| {
             s.contains("Choose models")
                 || s.contains("No fresh attack roster is ready")
                 || s.contains("Optional paid scan (billed)")
-                || s.contains("Include paid models (recommended) (billed)")
+                || s.contains("Include paid models for this saved room (billed)")
         });
         if pty.contents().contains("Optional paid scan (billed)")
             || pty
                 .contents()
-                .contains("Include paid models (recommended) (billed)")
+                .contains("Include paid models for this saved room (billed)")
         {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         }
         if exhausted {
             pty.wait_for("genuinely exhausted attack roster", |s| {
@@ -2512,7 +2477,7 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                     .any(|line| line.contains("> ") && line.contains("Return to saved recovery")),
                 "zero or two untried ready models cannot start a three-member attack; Enter must return: {choices}"
             );
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("exhausted roster chooses next saved fallback", |s| {
                 s.contains("Now what?")
                     && !s.contains("Saving result")
@@ -2525,16 +2490,16 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                     .any(|line| line.contains("> ") && line.contains("Write the PRD")),
                 "returning from exhausted Models must advance to a different recovery: {fallback}"
             );
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("exhausted attack kept-plan PRD quote", |s| {
                 s.contains("Run this step")
             });
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         } else {
             pty.wait_for("captured A save models", |s| {
                 s.contains("Choose models") && s.contains("Save and open")
             });
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("captured A changed-roster recovery", |s| {
                 s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
             });
@@ -2546,12 +2511,12 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                         .any(|line| line.contains("> ") && line.contains("Retry")),
                     "genuinely fresh physical bindings must enable a changed retry: {fallback}"
                 );
-                choose_next_or_selected(&pty);
+                pty.send(b"\r");
             }
             pty.wait_for("captured A fresh physical attack quote", |s| {
                 s.contains("Run this step")
             });
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
         }
     }
     if !exhausted {
@@ -2567,16 +2532,16 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             );
         }
         for saved in ["Champion patched the plan", "-nancy.md"] {
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("captured next stage quote", |s| s.contains("Run this step"));
-            choose_next_or_selected(&pty);
+            pty.send(b"\r");
             pty.wait_for("captured next saved stage", |s| {
                 s.contains("Now what?") && s.contains("Saved to") && s.contains(saved)
             });
         }
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("captured final PRD quote", |s| s.contains("Run this step"));
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
     }
     pty.wait_for("captured nonpartial saved PRD", |s| {
         s.contains("PRD saved:") && s.contains("Now what?")
@@ -2702,16 +2667,16 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             .unwrap()
             .contains("## Requirements")
     );
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured PRD reader", |s| {
         s.contains("Enter/q: room") && !s.contains("Now what?")
     });
-    choose_next_or_selected(&pty);
+    pty.send(b"\r");
     pty.wait_for("captured normal next step", |s| {
         s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
     });
     if pty.contents().contains("Switch to expert mode?") {
-        choose_next_or_selected(&pty);
+        pty.send(b"\r");
         pty.wait_for("captured guided room restored", |s| {
             s.contains("What are you here to do?")
         });
@@ -2721,28 +2686,28 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     assert_restored(&pty);
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_explicit_steps()
+async fn captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only()
  {
     if pty_deadline::run_test(
-        "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_explicit_steps",
+        "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
     ) {
         return;
     }
     run_captured_demo_attack_chain("demo-captured-a").await;
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn captured_b_markdown_evidence_completes_saved_prd_explicit_steps() {
+async fn captured_b_markdown_evidence_completes_saved_prd_enter_only() {
     if pty_deadline::run_test(
-        "guided_pty::captured_b_markdown_evidence_completes_saved_prd_explicit_steps",
+        "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
     ) {
         return;
     }
     run_captured_demo_attack_chain("demo-captured-b").await;
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn captured_partial_findings_continue_through_patch_to_saved_prd_explicit_steps() {
+async fn captured_partial_findings_continue_through_patch_to_saved_prd_enter_only() {
     if pty_deadline::run_test(
-        "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_explicit_steps",
+        "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
     ) {
         return;
     }
@@ -2750,20 +2715,19 @@ async fn captured_partial_findings_continue_through_patch_to_saved_prd_explicit_
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps()
- {
+async fn exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only()
+{
     if pty_deadline::run_test(
-        "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps",
+        "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
     ) {
         return;
     }
     run_captured_demo_attack_chain("demo-captured-a-exhausted-zero").await;
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps()
- {
+async fn exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only() {
     if pty_deadline::run_test(
-        "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps",
+        "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
     ) {
         return;
     }

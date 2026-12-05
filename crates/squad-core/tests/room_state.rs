@@ -743,7 +743,7 @@ impl wiremock::Respond for FailingRoundScores {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         if body["model"] == "fixture/judge" {
             if body["messages"].to_string().contains("Score round ") {
-                failed_round_score()
+                http_provider_error(503)
             } else {
                 let scores=["member0","member1"].map(|nick|serde_json::json!({"nick":nick,"criteria":(["fit","feasibility","originality","survivedAttacks"].map(|id|serde_json::json!({"criterionId":id,"score":5,"reasoning":"Supported"})))}));
                 structured_judge(

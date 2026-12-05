@@ -380,7 +380,7 @@ pub(crate) fn debate_attempt_quote(
 }
 
 fn predecessor_metadata(db: &Connection, work: WorkId) -> Result<Option<serde_json::Value>> {
-    let raw: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
+    let raw: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN COALESCE(json_extract(scheduling_meta,'$.replacedBy'),json_extract(scheduling_meta,'$.regeneratedBy')) ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
         [work.to_string()], |row| row.get(0)).optional()?;
     raw.as_deref()
         .map(serde_json::from_str)
@@ -669,9 +669,11 @@ fn check_ownership(
     Ok(executable)
 }
 pub fn finish(db: &Connection, id: WorkId, status: WorkStatus, event: Cursor) -> Result<()> {
+    let return_ordinal = matches!(status, WorkStatus::Failed | WorkStatus::Cancelled)
+        && crate::accounting::generation_has_only_sealed_zeros(db, id, 1)?;
     crate::accounting::release_unstarted_work(db, id)?;
     let status = serde_json::to_value(status)?;
-    if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string()])?!=1 {return Err(invalid("Work already terminal"));}
+    if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,attempt=attempt-?4,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string(),return_ordinal])?!=1 {return Err(invalid("Work already terminal"));}
     Ok(())
 }
 

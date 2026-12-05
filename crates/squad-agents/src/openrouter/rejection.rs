@@ -246,6 +246,8 @@ impl OpenRouterClient {
         }
         let value = &normalized;
         let error = response_error(value).unwrap_or(value);
+        // An embedded status helps diagnose the error. Only the HTTP response
+        // path supplies HttpRejectionProof for admission and accounting.
         let status = fallback_status.or_else(|| {
             error
                 .get("code")

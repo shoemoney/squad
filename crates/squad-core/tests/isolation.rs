@@ -39,9 +39,10 @@ mod tune_harness {
         let parsed = parse(&raw, &meta, &ctx).unwrap();
         let result = room
             .submit(
-                squad_protocol::Request::from_parsed(EventId::new(), parsed, &meta, true).unwrap(),
+                squad_protocol::Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap(),
             )
             .await;
+        let result = f.confirm_tune_if_needed(&room, result).await;
         assert!(
             matches!(result, RequestResult::Accepted { .. }),
             "{result:?}"

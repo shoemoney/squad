@@ -2,6 +2,10 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -78,32 +82,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -171,6 +150,8 @@ enum Scenario {
     OneFusion,
     Original,
     InterruptedDraft,
+    IdlessDraft,
+    OverbilledDraft,
     InterruptedJudge,
     SlowDraft,
     SlowRank,
@@ -205,6 +186,11 @@ impl Respond for Answers {
         } else {
             "draft"
         };
+        if matches!(self.scenario, Scenario::IdlessDraft) && stage == "draft" {
+            return raw_sse(event(serde_json::json!({
+                "choices":[{"index":0,"delta":{"content":"An interrupted draft without a generation identifier."},"finish_reason":null}]
+            })));
+        }
         if matches!(self.scenario, Scenario::InterruptedJudge) && stage == "judge" {
             return ResponseTemplate::new(500);
         }
@@ -261,6 +247,18 @@ impl Respond for Answers {
             }
             _ => unreachable!(),
         };
+        if matches!(self.scenario, Scenario::OverbilledDraft) && stage == "draft" {
+            let model = body["model"].as_str().unwrap();
+            let cost = if model.ends_with('0') { 3.0 } else { 0.000045 };
+            return raw_sse(format!(
+                "{}data: [DONE]\n\n",
+                event(serde_json::json!({
+                    "id":format!("overbill-{model}"), "model":model,
+                    "choices":[{"index":0,"delta":{"content":value.to_string()},"finish_reason":"stop"}],
+                    "usage":{"prompt_tokens":12,"completion_tokens":3,"cost":cost}
+                }))
+            ));
+        }
         let result = streaming(&value.to_string(), "stop");
         if matches!(
             (self.scenario, stage),
@@ -584,13 +582,19 @@ async fn stop_reopened_unknown(
             1,
             "first interrupted request is sent once"
         );
-        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
     }
-    let holds = restart_contract_rows(
-        config,
-        "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id",
-    );
+    let funded = |db: &rusqlite::Connection| {
+        unknown
+            .iter()
+            .map(|(id, _)| unknown_exposure::unresolved_holds(db, id))
+            .collect::<Vec<_>>()
+    };
+    let holds = funded(&db);
     let pending = restart_contract_rows(
         config,
         "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
@@ -635,24 +639,17 @@ async fn stop_reopened_unknown(
         0,
         "release unused plan pool only"
     );
-    for (id, raw) in unknown {
+    for (id, raw) in &unknown {
         assert_eq!(
             db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |r| {
                 r.get::<_, String>(0)
             })
             .unwrap(),
-            raw,
+            *raw,
             "Stop retains original uncertainty"
         );
     }
-    assert_eq!(
-        restart_contract_rows(
-            config,
-            "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id"
-        ),
-        holds,
-        "Stop retains unknown holds"
-    );
+    assert_eq!(funded(&db), holds, "Stop retains unknown holds");
     assert_eq!(
         restart_contract_rows(
             config,
@@ -1237,4 +1234,538 @@ async fn interrupted_last_attempt_settles_without_an_immortal_queue() {
             .unwrap();
         assert_eq!(queued, 0);
     }
+}
+
+#[tokio::test]
+async fn paid_fixed_plan_ignores_caller_preconfirmation_until_exact_plan_review() {
+    for supplied in [false, true] {
+        let mut f = Fixture::scenario(6, Scenario::Happy).await;
+        f.config.budget.debate_confirm_usd = 0.0;
+        let room = f.open(OpenMode::Interactive).await;
+        let Request::UserMessage { input, parsed, .. } = request(&f.config, BRIEF) else {
+            panic!("expected a parsed Forge request")
+        };
+        let result = room
+            .submit(Request::UserMessage {
+                input,
+                parsed,
+                preconfirmed: supplied,
+            })
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = result
+        else {
+            panic!("preconfirmed={supplied}: exact quote review required; got {result:?}")
+        };
+        assert_eq!(quote.kind, ContestKind::Forge);
+        assert!(quote.estimate.reserved_usd > 0.0);
+        let db = f.db();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+        assert!(f.fake.captured_bodies().await.is_empty());
+        let approved = room
+            .submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(approved, RequestResult::Accepted { .. }),
+            "{approved:?}"
+        );
+        f.wait(|| {
+            !f.db()
+                .query_row(
+                    "SELECT active FROM contests WHERE contest_id=?",
+                    [quote.contest_id.to_string()],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap()
+        })
+        .await;
+        assert!(!f.fake.captured_bodies().await.is_empty());
+        room.shutdown().await.unwrap();
+    }
+}
+#[tokio::test]
+async fn paid_forge_reviews_the_reserved_ceiling_when_its_forecast_fits() {
+    let mut forecast = Fixture::scenario(6, Scenario::Happy).await;
+    forecast.config.budget.debate_confirm_usd = 0.0;
+    let room = forecast.open(OpenMode::OneShot).await;
+    let result = room
+        .submit_commit_only(request(&forecast.config, BRIEF))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("expected a paid Forge quote: {result:?}")
+    };
+    let expected = quote.estimate.estimated_usd;
+    let ceiling = quote.estimate.reserved_usd;
+    assert!(0.0 < expected && expected < ceiling);
+    let threshold = (expected + ceiling) / 2.0;
+    assert!(expected < threshold && threshold < ceiling);
+    room.shutdown().await.unwrap();
+
+    let mut f = Fixture::scenario(6, Scenario::Happy).await;
+    f.config.budget.debate_confirm_usd = threshold;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("Forge reserved ceiling requires review: {result:?}")
+    };
+    assert!(quote.estimate.estimated_usd < threshold);
+    assert!(quote.estimate.reserved_usd > threshold);
+    let (work,reserved): (i64,i64) = f.db().query_row(
+        "SELECT (SELECT COUNT(*) FROM work),(SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+        [], |row| Ok((row.get(0)?,row.get(1)?))
+    ).unwrap();
+    assert_eq!((work, reserved), (0, 0));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn forge_plan_confirmation_persists_the_reviewed_ceiling() {
+    let mut f = Fixture::scenario(6, Scenario::Happy).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::OneShot).await;
+    let result = room.submit_commit_only(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("expected a paid Forge review: {result:?}");
+    };
+    let expected =
+        squad_store::accounting::reservation_micros(quote.estimate.reserved_usd).unwrap();
+    assert!(expected > 0);
+    let result = room
+        .submit_commit_only(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let (cap, reserved): (Option<i64>, i64) = f.db().query_row(
+        "SELECT json_extract(c.plan_json,'$.settings.remainingBudgetCapMicros'), r.amount_micros
+         FROM contests c JOIN reservations r ON r.contest_id=c.contest_id AND r.plan_id=c.plan_id
+         WHERE c.contest_id=?",
+        [quote.contest_id.to_string()],
+        |row| Ok((row.get(0)?,row.get(1)?)),
+    ).unwrap();
+    assert_eq!(reserved, expected);
+    assert_eq!(cap, Some(expected));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn forge_quote_above_the_caller_ceiling_reports_the_typed_refusal() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let Request::UserMessage { input, parsed, .. } = request(&f.config, BRIEF) else {
+        panic!("fixture uses a canonical Forge request");
+    };
+    let preview = Request::ContestPreview {
+        input,
+        parsed,
+        material: "Write a concise announcement.".into(),
+        focus: None,
+    };
+    let quote = room.quote_contest(preview.clone(), None).await.unwrap();
+    let error = room
+        .quote_contest(preview, Some(quote.maximum_micros - 1))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn unknown_forge_releases_only_the_unused_plan_pool() {
+    let mut f = Fixture::scenario(6, Scenario::IdlessDraft).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected a reviewed Forge run: {result:?}");
+    };
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.db().query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",
+        [plan.contest_id.to_string()], |r| r.get::<_,bool>(0)
+    ).unwrap()).await;
+    // The pause commits before every peer has finished its already-running
+    // worker. Let each peer settle or release its refused preparation first.
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT NOT EXISTS(SELECT 1 FROM work
+            WHERE contest_id=?1 AND kind='forge.draft' AND status='running')
+          AND NOT EXISTS(SELECT 1 FROM admission_starts s
+            JOIN work w ON w.work_id=s.generation_work_id
+            WHERE w.contest_id=?1 AND s.state='prepared')",
+                [plan.contest_id.to_string()],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+    })
+    .await;
+    let ledger: (i64, i64, i64, i64) = f.db().query_row(
+        "SELECT
+            (SELECT amount_micros FROM reservations WHERE reservation_id=?),
+            (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),
+            (SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE state IN ('sending','unknown')),
+            (SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily)",
+        [format!("plan:{}", plan.plan_id)],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert!(ledger.2 > 0 && ledger.3 > 0, "{ledger:?}");
+    assert_eq!(
+        (ledger.0, ledger.1),
+        (0, ledger.2),
+        "only confirmed physical exposure stays held"
+    );
+    let posts = f.fake.captured_bodies().await;
+    assert!(!posts.is_empty());
+    assert!(posts.iter().all(|body| {
+        authorized(body["messages"][1]["content"].as_str().unwrap())
+            .get("drafts")
+            .is_none()
+    }));
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn approved_forge_overbill_blocks_every_later_stage_send() {
+    let mut f = Fixture::scenario(6, Scenario::OverbilledDraft).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected a reviewed Forge run: {result:?}");
+    };
+    let bound = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(
+        bound < 3_000_000,
+        "fixture receipt must exceed the whole plan"
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT NOT active FROM contests WHERE contest_id=?",
+                [plan.contest_id.to_string()],
+                |r| r.get::<_, bool>(0),
+            )
+            .unwrap()
+    })
+    .await;
+    let db = f.db();
+    assert_eq!(db.query_row(
+        "SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='overbill-fixture/member0'",
+        [], |r| r.get::<_,i64>(0),
+    ).unwrap(), 3_000_000);
+    assert_eq!(
+        db.query_row(
+            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    let latch: (String, i64, i64) = db
+        .query_row(
+            "SELECT json_extract(map_json,'$.code'),json_extract(map_json,'$.approvedMicros'),
+                json_extract(map_json,'$.exposureMicros')
+         FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded'",
+            [plan.contest_id.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((&*latch.0, latch.1), ("COST_EXCEEDED_APPROVAL", bound));
+    assert!(latch.2 >= 3_000_000);
+    let posts = f.fake.captured_bodies().await;
+    assert_eq!(
+        posts
+            .iter()
+            .filter(|body| body["model"] == "fixture/member0")
+            .count(),
+        1
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0
+    );
+    let later_posts = posts
+        .into_iter()
+        .filter(|body| {
+            let input = authorized(body["messages"][1]["content"].as_str().unwrap());
+            input.get("drafts").is_some()
+                || input.get("maxWords").is_some()
+                || input.get("candidates").is_some()
+        })
+        .count();
+    assert_eq!(
+        later_posts, 0,
+        "a later stage cannot replenish the consumed approval"
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paused_forge_refuses_a_prepared_paid_peer_before_post() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{
+        ChatMessage, ChatRequest, ExecutionPolicy, NativeFailureDisposition, StreamEvent,
+        TransportError,
+    };
+    use squad_core::admission::*;
+    use tokio_util::sync::CancellationToken;
+
+    const MAX: i64 = 20_000_000;
+    let mut f = Fixture::scenario(6, Scenario::IdlessDraft).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::OneShot).await;
+    let outcome = room.submit_commit_only(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = outcome
+    else {
+        panic!("expected paid Forge review: {outcome:?}");
+    };
+    let outcome = room
+        .submit_commit_only(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(outcome, RequestResult::Accepted { .. }),
+        "{outcome:?}"
+    );
+    room.shutdown().await.unwrap();
+    let store = squad_store::Store::open(f.config.data_dir.join("squad.db")).unwrap();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: MAX as u64,
+        confirmation_threshold_micros: 0,
+        force_review: false,
+    };
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let mut prepared =
+        store
+            .call({
+                let day = day.clone();
+                let policy = policy.clone();
+                move |db| {
+                    let tx = db.transaction()?;
+                    let ids = tx.prepare(
+                "SELECT work_id FROM work WHERE kind='forge.draft' ORDER BY target LIMIT 2",
+            )?.query_map([], |row| row.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+                    let mut run = RunBudget::open_in(&tx, "forge-peer-gate", None).unwrap();
+                    let mut prepared = Vec::new();
+                    for id in ids {
+                        let id = id.parse().unwrap();
+                        let (work, _) = squad_store::work::template(&tx, id)?.unwrap();
+                        let Target::Member(member) = work.target else {
+                            panic!("Forge draft member")
+                        };
+                        let now = chrono::Utc::now();
+                        let mut grant = squad_store::leases::claim(
+                            &tx,
+                            id,
+                            &ExecutorKey::Member(member),
+                            now,
+                            None,
+                        )?
+                        .unwrap();
+                        let request = ChatRequest {
+                            model: grant.binding.model.to_string(),
+                            messages: vec![ChatMessage {
+                                role: "user".into(),
+                                name: None,
+                                content: "Write a concise Forge draft.".into(),
+                            }],
+                            visible_ceiling: 16,
+                            published_output_limit: 65_536,
+                            supports_reasoning: true,
+                            supports_structured_output: false,
+                            reasoning_effort: grant.binding.effort,
+                            reasoning_explicit: false,
+                            response_format: None,
+                            policy: ExecutionPolicy::OrdinaryReply,
+                        };
+                        let input = squad_agents::context::estimate_request(&request);
+                        prepare_native_generation_in(&tx, &mut grant, now, &day, Some(input), MAX)?;
+                        let decision =
+                            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None);
+                        let NativeSendDecision::Run(send) = decision else {
+                            panic!("draft must prepare: {decision:?}");
+                        };
+                        prepared.push((grant, send));
+                    }
+                    tx.commit()?;
+                    Ok(prepared)
+                }
+            })
+            .unwrap();
+    assert_eq!(prepared.len(), 2);
+    let (peer, pending) = prepared.pop().unwrap();
+    let (first, sending) = prepared.pop().unwrap();
+    let pending_id = pending.start_id().to_owned();
+    let first_id = sending.start_id().to_owned();
+    let exposure = sending.quote().upper_bound_micros() as i64;
+    assert!(exposure > 0);
+    assert!(pending.quote().upper_bound_micros() > 0);
+    let server = wiremock::MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(raw_sse(event(serde_json::json!({
+            "choices":[{"delta":{"content":"partial Forge draft"},"finish_reason":null}]
+        }))))
+        .mount(&server)
+        .await;
+    let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+    let owner = AdmissionOwner::new(store.clone(), policy);
+    let events = sending
+        .start_provider(&owner, &client, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(events.iter().any(|event| matches!(event,
+        StreamEvent::AttemptFailed {error, ..}
+            if matches!(error.native_failure(), Some((NativeFailureDisposition::OutcomeUnknown, _)))
+    )), "{events:?}");
+    let mut record =
+        squad_agents::accounting::AttemptAccounting::new(&first, chrono::Utc::now(), day.clone())
+            .record;
+    record.outcome = UsageOutcome::Failed;
+    record.ended_at = Some(chrono::Utc::now());
+    record.provider_metadata.insert(
+        billing::NATIVE_SEND_START_ID_KEY.into(),
+        serde_json::json!(first_id),
+    );
+    record
+        .provider_metadata
+        .insert("resultUnknown".into(), serde_json::json!(true));
+    squad_core::router::executor::account(&store, first.owner, first.epoch, record, MAX).unwrap();
+    assert!(f.db().query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",
+        [plan.contest_id.to_string()], |row| row.get::<_, bool>(0),
+    ).unwrap());
+    assert!(f.db().query_row(
+        "SELECT state='prepared' AND sent_at IS NULL FROM admission_starts WHERE start_id=?",
+        [&pending_id], |row| row.get::<_, bool>(0),
+    ).unwrap());
+
+    let events = pending
+        .start_provider(&owner, &client, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptFailed {
+        error: TransportError::AdmissionRefused { code: ErrorCode::CONTEST_BUSY, message, .. }, ..
+    } if message.contains("No provider call was started"))),
+        "{events:?}"
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    let db = f.db();
+    assert!(
+        db.query_row(
+            "SELECT state='abandoned' AND sent_at IS NULL FROM admission_starts WHERE start_id=?",
+            [&pending_id],
+            |row| row.get::<_, bool>(0),
+        )
+        .unwrap()
+    );
+    let daily = squad_store::accounting::daily(&db, &day).unwrap();
+    assert_eq!(
+        (
+            daily.spent_micros,
+            daily.reserved_micros,
+            daily.unknown_calls
+        ),
+        (0, exposure, 1)
+    );
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&db, &first.work.work_id.to_string()),
+        vec![(format!("wire:{first_id}"), 1, day, exposure)]
+    );
+    assert!(unknown_exposure::unresolved_holds(&db, &peer.work.work_id.to_string()).is_empty());
+    assert_eq!(
+        db.query_row(
+            "SELECT amount_micros FROM reservations WHERE plan_id=? AND work_id IS NULL",
+            [plan.plan_id.to_string()],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0
+    );
 }

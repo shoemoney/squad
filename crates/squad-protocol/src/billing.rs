@@ -3,6 +3,10 @@ use crate::{UsageRecord, WorkId};
 /// Normalized full provider charge when token counters are incomplete. This is
 /// receipt evidence, never an estimate or an upstream inference subtotal.
 pub const AUTHORITATIVE_COST_KEY: &str = "authoritative_cost_usd";
+/// Trusted native bridge identity, checked against the durable logical parent.
+pub const NATIVE_SEND_START_ID_KEY: &str = "native_send_start_id";
+/// Physical send ordinal; the UsageRecord attempt remains the generation ordinal.
+pub const NATIVE_SEND_ORDINAL_KEY: &str = "native_send_ordinal";
 /// Read the same authoritative cost for settlement and receipt recovery. Token
 /// counts need not exist; absent counters must never become fabricated zeroes.
 pub fn reported_cost_usd(record: &UsageRecord) -> Option<f64> {

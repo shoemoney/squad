@@ -45,14 +45,54 @@ pub fn account(
                 params![record.work_id.to_string(), record.attempt],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
-            record.day = day;
+            let physical = super::accounting::native_source(tx, &record)?;
+            record.day = physical.as_ref().map_or(day, |source| source.day.clone());
             record.started_at = started.parse().map_err(|_| StoreError::Unavailable)?;
-            let (settled_before,reported_before): (Option<i64>,Option<i64>) = tx.query_row(
-                "SELECT settled_cost_micros,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
-                params![record.work_id.to_string(),record.attempt], |row| Ok((row.get(0)?,row.get(1)?)),
-            )?;
+            let (settled_before, reported_before): (Option<i64>, Option<i64>) =
+                if let Some(source) = physical.as_ref() {
+                    tx.query_row(
+                        "SELECT settled_cost_micros,
+                                CASE WHEN estimated=0 THEN settled_cost_micros END
+                         FROM admission_starts WHERE start_id=?",
+                        [&source.id],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )?
+                } else {
+                    tx.query_row(
+                        "SELECT settled_cost_micros,reported_cost_micros
+                         FROM attempts WHERE work_id=? AND attempt=?",
+                        params![record.work_id.to_string(), record.attempt],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )?
+                };
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
+            if let Some(contest) = record.debate_id.or(record.contest_id) {
+                super::stop::release_terminal_plan(tx, contest)?;
+            }
+            let physical_receipt = physical.as_ref().map(|source| {
+                let receipt = crate::admission::ProviderReceipt::from_record(&record)
+                    .map_err(|_| StoreError::Unavailable)?;
+                let Some(receipt) = receipt else { return Ok::<_, StoreError>(None) };
+                let (cost, sent_at, latest): (Option<i64>, Option<String>, bool) = tx.query_row(
+                    "SELECT s.settled_cost_micros,s.sent_at,s.start_id=(
+                       SELECT newest.start_id FROM admission_starts newest
+                       WHERE newest.generation_work_id=s.generation_work_id
+                         AND newest.generation_attempt=s.generation_attempt AND newest.state<>'abandoned'
+                       ORDER BY newest.attempt_no DESC LIMIT 1)
+                     FROM admission_starts s WHERE s.start_id=?",
+                    [&source.id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get::<_, Option<bool>>(2)?.unwrap_or(false))),
+                )?;
+                Ok(Some((receipt.cost_micros(), cost, sent_at, latest)))
+            }).transpose()?.flatten();
+            if physical_receipt.as_ref().is_some_and(|(receipt, cost, _, _)| {
+                cost.and_then(|cost| u64::try_from(cost).ok()) != Some(*receipt)
+            }) {
+                // An optional local zero or a superseded receipt is not a new
+                // public charge. The committed ledger remains authoritative.
+                return Ok(group.accepted(id));
+            }
             let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             let limit = squad_store::accounting::effective_daily_max(tx, &record.day, max)?;
             if billing::reported_cost_usd(&record).is_some()
@@ -85,10 +125,15 @@ pub fn account(
                 && billing::reported_cost_usd(&record).is_some()
                 && !(spent_after > spent_before && spent_after > limit)
             {
-                let actual: i64 = tx.query_row(
-                    "SELECT reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
-                    params![record.work_id.to_string(),record.attempt], |row| row.get(0),
-                )?;
+                let actual: i64 = if let Some((_, Some(actual), _, _)) = physical_receipt.as_ref() {
+                    *actual
+                } else {
+                    tx.query_row(
+                        "SELECT reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                        params![record.work_id.to_string(), record.attempt],
+                        |row| row.get(0),
+                    )?
+                };
                 if reported_before.is_none() || actual != previous {
                     group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],
                         EnvelopePayload::SystemNotice(SystemNotice {
@@ -98,7 +143,19 @@ pub fn account(
                         })))?;
                 }
             }
-            let mut record = stored_usage(tx, record)?;
+            let updates_logical_proof = physical_receipt.as_ref().is_none_or(|(_, _, _, latest)| *latest);
+            let mut record = if let Some((_, _, sent_at, _)) = physical_receipt {
+                let mut record = record;
+                if let Some(sent_at) = sent_at {
+                    record.started_at = sent_at.parse().map_err(|_| StoreError::Unavailable)?;
+                }
+                let source = physical.as_ref().ok_or(StoreError::Unavailable)?;
+                record.provider_metadata.insert(billing::NATIVE_SEND_START_ID_KEY.into(), serde_json::json!(source.id));
+                record.estimated_cost_usd = None;
+                record
+            } else {
+                stored_usage(tx, record)?
+            };
             let current = squad_store::work::record(tx, record.work_id)?;
             let current_epoch:bool=tx.query_row("SELECT epoch=? FROM room_meta",[epoch as i64],|r|r.get(0))?;
             if !current_epoch || current.is_none() {
@@ -106,18 +163,18 @@ pub fn account(
                 // must never resurrect a cleared conversational answer.
                 for key in ["providerResult","providerTerminalResponse","resultUnknownCause"] { record.provider_metadata.remove(key); }
             }
-            if current_epoch && current.is_some()
+            if updates_logical_proof && current_epoch && current.is_some()
                 && let Some(proof) = private_response_proof(&record)? {
                 let path = format!("$.privateAttemptResults.attempt{}", record.attempt);
                 tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,json(?)) WHERE work_id=? AND epoch=?",params![path,proof.to_string(),record.work_id.to_string(),epoch as i64])?;
             }
-            if current_epoch && let Some(current)=current
+            if updates_logical_proof && current_epoch && let Some(current)=current
                 && current.status == WorkStatus::Running && current.attempt == record.attempt {
                 if record.provider_metadata.get("resultUnknown") == Some(&serde_json::Value::Bool(true)) {
                     let mut work = squad_store::work::template(tx, record.work_id)?.ok_or(StoreError::Unavailable)?.0;
                     work.attempt = record.attempt;
                     let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
-                    let mut cause = error(code, "The provider stream ended without a committed local result");
+                    let mut cause = error(code, "The provider outcome is unknown because the stream ended without a committed local result");
                     cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
                     live_unknown(tx, group, id, &work, cause)?;
                 } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))
@@ -130,15 +187,15 @@ pub fn account(
             // diagnostic. An authorized Result publishes only accepted content.
             record.provider_metadata.remove("providerResult");
             record.provider_metadata.remove("providerTerminalResponse");
-            group.push(
-                tx,
-                envelope(
-                    id,
-                    Actor::System,
-                    vec![Recipient::Me],
-                    EnvelopePayload::UsageRecord(record.clone()),
-                ),
-            )?;
+            // Cancellation can arrive after an executor submits Account for its
+            // unsent preparation. An empty provisional attempt is not a public
+            // report of an unknown provider outcome.
+            if record.outcome != UsageOutcome::Unknown || unsent_native_status(tx, &record)?.is_none() {
+                group.push(
+                    tx,
+                    envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::UsageRecord(record.clone())),
+                )?;
+            }
             group.push(
                 tx,
                 envelope(
@@ -495,7 +552,19 @@ pub fn failed(
         // A failed accounting snapshot is not by itself a saved provider
         // result. Only known-unsent/terminal-response or committed repair facts
         // can authorize another attempt; live transport loss never can.
-        let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),attempt],|r|r.get(0))?;
+        let (legacy_start, managed, physical_send): (bool, bool, bool) = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=?1 AND attempt=?2),
+                    EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_type(scheduling_meta,?3)='object'),
+                    EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=?1
+                           AND generation_attempt=?2 AND state IN ('sending','unknown','settled'))",
+            params![work_id.to_string(), attempt, format!("$.nativeGenerations.\"{attempt}\"")],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        let may_have_sent = if managed {
+            !squad_store::accounting::generation_is_known_unsent(tx, work_id, attempt)? && physical_send
+        } else {
+            legacy_start
+        };
         let explicit_response=failure.provider_status.is_some();
         if explicit_response {
             // A definitive HTTP rejection is itself a terminal local response;
@@ -503,8 +572,30 @@ pub fn failed(
             tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?,'$.knownProviderRejection',json(?)) WHERE work_id=?",params![attempt,serde_json::to_string(&failure)?,work_id.to_string()])?;
         }
         let committed_repair=repair.as_ref().is_some_and(|r|r.attempt==attempt+1 && !r.rejected_output.is_empty());
-        if started && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
+        if may_have_sent && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
             live_unknown(tx,group,id,&work,failure)?;
+            return Ok(group.accepted(id));
+        }
+        if managed && !may_have_sent && !explicit_response && failure.code == ErrorCode::COST_UNKNOWN {
+            // Local admission refusals need review. Do not rewrite their cause
+            // as an unknown outcome or send them into provider retry policy.
+            terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
+        if managed && !may_have_sent && work.contest_id.is_some() && failure.code == ErrorCode::CONTEST_BUSY {
+            // The final send gate found the contest paused. Keep the public
+            // cause and return the unsent hold instead of scheduling a retry.
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
+        if work.kind == WorkKind::JudgeTournament
+            && matches!(failure.code, ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_EXCEEDED_APPROVAL) {
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            super::picks::refresh(tx, group, id)?;
             return Ok(group.accepted(id));
         }
         failure = super::quota_pause::normalize(&failure, group.accepted_at);
@@ -533,23 +624,26 @@ pub fn failed(
             super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
         }
-        // The client returns each HTTP rejection before another POST. Legacy
-        // case/final judges previously relied on that client's hidden retries;
-        // now the writer queues a fresh ordinal only after saving this definite
-        // non-daily rejection, within the already admitted judge attempt limit.
-        if work.kind == WorkKind::Judge
-            && failure.provider_status == Some(429)
-            && attempt < u32::from(constants::attempt_limit(&work.kind))
-        {
-            debug_assert!(explicit_response);
-            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
-            super::contests::queued(tx,group,&work)?;
-            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
-                code: Text::diagnostic("PROVIDER_RETRY"),
-                text: Text::diagnostic(format!("{}; rejection saved, retrying (attempt {} of {}).",failure.text.as_str().trim_end_matches('.'),attempt+1,constants::attempt_limit(&work.kind))),
-                work_id:Some(work_id),debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id,
-            })))?;
-            return Ok(group.accepted(id));
+        // The native sender owns the complete physical 429 retry budget.
+        // Only a fully rejected generation can hand off to a different model.
+        if failure.provider_status == Some(429) {
+            let native_send: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned')",
+                params![work_id.to_string(), attempt],
+                |row| row.get(0),
+            )?;
+            if native_send {
+                if work.kind != WorkKind::BlowItUpRule
+                    && squad_store::accounting::generation_zero_exhausted(tx, work_id)?
+                    && super::failover::try_next(tx, group, id, &work, &failure)?
+                {
+                    return Ok(group.accepted(id));
+                }
+                terminal(tx,group,id,&work,failure)?;
+                super::tournaments::publish_forfeit(tx,group,id,&work)?;
+                super::picks::refresh(tx,group,id)?;
+                return Ok(group.accepted(id));
+            }
         }
         if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
             && super::failover::try_next(tx, group, id, &work, &failure)? {
@@ -593,6 +687,13 @@ pub fn failed(
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
             return Ok(group.accepted(id));
         }
+        // The participant ruling has a one-attempt budget. An invalid
+        // response still completes that slot so the contest can publish Unruled.
+        let repair = if work.kind == WorkKind::BlowItUpRule && budget == 1 {
+            None
+        } else {
+            repair
+        };
         if let Some(mut repair) = repair {
             if work.kind==WorkKind::JudgeTournament {
                 let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[work.contest_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
@@ -628,7 +729,7 @@ pub fn failed(
         if super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
-        let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
+        let stops_contest = matches!(failure.code, ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_EXCEEDED_APPROVAL);
         terminal(tx, group, id, &work, failure)?;
         if !stops_contest {
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
@@ -708,6 +809,17 @@ pub(crate) fn start_with_budget(
         if let Some(error)=super::recovery::unknown_result_refusal(tx,work_id,Some(attempt))? {
             return Ok(RequestResult::Rejected {request_id:id,error});
         }
+        if work.kind == WorkKind::DebateTurn
+            && let Some(debate) = work.debate_id
+            && squad_store::contests::debate(tx, debate)?.state.is_terminal()
+        {
+            super::stop::cancel_work(tx, group, id, vec![work_id.to_string()])?;
+            let mut failure = error(ErrorCode::WORK_CANCELLED, "The debate has ended; the saved turn and any outstanding charge are kept.");
+            failure.work_id = Some(work_id);
+            failure.debate_id = Some(debate);
+            failure.contest_id = work.contest_id;
+            return Ok(RequestResult::Rejected {request_id:id,error:failure});
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
@@ -734,8 +846,17 @@ pub(crate) fn start_with_budget(
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
-        let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
-            .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        let owned_runtime: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_runs WHERE run_id=?)",
+            [crate::runtime::NATIVE_RUN_ID],
+            |row| row.get(0),
+        )?;
+        let start = if owned_runtime {
+            crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max).map(|_| ())
+        } else {
+            // Direct router callers have no installed native sender.
+            squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+        }.and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
             Ok(()) => {
                 if !already_started { tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.knownResponseAttempt') WHERE work_id=?",[work_id.to_string()])?; }
@@ -778,7 +899,40 @@ pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Resul
         .map(|value| value.parse())
         .transpose()
         .map_err(|_| StoreError::Unavailable)?;
+    if record.outcome == UsageOutcome::Unknown
+        && unsent_native_status(db, &record)?.as_deref() == Some("cancelled")
+    {
+        record.outcome = UsageOutcome::Cancelled;
+        record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        record.estimated_cost_usd = None;
+    }
     Ok(record)
+}
+
+/// A prepared native attempt with no wire exposure is not an unknown charge.
+fn unsent_native_status(db: &rusqlite::Connection, record: &UsageRecord) -> Result<Option<String>> {
+    use rusqlite::OptionalExtension;
+    Ok(db
+        .query_row(
+            "SELECT w.status FROM attempts a JOIN work w USING(work_id)
+             WHERE a.work_id=?1 AND a.attempt=?2 AND w.attempt=a.attempt
+               AND w.provider_may_have_started=0
+               AND json_type(w.scheduling_meta,'$.nativeGenerations.'||a.attempt)='object'
+               AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0
+               AND a.unresolved=0 AND a.provider_request_id IS NULL
+               AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL
+               AND NOT EXISTS(SELECT 1 FROM admission_starts s
+                 WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                   AND (s.state IN ('sending','unknown','settled')
+                        OR s.sent_at IS NOT NULL OR s.provider_request_id IS NOT NULL))",
+            params![record.work_id.to_string(), record.attempt],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 /// Frozen candidate execution is deliberately separate from every prompt adapter.
@@ -788,6 +942,7 @@ pub fn executor_call(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
 ) -> std::result::Result<
     squad_agents::openrouter::ChatRequest,
     squad_agents::openrouter::TransportError,
@@ -798,6 +953,7 @@ pub fn executor_call(
         input,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output,
     )
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

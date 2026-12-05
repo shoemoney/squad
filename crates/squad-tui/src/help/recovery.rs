@@ -45,6 +45,7 @@ pub const ERRORS: &[ErrorCode] = &[
     ErrorCode::STALE_WORK_ATTEMPT,
     ErrorCode::WORK_CANCELLED,
     ErrorCode::COST_UNKNOWN,
+    ErrorCode::COST_EXCEEDED_APPROVAL,
     ErrorCode::DAILY_MAX_REACHED,
     ErrorCode::STORAGE_LIMIT,
     ErrorCode::DATA_DIR_NOT_WRITABLE,
@@ -163,6 +164,9 @@ pub fn repair(code: ErrorCode) -> &'static str {
         }
         WORK_CANCELLED => {
             "The reply was cancelled. Up recalls your previous message so you can send it again."
+        }
+        COST_EXCEEDED_APPROVAL => {
+            "This work exceeds the approved amount. Return to the result or review a new quote before starting more work."
         }
         COST_UNKNOWN => {
             "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."

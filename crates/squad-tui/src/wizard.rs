@@ -192,20 +192,12 @@ pub fn render_key_at_destination(
         area,
         buffer,
         "Squad setup · 1 of 3 · Your OpenRouter key",
-        if tone == Tone::Working {
-            &[
-                ("Esc", "Back to key entry"),
-                ("Ctrl+C", "Cancel check"),
-                ("F1", "Help"),
-            ]
-        } else {
-            &[
-                ("Alt+o", "Open key page"),
-                ("Enter", "Check key"),
-                ("Esc", "Quit setup options"),
-                ("F1", "Help"),
-            ]
-        },
+        &[
+            ("Alt+o", "Open key page"),
+            ("Enter", "Check key"),
+            ("Esc", "Quit setup options"),
+            ("F1", "Help"),
+        ],
     );
     let link = match theme.palette.role(Role::Link) {
         Color::Reset => Style::default().add_modifier(Modifier::UNDERLINED),
@@ -246,9 +238,7 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            if tone == Tone::Working {
-                "> Wait (recommended)"
-            } else if body.width < 38 {
+            if body.width < 38 {
                 "> [Enter] Check key (recommended)"
             } else {
                 "> [Enter] Check this key (recommended)"
@@ -553,7 +543,6 @@ pub struct Picker {
     pub preferred_judge: Option<String>,
     pub checked: Vec<bool>,
     pub selected: usize,
-    pub recovery_recommended: usize,
     pub message: String,
     pub no_selection_reason: Option<String>,
     free_selection_ack: bool,
@@ -626,7 +615,7 @@ impl Picker {
             } else {
                 "working"
             };
-            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (recommended) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
+            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
         }
         if self.nothing_works() {
             let action = [
@@ -761,7 +750,6 @@ impl Picker {
             results,
             checked,
             selected,
-            recovery_recommended: 0,
             message: String::new(),
             no_selection_reason: None,
             free_selection_ack: false,
@@ -1188,11 +1176,6 @@ impl Picker {
             judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
         );
         let mut bottom = detail;
-        bottom.push(Line::raw(if count > 0 {
-            "> Enter Save and open (recommended)"
-        } else {
-            "> r Retry scan (recommended)"
-        }));
         if self.paid_scanned() {
             bottom.push(Line::styled(
                 format!(
@@ -1734,13 +1717,8 @@ impl Picker {
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
             Paragraph::new(format!(
-                "{} {label}{}",
-                if i == self.selected { ">" } else { " " },
-                if i == self.recovery_recommended {
-                    " (recommended)"
-                } else {
-                    ""
-                }
+                "{} {label}",
+                if i == self.selected { ">" } else { " " }
             ))
             .style(if i == self.selected {
                 theme.selected()

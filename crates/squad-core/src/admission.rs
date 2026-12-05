@@ -19,6 +19,8 @@ pub use contract::{DispatchContract, DispatchSpec, NonstreamSpec};
 
 /// One millionth of a US dollar. Every input must fit the signed ledger range.
 pub type MicroUsd = u64;
+
+pub use squad_protocol::constants::DEFAULT_ORDINARY_CONFIRMATION_MICROS;
 const MAX_AMOUNT: MicroUsd = i64::MAX as u64;
 
 /// Convert a complete USD bound upward using the ledger's one reservation rule.
@@ -138,9 +140,20 @@ enum Approval<'a> {
     CurrentQuote,
 }
 
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
+enum ConfirmationCheck {
+    AtQuote,
+    AlreadyAdmitted {
+        _grant: authority::native_sends::ValidatedLogicalGrant,
+    },
+}
+
 /// Complete policy inputs for a job admission or an invocation within that job.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
 struct AdmissionInput<'a> {
+    confirmation: ConfirmationCheck,
     /// Whole job bound at initial admission; complete invocation bound at dispatch.
     pub upper_bound_micros: MicroUsd,
     /// Equality auto-admits; only strictly more than this amount asks.
@@ -174,13 +187,39 @@ pub enum Refusal {
     InvalidDailyState,
     AmountOverflow,
     DailyLimitReached,
+    ContestApprovalExceeded,
     CallerCeilingExceeded,
     AcceptedQuoteExhausted,
     SessionRetired,
     StaleWork,
+    PermitConsumed,
+    PaidReceiptChanged,
+    ContestPaused,
+    ProducerForbidden,
     ApprovalRequired,
 }
 impl Refusal {
+    pub(crate) fn public_code(self) -> squad_protocol::ErrorCode {
+        use squad_protocol::ErrorCode;
+        match self {
+            Self::ReceiptMismatch | Self::InvalidQuote => ErrorCode::INVALID_REFERENCE,
+            Self::PreparedStartOutstanding | Self::ApprovalRequired => {
+                ErrorCode::INVALID_STATE_TRANSITION
+            }
+            Self::InvalidAmount => ErrorCode::CONFIG_INVALID,
+            Self::InvalidDailyState | Self::AmountOverflow => ErrorCode::INTERNAL_ERROR,
+            Self::DailyLimitReached => ErrorCode::DAILY_MAX_REACHED,
+            Self::ContestApprovalExceeded
+            | Self::CallerCeilingExceeded
+            | Self::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
+            Self::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
+            Self::StaleWork | Self::PermitConsumed => ErrorCode::STALE_WORK_ATTEMPT,
+            Self::PaidReceiptChanged => ErrorCode::CONTEST_PLAN_STALE,
+            Self::ContestPaused => ErrorCode::CONTEST_BUSY,
+            Self::ProducerForbidden => ErrorCode::PRODUCER_FORBIDDEN,
+        }
+    }
+
     /// True human reason; callers attach their platform's labelled action list.
     pub fn message(self) -> &'static str {
         match self {
@@ -193,8 +232,20 @@ impl Refusal {
             Self::ApprovalRequired => {
                 "A new explicit approval is required before sending. Review the exact quote (recommended), choose cheaper models, or cancel."
             }
+            Self::ProducerForbidden => {
+                "This executor no longer owns the work. Refresh the room (recommended), or stop this request."
+            }
             Self::StaleWork => {
                 "This work changed before sending. Refresh the work (recommended), review a new quote, or cancel."
+            }
+            Self::PermitConsumed => {
+                "This send permission has already been used or retired. No provider call was started. [Enter] Return to saved work (recommended); [Esc] cancel."
+            }
+            Self::PaidReceiptChanged => {
+                "The paid approval no longer covers this request. No provider call was started. [r] Review the updated quote (recommended); [k] keep saved work; [Esc] cancel."
+            }
+            Self::ContestPaused => {
+                "This contest is paused because an earlier result is unknown. No provider call was started. [Enter] Keep saved work (recommended); [s] stop the contest; [Esc] cancel."
             }
             Self::SessionRetired => {
                 "This session was deleted and cannot start work. Open another session, create a session, or quit."
@@ -207,6 +258,9 @@ impl Refusal {
             }
             Self::InvalidDailyState | Self::AmountOverflow => {
                 "The saved budget cannot safely admit this request. Review the ledger, reopen the room, or stop."
+            }
+            Self::ContestApprovalExceeded => {
+                "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel."
             }
             Self::DailyLimitReached => {
                 "This request does not fit the daily limit. Choose cheaper or free models, review a separately approved limit change, or stop."
@@ -331,7 +385,9 @@ fn evaluate_policy(input: AdmissionInput<'_>) -> PolicyDecision {
                     reason: ApprovalReason::ForcedReview,
                 };
             }
-            if quote.upper_bound_micros > input.confirmation_threshold_micros {
+            if matches!(input.confirmation, ConfirmationCheck::AtQuote)
+                && quote.upper_bound_micros > input.confirmation_threshold_micros
+            {
                 return NeedsApproval {
                     quote: quote.clone(),
                     reason: ApprovalReason::AboveThreshold,
@@ -368,6 +424,7 @@ mod tests {
     }
     fn input(quote: &Quote) -> AdmissionInput<'_> {
         AdmissionInput {
+            confirmation: ConfirmationCheck::AtQuote,
             upper_bound_micros: quote.upper_bound_micros(),
             confirmation_threshold_micros: 10,
             force_review: false,

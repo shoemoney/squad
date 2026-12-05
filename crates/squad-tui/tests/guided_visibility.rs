@@ -121,7 +121,7 @@ fn overflowing_guided_prices_require_a_larger_window() {
 fn guided_complete_prices_and_controls_share_supported_frames() {
     for size in [(80, 24), (120, 36)] {
         let mut a = app();
-        a.confirmation_limit_usd = 3.;
+        a.confirmation_limit_usd = 4.;
         a.acknowledge(RequestResult::PendingConfirmation {
             request_id: EventId::new(),
             preflight: paid_plan(),

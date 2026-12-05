@@ -255,6 +255,21 @@ pub async fn member_messages_with_feedback_limit(
     let mut system = context
         .render
         .render(&prompt.system, &prompt.values(grant)?)?;
+    if grant.work.kind == WorkKind::Reply
+        && grant.work.round.is_none()
+        && grant.work.contest_id.is_none()
+        && grant.work.step_id.is_none()
+        && grant.work.prompt_ref.is_none()
+        && !grant.work.context_id.0.starts_with("followup:")
+    {
+        return ordinary_reply_messages(OrdinaryReplyRenderInput {
+            history,
+            system,
+            nick: nick.clone(),
+            context_limit,
+            output_reservation,
+        });
+    }
     let tournament = grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
     let mut tournament_task = None;
     if tournament {
@@ -472,6 +487,69 @@ pub fn compact_tournament_feedback(text: &str, cap: usize) -> String {
         value,
         &rest[offset..]
     )
+}
+
+/// The ordinary branch of the real worker and read-only preparation share
+/// this exact pure renderer. It never reads a Store or starts a provider.
+pub struct OrdinaryReplyRenderInput {
+    pub history: Vec<HistoryEntry>,
+    pub system: String,
+    pub nick: MemberNick,
+    pub context_limit: u64,
+    pub output_reservation: u64,
+}
+pub fn ordinary_reply_messages(
+    input: OrdinaryReplyRenderInput,
+) -> Result<Vec<ChatMessage>, ContextError> {
+    let OrdinaryReplyRenderInput {
+        history,
+        system,
+        nick,
+        context_limit,
+        output_reservation,
+    } = input;
+    if !history.iter().any(|entry| {
+        matches!(
+            &entry.meta,
+            HistoryMetadata::Attributed {
+                author: Actor::Me,
+                ..
+            }
+        )
+    }) {
+        return Err(ContextError::InvalidWork);
+    }
+    let mut messages = vec![ChatMessage {
+        role: "system".into(),
+        name: None,
+        content: system,
+    }];
+    messages.extend(history.iter().map(|entry| member_message(entry, &nick)));
+    let allowed = input_budget(context_limit, output_reservation);
+    let mut starts: Vec<_> = history
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            matches!(
+                &entry.meta,
+                HistoryMetadata::Attributed {
+                    author: Actor::Me,
+                    ..
+                }
+            )
+            .then_some(index + 1)
+        })
+        .collect();
+    while estimate(&messages) > allowed && starts.len() > 1 {
+        let removed = starts[1] - 1;
+        messages.drain(1..starts[1]);
+        starts.remove(0);
+        for start in &mut starts {
+            *start -= removed;
+        }
+    }
+    enforce_budget(&messages, allowed)?;
+    Ok(messages)
 }
 
 #[cfg(test)]

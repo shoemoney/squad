@@ -49,13 +49,11 @@ impl Respond for Answers {
         if last.contains("AUDIT_STOP") {
             self.stops.fetch_add(1, Ordering::SeqCst);
         }
-        let delayed = last.contains("AUDIT_STOP")
-            || (hangup && self.hangups.fetch_add(1, Ordering::SeqCst) == 0);
-        let text = if hangup {
-            "AUDIT_RECOVERED".to_owned()
-        } else {
-            format!("AUDIT_ANSWER_{call} independent proposal")
-        };
+        if hangup {
+            self.hangups.fetch_add(1, Ordering::SeqCst);
+        }
+        let delayed = hangup || last.contains("AUDIT_STOP");
+        let text = format!("AUDIT_ANSWER_{call} independent proposal");
         let stream = fake_openrouter::stream_body(&text, "stop").replace(
             &format!("\"model\":\"{MODEL}\""),
             &format!("\"model\":\"{model}\""),
@@ -74,7 +72,7 @@ fn scalar(root: &Path, sql: &str) -> i64 {
         .query_row(sql, [], |row| row.get(0))
         .unwrap()
 }
-fn submit(pty: &Pty, channel: &Path, text: &str) {
+pub(super) fn submit(pty: &Pty, channel: &Path, text: &str) {
     // The draft clears optimistically; a durable database event can also
     // precede the TUI response. Use structural review telemetry to synchronize
     // the acknowledgement, without exposing input material in the channel.
@@ -370,20 +368,26 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     pty.wait_for("in-flight work at hangup", |_| {
         hangups.load(Ordering::SeqCst) >= 1
     });
+    let total_posts = || async {
+        server
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|request| {
+                request.method == "POST" && request.url.path() == "/api/v1/chat/completions"
+            })
+            .count()
+    };
+    let posts_at_hangup = total_posts().await;
     pty.signal("HUP");
     pty.wait_exit();
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
-    // The theme branch's authoritative restore keeps historical results from
-    // masking newer ordinary work. Recovery must be visible without dismissing
-    // a stale result menu; the historical chain remains saved.
-    recovered.wait_for("recovered work", |screen| {
-        screen.contains("AUDIT_RECOVERED")
-    });
+    wait_for_unknown_results(&recovered, 1);
     assert!(!recovered.contents().contains("Now what?"));
-    // A visible delta is not a completed provider result. Wait for the store
-    // and the rendered idle control before exercising idle Ctrl+C exit.
     recovered.wait_for("recovered work committed and idle", |screen| {
         scalar(
             root.path(),
@@ -392,7 +396,19 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
             && screen.contains("Ctrl+C quit")
             && !screen.contains("Ctrl+C stop")
     });
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no POSTs while reopening"
+    );
     recovered.send(b"\x03");
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);
+    assert_eq!(hangups.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no new generation POSTs after hangup through recovery and shutdown"
+    );
+    assert!(integrity_ok(root.path()));
 }

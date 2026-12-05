@@ -13,6 +13,9 @@ mod nonstream;
 #[path = "owned_job_stream.rs"]
 mod owned_job_stream;
 pub use nonstream::ProviderStartError;
+#[path = "native_sends.rs"]
+pub(super) mod native_sends;
+pub use native_sends::*;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
 #[derive(Debug)]
@@ -20,6 +23,22 @@ pub struct RunBudget {
     id: String,
 }
 impl RunBudget {
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn resume_in(tx: &Transaction<'_>, id: &str) -> Result<Self, Refusal> {
+        active(tx)?;
+        let ceiling: Option<i64> = tx
+            .query_row(
+                "SELECT ceiling_micros FROM admission_runs WHERE run_id=?",
+                [id],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
+        Self::open_in(tx, id, ceiling.map(|value| value as u64))
+    }
+
     /// Create/resume the run within the caller's existing commit.
     pub fn open_in(
         tx: &Transaction<'_>,
@@ -69,6 +88,16 @@ impl RunBudget {
     }
     /// Read the remaining whole-run authority, including previously funded stages.
     pub fn remaining(&self, db: &Connection) -> Result<Option<MicroUsd>, Refusal> {
+        self.remaining_with_credit(db, 0)
+    }
+
+    /// Exclude only the part of the debit this operation will replace.
+    /// Preserve receipt overage until after removing that covered amount.
+    fn remaining_with_credit(
+        &self,
+        db: &Connection,
+        credit: MicroUsd,
+    ) -> Result<Option<MicroUsd>, Refusal> {
         let (cap, used): (Option<i64>, i64) = db
             .query_row(
                 "SELECT ceiling_micros,debited_micros FROM admission_runs WHERE run_id=?",
@@ -76,8 +105,14 @@ impl RunBudget {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(storage)?;
-        cap.map(|v| {
-            u64::try_from(v.saturating_sub(used).max(0)).map_err(|_| Refusal::InvalidDailyState)
+        let uncovered = u64::try_from(used)
+            .ok()
+            .and_then(|debit| debit.checked_sub(credit))
+            .ok_or(Refusal::InvalidDailyState)?;
+        cap.map(|limit| {
+            u64::try_from(limit)
+                .map(|limit| limit.saturating_sub(uncovered))
+                .map_err(|_| Refusal::InvalidDailyState)
         })
         .transpose()
     }
@@ -340,6 +375,7 @@ pub struct RunPermit {
     contract: Option<Box<DispatchContract>>,
     quote: Quote,
     binding: Option<Box<squad_protocol::ExecutionGrant>>,
+    native: Option<Box<squad_protocol::ExecutionGrant>>,
 }
 impl RunPermit {
     pub fn quote(&self) -> &Quote {
@@ -425,32 +461,50 @@ fn send_gate(
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
 ) -> Result<GateDecision, Refusal> {
-    gate_start(db, id, expected, policy, binding, true)
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    send_gate_on_day(db, id, expected, policy, binding, &day)
 }
-fn gate_start(
+fn send_gate_on_day(
     db: &mut Connection,
     id: &str,
     expected: &DispatchContract,
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
-    sending: bool,
+    billing_day: &str,
 ) -> Result<GateDecision, Refusal> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(storage)?;
-    let outcome = gate_start_in(&tx, id, expected, policy, binding, sending)?;
+    let outcome = gate_start_in(&tx, id, expected, policy, binding, billing_day)?;
     checkpoint("send.before_commit");
     tx.commit().map_err(storage)?;
     checkpoint("send.after_commit");
     Ok(outcome)
 }
+fn abandon_refused_permit(tx: &Transaction<'_>, id: &str, reason: Refusal) -> Result<(), Refusal> {
+    tx.execute_batch("SAVEPOINT refused_permit_cleanup")
+        .map_err(storage)?;
+    if let Err(cleanup) = super::abandon_prepared_in(tx, id) {
+        tracing::error!(
+            start_id = id,
+            ?reason,
+            ?cleanup,
+            "Refused permit cleanup failed"
+        );
+        tx.execute_batch("ROLLBACK TO refused_permit_cleanup")
+            .map_err(storage)?;
+    }
+    tx.execute_batch("RELEASE refused_permit_cleanup")
+        .map_err(storage)
+}
+
 fn gate_start_in(
     tx: &Transaction<'_>,
     id: &str,
     expected: &DispatchContract,
     policy: &AdmissionPolicy,
     binding: Option<&squad_protocol::ExecutionGrant>,
-    sending: bool,
+    billing_day: &str,
 ) -> Result<GateDecision, Refusal> {
     let row:Option<(String,String,String,String,i64,String,bool)>=tx.query_row("SELECT run_id,job_id,fingerprint,day,amount_micros,state,approved FROM admission_starts WHERE start_id=?",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).optional().map_err(storage)?;
     let Some((run, job, fingerprint, old_day, amount, state, approved)) = row else {
@@ -461,12 +515,12 @@ fn gate_start_in(
     };
     if state != "prepared" {
         return Ok(GateDecision::Refused {
-            reason: Refusal::InvalidQuote,
+            reason: Refusal::PermitConsumed,
             receipt_id: None,
         });
     }
     let refusal = |reason: Refusal| -> Result<GateDecision, Refusal> {
-        super::abandon_prepared_in(tx, id)?;
+        abandon_refused_permit(tx, id, reason)?;
         Ok(GateDecision::Refused {
             reason,
             receipt_id: None,
@@ -485,20 +539,26 @@ fn gate_start_in(
     {
         return refusal(Refusal::InvalidQuote);
     }
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    let confirmation = if native {
+        match native_sends::confirmation_for_prepared_send(tx, id) {
+            Ok(confirmation) => confirmation,
+            Err(reason) => return refusal(reason),
+        }
+    } else {
+        ConfirmationCheck::AtQuote
+    };
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
         Err(r) => return refusal(r),
     };
     let changed = current.quote() != expected.quote();
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let daily =
-        squad_store::accounting::daily(tx, &today).map_err(|_| Refusal::InvalidDailyState)?;
-    let limit = squad_store::accounting::effective_daily_max(
-        tx,
-        &today,
-        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
-    )
-    .map_err(|_| Refusal::InvalidDailyState)?;
     let (job_day, held, choice): (String, i64, String) = tx
         .query_row(
             "SELECT day,held_micros,choice FROM admission_jobs WHERE run_id=? AND job_id=?",
@@ -506,14 +566,36 @@ fn gate_start_in(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(storage)?;
-    let remaining = RunBudget { id: run.clone() }.remaining(tx)?;
-    let replace_credit = if changed && job_day == today { held } else { 0 };
+    let daily =
+        squad_store::accounting::daily(tx, billing_day).map_err(|_| Refusal::InvalidDailyState)?;
+    let limit = squad_store::accounting::effective_daily_max(
+        tx,
+        billing_day,
+        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
+    )
+    .map_err(|_| Refusal::InvalidDailyState)?;
+    let replacement_credit = if changed {
+        u64::try_from(held).map_err(|_| Refusal::InvalidDailyState)?
+    } else {
+        0
+    };
+    let caller_credit = u64::try_from(amount)
+        .ok()
+        .and_then(|amount| amount.checked_add(replacement_credit))
+        .ok_or(Refusal::InvalidDailyState)?;
+    let remaining = RunBudget { id: run.clone() }.remaining_with_credit(tx, caller_credit)?;
+    let replace_credit = if changed && job_day == billing_day {
+        held
+    } else {
+        0
+    };
     let reserved = daily
         .reserved_micros
         .checked_sub(replace_credit)
         .filter(|v| *v >= 0)
         .ok_or(Refusal::InvalidDailyState)?;
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: current.quote().upper_bound_micros(),
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -521,7 +603,11 @@ fn gate_start_in(
             spent_micros: daily.spent_micros as u64,
             reserved_micros: reserved as u64,
             limit_micros: limit as u64,
-            covered_reservation_micros: if old_day == today { amount as u64 } else { 0 },
+            covered_reservation_micros: if old_day == billing_day {
+                amount as u64
+            } else {
+                0
+            },
         },
         recorded_price_class: expected.recorded_choice().unwrap_or(match choice.as_str() {
             "paid" => PriceClassChoice::Paid,
@@ -537,11 +623,7 @@ fn gate_start_in(
         } else {
             Approval::None
         },
-        caller_ceiling_micros: remaining.map(|v| {
-            v.saturating_add(amount as u64)
-                .saturating_add(if changed { held as u64 } else { 0 })
-                .min(MAX_AMOUNT)
-        }),
+        caller_ceiling_micros: remaining,
     });
     let needs = match decision {
         PolicyDecision::Refuse(reason) => return refusal(reason),
@@ -555,7 +637,7 @@ fn gate_start_in(
             AdmissionDecision::NeedsApproval { review, .. } => Some(review.id),
             _ => None,
         };
-        super::abandon_prepared_in(tx, id)?;
+        abandon_refused_permit(tx, id, Refusal::ApprovalRequired)?;
         return Ok(GateDecision::Refused {
             reason: Refusal::ApprovalRequired,
             receipt_id,
@@ -581,17 +663,14 @@ fn gate_start_in(
             return refusal(Refusal::StaleWork);
         }
     }
-    if !sending {
-        return Ok(GateDecision::Allowed);
-    }
-    if old_day != today {
+    if old_day != billing_day {
         squad_store::accounting::release_daily(tx, &old_day, amount)
             .map_err(|_| Refusal::InvalidDailyState)?;
         checkpoint("send.release_old_day");
-        reserve(tx, &today, amount as u64)?;
+        reserve(tx, billing_day, amount as u64)?;
         tx.execute(
             "UPDATE admission_starts SET day=? WHERE start_id=?",
-            params![today, id],
+            params![billing_day, id],
         )
         .map_err(storage)?;
         checkpoint("send.transfer_day");
@@ -615,21 +694,25 @@ fn gate_start_in(
     }
     tx.execute(
         "INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",
-        [&today],
+        [billing_day],
     )
     .map_err(storage)?;
-    let unknown = squad_store::accounting::daily(tx, &today)
+    let unknown = squad_store::accounting::daily(tx, billing_day)
         .map_err(|_| Refusal::InvalidDailyState)?
         .unknown_calls
         .checked_add(1)
         .ok_or(Refusal::AmountOverflow)?;
     tx.execute(
         "UPDATE spend_daily SET unknown_calls=? WHERE day=?",
-        params![unknown, today],
+        params![unknown, billing_day],
     )
     .map_err(storage)?;
     checkpoint("send.unknown");
     if tx.execute("UPDATE admission_starts SET state='sending',sent_at=? WHERE start_id=? AND state='prepared'",params![chrono::Utc::now().to_rfc3339(),id]).map_err(storage)?!=1 {return Err(Refusal::InvalidQuote);}
+    if native {
+        squad_store::accounting::mark_generation_send_started(tx, id, chrono::Utc::now())
+            .map_err(|_| Refusal::StaleWork)?;
+    }
     checkpoint("send.mark_sending");
     Ok(GateDecision::Allowed)
 }
@@ -851,7 +934,12 @@ fn decide_on_day_in(
             },
         });
     }
-    let remaining = run.remaining(tx)?;
+    let caller_credit = if dispatch.is_some() && !changed {
+        held.min(bound)
+    } else {
+        held
+    };
+    let remaining = run.remaining_with_credit(tx, caller_credit)?;
     let daily = squad_store::accounting::daily(tx, day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         tx,
@@ -894,6 +982,7 @@ fn decide_on_day_in(
         daily.reserved_micros as u64
     };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation: ConfirmationCheck::AtQuote,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -919,7 +1008,7 @@ fn decide_on_day_in(
         } else {
             Approval::None
         },
-        caller_ceiling_micros: remaining.map(|n| n.saturating_add(held).min(MAX_AMOUNT)),
+        caller_ceiling_micros: remaining,
     });
     match decision {
         PolicyDecision::Refuse(e) => Err(e),
@@ -1028,6 +1117,7 @@ fn decide_on_day_in(
                 contract: dispatch.map(Box::new),
                 quote,
                 binding: None,
+                native: None,
             }))
         }
     }
@@ -1036,6 +1126,9 @@ fn decide_on_day_in(
 // Replacing that row first would mix two contracts and can violate its CHECK.
 // Require the caller to abandon each definitely-unsent start before replacing.
 fn refuse_prepared_replacement(tx: &Transaction<'_>, run: &str, job: &str) -> Result<(), Refusal> {
+    if super::lifecycle::funded_native_work_exists(tx, run, job)? {
+        return Err(Refusal::InvalidQuote);
+    }
     let prepared: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE run_id=? AND job_id=? AND state='prepared')",
         params![run, job], |r| r.get(0),
@@ -1148,3 +1241,7 @@ fn recorded_choice(
         PriceClassChoice::Unknown
     })
 }
+
+#[cfg(test)]
+#[path = "native_sends_tests.rs"]
+mod native_sends_tests;

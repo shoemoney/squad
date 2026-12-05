@@ -65,7 +65,10 @@ pub fn insert(db: &Connection, work: &Work, score: &DebateRoundScore, seq: Curso
         && let Some(record) = &retained
         && record.status == WorkStatus::Failed
         && let Some(error) = &record.error
-        && error.code == ErrorCode::COST_UNKNOWN
+        && matches!(
+            error.code,
+            ErrorCode::COST_UNKNOWN | ErrorCode::COST_EXCEEDED_APPROVAL
+        )
     {
         return Err(crate::StoreError::Refusal(Box::new(error.clone())));
     }

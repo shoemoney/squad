@@ -75,7 +75,7 @@ pub(crate) fn record(
     to: i64,
     path: &std::path::Path,
 ) -> rusqlite::Result<()> {
-    db.execute("INSERT INTO upgrade_notice_pending(singleton,from_version,to_version,recovery_path,copy_error,created_at) VALUES(1,?1,?2,?3,NULL,strftime('%Y-%m-%dT%H:%M:%fZ','now'))", rusqlite::params![from,to,path.as_os_str().as_encoded_bytes()])?;
+    db.execute("INSERT INTO upgrade_notice_pending(singleton,from_version,to_version,recovery_path,copy_error,created_at) VALUES(1,?1,?2,?3,NULL,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(singleton) DO NOTHING", rusqlite::params![from,to,path.as_os_str().as_encoded_bytes()])?;
     Ok(())
 }
 fn decode_path(bytes: Vec<u8>) -> rusqlite::Result<PathBuf> {

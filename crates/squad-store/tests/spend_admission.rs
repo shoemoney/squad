@@ -349,7 +349,10 @@ fn missing_or_legacy_choice_cannot_authorize_a_free_to_paid_upgrade() {
                     1000000,
                 )
                 .expect_err("missing historical evidence must not authorize a paid request");
-                assert_eq!(error.domain_code(), Some(ErrorCode::COST_UNKNOWN));
+                assert_eq!(
+                    error.domain_code(),
+                    Some(ErrorCode::INVALID_STATE_TRANSITION)
+                );
                 assert!(error.to_string().contains("fresh quote"));
                 assert!(error.to_string().contains("free model"));
                 assert!(error.to_string().contains("cancel"));
@@ -398,7 +401,7 @@ fn paid_debate_final_judge_uses_its_own_first_and_repair_quotes_without_growing_
         assert_eq!(a::daily(&tx,"2026-12-04")?.reserved_micros,approved);
         tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.estimate.reservedUsd',0.023837)",[])?;
         let oversize=a::start_priced(&tx,&final_judge,chrono::Utc::now(),"2026-12-04",Some(10001),1000000).expect_err("an actual rendered request above this invocation's own quote must not start");
-        assert_eq!(oversize.domain_code(),Some(ErrorCode::COST_UNKNOWN));
+        assert_eq!(oversize.domain_code(),Some(ErrorCode::COST_EXCEEDED_APPROVAL));
         assert!(oversize.to_string().contains("fresh quote"));
         assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
         assert_eq!(a::daily(&tx,"2026-12-04")?.reserved_micros,approved);

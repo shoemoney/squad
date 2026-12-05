@@ -1108,6 +1108,15 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         // Full-size entries plus retained replay answers raise the seven-entrant
         // forecast. Keep forecast < cap < worst case; all money assertions stay.
         let daily_cap = if count == 4 { 1.0 } else { 4.0 };
+        let confirm_threshold: f64 = provider
+            .environment()
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("export SQUAD_DEBATE_CONFIRM_USD=")
+                    .map(|value| value.trim_matches('\'').parse().unwrap())
+            })
+            .unwrap();
+        assert_eq!(confirm_threshold, 100.0);
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
@@ -1121,7 +1130,47 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
+        if count == 7 {
+            assert!(
+                start["estimatedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["reservedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["worstCaseUsd"].as_f64().unwrap() > confirm_threshold,
+                "{start}"
+            );
+        } else {
+            assert!(
+                start["estimatedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["reservedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["worstCaseUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+        }
         eprintln!("R5 estimate {count} entrants: {start}");
+        if count == 7 {
+            assert_eq!(start["status"], "pending_confirmation", "{start}");
+            assert!(provider.chat_bodies().is_empty());
+            let confirmed = client
+                .tool(
+                    "squad_contest_confirm",
+                    json!({"run_id":start["runId"],"confirm":true}),
+                )
+                .await;
+            assert_eq!(confirmed["status"], "running", "{confirmed}");
+        } else {
+            assert_eq!(start["status"], "running", "{start}");
+        }
         let result = squad_test_support::timeout(
             Duration::from_secs(60),
             "mcp.rs::offline_empty_directory_tournament_estimates_and_resumed_details",
@@ -1196,7 +1245,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let args = json!({"prompt":"Explain @all $tournament literally", "participants":["a","b"],"request_id":"019a0000-0000-7000-8000-000000000004"});
     let start = session.tool("squad_ask", args.clone()).await;
@@ -1214,7 +1263,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
         .await;
     session.finish().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let approval = json!({"run_id":start["runId"],"confirm":true});
     session
@@ -1265,12 +1314,9 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
 async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad_with_policy(
-        root.path(),
-        &provider,
-        false,
-    ))
-    .await;
+    let mut command = configured_squad_with_policy(root.path(), &provider, false);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1311,7 +1357,7 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
         .await;
 
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DEBATE_CONFIRM_USD", "100000");
+    command.env("SQUAD_CONFIRM_USD", "100000");
     let mut session = StdioMcp::start(&mut command).await;
     let first = session
         .tool("squad_ask", json!({"prompt":"First","participants":["a"]}))
@@ -1364,7 +1410,9 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
 async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1406,10 +1454,141 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
         )
         .await;
     session.finish().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     assert_eq!(
         session.tool("squad_contest_status", run_args(&start)).await["status"],
         "expired"
+    );
+    session.finish().await;
+    assert!(provider.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
+    use squad_protocol::*;
+
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    // Seed after open. An explicit reopen is itself allowed to release a hold.
+    let roster = session.tool("squad_roster", json!({})).await;
+    assert!(!roster["models"].as_array().unwrap().is_empty());
+    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+    let run = EventId::new();
+    let work_id = WorkId::new();
+    const HOLD_MICROS: i64 = 12_345;
+    {
+        let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();
+        store
+            .commit(run, "quota fixture".into(), run.to_string(), move |tx, group| {
+                group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: run,
+                            room_id: MainRoom::Main,
+                            correlation_id: run,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::new("FIXTURE").unwrap(),
+                            text: Text::new("Question input").unwrap(),
+                            work_id: None,
+                            debate_id: None,
+                            case_id: None,
+                            contest_id: None,
+                        }),
+                    },
+                )?;
+                tx.execute(
+                    "INSERT INTO room_questions VALUES (?,'{}','[\"a\"]',0,0,'running','2099-01-01T00:00:00Z')",
+                    [run.to_string()],
+                )?;
+                let work = Work {
+                    work_id,
+                    message_id: MessageId::new(),
+                    in_reply_to_message_id: Some(MessageId::new()),
+                    kind: WorkKind::Reply,
+                    target: Target::Member("a".parse().unwrap()),
+                    context_id: ContextId("a".into()),
+                    trigger_event_id: run,
+                    history_through: HistoryPosition::new(1).unwrap(),
+                    attempt: 1,
+                    debate_id: None,
+                    round: None,
+                    replay: None,
+                    case_id: None,
+                    prompt_ref: None,
+                    max_output_tokens: None,
+                    contest_id: None,
+                    step_id: None,
+                };
+                let binding = ExecutorBinding {
+                    model: Text::new(MODEL).unwrap(),
+                    effort: ReasoningEffort::Low,
+                };
+                squad_store::work::insert(tx, &work, &binding, None)?;
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                squad_store::accounting::reserve(
+                    tx,
+                    &format!("fixture-hold-{run}"),
+                    Some(work_id),
+                    &day,
+                    HOLD_MICROS,
+                    1_000_000,
+                )?;
+                tx.execute(
+                    "UPDATE work SET runnable=0,
+                     scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'))
+                     WHERE work_id=?",
+                    [work_id.to_string()],
+                )?;
+                Ok(group.accepted(run))
+            })
+            .unwrap();
+    }
+    let args = json!({"run_id":run});
+    let status = session.tool("squad_contest_status", args.clone()).await;
+    assert_eq!(status["status"], "paused", "{status}");
+    assert_eq!(
+        status["reservedUsd"].as_f64().unwrap(),
+        HOLD_MICROS as f64 / 1_000_000.0,
+        "{status}"
+    );
+    session
+        .assert_tool_error("squad_contest_result", args.clone(), "NOT_READY")
+        .await;
+    let cancelled = session.tool("squad_contest_cancel", args.clone()).await;
+    assert_eq!(cancelled["status"], "cancelled", "{cancelled}");
+    assert_eq!(cancelled["work"]["cancelled"], 1);
+    assert_eq!(
+        cancelled["reservedUsd"].as_f64().unwrap(),
+        0.0,
+        "{cancelled}"
+    );
+    assert_eq!(session.tool("squad_contest_cancel", args).await, cancelled);
+    let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+    let ledger: (i64, i64, i64, i64) = db
+        .query_row(
+            "SELECT
+                (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),
+                (SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily),
+                (SELECT COUNT(*) FROM reservations WHERE work_id=?1),
+                (SELECT COUNT(*) FROM attempts WHERE work_id=?1)",
+            [work_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        ledger,
+        (0, 0, 0, 0),
+        "cancel must release the admitted hold and leave zero settled cost"
     );
     session.finish().await;
     assert!(provider.captured_bodies().await.is_empty());

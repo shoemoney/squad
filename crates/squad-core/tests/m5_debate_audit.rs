@@ -52,7 +52,7 @@ impl Respond for Answers {
                 .any(|i| model == format!("fixture/member{i}"))
                 || (self.retry_first_turn && model == "fixture/member0" && *count == 1))
         {
-            return provider_error(503).set_delay(Duration::from_millis(350));
+            return http_provider_error(503).set_delay(Duration::from_millis(350));
         }
         if turn {
             return streaming(&format!("CURRENT_TURN_{model}"), "length")
@@ -75,6 +75,20 @@ fn accepted(result: RequestResult) {
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
+    );
+}
+fn refused_held(result: RequestResult) {
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("expected the held draft back: {result:?}");
+    };
+    assert_eq!(error.code, ErrorCode::DEBATE_BUSY);
+    let recovery = error.recovery.expect("labelled wait/cancel choices");
+    assert_eq!(recovery.details["deferredRecipients"], true);
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|option| option.selected && option.label.contains("Wait until the contest ends"))
     );
 }
 async fn terminal(f: &Fixture) {
@@ -157,9 +171,25 @@ async fn earlier_work_drains_held_quotes_stay_out_of_both_turn_attempts_then_rel
         panic!("parsed message")
     };
     input.quote = vec![quote];
-    accepted(room.submit(held).await);
+    refused_held(room.submit(held).await);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM history WHERE context_id IN ('member0','member1') AND (content LIKE '%HELD_HUMAN_CANARY%' OR content LIKE '%SOURCE_fixture/member2%')"), 0);
     terminal(&f).await;
+    let mut resumed = f.request("@member0 @member1 HELD_HUMAN_CANARY");
+    let Request::UserMessage {
+        input,
+        parsed: ParsedInput::Message {
+            input: parsed_input,
+            ..
+        },
+        ..
+    } = &mut resumed
+    else {
+        panic!("expected the same ordinary draft");
+    };
+    input.quote = Some(vec![quote]);
+    parsed_input.quote = vec![quote];
+    accepted(room.submit(resumed).await);
     f.finals(4).await; // outsider quote, earlier reply, and the two released ordinary replies
     let bodies = f.fake.captured_bodies().await;
     let turns: Vec<_> = bodies
@@ -381,11 +411,16 @@ async fn single_and_double_forfeits_finish_and_release_ordinary_queues() {
             room.submit(f.request("@member0 @member1 $debate $ROUNDS=1 Compare designs"))
                 .await,
         );
+        refused_held(
+            room.submit(f.request("@member0 @member1 HELD_AFTER_FORFEIT"))
+                .await,
+        );
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+        terminal(&f).await;
         accepted(
             room.submit(f.request("@member0 @member1 HELD_AFTER_FORFEIT"))
                 .await,
         );
-        terminal(&f).await;
         f.finals(2).await;
         assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='debate.turn' AND json_extract(payload,'$.outcome.status')='forfeit'"), 2 * failed.len() as i64);
         assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
@@ -590,5 +625,68 @@ async fn restart_keeps_frozen_word_limits_and_final_composition_provenance() {
     }
     drop(q);
     drop(tx);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn approved_debate_real_wire_overbill_blocks_later_turns() {
+    let mut f = Fixture::new().await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(|request: &HttpRequest| {
+            let body: Value = serde_json::from_slice(&request.body).unwrap();
+            let model = body["model"].as_str().unwrap();
+            let overbill = model == "fixture/member0";
+            let body = stream_body_chunked_with_identity(
+                "A concrete design with bounded storage and explicit rollback.",
+                "stop",
+                1024,
+                model,
+                model,
+            );
+            if overbill {
+                let billed = body.replace("\"cost\":0.000045", "\"cost\":3.0");
+                assert_ne!(body, billed);
+                raw_sse(billed)
+            } else {
+                raw_sse(body)
+            }
+        })
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let preview = room
+        .submit(f.request("@member0 @member1 $debate $ROUNDS=2 Compare bounded designs"))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Debate(plan),
+        ..
+    } = preview
+    else {
+        panic!("expected Debate quote: {preview:?}");
+    };
+    let cap = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(cap > 0 && cap < 3_000_000);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    accepted(
+        room.submit(Request::DebateConfirm {
+            request_id: EventId::new(),
+            debate_id: plan.debate_id,
+            plan_id: plan.plan_id,
+        })
+        .await,
+    );
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM contests WHERE active=0") == 1)
+        .await;
+    assert_eq!(f.scalar("SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='fixture/member0'"), 3_000_000);
+    assert_eq!(f.scalar("SELECT json_extract(map_json,'$.approvedMicros') FROM contest_private_maps WHERE scope_key='billing.approval.exceeded' AND json_extract(map_json,'$.code')='COST_EXCEEDED_APPROVAL'"), cap);
+    assert_eq!(
+        f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
+        0
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id WHERE w.round>0 AND s.sent_at IS NOT NULL"), 0);
+    let posts = f.fake.captured_bodies().await;
+    assert!(matches!(posts.len(), 1 | 2), "{posts:?}");
     room.shutdown().await.unwrap();
 }

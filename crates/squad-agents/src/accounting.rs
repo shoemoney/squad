@@ -2,6 +2,21 @@
 use crate::openrouter::{OpenRouterClient, Usage as ProviderUsage};
 use squad_protocol::*;
 
+/// A writable native owner receives the actual rendered request. Logical
+/// generation identity is preserved while the owner admits each physical send.
+/// The supplied client retains its price limits and has this hook detached.
+pub trait NativeGenerationSender: Send + Sync {
+    fn supports(&self, grant: &ExecutionGrant) -> bool;
+    fn stream(
+        &self,
+        client: OpenRouterClient,
+        request: crate::openrouter::ChatRequest,
+        grant: ExecutionGrant,
+        cancel: tokio_util::sync::CancellationToken,
+        deadline: Option<tokio::time::Instant>,
+    ) -> crate::openrouter::EventStream;
+}
+
 pub fn known_usage(usage: &ProviderUsage) -> Option<Usage> {
     Some(Usage {
         input_tokens: usage.prompt_tokens?,
