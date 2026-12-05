@@ -1108,6 +1108,14 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         // Full-size entries plus retained replay answers raise the seven-entrant
         // forecast. Keep forecast < cap < worst case; all money assertions stay.
         let daily_cap = if count == 4 { 1.0 } else { 4.0 };
+        let confirm_threshold: f64 = provider
+            .environment()
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("export SQUAD_DEBATE_CONFIRM_USD=")
+                    .map(|value| value.trim_matches('\'').parse().unwrap())
+            })
+            .unwrap();
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
@@ -1121,6 +1129,33 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
+        if count == 7 {
+            assert!(
+                start["estimatedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["reservedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["worstCaseUsd"].as_f64().unwrap() > confirm_threshold,
+                "{start}"
+            );
+        } else {
+            assert!(
+                start["estimatedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["reservedUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+            assert!(
+                start["worstCaseUsd"].as_f64().unwrap() < confirm_threshold,
+                "{start}"
+            );
+        }
         eprintln!("R5 estimate {count} entrants: {start}");
         if count == 7 {
             assert_eq!(start["status"], "pending_confirmation", "{start}");
@@ -1441,6 +1476,8 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
     assert!(!roster["models"].as_array().unwrap().is_empty());
     let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
     let run = EventId::new();
+    let work_id = WorkId::new();
+    const HOLD_MICROS: i64 = 12_345;
     {
         let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();
         store
@@ -1473,7 +1510,7 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
                     [run.to_string()],
                 )?;
                 let work = Work {
-                    work_id: WorkId::new(),
+                    work_id,
                     message_id: MessageId::new(),
                     in_reply_to_message_id: Some(MessageId::new()),
                     kind: WorkKind::Reply,
@@ -1496,11 +1533,20 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
                     effort: ReasoningEffort::Low,
                 };
                 squad_store::work::insert(tx, &work, &binding, None)?;
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                squad_store::accounting::reserve(
+                    tx,
+                    &format!("fixture-hold-{run}"),
+                    Some(work_id),
+                    &day,
+                    HOLD_MICROS,
+                    1_000_000,
+                )?;
                 tx.execute(
                     "UPDATE work SET runnable=0,
                      scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'))
                      WHERE work_id=?",
-                    [work.work_id.to_string()],
+                    [work_id.to_string()],
                 )?;
                 Ok(group.accepted(run))
             })
@@ -1509,13 +1555,40 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
     let args = json!({"run_id":run});
     let status = session.tool("squad_contest_status", args.clone()).await;
     assert_eq!(status["status"], "paused", "{status}");
+    assert_eq!(
+        status["reservedUsd"].as_f64().unwrap(),
+        HOLD_MICROS as f64 / 1_000_000.0,
+        "{status}"
+    );
     session
         .assert_tool_error("squad_contest_result", args.clone(), "NOT_READY")
         .await;
     let cancelled = session.tool("squad_contest_cancel", args.clone()).await;
     assert_eq!(cancelled["status"], "cancelled", "{cancelled}");
     assert_eq!(cancelled["work"]["cancelled"], 1);
+    assert_eq!(
+        cancelled["reservedUsd"].as_f64().unwrap(),
+        0.0,
+        "{cancelled}"
+    );
     assert_eq!(session.tool("squad_contest_cancel", args).await, cancelled);
+    let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+    let ledger: (i64, i64, i64, i64) = db
+        .query_row(
+            "SELECT
+                (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),
+                (SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily),
+                (SELECT COUNT(*) FROM reservations WHERE work_id=?1),
+                (SELECT COUNT(*) FROM attempts WHERE work_id=?1)",
+            [work_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        ledger,
+        (0, 0, 0, 0),
+        "cancel must release the admitted hold and leave zero settled cost"
+    );
     session.finish().await;
     assert!(provider.captured_bodies().await.is_empty());
 }

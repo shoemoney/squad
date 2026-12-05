@@ -128,10 +128,11 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     ]})).await;
     let stops = Arc::new(AtomicUsize::new(0));
     let hangups = Arc::new(AtomicUsize::new(0));
+    let posts = Arc::new(AtomicUsize::new(0));
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .respond_with(Answers {
-            calls: Arc::new(AtomicUsize::new(0)),
+            calls: posts.clone(),
             hangups: hangups.clone(),
             stops: stops.clone(),
         })
@@ -368,6 +369,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     pty.wait_for("in-flight work at hangup", |_| {
         hangups.load(Ordering::SeqCst) >= 1
     });
+    let posts_at_hangup = posts.load(Ordering::SeqCst);
     pty.signal("HUP");
     pty.wait_exit();
     drop(pty);
@@ -387,5 +389,10 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);
     assert_eq!(hangups.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        posts.load(Ordering::SeqCst),
+        posts_at_hangup,
+        "no new generation POSTs after hangup through recovery and shutdown"
+    );
     assert!(integrity_ok(root.path()));
 }
