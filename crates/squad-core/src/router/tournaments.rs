@@ -764,9 +764,25 @@ fn resolve_preflight(
             .ok_or_else(invalid)?
             .min(current_max);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let reserved_micros =
-            squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
-                .map_err(|_| invalid())?;
+        let approved_cap = if confirmation == Confirmation::Explicit {
+            let whole_run = plan.base.settings["worstCaseUsd"]
+                .as_f64()
+                .ok_or_else(invalid)?;
+            let whole_run =
+                squad_store::accounting::reported_micros(whole_run).map_err(|_| invalid())?;
+            Some(
+                plan.base.settings["remainingBudgetCapMicros"]
+                    .as_i64()
+                    .map_or(whole_run, |cap| cap.min(whole_run)),
+            )
+        } else {
+            None
+        };
+        let reserved_micros = match approved_cap {
+            Some(cap) => cap,
+            None => squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
+                .map_err(|_| invalid())?,
+        };
         if let Err(failure) = squad_store::accounting::reserve(
             tx,
             &format!("plan:{plan_id}"),
@@ -815,6 +831,20 @@ fn resolve_preflight(
                 request_id: id,
                 error: failure,
             });
+        }
+        if let Some(cap) = approved_cap {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,
+                    '$.base.settings.remainingBudgetCapMicros',?1,
+                    '$.base.estimate.reservedUsd',?2)
+                 WHERE contest_id=?3 AND plan_id=?4",
+                params![
+                    cap,
+                    cap as f64 / 1e6,
+                    contest.to_string(),
+                    plan_id.to_string()
+                ],
+            )?;
         }
     }
     let confirmed = status == PreflightStatus::Confirmed;

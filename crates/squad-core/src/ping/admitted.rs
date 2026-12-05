@@ -20,14 +20,7 @@ pub(crate) enum Outcome {
 }
 
 fn refusal(reason: Refusal) -> RoomError {
-    RoomError::new(
-        if reason == Refusal::DailyLimitReached {
-            ErrorCode::DAILY_MAX_REACHED
-        } else {
-            ErrorCode::INVALID_COMMAND
-        },
-        reason.message(),
-    )
+    RoomError::new(reason.public_code(), reason.message())
 }
 
 fn rejected(reason: Refusal) -> StoreError {
@@ -274,6 +267,11 @@ impl Sweep {
                     Duration::from_secs(config.ping.timeout_seconds),
                 )
                 .await;
+            let response = match response {
+                Err(ProviderStartError::Admission(error)) => return Err(refusal(error)),
+                Err(ProviderStartError::Transport(error)) => Err(error),
+                Ok(response) => Ok(response),
+            };
             let latency_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             let visible = response
                 .as_ref()
@@ -294,8 +292,7 @@ impl Sweep {
                 result.detail = match &response {
                     Ok(_) if result.ok => format!("ok ({latency_ms} ms)"),
                     Ok(_) => "bad response (empty answer); retry or choose another model".into(),
-                    Err(ProviderStartError::Transport(error)) => reason(error),
-                    Err(ProviderStartError::Admission(error)) => error.message().into(),
+                    Err(error) => reason(error),
                 };
             }
         }

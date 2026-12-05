@@ -1,5 +1,7 @@
 //! Clock-driven entry budget, forfeit, lease and recovery contracts.
 mod support;
+#[path = "support/tournament_review.rs"]
+mod tournament_review;
 use squad_agents::worker::{self, ExecutionFuture, WorkExecutor};
 use squad_core::{bus::InProcessBus, router::Router, runtime::contexts::agent_context};
 use squad_protocol::*;
@@ -59,6 +61,9 @@ async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, Ex
     )
     .unwrap();
     router.engine_config = Some(f.config.clone());
+    if priced {
+        router = router.with_confirmation_threshold(0.0).unwrap();
+    }
     let meta = parser::SubmissionMeta::default();
     let context = parser::ParseContext {
         roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
@@ -71,26 +76,20 @@ async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, Ex
             None,
         )
         .unwrap();
-    let out = match out.result {
-        RequestResult::PendingConfirmation {
-            preflight: PendingPreflight::Contest(plan),
-            ..
-        } if priced => {
-            assert_eq!(plan.kind, ContestKind::Tournament);
-            assert_eq!(f.counts().1, 0);
-            assert!(f.fake.captured_bodies().await.is_empty());
-            router
-                .process(
-                    Request::ContestConfirm {
-                        request_id: EventId::new(),
-                        contest_id: plan.contest_id,
-                        plan_id: plan.plan_id,
-                    },
-                    None,
-                )
-                .unwrap()
-        }
-        _ => out,
+    let out = if priced {
+        let work_rows = f
+            .store
+            .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get(0))?))
+            .unwrap();
+        let confirm = tournament_review::exact_confirmation(
+            out.result,
+            0.0,
+            work_rows,
+            f.fake.captured_bodies().await.len(),
+        );
+        router.process(confirm, None).unwrap()
+    } else {
+        out
     };
     assert!(
         matches!(out.result, RequestResult::Accepted { .. }),

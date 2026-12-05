@@ -105,8 +105,22 @@ pub fn decide_native_send_in(
     policy: &AdmissionPolicy,
     approval: Option<ApprovalToken>,
 ) -> NativeSendDecision {
-    decide_owned_native_send_in(tx, run, grant, request, policy, approval, None)
+    decide_owned_native_send_in(
+        tx,
+        run,
+        grant,
+        request,
+        policy,
+        approval,
+        NativeSendContext::default(),
+    )
 }
+#[derive(Default)]
+struct NativeSendContext {
+    continuation: Option<NativeOwnerKey>,
+    contest_threshold_usd: Option<f64>,
+}
+
 fn decide_owned_native_send_in(
     tx: &Transaction<'_>,
     run: &mut RunBudget,
@@ -114,10 +128,10 @@ fn decide_owned_native_send_in(
     request: ChatRequest,
     policy: &AdmissionPolicy,
     approval: Option<ApprovalToken>,
-    continuation: Option<NativeOwnerKey>,
+    context: NativeSendContext,
 ) -> NativeSendDecision {
     let key = owner_key(grant);
-    if continuation != Some(key)
+    if context.continuation != Some(key)
         && native_owners()
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -128,7 +142,15 @@ fn decide_owned_native_send_in(
     if tx.execute_batch("SAVEPOINT squad_native_send").is_err() {
         return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
     }
-    let result = decide(tx, run, grant, request, policy, approval);
+    let result = decide(
+        tx,
+        run,
+        grant,
+        request,
+        policy,
+        approval,
+        context.contest_threshold_usd,
+    );
     if result.is_err() && tx.execute_batch("ROLLBACK TO squad_native_send").is_err() {
         return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
     }
@@ -181,12 +203,18 @@ impl ValidatedLogicalGrant {
         hold: &GenerationHold,
         run: &RunBudget,
         contract: &DispatchContract,
+        contest_threshold_usd: Option<f64>,
     ) -> Result<Option<Self>, Refusal> {
         if hold.prepaid().is_some()
             || hold.paid_approval().is_some()
             || hold
-                .has_funded_plan_consent(tx)
-                .map_err(|_| Refusal::InvalidQuote)?
+                .has_funded_plan_consent(tx, contest_threshold_usd)
+                .map_err(|error| match error.domain_code() {
+                    Some(squad_protocol::ErrorCode::INVALID_STATE_TRANSITION) => {
+                        Refusal::ApprovalRequired
+                    }
+                    _ => Refusal::InvalidQuote,
+                })?
         {
             return Ok(Some(Self(())));
         }
@@ -219,6 +247,7 @@ fn decide(
     request: ChatRequest,
     policy: &AdmissionPolicy,
     approval: Option<ApprovalToken>,
+    contest_threshold_usd: Option<f64>,
 ) -> Result<NativeSendDecision, Refusal> {
     active(tx)?;
     let now = chrono::Utc::now();
@@ -351,12 +380,13 @@ fn decide(
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)?;
-    let confirmation =
-        if let Some(grant) = ValidatedLogicalGrant::from_hold(tx, &hold, run, &contract)? {
-            ConfirmationCheck::AlreadyAdmitted { _grant: grant }
-        } else {
-            ConfirmationCheck::AtQuote
-        };
+    let confirmation = if let Some(grant) =
+        ValidatedLogicalGrant::from_hold(tx, &hold, run, &contract, contest_threshold_usd)?
+    {
+        ConfirmationCheck::AlreadyAdmitted { _grant: grant }
+    } else {
+        ConfirmationCheck::AtQuote
+    };
     let decision = evaluate_policy(AdmissionInput {
         confirmation,
         upper_bound_micros: bound,
@@ -776,11 +806,11 @@ impl AdmissionOwner {
                 }
                 let grant_next=grant.clone();let request_next=request.as_ref().clone();let run_next=run_id.clone();
                 let policy=owner.policy_snapshot();
-                let custody=state.ownership.0;
+                let context=NativeSendContext { continuation: Some(state.ownership.0), contest_threshold_usd: owner.contest_threshold_usd };
                 let next=owner.store.call(move|db| {
                     let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
                     let mut run=RunBudget {id:run_next};
-                    let decision=decide_owned_native_send_in(&tx,&mut run,&grant_next,request_next,&policy,None,Some(custody));
+                    let decision=decide_owned_native_send_in(&tx,&mut run,&grant_next,request_next,&policy,None,context);
                     checkpoint("native_send.before_commit");
                     tx.commit()?;
                     checkpoint("native_send.after_commit");
@@ -814,6 +844,11 @@ impl AdmissionOwner {
 /// Install one owned, durable run budget for every native logical generation.
 /// The sender consumes this handle; later stages cannot open a fresh allowance.
 impl AdmissionOwner {
+    pub(crate) fn with_native_contest_threshold(mut self, threshold_usd: f64) -> Self {
+        self.contest_threshold_usd = Some(threshold_usd);
+        self
+    }
+
     pub fn native_generation_sender(
         &self,
         run: RunBudget,
@@ -849,6 +884,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                 yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::Cancelled};return;
             }
             let policy=owner.policy_snapshot();let current=grant.clone();
+            let context=NativeSendContext { contest_threshold_usd: owner.contest_threshold_usd, ..Default::default() };
             let decision=owner.store.call(move|db| {
                 let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 // Lock only inside this serialized writer operation; never hold
@@ -857,7 +893,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                 let original=GenerationHold::load(&tx,&current,chrono::Utc::now()).ok()
                     .and_then(|hold|hold.prepaid().map(|scope|scope.run_id().to_owned()));
                 let mut prepaid=original.map(|id|RunBudget{id});
-                let decision=decide_native_send_in(&tx,prepaid.as_mut().unwrap_or(&mut run),&current,request,&policy,None);
+                let decision=decide_owned_native_send_in(&tx,prepaid.as_mut().unwrap_or(&mut run),&current,request,&policy,None,context);
                 checkpoint("native_send.before_commit");tx.commit()?;checkpoint("native_send.after_commit");
                 Ok(decision)
             });

@@ -21,25 +21,8 @@ struct SavedReview {
     review: QuestionPreflight,
 }
 
-fn refusal_code(reason: Refusal) -> ErrorCode {
-    match reason {
-        Refusal::ReceiptMismatch | Refusal::InvalidQuote => ErrorCode::INVALID_REFERENCE,
-        Refusal::PreparedStartOutstanding | Refusal::ApprovalRequired => {
-            ErrorCode::INVALID_STATE_TRANSITION
-        }
-        Refusal::InvalidAmount => ErrorCode::COST_UNKNOWN,
-        Refusal::InvalidDailyState | Refusal::AmountOverflow => ErrorCode::INTERNAL_ERROR,
-        Refusal::DailyLimitReached => ErrorCode::DAILY_MAX_REACHED,
-        Refusal::ContestApprovalExceeded
-        | Refusal::CallerCeilingExceeded
-        | Refusal::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
-        Refusal::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
-        Refusal::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
-    }
-}
-
 fn refusal_payload(reason: Refusal) -> ErrorPayload {
-    crate::router::error(refusal_code(reason), reason.message())
+    crate::router::error(reason.public_code(), reason.message())
 }
 
 fn deferred_refusal(id: EventId) -> RequestResult {

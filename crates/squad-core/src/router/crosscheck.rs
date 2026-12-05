@@ -435,6 +435,13 @@ pub fn resolve(
             reserve,
             max,
         )?;
+        if confirmation == Confirmation::Explicit {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.base.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![reserve, contest.to_string(), plan_id.to_string()],
+            )?;
+        }
         tx.execute(
             "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
             params![

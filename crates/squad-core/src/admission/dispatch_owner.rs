@@ -20,6 +20,7 @@ use tokio_util::sync::CancellationToken;
 #[derive(Clone)]
 pub struct AdmissionOwner {
     pub(super) store: Store,
+    pub(super) contest_threshold_usd: Option<f64>,
     policy: Arc<Mutex<AdmissionPolicy>>,
     cleanup: Arc<Cleanup>,
 }
@@ -110,6 +111,7 @@ impl AdmissionOwner {
     pub fn new(store: Store, policy: AdmissionPolicy) -> Self {
         Self {
             store,
+            contest_threshold_usd: None,
             policy: Arc::new(Mutex::new(policy)),
             cleanup: Arc::new(Cleanup::new()),
         }
