@@ -375,16 +375,15 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
-    // The theme branch's authoritative restore keeps historical results from
-    // masking newer ordinary work. Recovery must be visible without dismissing
-    // a stale result menu; the historical chain remains saved.
-    recovered.wait_for("recovered work", |screen| {
-        screen.contains("AUDIT_RECOVERED")
+    // A charge may already exist for a request that reached the provider.
+    // Reopen must retain the unresolved result without resubmitting it.
+    recovered.wait_for("interrupted work and its recovery choices", |screen| {
+        screen.contains("AUDIT_HANGUP")
+            && screen.contains("possible charge are unknown")
+            && screen.contains("submit a fresh request for price review")
     });
     assert!(!recovered.contents().contains("Now what?"));
-    // A visible delta is not a completed provider result. Wait for the store
-    // and the rendered idle control before exercising idle Ctrl+C exit.
-    recovered.wait_for("recovered work committed and idle", |screen| {
+    recovered.wait_for("interrupted work committed and idle", |screen| {
         scalar(
             root.path(),
             "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
@@ -392,6 +391,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
             && screen.contains("Ctrl+C quit")
             && !screen.contains("Ctrl+C stop")
     });
+    assert_eq!(hangups.load(Ordering::SeqCst), 1);
     recovered.send(b"\x03");
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);

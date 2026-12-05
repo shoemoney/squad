@@ -1093,14 +1093,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         {
                             painted_quote = admission.painted_quote(f.area(), f.buffer_mut());
                             if painted_quote.is_none() && !admission.refused() {
-                                use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
-                                Clear.render(f.area(), f.buffer_mut());
-                                Paragraph::new(
-                                    "Make the window taller or wider to read the paid scan maximum.
-Esc/q Back · f Free scan · F1/? Help",
-                                )
-                                .wrap(Wrap { trim: false })
-                                .render(f.area(), f.buffer_mut());
+                                scan_admission::render_resize_consent(
+                                    f.area(),
+                                    f.buffer_mut(),
+                                    include_paid,
+                                );
                             }
                         }
                         if let Some(help) = &scan_help {
@@ -1175,17 +1172,8 @@ Esc/q Back · f Free scan · F1/? Help",
                         }
                         bindings::ENTER => {
                             if include_paid
-                                && paid_admission.as_ref().is_some_and(|a| {
-                                    !a.requires_approval()
-                                        && (painted_quote.is_none()
-                                            || a.quote_identity() != painted_quote)
-                                })
-                            {
-                                continue;
-                            }
-                            if include_paid
                                 && let Some(admission) = &mut paid_admission
-                                && !admission.start_event(event)?
+                                && !admission.start_painted_event(event, painted_quote.as_ref())?
                             {
                                 validated = false;
                                 continue 'setup;

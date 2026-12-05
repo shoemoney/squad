@@ -1057,8 +1057,13 @@ mod malformed_export_matches {
 #[derive(Debug, clap::Subcommand)]
 pub enum SessionCommand {
     /// Resolve an interrupted deletion before reopening the session
+    #[command(
+        after_help = "Examples:\n  squad sessions recover <session-id> --action restore\n  squad sessions recover <session-id> --action later"
+    )]
     Recover {
+        /// Saved session ID or unique prefix
         id: String,
+        /// Restore the session, finish deletion, or leave it for later
         #[arg(long, value_parser=["restore","finish","later"])]
         action: String,
         /// Finish removing saved files from a committed deletion

@@ -418,17 +418,37 @@ fn new_export_and_overwritten_export_are_private() {
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
+    std::fs::write(&path, "keep this original").unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-    squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
+    let mut output = Vec::new();
+    squad_cli::export::run(temp.path(), &options, &mut output).unwrap();
+    let saved = String::from_utf8(output).unwrap();
+    let saved = std::path::Path::new(saved.trim());
+    assert_ne!(saved, path);
+    assert!(std::fs::read_to_string(saved).unwrap().contains("Answer"));
+    assert_eq!(
+        std::fs::metadata(saved).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        "keep this original"
+    );
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o644
+    );
+
+    squad_store::document::write_export(
+        &path,
+        b"replacement",
+        squad_store::document::ExportChoice::Replace,
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"replacement");
     assert_eq!(
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
-    );
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
-    let result = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        if result.is_ok() { 0o600 } else { 0o400 }
     );
 }
 

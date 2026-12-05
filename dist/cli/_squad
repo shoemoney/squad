@@ -1268,7 +1268,35 @@ _arguments "${_arguments_options[@]}" : \
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:squad-sessions-command-$line[1]:"
         case $line[1] in
-            (list)
+            (recover)
+_arguments "${_arguments_options[@]}" : \
+'--action=[Restore the session, finish deletion, or leave it for later]:ACTION:(restore finish later)' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--with-files[Finish removing saved files from a committed deletion]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Saved session ID or unique prefix:_default' \
+&& ret=0
+;;
+(list)
 _arguments "${_arguments_options[@]}" : \
 '--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
@@ -1360,7 +1388,11 @@ _arguments "${_arguments_options[@]}" : \
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:squad-sessions-help-command-$line[1]:"
         case $line[1] in
-            (list)
+            (recover)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(list)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
@@ -1624,7 +1656,11 @@ _arguments "${_arguments_options[@]}" : \
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:squad-help-sessions-command-$line[1]:"
         case $line[1] in
-            (list)
+            (recover)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(list)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
@@ -2190,6 +2226,7 @@ _squad__subcmd__help__subcmd__send_commands() {
 (( $+functions[_squad__subcmd__help__subcmd__sessions_commands] )) ||
 _squad__subcmd__help__subcmd__sessions_commands() {
     local commands; commands=(
+'recover:Resolve an interrupted deletion before reopening the session' \
 'list:List saved sessions (also the default for \`squad sessions\`)' \
 'rename:Change a display name without rewriting conversation history' \
 'delete:Delete conversation data, retaining daily spend and exported files' \
@@ -2205,6 +2242,11 @@ _squad__subcmd__help__subcmd__sessions__subcmd__delete_commands() {
 _squad__subcmd__help__subcmd__sessions__subcmd__list_commands() {
     local commands; commands=()
     _describe -t commands 'squad help sessions list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__sessions__subcmd__recover_commands] )) ||
+_squad__subcmd__help__subcmd__sessions__subcmd__recover_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help sessions recover commands' commands "$@"
 }
 (( $+functions[_squad__subcmd__help__subcmd__sessions__subcmd__rename_commands] )) ||
 _squad__subcmd__help__subcmd__sessions__subcmd__rename_commands() {
@@ -2293,6 +2335,7 @@ _squad__subcmd__send_commands() {
 (( $+functions[_squad__subcmd__sessions_commands] )) ||
 _squad__subcmd__sessions_commands() {
     local commands; commands=(
+'recover:Resolve an interrupted deletion before reopening the session' \
 'list:List saved sessions (also the default for \`squad sessions\`)' \
 'rename:Change a display name without rewriting conversation history' \
 'delete:Delete conversation data, retaining daily spend and exported files' \
@@ -2308,6 +2351,7 @@ _squad__subcmd__sessions__subcmd__delete_commands() {
 (( $+functions[_squad__subcmd__sessions__subcmd__help_commands] )) ||
 _squad__subcmd__sessions__subcmd__help_commands() {
     local commands; commands=(
+'recover:Resolve an interrupted deletion before reopening the session' \
 'list:List saved sessions (also the default for \`squad sessions\`)' \
 'rename:Change a display name without rewriting conversation history' \
 'delete:Delete conversation data, retaining daily spend and exported files' \
@@ -2330,6 +2374,11 @@ _squad__subcmd__sessions__subcmd__help__subcmd__list_commands() {
     local commands; commands=()
     _describe -t commands 'squad sessions help list commands' commands "$@"
 }
+(( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__recover_commands] )) ||
+_squad__subcmd__sessions__subcmd__help__subcmd__recover_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions help recover commands' commands "$@"
+}
 (( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__rename_commands] )) ||
 _squad__subcmd__sessions__subcmd__help__subcmd__rename_commands() {
     local commands; commands=()
@@ -2339,6 +2388,11 @@ _squad__subcmd__sessions__subcmd__help__subcmd__rename_commands() {
 _squad__subcmd__sessions__subcmd__list_commands() {
     local commands; commands=()
     _describe -t commands 'squad sessions list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__recover_commands] )) ||
+_squad__subcmd__sessions__subcmd__recover_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions recover commands' commands "$@"
 }
 (( $+functions[_squad__subcmd__sessions__subcmd__rename_commands] )) ||
 _squad__subcmd__sessions__subcmd__rename_commands() {

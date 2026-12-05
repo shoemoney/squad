@@ -64,14 +64,28 @@ pub(crate) fn session_limit_words(text: &str) -> String {
         .replace("Daily cap", "Session limit")
 }
 
-pub(crate) fn question_is_stale(question: &QuestionPreflight) -> bool {
+fn stale_reason(question: &QuestionPreflight) -> bool {
     matches!(
         question.reason,
         QuestionReviewReason::Changed | QuestionReviewReason::Expired
-    ) || question.expires_at <= DateTime::from(std::time::SystemTime::now())
+    )
+}
+
+pub(crate) fn question_is_stale(question: &QuestionPreflight) -> bool {
+    stale_reason(question) || question.expires_at <= DateTime::from(std::time::SystemTime::now())
 }
 
 impl PreflightView {
+    pub(crate) fn sampled(mut plan: PendingPreflight, pending: bool, now: DateTime) -> Self {
+        if let PendingPreflight::Question(question) = &mut plan
+            && !stale_reason(question)
+            && question.expires_at <= now
+        {
+            question.reason = QuestionReviewReason::Expired;
+        }
+        Self { plan, pending }
+    }
+
     pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
         use crate::paid_disclosure::ReviewId;
         match &self.plan {
@@ -79,7 +93,7 @@ impl PreflightView {
                 p.run_id,
                 p.receipt_id.clone(),
                 p.quote.fingerprint.clone(),
-                question_is_stale(p),
+                stale_reason(p),
             ),
             PendingPreflight::Debate(p) => ReviewId::Preflight(p.plan_id),
             PendingPreflight::Contest(p) => ReviewId::Preflight(p.plan_id),
@@ -111,8 +125,13 @@ impl PreflightView {
     }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
-            PendingPreflight::Question(_) => {
-                return "Y approves this exact quote. Enter goes back.".into();
+            PendingPreflight::Question(question) => {
+                return if stale_reason(question) {
+                    "Get a new quote to review the current maximum."
+                } else {
+                    "Y approves this exact quote. Enter goes back."
+                }
+                .into();
             }
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
@@ -361,7 +380,7 @@ impl PreflightView {
                     ),
                     if self.pending {
                         "Wait for the room (recommended)"
-                    } else if question_is_stale(p) {
+                    } else if stale_reason(p) {
                         "Enter/r Get a new quote (recommended) · Esc Cancel"
                     } else {
                         "Enter/Esc Back (recommended) · Y Run"
@@ -835,4 +854,60 @@ pub fn render_themed_with_limit(
         buffer,
     );
     true
+}
+
+#[cfg(test)]
+mod question_frame_tests {
+    use super::*;
+
+    #[test]
+    fn sampled_question_keeps_the_drawn_enter_action_across_expiry() {
+        use crate::paid_disclosure::ReviewId;
+        let question = PendingPreflight::Question(QuestionPreflight {
+            run_id: EventId::new(),
+            receipt_id: "test-receipt".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "test-quote".into(),
+                upper_bound_micros: 1_250_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2000-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::Requested,
+        });
+        let theme = crate::theme::Theme::new(crate::fx::ColorTier::NoColor);
+        for area in [Rect::new(0, 0, 80, 24), Rect::new(0, 0, 120, 40)] {
+            for (now, label, stale) in [
+                (
+                    "1999-12-31T23:59:59Z",
+                    "Enter/Esc Back (recommended)",
+                    false,
+                ),
+                (
+                    "2000-01-01T00:00:00Z",
+                    "Enter/r Get a new quote (recommended)",
+                    true,
+                ),
+            ] {
+                let view = PreflightView::sampled(question.clone(), false, now.parse().unwrap());
+                let mut buffer = Buffer::empty(area);
+                assert!(render_themed_with_limit(
+                    &view,
+                    "",
+                    area,
+                    &mut buffer,
+                    &theme,
+                    false,
+                    1.0
+                ));
+                let footer: String = (1..area.width - 1)
+                    .map(|x| buffer[(x, area.height - 2)].symbol())
+                    .collect();
+                assert!(footer.contains(label), "{footer}");
+                assert!(
+                    matches!(view.disclosure_id(), ReviewId::Question(_, _, _, value) if value == stale)
+                );
+            }
+        }
+    }
 }

@@ -382,15 +382,13 @@ fn consent(root: &Path, base: &str, saved_paid: bool, size: (u16, u16)) -> Pty {
         pty.send(b"\r");
     }
     pty.wait_for("real paid-scan consent", |s| {
-        s.contains("Free scan: $0.00") && s.contains("(billed)")
+        s.contains("Free scan: $0.00")
+            && if saved_paid {
+                s.contains("Back (recommended)") && s.contains("Approve this exact paid scan")
+            } else {
+                s.contains("Optional paid scan (billed)")
+            }
     });
-    assert_eq!(
-        pty.contents()
-            .contains("Include paid models for this saved room"),
-        saved_paid,
-        "{}",
-        pty.contents()
-    );
     pty
 }
 fn exit_setup(pty: &mut Pty) {
@@ -461,12 +459,16 @@ async fn rejects_nonplain_approval(size: (u16, u16), saved_paid: bool) {
         pty.send(b"\x1b");
         pty.wait_for("same consent after help", |s| {
             s.contains("Free scan: $0.00")
-                && s.contains("(billed)")
+                && s.contains(if saved_paid {
+                    "Approve this exact paid scan"
+                } else {
+                    "(billed)"
+                })
                 && !s.contains("Approve a model scan")
         });
     }
     // A fresh, advertised plain choice still starts the paid scan.
-    pty.send(if saved_paid { b"\r" } else { b"a" });
+    pty.send(b"a");
     pty.wait_for("explicit paid scan completed", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });

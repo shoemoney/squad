@@ -598,6 +598,29 @@ pub(super) fn render_free_consent(
         .render(body, buffer);
 }
 
+pub(super) fn render_resize_consent(
+    area: ratatui::layout::Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+    include_paid: bool,
+) {
+    use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
+    let choices = if include_paid {
+        "> [Enter/Esc/q] Back (recommended)
+  [f] Free scan: $0.00"
+    } else {
+        "> [Enter/f] Free scan: $0.00 (recommended)
+  [Esc/q] Back"
+    };
+    Clear.render(area, buffer);
+    Paragraph::new(format!(
+        "{choices}
+Make the window taller or wider to read the paid scan maximum.
+[F1/?] Help"
+    ))
+    .wrap(Wrap { trim: false })
+    .render(area, buffer);
+}
+
 pub(super) fn render_review(
     theme: &squad_tui::theme::Theme,
     area: ratatui::layout::Rect,

@@ -456,6 +456,20 @@ fn preflight_resume_version(root: &Path, prefix: &str) -> Result<(), RoomError> 
     }
     Ok(())
 }
+fn format_preflight_error(path: &Path, error: squad_store::StoreError) -> RoomError {
+    use squad_store::StoreError;
+    let (path, cause) = match &error {
+        StoreError::AtPath(path, cause) => (path.as_path(), cause.as_ref()),
+        cause => (path, cause),
+    };
+    if let StoreError::Sql(rusqlite::Error::ToSqlConversionFailure(error)) = cause
+        && let Some(io) = error.downcast_ref::<std::io::Error>()
+    {
+        return data_error(path, io);
+    }
+    unavailable(error)
+}
+
 /// Inspect formats before any root probe or selection bookkeeping. An explicit
 /// compatible session remains usable beside other, newer sessions.
 pub fn preflight_format(
@@ -463,13 +477,13 @@ pub fn preflight_format(
     resume: Option<&str>,
     allow_new: bool,
 ) -> Result<(), RoomError> {
-    squad_store::format_guard::check(&root.join("squad.db")).map_err(|error| {
-        unavailable(squad_store::StoreError::from(error).at_path(&root.join("squad.db")))
-    })?;
+    squad_store::format_guard::check(&root.join("squad.db"))
+        .map_err(|error| format_preflight_error(&root.join("squad.db"), error.into()))?;
     match resume {
         Some(prefix) if !prefix.is_empty() => preflight_resume_version(root, prefix),
         _ if allow_new => Ok(()),
-        _ => squad_store::format_guard::check_directory_for_user(root).map_err(unavailable),
+        _ => squad_store::format_guard::check_directory_for_user(root)
+            .map_err(|error| format_preflight_error(root, error)),
     }
 }
 pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
@@ -1271,7 +1285,7 @@ pub fn files_location(root: &Path, id: &str) -> String {
         )
     };
     format!(
-        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. {} recovery copies remain at {} and are kept indefinitely until explicitly removed.{} Session files: {}. Exports saved elsewhere are never removed.",
+        "Exports saved elsewhere are never removed. Recovery copies can contain earlier conversations. Keeping session files keeps those copies. {} recovery copies remain at {} and are kept indefinitely until explicitly removed.{} Session files: {}.",
         copies.len(),
         dir.display(),
         command,

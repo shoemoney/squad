@@ -1702,6 +1702,44 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
         s.contains("Optional paid scan (billed)")
     });
     assert!(server.ping_requests().is_empty());
+    let resize = |pty: &Pty, rows: u16| {
+        pty.master
+            .as_ref()
+            .unwrap()
+            .resize(PtySize {
+                rows,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        pty.screen.lock().unwrap().screen_mut().set_size(
+            std::num::NonZeroU16::new(rows).unwrap(),
+            std::num::NonZeroU16::new(80).unwrap(),
+        );
+    };
+    resize(&pty, 6);
+    pty.wait_for(
+        "short paid consent keeps the free default and a way out",
+        |s| {
+            s.contains("> [Enter/f] Free scan: $0.00 (recommended)")
+                && s.contains("[Esc/q] Back")
+                && s.contains("Make the window taller")
+        },
+    );
+    pty.send(b"a\x1bOP");
+    // The Help frame proves the preceding approval key was processed at 80×6.
+    pty.wait_for("short consent help", |s| s.contains("Terminal too small"));
+    assert!(server.ping_requests().is_empty());
+    resize(&pty, 24);
+    pty.wait_for("consent help after resize", |s| {
+        s.contains("Approve a model scan")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("paid consent needs a fresh visible approval", |s| {
+        s.contains("Optional paid scan (billed)") && s.contains("Exact scan maximum")
+    });
+    assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
     pty.send(b"\x1bOP");
     pty.wait_for("shared consent help", |s| {
@@ -1761,26 +1799,29 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
         "count every selected row, including free models above the visible paid rows"
     );
     onramp_capture("paid-default-free-only-80x24", &pty);
+    let pings_before_retry = server.ping_requests().len();
     let probes_before_retry = server.probe_requests().len();
     pty.send(b"r");
     pty.wait_for("retry paid-scan approval", |s| {
         s.contains("Optional paid scan (billed)")
             && s.contains("No paid model is called unless you choose a.")
     });
-    assert_eq!(
-        server.probe_requests().len(),
-        probes_before_retry,
-        "retry waits for renewed consent"
-    );
+    assert_eq!(server.ping_requests().len(), pings_before_retry);
+    assert_eq!(server.probe_requests().len(), probes_before_retry);
     pty.send(b"a");
-    pty.wait_for(
-        "paid retry scan completed before explicit free choice",
-        |s| s.contains("Choose models") && server.probe_requests().len() == 2 * probes_before_retry,
+    pty.wait_for("paid retry scan completed", |s| s.contains("Choose models"));
+    assert!(
+        server.ping_requests()[pings_before_retry..]
+            .iter()
+            .any(|model| !model.ends_with(":free")),
+        "renewed approval must reach a fresh paid model check"
     );
+    let probes_after_retry = server.probe_requests().len();
     pty.send(b"f");
-    pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+    pty.wait_for("free selection after explicit retry", |s| {
+        s.contains("8 ticked.")
     });
+    assert_eq!(server.probe_requests().len(), probes_after_retry);
     assert_eq!(
         review_latest(&channel)["checked"]
             .as_array()

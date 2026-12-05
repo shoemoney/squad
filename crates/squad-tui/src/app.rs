@@ -2914,15 +2914,7 @@ impl App {
                         let PendingPreflight::Question(q) = plan else {
                             unreachable!()
                         };
-                        if crate::widgets::preflight::question_is_stale(q)
-                            && self.price_was_drawn(
-                                crate::widgets::preflight::PreflightView {
-                                    plan: plan.clone(),
-                                    pending: false,
-                                }
-                                .disclosure_id(),
-                            )
-                        {
+                        if self.question_controls_were_drawn(q) == Some(true) {
                             self.pending_question_refresh = Some(q.run_id);
                             self.awaiting_ack = true;
                             self.dirty = true;

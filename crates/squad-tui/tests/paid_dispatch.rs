@@ -290,6 +290,11 @@ fn enter_uses_back_if_question_expires_before_repaint() {
     // keeping the exact same receipt identity.
     review.expires_at = "2000-01-01T00:00:00Z".parse().unwrap();
     app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::SHIFT)),
+        std::time::Duration::ZERO,
+    );
+    assert!(app.pending.is_none(), "an expired quote cannot be approved");
+    app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         std::time::Duration::ZERO,
     );
