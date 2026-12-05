@@ -150,3 +150,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-10.md | core 5f14aac5e | Historical Survey auto-consent, Forecast overbill cap, streaming COST_UNKNOWN still open |
 | fix-check-saved-documents-3.md | saved docs ac3fdc4db | 4 new: interactive text in saved files, inline-HTML disposition, 429 hidden, empty Readback |
 | fix-check-core-unit-11.md | core b0bd6e8e6 | Open: ordinary Debate cap, cross-midnight Start day; rest closed or test-only |
+| fix-check-tournament-3.md | tournament 6a1f2df51 | 3 High: estimate Enter gate, log left after delete, archived judge ruling lost |
