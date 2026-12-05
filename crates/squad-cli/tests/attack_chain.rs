@@ -477,8 +477,38 @@ async fn singleton_smoke(mode: &str, command: &str) {
     .await;
     let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
     assert!(replacements > 0, "{mode} must use a replacement");
-    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
-    assert!(completed > 0, "{mode} must accept replacement output");
+    let completed: i64 = f
+        .db
+        .query_row(
+            "SELECT COUNT(*) FROM work old JOIN work replacement
+               ON replacement.work_id=json_extract(old.scheduling_meta,'$.replacedBy')
+             WHERE old.status='failed' AND replacement.status='completed'
+               AND json_extract(old.scheduling_meta,'$.binding.model')
+                   <> json_extract(replacement.scheduling_meta,'$.binding.model')
+               AND json_extract(old.scheduling_meta,'$.planId')
+                   IS json_extract(replacement.scheduling_meta,'$.planId')
+               AND json_extract(old.scheduling_meta,'$.attemptReservationMicros')
+                   IS json_extract(replacement.scheduling_meta,'$.attemptReservationMicros')
+               AND json_extract(old.scheduling_meta,'$.selectedPriceClass')
+                   IS json_extract(replacement.scheduling_meta,'$.selectedPriceClass')
+               AND (SELECT COUNT(*) FROM admission_starts s
+                    WHERE s.generation_work_id=old.work_id
+                      AND s.generation_attempt=json_extract(old.scheduling_meta,'$.knownResponseAttempt')
+                      AND s.state<>'abandoned')=?1
+               AND (SELECT COUNT(*) FROM admission_starts s
+                    WHERE s.generation_work_id=old.work_id
+                      AND s.generation_attempt=json_extract(old.scheduling_meta,'$.knownResponseAttempt')
+                      AND s.state='settled' AND s.outcome_status=429
+                      AND s.estimated=0 AND s.settled_cost_micros=0
+                      AND s.generation_no_charge=1)=?1",
+            [constants::MAX_RATE_LIMIT_SENDS],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        completed > 0,
+        "{mode} must accept output from a different model under the original admission after exhausting the rejected sends"
+    );
     f.room.shutdown().await.unwrap();
 }
 macro_rules! singleton_smoke_test {

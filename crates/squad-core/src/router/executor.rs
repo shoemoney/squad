@@ -625,7 +625,7 @@ pub fn failed(
             return Ok(group.accepted(id));
         }
         // The native sender owns the complete physical 429 retry budget.
-        // A rate limit returned after a physical send is a terminal outcome.
+        // Only a fully rejected generation can hand off to a different model.
         if failure.provider_status == Some(429) {
             let native_send: bool = tx.query_row(
                 "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned')",
@@ -633,6 +633,12 @@ pub fn failed(
                 |row| row.get(0),
             )?;
             if native_send {
+                if work.kind != WorkKind::BlowItUpRule
+                    && squad_store::accounting::generation_zero_exhausted(tx, work_id)?
+                    && super::failover::try_next(tx, group, id, &work, &failure)?
+                {
+                    return Ok(group.accepted(id));
+                }
                 terminal(tx,group,id,&work,failure)?;
                 super::tournaments::publish_forfeit(tx,group,id,&work)?;
                 super::picks::refresh(tx,group,id)?;

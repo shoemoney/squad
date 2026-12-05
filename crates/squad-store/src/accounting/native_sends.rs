@@ -133,7 +133,7 @@ pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -
 
 /// Whether the current logical attempt has exhausted its physical budget with
 /// only sealed zero-charge refusals. The audit survives closing the work.
-pub(crate) fn generation_zero_exhausted(db: &Connection, work: WorkId) -> Result<bool> {
+pub fn generation_zero_exhausted(db: &Connection, work: WorkId) -> Result<bool> {
     generation_has_only_sealed_zeros(db, work, constants::MAX_RATE_LIMIT_SENDS)
 }
 
