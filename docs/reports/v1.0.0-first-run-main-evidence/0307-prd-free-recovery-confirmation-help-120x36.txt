@@ -1,0 +1,36 @@
+┌ Review the paid follow-up quote ─────────────────────────────────────────────────────────────────────────────────────┐
+          ┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────────────────────────┐
+          │ Approve the follow-up                                                                            │
+          │ What can I do here?                                                                              │
+          │ Wait for the provider's retry-after time, then retry or choose another model; your draft is      │
+          │ kept.                                                                                            │
+          │ Rate limited (429)                                                                               │
+          │ Approve the next step: Run a rematch. Enter chooses the highlighted option; q/Esc goes back;     │
+          │ Ctrl+C cancels work; idle Ctrl+C quits.                                                          │
+          │ For: Write PRD                                                                                   │
+          │ Using: the PRD; word count: 1628                                                                 │
+          │ Free with free models. Session remaining: $150.00.                                               │
+          │ Session limit: Applies to this session only; resets each local calendar day. New sessions have   │
+          │ separate ledgers.                                                                                │
+          │ > Enter / y: Run this step · free                                                                │
+          │   q: Back to my result · free                                                                    │
+          │ Tab expands or folds More actions. All offered keys work directly:                               │
+          │ 1 [y] Run this step                                                                              │
+          │ 2 [q] Back to my result                                                                          │
+          │ Decide whether to run this follow-up. Enter runs work inside your limit and never approves work  │
+          │ above it. Above your limit or with no run allowance set, Enter goes back to the result; Y        │
+          │ explicitly approves the selected plan. Enter never changes the price class you picked. Review    │
+          │ the highlighted option; explicit y approves the step and may start paid work. The session limit  │
+          │ still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in │
+          │ place while help is open. Ctrl+C exits Squad.                                                    │
+          │ Local keys                                                                                       │
+          │ Up: Previous choice                                                                              │
+          │ Down: Next choice                                                                                │
+          │ Enter: Choose the highlighted option                                                             │
+          │ y: Run this step                                                                                 │
+          │ q: Back to the result                                                                            │
+          │ Esc: Back to the result                                                                          │
+          │ Topics: Approve the follow-up · / search · Tab index                                             │
+          │ 1-30 of 59 · PgDn more                                                                           │
+          └ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────────────────────────┘
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

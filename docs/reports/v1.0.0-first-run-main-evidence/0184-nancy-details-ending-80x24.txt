@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
+│   exportedAt, tasks}. Import detects: array → legacy v1; object with         │
+│   schemaVersion → that version. Migration keys off schemaVersion. AT-15      │
+│   verifies legacy array import.                                              │
+│   [F6] fixed: SW uses versioned cache 'task-v1'. Install caches task.html.   │
+│   Activate deletes non-matching caches. clients.claim() takes control        │
+│   immediately. controllerchange listener triggers one-time reload for        │
+│   fresh HTML. AT-16 verifies update behavior.                                │
+│   [F7] fixed: Proactive quota monitoring via navigator.storage.estimate()    │
+│   before writes. At 80% usage, toast prompts “Storage nearing limit —        │
+│   export & clear completed?” with one-click action. On QuotaExceededError,   │
+│   same toast with action. “Clear Completed” exports first, then runs         │
+│   clearCompleted() in transaction. Reduces manual recovery while keeping     │
+│   user control.                                                              │
+│   Session: 01a245d9-fd91-7638-af55-82e6e3a65c2e                              │
+│   Esc: return to room · Ctrl+C: cancel / quit                                │
+└──────────────────────────────────────────────────────────────────────────────┘
+  ultra: this attempt 0:33 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

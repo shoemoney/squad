@@ -1,0 +1,24 @@
+design-a-local-first-1-prd.md
+   caches `task.html`. Activate deletes non-mat","id":"F6","status":"fixed"}
+  Imported finding excerpt 7
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  {"detail":{"title":"IndexedDB quota overflow requires manual recovery"},"
+  handling":"fixed: Proactive quota monitoring via `navigator.storage.estimate
+  ()` before writes. At 80% usage","id":"F7","status":"fixed"}
+  Imported finding excerpt 8
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  {"detail":{"title":"localStorage fallback lacks transactions"},"handling":"
+  Raised after revision; not yet handled.","id":"F8","status":"surviving"}
+  Imported finding excerpt 9
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  {"detail":{"title":"Service Worker unsupported on file://"},"handling":"
+  Service Worker is removed from the v1 file:// delivery path. Offline on file
+  :// works because ta","id":"F9","status":"fixed"}
+  Imported finding excerpt 10
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+Result · 83%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

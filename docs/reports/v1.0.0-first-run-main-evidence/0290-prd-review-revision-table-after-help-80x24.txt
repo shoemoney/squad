@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+   ✗ | R1:F2 | Task 8 already specifies atomic readwrite Replace with
+   validation first.
+   ✓ | R2:gap-critical-path-skips-task5 | Adds verification sequencing search
+   and offline tasks before Done item 1.
+   ✓ | R2:gap-atomic-replace-unsupported-on-localstorage | Adds localStorage
+   pre-import snapshot or staged write safeguard.
+   ✓ | R2:gap-at11-exceeds-localstorage-cap | Clarifies AT-11 IndexedDB
+   assumption or fallback quota guard.
+   ✓ | R2:gap-uncomplete-stale-completedat | Adds explicit un-complete test
+   for completedAt clearing and resort.
+   ✓ | R3:c1 | Defines fallback interface and persistent dismissible cap-
+   warning banner.
+   ✓ | R3:c2 | Consolidates comparator pseudocode in Task 4.
+   ✓ | R3:c3 | Specifies debounce, case-insensitive title search, and render
+   cancellation.
+   ✓ | R3:c4 | Defines scroll reset triggers and modal-close preservation.
+
+  ultra: this attempt 0:38 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

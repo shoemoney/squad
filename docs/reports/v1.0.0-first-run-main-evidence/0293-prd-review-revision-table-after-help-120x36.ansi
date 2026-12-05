@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 1 replies in progress
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Super's critique was off-task and was not counted
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Ultra's critique was off-task and was not counted
+[3m264130 tok · $0.00  [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Super's critique was off-task and was not counted
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  31 failure reasons remain. Review the findings before using the revised plan.
+[1m[38;2;167;139;250mthinking            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Saved report: session folder
+[3m232864 tok · $0.00  [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m  /save · /export negative_nancy · F7 details
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255m
+[3m288779 tok · $0.00  [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [1mCONTEST
+[0m[38;2;255;255;255m[48;2;0;0;0m                     [38;2;224;130;90m [38;2;255;255;255m  BASS ACKWARDS
+                     [38;2;224;130;90m [38;2;255;255;255m  must haves
+                     [38;2;224;130;90m [38;2;255;255;255m  BACKWARD TREES
+                     [38;2;224;130;90m [38;2;255;255;255m  3 trees (collapsed)
+                     [38;2;224;130;90m [38;2;255;255;255m  REVIEW
+                     [38;2;224;130;90m [38;2;255;255;255m  Decision | Ref | Reason
+                     [38;2;224;130;90m [38;2;255;255;255m  ✗ | R1:F1 | Already documented; export/import is the supported migration safeguard.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✗ | R1:F2 | Task 8 already specifies atomic readwrite Replace with validation first.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-critical-path-skips-task5 | Adds verification sequencing search and offline tasks
+                     [38;2;224;130;90m [38;2;255;255;255m  before Done item 1.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-atomic-replace-unsupported-on-localstorage | Adds localStorage pre-import snapshot
+                     [38;2;224;130;90m [38;2;255;255;255m  or staged write safeguard.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-at11-exceeds-localstorage-cap | Clarifies AT-11 IndexedDB assumption or fallback
+                     [38;2;224;130;90m [38;2;255;255;255m  quota guard.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-uncomplete-stale-completedat | Adds explicit un-complete test for completedAt
+                     [38;2;224;130;90m [38;2;255;255;255m  clearing and resort.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c1 | Defines fallback interface and persistent dismissible cap-warning banner.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c2 | Consolidates comparator pseudocode in Task 4.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c3 | Specifies debounce, case-insensitive title search, and render cancellation.
+                     [38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c4 | Defines scroll reset triggers and modal-close preservation.
+                     [38;2;224;130;90m [38;2;255;255;255m
+  ultra: this attempt 0:39 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,5 @@
+{
+  "reason": "Recorder finish tried an exited pane pid; no provider calls or app restart. Copied closed SQLite databases with backup, credential metadata stat only.",
+  "app_exit_status": 0,
+  "credential_files_read": false
+}

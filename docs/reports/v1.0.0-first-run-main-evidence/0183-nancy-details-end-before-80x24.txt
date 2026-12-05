@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
+│   Saved material                                                             │
+│   Negative Nancy: using the saved plan and original question                 │
+│   Original question: Design a local-first task tracker for one person. It    │
+│   must work offline, let users add, edit, complete and search tasks, and     │
+│   export a backup they can restore. Keep the first version small. Include    │
+│   concrete acceptance tests, failure recovery, and an implementation plan.   │
+│   Saved plan:                                                                │
+│   Local-First Task Tracker — v1 (Revised, Findings Addressed)                │
+│   Overview                                                                   │
+│   One self-contained HTML file (task.html, ~15 KB) running from file:// or   │
+│   static host. IndexedDB for data, Service Worker for offline shell, dual-   │
+│   path backup/restore (File System Access API + download/upload fallback).   │
+│   No build, deps, or external requests.                                      │
+│   Data Model                                                                 │
+│   interface Task {                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+  ultra: this attempt 0:32 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

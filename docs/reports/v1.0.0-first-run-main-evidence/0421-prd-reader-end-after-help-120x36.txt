@@ -1,0 +1,36 @@
+design-a-local-first-1-prd.md
+               • Inline module script starts on file:// under CSP sha256 hash with no build step or
+                 placeholder; no Service Worker is claimed for file://.
+               • User clicks +, enters title ≤200 chars, saves, new task appears at top of incomplete
+                 list
+               • User clicks task row, edits title, saves, task shows updated title and refreshed
+                 updatedAt
+               • User toggles checkbox, task immediately strikethrough and moves to bottom of list
+               • User clicks Import, selects backup file, chooses Replace, all tasks replaced atomically
+               • User selects Clear completed, backup exports automatically, then completed tasks removed
+               • User reloads page offline, all tasks persist from IndexedDB or localStorage fallback
+               Checks
+               • Every line maps to DoD: true
+               • Every DoD item served: false
+               • No missing dependency: true
+               • No dependency cycle: true
+               • Uncovered DoD: Unrecorded acceptance check, Unrecorded acceptance check
+               Original request, dependency and review checks
+               Coverage incomplete: original request terms missing from requirements/tasks: backup,
+               failure. Review before implementation.
+               PRD stage accounting
+               Accounted cost for this PRD stage at save: $0.00. Provider-reported: $0.00. Conservative
+               estimates awaiting receipts: $0.00. Source: settled attempt ledger; excludes earlier chain
+               stages. Unresolved receipts: 0.
+               Assembly disclosure and complete source trees
+               This specification was assembled without a judge merge. No judge consensus is claimed. The
+               complete accepted source trees below preserve every original task, owner, precondition,
+               risk, mapping and dependency, including any abbreviated index fields.
+               Source code is retained in Run details.
+               Provenance
+               • Retained source tasks 1: nano, ultra — Deterministically assembled from accepted saved
+                 tree nodes.
+               • Retained source tasks 2: ultra, super — Deterministically assembled from accepted saved
+                 tree nodes.
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

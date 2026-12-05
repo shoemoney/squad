@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+super · FREE              existing IDs, so ID generation never fails on file:// or older browsers.
+ready                   • Finding 28 · addressed: Removed: there is no build step and no CSP hash in v1, so
+201883 tok · $0.00        minification cannot change a nonexistent hash.
+ultra · FREE            • Finding 48 · addressed: Ordering is done in JavaScript after getAll(): updatedAt descending,
+ready                     then id ascending. The IndexedDB index is used only for storage/query support, never to
+174889 tok · $0.00        enforce tiebreaker order, so equal timestamps are deterministic.
+nano · FREE             • Finding 29 · addressed: Native  is removed. Modals are custom divs with role="dialog", aria-
+thinking                  modal, focus management, and Esc-close, working in all supported Safari versions.
+148443 tok · $0.00      • Finding 49 · addressed: light-dark() is removed. Theming uses CSS custom properties with a
+                          prefers-color-scheme media query and a manual .light/.dark class, falling back to light on
+                          old browsers.
+                        • Finding 30 · addressed: Export on file:// never relies solely on . The blob download is
+                          attempted, and the JSON is always presented in a copyable textarea with clipboard copy as
+                          the guaranteed fallback, so Firefox/Safari blocks do not cause silent export failure.
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        31 failure reasons remain. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        building trees
+                        BACKWARD TREES
+                        2 trees (collapsed)
+
+  nano · ultra: this attempt 1:10 / 3 min · ▶ Wait · /stop cancels
+  nano could not answer. ultra is answering instead. · +1 notices · F7 · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

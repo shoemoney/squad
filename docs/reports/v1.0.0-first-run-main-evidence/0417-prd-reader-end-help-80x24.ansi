@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0mdesign-a-local-first-1-prd.md
+[1m[38;2;255;210;63m┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mRead the result[0m[38;2;255;255;255m[48;2;0;0;0m                                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m You are reading the retained result inside its action menu. Up/Down or j and [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m k scroll one line; PageUp/PageDown move one page; Home or g goes to the      [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m start, End or G to the end. The footer shows position and the end of the     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m document. Technical run details are hidden initially; use the details toggle [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m to read identifiers, provenance and export commands. Toggle back to restore  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m your result position. Esc from details returns to the result; Esc or v from  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m the result returns to the same options. q leaves the result for the start    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m menu or room. Ctrl+C exits Squad.                                            [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m d: Toggle technical run details / return to result                           [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Up: Read earlier lines                                                       [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Down: Read later lines                                                       [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m PgUp: Read the previous page                                                 [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m PgDn: Read the next page                                                     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Home: Start of document (also g)                                             [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m g: Start of document                                                         [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Read the result · / search · Tab index                              [38;2;255;255;255m [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 46 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m│
+└[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m────────┘
+[0m[38;2;145;149;157m[48;2;0;0;0mPgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

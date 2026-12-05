@@ -1,0 +1,4 @@
+{"phase": "defining done", "help_result": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"phase": "freezing done", "help_result": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"phase": "building trees", "help_result": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"phase": "merging", "help_result": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}

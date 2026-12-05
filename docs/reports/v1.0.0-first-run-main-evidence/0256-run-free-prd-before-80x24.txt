@@ -1,0 +1,24 @@
+┌ Review the paid follow-up quote ─────────────────────────────────────────────┐
+│ Likely $0.00; at most $0.00; session remaining $150.00.                      │
+│ For: Write PRD                                                               │
+│ Using: the revised plan; word count: 1628, 31 surviving findings, 31 fixed   │
+│ Free with free models. Session remaining: $150.00.                           │
+│ Session limit: Applies to this session only; resets each local calendar day. │
+│ New sessions have separate ledgers.                                          │
+│ > [Y] Run this step · free (recommended)                                     │
+│   [q] Back to my result · free                                               │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ↑/↓ Choose · Enter Use selected · Y Run · Esc/q Back · F1 Help               │
+└──────────────────────────────────────────────────────────────────────────────┘

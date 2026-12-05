@@ -1,0 +1,7 @@
+{
+  "counter": 165,
+  "launches": 1,
+  "checks": 1,
+  "started_epoch": 1796468825.6091337,
+  "reason": "Live app holds unlinked WAL/SHM; path-only readers became stale. Recorder switching to isolated fd-copy snapshots; no app restart."
+}

@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · Resumed: 5 messages · FREE: sup
+Free models: no charge
+Members · super · ultra · nano
+   Accounted cost for this PRD stage at save: $0.00. Provider-reported: $0.00.
+   Conservative estimates awaiting receipts: $0.00. Source: settled attempt
+   ledger; excludes earlier chain stages. Unresolved receipts: 1.
+   PRD saved to local-first-task-tr…-79a9758f1f27-prd.md
+   F7 details: export this earlier result
+
+ BASS_ACKWARDS_PRD
+   Failed
+   The judge could not finish this step.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   F7 details: export this earlier result
+
+ CONTEST
+   BASS ACKWARDS
+   freezing done
+
+  judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

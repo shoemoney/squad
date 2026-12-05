@@ -1,0 +1,26 @@
+[
+  {
+    "fd": "18",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db",
+    "size": 2957312,
+    "inode": 36339139
+  },
+  {
+    "fd": "19",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db-wal (deleted)",
+    "size": 4445512,
+    "inode": 36339138
+  },
+  {
+    "fd": "20",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db-shm (deleted)",
+    "size": 32768,
+    "inode": 36339140
+  },
+  {
+    "fd": "22",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db",
+    "size": 2957312,
+    "inode": 36339139
+  }
+]

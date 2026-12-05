@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[1m[38;2;255;210;63m┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mStatus details[0m[38;2;255;255;255m[48;2;0;0;0m                                                               [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Saved material                                                               [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Negative Nancy: using the saved plan and original question                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m                                                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Original question: Design a local-first task tracker for one person. It must [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m work offline, let users add, edit, complete and search tasks, and export a   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m backup they can restore. Keep the first version small. Include concrete      [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m acceptance tests, failure recovery, and an implementation plan.              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Saved plan:                                                                  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m # Local-First Task Tracker — v1 (Revised, Findings Addressed)                [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m                                                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m ## Overview                                                                  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m One self-contained HTML file (`task.html`, ~15 KB) running from `file://` or [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m static host. IndexedDB for data, Service Worker for offline shell, dual-path [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m backup/restore (File System Access API + download/upload fallback). No       [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m build, deps, or external requests.                                           [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m                                                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Status details · / search · Tab index                               [38;2;255;255;255m [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 245 · PgDn more                                                     [38;2;255;255;255m [1m[38;2;255;210;63m│
+└[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m────────┘
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

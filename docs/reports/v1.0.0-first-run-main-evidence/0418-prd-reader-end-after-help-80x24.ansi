@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mdesign-a-local-first-1-prd.md
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Unrecorded acceptance check, Unrecorded acceptance check
+  [1;3mOriginal request, dependency and review checks[0m[38;2;255;255;255m[48;2;0;0;0m
+  Coverage incomplete: original request terms missing from requirements/tasks:
+  backup, failure. Review before implementation.
+  [1;3mPRD stage accounting[0m[38;2;255;255;255m[48;2;0;0;0m
+  Accounted cost for this PRD stage at save: $0.00. Provider-reported: $0.00.
+  Conservative estimates awaiting receipts: $0.00. Source: settled attempt
+  ledger; excludes earlier chain stages. Unresolved receipts: 0.
+  [1;3mAssembly disclosure and complete source trees[0m[38;2;255;255;255m[48;2;0;0;0m
+  This specification was assembled without a judge merge. No judge consensus
+  is claimed. The complete accepted source trees below preserve every original
+  task, owner, precondition, risk, mapping and dependency, including any
+  abbreviated index fields.
+  Source code is retained in Run details.
+  [1;3mProvenance[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Retained source tasks 1: nano, ultra — Deterministically assembled from
+    accepted saved tree nodes.
+  • Retained source tasks 2: ultra, super — Deterministically assembled from
+    accepted saved tree nodes.
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

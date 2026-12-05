@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+[1m[38;2;255;210;63m┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
+│[0m[38;2;255;255;255m[48;2;0;0;0m   [38;2;230;200;120mexportedAt, tasks}[38;2;255;255;255m. Import detects: array → legacy v1; object with         [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   [38;2;230;200;120mschemaVersion[38;2;255;255;255m → that version. Migration keys off [38;2;230;200;120mschemaVersion[38;2;255;255;255m. AT-15      [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   verifies legacy array import.                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   [F6] fixed: SW uses versioned cache [38;2;230;200;120m'task-v1'[38;2;255;255;255m. Install caches [38;2;230;200;120mtask.html[38;2;255;255;255m.   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   Activate deletes non-matching caches. [38;2;230;200;120mclients.claim()[38;2;255;255;255m takes control        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   immediately. [38;2;230;200;120mcontrollerchange[38;2;255;255;255m listener triggers one-time reload for        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   fresh HTML. AT-16 verifies update behavior.                                [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   [F7] fixed: Proactive quota monitoring via [38;2;230;200;120mnavigator.storage.estimate()[38;2;255;255;255m    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   before writes. At 80% usage, toast prompts “Storage nearing limit —        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   export & clear completed?” with one-click action. On [38;2;230;200;120mQuotaExceededError[38;2;255;255;255m,   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   same toast with action. “Clear Completed” exports first, then runs         [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   [38;2;230;200;120mclearCompleted()[38;2;255;255;255m in transaction. Reduces manual recovery while keeping     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   user control.                                                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   Session: 01a245d9-fd91-7638-af55-82e6e3a65c2e                              [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m   Esc: return to room · Ctrl+C: cancel / quit                                [1m[38;2;255;210;63m│
+└──────────────────────────────────────────────────────────────────────────────┘
+[0m[38;2;145;149;157m[48;2;0;0;0m  ultra: this attempt 0:33 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

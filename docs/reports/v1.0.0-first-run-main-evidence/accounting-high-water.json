@@ -1,0 +1,14 @@
+{
+  "max_model_requests": 127,
+  "max_HTTP_upper": 173,
+  "decreases": [
+    {
+      "utc": "2026-12-05T11:36:18Z",
+      "field": "provider_HTTP_upper",
+      "observed": 140,
+      "retained": 146
+    }
+  ],
+  "receipt_GET_upper_backoff": 7,
+  "judge_repair_metadata_upper": 8
+}

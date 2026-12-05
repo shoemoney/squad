@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 2 replies in progress
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  HTML. AT-16 verifies update behavior.
+[38;2;167;139;250m [38;2;255;255;255m  [F7] fixed: Proactive quota monitoring via [38;2;230;200;120mnavigator.storage.estimate()[38;2;255;255;255m
+[38;2;167;139;250m [38;2;255;255;255m  before writes. At 80% usage, toast prompts “Storage nearing limit — export
+[38;2;167;139;250m [38;2;255;255;255m  & clear completed?” with one-click action. On [38;2;230;200;120mQuotaExceededError[38;2;255;255;255m, same
+[38;2;167;139;250m [38;2;255;255;255m  toast with action. “Clear Completed” exports first, then runs
+[38;2;167;139;250m [38;2;255;255;255m  [38;2;230;200;120mclearCompleted()[38;2;255;255;255m in transaction. Reduces manual recovery while keeping user
+[38;2;167;139;250m [38;2;255;255;255m  control.
+[38;2;167;139;250m [38;2;255;255;255m
+ [1mme · complete
+[0m[38;2;255;255;255m[48;2;0;0;0m   Negative Nancy: using the saved plan and original question
+   Saved plan · F7 to view
+
+[38;2;224;130;90m [38;2;255;255;255mReasons this will fail
+[38;2;224;130;90m [38;2;255;255;255mattacking · step 2
+[38;2;224;130;90m [38;2;255;255;255mNext: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when
+[38;2;224;130;90m [38;2;255;255;255midle: leave
+[38;2;224;130;90m [38;2;255;255;255m
+  ultra: this attempt 0:43 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mdesign-a-local-first-1-prd.md
+  [38;2;230;233;239m caches [38;2;145;149;157m`task.html`[38;2;230;233;239m. Activate deletes non-mat","id":"F6","status":"fixed"}[38;2;255;255;255m
+  [1;3mImported finding excerpt 7[0m[38;2;255;255;255m[48;2;0;0;0m
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  [38;2;230;233;239m{"detail":{"title":"IndexedDB quota overflow requires manual recovery"},"[38;2;255;255;255m
+  [38;2;230;233;239mhandling":"fixed: Proactive quota monitoring via [38;2;145;149;157m`navigator.storage.estimate[38;2;255;255;255m
+  [38;2;145;149;157m()`[38;2;230;233;239m before writes. At 80% usage","id":"F7","status":"fixed"}[38;2;255;255;255m
+  [1;3mImported finding excerpt 8[0m[38;2;255;255;255m[48;2;0;0;0m
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  [38;2;230;233;239m{"detail":{"title":"localStorage fallback lacks transactions"},"handling":"[38;2;255;255;255m
+  [38;2;230;233;239mRaised after revision; not yet handled.","id":"F8","status":"surviving"}[38;2;255;255;255m
+  [1;3mImported finding excerpt 9[0m[38;2;255;255;255m[48;2;0;0;0m
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+  [38;2;230;233;239m{"detail":{"title":"Service Worker unsupported on file://"},"handling":"[38;2;255;255;255m
+  [38;2;230;233;239mService Worker is removed from the v1 file:// delivery path. Offline on file[38;2;255;255;255m
+  [38;2;230;233;239m:// works because ta","id":"F9","status":"fixed"}[38;2;255;255;255m
+  [1;3mImported finding excerpt 10[0m[38;2;255;255;255m[48;2;0;0;0m
+  Exact admitted excerpt; complete originals remain in the saved plan/finding
+  ledger.
+Result · 83%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

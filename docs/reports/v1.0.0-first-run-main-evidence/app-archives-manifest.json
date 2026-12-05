@@ -1,0 +1,16 @@
+[
+  "app-archives/.local/share/squad/writer-version.lock",
+  "app-archives/.local/share/squad/writer-version.json",
+  "app-archives/.local/share/squad/menu-preferences.json",
+  "app-archives/.local/share/squad/sessions.lock",
+  "app-archives/.local/share/squad/catalog/models.json",
+  "app-archives/.local/share/squad/catalog/hints.json",
+  "app-archives/.local/share/squad/catalog/previous.json",
+  "app-archives/.local/share/squad/logs/squad.jsonl",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/main.lock",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/session-roster.json",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/plan-chains.json",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/results/01a245e2-8e1a-72b1-a90e-f6468c9820b5-nancy.md",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/exports/local-first-task-tracker-v1-prd-01a245f0-f32a-702c-bfc5-79a9758f1f27-prd.md",
+  "app-archives/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/exports/specification-assembled-from-retained-planning-t-01a245fe-e98a-737d-8ad9-f09fda0b5c3a-prd.md"
+]

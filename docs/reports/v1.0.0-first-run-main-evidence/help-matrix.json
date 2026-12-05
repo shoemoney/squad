@@ -1,0 +1,1466 @@
+[
+  {
+    "t": 10.307,
+    "utc": "2026-12-05T10:57:23.510109+00:00",
+    "kind": "help-check",
+    "label": "key-setup",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 17.142,
+    "utc": "2026-12-05T10:57:30.344790+00:00",
+    "kind": "help-check",
+    "label": "scan-consent",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 21.525,
+    "utc": "2026-12-05T10:57:34.728719+00:00",
+    "kind": "help-check",
+    "label": "scanning-models",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 39.192,
+    "utc": "2026-12-05T10:57:52.394789+00:00",
+    "kind": "help-check",
+    "label": "default-free-model-picker",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 45.529,
+    "utc": "2026-12-05T10:57:58.731945+00:00",
+    "kind": "help-check",
+    "label": "start-build-plan",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 47.515,
+    "utc": "2026-12-05T10:58:00.718125+00:00",
+    "kind": "help-check",
+    "label": "build-plan-modes",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 54.766,
+    "utc": "2026-12-05T10:58:07.969499+00:00",
+    "kind": "help-check",
+    "label": "tournament-goal-entry",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 56.768,
+    "utc": "2026-12-05T10:58:09.971346+00:00",
+    "kind": "help-check",
+    "label": "tournament-draft-preservation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 63.082,
+    "utc": "2026-12-05T10:58:16.285084+00:00",
+    "kind": "help-check",
+    "label": "tournament-participants",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 74.874,
+    "utc": "2026-12-05T10:58:28.077340+00:00",
+    "kind": "help-check",
+    "label": "tournament-answering",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 152.947,
+    "utc": "2026-12-05T10:59:46.149875+00:00",
+    "kind": "help-check",
+    "label": "tournament-final-round",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 218.097,
+    "utc": "2026-12-05T11:00:51.299752+00:00",
+    "kind": "help-check",
+    "label": "tournament-saved-result",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 220.086,
+    "utc": "2026-12-05T11:00:53.289164+00:00",
+    "kind": "help-check",
+    "label": "blow-it-up-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 226.438,
+    "utc": "2026-12-05T11:00:59.641392+00:00",
+    "kind": "help-check",
+    "label": "attack-running",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 321.125,
+    "utc": "2026-12-05T11:02:34.327959+00:00",
+    "kind": "help-check",
+    "label": "attack-challenging",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 377.948,
+    "utc": "2026-12-05T11:03:31.150874+00:00",
+    "kind": "help-check",
+    "label": "attack-ruling",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 424.042,
+    "utc": "2026-12-05T11:04:17.245478+00:00",
+    "kind": "help-check",
+    "label": "attack-saved-findings",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 426.045,
+    "utc": "2026-12-05T11:04:19.248698+00:00",
+    "kind": "help-check",
+    "label": "patch-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 435.758,
+    "utc": "2026-12-05T11:04:28.961065+00:00",
+    "kind": "help-check",
+    "label": "patch-running",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 565.605,
+    "utc": "2026-12-05T11:06:38.808490+00:00",
+    "kind": "help-check",
+    "label": "patch-saved-result",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 567.596,
+    "utc": "2026-12-05T11:06:40.798861+00:00",
+    "kind": "help-check",
+    "label": "nancy-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 573.877,
+    "utc": "2026-12-05T11:06:47.080614+00:00",
+    "kind": "help-check",
+    "label": "nancy-running-first-step",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 66.06,
+    "utc": "2026-12-05T11:08:11.669195+00:00",
+    "kind": "help-check",
+    "label": "nancy-second-attack",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 145.634,
+    "utc": "2026-12-05T11:09:31.243587+00:00",
+    "kind": "help-check",
+    "label": "nancy-f7-details-help",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 202.873,
+    "utc": "2026-12-05T11:10:28.481680+00:00",
+    "kind": "help-check",
+    "label": "nancy-third-attack",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 310.886,
+    "utc": "2026-12-05T11:12:16.495429+00:00",
+    "kind": "help-check",
+    "label": "nancy-revising",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 451.222,
+    "utc": "2026-12-05T11:14:36.830924+00:00",
+    "kind": "help-check",
+    "label": "nancy-cost-unknown",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 505.396,
+    "utc": "2026-12-05T11:15:31.004663+00:00",
+    "kind": "help-check",
+    "label": "nancy-super-revision",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 544.578,
+    "utc": "2026-12-05T11:16:10.187441+00:00",
+    "kind": "help-check",
+    "label": "nancy-retested-plan",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 719.834,
+    "utc": "2026-12-05T11:19:05.442873+00:00",
+    "kind": "help-check",
+    "label": "nancy-sixth-attack",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 796.722,
+    "utc": "2026-12-05T11:20:22.331162+00:00",
+    "kind": "help-check",
+    "label": "nancy-final-attack",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 915.747,
+    "utc": "2026-12-05T11:22:21.355815+00:00",
+    "kind": "help-check",
+    "label": "nancy-saved-result",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 917.795,
+    "utc": "2026-12-05T11:22:23.404466+00:00",
+    "kind": "help-check",
+    "label": "prd-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 924.848,
+    "utc": "2026-12-05T11:22:30.457542+00:00",
+    "kind": "help-check",
+    "label": "prd-starting",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 1018.026,
+    "utc": "2026-12-05T11:24:03.634834+00:00",
+    "kind": "help-check",
+    "label": "prd-building-trees",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 1112.558,
+    "utc": "2026-12-05T11:25:38.166980+00:00",
+    "kind": "help-check",
+    "label": "prd-nano-to-ultra",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 1358.054,
+    "utc": "2026-12-05T11:29:43.662970+00:00",
+    "kind": "help-check",
+    "label": "prd-reviewing",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 1464.024,
+    "utc": "2026-12-05T11:31:29.633349+00:00",
+    "kind": "help-check",
+    "label": "prd-review-revision-table",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1537.54,
+    "utc": "2026-12-05T11:32:43.149468+00:00",
+    "kind": "help-check",
+    "label": "prd-rate-limit-failure",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1564.516,
+    "utc": "2026-12-05T11:33:10.124693+00:00",
+    "kind": "help-check",
+    "label": "prd-free-recovery-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1645.877,
+    "utc": "2026-12-05T11:34:31.485721+00:00",
+    "kind": "help-check",
+    "label": "prd-second-rate-limit-failure",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1756.433,
+    "utc": "2026-12-05T11:36:22.042539+00:00",
+    "kind": "help-check",
+    "label": "change-judge-free-scan-consent",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1771.545,
+    "utc": "2026-12-05T11:36:37.153824+00:00",
+    "kind": "help-check",
+    "label": "judge-repair-scanning",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1788.662,
+    "utc": "2026-12-05T11:36:54.270827+00:00",
+    "kind": "help-check",
+    "label": "fresh-free-judge-picker",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1807.394,
+    "utc": "2026-12-05T11:37:13.003605+00:00",
+    "kind": "help-check",
+    "label": "repaired-room-opening",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1837.641,
+    "utc": "2026-12-05T11:37:43.250418+00:00",
+    "kind": "help-check",
+    "label": "repaired-prd-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1839.996,
+    "utc": "2026-12-05T11:37:45.605050+00:00",
+    "kind": "help-check",
+    "label": "prd-recovery-phase-defining-done",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 1863.861,
+    "utc": "2026-12-05T11:38:09.469791+00:00",
+    "kind": "help-check",
+    "label": "summary-prd-confirmation",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 1878.23,
+    "utc": "2026-12-05T11:38:23.838826+00:00",
+    "kind": "help-check",
+    "label": "prd-recovery-phase-freezing-done",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 2074.276,
+    "utc": "2026-12-05T11:41:39.885052+00:00",
+    "kind": "help-check",
+    "label": "prd-recovery-phase-building-trees",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2276.441,
+    "utc": "2026-12-05T11:45:02.049813+00:00",
+    "kind": "help-check",
+    "label": "prd-recovery-phase-merging",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      }
+    ]
+  },
+  {
+    "t": 2691.124,
+    "utc": "2026-12-05T11:51:56.733084+00:00",
+    "kind": "help-check",
+    "label": "prd-saved-result",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2693.297,
+    "utc": "2026-12-05T11:51:58.906278+00:00",
+    "kind": "help-check",
+    "label": "prd-reader-start",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2813.423,
+    "utc": "2026-12-05T11:53:59.032350+00:00",
+    "kind": "help-check",
+    "label": "prd-reader-end",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2822.273,
+    "utc": "2026-12-05T11:54:07.881924+00:00",
+    "kind": "help-check",
+    "label": "prd-technical-details",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2828.743,
+    "utc": "2026-12-05T11:54:14.352201+00:00",
+    "kind": "help-check",
+    "label": "room-after-prd",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2843.773,
+    "utc": "2026-12-05T11:54:29.381896+00:00",
+    "kind": "help-check",
+    "label": "documented-resume",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": false
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2851.174,
+    "utc": "2026-12-05T11:54:36.783451+00:00",
+    "kind": "help-check",
+    "label": "resumed-result-stable",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2853.342,
+    "utc": "2026-12-05T11:54:38.950836+00:00",
+    "kind": "help-check",
+    "label": "resumed-prd-reader",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2855.477,
+    "utc": "2026-12-05T11:54:41.085846+00:00",
+    "kind": "help-check",
+    "label": "resumed-room",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  },
+  {
+    "t": 2864.351,
+    "utc": "2026-12-05T11:54:49.959787+00:00",
+    "kind": "help-check",
+    "label": "guided-room-after-resume",
+    "results": [
+      {
+        "size": [
+          80,
+          24
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      },
+      {
+        "size": [
+          120,
+          36
+        ],
+        "help_changed": true,
+        "restored_exactly": true
+      }
+    ]
+  }
+]

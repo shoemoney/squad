@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+          ┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────────────────────────┐
+          │ Status details                                                                                   │
+          │ What can I do here?                                                                              │
+          │ Saved material                                                                                   │
+          │ Negative Nancy: using the saved plan and original question                                       │
+          │                                                                                                  │
+          │ Original question: Design a local-first task tracker for one person. It must work offline, let   │
+          │ users add, edit, complete and search tasks, and export a backup they can restore. Keep the first │
+          │ version small. Include concrete acceptance tests, failure recovery, and an implementation plan.  │
+          │ Saved plan:                                                                                      │
+          │ # Local-First Task Tracker — v1 (Revised, Findings Addressed)                                    │
+          │                                                                                                  │
+          │ ## Overview                                                                                      │
+          │ One self-contained HTML file (`task.html`, ~15 KB) running from `file://` or static host.        │
+          │ IndexedDB for data, Service Worker for offline shell, dual-path backup/restore (File System      │
+          │ Access API + download/upload fallback). No build, deps, or external requests.                    │
+          │                                                                                                  │
+          │ ## Data Model                                                                                    │
+          │ ```typescript                                                                                    │
+          │ interface Task {                                                                                 │
+          │   id: string;           // crypto.randomUUID()                                                   │
+          │   title: string;        // 1–200 chars, required                                                 │
+          │   notes: string;        // optional, ≤5000 chars                                                 │
+          │   completed: boolean;                                                                            │
+          │   createdAt: number;    // epoch ms                                                              │
+          │   updatedAt: number;    // epoch ms                                                              │
+          │   completedAt?: number; // set when completed=true                                               │
+          │ }                                                                                                │
+          │ ```                                                                                              │
+          │ Storage: IndexedDB `TaskDB` v1, store `tasks` keyed by `id`, index `by-updated` on `updatedAt`   │
+          │ desc.                                                                                            │
+          │ Topics: Status details · / search · Tab index                                                    │
+          │ 1-30 of 218 · PgDn more                                                                          │
+          └ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────────────────────────┘
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

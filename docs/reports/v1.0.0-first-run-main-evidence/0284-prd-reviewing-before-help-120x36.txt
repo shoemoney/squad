@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge
+super · FREE              (), then a Math.random() + monotonic counter fallback with a uniqueness check against
+ready                     existing IDs, so ID generation never fails on file:// or older browsers.
+233019 tok · $0.00      • Finding 28 · addressed: Removed: there is no build step and no CSP hash in v1, so
+ultra · FREE              minification cannot change a nonexistent hash.
+ready                   • Finding 48 · addressed: Ordering is done in JavaScript after getAll(): updatedAt descending,
+203435 tok · $0.00        then id ascending. The IndexedDB index is used only for storage/query support, never to
+nano · FREE               enforce tiebreaker order, so equal timestamps are deterministic.
+ready                   • Finding 29 · addressed: Native  is removed. Modals are custom divs with role="dialog", aria-
+226682 tok · $0.00        modal, focus management, and Esc-close, working in all supported Safari versions.
+                        • Finding 49 · addressed: light-dark() is removed. Theming uses CSS custom properties with a
+                          prefers-color-scheme media query and a manual .light/.dark class, falling back to light on
+                          old browsers.
+                        • Finding 30 · addressed: Export on file:// never relies solely on . The blob download is
+                          attempted, and the JSON is always presented in a copyable textarea with clipboard copy as
+                          the guaranteed fallback, so Firefox/Safari blocks do not cause silent export failure.
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        31 failure reasons remain. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        revising
+                        BACKWARD TREES
+                        3 trees (collapsed)
+
+  judge: this attempt 0:05 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

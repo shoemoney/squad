@@ -1,0 +1,24 @@
+Rate limited (429)
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Choose the next step                                                         │
+│ What can I do here?                                                          │
+│ Wait for the provider's retry-after time, then retry or choose another       │
+│ model; your draft is kept.                                                   │
+│ Rate limited (429)                                                           │
+│ Wait for the provider's retry-after time, then retry or choose another       │
+│ model. Your result and material are kept.                                    │
+│ Choose your next step. Enter chooses the highlighted option; Esc leaves the  │
+│ result; Ctrl+C cancels work; idle Ctrl+C quits.                              │
+│ Rate limited (429)                                                           │
+│ This bass ackwards prd stopped before it produced a final result. Everything │
+│ it had produced by then is listed below; nothing here is a verdict. judge    │
+│ was rate limited; that reply did not contribute to the result.               │
+│ Saved to design-a-local-first-1-partial-prd-2.md                             │
+│ Wait for the provider's retry-after time, then retry or choose another       │
+│ model; your draft is kept.                                                   │
+│ Now what?                                                                    │
+│ The same request failed 2 times. Repeating it unchanged will not repair it.  │
+│ Topics: Choose the next step · / search · Tab index                          │
+│ 1-18 of 87 · PgDn more                                                       │
+└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -1,0 +1,24 @@
+design-a-local-first-1-prd.md
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Read the result                                                              │
+│ What can I do here?                                                          │
+│ You are reading the retained result inside its action menu. Up/Down or j and │
+│ k scroll one line; PageUp/PageDown move one page; Home or g goes to the      │
+│ start, End or G to the end. The footer shows position and the end of the     │
+│ document. Technical run details are hidden initially; use the details toggle │
+│ to read identifiers, provenance and export commands. Toggle back to restore  │
+│ your result position. Esc from details returns to the result; Esc or v from  │
+│ the result returns to the same options. q leaves the result for the start    │
+│ menu or room. Ctrl+C exits Squad.                                            │
+│ Local keys                                                                   │
+│ d: Toggle technical run details / return to result                           │
+│ Up: Read earlier lines                                                       │
+│ Down: Read later lines                                                       │
+│ PgUp: Read the previous page                                                 │
+│ PgDn: Read the next page                                                     │
+│ Home: Start of document (also g)                                             │
+│ g: Start of document                                                         │
+│ Topics: Read the result · / search · Tab index                               │
+│ 1-18 of 46 · PgDn more                                                       │
+└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘
+PgUp/Dn Home/End · d: result · Esc: result · Enter/q: room · F1

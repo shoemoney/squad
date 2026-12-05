@@ -1,0 +1,1 @@
+{"members":[{"nick":"super","model":"nvidia/nemotron-3.5-super-vl:free","effort":null},{"nick":"ultra","model":"nvidia/nemotron-3-ultra-550b-a55b:free","effort":null},{"nick":"nano","model":"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","effort":null}],"judge":"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","judge_effort":"high","paid":false}

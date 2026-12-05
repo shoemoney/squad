@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · Resumed: 5 messages · FREE: sup
+[1m[38;2;255;210;63m┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mErrors and recovery[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Provider calls have time and silence limits. F7 opens per-member call        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m details; Esc closes help.                                                    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Read the diagnostic before retrying. Only failed ordinary replies that have  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m not been retried offer t; cancelled replies: send again (Up recalls it);     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m contest work: wait while it runs, or rerun after it ends; /help lists        [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m recovery topics.                                                             [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m F6: Focus                                                                    [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m /help: Open contextual help                                                  [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mIf this went wrong[0m[38;2;255;255;255m[48;2;0;0;0m                                                           [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m the selected --env-file (default .env) or environment.                       [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m 429: rate limited; wait for any provider retry-after detail before retrying. [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m 5xx or network: temporary provider problem; retry or ask another member.     [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Errors and recovery · / search · Tab index                          [38;2;255;255;255m [1m[38;2;255;210;63m│
+│[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 28 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m│
+└[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m────────┘
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

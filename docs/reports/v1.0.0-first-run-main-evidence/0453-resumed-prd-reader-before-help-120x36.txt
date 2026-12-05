@@ -1,0 +1,36 @@
+design-a-local-first-1-prd.md
+               Specification assembled from retained planning trees
+               A PRD with 2 milestones and 5 acceptance checks. Checks have findings;
+               review the PRD structure checks below. judge returned an unusable reply;
+               that reply did not contribute to the result. nano
+               returned an unusable reply; that reply did not contribute to the result.
+               Input coverage: partial coverage from an extractive summary. Complete original plan and
+               findings remain saved; verify omitted evidence before implementation.
+               Overview
+               This specification was assembled without a judge merge from accepted saved trees. Recorded
+               source tasks and dependencies are retained; no judge consensus is claimed. Full accepted
+               trees are reproduced in the source appendix.
+               Requirements
+               • Export tasks and verify JSON contains schemaVersion, exportedAt, and tasks array.
+               • Simulate IndexedDB disabled, add tasks, and verify they appear using localStorage
+                 fallback.
+               • Close app abruptly (power loss), reopen, and confirm tasks persist with correct
+                 completion status.
+               • Generate tasks offline; verify each has a unique, non‑empty string ID.
+               • Search matches case-insensitive title substrings and notes, shows only matches, and
+                 clearing the box restores all tasks.
+               Definition of done
+               • Done item 1 — Export tasks and verify JSON contains schemaVersion, exportedAt, and tasks
+                 array. (verified by: Inspect exported file for schemaVersion and tasks array; support: 2
+                 members)
+               • Done item 2 — Simulate IndexedDB disabled, add tasks, and verify they appear using
+                 localStorage fallback. (verified by: Verify tasks appear and localStorage key contains
+                 task data; support: 2 members)
+               • Done item 3 — Close app abruptly (power loss), reopen, and confirm tasks persist with
+                 correct completion status. (verified by: Check tasks persist after restart with correct
+                 completion status; support: 2 members)
+               • Done item 4 — Generate tasks offline; verify each has a unique, non‑empty string ID. (
+                 verified by: Inspect generated IDs are non‑empty strings and unique; support: 2 members)
+               • Done item 5 — Search matches case-insensitive title substrings and notes, shows only
+Result · 8%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,36 @@
+[38;2;255;255;255m[48;2;0;0;0mChange the judge
+Current judge: baidu/ernie-5.5-flash-preview:free
+All 3 room members and saved PRD trees are kept. Same price class first.
+
+[1;7m[38;2;255;210;63m> 1. [a] nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (FREE $0.00) (recommended)
+[0m[38;2;255;255;255m[48;2;0;0;0m  2. [b] nvidia/nemotron-3-ultra-550b-a55b:free (FREE $0.00)
+  3. [c] nvidia/nemotron-3.5-super-vl:free (FREE $0.00)
+  4. [d] particle-ai/particle-1:free (FREE $0.00)
+  5. [e] stealth/tinsel-alpha (FREE $0.00)
+  6. [r] Rescan judges
+  7. [q] Back to the failed PRD
+
+    [38;2;145;149;157mSave only this fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider work.
+[38;2;255;255;255m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ j/k choose · Enter use selected · r rescan · Esc/q back with saved trees

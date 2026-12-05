@@ -1,0 +1,36 @@
+Change the judge
+Current ju┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────────────────────────┐
+All 3 room│ Choose models                                                                                    │
+          │ What can I do here?                                                                              │
+> 1. [a] n│ Change the judge                                                                                 │
+  2. [b] n│ Current judge: baidu/ernie-5.5-flash-preview:free                                                │
+  3. [c] n│ All 3 room members and saved PRD trees are kept. Same price class first.                         │
+  4. [d] p│ Enter chooses nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (FREE $0.00) (recommended)      │
+  5. [e] s│ (preselected).                                                                                   │
+  6. [r] R│ a: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (FREE $0.00) (recommended). Save only this │
+  7. [q] B│ fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider     │
+          │ work.                                                                                            │
+    Save o│ b: nvidia/nemotron-3-ultra-550b-a55b:free (FREE $0.00). Save only this fresh judge; keep all     │r work.
+          │ room members and saved PRD trees. Review the PRD quote before provider work.                     │
+          │ c: nvidia/nemotron-3.5-super-vl:free (FREE $0.00). Save only this fresh judge; keep all room     │
+          │ members and saved PRD trees. Review the PRD quote before provider work.                          │
+          │ d: particle-ai/particle-1:free (FREE $0.00). Save only this fresh judge; keep all room members   │
+          │ and saved PRD trees. Review the PRD quote before provider work. The full model check has not     │
+          │ finished. F1 shows this judge’s check results.                                                   │
+          │ e: stealth/tinsel-alpha (FREE $0.00). Save only this fresh judge; keep all room members and      │
+          │ saved PRD trees. Review the PRD quote before provider work. The full model check has not         │
+          │ finished. F1 shows this judge’s check results.                                                   │
+          │ r: Rescan judges. Recheck health within the same approved budget                                 │
+          │ q: Back to the failed PRD. No judge, member or saved tree changes                                │
+          │ Failed physical bindings remain excluded. No provider work or configuration change starts while  │
+          │ reading help. Esc closes help and restores this decision.                                        │
+          │ Choose models: 6 ready; 3 selected.                                                              │
+          │ Ready means a short ranking check passed. Proven means the full recorded model check passed. A   │
+          │ recorded plan contest alone does not complete that check. These checks cannot guarantee future   │
+          │ answers or availability. Technical check evidence appears below.                                 │
+          │ Highlighted member super: Answered · ready: Passed a short ranking check; returned a usable vote │
+          │ for each entry                                                                                   │
+          │ Topics: Choose models · / search · Tab index                                                     │
+          │ 1-30 of 56 · PgDn more                                                                           │
+          └ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────────────────────────┘
+↑/↓ j/k choose · Enter use selected · r rescan · Esc/q back with saved trees

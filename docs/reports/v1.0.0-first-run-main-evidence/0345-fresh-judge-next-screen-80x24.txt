@@ -1,0 +1,24 @@
+┌ Squad · Opening your room ───────────────────────────────────────────────────┐
+│ Checking that each model answers…  0 of 4 · 0.0s                             │
+│                                                                              │
+│   [ ] super               · waiting for an answer                            │
+│   [ ] ultra               · waiting for an answer                            │
+│   [ ] nano                · waiting for an answer                            │
+│   [ ] judge (nano)        · waiting for an answer                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Ctrl+C Quit · ? Help                                                         │
+└──────────────────────────────────────────────────────────────────────────────┘

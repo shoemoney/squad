@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+Members · super · ultra · nano
+   HTML. AT-16 verifies update behavior.
+   [F7] fixed: Proactive quota monitoring via navigator.storage.estimate()
+   before writes. At 80% usage, toast prompts “Storage nearing limit — export
+   & clear completed?” with one-click action. On QuotaExceededError, same
+   toast with action. “Clear Completed” exports first, then runs
+   clearCompleted() in transaction. Reduces manual recovery while keeping user
+   control.
+
+ me · complete
+   Negative Nancy: using the saved plan and original question
+   Saved plan · F7 to view
+
+ Reasons this will fail
+ attacking · step 7
+ Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when
+ idle: leave
+
+  nano: this attempt 0:21 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

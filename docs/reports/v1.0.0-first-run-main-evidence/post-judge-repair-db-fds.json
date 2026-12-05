@@ -1,0 +1,18 @@
+[
+  {
+    "fd": "10",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db"
+  },
+  {
+    "fd": "11",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db-wal"
+  },
+  {
+    "fd": "12",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db-shm"
+  },
+  {
+    "fd": "22",
+    "path": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db"
+  }
+]

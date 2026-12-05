@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · Resumed: 5 messages · FREE: Super, Ultra, Nano
+Free models: no charge
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan (recommended)                                                                                  │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: free with free models.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                              ],
+                              "reachesToday": false,
+                              "todayAssumptions": [
+                                "Single HTML file can be opened directly in a modern browser.",
+                                "Browser supports IndexedDB or localStorage at file:// origin.",
+                                "SubtleCrypto or getRandomValues available for ID generation.",
+                                "Tester can simulate IndexedDB disabled and abrupt app close.",
+                                "QA can execute D1-D5 acceptance tests against the release candidate."
+                              ]
+                            }
+                          }
+                        ]
+                        PRD saved to specification-assem…-f09fda0b5c3a-prd.md
+                        /save · /export bass_ackwards_prd · F7 details
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

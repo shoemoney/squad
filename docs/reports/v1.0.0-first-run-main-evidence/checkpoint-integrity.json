@@ -1,0 +1,1938 @@
+[
+  {
+    "path": "checkpoints/0286-prd-reviewing/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0286-prd-reviewing/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0286-prd-reviewing/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0030-save-default-free-roster/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0030-save-default-free-roster/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0030-save-default-free-roster/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0323-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0323-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0323-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0455-resumed-prd-reader/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0455-resumed-prd-reader/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0455-resumed-prd-reader/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0309-run-offered-free-prd-recovery/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0309-run-offered-free-prd-recovery/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0309-run-offered-free-prd-recovery/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0462-resumed-room/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0462-resumed-room/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0462-resumed-room/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0088-default-blow-it-up/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0088-default-blow-it-up/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0088-default-blow-it-up/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-nancy-running-first-step/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-nancy-running-first-step/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-nancy-running-first-step/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0449-read-resumed-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0449-read-resumed-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0449-read-resumed-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0051-task-tracker-brief/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0051-task-tracker-brief/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0051-task-tracker-brief/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0133-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0133-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0133-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0015-default-free-scan/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0015-default-free-scan/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0359-repaired-prd-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0359-repaired-prd-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0359-repaired-prd-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0125-attack-saved-findings/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0125-attack-saved-findings/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0125-attack-saved-findings/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0381-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0381-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0381-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0329-change-judge-free-scan-consent/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0329-change-judge-free-scan-consent/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0329-change-judge-free-scan-consent/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0132-patch-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0132-patch-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0132-patch-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0256-run-free-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0256-run-free-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0256-run-free-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0422-prd-technical-details/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0422-prd-technical-details/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0422-prd-technical-details/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0469-guided-room-after-resume/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0469-guided-room-after-resume/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0469-guided-room-after-resume/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-prd-starting/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-prd-starting/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0262-prd-starting/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0398-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0398-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0398-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0103-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0103-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0103-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0201-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0201-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0201-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-prd-nano-to-ultra/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-prd-nano-to-ultra/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-prd-nano-to-ultra/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-close-nancy-details/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-close-nancy-details/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0185-close-nancy-details/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0310-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0310-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0310-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0023-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0023-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0023-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0202-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0202-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0202-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0400-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0400-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0400-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0094-blow-it-up-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0094-blow-it-up-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0094-blow-it-up-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0401-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0401-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0401-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-prd-reader-start/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-prd-reader-start/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0414-prd-reader-start/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0352-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0352-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0352-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0057-tournament-draft-preservation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0057-tournament-draft-preservation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0057-tournament-draft-preservation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0248-default-write-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0248-default-write-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0248-default-write-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0240-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0240-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0240-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0050-tournament-goal-entry/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0050-tournament-goal-entry/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0050-tournament-goal-entry/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0014-scan-consent/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0014-scan-consent/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0096-run-free-attack/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0096-run-free-attack/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0096-run-free-attack/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-tournament-answering/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-tournament-answering/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-tournament-answering/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0036-start-build-plan/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0036-start-build-plan/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0036-start-build-plan/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0044-choose-tournament/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0044-choose-tournament/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0044-choose-tournament/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0254-prd-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0254-prd-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0254-prd-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-prd-building-trees/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-prd-building-trees/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-prd-building-trees/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0415-prd-reader-end/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0415-prd-reader-end/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0415-prd-reader-end/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0126-default-patch/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0126-default-patch/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0126-default-patch/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0150-default-negative-nancy/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0150-default-negative-nancy/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0150-default-negative-nancy/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0087-tournament-saved-result/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0087-tournament-saved-result/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0087-tournament-saved-result/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0173-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0173-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0173-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0278-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0278-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0278-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0279-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0279-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0279-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0361-run-prd-with-nano-judge/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0361-run-prd-with-nano-judge/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0361-run-prd-with-nano-judge/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0448-resumed-result-stable/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0448-resumed-result-stable/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0448-resumed-result-stable/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0428-prd-technical-details/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0428-prd-technical-details/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0428-prd-technical-details/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0336-judge-repair-scanning/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0336-judge-repair-scanning/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0336-judge-repair-scanning/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0193-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0193-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0193-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0269-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0134-run-free-patch/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0134-run-free-patch/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0134-run-free-patch/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0301-free-prd-recovery-after-cooldown/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0301-free-prd-recovery-after-cooldown/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0301-free-prd-recovery-after-cooldown/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0408-read-saved-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0408-read-saved-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0408-read-saved-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0029-default-free-model-picker/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0029-default-free-model-picker/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0029-default-free-model-picker/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0156-nancy-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0156-nancy-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0156-nancy-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0470-final-idle-quit/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0470-final-idle-quit/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0470-final-idle-quit/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0104-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0104-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0104-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-summary-prd-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-summary-prd-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-summary-prd-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0143-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0143-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0143-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0164-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-attack-ruling/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-attack-ruling/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-attack-ruling/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-prd-review-revision-table/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-prd-review-revision-table/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0293-prd-review-revision-table/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0065-tournament-participants/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0065-tournament-participants/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0065-tournament-participants/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0308-prd-free-recovery-confirmation/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0308-prd-free-recovery-confirmation/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0308-prd-free-recovery-confirmation/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0330-judge-repair-free-scan/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0330-judge-repair-free-scan/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0330-judge-repair-free-scan/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0081-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0081-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0081-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0344-accept-recommended-free-nano-judge/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0344-accept-recommended-free-nano-judge/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0344-accept-recommended-free-nano-judge/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-nancy-super-revision/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-nancy-super-revision/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0216-nancy-super-revision/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0183-nancy-details-end/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0183-nancy-details-end/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0183-nancy-details-end/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0319-offered-change-judge/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0319-offered-change-judge/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0319-offered-change-judge/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0080-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0080-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0080-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0223-nancy-retested-plan/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0223-nancy-retested-plan/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0223-nancy-retested-plan/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0111-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0111-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0111-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0175-nancy-retry-details/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0175-nancy-retry-details/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0175-nancy-retry-details/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0353-retry-prd-with-repaired-free-judge/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0353-retry-prd-with-repaired-free-judge/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0353-retry-prd-with-repaired-free-judge/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0435-room-after-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0435-room-after-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0435-room-after-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0270-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0270-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0270-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0390-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0390-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0390-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-nancy-second-attack/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-nancy-second-attack/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0172-nancy-second-attack/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0429-return-room-after-prd/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0429-return-room-after-prd/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0429-return-room-after-prd/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0277-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-nancy-final-attack/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-nancy-final-attack/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0239-nancy-final-attack/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-nancy-third-attack/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-nancy-third-attack/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0192-nancy-third-attack/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0421-prd-reader-end/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0421-prd-reader-end/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0421-prd-reader-end/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0407-prd-saved-result/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0407-prd-saved-result/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0407-prd-saved-result/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0286-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0286-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0286-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0037-choose-build-plan/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0037-choose-build-plan/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0037-choose-build-plan/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-tournament-final-round/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-tournament-final-round/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-tournament-final-round/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0456-resumed-return-room/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0456-resumed-return-room/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0456-resumed-return-room/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0389-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0389-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0389-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-prd-rate-limit-failure/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-prd-rate-limit-failure/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0300-prd-rate-limit-failure/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0343-fresh-free-judge-picker/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0343-fresh-free-judge-picker/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0343-fresh-free-judge-picker/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-prd-recovery-phase-building-trees/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-prd-recovery-phase-building-trees/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0388-prd-recovery-phase-building-trees/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0208-nancy-cost-unknown/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0208-nancy-cost-unknown/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0208-nancy-cost-unknown/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-prd-recovery-phase-freezing-done/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-prd-recovery-phase-freezing-done/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0380-prd-recovery-phase-freezing-done/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0158-run-free-nancy/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0158-run-free-nancy/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0158-run-free-nancy/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0337-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0337-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0337-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0110-attack-challenging/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0110-attack-challenging/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0110-attack-challenging/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0382-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0382-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0382-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0225-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0225-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0225-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-idle-quit-before-resume/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-idle-quit-before-resume/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0436-idle-quit-before-resume/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0058-submit-brief/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0058-submit-brief/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0058-submit-brief/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0312-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0312-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0312-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0043-build-plan-modes/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0043-build-plan-modes/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0043-build-plan-modes/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-nancy-revising/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-nancy-revising/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-nancy-revising/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0442-documented-resume/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0442-documented-resume/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0442-documented-resume/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0280-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0280-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0280-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0149-patch-saved-result/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0149-patch-saved-result/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0149-patch-saved-result/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0287-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0287-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0287-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0318-prd-second-rate-limit-failure/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0318-prd-second-rate-limit-failure/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0318-prd-second-rate-limit-failure/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0224-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0224-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0224-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0374-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-patch-running/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-patch-running/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0140-patch-running/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0233-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0233-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0233-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0247-nancy-saved-result/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0247-nancy-saved-result/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0247-nancy-saved-result/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-nancy-sixth-attack/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-nancy-sixth-attack/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0232-nancy-sixth-attack/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0142-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0142-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0142-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0165-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0165-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0165-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0351-repaired-room-opening/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0351-repaired-room-opening/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0351-repaired-room-opening/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0209-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0209-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0209-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0463-keep-guidance-recommended/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0463-keep-guidance-recommended/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0463-keep-guidance-recommended/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-prd-recovery-phase-merging/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-prd-recovery-phase-merging/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0396-prd-recovery-phase-merging/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0397-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0397-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0397-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-attack-running/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-attack-running/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0102-attack-running/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0200-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0311-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0311-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0311-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0118-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-prd-recovery-phase-defining-done/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-prd-recovery-phase-defining-done/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0367-prd-recovery-phase-defining-done/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-tournament-everyone/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-tournament-everyone/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0066-tournament-everyone/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0073-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0322-expand-recovery-actions/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0322-expand-recovery-actions/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0322-expand-recovery-actions/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0022-scanning-models/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0022-scanning-models/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0022-scanning-models/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0399-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0399-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0399-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-nancy-f7-details-help/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-nancy-f7-details-help/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0182-nancy-f7-details-help/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-periodic/.local/share/squad/sessions.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-periodic/.local/share/squad/model-ping.db.gz",
+    "quick_check": "ok"
+  },
+  {
+    "path": "checkpoints/0079-periodic/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db.gz",
+    "quick_check": "ok"
+  }
+]

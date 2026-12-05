@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · Resumed: 5 messages · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+super · FREE            source references list candidate tasks; verify the owning source tree before using them as
+thinking                prerequisites.
+291987 tok · $0.00      • risk: Task 15
+ultra · FREE            Supplied PRD prose
+thinking                The following evidence preserves the supplied prose before reference/count presentation
+284886 tok · $0.00      changes.
+nano · FREE             Creates: README.md usage, backup, browser support, file:// path limitation, export/import
+thinking                migration, surviving risk notes.
+315981 tok · $0.00      Needs: Consumes: test results.
+                        Risk: Docs out of sync with surviving findings.
+                        Original request, dependency and review checks
+                        Named request terms are covered by requirements or tasks. This lexical check does not
+                        establish semantic completeness.
+                        PRD stage accounting
+                        Accounted cost for this PRD stage at save: $0.00. Provider-reported: $0.00. Conservative
+                        estimates awaiting receipts: $0.00. Source: settled attempt ledger; excludes earlier chain
+                        stages. Unresolved receipts: 1.
+                        PRD saved to local-first-task-tr…-79a9758f1f27-prd.md
+                        F7 details: export this earlier result
+
+                      BASS_ACKWARDS_PRD
+                        Failed
+                        The judge could not finish this step.
+                        Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+                        F7 details: export this earlier result
+
+                      CONTEST
+                        BASS ACKWARDS
+                        building trees
+
+  ultra: this attempt 0:01 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

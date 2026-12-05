@@ -1,0 +1,44 @@
+{
+  "checked_at_utc": "2026-12-05T11:57:37.391877+00:00",
+  "files_scanned": 2614,
+  "credential_prefix_matches": [],
+  "scan_includes_decompressed_gzip": true,
+  "retained_uncompressed_database_checks": [
+    {
+      "path": "final-state/.local/share/squad/sessions/01a245d9-fd91-7638-af55-82e6e3a65c2e/squad.db",
+      "quick_check": "ok"
+    },
+    {
+      "path": "harness-wrong-stable-binary/home-.local-share/squad/sessions/01a245d8-e1dc-7795-83e5-b4a948564e53/squad.db",
+      "quick_check": "ok"
+    },
+    {
+      "path": "harness-wrong-stable-binary/checkpoints/0006-first-launch-key/.local/share/squad/sessions/01a245d8-e1dc-7795-83e5-b4a948564e53/squad.db",
+      "quick_check": "ok"
+    },
+    {
+      "path": "harness-wrong-stable-binary/checkpoints/0008-final/.local/share/squad/sessions/01a245d8-e1dc-7795-83e5-b4a948564e53/squad.db",
+      "quick_check": "ok"
+    },
+    {
+      "path": "harness-wrong-stable-binary/checkpoints/0007-check-env-key/.local/share/squad/sessions/01a245d8-e1dc-7795-83e5-b4a948564e53/squad.db",
+      "quick_check": "ok"
+    },
+    {
+      "path": "harness-wrong-stable-binary/checkpoints/0000-periodic/.local/share/squad/sessions/01a245d8-e1dc-7795-83e5-b4a948564e53/squad.db",
+      "quick_check": "ok"
+    }
+  ],
+  "model_requests": 127,
+  "provider_HTTP_upper": 173,
+  "hard_cap": 200,
+  "corrected_main_spent_micros": 0,
+  "corrected_main_unknown_calls": 2,
+  "wrong_binary_spent_micros": 1424,
+  "no_paid_requirement_pass": false,
+  "product_diff_empty": true,
+  "saved_prd_sha256": "2491d731d173d627729881e7c7b8dace07bc5fedf62e0fe495a4410c2f178924",
+  "saved_prd_unchanged_across_resume": true,
+  "owned_scratch_removed": true,
+  "boost_off": true
+}

@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 2 replies in progress
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  Hash computed at build, embedded in CSP meta. Script changes require hash regeneration (
+[1m[38;2;224;130;90mthinking            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  documented in release checklist).
+[3m72275 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  [F2] fixed: Backup/restore dual-path: prefers File System Access API ([38;2;230;200;120mshowSaveFilePicker[38;2;255;255;255m/
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  [38;2;230;200;120mshowOpenFilePicker[38;2;255;255;255m) on https/localhost; falls back to [38;2;230;200;120m<a download>[38;2;255;255;255m export and [38;2;230;200;120m<input type=file[38;2;255;255;255m
+[1m[38;2;167;139;250mthinking            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  [38;2;230;200;120m>[38;2;255;255;255m import on [38;2;230;200;120mfile://[38;2;255;255;255m. Both paths use same versioned wrapper. AT-13 verifies [38;2;230;200;120mfile://[38;2;255;255;255m operation.
+[3m56612 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  [F3] fixed: Import rejects tasks with [38;2;230;200;120mupdatedAt > Date.now()+3600000[38;2;255;255;255m (1h future tolerance) in
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  Replace and Merge modes. Prevents forged future timestamps overwriting legitimate tasks. Merge
+[3mready               [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  still uses "newer [38;2;230;200;120mupdatedAt[38;2;255;255;255m wins" within valid window. Exported backups include [38;2;230;200;120mexportedAt[38;2;255;255;255m for
+[3m52861 tok · $0.00   [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;167;139;250m [38;2;255;255;255m  provenance.
+                     [38;2;167;139;250m [38;2;255;255;255m  [F4] fixed: Replace import uses single IndexedDB [38;2;230;200;120mreadwrite[38;2;255;255;255m transaction: [38;2;230;200;120mstore.clear()[38;2;255;255;255m then
+                     [38;2;167;139;250m [38;2;255;255;255m  [38;2;230;200;120mbulkPut(tasks)[38;2;255;255;255m. Validation before transaction. Abort on any error leaves original data intact.
+                     [38;2;167;139;250m [38;2;255;255;255m  [F5] fixed: Backup format is versioned wrapper [38;2;230;200;120m{schemaVersion, exportedAt, tasks}[38;2;255;255;255m. Import
+                     [38;2;167;139;250m [38;2;255;255;255m  detects: array → legacy v1; object with [38;2;230;200;120mschemaVersion[38;2;255;255;255m → that version. Migration keys off
+                     [38;2;167;139;250m [38;2;255;255;255m  [38;2;230;200;120mschemaVersion[38;2;255;255;255m. AT-15 verifies legacy array import.
+                     [38;2;167;139;250m [38;2;255;255;255m  [F6] fixed: SW uses versioned cache [38;2;230;200;120m'task-v1'[38;2;255;255;255m. Install caches [38;2;230;200;120mtask.html[38;2;255;255;255m. Activate deletes non-
+                     [38;2;167;139;250m [38;2;255;255;255m  matching caches. [38;2;230;200;120mclients.claim()[38;2;255;255;255m takes control immediately. [38;2;230;200;120mcontrollerchange[38;2;255;255;255m listener triggers
+                     [38;2;167;139;250m [38;2;255;255;255m  one-time reload for fresh HTML. AT-16 verifies update behavior.
+                     [38;2;167;139;250m [38;2;255;255;255m  [F7] fixed: Proactive quota monitoring via [38;2;230;200;120mnavigator.storage.estimate()[38;2;255;255;255m before writes. At 80%
+                     [38;2;167;139;250m [38;2;255;255;255m  usage, toast prompts “Storage nearing limit — export & clear completed?” with one-click
+                     [38;2;167;139;250m [38;2;255;255;255m  action. On [38;2;230;200;120mQuotaExceededError[38;2;255;255;255m, same toast with action. “Clear Completed” exports first, then
+                     [38;2;167;139;250m [38;2;255;255;255m  runs [38;2;230;200;120mclearCompleted()[38;2;255;255;255m in transaction. Reduces manual recovery while keeping user control.
+                     [38;2;167;139;250m [38;2;255;255;255m
+                      [1mme · complete
+[0m[38;2;255;255;255m[48;2;0;0;0m                        Negative Nancy: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                     [38;2;224;130;90m [38;2;255;255;255mReasons this will fail
+                     [38;2;224;130;90m [38;2;255;255;255mattacking · step 3
+                     [38;2;224;130;90m [38;2;255;255;255mNext: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when idle: leave
+                     [38;2;224;130;90m [38;2;255;255;255m
+  ultra: this attempt 0:46 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

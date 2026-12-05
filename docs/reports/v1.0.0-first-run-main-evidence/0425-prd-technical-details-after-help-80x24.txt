@@ -1,0 +1,24 @@
+design-a-local-first-1-prd.md
+  Run details
+  How this was produced
+  • Members: nano, super, ultra
+  • Cost: $0.00
+  • Date: 2026-12-05
+  • Session: 01a245d9-fd91-7638-af55-82e6e3a65c2e
+  • Contest ID: 01a245fe-e98a-737d-8ad9-f09fda0b5c3a
+  • Complete transcript and evidence: in the original room, run /export
+    bass_ackwards_prd 01a245fe-e98a-737d-8ad9-f09fda0b5c3a.
+  Verbatim source
+  {"detail":{"title":"IndexedDB disabled with no storage fallback"},"handling"
+  :"Same as R9: the localStorage fallback store means IndexedDB being disabled
+   (private browsing or ","id":"F12","status":"surviving"}
+  {"detail":{"title":"Service Worker fails on file:// protocol"},"handling":"
+  Same as R1/R7: SW is removed from v1; the plan no longer claims SW works on
+  file:// in any brows","id":"F10","status":"surviving"}
+  [
+    {
+      "label": "T1",
+      "tree": {
+        "gapNote": "Earliest preconditions require design decisions and
+Technical details · 4%
+PgUp/Dn Home/End · d: result · Esc: result · Enter/q: room · F1

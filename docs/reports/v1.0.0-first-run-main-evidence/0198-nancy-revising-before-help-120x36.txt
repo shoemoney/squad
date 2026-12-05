@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+super · FREE            Hash computed at build, embedded in CSP meta. Script changes require hash regeneration (
+ready                   documented in release checklist).
+82083 tok · $0.00       [F2] fixed: Backup/restore dual-path: prefers File System Access API (showSaveFilePicker/
+ultra · FREE            showOpenFilePicker) on https/localhost; falls back to <a download> export and <input type=file
+thinking                > import on file://. Both paths use same versioned wrapper. AT-13 verifies file:// operation.
+65296 tok · $0.00       [F3] fixed: Import rejects tasks with updatedAt > Date.now()+3600000 (1h future tolerance) in
+nano · FREE             Replace and Merge modes. Prevents forged future timestamps overwriting legitimate tasks. Merge
+ready                   still uses "newer updatedAt wins" within valid window. Exported backups include exportedAt for
+52861 tok · $0.00       provenance.
+                        [F4] fixed: Replace import uses single IndexedDB readwrite transaction: store.clear() then
+                        bulkPut(tasks). Validation before transaction. Abort on any error leaves original data intact.
+                        [F5] fixed: Backup format is versioned wrapper {schemaVersion, exportedAt, tasks}. Import
+                        detects: array → legacy v1; object with schemaVersion → that version. Migration keys off
+                        schemaVersion. AT-15 verifies legacy array import.
+                        [F6] fixed: SW uses versioned cache 'task-v1'. Install caches task.html. Activate deletes non-
+                        matching caches. clients.claim() takes control immediately. controllerchange listener triggers
+                        one-time reload for fresh HTML. AT-16 verifies update behavior.
+                        [F7] fixed: Proactive quota monitoring via navigator.storage.estimate() before writes. At 80%
+                        usage, toast prompts “Storage nearing limit — export & clear completed?” with one-click
+                        action. On QuotaExceededError, same toast with action. “Clear Completed” exports first, then
+                        runs clearCompleted() in transaction. Reduces manual recovery while keeping user control.
+
+                      me · complete
+                        Negative Nancy: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                      Reasons this will fail
+                      revising · step 4
+                      Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when idle: leave
+
+  ultra: this attempt 0:47 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

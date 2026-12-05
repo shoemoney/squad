@@ -5,6 +5,7 @@ private Unix socket. SQLite checkpoints retain rejected replies and diagnostics.
 """
 import pathlib as P, subprocess as S, socket, json, os, time, threading
 import sqlite3, contextlib, hashlib, math, datetime as D
+import shutil
 from PIL import Image, ImageDraw, ImageFont
 
 OUT=P.Path(__file__).resolve().parent
@@ -15,6 +16,10 @@ KEY=S.check_output(['aigate-key','openrouter'],text=True).strip()
 assert KEY and '\n' not in KEY
 lock=threading.RLock();alive=False;done=False;size=(80,24);counter=0
 started=time.monotonic();last='';last_frame=0;last_cp=0;checks=0;launches=0
+if (OUT/'recorder-reconnect.json').exists():
+    reconnect=json.loads((OUT/'recorder-reconnect.json').read_text())
+    counter=reconnect['counter'];launches=reconnect['launches'];checks=reconnect['checks']
+    started=time.monotonic()-(time.time()-reconnect['started_epoch']);alive=True
 font=ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf',14)
 
 def clean(s):
@@ -48,12 +53,30 @@ def resize(w,h):
 def input_key(k):tm('send-keys','-t','run',k)
 def input_text(s):
     clean(s);tm('load-buffer','-b','input','-',input=s);tm('paste-buffer','-d','-b','input','-t','run')
+def isolated(source):
+    """Never open SQLite against the running app's files. Copy live fds first."""
+    folder=BASE/'isolated'/str(hashlib.sha256(str(source).encode()).hexdigest()[:12]);folder.mkdir(parents=True,exist_ok=True)
+    for p in folder.iterdir():p.unlink()
+    shutil.copyfile(source,folder/source.name)
+    found=set()
+    try:
+        pid=int(tm('display-message','-p','-t','run','#{pane_pid}').strip())
+        for fd in P.Path(f'/proc/{pid}/fd').iterdir():
+            try:target=os.readlink(fd).removesuffix(' (deleted)')
+            except OSError:continue
+            if target in [str(source)+'-wal',str(source)+'-shm']:
+                shutil.copyfile(fd,folder/P.Path(target).name);found.add(P.Path(target).name)
+    except (S.CalledProcessError,ValueError):pass
+    for suffix in ['-wal','-shm']:
+        p=P.Path(str(source)+suffix)
+        if p.exists() and p.name not in found:shutil.copyfile(p,folder/p.name)
+    return folder/source.name
 def checkpoint(label):
     folder=OUT/'checkpoints'/f'{counter:04d}-{label}';folder.mkdir(parents=True,exist_ok=True)
     for source in HOME.rglob('*.db'):
         dest=folder/source.relative_to(HOME);dest.parent.mkdir(parents=True,exist_ok=True)
         try:
-            db=sqlite3.connect(f'file:{source}?mode=ro',uri=True,timeout=.2)
+            db=sqlite3.connect(isolated(source),timeout=.2)
             backup=sqlite3.connect(dest);db.backup(backup);backup.close();db.close()
         except sqlite3.Error as e:log('checkpoint-error',path=str(source.relative_to(HOME)),error=str(e))
     results=folder/'working-results';results.mkdir(exist_ok=True)
@@ -64,7 +87,7 @@ def accounting():
     # physical row. Never sum both representations of the same generation.
     total=4;dbs=[];receipt_bound=0
     for p in HOME.rglob('squad.db'):
-        db=sqlite3.connect(f'file:{p}?mode=ro',uri=True,timeout=.2);db.row_factory=sqlite3.Row
+        db=sqlite3.connect(isolated(p),timeout=.2);db.row_factory=sqlite3.Row
         tables={r[0] for r in db.execute("select name from sqlite_master where type='table'")}
         starts=[dict(r) for r in db.execute('select * from admission_starts')] if 'admission_starts' in tables else []
         attempts=[dict(r) for r in db.execute('select * from attempts')]
@@ -87,7 +110,7 @@ def accounting():
             'quick_check':db.execute('pragma quick_check').fetchone()[0]})
         db.close()
     # Reserve catalog/key HTTP slots, including up to3 resolver tries per open.
-    metadata=4+checks+3+launches*3
+    metadata=4+checks+4+launches*3
     return dict(provider_model_requests=total,metadata_GET_upper=metadata,
         receipt_GET_upper=receipt_bound,provider_HTTP_upper=total+metadata+receipt_bound,
         prior_wrong_binary_paid_requests=4,hard_cap=200,stop_at_HTTP_upper=185,databases=dbs)
@@ -165,7 +188,9 @@ def dispatch(c):
     raise ValueError(op)
 
 threading.Thread(target=watch,daemon=True).start()
-sock=socket.socket(socket.AF_UNIX);sock.bind(SOCK);os.chmod(SOCK,0o600);sock.listen();print('driver ready',flush=True)
+sock=socket.socket(socket.AF_UNIX)
+if P.Path(SOCK).exists():P.Path(SOCK).unlink()
+sock.bind(SOCK);os.chmod(SOCK,0o600);sock.listen();print('driver ready',flush=True)
 while not done:
     conn,_=sock.accept()
     try:

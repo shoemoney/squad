@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 2 replies in progress
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[38;2;224;130;90m [38;2;255;255;255m  ✗ | R1:F2 | Task 8 already specifies atomic readwrite Replace with
+[38;2;224;130;90m [38;2;255;255;255m  validation first.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-critical-path-skips-task5 | Adds verification sequencing search
+[38;2;224;130;90m [38;2;255;255;255m  and offline tasks before Done item 1.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-atomic-replace-unsupported-on-localstorage | Adds localStorage
+[38;2;224;130;90m [38;2;255;255;255m  pre-import snapshot or staged write safeguard.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-at11-exceeds-localstorage-cap | Clarifies AT-11 IndexedDB
+[38;2;224;130;90m [38;2;255;255;255m  assumption or fallback quota guard.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R2:gap-uncomplete-stale-completedat | Adds explicit un-complete test
+[38;2;224;130;90m [38;2;255;255;255m  for completedAt clearing and resort.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c1 | Defines fallback interface and persistent dismissible cap-
+[38;2;224;130;90m [38;2;255;255;255m  warning banner.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c2 | Consolidates comparator pseudocode in Task 4.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c3 | Specifies debounce, case-insensitive title search, and render
+[38;2;224;130;90m [38;2;255;255;255m  cancellation.
+[38;2;224;130;90m [38;2;255;255;255m  ✓ | R3:c4 | Defines scroll reset triggers and modal-close preservation.
+[38;2;224;130;90m [38;2;255;255;255m
+  nano: this attempt 0:35 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
