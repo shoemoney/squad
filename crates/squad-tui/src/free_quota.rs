@@ -252,7 +252,7 @@ pub fn legacy_held(app: &App) -> bool {
 fn provider_reset(app: &App) -> Option<DateTime> {
     let mut marker = None;
     let mut marked = std::collections::BTreeSet::new();
-    let mut paid = std::collections::BTreeMap::<ContestId, Cursor>::new();
+    let mut paid = std::collections::BTreeSet::new();
     let mut latest = std::collections::BTreeMap::<WorkId, &CommittedEnvelope>::new();
     for event in events(app) {
         match &event.content {
@@ -265,9 +265,7 @@ fn provider_reset(app: &App) -> Option<DateTime> {
             }
             EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" => {
                 if let Some(contest) = n.contest_id {
-                    paid.entry(contest)
-                        .and_modify(|seq| *seq = (*seq).max(event.commit.seq))
-                        .or_insert(event.commit.seq);
+                    paid.insert(contest);
                 }
             }
             EnvelopePayload::WorkState(w) => {
@@ -290,10 +288,7 @@ fn provider_reset(app: &App) -> Option<DateTime> {
             // never fall back to the pre-marker account error after that surface closes.
             if marked.contains(&work.work_id)
                 || marker.is_some_and(|seq| event.commit.seq <= seq)
-                || work
-                    .contest_id
-                    .and_then(|id| paid.get(&id))
-                    .is_some_and(|seq| *seq > event.commit.seq)
+                || work.contest_id.is_some_and(|id| paid.contains(&id))
             {
                 return None;
             }
