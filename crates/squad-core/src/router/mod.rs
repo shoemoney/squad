@@ -835,7 +835,7 @@ impl Router {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
             if let Request::ContestPreview {parsed,..}=&request
-                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}) {
+                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}|ParsedInput::Crosscheck {..}) {
                 return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"ContestPreview accepts only supported contest modes"));
             }
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
@@ -906,6 +906,7 @@ impl Router {
                         match &mut parsed {
                             ParsedInput::NegativeNancy {source,scope,..}|ParsedInput::BlowItUp {source,scope,..}=>{*source=parser::PlanSource::Pasted{text:material};*scope=focus;}
                             ParsedInput::Forge {brief,constraints,..}=>{*brief=material;*constraints=focus;}
+                            ParsedInput::Crosscheck {plan,goal_constraints,..}=>{*plan=parser::PlanSource::Pasted{text:material};*goal_constraints=focus;}
                             ParsedInput::Tournament {prompt,..}=>{*prompt=material;if let Some(focus)=focus {prompt.push_str("\nReview focus: ");prompt.push_str(&focus);}}
                             _=>return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Unsupported literal contest")),
                         }
@@ -926,7 +927,13 @@ impl Router {
                         }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref()); }
+                    if matches!(parsed,ParsedInput::Crosscheck{..}) {
+                        let result = crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref())?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx,group,id,result,max);
+                        }
+                        return Ok(result);
+                    }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let source=if let Some(source)=plan_selection{squad_store::events::by_id(tx,*source)?}else{

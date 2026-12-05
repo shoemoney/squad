@@ -59,7 +59,8 @@ pub(crate) fn supports(request: &Request) -> bool {
             parsed: ParsedInput::Tournament { .. }
                 | ParsedInput::NegativeNancy { .. }
                 | ParsedInput::BlowItUp { .. }
-                | ParsedInput::Forge { .. },
+                | ParsedInput::Forge { .. }
+                | ParsedInput::Crosscheck { .. },
             ..
         } | Request::GrillPlanPreview { .. }
     )
@@ -95,7 +96,7 @@ impl ContestApproval {
         if !supports(&request) {
             return Err(StoreError::Domain(
                 ErrorCode::INVALID_COMMAND,
-                "This request has no supported contest quote. [r] Choose a tournament, Grill, Nancy, Blow It Up, or Forge (recommended); [Esc] Cancel.",
+                "This request has no supported contest quote. [r] Choose Tournament, Crosscheck, Grill, Nancy, Blow It Up, or Forge (recommended); [Esc] Cancel.",
             ));
         }
         let prepared = prepare_action(source, config, request)?;
@@ -166,17 +167,18 @@ impl ContestApproval {
         let (contest, plan_id) = (plan.contest_id, plan.plan_id);
         // The planner may display a buffered rolling hold. This receipt
         // instead funds its already-priced whole-run maximum before dispatch.
-        let (reserve_field, cap_field) = if plan.kind == ContestKind::Tournament {
-            (
-                "$.base.estimate.reservedUsd",
-                "$.base.settings.remainingBudgetCapMicros",
-            )
-        } else {
-            (
-                "$.estimate.reservedUsd",
-                "$.settings.remainingBudgetCapMicros",
-            )
-        };
+        let (reserve_field, cap_field) =
+            if matches!(plan.kind, ContestKind::Tournament | ContestKind::Crosscheck) {
+                (
+                    "$.base.estimate.reservedUsd",
+                    "$.base.settings.remainingBudgetCapMicros",
+                )
+            } else {
+                (
+                    "$.estimate.reservedUsd",
+                    "$.settings.remainingBudgetCapMicros",
+                )
+            };
         let changed = tx.execute(
             "UPDATE contests SET plan_json=json_set(plan_json,?1,?2,?3,?4)
              WHERE contest_id=?5 AND plan_id=?6",
@@ -199,7 +201,10 @@ impl ContestApproval {
             ContestKind::Grill => {
                 super::grill::resolve(tx, group, id, contest, plan_id, false, daily_max)
             }
-            ContestKind::Forge | ContestKind::NegativeNancy | ContestKind::BlowItUp => {
+            ContestKind::Crosscheck
+            | ContestKind::Forge
+            | ContestKind::NegativeNancy
+            | ContestKind::BlowItUp => {
                 super::preflight::resolve(tx, group, id, contest, plan_id, false)
             }
             _ => Err(stale()),

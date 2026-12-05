@@ -412,7 +412,11 @@ impl GenerationHold {
     /// A fixed or capped plan can consent only through the canonical
     /// plan-backed generation reservation. An uncapped rolling allocation can
     /// grow at dispatch and is not proof of the quoted amount.
-    pub fn has_funded_plan_consent(&self, db: &Connection) -> Result<bool> {
+    pub fn has_funded_plan_consent(
+        &self,
+        db: &Connection,
+        threshold_usd: Option<f64>,
+    ) -> Result<bool> {
         let plan: Option<String> = db.query_row(
             "SELECT plan_id FROM reservations WHERE reservation_id=? AND work_id=? AND attempt=?
               AND epoch=? AND contest_id=? AND unresolved=0",
@@ -426,17 +430,43 @@ impl GenerationHold {
         let Some(contest) = self.grant.work.contest_id else {
             return Ok(false);
         };
-        let saved: Option<(bool, bool)> = db
+        let saved: Option<(bool, bool, bool, Option<f64>, bool)> = db
             .query_row(
                 "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0),
-                json_type(plan_json,'$.base.settings.remainingBudgetCapMicros')='integer'
-                OR json_type(plan_json,'$.settings.remainingBudgetCapMicros')='integer'
-             FROM contests WHERE contest_id=? AND plan_id=? AND plan_json IS NOT NULL",
-                params![contest.to_string(), plan],
-                |row| Ok((row.get(0)?, row.get::<_, Option<bool>>(1)?.unwrap_or(false))),
+                    COALESCE(json_type(plan_json,'$.base.settings.remainingBudgetCapMicros')='integer'
+                      OR json_type(plan_json,'$.settings.remainingBudgetCapMicros')='integer',0),
+                    COALESCE(json_extract(plan_json,'$.base.confirmationRequired'),
+                      json_extract(plan_json,'$.confirmationRequired'),0),
+                    COALESCE(json_extract(plan_json,'$.base.settings.worstCaseUsd'),
+                      json_extract(plan_json,'$.settings.worstCaseUsd'),
+                      json_extract(plan_json,'$.base.estimate.reservedUsd'),
+                      json_extract(plan_json,'$.estimate.reservedUsd')),
+                    EXISTS(SELECT 1 FROM events e
+                      WHERE e.epoch=?3
+                        AND e.kind IN ('contest.preflight.result','debate.preflight.result')
+                        AND COALESCE(json_extract(e.payload,'$.contestId'),
+                          json_extract(e.payload,'$.debateId'))=contests.contest_id
+                        AND json_extract(e.payload,'$.planId')=contests.plan_id
+                        AND json_extract(e.payload,'$.status')='confirmed'
+                        AND json_extract(e.payload,'$.confirmation')='explicit')
+                 FROM contests WHERE contest_id=?1 AND plan_id=?2 AND plan_json IS NOT NULL",
+                params![contest.to_string(), plan, i64::try_from(self.grant.epoch).map_err(|_| invalid("Invalid generation epoch"))?],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
             )
             .optional()?;
-        Ok(saved.is_some_and(|(rolling, capped)| !rolling || capped))
+        let Some((rolling, capped, requires_review, ceiling, explicitly_confirmed)) = saved else {
+            return Ok(false);
+        };
+        let above_threshold = ceiling
+            .zip(threshold_usd)
+            .is_some_and(|(ceiling, threshold)| ceiling > threshold);
+        if (requires_review || above_threshold) && !explicitly_confirmed {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "The contest has no approval for its whole-plan quote",
+            ));
+        }
+        Ok(!rolling || capped)
     }
 
     pub fn paid_approval(&self) -> Option<&crate::free_quota::PaidBindingApproval> {
@@ -1538,6 +1568,84 @@ mod tests {
                 Ok(())
             })
             .unwrap();
+    }
+
+    #[test]
+    fn funded_pool_cannot_replace_required_confirmation() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store.call(|db| {
+            let contest = ContestId::new();
+            let plan = PlanId::new();
+            let mut grant = fixture_for_contest(db, Some(contest));
+            let now = chrono::Utc::now();
+            let tx = db.transaction()?;
+            let saved = json!({"estimate":{"reservedUsd":0.001},"settings":{},"confirmationRequired":false});
+            tx.execute(
+                "UPDATE contests SET plan_id=?,plan_json=? WHERE contest_id=?",
+                params![plan.to_string(), saved.to_string(), contest.to_string()],
+            )?;
+            tx.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',220) WHERE work_id=?",
+                params![plan.to_string(), grant.work.work_id.to_string()],
+            )?;
+            reserve(&tx, &format!("plan:{plan}"), None, "2026-12-04", 1000, 1_000_000)?;
+            tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+                params![plan.to_string(),contest.to_string(),format!("plan:{plan}")])?;
+            let hold = prepare_generation(&tx, &mut grant, now, "2026-12-04", Some(20), 1_000_000)?;
+            assert!(hold.has_funded_plan_consent(&tx, Some(0.001))?);
+            assert_eq!(
+                hold.has_funded_plan_consent(&tx, Some(0.0005)).unwrap_err().domain_code(),
+                Some(ErrorCode::INVALID_STATE_TRANSITION),
+            );
+            tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.confirmationRequired',json('true')) WHERE contest_id=?",
+                [contest.to_string()])?;
+            assert_eq!(
+                hold.has_funded_plan_consent(&tx, None).unwrap_err().domain_code(),
+                Some(ErrorCode::INVALID_STATE_TRANSITION),
+            );
+            assert_eq!(tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |row| row.get::<_, u32>(0))?,0);
+            tx.commit()?;
+            for (event_contest, event_plan, accepted) in [
+                (ContestId::new(), plan, false),
+                (contest, PlanId::new(), false),
+                (contest, plan, true),
+            ] {
+                let id = EventId::new();
+                crate::commit::commit(db, id, "fixture", &id.to_string(), |tx, group| {
+                    group.push(tx, ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id,
+                            room_id: MainRoom::Main,
+                            correlation_id: id,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                            contest_id: event_contest,
+                            plan_id: event_plan,
+                            status: PreflightStatus::Confirmed,
+                            confirmation: Some(Confirmation::Explicit),
+                            error: None,
+                        }),
+                    })?;
+                    // Historical Survey wrote the result without a contest_events link.
+                    Ok(group.accepted(id))
+                })?;
+                let hold = GenerationHold::load(db, &grant, now)?;
+                if accepted {
+                    assert!(hold.has_funded_plan_consent(db, Some(0.0005))?);
+                } else {
+                    assert_eq!(
+                        hold.has_funded_plan_consent(db, Some(0.0005)).unwrap_err().domain_code(),
+                        Some(ErrorCode::INVALID_STATE_TRANSITION),
+                    );
+                }
+            }
+            Ok(())
+        }).unwrap();
     }
 
     fn fixture(db: &mut Connection) -> ExecutionGrant {

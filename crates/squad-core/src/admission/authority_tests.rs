@@ -1438,3 +1438,99 @@ fn oversized_receipt_blocks_funded_followup(already_prepared: bool) {
         actual as i64
     );
 }
+
+#[tokio::test]
+async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_post() {
+    use squad_agents::openrouter::ProbeRequest;
+    use std::time::Duration;
+    use tokio_util::sync::CancellationToken;
+
+    for expected in [Refusal::DailyLimitReached, Refusal::ApprovalRequired] {
+        let mut db = database(true);
+        let policy = policy(100_000);
+        let contract = DispatchContract::build_nonstream(
+            &db,
+            NonstreamSpec {
+                job_id: "ping-review9".into(),
+                scope: "vendor/model".into(),
+                request: ProbeRequest::ping("vendor/model", 16, None).unwrap(),
+            },
+        )
+        .unwrap();
+        let mut run = RunBudget::open(&mut db, "ping-review9", Some(100_000)).unwrap();
+        let request = || AdmissionRequest::Job(JobContract::build(vec![contract.clone()]).unwrap());
+        let funding = match decide_admission(&mut db, &mut run, request(), &policy, None) {
+            AdmissionDecision::Run(permit) => permit,
+            AdmissionDecision::NeedsApproval { review, .. } => {
+                let token = review.accept(&db).unwrap();
+                match decide_admission(&mut db, &mut run, request(), &policy, Some(token)) {
+                    AdmissionDecision::Run(permit) => permit,
+                    AdmissionDecision::Refuse(reason) => panic!("funding refused: {reason:?}"),
+                    AdmissionDecision::NeedsApproval { reason, .. } => {
+                        panic!("funding needs a second review: {reason:?}")
+                    }
+                }
+            }
+            AdmissionDecision::Refuse(reason) => panic!("funding refused: {reason:?}"),
+        };
+        drop(funding);
+        let AdmissionDecision::Run(permit) = decide_admission(
+            &mut db,
+            &mut run,
+            AdmissionRequest::Invocation(contract),
+            &policy,
+            None,
+        ) else {
+            panic!("expected invocation permit");
+        };
+        if expected == Refusal::ApprovalRequired {
+            db.execute("UPDATE catalog SET pricing_json=?", [prices(false)])
+                .unwrap();
+        }
+        let owner = owner(&db, &policy);
+        if expected == Refusal::DailyLimitReached {
+            owner.set_policy(AdmissionPolicy {
+                daily_limit_micros: 0,
+                ..policy
+            });
+        }
+        let server = wiremock::MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let result = permit
+            .start_nonstreaming(
+                &owner,
+                &client,
+                CancellationToken::new(),
+                Duration::from_secs(5),
+            )
+            .await;
+        match (expected, result) {
+            (
+                Refusal::DailyLimitReached,
+                Err(ProviderStartError::Admission(Refusal::DailyLimitReached)),
+            ) => {}
+            (
+                Refusal::ApprovalRequired,
+                Err(ProviderStartError::AdmissionReview { receipt_id }),
+            ) => {
+                assert_eq!(db.query_row(
+                    "SELECT COUNT(*) FROM admission_approvals WHERE approval_id=? AND accepted=0 AND consumed=0",
+                    [receipt_id], |row| row.get::<_, u32>(0),
+                ).unwrap(), 1);
+            }
+            (expected, actual) => panic!("expected {expected:?}, got {actual:?}"),
+        }
+        owner.flush_cleanup().unwrap();
+        assert!(server.received_requests().await.unwrap().is_empty());
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE sent_at IS NOT NULL",
+                [],
+                |row| row.get::<_, u32>(0)
+            )
+            .unwrap(),
+            0
+        );
+    }
+}

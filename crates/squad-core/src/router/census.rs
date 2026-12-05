@@ -466,7 +466,7 @@ pub fn prepare(
             model_calls: setup.normal_calls(),
         },
         participants: setup.participants.clone(),
-        confirmation_required: normal > threshold,
+        confirmation_required: priced.requires_confirmation(threshold),
         warning: None,
         settings: settings(
             &priced,
@@ -716,7 +716,7 @@ pub fn continue_plan(
         )?;
         let pending: serde_json::Value = serde_json::from_str(&pending)?;
         preflight.confirmation_required =
-            preflight.estimate.estimated_usd > pending["threshold"].as_f64().unwrap_or(0.0);
+            priced.requires_confirmation(pending["threshold"].as_f64().unwrap_or(0.0));
         let rows = {
             let mut q=tx.prepare("SELECT reservation_id,day,amount_micros FROM reservations WHERE contest_id=? AND work_id IS NULL AND unresolved=0")?;
             q.query_map([contest.to_string()], |r| {

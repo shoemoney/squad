@@ -66,7 +66,7 @@ pub fn propose(
             PreflightStatus::Expired,
         );
     }
-    plan.confirmation_required = plan.estimate.estimated_usd > threshold;
+    plan.confirmation_required = plan.estimate.reserved_usd > threshold;
     plan.estimate.remaining_usd = (daily_max.saturating_sub(used)) as f64 / 1_000_000.0;
     let seq = group.push(
         tx,
@@ -123,7 +123,7 @@ pub fn propose(
                 }
             )
         });
-    if plan.estimate.estimated_usd <= threshold || preconfirmed {
+    if !plan.confirmation_required || preconfirmed {
         return resolve(tx, group, id, plan.debate_id, plan.plan_id, false);
     }
     Ok(RequestResult::PendingConfirmation {
@@ -226,11 +226,7 @@ pub fn resolve(
         });
     let confirmation = if preconfirmed {
         Confirmation::Preconfirmed
-    } else if plan.estimate.estimated_usd
-        <= frozen["confirmationThreshold"]
-            .as_f64()
-            .unwrap_or(constants::DEFAULT_DEBATE_CONFIRM_USD)
-    {
+    } else if !plan.confirmation_required {
         Confirmation::Automatic
     } else {
         Confirmation::Explicit
