@@ -21,7 +21,7 @@ fn key(app: &mut App, code: KeyCode) {
     );
 }
 #[test]
-fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
+fn temporary_quota_pause_defaults_to_wait_and_explains_paid_eligibility() {
     let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
     terminal
@@ -37,10 +37,13 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
     assert!(text.contains("> Enter: wait and resume"), "{text}");
     assert!(text.contains("Resets") && text.contains("[q] Quit"));
     key(&mut a, KeyCode::Char('p'));
-    assert!(matches!(
-        a.pending,
-        Some(Request::FreeQuotaPaid { quote_id: None, .. })
-    ));
+    assert!(a.pending.is_none());
+    assert!(
+        a.notice
+            .as_deref()
+            .unwrap()
+            .contains("eligible held contests")
+    );
     assert!(!a.quit);
     let mut waiting = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     key(&mut waiting, KeyCode::Enter);

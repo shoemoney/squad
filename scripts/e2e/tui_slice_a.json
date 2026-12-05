@@ -1,4 +1,11 @@
 {
+  "tui-hint-freequota-c": "slice-d:quota-help-and-approval",
+  "tui-hint-freequota-ctrl-c": "slice-d:quota-interrupt",
+  "tui-hint-freequota-enter": "slice-d:quota-lifecycle",
+  "tui-hint-freequota-esc": "slice-d:quota-help-and-approval",
+  "tui-hint-freequota-f1": "slice-d:quota-help-and-approval",
+  "tui-hint-freequota-p": "slice-d:quota-help-and-approval",
+  "tui-hint-freequota-q": "slice-d:quota-quit",
   "tui-hint-actions-copy": "slice-a-controls",
   "tui-hint-actions-enter": "slice-a-controls",
   "tui-hint-actions-select": "slice-a-controls",

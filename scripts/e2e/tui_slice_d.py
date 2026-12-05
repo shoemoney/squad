@@ -1026,7 +1026,7 @@ def input_recovery(r):
     database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
     with sqlite3.connect(database) as db:
         assert db.execute("SELECT count(*) FROM events WHERE kind='user.message'").fetchone()==(0,)
-    instruction='Write @all and a question, then press Enter.'
+    instruction='Ask everyone: @all <question>'
     r.wait(lambda s:instruction in r.tm('capture-pane','-p','-t','review'),8)
     r.send('F1',label='empty-room-recovery-help')
     r.wait(lambda s:(s.get('help') or {}).get('topic')=='composer')
@@ -1050,7 +1050,9 @@ def input_recovery(r):
             if db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]:break
         time.sleep(.05)
     else:raise AssertionError('Corrected request never produced a durable reply')
-    assert 'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review')
+    r.send('End',label='show-corrected-reply')
+    r.wait(lambda s:'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review'),8)
+    r.shot('corrected-reply-visible')
 
 
 def named_failure(fn, marker):
@@ -1073,9 +1075,12 @@ def register(add):
         add('pause-bass_ackwards_prd-'+choice,lambda r,c=choice:prd_review_variant(r,c),scenario='human-steps')
     for mode in ('probe','negotiate'):
         add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
-    from tui_quota_setup import quota_lifecycle, destination, unavailable
+    from tui_quota_setup import quota_lifecycle, quota_help_and_approval, quota_exit, quota_cap_refusal, destination, unavailable
+    add('quota-help-and-approval',quota_help_and_approval,scenario='quota-held')
+    add('quota-quit',lambda r:quota_exit(r,'q'),scenario='quota-held')
+    add('quota-interrupt',lambda r:quota_exit(r,'C-c'),scenario='quota-held')
     add('quota-lifecycle',quota_lifecycle,scenario='quota-reset')
-    add('quota-cap-refusal',lambda r:quota_lifecycle(r,cap_refusal=True),scenario='quota-reset')
+    add('quota-cap-refusal',quota_cap_refusal,scenario='quota-held')
     add('setup-destination',destination,scenario='wizard-free',setup=True)
     add('setup-unavailable',unavailable,scenario='wizard-free-account-quota',setup=True)
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')

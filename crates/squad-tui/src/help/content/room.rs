@@ -334,11 +334,11 @@ pub static FreeQuota: HelpTopic = HelpTopic {
     keys: &[
         (
             "Enter",
-            "When idle: exit now; wait and resume the saved session later",
+            "When idle: exit until reset, or stay on a held job",
         ),
         (
             "p",
-            "Review paid switching; requests a quote without approval",
+            "Review paid switching for an eligible held contest; requests a quote without approval",
         ),
         (
             "c",
@@ -346,7 +346,7 @@ pub static FreeQuota: HelpTopic = HelpTopic {
         ),
         (
             "Esc",
-            "Close help; on the quota screen stay without quitting",
+            "Close help, stay on a temporary pause, or go back from a held job",
         ),
         (
             "q",
