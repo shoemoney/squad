@@ -235,7 +235,7 @@ impl PublicCause {
                 "This question needs approval for the shown maximum. From the same data directory and session, approve (recommended): squad -r send --confirm-question {run}. Cancel: squad -r send --cancel-question {run}. No work has started."
             ),
             PublicFact::MissingQuote(sequence) => format!(
-                "No saved message at sequence {sequence}. Find its sequence (recommended): squad -r export room. Then retry with the saved sequence in --quote. Cancel: leave the saved messages."
+                "No saved message at sequence {sequence}. Choose an available saved reply to quote (recommended): run squad export room with the same session selection, then retry with its sequence in --quote. Cancel: leave the saved messages."
             ),
             PublicFact::Http(status) => format!(
                 "HTTP {status}: {}",
