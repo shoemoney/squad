@@ -396,20 +396,8 @@ mod human_result_tests {
             }
         });
         let incomplete = serde_json::json!([{"artifactKind": "tune.setup", "body": private}]);
-        let scrub = |archive, description| {
-            let body = format!("# Tune\n{ARCHIVE_HEADING}{description}\n```json\n{archive}\n```\n");
-            let markdown = super::super::scrub_report(
-                &body,
-                &ExportScope::Tune,
-                Some(id),
-                &Default::default(),
-            );
-            let (_, json) = markdown.split_once("\n```json\n").unwrap();
-            let (json, _) = json.split_once("\n```\n").unwrap();
-            serde_json::from_str::<serde_json::Value>(json).unwrap()
-        };
-        let completed = scrub(completed, format!("\n{ARCHIVE_DESCRIPTION}\n"));
-        let incomplete = scrub(incomplete, String::new());
+        let completed = public_archive(completed, id);
+        let incomplete = public_archive(incomplete, id);
         assert_eq!(
             completed["tuneArchive"]["sheets"][0]["sheet"]["cases"][0]["outputs"][0]["scores"][0]["score"],
             4
