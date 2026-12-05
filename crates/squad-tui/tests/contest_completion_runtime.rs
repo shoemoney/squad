@@ -149,10 +149,26 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
                 parsed,
                 &meta,
                 &session.snapshot.context,
-                true,
+                false,
             )
             .unwrap(),
         )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("expected exact contest review: {result:?}");
+    };
+    assert_eq!(plan.kind, kind);
+    assert!(fake.captured_bodies().await.is_empty());
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
         .await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),

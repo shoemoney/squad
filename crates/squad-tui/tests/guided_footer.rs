@@ -30,7 +30,7 @@ fn paid_plan() -> PendingPreflight {
 }
 
 fn footer_contract(size: (u16, u16)) {
-    for (limit, within) in [(3., true), (0.1, false), (0., false)] {
+    for (limit, within) in [(4., true), (3., false), (0., false)] {
         for selected in 0..4 {
             for explicit in [false, true] {
                 let mut a = app();

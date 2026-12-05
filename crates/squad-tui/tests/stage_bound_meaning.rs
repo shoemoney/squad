@@ -32,7 +32,7 @@ fn paid_plan() -> PendingPreflight {
 }
 
 fn stage_bound_meaning(size: (u16, u16)) {
-    for limit in [3., 0.1, 0.] {
+    for limit in [4., 3., 0.] {
         let mut a = app();
         a.viewport_size = size.into();
         a.confirmation_limit_usd = limit;
@@ -110,7 +110,7 @@ fn stage_bound_meaning(size: (u16, u16)) {
             "{screen}"
         );
         assert!(
-            screen.contains(if limit == 3. { "> 3/t" } else { "> 4/q" }),
+            screen.contains(if limit == 4. { "> 3/t" } else { "> 4/q" }),
             "{screen}"
         );
         assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");

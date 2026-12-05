@@ -507,8 +507,8 @@ fn unavailable_stage_keeps_price_identity_120x36() {
 
 fn threshold_relation(size: (u16, u16)) {
     let case = PriceCase {
-        estimated: 0.010001,
-        reserved: 0.02,
+        estimated: 0.009999,
+        reserved: 0.010001,
         remaining: 1.,
         shown: ["$0.01", "$0.02", "$1.00"],
     };
@@ -533,7 +533,7 @@ fn threshold_relation(size: (u16, u16)) {
         .collect();
     let plain = unbordered.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        plain.contains("estimate $0.010001 is above your $0.01 confirmation limit"),
+        plain.contains("ceiling $0.010001 is above your $0.01 confirmation limit"),
         "{screen}"
     );
     assert_eq!(app.cost_review(), Some(&frozen));

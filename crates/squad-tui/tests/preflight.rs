@@ -386,8 +386,8 @@ fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
 #[test]
 fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
     let mut view = debate(3, true, false, false, 10);
-    assert!(view.enter_runs(0.1234));
-    assert!(!view.enter_runs(0.123399));
+    assert!(view.enter_runs(0.5));
+    assert!(!view.enter_runs(0.499999));
     for absent in [0.0, -1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         assert!(!view.enter_runs(absent));
     }
@@ -395,12 +395,12 @@ fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
         unreachable!()
     };
     plan.estimate.remaining_usd = plan.estimate.reserved_usd;
-    assert!(view.enter_runs(0.1234));
+    assert!(view.enter_runs(0.5));
     let PendingPreflight::Debate(plan) = &mut view.plan else {
         unreachable!()
     };
     plan.estimate.remaining_usd -= 0.000001;
-    assert!(!view.enter_runs(0.1234));
+    assert!(!view.enter_runs(0.5));
 }
 #[test]
 fn enter_confirmation_contract_inside_above_and_without_limit() {

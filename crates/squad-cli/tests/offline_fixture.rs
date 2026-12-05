@@ -133,6 +133,22 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
             Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap(),
         )
         .await;
+    let result = if let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    {
+        assert_eq!(plan.kind, ContestKind::Tournament);
+        assert!(server.chat_bodies().is_empty());
+        room.submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await
+    } else {
+        result
+    };
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{command}: {result:?}"
