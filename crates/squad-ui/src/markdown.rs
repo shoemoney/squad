@@ -10,11 +10,8 @@ use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
     style::{Modifier, Style},
     text::{Line, Span, Text},
-    widgets::Widget,
 };
 use unicode_segmentation::UnicodeSegmentation;
 

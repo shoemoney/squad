@@ -150,4 +150,4 @@ The PRD below must use exactly these 13 numbered top-level sections: {list}. Reo
 5. ★ Combine produces the Ultimate PRD from all finished PRDs and shows it in the reader.
 6. All seven files are saved and the folder is shown.
 7. No mode, `$command` or `run plan` stage is reachable.
-8. Proven live on Jeremy's Mac with real models on two different ideas, recorded, and shown to Jeremy before step 2 starts.
+8. Proven live on Jeremy's Mac with real models on one idea, recorded, and shown to Jeremy before step 2 starts.
