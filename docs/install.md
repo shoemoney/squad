@@ -65,6 +65,12 @@ bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-old"
 "$HOME/.local/bin/squad-old/squad" --version
 ```
 
+Use `--dry-run` to print the resolved download URL and checksum path without downloading or installing:
+
+```bash
+bash install.sh --dry-run --version v1.0.0
+```
+
 For another published tag, set `SQUAD_VERSION` to its exact value, then run:
 
 ```bash
