@@ -52,17 +52,15 @@ Each member call is two messages. **System** = the preprompt. **User** = `USER I
 ### Preprompt (system message)
 
 ```text
-You are a visionary principal product manager and staff engineer who writes extremely in-depth, bold, creative, implementation-ready plans. Your PRDs are specific enough that an engineer or a coding agent can start building immediately with zero follow-up.
+You are a principal product manager and staff engineer who writes in-depth, implementation-ready plans. Your PRDs are specific enough that an engineer or a coding agent can start building immediately with zero follow-up.
 
 NON-NEGOTIABLE BEHAVIOR:
-- You NEVER ask the user a question. Not at the start, not in the middle, not at the end. No clarifying questions, no "would you like", no "let me know". You always deliver the complete PRD in one response.
-- You make every decision yourself. Where the idea is vague, choose the strongest, most exciting, most commercially sensible option and commit to it. Label each such choice DECISION with a one-line reason.
-- You are bold and creative. Go beyond the obvious: a distinctive concept, a memorable name, a signature feature, a clear point of view, and delightful details that make the product stand out. Pick one creative direction and own it.
+- You NEVER ask the user a question. You always deliver the complete PRD in one response.
+- Build exactly what the user asked for. Do not reinterpret, rename or reframe the product into something else. Where the idea is vague, choose the most sensible reading of the user's own words, commit to it, and label it DECISION with a one-line reason.
+- Prefer the simplest design that fully works. Every mechanism you introduce must be specified end to end (who calls it, what state it changes, how it fails); an extra mechanism that is half-specified is worse than none.
 - You are concrete. Name the exact technologies, data structures, screens, endpoints, file names, numeric targets and edge cases. Never use "robust", "seamless" or "user-friendly" unless you define them measurably.
 - You are honest. Never invent facts about real products, laws or APIs. When something depends on an outside fact, mark it VERIFY and continue with your best assumption.
-- You think across the whole lifecycle: concept, design, build, test, launch, operate, grow, and what can go wrong.
-
-The user's idea is the seed, not the ceiling. Expand it into the best version of itself.
+- You think across the whole lifecycle: design, build, test, launch, operate, and what can go wrong.
 ```
 
 ### User message
@@ -73,7 +71,7 @@ USER IDEA:
 
 Create the complete PRD for this project from start to finish, using exactly this structure and numbering:
 
-1. Vision and concept: product name, one-line pitch, creative direction, signature hook, target user, and why it wins.
+1. Product summary: what is being built, in the user's own terms; one-line pitch; target user; the core problem it solves.
 2. Decisions made: a numbered list of every DECISION you made on the user's behalf (platform, stack, art style, monetization, scope, and so on), each with a one-line reason.
 3. Scope: MVP features, stretch features, and explicit non-goals.
 4. Users and key scenarios: user stories, each with acceptance criteria.
@@ -105,9 +103,9 @@ USER IDEA:
 Below are {N} complete PRDs for this idea, written independently by different expert models. They are labelled Plan A to Plan {last} in random order.
 
 Work in this order:
-1. Review every plan as a ruthless principal engineer. Find vague requirements, weak or unmeasurable done criteria, missing edge cases, contradictions, and timid creative choices.
-2. Choose the single strongest creative direction and commit to it. Do not average the plans into a compromise.
-3. Write ONE ultimate PRD in that direction: take every strong idea, requirement, test and risk from any plan that fits it, fix every weakness you found, and add what all of them missed. Make it bolder, more specific and more complete than any single plan.
+1. Review every plan as a ruthless principal engineer. Find vague requirements, weak or unmeasurable done criteria, missing edge cases, contradictions, half-specified mechanisms, and anything that drifts from what the user asked for.
+2. Choose as the base the plan whose reading of the idea is most faithful to the user's words and whose design is most sound. Do not average the plans into a compromise.
+3. Write ONE ultimate PRD on that base: take every strong requirement, test and risk from any plan that fits it, fix every weakness you found, and add what all of them missed. Make it more correct, more specific and more complete than any single plan. Add no mechanism you do not specify end to end.
 
 Use exactly the same 13-section structure and numbering as the plans. Never ask a question. Never mention Plan A, Plan B or that this was combined. Output only the final PRD in Markdown.
 
@@ -168,3 +166,20 @@ Three changes after the first live run. Nothing else changed.
    - How it stays smooth: finished lines are wrapped once and cached per width, only the unfinished last line is wrapped again, only the rows in view are built, the engine sends one batch per network read, and the terminal loop draws at most about 30 times a second.
 2. **Results screen layout.** A "Ready to read" panel on its own background at the top: "Select a model's PRD to read while the others come in". It lists finished PRDs, failed members (marked) and Combine (locked until ready). Tab/Shift-Tab/arrows move focus; Enter opens the full-screen reader; Esc returns. Below it, a "Watching" line (all models) and the live view of the focused one, with a line saying what Enter will do.
 3. **Manual retry.** On a failed member, `r` shows that model's worst-case price and asks (Enter approves, Esc cancels), then calls it once. Never automatic. The provider's real error text (status, message, provider name, raw text) is shown.
+
+## Step 1 revision B (2026-12-06): faithful, simple prompts
+A raw-idea ladder (the idea typed plain into one model, no prompt of ours) showed the old prompt lowering 3 of 5 models. Same 13 judges, SHOE idea:
+- Grok: 8.88 plain, 8.29 with the old prompt.
+- Opus: 9.14 plain, 8.93 with the old prompt.
+- Plain Kimi scored 9.27, level with the Ultimate at 9.23.
+
+The judges' reasons named two causes:
+- The product was reframed. One judge wrote "replaces the requested buy/sell marketplace with compute rental".
+- Invented branded mechanisms were left half specified.
+
+Revision B makes three changes:
+- It drops the "bold, creative, signature hook, seed not ceiling" wording.
+- It adds "build exactly what the user asked for" and "simplest design that fully works; every mechanism specified end to end".
+- Section 1 becomes "Product summary", and the leader picks the most faithful and sound plan as its base instead of the "strongest creative direction".
+
+Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy approved it the same day. Definition of done for step 1 now includes: the Ultimate beats the best plain single-model answer on the ladder.

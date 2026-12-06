@@ -16,7 +16,7 @@ use tokio::{
 };
 
 pub const NAMES: [&str; 13] = [
-    "Vision and concept",
+    "Product summary",
     "Decisions made",
     "Scope",
     "Users and key scenarios",

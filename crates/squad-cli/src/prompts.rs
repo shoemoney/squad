@@ -6,7 +6,7 @@ use crate::prompts_consts::{
 /// The 13 required PRD sections: number, name shown to the repair model, and a
 /// lowercase phrase that identifies its heading.
 pub const SECTIONS: [(&str, &str); 13] = [
-    ("Vision and concept", "vision"),
+    ("Product summary", "summary"),
     ("Decisions made", "decision"),
     ("Scope", "scope"),
     ("Users and key scenarios", "user"),
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn accepts_common_heading_styles() {
-        let text = "# PRD\n**1. Vision and concept**\n2) Decisions made\n### Section 3: Scope\n4. Users and key scenarios\n5. Functional requirements\n6. Non-functional requirements\n7. Technical design\n8. Phases and milestones\n9. Definition of done\n10. Testing plan\n11. Release and operations\n12. Risks\n13. Ready-to-code checklist";
+        let text = "# PRD\n**1. Product summary**\n2) Decisions made\n### Section 3: Scope\n4. Users and key scenarios\n5. Functional requirements\n6. Non-functional requirements\n7. Technical design\n8. Phases and milestones\n9. Definition of done\n10. Testing plan\n11. Release and operations\n12. Risks\n13. Ready-to-code checklist";
         assert!(
             missing_sections(text).is_empty(),
             "{:?}",
@@ -355,12 +355,12 @@ mod tests {
     fn messages_match_the_contract() {
         assert!(member_user_message("x").starts_with("USER IDEA:\nx\n\nCreate the complete PRD"));
         assert!(member_user_message("x").ends_with("Output only the PRD in Markdown."));
-        assert!(system_message().starts_with("You are a visionary principal product manager"));
+        assert!(system_message().starts_with("You are a principal product manager"));
         let leader = leader_user_message("x", &["one", "two", "three"]);
         assert!(leader.contains("Below are 3 complete PRDs"));
         assert!(leader.contains("Plan A to Plan C in random order"));
         assert!(leader.ends_with("=== Plan C ===\nthree"));
-        assert!(format_repair_message("body").contains("1. Vision and concept; 2. Decisions made"));
+        assert!(format_repair_message("body").contains("1. Product summary; 2. Decisions made"));
     }
 }
 
@@ -399,7 +399,7 @@ mod blow_tests {
         let low = prd(need - word_count(&prd(0)) - 1);
         assert!(guard_v2(&v1, &low).unwrap_err().contains("80%"));
         assert!(
-            guard_v2(&v1, "## 1. Vision and concept\nx")
+            guard_v2(&v1, "## 1. Product summary\nx")
                 .unwrap_err()
                 .contains("missing")
         );

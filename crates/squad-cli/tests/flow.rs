@@ -325,7 +325,7 @@ async fn format_repair_runs_only_for_missing_sections_and_never_shrinks() {
         0,
         Some(0.01),
     );
-    server.repair_with(Reply::Text("## 1. Vision and concept\nshort".into()));
+    server.repair_with(Reply::Text("## 1. Product summary\nshort".into()));
     let mut rig = new_rig(config(&server, &[]));
     rig.quote().await;
     let done = rig.run_members(6).await;
