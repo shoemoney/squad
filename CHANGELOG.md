@@ -52,6 +52,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 ### Fixed
 
 - Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+- Failure messages are truthful about money and always name a next step: local failures and declined paid stages say no charge, free-model ($0 ceiling) stops say no charge is possible, and a damaged saved plan is no longer reported as a write failure. Out-of-credit, rate-limit, missing-model, spend-limit and approval failures list the exact command or setting to use.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

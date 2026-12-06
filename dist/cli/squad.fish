@@ -130,7 +130,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcomm
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes-paid -d 'Legacy option. Use --yes with --max-usd to approve paid plan stages'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes-paid -d 'Ignored by run plan; use --yes with --max-usd'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes -d 'Approve paid stages headlessly with --max-usd (terminals still prompt)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l start-over -d 'Start a new chain in a new session, retaining the previous job and its results'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l json -d 'Emit versioned JSON for programs; never prompt'

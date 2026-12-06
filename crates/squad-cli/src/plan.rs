@@ -79,11 +79,54 @@ impl std::fmt::Display for PlanFailure {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct StageReport(String);
+pub(crate) struct StageReport {
+    text: String,
+    charge: crate::failure::Charge,
+}
 impl StageReport {
     pub(crate) fn text(&self) -> &str {
-        &self.0
+        &self.text
     }
+    pub(crate) fn charge(&self) -> crate::failure::Charge {
+        self.charge
+    }
+}
+
+/// A failure that states its own labelled choices and its own charge truth.
+fn labelled_text(sentence: &str, recommended: &str, second: &str) -> String {
+    format!("{sentence}\n1. Recommended — {recommended}\n2. {second}\n3. Exit; keep saved results.")
+}
+fn labelled_failure(
+    code: ErrorCode,
+    sentence: &str,
+    recommended: &str,
+    second: &str,
+    charge: crate::failure::Charge,
+) -> PlanFailure {
+    let error = failure(code, &labelled_text(sentence, recommended, second));
+    let report = StageReport {
+        text: squad_protocol::public_failure::redact_text(&error.message),
+        charge,
+    };
+    PlanFailure {
+        error,
+        public_cause: Some(crate::failure::PublicCause::plan_stage(report)),
+    }
+}
+const DAMAGED_PLAN_NEXT: (&str, &str) = (
+    "Keep the saved results: squad export room",
+    "Start a separate plan: squad run plan --start-over '<goal>'",
+);
+fn damaged_plan(detail: &str) -> PlanFailure {
+    labelled_failure(
+        ErrorCode::DATA_DIR_NOT_WRITABLE,
+        &format!(
+            "The saved plan file is damaged ({detail}), so it cannot be resumed. Your saved results are untouched."
+        ),
+        DAMAGED_PLAN_NEXT.0,
+        DAMAGED_PLAN_NEXT.1,
+        crate::failure::Charge::NotStarted,
+    )
 }
 
 pub async fn run(
@@ -130,12 +173,13 @@ async fn run_with_review<'a>(
     room: &DeferredRoom,
     args: &'a Plan,
     output: &mut Output<'_>,
-    session: Option<&str>,
+    session: Option<&'a str>,
     interactive: bool,
     confirm: Option<&'a mut dyn FnMut() -> Option<bool>>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, PlanFailure> {
     let mut consent = PlanConsent {
+        session,
         args,
         max_usd: args.max_usd,
         interactive,
@@ -392,7 +436,7 @@ async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>
 
 fn unknown_charge_message(amount: u64) -> String {
     if amount == 0 {
-        "Previous outcome unknown. The saved ledger shows $0.000000 held for the possible charge."
+        "Previous outcome unknown, but its worst-case ceiling was $0.000000 (free model), so no charge is possible."
             .into()
     } else {
         format!(
@@ -444,6 +488,7 @@ async fn remaining_question_budget(
 }
 
 struct PlanConsent<'a> {
+    session: Option<&'a str>,
     args: &'a Plan,
     max_usd: Option<f64>,
     interactive: bool,
@@ -481,9 +526,20 @@ async fn review_stage(
         if answer == Some(true) {
             return Ok(());
         }
+        let (resume, reopen) = match consent.session {
+            Some(id) => (format!("squad -r {id} run plan"), format!("squad -r {id}")),
+            None => (
+                "squad run plan".to_owned(),
+                "squad -r <session-id>".to_owned(),
+            ),
+        };
         return Err(failure(
             ErrorCode::WORK_CANCELLED,
-            "Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume.",
+            &labelled_text(
+                "You declined this paid stage. Nothing was sent to a provider, so there is no charge.",
+                &format!("Continue later and approve it then: {resume} (resumes the saved plan)"),
+                &format!("Reopen the saved room: {reopen}"),
+            ),
         ));
     }
     if !(consent.args.yes && consent.args.max_usd.is_some() && remaining.is_some()) {
@@ -510,8 +566,12 @@ fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError
         let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
         return Err(failure(
             ErrorCode::DAILY_MAX_REACHED,
-            &format!(
-                "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started. Review the saved plan with squad --resume, or stop."
+            &labelled_text(
+                &format!(
+                    "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started; nothing was sent."
+                ),
+                "Start over with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap>",
+                "Keep what is saved: squad export room (resuming keeps the lower of the saved and requested cap, so it will not raise this one)",
             ),
         ));
     }
@@ -616,7 +676,7 @@ async fn review_question(
         .map_err(io_error)?;
     output.stdout.flush().map_err(io_error)?;
     check_allowance(review.quote.upper_bound_micros, remaining)
-        .map_err(|error| stage_failure("PRD", error))?;
+        .map_err(|error| stage_unsent("PRD", error))?;
     let mut pending = review.clone();
     let fits = match remaining {
         Some(remaining) => room.gate.question_receipt_within(review, remaining)?,
@@ -631,7 +691,7 @@ async fn review_question(
             review.quote.upper_bound_micros,
         )
         .await
-        .map_err(|error| stage_failure("PRD", error))?;
+        .map_err(|error| stage_unsent("PRD", error))?;
         Ok(())
     } else if fits && review.quote.upper_bound_micros == 0 {
         Ok(())
@@ -662,7 +722,7 @@ async fn review_question(
                     .preflight(next.run_id, &PendingPreflight::Question(next.clone()))
                     .map_err(io_error)?;
                 check_allowance(next.quote.upper_bound_micros, remaining)
-                    .map_err(|error| stage_failure("PRD", error))?;
+                    .map_err(|error| stage_unsent("PRD", error))?;
                 pending = next;
             }
             other => {
@@ -711,13 +771,26 @@ fn verify_state(state: &crate::adapter::State) -> Result<(), RoomError> {
     if state.read_failed {
         return Err(failure(
             ErrorCode::DATA_DIR_NOT_WRITABLE,
-            "Could not read saved plan progress. Repair storage (recommended), then resume. Cancel: keep saved results.",
+            &labelled_text(
+                "Squad could not read the saved plan progress from the session database.",
+                "Check the saved data, then resume: squad doctor",
+                "Keep the saved results: squad export room",
+            ),
         ));
     }
     Ok(())
 }
 
-fn stop_plan(stage: usize, error: RoomError) -> PlanFailure {
+/// A saved ceiling of exactly $0 means a free model: the call cannot be billed.
+fn ceiling_charge(amount: Option<u64>) -> crate::failure::Charge {
+    if amount == Some(0) {
+        crate::failure::Charge::Free
+    } else {
+        crate::failure::Charge::Unknown
+    }
+}
+
+fn stop_plan(stage: usize, error: RoomError, charge: crate::failure::Charge) -> PlanFailure {
     let material = match stage {
         0 => "@all $tournament paste the original brief",
         1 => "@all $blow_it_up paste the saved plan",
@@ -726,7 +799,7 @@ fn stop_plan(stage: usize, error: RoomError) -> PlanFailure {
         _ => "@all $bass_ackwards_prd paste the desired end result",
     };
     let hand = shell_word(material);
-    stage_failure(
+    stage_failure_charged(
         STAGE_TITLES[stage],
         failure(
             error.code,
@@ -735,6 +808,7 @@ fn stop_plan(stage: usize, error: RoomError) -> PlanFailure {
                 error.message
             ),
         ),
+        charge,
     )
 }
 
@@ -762,6 +836,7 @@ async fn finish_stage(
                 ErrorCode::COST_EXCEEDED_APPROVAL,
                 &unknown_charge_message(amount),
             ),
+            ceiling_charge(Some(amount)),
         )),
         (Err(error), None) => Err(stage_failure(STAGE_TITLES[step.stage], error)),
     }
@@ -790,7 +865,7 @@ async fn execute(
     let path = room.config.data_dir.join("cli-plan.json");
     let state = checked_state(&room.room)
         .await
-        .map_err(|error| stage_failure("saved plan", error))?;
+        .map_err(|error| stage_unsent("saved plan", error))?;
     let pack=squad_core::prompts::PromptPack::from_override_dir(room.config.prompts.directory.as_deref()).map_err(|e|failure(ErrorCode::CONFIG_INVALID,&format!("Cannot load planning prompts: {e}. Repair prompts (recommended), or cancel without dispatch.")))?;
     let templates = pack
         .manifest()
@@ -804,18 +879,17 @@ async fn execute(
         .map_err(|_| cost::unknown())?;
     let signature = json!({"templates":templates,"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars});
     let mut job = match std::fs::read(&path) {
-        Ok(bytes) => serde_json::from_slice::<Job>(&bytes).map_err(|_| {
-            failure(
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                "Cannot decode the saved plan cursor. Keep results (recommended): squad export room. Start a separate plan: squad run plan --start-over '<goal>'.",
-            )
-        })?,
+        Ok(bytes) => serde_json::from_slice::<Job>(&bytes)
+            .map_err(|_| damaged_plan("it cannot be decoded"))?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             if args.goal.trim().is_empty() {
-                return Err(failure(
+                return Err(labelled_failure(
                     ErrorCode::INVALID_COMMAND,
-                    "No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.",
-                ).into());
+                    "There is no plan to resume.",
+                    "Start one with a goal: squad run plan '<goal>'",
+                    "Read the plan options: squad run plan --help",
+                    crate::failure::Charge::NotStarted,
+                ));
             }
             Job {
                 version: 1,
@@ -826,10 +900,15 @@ async fn execute(
                 steps: vec![],
             }
         }
-        Err(_) => return Err(failure(
-            ErrorCode::DATA_DIR_NOT_WRITABLE,
-            "Cannot read the saved plan cursor. Repair storage (recommended), then resume. Cancel: keep saved results.",
-        ).into()),
+        Err(_) => {
+            return Err(labelled_failure(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Squad could not read the saved plan file (cli-plan.json); file permissions or the disk may be the cause.",
+                "Repair access to the saved-data folder, then run squad run plan again",
+                DAMAGED_PLAN_NEXT.0,
+                crate::failure::Charge::NotStarted,
+            ));
+        }
     };
     let valid = job.max_usd.is_none_or(|n| n.is_finite() && n >= 0.0)
         && job
@@ -841,22 +920,25 @@ async fn execute(
             .iter()
             .all(|s| s.stage < 5 && s.authorized.is_none_or(|n| n.is_finite() && n >= 0.0));
     if !valid || job.version != 1 {
-        return Err(failure(
-            ErrorCode::DATA_DIR_NOT_WRITABLE,
-            "The saved plan cursor has invalid stages or prices. Keep saved results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'. Cancel: leave the job paused.",
-        ).into());
+        return Err(damaged_plan("its stages or prices are invalid"));
     }
     if job.signature != signature {
-        return Err(failure(
+        return Err(labelled_failure(
             ErrorCode::CONFIG_INVALID,
-            "Saved plan prices, model mapping or settings changed. Keep results (recommended): squad export room. Start over with reviewed settings: squad run plan --start-over '<goal>'. No saved job was dispatched.",
-        ).into());
+            "The saved plan's prices, model mapping or settings changed since it was saved. Nothing was sent.",
+            "Keep the saved results: squad export room",
+            "Start over with the reviewed settings: squad run plan --start-over '<goal>'",
+            crate::failure::Charge::NotStarted,
+        ));
     }
     if !args.goal.is_empty() && args.goal != job.goal {
-        return Err(failure(
+        return Err(labelled_failure(
             ErrorCode::INVALID_COMMAND,
-            "A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs.",
-        ).into());
+            "A different plan is already saved in this session. Nothing was sent.",
+            "Resume the saved plan: squad run plan (no goal)",
+            "Start over with the new goal: squad run plan --start-over '<new goal>'",
+            crate::failure::Charge::NotStarted,
+        ));
     }
     // Inspect every saved cursor before changing the journal or opening the
     // dispatch gate. This includes predecessors written by older builds.
@@ -874,6 +956,7 @@ async fn execute(
                     ErrorCode::COST_EXCEEDED_APPROVAL,
                     &unknown_charge_message(amount),
                 ),
+                ceiling_charge(Some(amount)),
             ));
         }
     }
@@ -883,10 +966,7 @@ async fn execute(
         .enumerate()
         .any(|(stage, step)| step.stage != stage)
     {
-        return Err(failure(
-            ErrorCode::DATA_DIR_NOT_WRITABLE,
-            "The saved plan contains a repeated or out-of-order stage. Inspect saved results (recommended): squad -r export room. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep the saved plan.",
-        ).into());
+        return Err(damaged_plan("it has a repeated or out-of-order stage"));
     }
     job.max_usd = match (job.max_usd, args.max_usd) {
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
@@ -900,7 +980,7 @@ async fn execute(
         let existing = job.steps.get(stage).map(|_| stage);
         let state = checked_state(&room.room)
             .await
-            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            .map_err(|error| stage_unsent(STAGE_TITLES[stage], error))?;
         let stage_cap = job.max_usd;
         if let Some(i) = existing {
             let id = job.steps[i].id;
@@ -911,7 +991,12 @@ async fn execute(
                 continue;
             }
             if progress == Progress::Failed {
-                return Err(stop_plan(stage, step_failure(&state, id)));
+                let ceiling = possible_charge(room, &job.steps[i]).await.ok().flatten();
+                return Err(stop_plan(
+                    stage,
+                    step_failure(&state, id),
+                    ceiling_charge(ceiling),
+                ));
             }
             if let Some(review) =
                 state
@@ -953,10 +1038,13 @@ async fn execute(
         }
         let unfinished = room.gate.unfinished()?;
         if unfinished.iter().any(|id| !all_owned.contains(id)) {
-            return Err(failure(
+            return Err(labelled_failure(
                 ErrorCode::INVALID_STATE_TRANSITION,
-                "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
-            ).into());
+                "Another request in this session has unfinished work. Nothing new was sent.",
+                "Finish or stop it: squad send /stop (add -r <session-id> to pick this session)",
+                "Start a separate plan: squad run plan --start-over '<goal>'",
+                crate::failure::Charge::NotStarted,
+            ));
         }
         let index = if let Some(i) = existing {
             i
@@ -1004,7 +1092,7 @@ async fn execute(
                 output.stdout.flush().map_err(io_error)?;
                 review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await
             };
-            decision.map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            decision.map_err(|error| stage_unsent(STAGE_TITLES[stage], error))?;
             let queued = room
                 .gate
                 .owned(&room.room, id)
@@ -1131,11 +1219,11 @@ async fn execute(
         let decision = review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await;
         // Keep an unapproved preflight attached to this cursor. Canceling
         // it would require creating a new stage just to review the same work.
-        decision.map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+        decision.map_err(|error| stage_unsent(STAGE_TITLES[stage], error))?;
         if let Some(source) = patch_source
             && quote_followup(room, source).await? != usd
         {
-            return Err(stage_failure(
+            return Err(stage_unsent(
                 STAGE_TITLES[stage],
                 failure(
                     ErrorCode::COST_EXCEEDED_APPROVAL,
@@ -1226,12 +1314,34 @@ async fn execute(
     Ok(0)
 }
 
-fn stage_failure(stage: &str, mut error: RoomError) -> PlanFailure {
-    error.message = format!(
-        "Planning stopped during {stage} [{:?}]. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
-        error.code, error.message
-    );
-    let report = StageReport(squad_protocol::public_failure::redact_text(&error.message));
+fn stage_failure(stage: &str, error: RoomError) -> PlanFailure {
+    stage_failure_charged(stage, error, crate::failure::Charge::Unknown)
+}
+/// A stage stopped before any request was sent: nothing can have been charged.
+fn stage_unsent(stage: &str, error: RoomError) -> PlanFailure {
+    stage_failure_charged(stage, error, crate::failure::Charge::NotStarted)
+}
+fn stage_failure_charged(
+    stage: &str,
+    mut error: RoomError,
+    charge: crate::failure::Charge,
+) -> PlanFailure {
+    let own_choices = error.message.contains("\n1. Recommended");
+    error.message = if own_choices {
+        format!(
+            "Planning stopped during {stage} [{:?}]. {}",
+            error.code, error.message
+        )
+    } else {
+        format!(
+            "Planning stopped during {stage} [{:?}]. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
+            error.code, error.message
+        )
+    };
+    let report = StageReport {
+        text: squad_protocol::public_failure::redact_text(&error.message),
+        charge,
+    };
     PlanFailure {
         error,
         public_cause: Some(crate::failure::PublicCause::plan_stage(report)),
@@ -1351,5 +1461,39 @@ mod question_review_tests {
             question_approval(true, &mut yes),
             Err(PublicPhrase::PlanQuestionReview)
         ));
+    }
+}
+
+#[cfg(test)]
+mod charge_truth {
+    use super::*;
+
+    fn shown(amount: Option<u64>) -> String {
+        let failure = stop_plan(
+            0,
+            failure(
+                ErrorCode::RATE_LIMITED,
+                "The provider is rate limiting this request.",
+            ),
+            ceiling_charge(amount),
+        );
+        crate::failure::render_public(failure.error.code, failure.public_cause.as_ref().unwrap())
+    }
+
+    #[test]
+    fn a_zero_ceiling_is_a_free_call_that_cannot_be_billed() {
+        let text = shown(Some(0));
+        assert!(text.contains("Free model, no charge possible"), "{text}");
+        assert!(!text.contains("Cost unknown"), "{text}");
+        assert!(!text.contains("may remain billable"), "{text}");
+    }
+
+    #[test]
+    fn a_real_or_unproven_ceiling_keeps_the_unknown_charge_warning() {
+        for amount in [Some(1), Some(250_000), None] {
+            let text = shown(amount);
+            assert!(text.contains("Cost unknown"), "{amount:?}: {text}");
+            assert!(!text.contains("Free model"), "{amount:?}: {text}");
+        }
     }
 }

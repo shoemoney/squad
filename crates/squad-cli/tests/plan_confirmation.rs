@@ -381,9 +381,13 @@ async fn funded_text_terminal_still_prompts_before_any_provider_post() {
     .unwrap();
     assert!(transcript.contains("[y/N]"), "{transcript}");
     assert!(
-        transcript.lines().any(|line| line == "Planning stopped during Tournament [WORK_CANCELLED]. Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume."),
+        transcript.contains("Planning stopped during Tournament [WORK_CANCELLED]. You declined this paid stage. Nothing was sent to a provider, so there is no charge.")
+            && transcript.contains("1. Recommended — Continue later and approve it then: squad -r ")
+            && transcript.contains(" run plan (resumes the saved plan)"),
         "{transcript}"
     );
+    assert!(!transcript.contains("Cost unknown"), "{transcript}");
+    assert!(!transcript.contains("may remain billable"), "{transcript}");
     assert!(
         server.chat_bodies().is_empty(),
         "Enter must never send a generation"
@@ -537,4 +541,89 @@ async fn headless_plan_reports_a_tournament_without_usable_entries() {
         ),
         "{stdout}"
     );
+}
+
+fn rendered(error: &squad_cli::plan::PlanFailure) -> String {
+    squad_cli::failure::render_public(
+        error.code,
+        error
+            .public_cause
+            .as_ref()
+            .expect("plan failure carries its own text"),
+    )
+}
+
+#[tokio::test]
+async fn declined_paid_stage_says_nothing_was_sent_and_keeps_exit_130() {
+    let f = Fixture::open("happy").await;
+    let (result, _) = run(&f, args(false, None), true, false).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
+    assert_eq!(squad_cli::explain::exit_code(error.code), 130);
+    let text = rendered(&error);
+    assert!(text.contains("You declined this paid stage"), "{text}");
+    assert!(
+        text.contains("1. Recommended — Continue later and approve it then: squad run plan"),
+        "{text}"
+    );
+    assert!(
+        text.contains("No work started; no new provider charge is possible"),
+        "{text}"
+    );
+    assert!(!text.contains("Cost unknown"), "{text}");
+    assert!(!text.contains("may remain billable"), "{text}");
+    f.no_work_or_holds();
+}
+
+#[tokio::test]
+async fn damaged_saved_plan_is_not_called_a_write_failure() {
+    let f = Fixture::open("happy").await;
+    std::fs::write(f.room.config.data_dir.join("cli-plan.json"), b"{ not json").unwrap();
+    let (result, _) = run(&f, args(false, None), false, false).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::DATA_DIR_NOT_WRITABLE);
+    assert_eq!(squad_cli::explain::exit_code(error.code), 4);
+    let text = rendered(&error);
+    assert!(text.contains("The saved plan file is damaged"), "{text}");
+    assert!(
+        text.contains("1. Recommended — Keep the saved results: squad export room"),
+        "{text}"
+    );
+    assert!(
+        text.contains("2. Start a separate plan: squad run plan --start-over '<goal>'"),
+        "{text}"
+    );
+    assert!(!text.contains("could not write"), "{text}");
+    assert!(!text.contains("Cost unknown"), "{text}");
+    f.no_work_or_holds();
+}
+
+#[tokio::test]
+async fn no_saved_plan_and_no_goal_says_there_is_nothing_to_resume() {
+    let f = Fixture::open("happy").await;
+    let mut empty = args(false, None);
+    empty.goal = String::new();
+    let (result, _) = run(&f, empty, false, false).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
+    assert_eq!(squad_cli::explain::exit_code(error.code), 2);
+    let text = rendered(&error);
+    assert!(text.starts_with("There is no plan to resume."), "{text}");
+    assert!(text.contains("squad run plan '<goal>'"), "{text}");
+    assert!(!text.contains("Cost unknown"), "{text}");
+}
+
+#[tokio::test]
+async fn allowance_refusal_offers_a_start_over_with_a_higher_cap() {
+    let f = Fixture::open("happy").await;
+    let (result, _) = run(&f, args(true, Some(0.0)), false, false).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+    let text = rendered(&error);
+    assert!(
+        text.contains("squad run plan --start-over '<goal>' --yes --max-usd <cap>"),
+        "{text}"
+    );
+    assert!(!text.contains("squad --resume"), "{text}");
+    assert!(!text.contains("Cost unknown"), "{text}");
 }

@@ -1106,7 +1106,7 @@ pub struct Plan {
     /// Hard complete-chain ceiling in USD, retained when resuming
     #[arg(long, value_parser=parse_budget)]
     pub max_usd: Option<f64>,
-    /// Legacy option. Use --yes with --max-usd to approve paid plan stages.
+    /// Ignored by run plan; use --yes with --max-usd
     #[arg(long)]
     pub yes_paid: bool,
     /// Approve paid stages headlessly with --max-usd (terminals still prompt)
