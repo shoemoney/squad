@@ -233,3 +233,6 @@ Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy
 
 ## Reasoning effort (Jeremy, 2026-12-06)
 Members write their PRDs at **low** reasoning effort (also their Blow it up attacks and format repairs). The Squad Leader (Opus) combines and rules at **high**. Before this, every call used medium. Constants `MEMBER_EFFORT` and `LEADER_EFFORT` live in `money.rs`.
+
+## Next lineup change, queued (Jeremy, 2026-12-06: "use the glm where you want")
+After the revision B run is scored, GLM 5.4 (`z-ai/glm-5.4`, pinned because `~z-ai/glm-latest` still showed 5.3 pricing; $1.40/$4.40, AA index 42) replaces Grok (index 35, about $6/M output, last in the blind jury). One change, one test. GLM then leaves the judge panel so that no judge scores its own family's plan.
