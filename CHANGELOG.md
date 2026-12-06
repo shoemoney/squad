@@ -31,6 +31,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
 
 ### Reliability
+- A free model whose reply stream dies no longer stops the plan with a cost approval: a call whose price ceiling is exactly $0 cannot be billed, so it fails like any ordinary provider error and takes the normal retry and failover; priced calls still stop as unknown.
 
 - Patch now returns the complete revised plan. The repair request no longer asks for a shorter plan, the first request says never to summarize, and a revision that keeps under 70% of the plan's words or section headings is sent back once for the full plan.
 - Patch output allowance is sized from the plan length with real headroom (2 bytes per token plus 4,096 tokens, up to 64,000), so a long champion is no longer cut off at 16,384 tokens. The quote, the reservation and the wire `max_tokens` still read the same number.

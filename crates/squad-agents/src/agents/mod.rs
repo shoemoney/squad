@@ -541,7 +541,17 @@ pub async fn stream_attempt(
             let known_unsent = native.is_none()
                 && !provider_evidence
                 && (!transport_started || matches!(error, TransportError::RequestNotSent));
+            // A call whose frozen price ceiling is exactly $0 (prompt, completion
+            // and request all zero) cannot be billed, so a dead stream leaves no
+            // unknown charge to protect: it fails as an ordinary provider error
+            // and takes the stage's normal retry and failover.
+            let provably_free = grant.price_ceiling.as_ref().is_some_and(|ceiling| {
+                ["prompt", "completion", "request"]
+                    .iter()
+                    .all(|key| ceiling[*key].as_f64() == Some(0.0))
+            });
             let result_unknown = match native {
+                _ if provably_free => false,
                 Some((disposition, _)) => disposition == NativeFailureDisposition::OutcomeUnknown,
                 None => {
                     (transport_started || provider_evidence)

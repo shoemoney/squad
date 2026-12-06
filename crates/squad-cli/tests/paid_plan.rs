@@ -17,6 +17,8 @@ struct CatalogProxy {
     quote_log: std::sync::Arc<std::sync::Mutex<Option<std::path::PathBuf>>>,
     quote_seen_before_dispatch: std::sync::Arc<std::sync::Mutex<Vec<bool>>>,
     reject_tournament_judging: Arc<AtomicBool>,
+    /// Reject this many tournament judging requests, then answer normally.
+    reject_judging_budget: Arc<AtomicUsize>,
     reject_first_entrant: Arc<AtomicBool>,
     proxy_rejected_posts: Arc<AtomicUsize>,
     hold_first_entrant: Arc<AtomicBool>,
@@ -45,6 +47,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let reject_tournament_judging = Arc::new(AtomicBool::new(false));
     let proxy_rejected_posts = Arc::new(AtomicUsize::new(0));
     let reject = reject_tournament_judging.clone();
+    let reject_budget = Arc::new(AtomicUsize::new(0));
+    let budget = reject_budget.clone();
     let reject_first_entrant = Arc::new(AtomicBool::new(false));
     let reject_draft = reject_first_entrant.clone();
     let rejected = proxy_rejected_posts.clone();
@@ -64,6 +68,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let quote_log = observed_log.clone();
         let observations = observations.clone();
         let reject = reject.clone();
+        let budget = budget.clone();
         let reject_draft = reject_draft.clone();
         let hold_entrant = hold_entrant.clone();
         let add_model = add_model.clone();
@@ -93,9 +98,13 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                 observations.lock().unwrap().push(quoted);
             }
 
-            let judge_refusal = reject.load(Ordering::SeqCst)
-                && String::from_utf8_lossy(&body)
-                    .contains("Tournament prompt and anonymized answers");
+            let judging =
+                String::from_utf8_lossy(&body).contains("Tournament prompt and anonymized answers");
+            let judge_refusal = judging
+                && (reject.load(Ordering::SeqCst)
+                    || budget
+                        .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                        .is_ok());
             let first_entrant = || {
                 String::from_utf8_lossy(&body).contains("Tournament entry task: round 1.")
                     && serde_json::from_slice::<serde_json::Value>(&body)
@@ -204,6 +213,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         quote_log,
         quote_seen_before_dispatch,
         reject_tournament_judging,
+        reject_judging_budget: reject_budget,
         reject_first_entrant,
         proxy_rejected_posts,
         hold_first_entrant,
@@ -313,6 +323,41 @@ async fn paid_plan_below_threshold_still_requires_both_flags() {
     }
 }
 
+/// Run a plan whose first tournament judging request is refused by the gateway.
+async fn plan_with_refused_judge(free: bool) -> (std::process::Output, usize) {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, free).await;
+    proxy.reject_judging_budget.store(1, Ordering::SeqCst);
+    let mut cmd = command(root.path(), &server);
+    cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+        .env("SQUAD_DAILY_MAX_USD", "50000")
+        .args(["run", "plan", "--json", "Design a durable queue"]);
+    if !free {
+        cmd.args(["--yes", "--max-usd", "50000"]);
+    }
+    let out = cmd.output().await.unwrap();
+    (out, proxy.proxy_rejected_posts.load(Ordering::SeqCst))
+}
+#[tokio::test]
+async fn free_judge_gateway_failure_never_demands_cost_approval() {
+    let (out, rejected) = plan_with_refused_judge(true).await;
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(rejected, 1, "the judging request must have been refused");
+    assert!(!text.contains("COST_EXCEEDED_APPROVAL"), "{text}");
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(text.contains("plan.saved"), "{text}");
+}
+#[tokio::test]
+async fn priced_judge_gateway_failure_still_stops_with_unknown_charge() {
+    let (out, rejected) = plan_with_refused_judge(false).await;
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(rejected, 1);
+    assert_eq!(out.status.code(), Some(8), "{text}");
+    assert!(text.contains("Possible charge up to $"), "{text}");
+}
 #[tokio::test]
 async fn unknown_tournament_resume_stops_under_every_consent_mode() {
     let root = tempfile::tempdir().unwrap();
@@ -2006,6 +2051,7 @@ async fn small_output_perplexity(server: &offline::OfflineServer, limit: u64) ->
         quote_log: Default::default(),
         quote_seen_before_dispatch: Default::default(),
         reject_tournament_judging: Default::default(),
+        reject_judging_budget: Default::default(),
         reject_first_entrant: Default::default(),
         proxy_rejected_posts: Default::default(),
         hold_first_entrant: Default::default(),
