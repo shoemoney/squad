@@ -272,7 +272,7 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
             1
         );
     }
-    assert!(user.contains("Output only the final PRD in Markdown."));
+    assert!(user.contains("# Review") && user.contains("# Ultimate PRD"));
 }
 
 #[tokio::test]
