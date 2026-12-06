@@ -35,15 +35,17 @@ fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
     env.insert("OPENROUTER_BASE_URL".into(), server.base_url.clone());
     env.insert("HOME".into(), "/tmp/squad-test-home".into());
     env.insert("SQUAD_DATA_DIR".into(), "/tmp/squad-test-data".into());
-    for (nick, model) in MODELS {
-        env.insert(format!("SQUAD_MODEL_{}", nick.to_uppercase()), model.into());
-    }
+    // The members come from the "file" so their order is the order written.
+    let file: Vec<(String, String)> = MODELS
+        .iter()
+        .map(|(nick, model)| (format!("SQUAD_MODEL_{}", nick.to_uppercase()), (*model).to_owned()))
+        .collect();
     env.insert("SQUAD_JUDGE_MODEL".into(), LEADER.into());
     env.insert("SQUAD_FORMAT_MODEL".into(), FORMAT.into());
     for (k, v) in extra {
         env.insert((*k).into(), (*v).into());
     }
-    config::from_entries(&[], &env, None).expect("config")
+    config::from_entries(&file, &env, None).expect("config")
 }
 
 struct Rig {
