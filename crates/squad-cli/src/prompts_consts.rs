@@ -34,6 +34,7 @@ RULES:
 - Do not skip any section. If one truly does not apply, say why in one line.
 - Never ask a question. Never end with an offer to continue. End with the checklist.
 - Output only the PRD in Markdown.
+- Before you finish, make sure section 8 defines every phase, every milestone and the numbered line items under each, and section 9 gives each of them its definition of done.
 "####;
 
 /// Leader user message after `USER IDEA:\n<idea>\n\n`; `{N}` and `{last}` are filled in.
