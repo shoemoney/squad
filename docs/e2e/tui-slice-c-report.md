@@ -58,7 +58,7 @@ The remaining core failure is `hidden_lower_provider_limit_reproduces_round_one_
 
 After the small accounting wording fix, the unchanged accounting assertion passed alone, both inventory/staleness tests passed, formatting passed, and the complete slice was rebuilt and rerun with the results above. The full workspace gate was not repeated after that wording fix. Its log is `/tmp/squad-slice-c-gate.log`; isolated rerun results are `/tmp/squad-slice-c-isolated-reruns.json`.
 
-The gate used the requested environment-unset command, `CARGO_BUILD_JOBS=6`, and `/Users/shoemoney/squad-targets/e2e-tui-c`, with one build at a time.
+The gate used the requested environment-unset command, `CARGO_BUILD_JOBS=6`, and `/Users/you/squad-targets/e2e-tui-c`, with one build at a time.
 
 Removed the dedicated target directory and verified it no longer exists. Raw evidence remains outside Git. No shared service was stopped.
 

@@ -80,7 +80,7 @@ See [findings.md](findings.md) for observed limitations.
 
 ## Human checks
 
-A real macOS terminal still needs a native binary and Jeremy's terminal/font,
+A real macOS terminal still needs a native binary and the maintainer's terminal and font,
 scale, TERM, cell geometry and tmux status recorded. Check clipboard contents,
 emoji width, shortcuts and Retina legibility there. Orca and VoiceOver need human
 reading/focus tasks and live announcement checks. This kit does not provide those.

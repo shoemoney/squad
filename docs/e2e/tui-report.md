@@ -8,7 +8,7 @@
 
 ## Release blocker
 
-The external SSD disappeared at the start of the final workspace gate. `/Volumes/storage` is absent; `~/squad-targets` is a broken symlink to `/Volumes/storage/squad/targets`. `diskutil list external` lists no device. Cargo exited 101 before Clippy could start: “failed to create directory /Users/shoemoney/squad-targets: File exists”. No service was stopped, internal rebuild attempted, or shared symlink changed.
+The external SSD disappeared at the start of the final workspace gate. `/Volumes/storage` is absent; `~/squad-targets` is a broken symlink to `/Volumes/storage/squad/targets`. `diskutil list external` lists no device. Cargo exited 101 before Clippy could start: “failed to create directory /Users/you/squad-targets: File exists”. No service was stopped, internal rebuild attempted, or shared symlink changed.
 
 The required final gate and deletion of the dedicated cache are unfinished. This is **not a qualified release**. Reattach the SSD, run the exact command below on this product tree, then remove only `~/squad-targets/e2e-tui`. Frozen binaries and raw proof remain available under `/tmp` independently of that cache.
 

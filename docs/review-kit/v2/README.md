@@ -150,7 +150,7 @@ The owner granted these two permissions on wick:
 2. **Automation: t3 → Terminal.app** (allow the Apple Events prompt).
 
 The observed headless host binary is
-`/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`.
+`/Users/you/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`.
 A t3 update may change that versioned binary path and require a renewed grant.
 Granting Screen Recording alone was insufficient: Automation initially waited
 for approval. Native helpers now bound AppleScript calls to 15 seconds and fail

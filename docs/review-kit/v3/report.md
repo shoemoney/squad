@@ -80,7 +80,7 @@ Start at `<out>/index.md`; `summary.json`, `results.json` and `manifest.json` re
 The successful native path required Screen Recording for the t3 runner binary
 and Terminal.app, plus Automation **t3 → Terminal.app**. Grant these in System
 Settings → Privacy & Security. The observed runner was
-`/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`; a t3 update
+`/Users/you/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`; a t3 update
 may change that binary path and require a renewed grant. No TCC database edits
 or service restarts were used. Native capture uses Menlo 12 so both sizes fit
 the 1920×1080 display. A raster fallback is explicitly labelled and cannot
@@ -174,7 +174,7 @@ CARGO_TARGET_DIR="$HOME/squad-targets/kit3" CARGO_BUILD_JOBS=4 cargo test --no-f
 
 Gate logs, Python self-test results, evidence audit and cleanup receipt are under
 `/tmp/squad-kit3-validation/`. The dedicated
-`/Users/shoemoney/squad-targets/kit3` build directory was removed after the gate;
+`/Users/you/squad-targets/kit3` build directory was removed after the gate;
 the verified binary snapshot and full native evidence remain outside Git.
 The full workspace gate was **not run**.
 
