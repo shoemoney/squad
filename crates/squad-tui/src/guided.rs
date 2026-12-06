@@ -556,7 +556,8 @@ impl App {
                 } else {
                     self.input
                         .text()
-                        .split_whitespace()
+                        .split(|c: char| c.is_whitespace() || c == ',')
+                        .filter(|n| !n.is_empty())
                         .map(|n| {
                             let nick = n
                                 .parse::<usize>()
@@ -804,11 +805,11 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                 let available = app.session.snapshot.context.roster.len();
                 let take = available.min(squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE);
                 lines.push(format!(
-                    "> Enter: first {take} available (recommended) · type all, numbers or names",
+                    "> Enter: first {take} available (recommended) · or type all, 1 2 or names",
                 ));
             } else if app.input.text().trim().is_empty() {
                 lines.push(
-                    "> Enter: everyone (all) (recommended) · or type model numbers below".into(),
+                    "> Enter: everyone (all) (recommended) · or type numbers: 1 2 or 1,2".into(),
                 );
             } else {
                 lines.push("> Enter: use entered models (recommended) · Esc back".into());

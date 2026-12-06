@@ -47,6 +47,10 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
 - The whole-path Tournament approval now fits the documented 80x24 minimum: it falls back to a compact layout (one line of per-stage limits, shorter session note) that still shows the worst case, the contest confirmation limit and the approve key. Every approval names the limit it uses: contests and debates follow `SQUAD_DEBATE_CONFIRM_USD`, not `SQUAD_CONFIRM_USD`, and the screen says so. The approve key's label states how much it can spend.
 - The setup scan screen warns, before you press `a`, that the paid scan spends real money up to the worst case shown. Free `f` stays the recommended default. The Tournament participant prompt counts the models that exist instead of always saying four.
+- A plain question typed without a recipient now goes to `@all`, as the composer placeholder says, and the sent line shows `@all`. Cost approval is unchanged.
+- The guided participant prompt accepts model numbers separated by spaces or commas (`1 2` or `1,2`) and shows that syntax.
+- The result reader footer lists `g/G` for top and bottom.
+- A finished run on free models no longer shows a "Cost unknown" notice. A call with a possible charge still does.
 
 ### Headless/CLI
 
@@ -63,6 +67,9 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - `SIGTERM` pauses a running `squad run plan` exactly like Ctrl+C (exit 130); the resume then exits 8 with the possible charge.
 - Work selected as free never fails over to a paid model, so the PRD stage no longer ends in `INVALID_STATE_TRANSITION` after paid calls; a refusal before any provider call shows `charged: $0.00` instead of `unknown`.
 - Setup-scan calls on zero-priced models that the provider rate-limits (HTTP 429) settle at $0 instead of staying unknown forever.
+- Saved result summaries no longer print "recorded source text" glued to a label; they say the answer is recorded below.
+- `squad sessions` prints each session's short id, the form `squad -r <id>` accepts.
+- The PRD and result header date uses your local calendar day. Stored timestamps stay UTC.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

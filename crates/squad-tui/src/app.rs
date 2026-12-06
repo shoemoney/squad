@@ -247,9 +247,40 @@ impl App {
             })
             .count() as u32
     }
+    /// Finished calls to zero-priced models whose receipt carries no cost. Their
+    /// worst-case charge is $0, so they cannot be a possible charge.
+    fn free_unpriced_calls(&self) -> u32 {
+        let mut latest = std::collections::BTreeMap::new();
+        for event in &self.session.snapshot.events {
+            if let squad_protocol::EnvelopePayload::UsageRecord(record) = &event.content {
+                latest.insert((record.work_id, record.attempt), record);
+            }
+        }
+        let models = &self.session.snapshot.models;
+        let free_slug = |slug: &str| {
+            let mut matching = models
+                .iter()
+                .filter(|m| m.resolved_slug.as_str() == slug || m.requested_slug.as_str() == slug)
+                .peekable();
+            matching.peek().is_some() && matching.all(squad_protocol::Model::free)
+        };
+        let count = latest
+            .values()
+            .filter(|r| {
+                r.ended_at.is_some()
+                    && r.usage.as_ref().and_then(|u| u.cost_usd).is_none()
+                    && r.estimated_cost_usd.is_none_or(|cost| cost == 0.0)
+                    && free_slug(r.model.as_str())
+            })
+            .count();
+        u32::try_from(count).unwrap_or(u32::MAX)
+    }
     pub fn accounting_visible(&self) -> bool {
         let spend = &self.session.snapshot.daily_spend;
-        spend.unknown_calls > 0
+        spend
+            .unknown_calls
+            .saturating_sub(self.free_unpriced_calls())
+            > 0
             && !self
                 .accounting_dismissed
                 .as_ref()
