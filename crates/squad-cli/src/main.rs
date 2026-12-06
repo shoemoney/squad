@@ -40,6 +40,18 @@ impl From<&str> for CliFailure {
     }
 }
 impl CliFailure {
+    /// Opening a room sends no provider request. A price refusal there says so,
+    /// even where the diagnostic text is withheld from machine output.
+    fn opening(error: squad_cli::room_api::RoomError) -> Self {
+        let public_cause = (error.code == ErrorCode::COST_UNKNOWN)
+            .then(|| PublicCause::fixed(squad_cli::failure::PublicPhrase::NoListedPrice));
+        Self {
+            session_reference: None,
+            public_cause,
+            code: error.code,
+            message: error.message,
+        }
+    }
     fn public(code: ErrorCode, cause: PublicCause) -> Self {
         Self {
             code,
@@ -89,7 +101,6 @@ fn main() -> ExitCode {
         Ok(cli) => cli,
         Err(code) => return ExitCode::from(code),
     };
-    resource_limits::warn_if_low();
     let json = cli.json
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true, .. }))
@@ -1044,6 +1055,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         });
     }
     let mut config = config.map_err(|errors| CliFailure::configuration(&errors, &effective))?;
+    resource_limits::warn_if_low(config.agents.len());
     config.guided_menus = if cli.expert {
         Some(false)
     } else if cli.guided {
@@ -1169,7 +1181,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         let room = tokio::select! {
                             biased;
                             signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { session_reference: None, public_cause: None, code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
-                            room = squad_cli::deferred::DeferredRoom::open(config,true) => room.map_err(|e| CliFailure { session_reference: None, public_cause: None, code: e.code, message: e.message })?,
+                            room = squad_cli::deferred::DeferredRoom::open(config,true) => room.map_err(CliFailure::opening)?,
                         };
                         return squad_cli::plan::run_until(&room, plan, &mut output, session.as_ref().map(|s| s.id.as_str()), interrupt)
                             .await
@@ -1192,7 +1204,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     if args.max_usd.is_some() || exact_review {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
-                        let mut room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
+                        let mut room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(CliFailure::opening)?};
                         room.replay_env_file = options.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
                         room.replay_no_catalog_update = cli.no_catalog_update;
                         room.replay_skip_ping = cli.skip_ping;

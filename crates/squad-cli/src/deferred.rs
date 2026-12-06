@@ -445,14 +445,6 @@ impl DeferredRoom {
         recover: bool,
         force_mode_review: bool,
     ) -> Result<Self, CliError> {
-        if config.agents.iter().any(|a| a.model.starts_with('~'))
-            || config.judge.model.starts_with('~')
-        {
-            return Err(crate::cost::error(
-                ErrorCode::COST_UNKNOWN,
-                "A model alias may require a paid identity probe before it can be priced. Use concrete model IDs (recommended): squad setup, then rerun the priced job. Keep data: cancel without requests. Run without a ceiling: use ordinary send --yes-paid only if you authorize its model checks.",
-            ));
-        }
         let client=OpenRouterClient::from_config(&config).map_err(|_|crate::cost::error(ErrorCode::CONFIG_INVALID,"Cannot configure the provider client. Repair credentials (recommended): squad setup. Cancel: retain the saved job."))?;
         Self::open_with_client_policy(config, recover, client, force_mode_review).await
     }
@@ -469,11 +461,6 @@ impl DeferredRoom {
         client: OpenRouterClient,
         force_mode_review: bool,
     ) -> Result<Self, CliError> {
-        if config.agents.iter().any(|a| a.model.starts_with('~'))
-            || config.judge.model.starts_with('~')
-        {
-            return Err(crate::cost::unknown());
-        }
         let threshold = config.budget.debate_confirm_usd;
         let mut opening = config.clone();
         opening.ping.enabled = false;

@@ -102,12 +102,14 @@ impl ProbeAttempt {
 impl PinnedModel {
     pub fn response_mismatch(&self, response_model: &str) -> Option<String> {
         let pinned = &self.model.as_ref()?.id;
-        (pinned != response_model).then(|| {
-            format!(
-                "MODEL_IDENTITY_MISMATCH {}: pinned {pinned}, response {response_model}",
-                self.nick
-            )
-        })
+        // A "~" alias is served by a concrete model; the usage record names it.
+        (pinned != response_model && !(pinned.starts_with('~') && !response_model.starts_with('~')))
+            .then(|| {
+                format!(
+                    "MODEL_IDENTITY_MISMATCH {}: pinned {pinned}, response {response_model}",
+                    self.nick
+                )
+            })
     }
     pub fn observe(&self, event: &StreamEvent) -> Option<String> {
         if let StreamEvent::Metadata {
@@ -397,6 +399,7 @@ async fn pin<S: ResolutionStore>(
     nick: &str,
     configured: &str,
     variable: &str,
+    direct_alias: bool,
     store: &mut S,
 ) -> Result<PinnedModel, ResolutionError> {
     if !configured.starts_with('~') {
@@ -410,6 +413,20 @@ async fn pin<S: ResolutionStore>(
                 free: false,
             });
         };
+        return Ok(PinnedModel {
+            nick: nick.to_owned(),
+            configured: configured.to_owned(),
+            model: Some(model.clone()),
+            error: None,
+            probes: Vec::new(),
+            free: model.is_free(),
+        });
+    }
+    // Where no identity probe may be sent (startup checks off: `squad send`, `run plan`),
+    // a listed "~" alias is priced from its own listing entry (exact id), like any
+    // concrete id, and is sent as-is, so the quote needs no request. The served concrete
+    // model is recorded from the usage response at settlement.
+    if direct_alias && let Some(model) = catalog.get(configured).filter(|m| m.id == configured) {
         return Ok(PinnedModel {
             nick: nick.to_owned(),
             configured: configured.to_owned(),
@@ -499,11 +516,13 @@ async fn pin_cached<S: ResolutionStore>(
     catalog: &Catalog,
     selection: (&str, &str, &str),
     policy: (&str, u64, u64),
+    direct_alias: bool,
     store: &mut S,
 ) -> Result<PinnedModel, ResolutionError> {
     let (nick, configured, variable) = selection;
     let (provider, now, ttl) = policy;
-    if configured.starts_with('~') {
+    let listed = direct_alias && catalog.get(configured).is_some_and(|m| m.id == configured);
+    if configured.starts_with('~') && !listed {
         let cached = store
             .cached_alias(provider, configured)
             .map_err(|_| ResolutionError::Persistence)?;
@@ -528,8 +547,17 @@ async fn pin_cached<S: ResolutionStore>(
             });
         }
     }
-    let pinned = pin(client, catalog, nick, configured, variable, store).await?;
-    if configured.starts_with('~') {
+    let pinned = pin(
+        client,
+        catalog,
+        nick,
+        configured,
+        variable,
+        direct_alias,
+        store,
+    )
+    .await?;
+    if configured.starts_with('~') && !listed {
         if let Some(model) = &pinned.model {
             store
                 .save_alias(
@@ -591,6 +619,7 @@ pub async fn refresh_failed_alias<S: ResolutionStore>(
             &catalog.models,
             (nick, alias, "alias"),
             (&config.openrouter_base_url, now, 0),
+            false,
             store,
         )
         .await?;
@@ -621,7 +650,7 @@ pub async fn resolve(
         now,
         &mut VolatileStore,
         &|_| {},
-        true,
+        (true, false),
     )
     .await
 }
@@ -641,6 +670,18 @@ pub async fn resolve_persisted_with_progress<S: ResolutionStore>(
     store: &mut S,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
 ) -> Result<ResolutionSnapshot, ResolutionError> {
+    resolve_persisted_directly(client, config, now, store, progress, false).await
+}
+/// As `resolve_persisted_with_progress`; with `direct_alias`, a listed "~" alias is priced
+/// from its own listing entry and used as-is, so no identity probe request is sent.
+pub async fn resolve_persisted_directly<S: ResolutionStore>(
+    client: &OpenRouterClient,
+    config: &SquadConfig,
+    now: u64,
+    store: &mut S,
+    progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+    direct_alias: bool,
+) -> Result<ResolutionSnapshot, ResolutionError> {
     let cache = store
         .cached_catalog()
         .map_err(|_| ResolutionError::Persistence)?;
@@ -651,7 +692,7 @@ pub async fn resolve_persisted_with_progress<S: ResolutionStore>(
         now,
         store,
         progress,
-        !config.ping.enabled,
+        (!config.ping.enabled, direct_alias),
     )
     .await?;
     store
@@ -666,7 +707,7 @@ async fn resolve_inner<S: ResolutionStore>(
     now: u64,
     store: &mut S,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
-    strict: bool,
+    (strict, direct_alias): (bool, bool),
 ) -> Result<ResolutionSnapshot, ResolutionError> {
     let (catalog, cached) = acquire_catalog(client, cache, now).await?;
     if strict {
@@ -738,6 +779,7 @@ async fn resolve_inner<S: ResolutionStore>(
                     now,
                     config.alias_cache_ttl_seconds,
                 ),
+                direct_alias,
                 &mut SharedStore(shared),
             )
             .await;

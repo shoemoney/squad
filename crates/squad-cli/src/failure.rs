@@ -46,6 +46,7 @@ pub enum PublicPhrase {
     SessionDatabaseBusy,
     NewerSessionSchema,
     InvalidKey,
+    NoListedPrice,
 }
 impl PublicPhrase {
     pub fn text(self) -> &'static str {
@@ -55,6 +56,9 @@ impl PublicPhrase {
                 "Full-screen UI unavailable: no interactive TTY. Use headless commands (recommended): squad send, squad doctor, squad sessions, squad export. Open a terminal: run squad setup. Cancel: exit without starting work."
             }
             Plain => crate::onboarding::PLAIN_HELP,
+            NoListedPrice => {
+                "The complete worst case cannot be bounded: a selected model has no listed price. No provider request was sent. Use a listed, priced model ID (recommended): squad catalog, then squad setup. Cancel without dispatch: keep saved results."
+            }
             PaidConfirmation => {
                 "Confirmation required for paid work. Review the quoted ceiling and run with --max-usd (recommended), or explicitly approve with --yes-paid. Use free models: squad setup. Cancel: no work was approved."
             }
@@ -1299,6 +1303,14 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "No request was sent; no provider charge is possible for this attempt.",
         );
     }
+    // The saved-snapshot read, the retirement gate and a price refusal all stop
+    // before any provider request, so no started call can be billable.
+    if proves_no_dispatch(code, diagnostic) {
+        text = text.replace(
+            &charge_text(Charge::Unknown),
+            squad_protocol::public_failure::NO_MODEL_CHARGE,
+        );
+    }
     if let Some(facts) = facts {
         text.push_str(&format!("\n{facts}"));
     }
@@ -1334,6 +1346,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
                 | COST_EXCEEDED_APPROVAL
         ) || diagnostic.starts_with("Input ")
             || diagnostic.starts_with("Cannot read input")
+            || proves_no_dispatch(code, diagnostic)
             // These storage failures happen before any request is made. The same
             // codes can also follow a started request (a worker fault, a full
             // disk mid-run), so only a diagnostic that proves it is local counts.
@@ -1349,6 +1362,26 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         });
     }
     squad_protocol::public_failure::redact_text(&text)
+}
+
+fn proves_no_dispatch(code: ErrorCode, diagnostic: &str) -> bool {
+    diagnostic == "No cached model snapshot exists."
+        || diagnostic.starts_with("MODEL_RETIRED:")
+        || (code == ErrorCode::COST_UNKNOWN && refuses_before_dispatch(diagnostic))
+}
+
+/// A cost refusal that names itself a pre-dispatch refusal: nothing was sent, so no
+/// started call is waiting for a final cost. Refusals about missing receipts or
+/// pending usage are not covered and keep the billable-call warning.
+fn refuses_before_dispatch(diagnostic: &str) -> bool {
+    let lower = diagnostic.to_ascii_lowercase();
+    !(lower.contains("receipt") || lower.contains("unreconciled") || lower.contains("pending"))
+        && (lower.contains("cannot be bounded")
+            || lower.contains("without dispatch")
+            || lower.contains("no new provider request")
+            || lower.contains("pricing is unavailable")
+            || lower.contains("cannot price")
+            || lower.contains("published prices"))
 }
 
 /// A model check is a separate operation; it must not recommend another paid scan.
@@ -1954,5 +1987,42 @@ mod local_failures_are_not_billable {
         assert!(spent.contains("--max-usd"), "{spent}");
         assert!(spent.contains("SQUAD_DAILY_MAX_USD"), "{spent}");
         assert!(spent.contains("request was not sent"), "{spent}");
+    }
+}
+
+#[cfg(test)]
+mod pre_dispatch_refusals_do_not_warn_about_started_calls {
+    use super::*;
+
+    const UNKNOWN: &str = squad_protocol::public_failure::UNKNOWN_CHARGE;
+    const NONE_SENT: &str = squad_protocol::public_failure::NO_MODEL_CHARGE;
+
+    #[test]
+    fn an_unpriced_alias_refusal_says_nothing_was_sent() {
+        let text = render(
+            ErrorCode::COST_UNKNOWN,
+            "The complete worst case cannot be bounded: OpenRouter lists no price for ~x/y-latest. No provider request was sent.",
+        );
+        assert!(!text.contains(UNKNOWN), "{text}");
+        assert!(text.contains(NONE_SENT), "{text}");
+    }
+
+    #[test]
+    fn a_missing_model_snapshot_says_nothing_was_sent() {
+        let text = render(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "No cached model snapshot exists.",
+        );
+        assert!(!text.contains(UNKNOWN), "{text}");
+        assert!(text.contains(NONE_SENT), "{text}");
+    }
+
+    #[test]
+    fn a_cost_refusal_about_a_missing_receipt_keeps_the_billable_warning() {
+        let text = render(
+            ErrorCode::COST_UNKNOWN,
+            "A started call has no final receipt, so the cost is pending.",
+        );
+        assert!(text.contains("Cost unknown"), "{text}");
     }
 }

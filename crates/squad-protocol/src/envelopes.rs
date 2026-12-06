@@ -1882,9 +1882,17 @@ impl UsageRecord {
     pub fn validate(&self) -> crate::validation::ValidationResult {
         use crate::validation::ensure;
         ensure(self.attempt > 0, "accounting attempt must be positive")?;
+        // `model` is the id the request was priced and reserved under, which may be a
+        // listed "~" alias; the concrete served model is `response_model`.
         ensure(
-            self.model.as_str().contains('/') && !self.model.as_str().starts_with('~'),
-            "accounting requires concrete model",
+            self.model.as_str().contains('/'),
+            "accounting requires a provider/model id",
+        )?;
+        ensure(
+            self.response_model
+                .as_ref()
+                .is_none_or(|served| !served.as_str().starts_with('~')),
+            "accounting requires the concrete served model",
         )?;
         ensure(
             self.ended_at.is_none_or(|end| end >= self.started_at),

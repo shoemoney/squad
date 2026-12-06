@@ -200,7 +200,6 @@ impl ChatRequest {
     /// Reserve reasoning first, then clamp visible output to the remaining limit.
     pub fn body(&self) -> Result<Value, TransportError> {
         if self.model.is_empty()
-            || self.model.starts_with('~')
             || !self.model.contains('/')
             || self.model.split(':').any(|v| v == "online")
         {

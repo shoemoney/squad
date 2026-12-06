@@ -269,7 +269,7 @@ The full, generated reference with every flag is **[docs/cli.md](docs/cli.md)**.
 |:--|:--|
 | Key required / rejected | Use `squad setup` to add or replace your OpenRouter key |
 | `DAILY_MAX_REACHED` | Reduce the work or use cheaper models; inspect spend and reservations before raising the limit |
-| `COST_UNKNOWN` | Refresh the catalog pricing; Squad refuses an unpriceable attempt |
+| `COST_UNKNOWN` | Refresh the catalog pricing; Squad refuses an unpriceable attempt (a `~` alias is priced from its own OpenRouter listing entry, so one the listing lacks is refused before any request) |
 | Room already open | Close the process using that session, or start a separate session |
 | `Terminal too small` | Resize to at least **80×24** |
 
