@@ -55,7 +55,7 @@ squad-cli/src/interruption.rs|647b2a4bc5f0f159|1
 squad-cli/src/lib.rs|e7e348390de0ee66|1
 squad-cli/src/lifecycle.rs|ac9f7cfd41b678c0|1
 squad-cli/src/logging.rs|3bd94e8510925dbf|1
-squad-cli/src/main.rs|61b1ab685155f196|1
+squad-cli/src/main.rs|f9feb4d3efcbe73e|1
 squad-cli/src/material.rs|76e9070428f3dd2a|1
 squad-cli/src/mcp/backend.rs|5a3a21fdb08216ad|1
 squad-cli/src/mcp/backend/modes.rs|0742f87ec25a5d2b|1

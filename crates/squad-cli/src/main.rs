@@ -145,6 +145,23 @@ fn human_literal(text: &str) -> String {
     }
 }
 
+/// A closed reader (`squad export room | head`) is a normal way to stop, not a
+/// crash: leave quietly with success. SIGPIPE stays untouched everywhere else.
+fn output_failure(error: std::io::Error) -> CliFailure {
+    if error.kind() == std::io::ErrorKind::BrokenPipe {
+        std::process::exit(0);
+    }
+    CliFailure::from("Cannot write output")
+}
+
+fn write_stdout(text: &str) -> Result<(), CliFailure> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
+        .map_err(output_failure)
+}
+
 fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFailure> {
     if json {
         squad_cli::output::Output {
@@ -154,17 +171,14 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
             stderr: &mut std::io::stderr(),
         }
         .record(serde_json::json!({"type":"command.result", "command":command, "text":text}))
-        .map_err(|_| CliFailure::from("Cannot write output"))?;
+        .map_err(output_failure)?;
     } else if !quiet {
-        print!(
-            "{}",
-            human_text(&if matches!(command, "completions" | "man") {
-                // Generated static reference text contains no user diagnostics.
-                text.to_owned()
-            } else {
-                squad_protocol::public_failure::redact_text(text)
-            })
-        );
+        write_stdout(&human_text(&if matches!(command, "completions" | "man") {
+            // Generated static reference text contains no user diagnostics.
+            text.to_owned()
+        } else {
+            squad_protocol::public_failure::redact_text(text)
+        }))?;
     }
     Ok(())
 }
@@ -177,7 +191,7 @@ fn emit_record(value: serde_json::Value) -> Result<(), CliFailure> {
         stderr: &mut std::io::stderr(),
     }
     .record(value)
-    .map_err(|_| CliFailure::from("Cannot write output"))
+    .map_err(output_failure)
 }
 
 fn runtime_error(error: squad_cli::async_runtime::BuildError) -> CliFailure {
@@ -241,7 +255,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         };
         if plain && cli.command.is_none() {
             if !cli.quiet && !cli.json {
-                println!("{message}");
+                write_stdout(&format!("{message}\n"))?;
             }
             return Ok(0);
         }
@@ -856,10 +870,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         // Keep it copyable even when it contains UUIDs or non-ASCII characters.
         if !cli.json && export.output.is_some() {
             if !cli.quiet {
-                print!(
-                    "{}",
-                    squad_tui::markdown::sanitize(&String::from_utf8_lossy(&bytes))
-                );
+                write_stdout(&squad_tui::markdown::sanitize(&String::from_utf8_lossy(
+                    &bytes,
+                )))?;
             }
             return Ok(0);
         }
@@ -867,7 +880,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             emit(true, cli.quiet, "export", &String::from_utf8_lossy(&bytes))?;
         } else if !cli.quiet {
             let body = squad_cli::presentation::document(&String::from_utf8_lossy(&bytes));
-            print!("{}", human_literal(&body));
+            write_stdout(&human_literal(&body))?;
         }
         return Ok(0);
     }
@@ -993,7 +1006,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             } else {
                 "failed"
             };
-            println!("SQUAD_DOCTOR_STATUS={status}");
+            write_stdout(&format!("SQUAD_DOCTOR_STATUS={status}\n"))?;
         }
         // Doctor never opens the room, so there are no bus events to record; the
         // log is still created (owner-only) so the flag is honored consistently.
