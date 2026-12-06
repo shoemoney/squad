@@ -181,7 +181,13 @@ pub fn steps(
 ) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::*;
     let m = setup.participants.len() as u64;
-    let end = blinded(&setup.end_result);
+    // The goal is embedded after the same blinding every step applies, so its
+    // frozen size is exact; doubling it overstated every step's input.
+    let end = {
+        let mut text = Value::String(setup.end_result.clone());
+        script::blind(&mut text, setup);
+        json_text(text.as_str().unwrap_or(&setup.end_result))
+    };
     let today = json_text(setup.today.as_deref().unwrap_or(""));
     let done = 12 * limited(2048, 50);
     // Later versions can retain the merge plus each accepted sparse patch.
@@ -2344,5 +2350,146 @@ mod schema_growth_stage_tests {
             setup, original,
             "schema compensation must not convert an oversized summary into implicit smaller stages"
         );
+    }
+}
+
+#[cfg(test)]
+mod prd_bound_tests {
+    use super::*;
+
+    fn setup(end_result: String, members: usize) -> BassAckwardsPrdSetup {
+        let participants: Vec<MemberNick> = (0..members)
+            .map(|i| format!("member{i}").parse().unwrap())
+            .collect();
+        let models = participants
+            .iter()
+            .map(|nick| nick.to_string())
+            .chain(std::iter::once("judge".into()))
+            .map(|nick| {
+                (
+                    nick.clone(),
+                    ExecutorBinding {
+                        model: Text::new(format!("fixture/{nick}")).unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                )
+            })
+            .collect();
+        BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result,
+            today: None,
+            participants: participants.clone(),
+            human_review: false,
+            rotation: participants,
+            models,
+            prompt_refs: BTreeMap::new(),
+            room_words: constants::ROOM_WORDS,
+            plan_words: 1200,
+            prd_words: 1200,
+            data_dir: String::new(),
+            redaction_tokens: vec![],
+        }
+    }
+
+    fn tree_data(setup: &BassAckwardsPrdSetup) -> u64 {
+        let pack = crate::prompts::PromptPack::embedded().unwrap();
+        steps(setup, &pack)
+            .unwrap()
+            .into_iter()
+            .find(|step| step.kind == WorkKind::BassAckwardsPrdTree)
+            .unwrap()
+            .data
+    }
+
+    #[test]
+    fn goal_is_sized_once_after_blinding_not_doubled() {
+        use super::super::bounds::{json_text, limited};
+        let goal = "Plan a marketplace with milestones and phases. ".repeat(1500);
+        let done = 12 * limited(2048, 50);
+        let today = json_text("");
+        let plain = setup(goal.clone(), 3);
+        assert_eq!(
+            tree_data(&plain),
+            json_text(&goal) + today + done,
+            "the goal counts once, not twice"
+        );
+        // Blinding grows the text when a model name is shorter than "[redacted]"
+        // and the bound follows the text that is actually sent.
+        let mut blinded = setup(format!("{goal} member0 member0 member0"), 3);
+        blinded.redaction_tokens = vec!["member0".into()];
+        let mut sent = Value::String(blinded.end_result.clone());
+        script::blind(&mut sent, &blinded);
+        assert!(sent.as_str().unwrap().contains("[redacted]"));
+        assert_eq!(
+            tree_data(&blinded),
+            json_text(sent.as_str().unwrap()) + today + done
+        );
+    }
+
+    fn catalog(rows: &[(&str, &str)]) -> Connection {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog(slug TEXT PRIMARY KEY, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        for (slug, pricing) in rows {
+            db.execute(
+                "INSERT INTO catalog VALUES (?,1000000,?,'[]',65536)",
+                params![slug, pricing],
+            )
+            .unwrap();
+        }
+        db
+    }
+
+    #[test]
+    fn each_prd_member_keeps_the_share_of_its_own_model() {
+        let cheap = r#"{"prompt":"0.0000001","completion":"0.0000002"}"#;
+        let dear = r#"{"prompt":"0.000004","completion":"0.00002"}"#;
+        let db = catalog(&[
+            ("fixture/member0", dear),
+            ("fixture/member1", cheap),
+            ("fixture/member2", cheap),
+            ("fixture/judge", cheap),
+        ]);
+        let setup = setup("Plan a small service. ".repeat(200), 3);
+        let pack = crate::prompts::PromptPack::embedded().unwrap();
+        let steps = steps(&setup, &pack).unwrap();
+        let priced = super::super::bounds::price(&db, &setup.models, &steps).unwrap();
+        for kind in ["done", "tree", "review", "must_have"] {
+            let key = |member: &str| format!("bass_ackwards_prd.{kind}:{member}");
+            let (dear_share, cheap_share) = (
+                priced.shares[&key("member0")],
+                priced.shares[&key("member1")],
+            );
+            assert!(
+                dear_share > 10 * cheap_share,
+                "{kind}: {dear_share} vs {cheap_share}"
+            );
+            assert_eq!(cheap_share, priced.shares[&key("member2")]);
+            assert!(
+                !priced
+                    .shares
+                    .contains_key(&format!("bass_ackwards_prd.{kind}"))
+            );
+        }
+        // The reservation is the sum of every member's own attempts, not the
+        // dearest member's share repeated for all of them.
+        let per_member: i64 = priced
+            .shares
+            .iter()
+            .filter(|(kind, _)| kind.contains(':'))
+            .map(|(_, share)| share * 2)
+            .sum();
+        let judge_steps: i64 = priced
+            .shares
+            .iter()
+            .filter(|(kind, _)| !kind.contains(':'))
+            .map(|(_, share)| share * 3)
+            .sum();
+        assert_eq!(priced.reserved_micros, per_member + judge_steps);
+        let dearest_everywhere: i64 = ["done", "tree", "review", "must_have"]
+            .iter()
+            .map(|kind| priced.shares[&format!("bass_ackwards_prd.{kind}:member0")] * 6)
+            .sum();
+        assert!(per_member < dearest_everywhere);
     }
 }

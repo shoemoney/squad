@@ -208,31 +208,24 @@ async fn sufficient_cap_admits_paid_chain() {
     );
 }
 #[tokio::test]
-async fn cap_fitting_only_tournament_stops_before_next_stage() {
+async fn cap_fitting_only_tournament_continues_until_a_stage_exceeds_the_whole_cap() {
     let f = Fixture::open("happy").await;
     let maximum = f.maximum().await;
     let (result, _) = run(&f, args(true, Some(maximum as f64 / 1e6)), false, false).await;
+    // The Tournament's whole approved ceiling used to stay committed after it
+    // settled, which stopped the chain before "Blow it up". Its final charges are
+    // tiny, so the next stages now fit until one is dearer than the whole cap.
     let error = result.unwrap_err();
     assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{error}");
-    assert!(error.message.contains("Blow it up"), "{error}");
-    assert!(!f.server.chat_bodies().is_empty());
-    assert_eq!(
+    assert!(error.message.contains("Negative Nancy"), "{error}");
+    assert!(
         f.db.query_row(
             "SELECT COUNT(*) FROM contests WHERE kind='blow_it_up'",
             [],
             |r| r.get::<_, i64>(0)
         )
-        .unwrap(),
-        0
-    );
-    assert_eq!(
-        f.db.query_row(
-            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
-            [],
-            |r| r.get::<_, i64>(0)
-        )
-        .unwrap(),
-        0
+        .unwrap()
+            > 0
     );
 }
 

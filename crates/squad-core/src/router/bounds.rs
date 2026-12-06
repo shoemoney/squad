@@ -402,13 +402,18 @@ fn price_internal(
             .map_err(|_| invalid("Invalid step reservation"))?;
         // Each voter or judge keeps its own share: a Tournament ballot is cast by one
         // fixed seat, so a cheap seat must not be reserved at the dearest seat's price.
-        let kind = if matches!(
-            step.kind,
-            WorkKind::BlowItUpAttack
-                | WorkKind::BlowItUpChallenge
-                | WorkKind::NegativeNancyAttack
-                | WorkKind::JudgeTournament
-        ) {
+        // A PRD member step is run by every seated member, so each member keeps
+        // the share of its own model rather than the dearest member's.
+        let prd_member_step = squad_protocol::bass_ackwards_prd::composition(&step.kind).is_some()
+            && !squad_protocol::bass_ackwards_prd::judge(&step.kind);
+        let kind = if prd_member_step
+            || matches!(
+                step.kind,
+                WorkKind::BlowItUpAttack
+                    | WorkKind::BlowItUpChallenge
+                    | WorkKind::NegativeNancyAttack
+                    | WorkKind::JudgeTournament
+            ) {
             format!("{}:{}", kind_key(&step.kind), step.target)
         } else {
             kind_key(&step.kind)

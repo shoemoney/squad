@@ -392,33 +392,109 @@ fn forecast(q: &Value) -> Option<Vec<f64>> {
         })
         .collect()
 }
-async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
-    let bound = step.authorized.unwrap_or(0.0);
+/// The micro-dollars of one earlier stage that stay committed against the chain cap.
+///
+/// A stage keeps its whole approved ceiling until it is complete and every
+/// attempt in it is settled with a final provider cost: no unknown outcome, no
+/// unsettled reservation and nothing in flight. Then only its known final
+/// charges stay committed. Any ambiguity keeps the greatest of the approved
+/// ceiling, the known charges and the unsettled liability.
+async fn liability(room: &DeferredRoom, step: &Step) -> Result<u64, RoomError> {
+    let bound = step
+        .authorized
+        .map(squad_core::admission::upper_bound_from_usd)
+        .transpose()
+        .map_err(|_| cost::unknown())?
+        .unwrap_or(0);
     let ids = room.gate.owned(&room.room, step.id).await?;
-    let (attempts, _) = room.gate.attempt_status(ids.clone())?;
+    let (attempts, unresolved) = room.gate.attempt_status(ids.clone())?;
     let unsettled = room.gate.unsettled_provider_micros(&ids)?;
     if attempts == 0 && unsettled.is_none() {
-        return Ok(0.0);
+        return Ok(0);
     }
     let state = checked_state(&room.room).await?;
-    let mut records = std::collections::BTreeMap::new();
+    let mut charges = std::collections::BTreeMap::new();
     for e in &state.events {
-        if let EnvelopePayload::UsageRecord(u) = &e.content
-            && ids.contains(&u.work_id)
-        {
-            records.insert(
-                (u.work_id, u.attempt),
-                u.usage.as_ref().and_then(|u| u.cost_usd),
-            );
+        match &e.content {
+            EnvelopePayload::WorkState(w) if w.attempt > 0 && ids.contains(&w.work_id) => {
+                charges.entry((w.work_id, w.attempt)).or_insert(None);
+            }
+            EnvelopePayload::UsageRecord(u) if ids.contains(&u.work_id) => {
+                charges.insert(
+                    (u.work_id, u.attempt),
+                    u.usage.as_ref().and_then(|u| u.cost_usd),
+                );
+            }
+            _ => {}
         }
     }
-    let known = records.values().flatten().copied().sum::<f64>();
-    // A resumed plan keeps the admitted stage allowance committed. A smaller
-    // provider receipt cannot authorize another stage under a lowered plan cap.
-    Ok(bound
-        .max(known)
-        .max(unsettled.unwrap_or(0) as f64 / 1_000_000.0))
+    let charges = charges
+        .values()
+        .map(|cost_usd| {
+            cost_usd
+                .map(squad_core::admission::upper_bound_from_usd)
+                .transpose()
+                .map_err(|_| cost::unknown())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let in_flight = room
+        .gate
+        .unfinished()?
+        .iter()
+        .any(|work| ids.contains(work));
+    Ok(StageLedger {
+        ceiling: bound,
+        complete: RoomHandle::progress(&state, step.id) == Progress::Succeeded
+            && !crate::causal::related(&state.events, step.id).is_empty(),
+        attempts,
+        unresolved,
+        unsettled,
+        in_flight,
+        charges,
+    }
+    .committed())
 }
+
+/// What the saved journal and ledger say about one earlier stage.
+struct StageLedger {
+    /// The approved worst case, in micro-dollars.
+    ceiling: u64,
+    complete: bool,
+    attempts: i64,
+    unresolved: i64,
+    unsettled: Option<u64>,
+    in_flight: bool,
+    /// One entry per started attempt: its final provider cost, or None while unknown.
+    charges: Vec<Option<u64>>,
+}
+impl StageLedger {
+    fn known(&self) -> u64 {
+        self.charges
+            .iter()
+            .flatten()
+            .fold(0_u64, |sum, micros| sum.saturating_add(*micros))
+    }
+    fn settled(&self) -> bool {
+        self.complete
+            && self.unsettled.is_none()
+            && self.unresolved == 0
+            && !self.in_flight
+            && !self.charges.is_empty()
+            && self.charges.iter().all(Option::is_some)
+            && usize::try_from(self.attempts).is_ok_and(|attempts| attempts <= self.charges.len())
+    }
+    fn committed(&self) -> u64 {
+        if self.settled() {
+            return self.known();
+        }
+        // A resumed plan keeps the admitted stage allowance committed. A smaller
+        // provider receipt cannot authorize another stage under a lowered plan cap.
+        self.ceiling
+            .max(self.known())
+            .max(self.unsettled.unwrap_or(0))
+    }
+}
+
 /// The saved worst-case ceiling in micro-dollars. A missing ceiling is an error,
 /// never $0: only a saved ceiling of exactly $0 may be called a free model.
 fn saved_ceiling_micros(authorized: Option<f64>) -> Result<u64, RoomError> {
@@ -493,8 +569,7 @@ async fn remaining_question_budget(
         squad_core::admission::ceiling_from_usd(ceiling).map_err(|_| cost::unknown())?;
     for (i, step) in job.steps.iter().enumerate() {
         if i != index {
-            let used = squad_core::admission::upper_bound_from_usd(liability(room, step).await?)
-                .map_err(|_| cost::unknown())?;
+            let used = liability(room, step).await?;
             remaining = remaining.saturating_sub(used);
         }
     }
@@ -585,7 +660,7 @@ fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError
                     "Stage worst case {exact} exceeds the remaining --max-usd allowance. No new work started for this stage; nothing was sent."
                 ),
                 "Start over with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap> (a new plan runs every stage again, so stages already completed here are re-run and charged again)",
-                "Keep what is saved: squad export room (a resume can raise the cap only while no stage has been approved or charged; after that it keeps the lower of the saved and requested cap)",
+                "Keep what is saved: squad export room (a completed stage whose charges are all final counts only its known charges against the cap, while a stage with an unknown or unsettled charge counts its whole approved ceiling until it settles; a resume can raise the cap only while no stage has been approved or charged, and after that it keeps the lower of the saved and requested cap)",
             ),
         ));
     }
@@ -773,6 +848,153 @@ async fn quote_followup(room: &DeferredRoom, source: &SavedFollowup) -> Result<f
         RequestResult::Rejected { error, .. } => Err(failure(error.code, error.text.as_str())),
         _ => Err(cost::unknown()),
     }
+}
+
+/// What a checked PRD quote said about one candidate roster.
+enum PrdQuote {
+    Fits,
+    /// The refusal's typed recovery, when the material exceeds a model's context.
+    TooLarge(Box<ErrorPayload>),
+    /// Any other refusal is left to the normal admission path to report.
+    Other,
+}
+
+async fn prd_quote(room: &DeferredRoom, source: &SavedFollowup) -> PrdQuote {
+    match room
+        .room
+        .submit(Request::FollowupCeiling {
+            request_id: EventId::new(),
+            source: source.clone(),
+        })
+        .await
+    {
+        RequestResult::Internal(InternalResult::FollowupQuote { .. }) => PrdQuote::Fits,
+        RequestResult::Rejected { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE => {
+            PrdQuote::TooLarge(Box::new(error))
+        }
+        _ => PrdQuote::Other,
+    }
+}
+
+/// The checked continuation that keeps every source entry: the same material
+/// with the smallest-context writers seated out. Summaries and staged documents
+/// cover only part of the plan, so they come after it. Paid-to-free swaps and
+/// replacement models are never chosen for the user.
+fn prd_next_source(error: &ErrorPayload) -> Option<(SavedFollowup, &'static str)> {
+    let recovery = error.recovery.as_ref()?;
+    let kinds = recovery.details.get("prdProgression")?;
+    let disabled = recovery.details.get("disabled");
+    let usable = |kind: &str| {
+        recovery
+            .options
+            .iter()
+            .enumerate()
+            .find_map(|(index, option)| {
+                let index = index.to_string();
+                (option.action == RecoveryAction::Submit
+                    && kinds.get(&index).and_then(Value::as_str) == Some(kind)
+                    && disabled.is_none_or(|rows| rows.get(&index).is_none()))
+                .then(|| serde_json::from_str::<SavedFollowup>(option.draft.as_deref()?).ok())
+                .flatten()
+            })
+    };
+    ["members", "summary", "staged"]
+        .into_iter()
+        .find_map(|kind| usable(kind).map(|source| (source, kind)))
+}
+
+/// The refusal that names the model, the size and the limit for a PRD that no
+/// roster of this room can hold.
+fn prd_no_fit(error: &ErrorPayload) -> PlanFailure {
+    let rows = error
+        .recovery
+        .as_ref()
+        .and_then(|r| r.details.get("prdContextFailures"))
+        .and_then(Value::as_array);
+    let worst = rows.and_then(|rows| {
+        rows.iter()
+            .max_by_key(|row| row["overBy"].as_u64().unwrap_or(0))
+    });
+    let what = worst.map_or_else(
+        || "a selected model's context is too small for the PRD material".to_owned(),
+        |row| {
+            let nick = row["member"].as_str().unwrap_or("a member");
+            let model = row["model"].as_str().unwrap_or("its model");
+            format!(
+                "{nick} ({model}) cannot hold the PRD material: it needs up to {} tokens (conservative byte bound) but the model allows {} (over by {})",
+                row["requiredUpperBound"], row["contextTokens"], row["overBy"]
+            )
+        },
+    );
+    labelled_failure(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        &format!(
+            "The PRD stage cannot start: {what}. The material is your own saved plan and findings, so nothing was cut or sent, and no roster, summary or staged PRD of this room fits either. Your completed stages are kept."
+        ),
+        "Open the saved session and run the PRD with a larger-context model (the PRD recovery offers it): squad -r",
+        "Keep the saved plan and findings: squad -r export room. Or start a separate plan with larger-context models: squad run plan --start-over '<goal>'",
+        crate::failure::Charge::StageNotStarted,
+    )
+}
+
+/// Seat the PRD writers that can hold the material, as the stage's own quote
+/// checks it. Returns the roster to run and plain notes about what changed.
+async fn fit_prd_source(
+    room: &DeferredRoom,
+    mut source: SavedFollowup,
+) -> Result<(SavedFollowup, Vec<String>), PlanFailure> {
+    let mut notes = Vec::new();
+    // At most one step per writer, then each summary form.
+    for _ in 0..source.participants.len() + 3 {
+        let error = match prd_quote(room, &source).await {
+            PrdQuote::Fits | PrdQuote::Other => return Ok((source, notes)),
+            PrdQuote::TooLarge(error) => error,
+        };
+        let Some((next, kind)) = prd_next_source(&error) else {
+            return Err(prd_no_fit(&error));
+        };
+        let seated_out = source
+            .participants
+            .iter()
+            .filter(|n| !next.participants.contains(n))
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let reason = error
+            .recovery
+            .as_ref()
+            .and_then(|r| r.details.get("prdContextFailures"))
+            .and_then(Value::as_array)
+            .and_then(|rows| {
+                rows.iter()
+                    .find(|row| {
+                        row["member"]
+                            .as_str()
+                            .is_some_and(|m| seated_out.iter().any(|n| n == m))
+                    })
+                    .or_else(|| rows.first())
+            })
+            .map(|row| {
+                format!(
+                    " ({}: needs up to {}, model allows {})",
+                    row["model"].as_str().unwrap_or("model"),
+                    row["requiredUpperBound"],
+                    row["contextTokens"]
+                )
+            })
+            .unwrap_or_default();
+        notes.push(match kind {
+            "members" => format!(
+                "PRD roster: {} seated out, the material does not fit its context{reason}.",
+                seated_out.join(", ")
+            ),
+            "summary" => format!(
+                "PRD material: an extractive summary sized to the smallest context is used{reason}."
+            ),
+            _ => format!("PRD material: smaller PRD stages are used{reason}."),
+        });
+        source = next;
+    }
+    Ok((source, notes))
 }
 
 async fn checked_state(room: &RoomHandle) -> Result<crate::adapter::State, RoomError> {
@@ -1186,6 +1408,28 @@ async fn execute(
                     .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?,
             )
         };
+        let mut request = request;
+        if stage == 4
+            && !has_events
+            && let Some(Request::FollowupStart { source, .. }) = request.as_mut()
+        {
+            let (fitted, notes) = fit_prd_source(room, source.clone())
+                .await
+                .map_err(|error| PlanFailure {
+                    error: error.error,
+                    public_cause: error.public_cause,
+                })?;
+            *source = fitted;
+            for note in notes {
+                if output.json {
+                    output
+                        .record(json!({"type":"plan.prd_fit","stage":NAMES[stage],"note":note}))
+                        .map_err(io_error)?;
+                } else if !output.quiet {
+                    writeln!(output.stderr, "Note: {note}").map_err(io_error)?;
+                }
+            }
+        }
         let patch_source = match request.as_ref() {
             Some(Request::FollowupStart { source, .. }) if !has_events && stage == 2 => {
                 Some(source)
@@ -1674,5 +1918,176 @@ mod money_wording_tests {
             text.contains("keep their saved results and charges"),
             "{text}"
         );
+    }
+}
+
+#[cfg(test)]
+mod commitment_tests {
+    use super::StageLedger;
+
+    fn settled() -> StageLedger {
+        StageLedger {
+            ceiling: 71_077_216,
+            complete: true,
+            attempts: 3,
+            unresolved: 0,
+            unsettled: None,
+            in_flight: false,
+            charges: vec![Some(2_100_000), Some(150_000), Some(1_000_001)],
+        }
+    }
+
+    #[test]
+    fn settled_complete_stage_commits_only_its_known_final_charges() {
+        assert_eq!(settled().committed(), 3_250_001);
+    }
+
+    #[test]
+    fn unknown_unsettled_or_unfinished_stage_keeps_the_whole_ceiling() {
+        let ceiling = settled().ceiling;
+        type Change = fn(&mut StageLedger);
+        let cases: [(&str, Change); 7] = [
+            ("unknown outcome", |l| l.charges.push(None)),
+            ("unsettled reservation", |l| l.unsettled = Some(5)),
+            ("unresolved attempt", |l| l.unresolved = 1),
+            ("in flight", |l| l.in_flight = true),
+            ("not complete", |l| l.complete = false),
+            ("attempt without a final cost", |l| l.attempts = 4),
+            ("no charge records", |l| l.charges.clear()),
+        ];
+        for (name, change) in cases {
+            let mut ledger = settled();
+            change(&mut ledger);
+            assert_eq!(ledger.committed(), ceiling, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_unsettled_liability_above_the_ceiling_still_wins() {
+        let mut ledger = settled();
+        ledger.unsettled = Some(80_000_000);
+        assert_eq!(ledger.committed(), 80_000_000);
+        let mut over = settled();
+        over.complete = false;
+        over.charges = vec![Some(90_000_000)];
+        assert_eq!(over.committed(), 90_000_000);
+    }
+}
+
+#[cfg(test)]
+mod prd_fit_tests {
+    use super::*;
+
+    fn source(participants: &[&str], summary: bool) -> SavedFollowup {
+        let nicks: Vec<MemberNick> = participants.iter().map(|n| n.parse().unwrap()).collect();
+        SavedFollowup {
+            mode: FollowupMode::Prd,
+            question: EventId::new(),
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            leader: nicks.first().cloned(),
+            participants: nicks,
+            summary,
+            prd_staged: false,
+            prd_free_roster: false,
+        }
+    }
+
+    fn refusal(
+        options: &[(&str, &SavedFollowup)],
+        disabled: Value,
+        failures: Value,
+    ) -> ErrorPayload {
+        let kinds: serde_json::Map<String, Value> = options
+            .iter()
+            .enumerate()
+            .map(|(i, (kind, _))| (i.to_string(), json!(kind)))
+            .collect();
+        serde_json::from_value(json!({
+            "code": "CONTEXT_TOO_LARGE",
+            "text": "The full PRD does not fit the selected models.",
+            "retryable": false,
+            "recovery": {
+                "options": options.iter().enumerate().map(|(i, (_, source))| json!({
+                    "key": (i + 1).to_string(), "label": "option", "selected": false,
+                    "action": "submit", "draft": serde_json::to_string(source).unwrap(),
+                })).collect::<Vec<_>>(),
+                "details": {"prdProgression": kinds, "disabled": disabled, "prdContextFailures": failures},
+            },
+        }))
+        .unwrap()
+    }
+
+    fn row(member: &str, model: &str, needs: u64, window: u64) -> Value {
+        json!({"member": member, "model": model, "requiredUpperBound": needs,
+               "contextTokens": window, "overBy": needs - window})
+    }
+
+    #[test]
+    fn full_material_with_a_smaller_roster_beats_a_summary() {
+        let full = source(&["member0", "member1", "member2"], false);
+        let without = source(&["member0", "member1"], false);
+        let summary = source(&["member0", "member1", "member2"], true);
+        let error = refusal(
+            &[("summary", &summary), ("members", &without)],
+            json!({}),
+            json!([row("member2", "fixture/small", 280_142, 256_000)]),
+        );
+        let (next, kind) = prd_next_source(&error).unwrap();
+        assert_eq!(kind, "members");
+        assert!(!next.summary);
+        assert_eq!(next.participants.len(), 2);
+        assert!(full.participants.len() > next.participants.len());
+    }
+
+    #[test]
+    fn unavailable_choices_and_paid_to_free_swaps_are_never_taken() {
+        let summary = source(&["member0", "member1", "member2"], true);
+        let without = source(&["member0", "member1"], false);
+        let free = source(&["member3", "member4", "member5"], false);
+        let error = refusal(
+            &[
+                ("members", &without),
+                ("free_proven_roster", &free),
+                ("summary", &summary),
+            ],
+            json!({"0": "member1's context is too small"}),
+            json!([]),
+        );
+        let (next, kind) = prd_next_source(&error).unwrap();
+        assert_eq!(kind, "summary");
+        assert!(next.summary);
+        let none = refusal(
+            &[("members", &without), ("free_proven_roster", &free)],
+            json!({"0": "too small"}),
+            json!([]),
+        );
+        assert!(prd_next_source(&none).is_none());
+    }
+
+    #[test]
+    fn nothing_fitting_names_the_model_the_size_and_the_limit() {
+        let error = refusal(
+            &[],
+            json!({}),
+            json!([
+                row(
+                    "member2",
+                    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    280_142,
+                    256_000
+                ),
+                row("member4", "google/gemma-4-31b-it:free", 480_450, 262_144),
+            ]),
+        );
+        let failure = prd_no_fit(&error);
+        let text = &failure.error.message;
+        assert_eq!(failure.error.code, ErrorCode::CONTEXT_TOO_LARGE);
+        assert!(text.contains("google/gemma-4-31b-it:free"), "{text}");
+        assert!(text.contains("480450") && text.contains("262144"), "{text}");
+        assert!(text.contains("squad -r"), "{text}");
+        assert!(!text.contains("Shorten the material"), "{text}");
+        assert!(!text.contains("squad --help"), "{text}");
     }
 }
