@@ -354,7 +354,7 @@ mod tests {
     #[test]
     fn messages_match_the_contract() {
         assert!(member_user_message("x").starts_with("USER IDEA:\nx\n\nCreate the complete PRD"));
-        assert!(member_user_message("x").ends_with("Output only the PRD in Markdown."));
+        assert!(member_user_message("x").ends_with("gives each of them its definition of done."));
         assert!(system_message().starts_with("You are a principal product manager"));
         let leader = leader_user_message("x", &["one", "two", "three"]);
         assert!(leader.contains("Below are 3 complete PRDs"));
