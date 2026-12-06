@@ -43,6 +43,8 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
 - On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
 - Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
+- The whole-path Tournament approval now fits the documented 80x24 minimum: it falls back to a compact layout (one line of per-stage limits, shorter session note) that still shows the worst case, the contest confirmation limit and the approve key. Every approval names the limit it uses: contests and debates follow `SQUAD_DEBATE_CONFIRM_USD`, not `SQUAD_CONFIRM_USD`, and the screen says so. The approve key's label states how much it can spend.
+- The setup scan screen warns, before you press `a`, that the paid scan spends real money up to the worst case shown. Free `f` stays the recommended default. The Tournament participant prompt counts the models that exist instead of always saying four.
 
 ### Headless/CLI
 

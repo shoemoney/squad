@@ -1062,8 +1062,8 @@ impl App {
                             {
                                 let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((ceiling_usd,MoneyRounding::Up),(self.confirmation_limit_usd,MoneyRounding::Up));
                                 if estimate_display != human_usd(ceiling_usd,MoneyRounding::Up) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
-                                    format!("Approval needs Y: ceiling {estimate_display} is above your {limit_display} confirmation limit.")
-                                } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
+                                    format!("Approval needs Y: ceiling {estimate_display} is above your {limit_display} contest confirmation limit ({}).", crate::widgets::preflight::CONTEST_LIMIT_ENV)
+                                } else { format!("Approval needs Y: above your {limit_display} contest confirmation limit ({}).", crate::widgets::preflight::CONTEST_LIMIT_ENV) }
                             }
                         } else if ceiling_usd > estimate.remaining_usd {
                             "Ceiling exceeds available session funds. Enter goes back; Y explicitly approves.".into()

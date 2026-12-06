@@ -4081,7 +4081,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             if over {
                 assert!(menu.title.iter().any(|line| human_price::contains(
                     line,
-                    "above your $0.000001 confirmation limit"
+                    "above your $0.000001 contest confirmation limit"
                 )));
                 assert!(
                     !menu
