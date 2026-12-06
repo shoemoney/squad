@@ -30,9 +30,9 @@ or
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-<!-- media-pending: ![Squad 1.0.0 recorded hero: models draft blind, score each other, one is eliminated, a champion is saved](docs/media/v1.0.0/hero.gif) -->
+![Squad 1.0.0 recorded hero: models draft blind, score each other, one is eliminated, a champion is saved](docs/media/v1.0.0/hero.gif)
 
-<!-- media-pending: <sub>Recording of the 1.0.0 build. [Index and provenance](docs/media/v1.0.0/index.md).</sub> -->
+<sub>Recording of the 1.0.0 build. [Index and provenance](docs/media/v1.0.0/index.md).</sub>
 
 ## 🗺️ Contents
 
@@ -143,9 +143,9 @@ Settings: `SQUAD_CONFIRM_USD` (ordinary confirmation, default $2), `SQUAD_DEBATE
 
 </details>
 
-<!-- media-pending: ![The 1.0.0 approval review: the complete worst-case quote with the Run key printed beside it](docs/media/v1.0.0/approval.png) -->
+![The 1.0.0 approval review: the complete worst-case quote with the Run key printed beside it](docs/media/v1.0.0/approval.png)
 
-<!-- media-pending: ![Headless squad run plan with --yes and --max-usd, showing consent and the cap exit codes](docs/media/v1.0.0/headless.gif) -->
+![Headless squad run plan with --yes and --max-usd, showing consent and the cap exit codes](docs/media/v1.0.0/headless.gif)
 
 ## 🚀 Quick start
 
@@ -163,17 +163,17 @@ squad
 
 `squad doctor` checks your setup without opening a room. `squad -r` resumes the newest session; use `squad -r <session-id>` or `squad --resume <session-id>` for a known one. A bare `squad` starts a new session. Do not paste a key into a room message. [First-run walkthrough](docs/getting-started.md).
 
-<!-- media-pending: ![Squad 1.0.0 setup: masked key entry followed by the model roster](docs/media/v1.0.0/setup.gif) -->
+![Squad 1.0.0 setup: masked key entry followed by the model roster](docs/media/v1.0.0/setup.gif)
 
-<!-- media-pending: ![squad doctor showing a labelled result and fix for each check](docs/media/v1.0.0/doctor.png) -->
+![squad doctor showing a labelled result and fix for each check](docs/media/v1.0.0/doctor.png)
 
-<!-- media-pending: ![squad --help command overview](docs/media/v1.0.0/help.png) -->
+![The in-app F1 help screen with keys and next steps for the current screen](docs/media/v1.0.0/help.png)
 
 ## 📖 Read the result
 
 The saved document leads with the result; supporting evidence and run details stay one keypress away (`d` for technical details, Home/End and g/G to move). [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
 
-<!-- media-pending: ![A saved result in the reader: title first, then the answer and rankings](docs/media/v1.0.0/saved.png) -->
+![A saved result in the reader: title first, then the answer and rankings](docs/media/v1.0.0/saved.png)
 
 ## 📦 Install
 
