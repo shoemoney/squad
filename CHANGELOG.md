@@ -70,6 +70,8 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Saved result summaries no longer print "recorded source text" glued to a label; they say the answer is recorded below.
 - `squad sessions` prints each session's short id, the form `squad -r <id>` accepts.
 - The PRD and result header date uses your local calendar day. Stored timestamps stay UTC.
+- `squad run plan` works with the default roster. A member whose published output limit cannot fund the default high reasoning allowance (Perplexity Sonar Pro Search, 8,000 tokens) now thinks at a lower effort, disclosed in a `Note:` line, instead of failing with `MODEL_PARAMETER_UNSUPPORTED` before the quote. The same rule lowers an effort you set explicitly, with a true note; the quote, the reservation and the request sent (members, fail-over replacements and judges) always use the same effort, so a call is never sent with more reasoning than it reserved.
+- Failure messages are truthful about money and always name a next step: declined paid stages and failures that prove nothing was sent say no charge, a worker, storage or closed-feed failure after a request started says the charge is unknown, free-model stops say no charge is possible only with a saved $0 ceiling, stage refusals say no new work started for that stage, and a damaged saved plan is no longer reported as a write failure. Out-of-credit, rate-limit, missing-model, spend-limit and approval failures list the exact command or setting to use.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

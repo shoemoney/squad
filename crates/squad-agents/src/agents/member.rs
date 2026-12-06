@@ -75,7 +75,8 @@ impl MemberExecutor {
     fn shaped(&self, grant: &ExecutionGrant) -> ChatRequest {
         let mut request = self.request.clone();
         request.model = grant.binding.model.to_string();
-        request.reasoning_effort = grant.binding.effort;
+        request.reasoning_effort =
+            constants::effective_effort(&grant.work.kind, grant.binding.effort);
         request.visible_ceiling =
             grant
                 .work
@@ -114,7 +115,7 @@ fn append_attempt_instructions(
 
 fn visible_tokens(request: &ChatRequest) -> u64 {
     let reasoning = if request.supports_reasoning {
-        constants::reasoning_budget(request.reasoning_effort)
+        constants::reasoning_budget(request.sent_effort())
     } else {
         0
     };

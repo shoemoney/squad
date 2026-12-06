@@ -145,7 +145,9 @@ pub fn steps(
         vec![],
         "crosscheck.rule",
         validation::schema::<CrosscheckRuling>(),
-        plan + grid + m * review + 2 * review,
+        // The ruling also reads the normalized grid and the goal; the bound
+        // must cover the whole prompt, not only the reviews.
+        plan + 2 * grid + goal_bytes + m * review + 2 * review,
         judge,
         1,
         3,

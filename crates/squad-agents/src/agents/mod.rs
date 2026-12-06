@@ -216,7 +216,7 @@ pub async fn stream_attempt(
             grant.work.kind,
             WorkKind::SurveyExtract | WorkKind::SurveyReport | WorkKind::ProbeReport
         );
-    request.reasoning_effort = if structured_judge || grant.work.kind.new_mode_judge() {
+    if structured_judge || grant.work.kind.new_mode_judge() {
         request.visible_ceiling = if grant.work.kind.new_mode_judge() {
             grant
                 .work
@@ -226,13 +226,10 @@ pub async fn stream_attempt(
         } else {
             squad_protocol::constants::NEW_MODE_JUDGE_VISIBLE_TOKENS
         };
-
-        squad_protocol::constants::NEW_MODE_JUDGE_REASONING_EFFORT
-    } else if grant.work.kind == WorkKind::JudgeRound {
-        ReasoningEffort::Low
-    } else {
-        grant.binding.effort
-    };
+    }
+    // One rule for quote, reservation and request; `body()` lowers it to what
+    // the model's output limit can fund.
+    request.reasoning_effort = constants::effective_effort(&grant.work.kind, grant.binding.effort);
     // Native renderers know the immutable first/repair prompt only here.
     // Admit that completed request before creating any provider accounting.
     let rendered_grant;

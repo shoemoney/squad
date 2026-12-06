@@ -80,19 +80,24 @@ fn precedence_budgets_and_complete_output_reservations() {
         let body = request.body().unwrap();
         assert_eq!(body["max_tokens"], 2048 + budget);
         assert_eq!(body["reasoning"]["max_tokens"], budget);
-        assert_eq!(
-            r.request(
+        // A limit that cannot fund the explicit effort lowers it (the quote says
+        // so); the body reserves exactly what the quote and the store reserve.
+        let tight = r
+            .request(
                 Some(&cfg.agents[0]),
                 &model(true, budget + 100),
-                TaskKind::Reply
+                TaskKind::Reply,
             )
-            .unwrap()
-            .body()
-            .unwrap()["max_tokens"],
-            budget + 100
+            .unwrap();
+        assert_eq!(
+            tight.body().unwrap()["reasoning"]["max_tokens"],
+            squad_protocol::constants::reasoning_budget(
+                squad_protocol::constants::fundable_effort(effort, budget + 100)
+            )
         );
+        // Even the lowest effort needs visible room: refused before any call.
         assert!(
-            r.request(Some(&cfg.agents[0]), &model(true, budget), TaskKind::Reply)
+            r.request(Some(&cfg.agents[0]), &model(true, 1024), TaskKind::Reply)
                 .is_err()
         );
     }
@@ -164,4 +169,90 @@ fn judges_have_task_specific_effort_and_visible_caps() {
             .unwrap()["reasoning"]["max_tokens"],
         8192
     );
+}
+
+/// What the quote and the store reservation reserve for a call: the same
+/// `funded_effort` rule, read from the model's published limit.
+fn reserved_reasoning(
+    kind: &squad_protocol::work::WorkKind,
+    bound: ReasoningEffort,
+    limit: u32,
+) -> u32 {
+    squad_protocol::constants::reasoning_budget(squad_protocol::constants::funded_effort(
+        kind,
+        bound,
+        Some(limit),
+    ))
+}
+
+#[test]
+fn sent_effort_equals_reserved_effort_for_explicit_and_default_efforts() {
+    use squad_protocol::work::WorkKind;
+    for explicit in [false, true] {
+        for effort in [
+            ReasoningEffort::Low,
+            ReasoningEffort::Medium,
+            ReasoningEffort::High,
+        ] {
+            // 8,000 is Perplexity Sonar Pro Search's published output limit.
+            for limit in [8_000u32, 8_192, 16_384, 65_536] {
+                let mut cfg = config(&[("SQUAD_MODEL_A", "test/model")]);
+                cfg.defaults.reasoning_effort = effort;
+                cfg.defaults.reasoning_effort_explicit = explicit;
+                cfg.agents[0].reasoning_effort = None;
+                let r = Registry::new(&cfg).unwrap();
+                let body = r
+                    .request(Some(&cfg.agents[0]), &model(true, limit), TaskKind::Reply)
+                    .unwrap()
+                    .body()
+                    .unwrap();
+                let reserved = reserved_reasoning(&WorkKind::Reply, effort, limit);
+                assert_eq!(
+                    body["reasoning"]["max_tokens"], reserved,
+                    "effort {effort:?} limit {limit} explicit {explicit}"
+                );
+                assert_eq!(body["max_tokens"], 2048.min(limit - reserved) + reserved);
+            }
+        }
+    }
+}
+
+#[test]
+fn failover_replacement_with_small_output_limit_sends_the_reserved_effort() {
+    // The replacement keeps the original member's Medium effort; sonar-pro-search
+    // publishes 8,000 output tokens. Reservation lowers to Low, so must the body.
+    let mut cfg = config(&[("SQUAD_MODEL_A", "test/model")]);
+    cfg.agents[0].reasoning_effort = Some(ReasoningEffort::Medium);
+    let r = Registry::new(&cfg).unwrap();
+    let mut request = r
+        .request(Some(&cfg.agents[0]), &model(true, 8_000), TaskKind::Reply)
+        .unwrap();
+    request.reasoning_effort = ReasoningEffort::Medium; // as copied by failover.rs
+    let body = request.body().unwrap();
+    assert_eq!(body["reasoning"]["max_tokens"], 1024);
+    assert_eq!(body["max_tokens"], 2048 + 1024);
+    assert!(body["max_tokens"].as_u64().unwrap() <= 8_000);
+    assert_eq!(request.sent_effort(), ReasoningEffort::Low);
+}
+
+#[test]
+fn fixed_effort_judges_with_small_limits_send_what_they_reserve() {
+    use squad_protocol::work::WorkKind;
+    let cfg = config(&[]);
+    let r = Registry::new(&cfg).unwrap();
+    for (task, work) in [
+        (TaskKind::CensusJudge, WorkKind::CensusFinal),
+        (TaskKind::CrosscheckJudge, WorkKind::CrosscheckGoal),
+        (TaskKind::SurveyJudge, WorkKind::SurveyReport),
+        (TaskKind::ProbeJudge, WorkKind::ProbeReport),
+    ] {
+        // Medium needs 8,192 to be fundable; 8,000 forces Low.
+        let mut request = r.request(None, &model(true, 8_000), task).unwrap();
+        request.reasoning_effort =
+            squad_protocol::constants::effective_effort(&work, ReasoningEffort::Low);
+        let body = request.body().unwrap();
+        let reserved = reserved_reasoning(&work, ReasoningEffort::Low, 8_000);
+        assert_eq!(reserved, 1024, "{work:?}");
+        assert_eq!(body["reasoning"]["max_tokens"], reserved, "{work:?}");
+    }
 }

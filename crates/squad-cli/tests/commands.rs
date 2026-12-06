@@ -626,7 +626,9 @@ fn models_missing_snapshot_is_read_only_and_requires_no_credential() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["models"], None);
     assert!(output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Inspect model availability"));
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("squad catalog shows what is available")
+    );
     assert!(output.stderr.is_empty());
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }

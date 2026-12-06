@@ -280,15 +280,25 @@ pub fn funded_effort(
     published_limit.map_or(effort, |limit| fundable_effort(effort, limit))
 }
 
-/// Effort a call actually runs with: `judge.round` is always low, whatever the
-/// judge binding says. Preflight and runtime reservation both read this.
+/// Effort a call actually runs with: `judge.round` is always low, the fixed
+/// judges (tournament, census, crosscheck, survey, probe, new modes) ignore the
+/// binding. Requests, quotes and reservations all read this one function. Preflight and runtime reservation both read this.
 pub fn effective_effort(
     kind: &crate::work::WorkKind,
     bound: crate::config::ReasoningEffort,
 ) -> crate::config::ReasoningEffort {
     if *kind == crate::work::WorkKind::JudgeTournament {
         DEFAULT_FINAL_JUDGE_REASONING_EFFORT
-    } else if kind.new_mode_judge() {
+    } else if kind.new_mode_judge()
+        || kind.census_judge()
+        || kind.is_crosscheck_judge()
+        || matches!(
+            kind,
+            crate::work::WorkKind::SurveyExtract
+                | crate::work::WorkKind::SurveyReport
+                | crate::work::WorkKind::ProbeReport
+        )
+    {
         NEW_MODE_JUDGE_REASONING_EFFORT
     } else if *kind == crate::work::WorkKind::JudgeRound {
         ROUND_JUDGE_REASONING_EFFORT

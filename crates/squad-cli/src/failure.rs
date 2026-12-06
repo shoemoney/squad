@@ -399,6 +399,8 @@ pub enum Charge {
     Unknown,
     Known(f64),
     NotStarted,
+    /// A plan stage was refused before it started. Earlier stages may have run.
+    StageNotStarted,
     /// The call's worst-case ceiling is provably $0 (free model): it cannot be billed.
     Free,
 }
@@ -419,6 +421,7 @@ pub fn charge_text(charge: Charge) -> String {
         Charge::NotStarted => {
             "No work started; no new provider charge is possible for this refused request.".into()
         }
+        Charge::StageNotStarted => "No new work started for this stage; no new provider charge is possible for it. Stages that already ran keep their saved results and charges.".into(),
         Charge::Free => "Free model, no charge possible: this call's worst-case ceiling is $0.000000, so it cannot be billed.".into(),
     }
 }
@@ -1324,18 +1327,20 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
                 | CONTEST_NOT_FOUND
                 | DEBATE_NOT_FOUND
                 | CASE_NOT_FOUND
-                | DATA_DIR_NOT_WRITABLE
-                | STORAGE_LIMIT
-                | NOT_READY
-                | UNAVAILABLE
-                | INTERNAL_ERROR
                 | INVALID_STATE_TRANSITION
                 | CONTEXT_TOO_LARGE
                 | MESSAGE_TOO_LARGE
                 | DAILY_MAX_REACHED
                 | COST_EXCEEDED_APPROVAL
         ) || diagnostic.starts_with("Input ")
-            || diagnostic.starts_with("Cannot read input");
+            || diagnostic.starts_with("Cannot read input")
+            // These storage failures happen before any request is made. The same
+            // codes can also follow a started request (a worker fault, a full
+            // disk mid-run), so only a diagnostic that proves it is local counts.
+            || (code == DATA_DIR_NOT_WRITABLE
+                && (diagnostic.starts_with("Could not write export")
+                    || diagnostic.starts_with("Squad could not read the saved plan")
+                    || diagnostic.starts_with("The saved plan file is damaged")));
         text.push('\n');
         text.push_str(if local {
             squad_protocol::public_failure::NO_MODEL_CHARGE
@@ -1427,7 +1432,14 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
     let (code, nested_status) =
         squad_protocol::public_failure::unwrap_error(error.code, error.text.as_str());
     let status = error.provider_status.or(nested_status);
+    // A failure whose request durably started but left no local result is an
+    // unknown charge, whatever code carried it.
+    let result_unknown = error
+        .recovery
+        .as_ref()
+        .is_some_and(|recovery| recovery.details["resultUnknown"] == true);
     if status.is_none()
+        && !result_unknown
         && !matches!(
             code,
             ErrorCode::PROVIDER_ERROR
@@ -1864,11 +1876,6 @@ mod local_failures_are_not_billable {
     fn local_failures_never_warn_about_billable_provider_calls() {
         use ErrorCode::*;
         for code in [
-            DATA_DIR_NOT_WRITABLE,
-            STORAGE_LIMIT,
-            NOT_READY,
-            UNAVAILABLE,
-            INTERNAL_ERROR,
             INVALID_STATE_TRANSITION,
             CONTEXT_TOO_LARGE,
             DAILY_MAX_REACHED,
@@ -1893,9 +1900,36 @@ mod local_failures_are_not_billable {
             WORK_CANCELLED,
             COST_UNKNOWN,
             RATE_LIMITED,
+            // Not provably pre-send: a worker or storage fault can follow a started request.
+            INTERNAL_ERROR,
+            NOT_READY,
+            UNAVAILABLE,
+            STORAGE_LIMIT,
+            DATA_DIR_NOT_WRITABLE,
         ] {
             let text = render(code, "");
             assert!(text.contains("Cost unknown"), "{code:?}: {text}");
+            assert!(
+                !text.contains("No model call was started"),
+                "{code:?}: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn storage_failures_that_prove_no_request_was_made_stay_free() {
+        use ErrorCode::*;
+        for diagnostic in [
+            "Could not write export: /x/y. denied",
+            "The saved plan file is damaged (bad json), so it cannot be resumed.",
+            "Squad could not read the saved plan file (cli-plan.json); permissions.",
+        ] {
+            let text = render(DATA_DIR_NOT_WRITABLE, diagnostic);
+            assert!(!text.contains("Cost unknown"), "{text}");
+            assert!(
+                text.contains("no new provider charge is possible"),
+                "{text}"
+            );
         }
     }
 

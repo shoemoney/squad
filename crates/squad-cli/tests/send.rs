@@ -1338,8 +1338,8 @@ async fn closed_feed_names_billing_uncertainty_and_readback_before_retry() {
         "accepted work may still have run",
         "charge",
         "recommended",
-        "squad -r export room --json",
-        "same --data-dir",
+        "squad export room --json",
+        "squad sessions",
         "Cancel",
     ] {
         assert!(error.message.contains(text), "{}", error.message);
