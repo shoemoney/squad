@@ -789,7 +789,18 @@ pub(super) fn record_http_rejection_in(
         )
         .map_err(storage)?;
     let rate_rejection = *status == 429;
+    // OpenRouter refuses a 404 routing mismatch before any provider runs, so
+    // it cannot bill. Native generations settle it at zero without a resend:
+    // the same request would only be refused again, so the work fails over.
+    let routing_refusal = *status == 404
+        && matches!(
+            *kind,
+            Kind::NoProviderWithinPrice
+                | Kind::UnsupportedParameters
+                | Kind::ParameterCombinationRejected
+        );
     let allowed = rate_rejection
+        || (native && routing_refusal)
         || (!native
             && matches!(
                 (*status, *kind),

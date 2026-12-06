@@ -9,7 +9,7 @@ squad-agents/src/agents/forecast.rs|210b2feeac51fac4|1
 squad-agents/src/agents/forge.rs|e8bf9bdb1832f5b5|1
 squad-agents/src/agents/grill.rs|685a924dcf0d227c|1
 squad-agents/src/agents/member.rs|fb15202ffb278c68|1
-squad-agents/src/agents/mod.rs|2d9915e2e8c73367|1
+squad-agents/src/agents/mod.rs|019e1fff13600387|1
 squad-agents/src/agents/negative_nancy.rs|36ec3cd1b944da6a|1
 squad-agents/src/agents/negotiate.rs|03c4d58b376e8ebc|1
 squad-agents/src/agents/probe.rs|09c1458bec7f08fc|1
@@ -93,11 +93,11 @@ squad-core/src/admission/capability_docs.rs|8805bb933fdec3b2|1
 squad-core/src/admission/contract.rs|7cfc6eba4edb7575|1
 squad-core/src/admission/dispatch_owner.rs|790a67533d3aec16|1
 squad-core/src/admission/identity.rs|69e7f15e5290391c|1
-squad-core/src/admission/lifecycle.rs|5b7c8cd461c25388|1
+squad-core/src/admission/lifecycle.rs|11cadc88bb8abc3d|1
 squad-core/src/admission/lifecycle_tests.rs|0afc50744c04e9ee|1
 squad-core/src/admission/native_pacing_clock_tests.rs|28317f6b91d48f66|1
-squad-core/src/admission/native_sends.rs|b8f323b7a0591f78|1
-squad-core/src/admission/native_sends_tests.rs|15db20eb21bdbbc2|1
+squad-core/src/admission/native_sends.rs|5311d9990eab9290|1
+squad-core/src/admission/native_sends_tests.rs|d0b30905a5c37bf1|1
 squad-core/src/admission/native_wait_credit_tests.rs|d6f4d91614b0db1a|1
 squad-core/src/admission/owned_job_stream.rs|f7a7d74789b02445|1
 squad-core/src/admission/policy_tests.rs|57f7afede0386471|1

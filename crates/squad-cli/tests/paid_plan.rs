@@ -26,6 +26,9 @@ struct CatalogProxy {
     add_unrelated_model: Arc<AtomicBool>,
     /// Catalog context windows that replace the roomy default, by model id.
     context_overrides: Arc<std::sync::Mutex<Vec<(String, u64)>>>,
+    /// Answer member1's structured-output calls with OpenRouter's 404 routing refusal.
+    routing_refusal_member1: Arc<AtomicBool>,
+    routing_refusals: Arc<AtomicUsize>,
 }
 impl Drop for CatalogProxy {
     fn drop(&mut self) {
@@ -60,6 +63,10 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let add_model = add_unrelated_model.clone();
     let context_overrides = Arc::new(std::sync::Mutex::new(Vec::<(String, u64)>::new()));
     let overrides = context_overrides.clone();
+    let routing_refusal_member1 = Arc::new(AtomicBool::new(false));
+    let routing_refusals = Arc::new(AtomicUsize::new(0));
+    let refuse_routing = routing_refusal_member1.clone();
+    let refused_routing = routing_refusals.clone();
     let observed_log = quote_log.clone();
     let observations = quote_seen_before_dispatch.clone();
     let app = Router::new().fallback(any(move |request: Request| {
@@ -75,6 +82,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let overrides = overrides.clone();
         let entrant_posts = entrant_posts.clone();
         let rejected = rejected.clone();
+        let refuse_routing = refuse_routing.clone();
+        let refused_routing = refused_routing.clone();
         async move {
             let (parts, body) = request.into_parts();
             let path = parts.uri.path_and_query().unwrap().as_str();
@@ -105,6 +114,21 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                     || budget
                         .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
                         .is_ok());
+            if path.ends_with("/chat/completions")
+                && refuse_routing.load(Ordering::SeqCst)
+                && serde_json::from_slice::<serde_json::Value>(&body).is_ok_and(|body| {
+                    body["model"] == "fixture/member1" && !body["response_format"].is_null()
+                })
+            {
+                refused_routing.fetch_add(1, Ordering::SeqCst);
+                return Response::builder()
+                    .status(404)
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"error":{"message":"No endpoints found that can handle the requested parameters.","code":404}}"#,
+                    ))
+                    .unwrap();
+            }
             let first_entrant = || {
                 String::from_utf8_lossy(&body).contains("Tournament entry task: round 1.")
                     && serde_json::from_slice::<serde_json::Value>(&body)
@@ -220,6 +244,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         held_entrant_posts,
         add_unrelated_model,
         context_overrides,
+        routing_refusal_member1,
+        routing_refusals,
     }
 }
 fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
@@ -2058,6 +2084,8 @@ async fn small_output_perplexity(server: &offline::OfflineServer, limit: u64) ->
         held_entrant_posts: Default::default(),
         add_unrelated_model: Default::default(),
         context_overrides: Default::default(),
+        routing_refusal_member1: Default::default(),
+        routing_refusals: Default::default(),
     }
 }
 
@@ -2495,4 +2523,40 @@ async fn prd_stage_that_fits_nowhere_names_the_model_size_and_limit() {
     assert!(message.contains("squad -r"), "{message}");
     assert!(!message.contains("Shorten the material"), "{message}");
     assert_eq!(server.chat_bodies().len(), before, "nothing may be sent");
+}
+#[tokio::test]
+async fn a_routing_404_on_one_members_structured_calls_costs_nothing_and_never_stops_the_plan() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    proxy.routing_refusal_member1.store(true, Ordering::SeqCst);
+    let result = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes",
+            "--max-usd",
+            "50000",
+            "--json",
+        ])
+        .output()
+        .await
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert!(
+        proxy.routing_refusals.load(Ordering::SeqCst) > 0,
+        "the fixture never refused a structured call: {stdout}"
+    );
+    assert_eq!(result.status.code(), Some(0), "{stdout}");
+    let total = stdout
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .rfind(|record| record["type"] == "usage.total")
+        .expect("a usage.total record");
+    assert_eq!(total["chargesFinal"], true, "{total}");
+    assert_eq!(total["unknownCostCalls"], 0, "{total}");
 }

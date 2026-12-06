@@ -2250,3 +2250,134 @@ async fn identified_in_band_failures_keep_the_typed_definite_disposition() {
         assert!(amount > 0);
     }
 }
+/// Send one funded native generation to a server that answers with the given reply.
+async fn one_refused_wire(
+    reply: wiremock::ResponseTemplate,
+) -> (
+    Vec<squad_agents::openrouter::StreamEvent>,
+    Connection,
+    String,
+    usize,
+) {
+    use futures::StreamExt;
+    use squad_agents::openrouter::OpenRouterClient;
+    use wiremock::{Mock, MockServer, matchers::method};
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let input = squad_agents::context::estimate_request(&req);
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(input),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "routing-404", Some(1_000_000)).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("funded first wire")
+    };
+    tx.commit().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(reply)
+        .mount(&server)
+        .await;
+    let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let events = tokio::time::timeout(
+        std::time::Duration::from_secs(15),
+        send.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new())
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    let posts = server.received_requests().await.unwrap().len();
+    // Keep the temp dir alive through the caller by leaking it into the connection path.
+    std::mem::forget(_dir);
+    (events, db, day, posts)
+}
+fn routing_404() -> wiremock::ResponseTemplate {
+    wiremock::ResponseTemplate::new(404).set_body_json(serde_json::json!({"error":{
+        "code":404,
+        "message":"No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/provider-routing"}}))
+}
+#[tokio::test]
+async fn a_404_routing_refusal_settles_at_zero_without_a_resend_or_unknown_cost() {
+    let (events, db, day, posts) = one_refused_wire(routing_404()).await;
+    assert_eq!(posts, 1, "a routing refusal is not resent: {events:?}");
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            squad_agents::openrouter::StreamEvent::AttemptFailed { .. }
+        )),
+        "{events:?}"
+    );
+    let (state, cost, estimated, status): (String, Option<i64>, bool, Option<i64>) = db
+        .query_row(
+            "SELECT state,settled_cost_micros,estimated,outcome_status FROM admission_starts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        (state.as_str(), cost, estimated, status),
+        ("settled", Some(0), false, Some(404))
+    );
+    let unresolved: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(unresolved),0) FROM attempts",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(unresolved, 0);
+    let daily = squad_store::accounting::daily(&db, &day).unwrap();
+    assert_eq!((daily.unknown_calls, daily.spent_micros), (0, 0));
+}
+#[tokio::test]
+async fn a_404_that_carries_a_generation_id_or_usage_keeps_its_evidence() {
+    let message = "No endpoints found that can handle the requested parameters.";
+    // Provider evidence keeps today's handling: an identified or priced 404 is
+    // never turned into a free refusal.
+    for (body, state, cost) in [
+        (
+            serde_json::json!({"error":{"code":404,"message":message,"metadata":{"generation_id":"gen-real"}}}),
+            "unknown",
+            None,
+        ),
+        (
+            serde_json::json!({"id":"gen-real","error":{"code":404,"message":message}}),
+            "unknown",
+            None,
+        ),
+        (
+            serde_json::json!({"error":{"code":404,"message":message},"usage":{"cost":0.01}}),
+            "settled",
+            Some(10_000),
+        ),
+    ] {
+        let reply = wiremock::ResponseTemplate::new(404).set_body_json(body.clone());
+        let (_events, db, _day, posts) = one_refused_wire(reply).await;
+        assert_eq!(posts, 1);
+        let saved: (String, Option<i64>) = db
+            .query_row(
+                "SELECT state,settled_cost_micros FROM admission_starts",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(saved, (state.to_owned(), cost), "{body}");
+    }
+}

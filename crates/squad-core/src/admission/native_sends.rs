@@ -781,12 +781,14 @@ impl AdmissionOwner {
                     return;
                 }
                 let previous=start_id.clone();
-                let (sealed_zero_rejection, ordinary_rate_limit, http_rejection)=owner.store.call(move|db|Ok(db.query_row(
+                let (sealed_zero_rejection, ordinary_rate_limit, http_rejection, routing_zero)=owner.store.call(move|db|Ok(db.query_row(
                     "SELECT state='settled' AND outcome_status IS 429 AND settled_cost_micros IS 0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1,
-                            outcome_reason IS 'RateLimited', outcome_status IS NOT NULL
+                            outcome_reason IS 'RateLimited', outcome_status IS NOT NULL,
+                            state='settled' AND outcome_status IS 404 AND settled_cost_micros IS 0 AND estimated=0 AND provider_request_id IS NULL
+                            AND outcome_reason IN ('NoProviderWithinPrice','UnsupportedParameters','ParameterCombinationRejected')
                      FROM admission_starts WHERE start_id=?",
-                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))
-                ).optional()?.unwrap_or((false,false,false)))).unwrap_or((false,false,false));
+                    [previous],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?,r.get::<_,bool>(3)?))
+                ).optional()?.unwrap_or((false,false,false,false)))).unwrap_or((false,false,false,false));
                 let retry_safe=sealed_zero_rejection && ordinary_rate_limit;
                 if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
@@ -806,6 +808,9 @@ impl AdmissionOwner {
                             TransportError::AdmissionRefused { .. }
                             | TransportError::ContestApprovalExceeded { .. }
                             | TransportError::RequestNotSent) => None,
+                        // A sealed zero 404 routing refusal is a definite, free failure.
+                        Ok(_) if routing_zero && !cancelled && matches!(error, TransportError::Failure { .. }) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
                         Ok(Some(squad_store::accounting::NativeFailureOutcome::Unconfirmed)) | Err(_) =>
                             Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
                         // Ordinary HTTP rejections already carry their complete status.

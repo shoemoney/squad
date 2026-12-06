@@ -550,6 +550,22 @@ pub async fn stream_attempt(
                     .iter()
                     .all(|key| ceiling[*key].as_f64() == Some(0.0))
             });
+            // The native sender seals a 404 routing refusal at zero before it
+            // reports it as a definite failure: no provider ever generated.
+            let routing_refusal = !provider_evidence
+                && native.is_some_and(|(disposition, cause)| {
+                    disposition == NativeFailureDisposition::DefiniteFailure
+                        && matches!(
+                            cause,
+                            TransportError::Failure {
+                                status: Some(404),
+                                kind: crate::openrouter::ProviderFailureKind::NoProviderWithinPrice
+                                    | crate::openrouter::ProviderFailureKind::UnsupportedParameters
+                                    | crate::openrouter::ProviderFailureKind::ParameterCombinationRejected,
+                                ..
+                            }
+                        )
+                });
             let result_unknown = match native {
                 _ if provably_free => false,
                 Some((disposition, _)) => disposition == NativeFailureDisposition::OutcomeUnknown,
@@ -588,6 +604,13 @@ pub async fn stream_attempt(
             "providerTerminalResponse".into(),
             serde_json::json!({"error": cause.to_string(), "status": cause.http_status(), "kind": format!("{:?}",cause.failure_kind())}),
         );
+            }
+            if routing_refusal {
+                account.record.usage = Some(squad_protocol::Usage {
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    cost_usd: Some(0.0),
+                });
             }
             if known_unsent {
                 account
