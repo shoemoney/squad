@@ -148,6 +148,18 @@ pub fn run(
                     let _ = writeln!(text, "Configuration: FAIL - {}", facts.report());
                 }
             }
+            // A user without a key must still get the copy-paste setup file, KEY= block and check command.
+            if errors.iter().any(|error| {
+                matches!(
+                    error,
+                    ConfigError::MissingApiKey
+                        | ConfigError::EnvironmentFileNotFound(_)
+                        | ConfigError::EnvironmentFileUnreadable(_)
+                        | ConfigError::EnvironmentFileSyntax { .. }
+                )
+            }) {
+                text.push_str(&squad_cli::onboarding::setup(options));
+            }
             other_failed = !missing_key_only;
         }
     }
@@ -274,16 +286,22 @@ pub fn run(
                 }
             }
         }
-        match squad_cli::models::diagnostic(path, config.as_ref().ok()) {
-            Ok(report) => {
-                let _ = writeln!(text, "Cached model resolution:\n{report}");
-            }
-            Err(_error) => {
-                let _ = writeln!(
-                    text,
-                    "Model resolution: FAIL - cached models could not be read\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL.\n1. Recommended — Follow the repair above, then rerun squad doctor.\n2. Inspect accepted settings: squad doctor --env.\n3. Exit; keep saved files."
-                );
-                other_failed = true;
+        // Before the first run there is nothing cached: say so in one line instead of rendering
+        // a failure with recovery choices and cost text for a call that never happened.
+        if !path.join("squad.db").exists() {
+            text.push_str("Model checks: not run yet; run squad setup\n");
+        } else {
+            match squad_cli::models::diagnostic(path, config.as_ref().ok()) {
+                Ok(report) => {
+                    let _ = writeln!(text, "Cached model resolution:\n{report}");
+                }
+                Err(_error) => {
+                    let _ = writeln!(
+                        text,
+                        "Model resolution: FAIL - cached models could not be read\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL.\n1. Recommended — Follow the repair above, then rerun squad doctor.\n2. Inspect accepted settings: squad doctor --env.\n3. Exit; keep saved files."
+                    );
+                    other_failed = true;
+                }
             }
         }
     }

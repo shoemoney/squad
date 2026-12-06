@@ -4,7 +4,7 @@ expression: "normalize(render(&screen, w, h))"
 ---
 ┌Saved data upgraded───────────────────────────────────────────────────────────────────────────────────────────────────┐
 │Session upgraded from saved-data version 27 to 28. Recovery copy:                                                     │
-│"/SESSION/long-directory-name/long-directory-name/long-directory-name/long-directory-name/long-directory-name/l│
+│"/tmp/.tmpXXXXXX/long-directory-name/long-directory-name/long-directory-name/long-directory-name/long-directory-name/l│
 │ong-directory-name/long-directory-name/long-directory-name/long-directory-name/RECOVERY.db".                          │
 │1. Close every Squad process, including MCP servers.                                                                  │
 │2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate│

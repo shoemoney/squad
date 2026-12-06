@@ -312,24 +312,24 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.command.squad.theme.list` | squad theme list | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.command.squad.theme.new` | squad theme new | [crates/squad-cli/src/args.rs:1055](../../crates/squad-cli/src/args.rs#L1055) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.completions` | Generate Bash, Zsh, Fish, PowerShell and Elvish completions | [crates/squad-cli/src/args.rs:244](../../crates/squad-cli/src/args.rs#L244) | cli | `scripts/e2e/suite.py::completions` |
-| `cli.doctor.census-passes` | Doctor: CENSUS_PASSES | [crates/squad-cli/src/doctor.rs:259](../../crates/squad-cli/src/doctor.rs#L259) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.census-passes` | Doctor: CENSUS_PASSES | [crates/squad-cli/src/doctor.rs:271](../../crates/squad-cli/src/doctor.rs#L271) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.configuration` | Doctor: Configuration | [crates/squad-cli/src/doctor.rs:104](../../crates/squad-cli/src/doctor.rs#L104) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.credential-presence` | Doctor: Credential presence | [crates/squad-cli/src/doctor.rs:170](../../crates/squad-cli/src/doctor.rs#L170) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.credential-presence` | Doctor: Credential presence | [crates/squad-cli/src/doctor.rs:182](../../crates/squad-cli/src/doctor.rs#L182) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.daily-accounting` | Doctor: Daily accounting | [crates/squad-cli/src/doctor.rs:1](../../crates/squad-cli/src/doctor.rs#L1) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.data-directory` | Doctor: Data directory | [crates/squad-cli/src/doctor.rs:186](../../crates/squad-cli/src/doctor.rs#L186) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.data-directory-mode` | Doctor: Data directory mode | [crates/squad-cli/src/doctor.rs:200](../../crates/squad-cli/src/doctor.rs#L200) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.diagnostics` | Doctor: Diagnostics | [crates/squad-cli/src/doctor.rs:271](../../crates/squad-cli/src/doctor.rs#L271) | cli | `scripts/e2e/suite.py::doctor_faults` |
-| `cli.doctor.logging` | Doctor: Logging | [crates/squad-cli/src/doctor.rs:298](../../crates/squad-cli/src/doctor.rs#L298) | cli | `scripts/e2e/suite.py::doctor_faults` |
+| `cli.doctor.data-directory` | Doctor: Data directory | [crates/squad-cli/src/doctor.rs:198](../../crates/squad-cli/src/doctor.rs#L198) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.data-directory-mode` | Doctor: Data directory mode | [crates/squad-cli/src/doctor.rs:212](../../crates/squad-cli/src/doctor.rs#L212) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.diagnostics` | Doctor: Diagnostics | [crates/squad-cli/src/doctor.rs:283](../../crates/squad-cli/src/doctor.rs#L283) | cli | `scripts/e2e/suite.py::doctor_faults` |
+| `cli.doctor.logging` | Doctor: Logging | [crates/squad-cli/src/doctor.rs:316](../../crates/squad-cli/src/doctor.rs#L316) | cli | `scripts/e2e/suite.py::doctor_faults` |
 | `cli.doctor.model-identity` | Doctor: Model identity | [crates/squad-cli/src/doctor.rs:1](../../crates/squad-cli/src/doctor.rs#L1) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.model-resolution` | Doctor: Model resolution | [crates/squad-cli/src/doctor.rs:284](../../crates/squad-cli/src/doctor.rs#L284) | cli | `scripts/e2e/suite.py::doctor_faults` |
+| `cli.doctor.model-resolution` | Doctor: Model resolution | [crates/squad-cli/src/doctor.rs:301](../../crates/squad-cli/src/doctor.rs#L301) | cli | `scripts/e2e/suite.py::doctor_faults` |
 | `cli.doctor.online-checks` | Doctor: Online checks | [crates/squad-cli/src/main.rs:960](../../crates/squad-cli/src/main.rs#L960) | cli | `scripts/e2e/suite.py::doctor_faults` |
-| `cli.doctor.openrouter-key-validity` | Doctor: OpenRouter key validity | [crates/squad-cli/src/doctor.rs:376](../../crates/squad-cli/src/doctor.rs#L376) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.openrouter-reachability` | Doctor: OpenRouter reachability | [crates/squad-cli/src/doctor.rs:375](../../crates/squad-cli/src/doctor.rs#L375) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.overall` | Doctor: Overall | [crates/squad-cli/src/doctor.rs:312](../../crates/squad-cli/src/doctor.rs#L312) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.prompt-pack` | Doctor: Prompt pack | [crates/squad-cli/src/doctor.rs:158](../../crates/squad-cli/src/doctor.rs#L158) | cli | `scripts/e2e/suite.py::environment` |
+| `cli.doctor.openrouter-key-validity` | Doctor: OpenRouter key validity | [crates/squad-cli/src/doctor.rs:394](../../crates/squad-cli/src/doctor.rs#L394) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.openrouter-reachability` | Doctor: OpenRouter reachability | [crates/squad-cli/src/doctor.rs:393](../../crates/squad-cli/src/doctor.rs#L393) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.overall` | Doctor: Overall | [crates/squad-cli/src/doctor.rs:330](../../crates/squad-cli/src/doctor.rs#L330) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.prompt-pack` | Doctor: Prompt pack | [crates/squad-cli/src/doctor.rs:170](../../crates/squad-cli/src/doctor.rs#L170) | cli | `scripts/e2e/suite.py::environment` |
 | `cli.doctor.storage` | Doctor: Storage | [crates/squad-cli/src/doctor.rs:1](../../crates/squad-cli/src/doctor.rs#L1) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.store-integrity` | Doctor: Store integrity | [crates/squad-cli/src/doctor.rs:1](../../crates/squad-cli/src/doctor.rs#L1) | cli | `scripts/e2e/suite.py::doctor` |
-| `cli.doctor.terminal-capabilities` | Doctor: Terminal capabilities | [crates/squad-cli/src/doctor.rs:240](../../crates/squad-cli/src/doctor.rs#L240) | cli | `scripts/e2e/suite.py::doctor` |
+| `cli.doctor.terminal-capabilities` | Doctor: Terminal capabilities | [crates/squad-cli/src/doctor.rs:252](../../crates/squad-cli/src/doctor.rs#L252) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.working-directory-environment-file` | Doctor: Working-directory environment file | [crates/squad-cli/src/doctor.rs:129](../../crates/squad-cli/src/doctor.rs#L129) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.exit.0` | Success | [crates/squad-cli/src/main.rs:86](../../crates/squad-cli/src/main.rs#L86) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:735](../../crates/squad-cli/src/send.rs#L735) | cli | `scripts/e2e/suite.py::mode_debug` |
