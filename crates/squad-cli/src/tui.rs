@@ -61,10 +61,13 @@ pub async fn run(config: Config) -> Result<u8, String> {
         }
     });
     let started = Instant::now();
-    let mut tick = tokio::time::interval(Duration::from_millis(80));
+    // Streams can deliver hundreds of updates a second: apply them all, draw at most ~30 times.
+    const FRAME: Duration = Duration::from_millis(33);
+    let mut last_draw = Instant::now() - FRAME;
     let mut dirty = true;
     loop {
-        if dirty || app.animating() {
+        if (dirty || app.animating()) && last_draw.elapsed() >= FRAME {
+            last_draw = Instant::now();
             app.set_clock(started.elapsed());
             terminal
                 .draw(|frame| {
@@ -77,6 +80,11 @@ pub async fn run(config: Config) -> Result<u8, String> {
         if app.quit {
             break;
         }
+        let wait = if dirty {
+            FRAME.saturating_sub(last_draw.elapsed())
+        } else {
+            Duration::from_millis(80)
+        };
         tokio::select! {
             Some(ev) = key_rx.recv() => {
                 match ev {
@@ -90,7 +98,7 @@ pub async fn run(config: Config) -> Result<u8, String> {
                 app.update(Msg::Engine(ev));
                 dirty = true;
             }
-            _ = tick.tick() => {}
+            _ = tokio::time::sleep(wait) => {}
             _ = tokio::signal::ctrl_c() => break,
         }
     }

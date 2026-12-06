@@ -6,12 +6,12 @@ use crate::{
     config::Member,
     engine::{Cmd, CombineEv, Ev, Kind, MemberEv},
     money::{Cost, Micros, Quote, fmt_usd},
-    openrouter::Progress,
+    stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
     buffer::Buffer,
-    layout::Rect,
+    layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
     widgets::{Paragraph, Widget, Wrap},
@@ -114,10 +114,18 @@ pub enum State {
     },
 }
 
+/// What one model's screen shows: everything sent and received, and where the reader is in it.
+#[derive(Clone, Debug, Default)]
+pub struct Pane {
+    pub transcript: Transcript,
+    pub view: ViewState,
+}
+
 #[derive(Clone, Debug)]
 pub struct MemberView {
     pub member: Member,
     pub state: State,
+    pub pane: Pane,
 }
 
 #[derive(Clone, Debug)]
@@ -158,6 +166,7 @@ pub struct App {
     pub submitted: String,
     pub members: Vec<MemberView>,
     pub combine: CombineState,
+    pub combine_pane: Pane,
     pub tab: usize,
     pub folder: Option<PathBuf>,
     pub quote: Option<PendingQuote>,
@@ -181,9 +190,11 @@ impl App {
                 .map(|member| MemberView {
                     member,
                     state: State::Waiting,
+                    pane: Pane::default(),
                 })
                 .collect(),
             combine: CombineState::Idle,
+            combine_pane: Pane::default(),
             tab: 0,
             folder: None,
             quote: None,
@@ -279,13 +290,11 @@ impl App {
 
     fn engine(&mut self, ev: Ev) {
         match ev {
-            Ev::Pricing(kind) => {
-                if kind == Kind::Combine {
-                    self.combine = CombineState::Pricing;
-                } else {
-                    self.screen = Screen::Pricing(kind);
-                }
-            }
+            Ev::Pricing(kind) => match kind {
+                Kind::Combine => self.combine = CombineState::Pricing,
+                Kind::Retry(_) => self.notice = Some("Looking up the price of the retry…".into()),
+                Kind::Members => self.screen = Screen::Pricing(kind),
+            },
             Ev::Quote {
                 kind,
                 quote,
@@ -307,6 +316,10 @@ impl App {
                     };
                     self.screen = Screen::Results;
                     self.tab = self.combine_tab();
+                }
+                Kind::Retry(_) => {
+                    self.notice = Some(message);
+                    self.screen = Screen::Results;
                 }
             },
             Ev::Started { folder } => {
@@ -334,60 +347,98 @@ impl App {
                         since: now,
                         progress: Progress::default(),
                     },
-                    MemberEv::Progress(progress) => match &view.state {
-                        State::Running { since, .. } => State::Running {
-                            since: *since,
-                            progress,
-                        },
-                        _ => State::Running {
-                            since: now,
-                            progress,
-                        },
-                    },
+                    MemberEv::Prompt {
+                        label,
+                        model,
+                        system,
+                        user,
+                    } => {
+                        view.pane
+                            .transcript
+                            .begin(&label, &model, system.as_deref(), &user);
+                        return;
+                    }
+                    MemberEv::Text(text) => {
+                        view.pane.transcript.answer(&text);
+                        bump_member(&view.state, now, |p| p.chars += text.chars().count())
+                    }
+                    MemberEv::Think(text) => {
+                        view.pane.transcript.thinking(&text);
+                        bump_member(&view.state, now, |p| p.thinking_chars += text.len())
+                    }
                     MemberEv::Repairing => State::Repairing,
                     MemberEv::Done {
                         text,
                         warning,
                         cost,
-                    } => State::Done {
-                        text,
-                        warning,
-                        cost,
-                        path: None,
-                    },
-                    MemberEv::Failed { reason, cost } => State::Failed { reason, cost },
+                    } => {
+                        if let Some(w) = &warning {
+                            view.pane.transcript.note(false, w);
+                        }
+                        State::Done {
+                            text,
+                            warning,
+                            cost,
+                            path: None,
+                        }
+                    }
+                    MemberEv::Failed { reason, cost } => {
+                        if !view.pane.transcript.is_empty() {
+                            view.pane.transcript.note(true, &reason);
+                        }
+                        State::Failed { reason, cost }
+                    }
                 };
             }
             Ev::Combine(ev) => {
                 let now = self.clock;
                 let was_waiting = self.screen == Screen::Results && self.tab == self.combine_tab();
+                let pane = &mut self.combine_pane;
                 self.combine = match ev {
                     CombineEv::Running => CombineState::Running {
                         since: now,
                         progress: Progress::default(),
                     },
-                    CombineEv::Progress(progress) => match &self.combine {
-                        CombineState::Running { since, .. } => CombineState::Running {
-                            since: *since,
-                            progress,
-                        },
-                        _ => CombineState::Running {
-                            since: now,
-                            progress,
-                        },
-                    },
+                    CombineEv::Prompt {
+                        label,
+                        model,
+                        system,
+                        user,
+                    } => {
+                        pane.transcript
+                            .begin(&label, &model, system.as_deref(), &user);
+                        return;
+                    }
+                    CombineEv::Text(text) => {
+                        pane.transcript.answer(&text);
+                        bump_combine(&self.combine, now, |p| p.chars += text.chars().count())
+                    }
+                    CombineEv::Think(text) => {
+                        pane.transcript.thinking(&text);
+                        bump_combine(&self.combine, now, |p| p.thinking_chars += text.len())
+                    }
                     CombineEv::Done {
                         text,
                         warning,
                         cost,
                         path,
-                    } => CombineState::Done {
-                        text,
-                        warning,
-                        cost,
-                        path,
-                    },
-                    CombineEv::Failed { reason, cost } => CombineState::Failed { reason, cost },
+                    } => {
+                        if let Some(w) = &warning {
+                            pane.transcript.note(false, w);
+                        }
+                        CombineState::Done {
+                            text,
+                            warning,
+                            cost,
+                            path,
+                        }
+                    }
+                    CombineEv::Failed { reason, cost } => {
+                        if !pane.transcript.is_empty() {
+                            pane.transcript.note(true, &reason);
+                        }
+                        CombineState::Failed { reason, cost }
+                    }
                 };
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
@@ -400,8 +451,10 @@ impl App {
     fn reset_members(&mut self) {
         for member in &mut self.members {
             member.state = State::Waiting;
+            member.pane = Pane::default();
         }
         self.combine = CombineState::Idle;
+        self.combine_pane = Pane::default();
         self.folder = None;
     }
 
@@ -429,19 +482,25 @@ impl App {
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => {
                     self.send(Cmd::Approve);
                     // Members: results appear as soon as the engine confirms the folder.
-                    if kind == Kind::Combine {
+                    if kind != Kind::Members {
                         self.screen = Screen::Results;
                     }
+                    self.notice = None;
                     self.quote = None;
                 }
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.send(Cmd::Decline);
                     self.quote = None;
-                    if kind == Kind::Members {
-                        self.screen = Screen::Idea;
-                    } else {
-                        self.combine = CombineState::Idle;
-                        self.screen = Screen::Results;
+                    match kind {
+                        Kind::Members => self.screen = Screen::Idea,
+                        Kind::Combine => {
+                            self.combine = CombineState::Idle;
+                            self.screen = Screen::Results;
+                        }
+                        Kind::Retry(_) => {
+                            self.notice = Some("Cancelled. Nothing was sent.".into());
+                            self.screen = Screen::Results;
+                        }
                     }
                 }
                 _ => {}
@@ -530,6 +589,26 @@ impl App {
             KeyCode::BackTab | KeyCode::Tab => self.tab = (self.tab + count - 1) % count,
             KeyCode::Left => self.tab = (self.tab + count - 1) % count,
             KeyCode::Enter => self.enter_tab(),
+            KeyCode::Up => self.pane_mut().view.up(1),
+            KeyCode::Down => self.pane_mut().view.down(1),
+            KeyCode::PageUp => {
+                let page = self.pane_mut().view.page();
+                self.pane_mut().view.up(page);
+            }
+            KeyCode::PageDown => {
+                let page = self.pane_mut().view.page();
+                self.pane_mut().view.down(page);
+            }
+            KeyCode::Home => self.pane_mut().view.home(),
+            KeyCode::End => self.pane_mut().view.end(),
+            KeyCode::Char('r')
+                if matches!(
+                    self.members.get(self.tab).map(|m| &m.state),
+                    Some(State::Failed { .. })
+                ) =>
+            {
+                self.send(Cmd::PrepareRetry(self.tab));
+            }
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('n') if !self.busy() => {
                 self.reset_members();
@@ -538,6 +617,15 @@ impl App {
                 self.screen = Screen::Idea;
             }
             _ => {}
+        }
+    }
+
+    /// The live pane of the focused tab.
+    fn pane_mut(&mut self) -> &mut Pane {
+        if self.tab == self.combine_tab() {
+            &mut self.combine_pane
+        } else {
+            &mut self.members[self.tab].pane
         }
     }
 
@@ -771,6 +859,7 @@ impl App {
         let what = match kind {
             Kind::Members => "Looking up what each model costs…",
             Kind::Combine => "Pricing the combine…",
+            Kind::Retry(_) => "Pricing the retry…",
         };
         Paragraph::new(vec![
             Line::from(vec![
@@ -794,6 +883,7 @@ impl App {
         let title = match kind {
             Kind::Members => "Squad · Before anything is spent",
             Kind::Combine => "Squad · Before the combine is spent",
+            Kind::Retry(_) => "Squad · Before the retry is spent",
         };
         let body = frame(
             &theme,
@@ -853,10 +943,11 @@ impl App {
         lines.push(Line::raw(""));
         lines.push(Line::from(vec![
             Span::styled("> [Enter] ", theme.chrome()),
-            Span::raw(if total == 0 {
-                "Start (free) (recommended)"
-            } else {
-                "Approve this price and start (recommended)"
+            Span::raw(match (kind, total == 0) {
+                (Kind::Retry(_), true) => "Call it again (free) (recommended)",
+                (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
+                (_, true) => "Start (free) (recommended)",
+                (_, false) => "Approve this price and start (recommended)",
             }),
         ]));
         lines.push(Line::from(vec![
@@ -898,9 +989,11 @@ impl App {
     fn draw_results(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
         let footer: Vec<(&str, &str)> = vec![
-            ("Tab/→", "Next"),
-            ("Shift-Tab/←", "Previous"),
-            ("Enter", "Open"),
+            ("Tab/←/→", "Choose model"),
+            ("Enter", "Open PRD"),
+            ("↑/↓ PgUp/PgDn Home", "Scroll"),
+            ("End", "Follow live"),
+            ("r", "Retry failed"),
             ("n", "New idea"),
             ("q", "Quit"),
         ];
@@ -909,28 +1002,151 @@ impl App {
         if body.height < 3 {
             return;
         }
-        // Tab bar, windowed around the selected tab when it does not fit.
+        let ready = self.ready_chips();
+        let rows = flow(
+            &ready
+                .iter()
+                .map(|(_, label, _)| text::display_width(label) + 3)
+                .collect::<Vec<_>>(),
+            usize::from(body.width.saturating_sub(2)),
+        );
+        let extra = u16::from(ready.iter().all(|(i, _, _)| *i == self.combine_tab()));
+        let wanted = 3 + rows.len() as u16 + extra;
+        let panel_h = if body.height >= 14 {
+            wanted.min(body.height / 3).max(4)
+        } else {
+            0
+        };
+        let [panel, tabs, head, live, foot] = Layout::vertical([
+            Constraint::Length(panel_h),
+            Constraint::Length(1),
+            Constraint::Length(3),
+            Constraint::Min(0),
+            Constraint::Length(1),
+        ])
+        .areas(body);
+        if panel_h > 0 {
+            self.draw_ready_panel(panel, buf, &ready, &rows, extra > 0);
+        }
+        self.draw_tabs(tabs, buf);
+        self.draw_live(head, live, buf);
+        // Footer line: folder and cost.
+        let mut line = Vec::new();
+        if let Some(folder) = &self.folder {
+            line.push(Span::styled("Saved in ", theme.quiet_chrome()));
+            line.push(Span::styled(display_path(folder), theme.accent()));
+        }
+        let spent = self.spent();
+        if spent > 0 {
+            line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
+            line.push(Span::raw(fmt_usd(spent)));
+        }
+        Paragraph::new(Line::from(line)).render(foot, buf);
+    }
+
+    /// What goes in the "Ready to read" panel: finished and failed members, then Combine.
+    fn ready_chips(&self) -> Vec<(usize, String, Style)> {
+        let mut chips = Vec::new();
+        for (i, view) in self.members.iter().enumerate() {
+            if matches!(view.state, State::Done { .. } | State::Failed { .. }) {
+                let (mut label, style) = self.tab_label(i);
+                if matches!(view.state, State::Failed { .. }) {
+                    label.push_str(" (failed)");
+                }
+                chips.push((i, label, style));
+            }
+        }
+        let c = self.combine_tab();
+        let (mut label, style) = self.tab_label(c);
+        if matches!(self.combine, CombineState::Idle) && !self.combine_unlocked() {
+            label.push_str(" (locked until ready)");
+        }
+        chips.push((c, label, style));
+        chips
+    }
+
+    fn draw_ready_panel(
+        &self,
+        area: Rect,
+        buf: &mut Buffer,
+        chips: &[(usize, String, Style)],
+        rows: &[Vec<usize>],
+        none_yet: bool,
+    ) {
+        let theme = &self.look.theme;
+        // The surface colour makes this a distinct band in every theme.
+        let block = theme.panel("Ready to read");
+        let inner = block.inner(area);
+        block.render(area, buf);
+        if inner.height == 0 {
+            return;
+        }
+        Paragraph::new(Line::from(vec![
+            Span::styled(
+                "Select a model's PRD to read while the others come in",
+                theme.chrome(),
+            ),
+            Span::styled(
+                "   (Tab or ←/→ to select, Enter to open, Esc to come back)",
+                theme.quiet_chrome(),
+            ),
+        ]))
+        .render(Rect::new(inner.x, inner.y, inner.width, 1), buf);
+        let mut y = inner.y + 1;
+        if none_yet && y < inner.bottom() {
+            Paragraph::new(Line::styled(
+                "No PRD has finished yet. The first one to land appears here.",
+                theme.quiet_chrome(),
+            ))
+            .render(Rect::new(inner.x, y, inner.width, 1), buf);
+            y += 1;
+        }
+        for row in rows {
+            if y >= inner.bottom() {
+                break;
+            }
+            let mut spans = Vec::new();
+            for &n in row {
+                let (tab, label, style) = &chips[n];
+                let chip = format!(" {label} ");
+                spans.push(if *tab == self.tab {
+                    Span::styled(chip, theme.selected())
+                } else {
+                    Span::styled(chip, *style)
+                });
+                spans.push(Span::raw(" "));
+            }
+            Paragraph::new(Line::from(spans)).render(Rect::new(inner.x, y, inner.width, 1), buf);
+            y += 1;
+        }
+    }
+
+    /// Every model, finished or not, in one line: this is what Tab walks along.
+    fn draw_tabs(&self, area: Rect, buf: &mut Buffer) {
+        let theme = &self.look.theme;
+        let prefix = "Watching: ";
         let labels: Vec<(String, Style)> =
             (0..self.tab_count()).map(|i| self.tab_label(i)).collect();
         let widths: Vec<usize> = labels
             .iter()
             .map(|(l, _)| text::display_width(l) + 3)
             .collect();
+        let avail = usize::from(area.width).saturating_sub(prefix.len());
         let total: usize = widths.iter().sum();
         let mut start = 0;
         let mut end = labels.len();
-        if total > usize::from(body.width) {
+        if total > avail {
             // Grow a window outward from the selected tab.
             let (mut lo, mut hi) = (self.tab, self.tab + 1);
             let mut used = widths[self.tab];
             loop {
                 let mut grew = false;
-                if hi < labels.len() && used + widths[hi] + 4 <= usize::from(body.width) {
+                if hi < labels.len() && used + widths[hi] + 4 <= avail {
                     used += widths[hi];
                     hi += 1;
                     grew = true;
                 }
-                if lo > 0 && used + widths[lo - 1] + 4 <= usize::from(body.width) {
+                if lo > 0 && used + widths[lo - 1] + 4 <= avail {
                     lo -= 1;
                     used += widths[lo];
                     grew = true;
@@ -942,14 +1158,13 @@ impl App {
             start = lo;
             end = hi;
         }
-        let mut spans: Vec<Span> = Vec::new();
+        let mut spans: Vec<Span> = vec![Span::styled(prefix, theme.quiet_chrome())];
         if start > 0 {
             spans.push(Span::styled("‹ ", theme.quiet_chrome()));
         }
         for (i, (label, style)) in labels.iter().enumerate().take(end).skip(start) {
-            let selected = i == self.tab;
             let chip = format!(" {label} ");
-            spans.push(if selected {
+            spans.push(if i == self.tab {
                 Span::styled(chip, theme.selected())
             } else {
                 Span::styled(chip, *style)
@@ -959,30 +1174,237 @@ impl App {
         if end < labels.len() {
             spans.push(Span::styled("›", theme.quiet_chrome()));
         }
-        Paragraph::new(Line::from(spans)).render(Rect::new(body.x, body.y, body.width, 1), buf);
-        let detail = Rect::new(
-            body.x,
-            body.y + 2,
-            body.width,
-            body.height.saturating_sub(4),
+        Paragraph::new(Line::from(spans)).render(area, buf);
+    }
+
+    /// The focused model: a short header (state and what Enter does), then everything it
+    /// was sent and everything it has said, live.
+    fn draw_live(&mut self, head: Rect, live: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let tab = self.tab;
+        let combine = tab == self.combine_tab();
+        let has_stream = if combine {
+            !self.combine_pane.transcript.is_empty()
+        } else {
+            !self.members[tab].pane.transcript.is_empty()
+        };
+        if !has_stream {
+            let whole = Rect::new(head.x, head.y, head.width, head.height + live.height);
+            Paragraph::new(self.detail_lines())
+                .wrap(Wrap { trim: false })
+                .render(whole, buf);
+            return;
+        }
+        Paragraph::new(self.focus_header()).render(head, buf);
+        if live.height < 3 {
+            return;
+        }
+        let writing = if combine {
+            matches!(self.combine, CombineState::Running { .. })
+        } else {
+            matches!(
+                self.members[tab].state,
+                State::Running { .. } | State::Repairing
+            )
+        };
+        let block = theme.panel_focused(if writing { "Live" } else { "Transcript" });
+        let inner = block.inner(live);
+        block.render(live, buf);
+        if inner.height < 2 || inner.width < 4 {
+            return;
+        }
+        let styles = ViewStyles {
+            label: theme.chrome(),
+            text: theme.body(),
+            thinking: theme.quiet_chrome(),
+            error: theme.error(),
+            warning: theme.warning(),
+        };
+        let text_h = usize::from(inner.height - 1);
+        let width = usize::from(inner.width);
+        let pane = if combine {
+            &mut self.combine_pane
+        } else {
+            &mut self.members[tab].pane
+        };
+        let lines = stream::view(
+            &mut pane.transcript,
+            &mut pane.view,
+            width,
+            text_h,
+            writing,
+            &styles,
         );
-        let lines = self.detail_lines();
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .render(detail, buf);
-        // Footer line: folder and cost.
-        let mut foot = Vec::new();
-        if let Some(folder) = &self.folder {
-            foot.push(Span::styled("Saved in ", theme.quiet_chrome()));
-            foot.push(Span::styled(display_path(folder), theme.accent()));
+        Paragraph::new(lines).render(
+            Rect::new(inner.x, inner.y, inner.width, inner.height - 1),
+            buf,
+        );
+        let v = &pane.view;
+        let status = if v.follow {
+            Line::styled(
+                format!(
+                    "following the newest text · {} rows · ↑ to scroll back",
+                    v.total
+                ),
+                theme.success(),
+            )
+        } else {
+            Line::styled(
+                format!(
+                    "paused at row {} of {} · End jumps to the newest text",
+                    v.top + 1,
+                    v.total
+                ),
+                theme.warning(),
+            )
+        };
+        Paragraph::new(status).render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
+    }
+
+    /// Three lines above the live view: who and how it is going, what Enter will do, and
+    /// the latest notice or warning.
+    fn focus_header(&self) -> Vec<Line<'static>> {
+        let theme = &self.look.theme;
+        let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
+        let mut lines = Vec::new();
+        let mut last: Option<Line<'static>> = None;
+        if self.tab == self.combine_tab() {
+            let (status, hint) = match &self.combine {
+                CombineState::Idle | CombineState::Pricing => (
+                    Line::raw("The Squad Leader has not started."),
+                    "Nothing to open yet.",
+                ),
+                CombineState::Running { since, progress } => {
+                    let spinner = self
+                        .look
+                        .status(theme.palette.chrome())
+                        .thinking(self.clock);
+                    (
+                        Line::from(vec![
+                            Span::styled(spinner.text, spinner.style),
+                            Span::raw(format!(
+                                " The Squad Leader is writing · {} · {}",
+                                elapsed(*since),
+                                short_progress(progress)
+                            )),
+                        ]),
+                        "Still writing. Enter opens the Ultimate PRD when it lands.",
+                    )
+                }
+                CombineState::Done {
+                    warning,
+                    cost,
+                    path,
+                    ..
+                } => {
+                    if let Some(w) = warning {
+                        last = Some(Line::styled(format!("Warning: {w}"), theme.warning()));
+                    }
+                    (
+                        Line::from(vec![
+                            Span::styled("✓ Ultimate PRD written", theme.success()),
+                            Span::raw(format!(
+                                " · cost {} · saved {}",
+                                cost.label(),
+                                display_path(path)
+                            )),
+                        ]),
+                        "Enter: open the Ultimate PRD in the reader (Esc comes back here).",
+                    )
+                }
+                CombineState::Failed { cost, .. } => (
+                    Line::from(vec![
+                        Span::styled("× The combine failed", theme.error()),
+                        Span::raw(if cost.micros > 0 {
+                            format!(" · counted cost {}", cost.label())
+                        } else {
+                            String::new()
+                        }),
+                    ]),
+                    "Enter: price a new attempt. It is never resent automatically.",
+                ),
+            };
+            lines.push(status);
+            lines.push(Line::styled(hint, theme.chrome()));
+        } else {
+            let view = &self.members[self.tab];
+            let who = |text: Line<'static>| {
+                let mut spans = vec![
+                    Span::styled(view.member.nick.clone(), theme.chrome()),
+                    Span::styled(format!("  {}  ", view.member.model), theme.quiet_chrome()),
+                ];
+                spans.extend(text.spans);
+                Line::from(spans)
+            };
+            let spinner = self
+                .look
+                .status(theme.palette.member(&view.member.nick, self.tab))
+                .thinking(self.clock);
+            let (status, hint) = match &view.state {
+                State::Waiting => (Line::raw("waiting to start…"), "Nothing to open yet."),
+                State::Running { since, progress } => (
+                    Line::from(vec![
+                        Span::styled(spinner.text, spinner.style),
+                        Span::raw(format!(
+                            " writing its PRD · {} · {}",
+                            elapsed(*since),
+                            short_progress(progress)
+                        )),
+                    ]),
+                    "Still writing: Tab to look at another model. Enter opens this one when it lands.",
+                ),
+                State::Repairing => (
+                    Line::from(vec![
+                        Span::styled(spinner.text, spinner.style),
+                        Span::raw(" repairing the format with a cheap model…"),
+                    ]),
+                    "Still working. Enter opens the PRD when the repair lands.",
+                ),
+                State::Done {
+                    text,
+                    warning,
+                    cost,
+                    path,
+                } => {
+                    if let Some(w) = warning {
+                        last = Some(Line::styled(format!("Warning: {w}"), theme.warning()));
+                    }
+                    let saved = path
+                        .as_ref()
+                        .map(|p| format!(" · saved {}", display_path(p)))
+                        .unwrap_or_default();
+                    (
+                        Line::from(vec![
+                            Span::styled("✓ PRD ready", theme.success()),
+                            Span::raw(format!(
+                                " · {} words · cost {}{saved}",
+                                crate::prompts::word_count(text),
+                                cost.label()
+                            )),
+                        ]),
+                        "Enter: open this PRD in the reader (Esc comes back here).",
+                    )
+                }
+                State::Failed { cost, .. } => (
+                    Line::from(vec![
+                        Span::styled("× failed", theme.error()),
+                        Span::raw(if cost.micros > 0 {
+                            format!(" · counted cost {}", cost.label())
+                        } else {
+                            String::new()
+                        }),
+                    ]),
+                    "r: retry this model (price shown first; nothing is sent until you approve).",
+                ),
+            };
+            lines.push(who(status));
+            lines.push(Line::styled(hint, theme.chrome()));
         }
-        let spent = self.spent();
-        if spent > 0 {
-            foot.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
-            foot.push(Span::raw(fmt_usd(spent)));
+        if let Some(notice) = &self.notice {
+            last = Some(Line::styled(notice.clone(), theme.warning()));
         }
-        let fy = body.bottom().saturating_sub(1);
-        Paragraph::new(Line::from(foot)).render(Rect::new(body.x, fy, body.width, 1), buf);
+        lines.push(last.unwrap_or_default());
+        lines
     }
 
     fn detail_lines(&self) -> Vec<Line<'static>> {
@@ -1124,6 +1546,10 @@ impl App {
                 lines.push(Line::raw(
                     "The others are not affected. Nothing is resent automatically.",
                 ));
+                lines.push(Line::styled(
+                    "r: retry this model. Its worst-case price is shown first and nothing is sent until you approve.",
+                    theme.chrome(),
+                ));
             }
         }
         lines
@@ -1186,6 +1612,58 @@ impl App {
     }
 }
 
+/// A running member after more text arrived (a repair stays a repair).
+fn bump_member(state: &State, now: Duration, change: impl FnOnce(&mut Progress)) -> State {
+    match state {
+        State::Repairing => State::Repairing,
+        State::Running { since, progress } => {
+            let mut progress = *progress;
+            change(&mut progress);
+            State::Running {
+                since: *since,
+                progress,
+            }
+        }
+        _ => {
+            let mut progress = Progress::default();
+            change(&mut progress);
+            State::Running {
+                since: now,
+                progress,
+            }
+        }
+    }
+}
+fn bump_combine(
+    state: &CombineState,
+    now: Duration,
+    change: impl FnOnce(&mut Progress),
+) -> CombineState {
+    let (since, mut progress) = match state {
+        CombineState::Running { since, progress } => (*since, *progress),
+        _ => (now, Progress::default()),
+    };
+    change(&mut progress);
+    CombineState::Running { since, progress }
+}
+
+/// Lay chips of these widths out in rows no wider than `width`: indexes per row.
+fn flow(widths: &[usize], width: usize) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
+    let mut used = 0;
+    for (i, w) in widths.iter().enumerate() {
+        if used > 0 && used + w > width {
+            rows.push(Vec::new());
+            used = 0;
+        }
+        if let Some(row) = rows.last_mut() {
+            row.push(i);
+        }
+        used += w;
+    }
+    rows
+}
+
 fn money_or_free(micros: Micros) -> String {
     if micros == 0 {
         "free".to_owned()
@@ -1213,6 +1691,14 @@ fn display_path(path: &std::path::Path) -> String {
 fn fmt_elapsed(d: Duration) -> String {
     let s = d.as_secs();
     format!("{}:{:02}", s / 60, s % 60)
+}
+fn short_progress(p: &Progress) -> String {
+    match (p.chars, p.thinking_chars) {
+        (0, 0) => "waiting for the first words".to_owned(),
+        (0, t) => format!("thinking, {t} characters so far"),
+        (c, 0) => format!("{c} characters"),
+        (c, t) => format!("{c} characters, {t} of thinking"),
+    }
 }
 fn progress_text(p: &Progress) -> String {
     if p.chars > 0 {

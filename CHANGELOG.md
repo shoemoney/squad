@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Step 1 revision A: everything visible, a ready-to-read panel, manual retry
+
+- **Everything is visible, live.** A model's view now shows the exact system message and user message that were sent, labelled, followed by the model's own text as it streams in (not a character count). Reasoning that OpenRouter streams appears in a dim "thinking" block, apart from the answer. A format repair shows its own prompt and output under its own label, and a retry its own. The Combine view shows the whole leader prompt (every Plan A...F) and then the Squad Leader's output streaming in. The full text is kept; the saved `.prd.md` files are unchanged (the PRD only).
+- **Smooth at scale.** The newest text follows the stream. Up/Down, PgUp/PgDn and Home scroll back and hold still while more text arrives; End (or paging back to the bottom) follows again. Only the visible rows are drawn, finished lines are wrapped once, and screen updates are batched, so six streams of 20,000+ words stay smooth.
+- **A "Ready to read" panel at the top**, on its own background: "Select a model's PRD to read while the others come in". It lists finished PRDs, marks failed members, and shows Combine (locked until ready). Select with Tab or the arrows, Enter opens the reader, Esc returns. Below it, a "Watching" line and the live view of the focused model say what Enter will do.
+- **Retry a failed member, by hand.** On a failed member, `r` shows that one model's worst-case price and asks (Enter approves, Esc cancels) before calling it again. It is never automatic and counts against the daily cap.
+- **Real provider errors.** A failure now shows OpenRouter's status, message, provider name and the provider's own text, not just "Provider returned error".
+
 ### Step 1: start over, light
 
 Squad now does one thing. You type what you want to build; six models write a PRD at the same time; the Squad Leader combines them into one Ultimate PRD.

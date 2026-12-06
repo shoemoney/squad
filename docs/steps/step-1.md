@@ -151,3 +151,17 @@ The PRD below must use exactly these 13 numbered top-level sections: {list}. Reo
 6. All seven files are saved and the folder is shown.
 7. No mode, `$command` or `run plan` stage is reachable.
 8. Proven live on Jeremy's Mac with real models on one idea, recorded, and shown to Jeremy before step 2 starts.
+
+## Step 1 revision A (2026-12-06)
+
+Three changes after the first live run. Nothing else changed.
+
+1. **Everything visible, live.**
+   - A member's view shows the exact prompt that was sent (system message, then user message, labelled), then the model's text streaming in as tokens arrive. Reasoning deltas, when OpenRouter streams them, show in a dim "thinking" block apart from the answer.
+   - A format repair shows its own prompt and output in that member's view; a retry does the same.
+   - The Combine view shows the full leader prompt (system plus user, with every Plan A...) and then the Squad Leader's output live.
+   - The full text is stored, not a preview. Saved `.prd.md` files stay PRD-only.
+   - Auto-follow keeps the newest text on screen; Up/Down, PgUp/PgDn and Home scroll back without being pulled forward; End resumes following.
+   - How it stays smooth: finished lines are wrapped once and cached per width, only the unfinished last line is wrapped again, only the rows in view are built, the engine sends one batch per network read, and the terminal loop draws at most about 30 times a second.
+2. **Results screen layout.** A "Ready to read" panel on its own background at the top: "Select a model's PRD to read while the others come in". It lists finished PRDs, failed members (marked) and Combine (locked until ready). Tab/Shift-Tab/arrows move focus; Enter opens the full-screen reader; Esc returns. Below it, a "Watching" line (all models) and the live view of the focused one, with a line saying what Enter will do.
+3. **Manual retry.** On a failed member, `r` shows that model's worst-case price and asks (Enter approves, Esc cancels), then calls it once. Never automatic. The provider's real error text (status, message, provider name, raw text) is shown.

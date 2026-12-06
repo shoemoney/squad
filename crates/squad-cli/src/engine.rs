@@ -6,14 +6,14 @@ use crate::{
     config::{Config, Member},
     files::OutputDir,
     money::{self, CallPlan, Cost, Micros, Quote, QuoteLine, SharedLedger},
-    openrouter::{self, CallError, Catalog, Completion, Progress, Sent},
+    openrouter::{self, CallError, Catalog, Completion, Delta, Sent},
     prompts,
 };
 use rand::seq::SliceRandom;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
@@ -21,6 +21,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 pub enum Kind {
     Members,
     Combine,
+    /// Calling one failed member again, on the user's say-so.
+    Retry(usize),
 }
 
 /// From the screen to the engine.
@@ -34,12 +36,24 @@ pub enum Cmd {
     Decline,
     /// Ask what combining the finished PRDs would cost.
     PrepareCombine,
+    /// Ask what calling one failed member again would cost. Nothing is sent until `Approve`.
+    PrepareRetry(usize),
 }
 
 #[derive(Clone, Debug)]
 pub enum MemberEv {
     Running,
-    Progress(Progress),
+    /// The exact messages about to be sent to `model`, before any answer.
+    Prompt {
+        label: String,
+        model: String,
+        system: Option<String>,
+        user: String,
+    },
+    /// Answer text that just arrived.
+    Text(String),
+    /// Reasoning text that just arrived.
+    Think(String),
     Repairing,
     Done {
         text: String,
@@ -55,7 +69,14 @@ pub enum MemberEv {
 #[derive(Clone, Debug)]
 pub enum CombineEv {
     Running,
-    Progress(Progress),
+    Prompt {
+        label: String,
+        model: String,
+        system: Option<String>,
+        user: String,
+    },
+    Text(String),
+    Think(String),
     Done {
         text: String,
         warning: Option<String>,
@@ -110,6 +131,10 @@ struct PendingCombine {
     plan: CallPlan,
     user: String,
 }
+struct PendingRetry {
+    run: MemberRun,
+    total: Micros,
+}
 
 struct Shared {
     cfg: Config,
@@ -140,6 +165,7 @@ pub fn spawn(
         let mut idea = String::new();
         let mut pending: Option<PendingMembers> = None;
         let mut combine: Option<PendingCombine> = None;
+        let mut retry: Option<PendingRetry> = None;
         let mut dir: Option<OutputDir> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
         // PRDs finish on their own tasks; this channel carries them back for combining.
@@ -159,6 +185,8 @@ pub fn spawn(
                         Cmd::Submit(text) => {
                             idea = text;
                             pending = None;
+                            combine = None;
+                            retry = None;
                             let _ = shared.tx.send(Ev::Pricing(Kind::Members));
                             match shared.quote_members(&idea).await {
                                 Ok((quote, skipped, prepared)) => {
@@ -199,11 +227,50 @@ pub fn spawn(
                                             let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                         }
                                     }
+                            } else if let Some(prepared) = retry.take()
+                                && let Some(dir) = &dir
+                            {
+                                let index = prepared.run.index;
+                                let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                                    l.reserve(prepared.total, money::usd_up(shared.cfg.daily_max_usd))
+                                        .map_err(|_| ())
+                                });
+                                match reserve {
+                                    Ok(()) => {
+                                        let s = shared.clone();
+                                        let (dir, done) = (dir.clone(), done_tx.clone());
+                                        let (system, user) = (prompts::system_message(), prompts::member_user_message(&idea));
+                                        tokio::spawn(async move {
+                                            s.run_member(prepared.run, system, user, dir, done, "Retry").await
+                                        });
+                                    }
+                                    Err(()) => {
+                                        let message = shared.cap_message(prepared.total);
+                                        let _ = shared.tx.send(Ev::Failed { kind: Kind::Retry(index), message });
+                                    }
+                                }
                             }
                         }
                         Cmd::Decline => {
                             pending = None;
                             combine = None;
+                            retry = None;
+                        }
+                        Cmd::PrepareRetry(index) => {
+                            pending = None;
+                            combine = None;
+                            retry = None;
+                            let kind = Kind::Retry(index);
+                            let _ = shared.tx.send(Ev::Pricing(kind));
+                            match shared.quote_retry(index, &idea, dir.is_some()).await {
+                                Ok((quote, prepared)) => {
+                                    retry = Some(prepared);
+                                    let _ = shared.tx.send(Ev::Quote { kind, quote, skipped: vec![] });
+                                }
+                                Err(message) => {
+                                    let _ = shared.tx.send(Ev::Failed { kind, message });
+                                }
+                            }
                         }
                         Cmd::PrepareCombine => {
                             let finished: Vec<String> = plans.iter().flatten().cloned().collect();
@@ -214,6 +281,8 @@ pub fn spawn(
                                 });
                                 continue;
                             }
+                            pending = None;
+                            retry = None;
                             let _ = shared.tx.send(Ev::Pricing(Kind::Combine));
                             match shared.quote_combine(&idea, finished) {
                                 Ok((quote, prepared)) => {
@@ -264,12 +333,7 @@ impl Shared {
         let system = prompts::system_message();
         let user = prompts::member_user_message(idea);
         let chars = system.chars().count() + user.chars().count();
-        // Worst case for a repair: a PRD that fills the whole output allowance, read back in.
-        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * 3 + 4000;
-        let format_info = catalog.priced(&self.cfg.format_model).ok().cloned();
-        let repair_plan = format_info
-            .as_ref()
-            .and_then(|info| money::plan_call(info, repair_chars).ok());
+        let repair_plan = self.repair_plan(&catalog);
         let mut runs = Vec::new();
         let mut skipped = Vec::new();
         let mut quote = Quote {
@@ -332,6 +396,70 @@ impl Shared {
         ))
     }
 
+    /// Worst case for a repair: a PRD that fills the whole output allowance, read back in.
+    fn repair_plan(&self, catalog: &Catalog) -> Option<CallPlan> {
+        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * 3 + 4000;
+        catalog
+            .priced(&self.cfg.format_model)
+            .ok()
+            .and_then(|info| money::plan_call(info, repair_chars).ok())
+    }
+
+    /// Price calling one failed member again. Sends nothing.
+    async fn quote_retry(
+        &self,
+        index: usize,
+        idea: &str,
+        started: bool,
+    ) -> Result<(Quote, PendingRetry), String> {
+        if !started {
+            return Err("There is nothing to retry yet.".into());
+        }
+        let member = self
+            .cfg
+            .members
+            .get(index)
+            .cloned()
+            .ok_or("That member does not exist.")?;
+        let catalog = self.catalog().await?;
+        let system = prompts::system_message();
+        let user = prompts::member_user_message(idea);
+        let chars = system.chars().count() + user.chars().count();
+        let plan = catalog
+            .priced(&member.model)
+            .and_then(|info| money::plan_call(info, chars))?;
+        let repair = self.repair_plan(&catalog);
+        let mut quote = Quote {
+            title: format!("Call {} again", member.nick),
+            lines: vec![QuoteLine {
+                label: member.nick.clone(),
+                model: member.model.clone(),
+                micros: plan.max_micros,
+            }],
+            contingent: vec![],
+        };
+        if let Some(repair) = &repair {
+            quote.contingent.push(QuoteLine {
+                label: format!("{} format repair", member.nick),
+                model: self.cfg.format_model.clone(),
+                micros: repair.max_micros,
+            });
+        }
+        let total = quote.total();
+        Ok((
+            quote,
+            PendingRetry {
+                run: MemberRun {
+                    index,
+                    member,
+                    plan,
+                    repair,
+                },
+                total,
+            },
+        ))
+    }
+
     fn start_members(
         self: &Arc<Self>,
         prepared: PendingMembers,
@@ -366,7 +494,11 @@ impl Shared {
             let shared = self.clone();
             let (system, user, folder, done) =
                 (system.clone(), user.clone(), folder.clone(), done.clone());
-            tokio::spawn(async move { shared.run_member(run, system, user, folder, done).await });
+            tokio::spawn(async move {
+                shared
+                    .run_member(run, system, user, folder, done, "Writing the PRD")
+                    .await
+            });
         }
         Ok(())
     }
@@ -398,11 +530,11 @@ impl Shared {
         plan: &CallPlan,
         system: Option<String>,
         user: String,
-        mut on_progress: impl FnMut(Progress),
+        on_delta: impl FnMut(Delta),
     ) -> Result<Completion, CallError> {
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
-        openrouter::stream_chat(&self.http, &self.cfg, &request, total, &mut on_progress).await
+        openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await
     }
 
     async fn run_member(
@@ -412,6 +544,7 @@ impl Shared {
         user: String,
         folder: OutputDir,
         done: UnboundedSender<(usize, String)>,
+        label: &str,
     ) {
         let index = run.index;
         let send = |ev: MemberEv| {
@@ -419,13 +552,19 @@ impl Shared {
         };
         send(MemberEv::Running);
         let repair_hold = run.repair.as_ref().map_or(0, |plan| plan.max_micros);
-        let mut last = Instant::now() - Duration::from_secs(1);
+        send(MemberEv::Prompt {
+            label: label.to_owned(),
+            model: run.member.model.clone(),
+            system: Some(system.clone()),
+            user: user.clone(),
+        });
         let result = self
-            .call(&run.plan, Some(system), user, |progress| {
-                if last.elapsed() >= Duration::from_millis(120) {
-                    last = Instant::now();
-                    send(MemberEv::Progress(progress));
-                }
+            .call(&run.plan, Some(system), user, |delta| {
+                send_delta(
+                    &delta,
+                    |t| send(MemberEv::Text(t)),
+                    |t| send(MemberEv::Think(t)),
+                );
             })
             .await;
         let mut cost = self.settle(run.plan.max_micros, &result);
@@ -470,7 +609,21 @@ impl Shared {
             (false, Some(plan)) => {
                 send(MemberEv::Repairing);
                 let message = prompts::format_repair_message(&text);
-                let result = self.call(&plan, None, message, |_| {}).await;
+                send(MemberEv::Prompt {
+                    label: "Format repair".to_owned(),
+                    model: self.cfg.format_model.clone(),
+                    system: None,
+                    user: message.clone(),
+                });
+                let result = self
+                    .call(&plan, None, message, |delta| {
+                        send_delta(
+                            &delta,
+                            |t| send(MemberEv::Text(t)),
+                            |t| send(MemberEv::Think(t)),
+                        );
+                    })
+                    .await;
                 let repair_cost = self.settle(repair_hold, &result);
                 cost.micros += repair_cost.micros;
                 cost.unknown |= repair_cost.unknown;
@@ -576,17 +729,24 @@ impl Shared {
             let _ = self.tx.send(Ev::Combine(ev));
         };
         send(CombineEv::Running);
-        let mut last = Instant::now() - Duration::from_secs(1);
+        let system = prompts::system_message();
+        send(CombineEv::Prompt {
+            label: "Combining into the Ultimate PRD".to_owned(),
+            model: self.cfg.leader.clone(),
+            system: Some(system.clone()),
+            user: prepared.user.clone(),
+        });
         let result = self
             .call(
                 &prepared.plan,
-                Some(prompts::system_message()),
+                Some(system),
                 prepared.user.clone(),
-                |p| {
-                    if last.elapsed() >= Duration::from_millis(120) {
-                        last = Instant::now();
-                        send(CombineEv::Progress(p));
-                    }
+                |delta| {
+                    send_delta(
+                        &delta,
+                        |t| send(CombineEv::Text(t)),
+                        |t| send(CombineEv::Think(t)),
+                    );
                 },
             )
             .await;
@@ -616,6 +776,16 @@ impl Shared {
                 cost,
             }),
         }
+    }
+}
+
+/// Pass on whichever halves of a network read have text in them.
+fn send_delta(delta: &Delta, text: impl FnOnce(String), think: impl FnOnce(String)) {
+    if !delta.reasoning.is_empty() {
+        think(delta.reasoning.clone());
+    }
+    if !delta.text.is_empty() {
+        text(delta.text.clone());
     }
 }
 

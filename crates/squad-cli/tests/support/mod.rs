@@ -57,6 +57,12 @@ pub enum Reply {
     Status(u16),
     /// Send part of an answer and drop the connection.
     Cut(String),
+    /// Stream this reasoning first, then this text, then finish.
+    Thinking(String, String),
+    /// Stream a little text, then an OpenRouter error object in the middle of the stream.
+    MidError(String, Value),
+    /// Answer with this HTTP status and this error body.
+    Http(u16, Value),
 }
 
 pub struct Behavior {
@@ -218,6 +224,38 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
     }
     let cut = matches!(reply, Reply::Cut(_));
     match reply {
+        Reply::Http(code, error) => {
+            let body = json!({ "error": error }).to_string();
+            let reply = format!(
+                "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = socket.write_all(reply.as_bytes()).await;
+        }
+        Reply::Thinking(reasoning, text) => {
+            let head =
+                "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            let _ = socket.write_all(head.as_bytes()).await;
+            let event = |v: Value| format!("data: {v}\n\n");
+            let mut out = String::new();
+            for part in reasoning.split_inclusive(' ') {
+                out.push_str(&event(json!({"choices":[{"delta":{"reasoning":part}}]})));
+            }
+            out.push_str(&event(json!({"choices":[{"delta":{"content":text}}]})));
+            let _ = socket.write_all(out.as_bytes()).await;
+            let _ = reply_tail(&mut socket, cost).await;
+        }
+        Reply::MidError(text, error) => {
+            let head =
+                "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            let _ = socket.write_all(head.as_bytes()).await;
+            let out = format!(
+                "data: {}\n\ndata: {}\n\n",
+                json!({"choices":[{"delta":{"content":text}}]}),
+                json!({"error": error})
+            );
+            let _ = socket.write_all(out.as_bytes()).await;
+        }
         Reply::Status(code) => {
             let body = json!({"error":{"message":"fixture failure"}}).to_string();
             let reply = format!(

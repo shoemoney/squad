@@ -434,3 +434,375 @@ async fn a_cut_connection_is_never_resent_and_stays_counted() {
     assert!(cost.unknown && cost.micros > 0, "held at the worst case");
     assert_eq!(server.chat_requests("~google/gemini-neon-latest"), 1);
 }
+
+/// Every event of one member, in order, until it settles.
+fn member_events(events: &[Ev], index: usize) -> Vec<MemberEv> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Ev::Member(i, ev) if *i == index => Some(ev.clone()),
+            _ => None,
+        })
+        .collect()
+}
+impl Rig {
+    /// Approve and keep every event until `count` members have settled.
+    async fn run_members_events(&mut self, count: usize) -> Vec<Ev> {
+        self.cmd.send(Cmd::Approve).unwrap();
+        let mut seen = Vec::new();
+        let mut settled = 0;
+        while settled < count {
+            let ev = self.next().await;
+            if matches!(
+                ev,
+                Ev::Member(_, MemberEv::Done { .. } | MemberEv::Failed { .. })
+            ) {
+                settled += 1;
+            }
+            seen.push(ev);
+        }
+        seen
+    }
+}
+fn joined(events: &[MemberEv], pick: fn(&MemberEv) -> Option<&str>) -> String {
+    events.iter().filter_map(pick).collect()
+}
+fn text_of(e: &MemberEv) -> Option<&str> {
+    match e {
+        MemberEv::Text(t) => Some(t),
+        _ => None,
+    }
+}
+fn think_of(e: &MemberEv) -> Option<&str> {
+    match e {
+        MemberEv::Think(t) => Some(t),
+        _ => None,
+    }
+}
+
+#[tokio::test]
+async fn the_screen_gets_the_exact_prompt_then_the_streamed_text_and_reasoning() {
+    let server = OfflineServer::start(&ids()).await;
+    let reasoning = "first I weigh the habit loop then the night owl angle".to_owned();
+    let answer = full_prd("Streamed", 260);
+    server.behave(
+        "~anthropic/claude-opus-latest",
+        Reply::Thinking(reasoning.clone(), answer.clone()),
+        0,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let events = rig.run_members_events(6).await;
+    let opus = member_events(&events, 1);
+    let MemberEv::Prompt {
+        label,
+        model,
+        system,
+        user,
+    } = opus
+        .iter()
+        .find(|e| matches!(e, MemberEv::Prompt { .. }))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(label, "Writing the PRD");
+    assert_eq!(model, "~anthropic/claude-opus-latest");
+    assert_eq!(system.as_deref(), Some(prompts::system_message().as_str()));
+    assert_eq!(user, &prompts::member_user_message(IDEA));
+    // The prompt comes before any text, and the text is the whole answer, untrimmed.
+    let first_prompt = opus
+        .iter()
+        .position(|e| matches!(e, MemberEv::Prompt { .. }))
+        .unwrap();
+    let first_text = opus
+        .iter()
+        .position(|e| matches!(e, MemberEv::Text(_)))
+        .unwrap();
+    assert!(first_prompt < first_text);
+    assert_eq!(joined(&opus, text_of), answer);
+    assert_eq!(joined(&opus, think_of), reasoning);
+    // Reasoning is not mixed into the answer, and the saved file is the PRD only.
+    assert!(!joined(&opus, text_of).contains("night owl angle"));
+    let saved = std::fs::read_to_string(rig.cwd.path().join(
+        "squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-opus.prd.md",
+    ))
+    .unwrap();
+    assert_eq!(saved.trim(), answer.trim());
+    assert!(!saved.contains("USER IDEA") && !saved.contains("night owl angle"));
+    // Members that never reasoned streamed no reasoning.
+    assert_eq!(joined(&member_events(&events, 0), think_of), "");
+}
+
+#[tokio::test]
+async fn a_format_repair_shows_its_own_prompt_and_streamed_output() {
+    let server = OfflineServer::start(&ids()).await;
+    server.behave(
+        "~anthropic/claude-opus-latest",
+        Reply::Text(short_prd("opus", 520)),
+        0,
+        Some(0.01),
+    );
+    let repaired = full_prd("Repaired", 1300);
+    server.repair_with(Reply::Text(repaired.clone()));
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let events = rig.run_members_events(6).await;
+    let opus = member_events(&events, 1);
+    let prompts_seen: Vec<_> = opus
+        .iter()
+        .filter_map(|e| match e {
+            MemberEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => Some((label.clone(), model.clone(), system.clone(), user.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(prompts_seen.len(), 2, "the write, then the repair");
+    let (label, model, system, user) = &prompts_seen[1];
+    assert_eq!(label, "Format repair");
+    assert_eq!(model, FORMAT);
+    assert!(system.is_none());
+    assert!(user.starts_with("The PRD below must use exactly"));
+    assert!(user.contains("opus section 1 body"));
+    let repair_at = opus
+        .iter()
+        .rposition(|e| matches!(e, MemberEv::Prompt { .. }))
+        .unwrap();
+    assert!(matches!(opus[repair_at - 1], MemberEv::Repairing));
+    assert_eq!(joined(&opus[repair_at..], text_of), repaired);
+}
+
+#[tokio::test]
+async fn the_combine_shows_the_full_leader_prompt_then_its_output() {
+    let server = OfflineServer::start(&ids()).await;
+    let ultimate = full_prd("Ultimate", 130);
+    server.behave(LEADER, Reply::Text(ultimate.clone()), 0, Some(0.05));
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    loop {
+        if matches!(
+            rig.next().await,
+            Ev::Quote {
+                kind: Kind::Combine,
+                ..
+            }
+        ) {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    let mut seen = Vec::new();
+    loop {
+        if let Ev::Combine(ev) = rig.next().await {
+            let last = matches!(ev, CombineEv::Done { .. } | CombineEv::Failed { .. });
+            seen.push(ev);
+            if last {
+                break;
+            }
+        }
+    }
+    let CombineEv::Prompt {
+        model,
+        system,
+        user,
+        ..
+    } = seen
+        .iter()
+        .find(|e| matches!(e, CombineEv::Prompt { .. }))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(model, LEADER);
+    assert_eq!(system.as_deref(), Some(prompts::system_message().as_str()));
+    for label in ["Plan A", "Plan B", "Plan C", "Plan D", "Plan E", "Plan F"] {
+        assert!(user.contains(&format!("=== {label} ===")), "{label}");
+    }
+    // The prompt on screen is byte for byte the one the server received.
+    let sent = server
+        .chat_bodies()
+        .into_iter()
+        .find(|b| b["model"] == LEADER)
+        .unwrap();
+    assert_eq!(sent["messages"][1]["content"].as_str().unwrap(), user);
+    let streamed: String = seen
+        .iter()
+        .filter_map(|e| match e {
+            CombineEv::Text(t) => Some(t.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(streamed, ultimate);
+}
+
+#[tokio::test]
+async fn a_provider_error_shows_its_real_status_and_message() {
+    let server = OfflineServer::start(&ids()).await;
+    let error = serde_json::json!({
+        "code": 502,
+        "message": "Provider returned error",
+        "metadata": {"provider_name": "DeepSeek", "raw": "upstream connect error: reset before headers"}
+    });
+    server.behave(
+        "~deepseek/deepseek-flash-latest",
+        Reply::MidError("The beginning of a PRD".into(), error.clone()),
+        0,
+        None,
+    );
+    server.behave(
+        "~x-ai/grok-latest",
+        Reply::Http(429, serde_json::json!({"code": 429, "message": "slow down", "metadata": {"provider_name": "xAI"}})),
+        0,
+        None,
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let done = rig.run_members(6).await;
+    let MemberEv::Failed { reason, .. } = &done[&4] else {
+        panic!("{:?}", done[&4])
+    };
+    for part in [
+        "HTTP 502",
+        "Provider returned error",
+        "DeepSeek",
+        "upstream connect error: reset before headers",
+    ] {
+        assert!(reason.contains(part), "{part} missing from: {reason}");
+    }
+    let MemberEv::Failed { reason, .. } = &done[&3] else {
+        panic!("{:?}", done[&3])
+    };
+    assert!(
+        reason.contains("HTTP 429") && reason.contains("slow down") && reason.contains("xAI"),
+        "{reason}"
+    );
+}
+
+#[tokio::test]
+async fn a_failed_member_is_retried_only_when_asked_priced_and_approved() {
+    let server = OfflineServer::start(&ids()).await;
+    let error = serde_json::json!({"code": 502, "message": "Provider returned error"});
+    let deepseek = "~deepseek/deepseek-flash-latest";
+    server.behave(deepseek, Reply::MidError("partial".into(), error), 0, None);
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let done = rig.run_members(6).await;
+    assert!(matches!(done[&4], MemberEv::Failed { .. }));
+    // Never automatic: the failure is not resent on its own.
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert_eq!(server.chat_requests(deepseek), 1);
+    // Asking for the price sends nothing and shows that one model's worst case.
+    rig.cmd.send(Cmd::PrepareRetry(4)).unwrap();
+    let quote = loop {
+        match rig.next().await {
+            Ev::Quote {
+                kind: Kind::Retry(4),
+                quote,
+                ..
+            } => break quote,
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    };
+    assert_eq!(quote.lines.len(), 1);
+    assert_eq!(quote.lines[0].label, "deepseek");
+    assert_eq!(quote.lines[0].model, deepseek);
+    assert!(quote.lines[0].micros > 0);
+    assert_eq!(server.chat_requests(deepseek), 1, "pricing sent nothing");
+    // Declining sends nothing, and a stray Approve afterwards sends nothing either.
+    rig.cmd.send(Cmd::Decline).unwrap();
+    rig.cmd.send(Cmd::Approve).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(server.chat_requests(deepseek), 1);
+    // Price again, approve: exactly one more call, and the PRD lands and is saved.
+    server.behave(
+        deepseek,
+        Reply::Text(full_prd("Second try", 260)),
+        0,
+        Some(0.01),
+    );
+    rig.cmd.send(Cmd::PrepareRetry(4)).unwrap();
+    loop {
+        if matches!(
+            rig.next().await,
+            Ev::Quote {
+                kind: Kind::Retry(4),
+                ..
+            }
+        ) {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    let mut events = Vec::new();
+    loop {
+        let ev = rig.next().await;
+        let end = matches!(
+            ev,
+            Ev::Member(4, MemberEv::Done { .. } | MemberEv::Failed { .. })
+        );
+        events.push(ev);
+        if end {
+            break;
+        }
+    }
+    let member = member_events(&events, 4);
+    assert!(matches!(member.last(), Some(MemberEv::Done { .. })));
+    let MemberEv::Prompt { label, .. } = member
+        .iter()
+        .find(|e| matches!(e, MemberEv::Prompt { .. }))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(label, "Retry");
+    assert_eq!(server.chat_requests(deepseek), 2);
+    assert!(rig.cwd.path().join(
+        "squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-deepseek.prd.md"
+    ).exists());
+}
+
+#[tokio::test]
+async fn a_retry_above_the_daily_cap_is_refused_before_any_request() {
+    let server = OfflineServer::start(&ids()).await;
+    let grok = "~x-ai/grok-latest";
+    server.behave(grok, Reply::Status(500), 0, None);
+    let mut rig = new_rig(config(&server, &[("SQUAD_DAILY_MAX_USD", "5")]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    // Use up the rest of the day, so one more call cannot fit.
+    let spent = rig.ledger.lock().unwrap().spent();
+    rig.ledger
+        .lock()
+        .unwrap()
+        .reserve(5_000_000 - spent, 5_000_000)
+        .unwrap();
+    rig.cmd.send(Cmd::PrepareRetry(3)).unwrap();
+    loop {
+        if matches!(
+            rig.next().await,
+            Ev::Quote {
+                kind: Kind::Retry(3),
+                ..
+            }
+        ) {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::Failed { kind, message } = rig.next().await {
+            assert_eq!(kind, Kind::Retry(3));
+            assert!(message.contains("daily cap"), "{message}");
+            break;
+        }
+    }
+    assert_eq!(server.chat_requests(grok), 1);
+}

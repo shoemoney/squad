@@ -256,20 +256,54 @@ impl CallError {
     }
 }
 
-/// Live progress of one call.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Progress {
-    pub chars: usize,
-    pub thinking_chars: usize,
+/// New text from one network read: answer text and reasoning, kept apart.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Delta {
+    pub text: String,
+    pub reasoning: String,
+}
+impl Delta {
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty() && self.reasoning.is_empty()
+    }
+}
+
+/// What OpenRouter said went wrong, as plainly as it said it: status, message, the
+/// provider's name and the provider's own raw text when there is one.
+pub fn error_detail(error: &Value, config: &Config) -> String {
+    let message = error["message"].as_str().unwrap_or("").trim();
+    let mut parts = Vec::new();
+    if let Some(code) = error["code"]
+        .as_u64()
+        .or_else(|| error["code"].as_str().and_then(|c| c.parse().ok()))
+    {
+        parts.push(format!("HTTP {code}"));
+    }
+    if !message.is_empty() {
+        parts.push(message.to_owned());
+    }
+    let metadata = &error["metadata"];
+    if let Some(name) = metadata["provider_name"].as_str() {
+        parts.push(format!("(provider {name})"));
+    }
+    let raw = match &metadata["raw"] {
+        Value::Null => String::new(),
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    if !raw.trim().is_empty() && raw.trim() != message {
+        parts.push(format!("Provider said: {}", raw.trim()));
+    }
+    let text = parts.join(" ");
+    config.api_key.redact(&text).chars().take(600).collect()
 }
 
 fn http_failure(status: u16, body: &str, config: &Config) -> String {
     let parsed: Option<Value> = serde_json::from_str(body).ok();
     let detail = parsed
         .as_ref()
-        .and_then(|v| v["error"]["message"].as_str())
-        .unwrap_or("")
-        .to_owned();
+        .map(|v| error_detail(&v["error"], config))
+        .unwrap_or_default();
     let meaning = match status {
         401 => "OpenRouter rejected the key (HTTP 401). Check OPENROUTER_API_KEY.",
         402 => "OpenRouter says the account is out of credits (HTTP 402).",
@@ -280,7 +314,6 @@ fn http_failure(status: u16, body: &str, config: &Config) -> String {
         500..=599 => "The model provider failed (HTTP 5xx).",
         _ => "OpenRouter refused the request.",
     };
-    let detail: String = config.api_key.redact(&detail).chars().take(300).collect();
     if detail.is_empty() {
         meaning.to_owned()
     } else {
@@ -288,13 +321,13 @@ fn http_failure(status: u16, body: &str, config: &Config) -> String {
     }
 }
 
-/// Stream one chat completion, once. `on_progress` sees every delta.
+/// Stream one chat completion, once. `on_delta` gets the new text after every network read.
 pub async fn stream_chat(
     http: &reqwest::Client,
     config: &Config,
     request: &ChatRequest,
     total: Duration,
-    mut on_progress: impl FnMut(Progress),
+    mut on_delta: impl FnMut(Delta),
 ) -> Result<Completion, CallError> {
     let started = tokio::time::Instant::now();
     let auth = authorization(config).map_err(|m| CallError::new(m, Sent::No))?;
@@ -334,7 +367,6 @@ pub async fn stream_chat(
         ));
     }
     let mut completion = Completion::default();
-    let mut progress = Progress::default();
     let mut buffer = Vec::<u8>::new();
     let mut done = false;
     let mut stream = response.bytes_stream();
@@ -368,6 +400,7 @@ pub async fn stream_chat(
             Ok(Some(Ok(bytes))) => bytes,
         };
         buffer.extend_from_slice(&chunk);
+        let mut fresh = Delta::default();
         while let Some(end) = buffer.iter().position(|b| *b == b'\n') {
             let line: Vec<u8> = buffer.drain(..=end).collect();
             let line = String::from_utf8_lossy(&line);
@@ -384,19 +417,15 @@ pub async fn stream_chat(
                 continue;
             };
             if let Some(error) = value.get("error") {
-                let message = error["message"]
-                    .as_str()
-                    .unwrap_or("The provider reported an error.");
+                let mut detail = error_detail(error, config);
+                if detail.is_empty() {
+                    detail = "The provider reported an error.".to_owned();
+                }
+                if !fresh.is_empty() {
+                    on_delta(std::mem::take(&mut fresh));
+                }
                 let mut failure = CallError::new(
-                    format!(
-                        "{} The call may have been billed.",
-                        config
-                            .api_key
-                            .redact(message)
-                            .chars()
-                            .take(300)
-                            .collect::<String>()
-                    ),
+                    format!("{detail} The call may have been billed."),
                     Sent::Unknown,
                 );
                 failure.usage = completion.usage.clone();
@@ -408,20 +437,12 @@ pub async fn stream_chat(
             let choice = &value["choices"][0];
             if let Some(text) = choice["delta"]["content"].as_str() {
                 completion.text.push_str(text);
-                progress.chars += text.chars().count();
-                on_progress(progress);
+                fresh.text.push_str(text);
             }
-            let thinking = choice["delta"]["reasoning"]
-                .as_str()
-                .map(str::len)
-                .unwrap_or(0)
-                + choice["delta"]["reasoning_content"]
-                    .as_str()
-                    .map(str::len)
-                    .unwrap_or(0);
-            if thinking > 0 {
-                progress.thinking_chars += thinking;
-                on_progress(progress);
+            for key in ["reasoning", "reasoning_content"] {
+                if let Some(thought) = choice["delta"][key].as_str() {
+                    fresh.reasoning.push_str(thought);
+                }
             }
             if let Some(reason) = choice["finish_reason"].as_str() {
                 completion.finish_reason = Some(reason.to_owned());
@@ -436,6 +457,9 @@ pub async fn stream_chat(
                         .filter(|c| c.is_finite() && *c >= 0.0),
                 });
             }
+        }
+        if !fresh.is_empty() {
+            on_delta(fresh);
         }
     }
     if completion.text.trim().is_empty() {

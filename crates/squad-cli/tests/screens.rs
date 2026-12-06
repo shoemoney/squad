@@ -276,3 +276,409 @@ fn ctrl_c_quits_from_anywhere() {
     }));
     assert!(app.quit);
 }
+
+// ---- Step 1 revision A: everything visible, the ready panel, retry ----
+
+fn prompt(app: &mut App, index: usize, user: &str) {
+    app.update(Msg::Engine(Ev::Member(
+        index,
+        MemberEv::Prompt {
+            label: "Writing the PRD".into(),
+            model: format!(
+                "~v/{}-latest",
+                ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"][index]
+            ),
+            system: Some("SYSTEM RULES for a PRD writer".into()),
+            user: user.into(),
+        },
+    )));
+}
+fn say(app: &mut App, index: usize, text: &str) {
+    app.update(Msg::Engine(Ev::Member(index, MemberEv::Text(text.into()))));
+}
+fn lines_of(text: &str) -> Vec<&str> {
+    text.lines().collect()
+}
+fn row_of(text: &str, needle: &str) -> Option<usize> {
+    lines_of(text).iter().position(|l| l.contains(needle))
+}
+/// The streamed rows only: the header and status lines change as text arrives.
+fn live_rows(text: &str) -> Vec<&str> {
+    lines_of(text)
+        .into_iter()
+        .filter(|l| l.contains("row-0") || l.contains("late-0"))
+        .collect()
+}
+
+#[test]
+fn the_exact_prompt_is_labelled_and_the_text_streams_in_below_it() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    prompt(&mut app, 0, "USER IDEA:\nA game about bees");
+    let text = screen(&mut app, 110, 40);
+    assert!(text.contains("system message, exactly as sent"), "{text}");
+    assert!(text.contains("SYSTEM RULES for a PRD writer"), "{text}");
+    assert!(text.contains("user message, exactly as sent"), "{text}");
+    assert!(text.contains("A game about bees"), "{text}");
+    assert!(text.contains("waiting for the first words"), "{text}");
+    // Reasoning shows apart from the answer, in its own labelled block.
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Think("weighing the hive layout".into()),
+    )));
+    say(&mut app, 0, "# Bees\n\nThe first words of the PRD");
+    let text = screen(&mut app, 110, 40);
+    let think = row_of(&text, "weighing the hive layout").expect("thinking shown");
+    let label = row_of(&text, "thinking (the model's reasoning").expect("labelled");
+    let answer = row_of(&text, "The first words of the PRD").expect("answer shown");
+    let user = row_of(&text, "A game about bees").unwrap();
+    assert!(user < label && label < think && think < answer, "{text}");
+    // More text arrives and shows at once; it is the real text, not a character count.
+    say(&mut app, 0, "\n\nand then a second paragraph");
+    assert!(screen(&mut app, 110, 40).contains("and then a second paragraph"));
+}
+
+#[test]
+fn a_repair_and_a_retry_each_add_their_own_prompt_to_the_view() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt(&mut app, 2, "FIRST USER MESSAGE");
+    say(&mut app, 2, "draft text");
+    app.update(Msg::Engine(Ev::Member(2, MemberEv::Repairing)));
+    app.update(Msg::Engine(Ev::Member(
+        2,
+        MemberEv::Prompt {
+            label: "Format repair".into(),
+            model: "~v/format-latest".into(),
+            system: None,
+            user: "The PRD below must use exactly these sections".into(),
+        },
+    )));
+    say(&mut app, 2, "repaired text streaming");
+    app.tab = 2;
+    let text = screen(&mut app, 110, 40);
+    assert!(text.contains("Format repair"), "{text}");
+    assert!(text.contains("repaired text streaming"), "{text}");
+    assert!(text.contains("repairing the format"), "{text}");
+    app.update(key(KeyCode::Home));
+    let top = screen(&mut app, 110, 40);
+    assert!(
+        top.contains("FIRST USER MESSAGE") && top.contains("draft text"),
+        "{top}"
+    );
+}
+
+#[test]
+fn the_combine_view_shows_the_leader_prompt_then_its_output() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("a"))));
+    app.update(Msg::Engine(Ev::Member(1, done("b"))));
+    for i in 2..6 {
+        app.update(Msg::Engine(Ev::Member(i, fail())));
+    }
+    app.tab = app.combine_tab();
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Prompt {
+        label: "Combining into the Ultimate PRD".into(),
+        model: "~v/leader-latest".into(),
+        system: Some("LEADER SYSTEM".into()),
+        user: "USER IDEA:\nbees\n\n=== Plan A ===\nalpha text\n\n=== Plan B ===\nbeta text".into(),
+    })));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Text(
+        "Ultimate words".into(),
+    ))));
+    let text = screen(&mut app, 110, 40);
+    for part in [
+        "LEADER SYSTEM",
+        "=== Plan A ===",
+        "alpha text",
+        "=== Plan B ===",
+        "Ultimate words",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    assert!(row_of(&text, "=== Plan B ===") < row_of(&text, "Ultimate words"));
+}
+
+#[test]
+fn the_ready_panel_sits_on_top_and_lists_finished_failed_and_combine() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    let text = screen(&mut app, 110, 40);
+    assert!(text.contains("Ready to read"), "{text}");
+    assert!(
+        text.contains("Select a model's PRD to read while the others come in"),
+        "{text}"
+    );
+    assert!(text.contains("No PRD has finished yet"), "{text}");
+    assert!(
+        text.contains("Combine") && text.contains("locked"),
+        "{text}"
+    );
+    app.update(Msg::Engine(Ev::Member(1, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
+    app.update(Msg::Engine(Ev::Member(3, fail())));
+    let text = screen(&mut app, 110, 40);
+    let panel_end = row_of(&text, "Watching:").expect("the focus strip is below the panel");
+    let in_panel = |needle: &str| row_of(&text, needle).is_some_and(|r| r < panel_end);
+    assert!(in_panel("✓ gemini"), "a finished PRD is listed: {text}");
+    assert!(
+        in_panel("× grok (failed)"),
+        "a failed one is marked: {text}"
+    );
+    assert!(
+        !in_panel("opus"),
+        "a model still writing is not listed: {text}"
+    );
+    assert!(!text.contains("No PRD has finished yet"));
+    assert!(
+        row_of(&text, "Ready to read").unwrap() < 4,
+        "panel is at the top: {text}"
+    );
+}
+
+#[test]
+fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt(&mut app, 0, "user zero");
+    say(&mut app, 0, "# Finished\n\nthe finished text");
+    prompt(&mut app, 1, "user one");
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        done("# Finished\n\nthe finished text"),
+    )));
+    say(&mut app, 1, "still streaming");
+    // Focus starts on the first model, which is the finished one: Enter reads it.
+    let text = screen(&mut app, 110, 40);
+    assert!(
+        text.contains("Enter: open this PRD"),
+        "what Enter does is stated: {text}"
+    );
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Reader);
+    // The others keep coming in behind the reader.
+    say(&mut app, 1, " and more");
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Results);
+    app.update(key(KeyCode::Tab));
+    let text = screen(&mut app, 110, 40);
+    assert!(text.contains("still streaming and more"), "{text}");
+    assert!(
+        text.contains("Still writing") && text.contains("Enter opens this one when it lands"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Results, "not finished: nothing to open");
+}
+
+fn numbered(n: usize) -> String {
+    (1..=n).map(|i| format!("row-{i:04}\n")).collect()
+}
+
+#[test]
+fn the_view_follows_new_text_and_scrolling_back_does_not_fight_the_stream() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt(&mut app, 0, "u");
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    say(&mut app, 0, &numbered(300));
+    let text = screen(&mut app, 100, 40);
+    assert!(
+        text.contains("row-0300") && !text.contains("row-0001"),
+        "{text}"
+    );
+    assert!(text.contains("following the newest text"), "{text}");
+    // New text keeps the newest line on screen.
+    say(&mut app, 0, "row-0301\nrow-0302\n");
+    assert!(screen(&mut app, 100, 40).contains("row-0302"));
+    // Scroll back: the view pins and new text does not move it.
+    app.update(key(KeyCode::PageUp));
+    app.update(key(KeyCode::Up));
+    let pinned = screen(&mut app, 100, 40);
+    assert!(pinned.contains("paused at row"), "{pinned}");
+    assert!(!pinned.contains("row-0302"), "{pinned}");
+    say(&mut app, 0, &numbered(50).replace("row-", "late-"));
+    let later = screen(&mut app, 100, 40);
+    assert_eq!(
+        live_rows(&pinned),
+        live_rows(&later),
+        "the window stayed put"
+    );
+    // Home goes to the top (the prompt), End picks the stream back up.
+    app.update(key(KeyCode::Home));
+    let top = screen(&mut app, 100, 40);
+    assert!(top.contains("system message, exactly as sent"), "{top}");
+    app.update(key(KeyCode::End));
+    let end = screen(&mut app, 100, 40);
+    assert!(
+        end.contains("late-0050") && end.contains("following the newest"),
+        "{end}"
+    );
+    // PgUp then PgDn all the way down resumes following by itself.
+    app.update(key(KeyCode::PageUp));
+    assert!(screen(&mut app, 100, 40).contains("paused at row"));
+    for _ in 0..40 {
+        app.update(key(KeyCode::PageDown));
+    }
+    let end = screen(&mut app, 100, 40);
+    assert!(
+        end.contains("following the newest") && end.contains("late-0050"),
+        "{end}"
+    );
+}
+
+#[test]
+fn six_streams_of_twenty_thousand_words_stay_smooth() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        prompt(&mut app, i, "idea");
+        app.update(Msg::Engine(Ev::Member(i, MemberEv::Running)));
+    }
+    let paragraph = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor ";
+    let started = std::time::Instant::now();
+    let mut worst = std::time::Duration::ZERO;
+    // 6 x 20,000 words, arriving in chunks of about 60 words, a frame drawn after each chunk.
+    let chunks = 20_000 / 5 / 12 * 12;
+    for n in 0..chunks {
+        for i in 0..6 {
+            let mut chunk = paragraph.repeat(5);
+            if n % 7 == 6 {
+                chunk.push_str("\n\n");
+            }
+            say(&mut app, i, &chunk);
+        }
+        app.tab = n % 6;
+        let t = std::time::Instant::now();
+        screen(&mut app, 120, 40);
+        worst = worst.max(t.elapsed());
+    }
+    let total = started.elapsed();
+    // Each frame only touches what is on screen: even in a debug build none is slow.
+    assert!(
+        worst < std::time::Duration::from_millis(250),
+        "slowest frame {worst:?}"
+    );
+    assert!(
+        total < std::time::Duration::from_secs(20),
+        "total {total:?}"
+    );
+    app.tab = 0;
+    let text = screen(&mut app, 120, 40);
+    assert!(text.contains("following the newest"), "{text}");
+}
+
+#[test]
+fn r_on_a_failed_member_asks_the_price_and_only_approval_sends() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(
+        1,
+        MemberEv::Failed {
+            reason: "HTTP 502 Provider returned error (provider DeepSeek) Provider said: reset"
+                .into(),
+            cost: Cost::default(),
+        },
+    )));
+    // r on a member that did not fail does nothing.
+    app.update(key(KeyCode::Char('r')));
+    assert!(rx.try_recv().is_err());
+    app.tab = 1;
+    let text = screen(&mut app, 110, 40);
+    assert!(text.contains("r: retry this model"), "{text}");
+    assert!(
+        text.contains("HTTP 502") && text.contains("Provider returned error"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Char('r')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
+    assert!(rx.try_recv().is_err(), "asking for a price is not a retry");
+    // The price arrives: it is shown, and Esc cancels without sending anything.
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Retry(1),
+        quote: quote(),
+        skipped: vec![],
+    }));
+    let text = screen(&mut app, 110, 40);
+    assert!(
+        text.contains("Before the retry is spent") && text.contains("$1.50"),
+        "{text}"
+    );
+    assert!(text.contains("call it again"), "{text}");
+    app.update(key(KeyCode::Esc));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    assert_eq!(app.screen, Screen::Results);
+    assert!(rx.try_recv().is_err());
+    // Ask again and approve: exactly one Approve goes out.
+    app.update(key(KeyCode::Char('r')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Retry(1),
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    assert!(rx.try_recv().is_err());
+    assert_eq!(app.screen, Screen::Results);
+    // The new attempt streams under its own prompt, below the failed one.
+    app.update(Msg::Engine(Ev::Member(1, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(
+        1,
+        MemberEv::Prompt {
+            label: "Retry".into(),
+            model: "~v/opus-latest".into(),
+            system: None,
+            user: "retry user".into(),
+        },
+    )));
+    say(&mut app, 1, "second attempt text");
+    let text = screen(&mut app, 110, 40);
+    assert!(
+        text.contains("second attempt text") && text.contains("writing its PRD"),
+        "{text}"
+    );
+    app.update(Msg::Engine(Ev::Member(1, done("# Fine\n\nbody"))));
+    assert!(app.members[1].pane.transcript.segments.len() == 1);
+}
+
+#[test]
+fn nothing_is_resent_by_itself_when_a_member_fails() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(2, fail())));
+    for _ in 0..5 {
+        app.update(Msg::Tick);
+        screen(&mut app, 100, 30);
+    }
+    assert!(
+        rx.try_recv().is_err(),
+        "a failure sends no command by itself"
+    );
+}
+
+#[test]
+fn the_new_layout_survives_every_terminal_size() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt(&mut app, 0, "idea");
+    say(&mut app, 0, &numbered(80));
+    app.update(Msg::Engine(Ev::Member(1, fail())));
+    for (w, h) in [
+        (200, 60),
+        (110, 40),
+        (80, 24),
+        (60, 16),
+        (40, 12),
+        (30, 8),
+        (20, 6),
+        (10, 3),
+    ] {
+        screen(&mut app, w, h);
+        app.update(key(KeyCode::PageUp));
+        screen(&mut app, w, h);
+    }
+}
