@@ -58,7 +58,6 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>
 
-- Fix the interrupted-plan pty test harness on macOS: read the pty while the child is alive instead of draining after exit, where macOS reports EOF as empty reads and discards unread output. No product change.
 
 - Keep rejected command-line values private and include a stable cause category in CLI JSON errors.
 
