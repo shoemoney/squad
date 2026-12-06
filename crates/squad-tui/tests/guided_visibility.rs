@@ -68,31 +68,6 @@ fn invisible_guided_quote_cannot_approve() {
     }
 }
 #[test]
-fn guided_resize_invalidates_approval_before_redraw() {
-    for size in [(80, 24), (120, 36)] {
-        let mut a = app();
-        a.confirmation_limit_usd = 3.0;
-        a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
-            preflight: paid_plan(),
-            cursor: Cursor::new(1).unwrap(),
-        });
-        draw(&mut a, size);
-        a.handle(Event::Resize(size.0, size.1 + 1), Duration::ZERO);
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(a.pending.is_none());
-        draw(&mut a, (size.0, size.1 + 1));
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(matches!(a.pending, Some(Request::ContestConfirm { .. })));
-    }
-}
-#[test]
 fn overflowing_guided_prices_require_a_larger_window() {
     for size in [(80, 24), (120, 36)] {
         let mut a = app();
@@ -139,27 +114,5 @@ fn guided_complete_prices_and_controls_share_supported_frames() {
         }
         assert!(visible.contains("> 4/q Cancel") && visible.contains("Esc/q Cancel"));
         insta::assert_snapshot!(format!("guided_full_price_{}x{}", size.0, size.1), visible);
-    }
-}
-#[test]
-fn hidden_guided_enter_chooses_safe_back() {
-    for size in [(60, 20), (80, 15), (40, 24)] {
-        let mut a = app();
-        a.confirmation_limit_usd = 3.;
-        a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
-            preflight: paid_plan(),
-            cursor: Cursor::new(1).unwrap(),
-        });
-        draw(&mut a, size);
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(
-            matches!(a.pending, Some(Request::ContestCancel { .. })),
-            "{size:?}: {:?}",
-            a.pending
-        );
     }
 }

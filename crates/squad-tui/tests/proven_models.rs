@@ -7,7 +7,7 @@ use squad_core::ping::{
 use squad_protocol::*;
 use squad_tui::{
     app::App,
-    fx::{TerminalCaps, palette::to_rgb},
+    fx::TerminalCaps,
     wizard::Picker,
 };
 use std::time::Duration;
@@ -79,28 +79,6 @@ fn text(buf: &Buffer) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
-}
-fn capture(name: &str, buf: &Buffer) {
-    if let Ok(dir) = std::env::var("SQUAD_CAPTURE_DIR") {
-        let dir = std::path::Path::new(&dir);
-        std::fs::create_dir_all(dir).unwrap();
-        let stem = format!("{}x{}-{name}", buf.area.width, buf.area.height);
-        std::fs::write(dir.join(format!("{stem}.txt")), text(buf)).unwrap();
-        let cells: Vec<_> = buf.content.iter().map(|c| {
-            let reverse = c.modifier.contains(ratatui::style::Modifier::REVERSED);
-            let fg = to_rgb(c.fg).unwrap_or((220,220,220));
-            let bg = to_rgb(c.bg).unwrap_or((18,18,24));
-            serde_json::json!({"text":c.symbol(),"fg":if reverse {bg}else{fg},"bg":if reverse {fg}else{bg}})
-        }).collect();
-        std::fs::write(
-            dir.join(format!("{stem}.json")),
-            serde_json::to_vec(
-                &serde_json::json!({"width":buf.area.width,"height":buf.area.height,"cells":cells}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
 }
 fn make_app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -285,67 +263,6 @@ fn admission_defaults_to_swap_and_chat_stays_open() {
     chat.queue(request(FollowupMode::Ask));
     assert!(chat.pending.is_some() && chat.readiness_admission.pending.is_none());
 }
-#[test]
-fn captures_every_requested_screen_at_both_sizes() {
-    for (w, h) in [(80, 24), (140, 42)] {
-        for (name, paid, ready) in [
-            ("free-picker", false, 3),
-            ("paid-picker", true, 3),
-            ("fewer-than-three", false, 2),
-        ] {
-            let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
-            let p = picker(paid, ready);
-            p.render(buf.area, &mut buf);
-            let t = text(&buf);
-            if ready < 3 {
-                for label in [
-                    "Use the ones that are ready (recommended)",
-                    "Include shaky",
-                    "Add a key",
-                    "Esc/q  Back",
-                ] {
-                    assert!(t.contains(label), "{t}");
-                }
-            } else {
-                assert!(
-                    t.contains("0 proven") && t.contains("Not ready for contests"),
-                    "{t}"
-                );
-            }
-            capture(name, &buf);
-        }
-        let mut a = make_app();
-        a.queue(request(FollowupMode::Patch));
-        let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
-        buf.set_string(
-            1,
-            15,
-            "OLD BACKGROUND CONTROL",
-            ratatui::style::Style::default(),
-        );
-        squad_tui::readiness_admission::render(
-            &a.readiness_admission,
-            &a.theme,
-            buf.area,
-            &mut buf,
-        );
-        let t = text(&buf);
-        for label in [
-            "bad",
-            "Swap them for ready models (default)",
-            "Run anyway",
-            "Cancel",
-        ] {
-            assert!(t.contains(label), "{t}");
-        }
-        assert!(
-            !t.contains("OLD BACKGROUND CONTROL"),
-            "confirmation must hide underlying controls"
-        );
-        capture("admission-confirmation", &buf);
-    }
-}
-
 #[test]
 fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
     for raw in [

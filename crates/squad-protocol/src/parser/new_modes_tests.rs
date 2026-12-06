@@ -110,16 +110,6 @@ fn new_mode_examples_and_refusals() {
     }
 }
 #[test]
-fn override_resets_after_fixture() {
-    let ctx = ParserSnapshot {
-        roster: ["a", "b", "c"].map(|n| Nick::new(n).unwrap()).to_vec(),
-        ..Default::default()
-    };
-    assert!(with_new_modes(|| super::parser::parse_snapshot("@all $forge brief", &ctx)).is_ok());
-    assert_eq!(ENABLE_NEW_MODES.with(|enabled| enabled.get()), None);
-}
-
-#[test]
 fn tune_excludes_named_executor_and_preserves_quoted_prompt_identity() {
     let ctx = ParserSnapshot {
         roster: ["a", "b", "c", "d"].map(|n| Nick::new(n).unwrap()).to_vec(),

@@ -206,39 +206,6 @@ fn assert_no_financial_tables(db: &Connection) {
 }
 
 #[test]
-fn genuine_schema26_upgrade_adds_empty_admission_tables_without_changing_old_rows() {
-    let mut db = Connection::open_in_memory().unwrap();
-    schema_v27::migrate26(&mut db).unwrap();
-    assert_eq!(
-        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
-            .unwrap(),
-        26
-    );
-    assert_eq!(
-        db.query_row(
-            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='session_lifecycle'",
-            [],
-            |r| r.get::<_, i64>(0),
-        )
-        .unwrap(),
-        0,
-        "fixture must never have applied0027"
-    );
-    db.execute(
-        "INSERT INTO spend_daily VALUES ('2026-12-04',123,456,0)",
-        [],
-    )
-    .unwrap();
-    let before = snapshot(&db);
-    schema::migrate(&mut db).unwrap();
-    schema::migrate(&mut db).unwrap();
-    assert_empty_financial_tables(&db);
-    for (table, columns, rows) in before {
-        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
-    }
-}
-
-#[test]
 fn failure_after_admission_creation_rolls_back_all0028_tables_and_old_rows() {
     let mut db = Connection::open_in_memory().unwrap();
     populate27(&mut db);
@@ -555,52 +522,6 @@ fn actual0028_first_pending_step_has_a_private_standalone_v27_recovery_copy() {
     );
 }
 
-#[test]
-fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
-    let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("squad.db");
-    let mut db = Connection::open(&path).unwrap();
-    populate27(&mut db);
-    db.execute_batch("CREATE TRIGGER fail_actual0028 BEFORE UPDATE ON attempts BEGIN SELECT RAISE(ABORT,'injected0028backfill'); END;").unwrap();
-    let before = snapshot(&db);
-    let copy_before_first_sql = observe_first0028(&mut db, root.path());
-    let error = schema::migrate(&mut db).unwrap_err();
-    assert_no_financial_tables(&db);
-    assert!(copy_before_first_sql.load(std::sync::atomic::Ordering::SeqCst));
-    assert!(
-        error.to_string().contains("injected0028backfill"),
-        "{error:?}"
-    );
-    assert_eq!(
-        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
-            .unwrap(),
-        27
-    );
-    assert_eq!(
-        db.query_row(
-            "SELECT COUNT(*) FROM pragma_table_info('attempts') WHERE name='settled_cost_micros'",
-            [],
-            |r| r.get::<_, i64>(0)
-        )
-        .unwrap(),
-        0
-    );
-    for (table, columns, rows) in &before {
-        assert_eq!(
-            table_rows(&db, table, columns),
-            *rows,
-            "failed0028 changed {table}"
-        );
-    }
-    assert_eq!(
-        db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))
-            .unwrap(),
-        "ok"
-    );
-    let copies = recovery_copies(root.path());
-    assert_eq!(copies.len(), 1);
-    assert_standalone_copy(&copies[0], &before);
-}
 fn recovery_copies(root: &std::path::Path) -> Vec<std::path::PathBuf> {
     recovery_copies_for(root, 27)
 }

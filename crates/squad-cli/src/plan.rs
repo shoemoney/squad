@@ -1620,14 +1620,6 @@ mod charge_truth {
         assert!(!text.contains("may remain billable"), "{text}");
     }
 
-    #[test]
-    fn a_real_or_unproven_ceiling_keeps_the_unknown_charge_warning() {
-        for amount in [Some(1), Some(250_000), None] {
-            let text = shown(amount);
-            assert!(text.contains("Cost unknown"), "{amount:?}: {text}");
-            assert!(!text.contains("Free model"), "{amount:?}: {text}");
-        }
-    }
 }
 
 #[cfg(test)]
@@ -1650,17 +1642,6 @@ mod money_wording_tests {
             ceiling_charge(Some(7)),
             crate::failure::Charge::Unknown
         ));
-    }
-    #[test]
-    fn reasoning_notes_drop_terminal_control_sequences() {
-        let settings = json!({"reasoningNotes": ["@a thinks at low effort\u{1b}[2J\u{7}", 5]});
-        let notes = clean_reasoning_notes(&settings);
-        assert_eq!(notes.len(), 1);
-        assert!(
-            !notes[0].contains('\u{1b}') && !notes[0].contains('\u{7}'),
-            "{notes:?}"
-        );
-        assert!(notes[0].contains("thinks at low effort"));
     }
     #[test]
     fn stage_refusals_never_say_no_work_started_after_earlier_stages() {

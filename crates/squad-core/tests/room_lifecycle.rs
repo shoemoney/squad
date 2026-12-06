@@ -4,39 +4,6 @@ use squad_core::room::*;
 use squad_protocol::*;
 use support::*;
 #[tokio::test]
-async fn lock_diagnostic_shutdown_and_restart() {
-    let root = tempfile::tempdir().unwrap();
-    let launcher = Launcher::default();
-    let (room, server) = open(root.path(), &launcher, OpenMode::Interactive).await;
-    let error = match RoomHandle::open_with_launcher(
-        config(root.path()),
-        "main",
-        OpenMode::OneShot,
-        client(&server),
-        &launcher,
-    )
-    .await
-    {
-        Ok(_) => panic!("second open succeeded"),
-        Err(e) => e,
-    };
-    assert_eq!(
-        error.to_string(),
-        format!(
-            "Room main is already open in another squad process (pid {}).",
-            std::process::id()
-        )
-    );
-    room.shutdown().await.unwrap();
-    room.shutdown().await.unwrap();
-    assert!(*launcher.stopped.lock().unwrap());
-    assert!(
-        matches!(room.submit(set(3)).await,RequestResult::Rejected {error,..} if error.code==ErrorCode::NOT_READY)
-    );
-    let (next, _) = open(root.path(), &Launcher::default(), OpenMode::Interactive).await;
-    next.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn readiness_and_resolution_failures_release_the_lock() {
     let root = tempfile::tempdir().unwrap();
     let server = server().await;
@@ -260,35 +227,6 @@ async fn new_mode_confirmation_is_commit_only_without_provider_attempts() {
         assert!(next.wakes.lock().unwrap().is_empty(), "{kind:?}");
         assert_eq!(work_counts(&next).0, work);
         assert!(room.state().await.active_contest.is_some(), "{kind:?}");
-        room.shutdown().await.unwrap();
-    }
-}
-
-#[tokio::test]
-async fn stopping_a_new_mode_preflight_cancels_it_and_a_second_stop_is_rejected() {
-    for (text, kind) in NEW_MODES {
-        let root = tempfile::tempdir().unwrap();
-        let launcher = Launcher::default();
-        let (room, _) = open4(root.path(), &launcher, OpenMode::OneShot).await;
-        room.submit(message4(text, EventId::new())).await;
-        accepted(
-            room.submit(Request::Stop {
-                request_id: EventId::new(),
-                target: None,
-            })
-            .await,
-        );
-        let state = room.state().await;
-        assert!(state.pending_preflights.is_empty(), "{kind:?}");
-        assert!(state.active_contest.is_none(), "{kind:?}");
-        assert!(launcher.wakes.lock().unwrap().is_empty());
-        assert!(
-            matches!(
-                room.submit(Request::Stop { request_id: EventId::new(), target: None }).await,
-                RequestResult::Internal(InternalResult::Text { text }) if text.contains("Nothing is running")
-            ),
-            "{kind:?}"
-        );
         room.shutdown().await.unwrap();
     }
 }

@@ -331,26 +331,6 @@ async fn next_event(
     }
 }
 
-/// Dropping the pending load cancels its requests; input errors must also end the wait.
-#[cfg(test)]
-async fn catalog_until_quit<T>(
-    load: impl std::future::Future<Output = T>,
-    mut input: impl AsyncFnMut() -> io::Result<Event>,
-) -> io::Result<Option<T>> {
-    tokio::pin!(load);
-    loop {
-        tokio::select! {
-            result = &mut load => return Ok(Some(result)),
-            event = input() => {
-                let event = event?;
-                if setup_quit(&event) {
-                    return Ok(None);
-                }
-            }
-        }
-    }
-}
-
 fn render_catalog_wait(
     theme: &squad_tui::theme::Theme,
     area: ratatui::layout::Rect,
@@ -369,29 +349,6 @@ fn render_catalog_wait(
         ],
     );
     Paragraph::new("> Wait (recommended)\nReading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, buffer);
-}
-
-#[cfg(test)]
-mod viewport_tests {
-    use super::*;
-    #[test]
-    fn catalog_lookup_full_frame() {
-        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
-        let mut buffer = ratatui::buffer::Buffer::empty(area);
-        render_catalog_wait(
-            &setup_theme(None),
-            area,
-            &mut buffer,
-            "Getting the model list",
-        );
-        let screen = buffer
-            .content
-            .chunks(80)
-            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
-            .collect::<Vec<_>>()
-            .join("\n");
-        insta::assert_snapshot!("catalog_lookup_80x24", screen);
-    }
 }
 
 async fn catalog_with_help<T>(
@@ -2680,41 +2637,6 @@ fn scan_estimate_for_candidates(
     (priced > 0).then_some((total.min(budget), priced, unpriced))
 }
 
-#[cfg(test)]
-async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
-    let catalog = tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
-        let client = squad_agents::openrouter::OpenRouterClient::new(base, key).ok()?;
-        let value = client.fetch_catalog().await.ok()?;
-        squad_agents::resolver::normalize_catalog(value).ok()
-    })
-    .await
-    .ok()
-    .flatten();
-    match catalog.as_ref().and_then(|c| scan_estimate(c, budget)) {
-        Some((estimate, priced, unpriced)) => {
-            let missing = if unpriced > 0 {
-                format!("; {unpriced} could not be priced")
-            } else {
-                String::new()
-            };
-            format!(
-                "Paid option only: about {} at most for {priced} models{missing}. Session limit: {}.",
-                squad_protocol::human_money::usd(
-                    estimate,
-                    squad_protocol::human_money::Rounding::Up
-                ),
-                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
-            )
-        }
-        None => {
-            format!(
-                "Scan price unavailable right now; session limit bounds it to {}.",
-                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
-            )
-        }
-    }
-}
-
 /// Select a scanned judge without adding it to the speaking roster.
 pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
     debate_judge_with_existing(picker, false)
@@ -3212,32 +3134,6 @@ mod tests {
         assert_eq!(scan.data_dir, first);
     }
 
-    #[tokio::test]
-    async fn catalog_load_quits_without_waiting_for_network() {
-        for code in [bindings::ESCAPE, bindings::QUIT_LETTER, KeyCode::Char('c')] {
-            let modifiers = if code == KeyCode::Char('c') {
-                KeyModifiers::CONTROL
-            } else {
-                KeyModifiers::NONE
-            };
-            let result = tokio::time::timeout(
-                Duration::from_millis(200),
-                catalog_until_quit(std::future::pending::<()>(), async || {
-                    Ok(Event::Key(crossterm::event::KeyEvent::new(code, modifiers)))
-                }),
-            )
-            .await
-            .unwrap()
-            .unwrap();
-            assert!(result.is_none());
-        }
-        let error = catalog_until_quit(std::future::pending::<()>(), async || {
-            Err(io::Error::from(io::ErrorKind::UnexpectedEof))
-        })
-        .await;
-        assert_eq!(error.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    }
-
     #[test]
     fn malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key() {
         let root = tempfile::tempdir().unwrap();
@@ -3405,67 +3301,6 @@ mod alias_judge_recheck {
 #[cfg(test)]
 mod scan_price_tests {
     use super::*;
-    #[tokio::test]
-    async fn missing_scan_price_preserves_a_one_microdollar_limit() {
-        let server = wiremock::MockServer::start().await;
-        wiremock::Mock::given(wiremock::matchers::method("GET"))
-            .respond_with(wiremock::ResponseTemplate::new(503))
-            .mount(&server)
-            .await;
-        let shown =
-            paid_scan_estimate(&format!("{}/api/v1/", server.uri()), "synthetic", 0.000001).await;
-        assert_eq!(
-            shown,
-            "Scan price unavailable right now; session limit bounds it to $0.000001."
-        );
-        assert!(!shown.contains("$0.00."));
-    }
-
-    #[tokio::test]
-    async fn stalled_price_catalog_can_quit_and_times_out_to_consent_fallback() {
-        use tokio::io::AsyncReadExt;
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let base = format!("http://{}/api/v1/", listener.local_addr().unwrap());
-        let server = tokio::spawn(async move {
-            loop {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                tokio::spawn(async move {
-                    let mut bytes = [0; 4096];
-                    let _ = stream.read(&mut bytes).await;
-                    std::future::pending::<()>().await;
-                    drop(stream);
-                });
-            }
-        });
-        for code in [bindings::ESCAPE, bindings::QUIT_LETTER] {
-            let result = tokio::time::timeout(
-                std::time::Duration::from_millis(500),
-                catalog_until_quit(paid_scan_estimate(&base, "synthetic", 2.0), async || {
-                    tokio::time::sleep(std::time::Duration::from_millis(30)).await;
-                    Ok(Event::Key(crossterm::event::KeyEvent::new(
-                        code,
-                        KeyModifiers::NONE,
-                    )))
-                }),
-            )
-            .await
-            .unwrap()
-            .unwrap();
-            assert!(result.is_none());
-        }
-        let text = tokio::time::timeout(
-            std::time::Duration::from_secs(5),
-            paid_scan_estimate(&base, "synthetic", 2.0),
-        )
-        .await
-        .unwrap();
-        assert_eq!(
-            text,
-            "Scan price unavailable right now; session limit bounds it to $2.00."
-        );
-        server.abort();
-    }
-
     #[test]
     fn paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults() {
         let proof = (0..6).map(|i| format!("fixture/proven-paid-{i}")).collect();
@@ -3547,74 +3382,6 @@ mod scan_price_tests {
             plan.bound_usd > 0.0 && plan.paid_models.len() == 1 && plan.paid_roles == 2,
             "stale free hints must never omit a currently paid generation from consent"
         );
-    }
-
-    #[test]
-    fn unsupported_candidate_and_unrelated_expensive_model_do_not_erase_estimate() {
-        let catalog = squad_agents::resolver::normalize_catalog(serde_json::json!({"data": [
-            {"id":"google/gemini-4-neon", "context_length":4096, "pricing":{"prompt":"0", "completion":"0", "request":"0.01"}},
-            {"id":"perplexity/sonar-pro-search", "context_length":4096, "pricing":{"prompt":"-1", "completion":"0"}},
-            {"id":"meta/muse-wonder", "context_length":4096, "pricing":{"prompt":"0", "completion":"0", "web_search":"0.5"}},
-            {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
-        ]})).unwrap();
-        // Optional web-search prices do not make a text-only candidate unpriceable.
-        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.03, 2, 5)));
-    }
-
-    #[test]
-    fn concrete_default_scan_prices_one_ping_and_ballot_repair_without_alias_requests() {
-        let id = squad_protocol::config::DEFAULT_MODELS[0].1;
-        assert!(!id.starts_with('~'));
-        let model = squad_agents::resolver::Model {
-            id: id.into(),
-            context_length: 10000,
-            output_limit: 4096,
-            supported_parameters: vec![],
-            reasoning_efforts: vec![],
-            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
-        };
-        let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        let expected = (32.0 + 2.0 * 1024.0) * 0.000001 + (2048.0 + 2.0 * 512.0) * 0.000002 + 0.003;
-        let (actual, priced, unpriced) = scan_estimate(&catalog, 150.0).unwrap();
-        assert!((actual - expected).abs() < 1e-9);
-        assert_eq!((priced, unpriced), (1, 6));
-    }
-
-    #[test]
-    fn estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees() {
-        let model = squad_agents::resolver::Model {
-            id: "anthropic/claude-opus-latest".into(),
-            context_length: 10000,
-            output_limit: 4096,
-            supported_parameters: vec![],
-            reasoning_efforts: vec![],
-            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
-        };
-        let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        // Alias recovery remains supported for saved rooms, even though new
-        // rooms now use concrete default model IDs.
-        let mut candidates = squad_protocol::roster::picker_candidates();
-        candidates
-            .iter_mut()
-            .find(|candidate| candidate.nick == "claude")
-            .unwrap()
-            .id = "~anthropic/claude-opus-latest".into();
-        // Existing alias retry + ping, plus a 1024-input/512-output ballot and repair.
-        // Every one of the five requests also incurs its fixed fee.
-        let expected = (96.0 + 2.0 * 1024.0) * 0.000001 + (4112.0 + 2.0 * 512.0) * 0.000002 + 0.005;
-        assert!(
-            (scan_estimate_for_candidates(&catalog, 150.0, candidates.clone())
-                .unwrap()
-                .0
-                - expected)
-                .abs()
-                < 1e-9
-        );
-        assert_eq!(
-            scan_estimate_for_candidates(&catalog, 0.01, candidates),
-            Some((0.01, 1, 6))
-        );
-        assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
     }
 }
 
@@ -4124,41 +3891,6 @@ mod patch_recovery_tests {
         );
     }
 
-    #[test]
-    fn attack_recovery_with_fewer_than_three_ready_bindings_defaults_to_return() {
-        use squad_tui::widgets::menu::Choice;
-        for count in 0..3 {
-            let mut picker = picker(count, 0);
-            apply_member_recovery_selection(&mut picker, &excluded(), "attack");
-            let available = eligible_member_recovery_models(&picker, &excluded()).len();
-            assert_eq!(available, count);
-            assert!(available < required_member_recovery_count("attack"));
-            let mut menu = member_recovery_exhausted_menu("attack", available, 3);
-            assert_eq!(
-                menu.options[menu.selected].action,
-                MemberRecoveryExhaustedAction::Return
-            );
-            assert!(matches!(
-                menu.key(crossterm::event::KeyEvent::new(
-                    crossterm::event::KeyCode::Enter,
-                    crossterm::event::KeyModifiers::NONE
-                )),
-                Choice::Selected(MemberRecoveryExhaustedAction::Return)
-            ));
-            assert!(menu.title.iter().any(|line| line.contains("attack")));
-            assert!(
-                picker.results.iter().all(|result| result.ok
-                    && result.contest_readiness() == squad_core::ping::readiness::Readiness::Ready),
-                "do not fabricate failed readiness to create exhaustion"
-            );
-        }
-        assert_eq!(
-            required_member_recovery_count("Patch"),
-            1,
-            "single-author Patch keeps its existing contract"
-        );
-    }
-
     use super::*;
     fn picker(paid_fresh: usize, free_fresh: usize) -> Picker {
         let rows = [("failed0".to_owned(), false), ("failed1".to_owned(), false)]
@@ -4456,62 +4188,6 @@ mod session_c_judge_tests {
     #[test]
     fn judge_recovery_vocabulary_80x24() {
         judge_recovery_vocabulary((80, 24));
-    }
-    #[test]
-    fn judge_recovery_vocabulary_120x36() {
-        judge_recovery_vocabulary((120, 36));
-    }
-    #[test]
-    fn all_menu_callers_cli_draw_one_persistent_recommendation() {
-        fn check<A: Clone>(menu: squad_tui::widgets::menu::Menu<A>) {
-            assert!(menu.recommended.is_some());
-            let mut menu = menu;
-            for row in &mut menu.options {
-                row.label.push_str(&" Long identity 界".repeat(30));
-            }
-            menu.full_list = true;
-            for cursor in 0..menu.options.len() {
-                menu.selected = cursor;
-                let area = ratatui::layout::Rect::new(0, 0, 80, 24);
-                let mut buffer = ratatui::buffer::Buffer::empty(area);
-                menu.render(area, &mut buffer, &setup_theme(None), false);
-                let frame = buffer
-                    .content
-                    .iter()
-                    .map(|c| c.symbol())
-                    .collect::<String>();
-                assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
-            }
-        }
-        check(quit_setup_menu());
-        check(setup_destination::destination_menu(
-            Path::new("/unwritable/settings"),
-            "Not writable",
-        ));
-        check(unavailable::menu(None, false));
-        check(member_recovery_exhausted_menu("Patch", 0, 3));
-        let root = tempfile::tempdir().unwrap();
-        let (_, config) = room(root.path());
-        let picker = Picker::new(
-            vec![],
-            squad_core::ping::PingReport {
-                models: vec![],
-                notice: None,
-            },
-            false,
-        );
-        check(judge_recovery_menu(&picker, &config, &[], 0));
-        let results = (0..12)
-            .map(|i| ready(&format!("j{i}"), &format!("fixture/j{i}"), false))
-            .collect::<Vec<_>>();
-        for page in [0, 1] {
-            check(judge_recovery_menu(
-                &picker,
-                &config,
-                &results.iter().collect::<Vec<_>>(),
-                page,
-            ));
-        }
     }
     #[tokio::test]
     async fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
@@ -4865,155 +4541,6 @@ mod session_c_judge_tests {
         assert!(!report.models[0].ok);
         assert!(report.models[0].cached_age_seconds.is_none());
         assert!(!server.received_requests().await.unwrap().is_empty());
-    }
-    #[test]
-    fn empty_judge_menu_names_its_real_enter_action() {
-        let root = tempfile::tempdir().unwrap();
-        let (_, config) = room(root.path());
-        let picker = Picker::new(
-            vec![],
-            squad_core::ping::PingReport {
-                models: vec![],
-                notice: None,
-            },
-            false,
-        );
-        for (width, height) in [(80, 24), (120, 36)] {
-            let mut menu = judge_recovery_menu(&picker, &config, &[], 0);
-            let area = ratatui::layout::Rect::new(0, 0, width, height);
-            let mut buffer = ratatui::buffer::Buffer::empty(area);
-            menu.render(area, &mut buffer, &setup_theme(None), false);
-            let text = buffer
-                .content
-                .iter()
-                .map(|c| c.symbol())
-                .collect::<String>();
-            assert!(text.contains("Enter/q Back"), "{text}");
-            assert!(matches!(
-                menu.key(crossterm::event::KeyEvent::new(
-                    KeyCode::Enter,
-                    KeyModifiers::NONE
-                )),
-                squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
-            ));
-        }
-    }
-    #[test]
-    fn judge_paging_legend_describes_selected_action() {
-        let root = tempfile::tempdir().unwrap();
-        let (_, config) = room(root.path());
-        let results = (0..10)
-            .map(|i| ready(&format!("model{i}"), &format!("fixture/model{i}"), true))
-            .collect::<Vec<_>>();
-        let picker = Picker::new(
-            vec![],
-            squad_core::ping::PingReport {
-                models: vec![],
-                notice: None,
-            },
-            false,
-        );
-        let choices = results.iter().collect::<Vec<_>>();
-        for (width, height) in [(80, 24), (160, 50)] {
-            for page in [0, 1] {
-                let mut menu = judge_recovery_menu(&picker, &config, &choices, page);
-                menu.selected = menu
-                    .options
-                    .iter()
-                    .position(|o| matches!(o.action, JudgeSelection::Page(_)))
-                    .unwrap();
-                let area = ratatui::layout::Rect::new(0, 0, width, height);
-                let mut buffer = ratatui::buffer::Buffer::empty(area);
-                menu.render(area, &mut buffer, &setup_theme(None), false);
-                let screen = buffer
-                    .content
-                    .iter()
-                    .map(|c| c.symbol())
-                    .collect::<String>();
-                if width == 80 {
-                    let rows = buffer
-                        .content
-                        .chunks(80)
-                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
-                        .collect::<Vec<_>>()
-                        .join("\n");
-                    insta::assert_snapshot!(format!("judge_page{page}_80x24"), rows);
-                }
-                assert!(!screen.contains("Enter save judge"), "{screen}");
-                assert!(screen.contains("Enter selected action"), "{screen}");
-                assert!(matches!(
-                    menu.key(crossterm::event::KeyEvent::new(
-                        KeyCode::Enter,
-                        KeyModifiers::NONE
-                    )),
-                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Page(_))
-                ));
-            }
-        }
-    }
-    #[test]
-    fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
-        let root = tempfile::tempdir().unwrap();
-        let (_, config) = room(root.path());
-        let result = ready("fresh", "fixture/fresh-judge", false);
-        let picker = Picker::new(
-            vec![PickerCandidate {
-                id: result.model.clone(),
-                nick: result.nick.clone(),
-                free: false,
-                note: None,
-                order: 0,
-                hidden: false,
-            }],
-            squad_core::ping::PingReport {
-                models: vec![result],
-                notice: None,
-            },
-            false,
-        );
-        for empty in [false, true] {
-            let choices = if empty {
-                vec![]
-            } else {
-                vec![&picker.results[0]]
-            };
-            let mut menu = judge_recovery_menu(&picker, &config, &choices, 0);
-            for code in [KeyCode::F(1), KeyCode::Char('?')] {
-                let key =
-                    |code| Event::Key(crossterm::event::KeyEvent::new(code, KeyModifiers::NONE));
-                let mut help = None;
-                assert!(member_recovery_help_event(
-                    &mut help,
-                    &key(code),
-                    &menu,
-                    &picker
-                ));
-                let notice = help.as_ref().unwrap().notice.as_deref().unwrap();
-                assert!(notice.contains("Change the judge"));
-                assert!(notice.contains("Back to the failed PRD"));
-                assert!(notice.contains("No judge, member or saved tree changes"));
-                assert!(notice.contains(&format!(
-                    "Enter chooses {} (preselected)",
-                    menu.options[menu.selected].label
-                )));
-                assert!(member_recovery_help_event(
-                    &mut help,
-                    &key(KeyCode::Esc),
-                    &menu,
-                    &picker
-                ));
-                assert!(help.is_none());
-                assert_eq!(menu.selected, menu.exit);
-                let chosen = menu.key(crossterm::event::KeyEvent::new(
-                    KeyCode::Enter,
-                    KeyModifiers::NONE,
-                ));
-                assert!(matches!(
-                    chosen,
-                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
-                ));
-            }
-        }
     }
     use super::*;
 

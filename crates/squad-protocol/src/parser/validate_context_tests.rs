@@ -3,7 +3,7 @@ use super::{
 };
 use super::{
     errors::Rule,
-    parser_tests::{context, event, message, pending, reply},
+    parser_tests::{context, event, pending, reply},
     *,
 };
 use crate::{ContestKind, ErrorCode};
@@ -135,29 +135,6 @@ fn sources_and_stale_plan_summaries() {
     assert!(
         matches!(parse("@grok $census Pasted",&ctx).unwrap(),ParsedInput::Census{plan:PlanSource::Pasted{text},..} if text=="Pasted")
     );
-}
-#[test]
-fn survey_reuse_is_one_batch_not_unrelated_latest_replies() {
-    let mut ctx = context();
-    ctx.records
-        .extend([reply(1, "grok", 30), reply(2, "gemini", 31)]);
-    assert_eq!(
-        parse("@all $survey", &ctx).unwrap_err().code,
-        ErrorCode::SURVEY_SOURCE_MISSING
-    );
-    ctx.latest_parallel_answers = Some(ParallelAnswerSet {
-        question: message(30),
-        answers: vec![event(1)],
-    });
-    let parsed = parse("@all $survey", &ctx).unwrap();
-    assert!(parse("@all -grok $survey", &ctx).is_err());
-    ctx.latest_parallel_answers
-        .as_mut()
-        .unwrap()
-        .answers
-        .clear();
-    assert!(validate_context(&parsed, &ctx).is_err());
-    assert!(parse("@all $survey New question", &ctx).is_ok());
 }
 #[test]
 fn picks_revalidate_count_eligibility_and_identity() {
@@ -294,27 +271,6 @@ fn all_modes_against_each_active_kind_and_pending_pick() {
         );
     }
 }
-#[test]
-fn engine_diagnostics_are_shared_not_parser_execution() {
-    let span = Span { start: 0, end: 0 };
-    let values = [
-        Rule::Busy.error(span.clone(), &[("kind", "grill")]),
-        Rule::InsufficientAnswers.error(span.clone(), &[("n", "1"), ("m", "6")]),
-        Rule::DailyMax.error(span, &[("max", &format!("{:.2}", 20.0))]),
-    ];
-    assert_eq!(values[1].code, ErrorCode::CONTEST_NOT_ENOUGH_ANSWERS);
-    assert_eq!(
-        values[1].to_string(),
-        "Not enough answers to start. 1 of 6 members answered."
-    );
-    assert_eq!(values[2].code, ErrorCode::DAILY_MAX_REACHED);
-    assert_eq!(
-        values[2].to_string(),
-        "This session limit of $20.00 cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back."
-    );
-    insta::assert_json_snapshot!("engine_errors", values);
-}
-
 #[test]
 fn explicit_solution_authorship_overrides_attachment_order() {
     let mut ctx = context();

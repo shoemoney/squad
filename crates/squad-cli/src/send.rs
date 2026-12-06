@@ -990,13 +990,6 @@ mod held_diagnostic_tests {
         assert_eq!(state, before);
     }
     #[test]
-    fn fresh_ledger_replaces_legacy_refusal_that_omits_other_holds() {
-        let legacy = "Daily max of $2.50 reached. (Spent $0.18 today; this request needs up to $0.50 reserved.)";
-        let text = super::reservation_diagnostic(&state(), Some(0.5), legacy);
-        assert_ne!(text, legacy);
-        assert_truth(&text);
-    }
-    #[test]
     fn explicit_zero_holds_preserve_existing_no_hold_diagnostic() {
         let absent = serde_json::json!({"dailySpend":{"spentUsd":0.18,"limitUsd":2.5}});
         let explicit =

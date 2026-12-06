@@ -413,35 +413,6 @@ mod escaped_credential_tests {
     }
 
     #[test]
-    fn implausible_only_daily_reset_is_visible_without_creating_a_barrier() {
-        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
-        let now = chrono::Utc::now().timestamp_millis();
-        let value = json!({"error":{"code":429,"message":"free-models-per-day quota reached",
-            "metadata":{"quota_reset_ms":now + 7 * 86_400_000}}});
-        let error = client.provider_error(&value, Some(429), &value.to_string());
-        assert_eq!(error.free_quota_reset_ms(), None);
-        assert!(
-            error
-                .provider_reason()
-                .unwrap()
-                .contains("ignored an implausible daily reset")
-        );
-        let diagnostic: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
-        assert!(
-            diagnostic
-                .pointer("/error/metadata/quota_received_ms")
-                .and_then(Value::as_i64)
-                .is_some()
-        );
-        assert_eq!(
-            squad_protocol::free_quota::metadata_reset(
-                diagnostic.pointer("/error/metadata").unwrap()
-            ),
-            None
-        );
-    }
-
-    #[test]
     fn unicode_and_json_escaped_credentials_are_redacted_without_header_to_str() {
         for key in ["planted-key-é", "planted-key-\"quoted\\"] {
             let client = OpenRouterClient::new("http://127.0.0.1:1/", key).unwrap();

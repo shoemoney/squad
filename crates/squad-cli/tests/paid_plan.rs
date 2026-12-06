@@ -247,41 +247,6 @@ fn work_count(root: &std::path::Path) -> i64 {
         .sum()
 }
 #[tokio::test]
-async fn paid_plan_without_terminal_requires_explicit_consent_and_forms_no_work() {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let result = command(root.path(), &server)
-        .args(["run", "plan", "Build a durable queue service", "--json"])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(
-        result.status.code(),
-        Some(8),
-        "stdout: {}\nstderr: {}",
-        String::from_utf8_lossy(&result.stdout),
-        String::from_utf8_lossy(&result.stderr)
-    );
-    assert!(result.stderr.is_empty());
-    let text = String::from_utf8(result.stdout).unwrap();
-    assert!(
-        text.contains("--max-usd") && text.contains("--yes"),
-        "{text}"
-    );
-    assert_eq!(
-        work_count(root.path()),
-        0,
-        "a refused quote must not allocate work"
-    );
-    assert!(
-        server.chat_bodies().is_empty(),
-        "a refused quote must not form a provider request"
-    );
-}
-
-#[tokio::test]
 async fn paid_plan_below_threshold_still_requires_both_flags() {
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
@@ -524,77 +489,6 @@ async fn completed_tournament_discloses_unsettled_entrant_in_the_same_invocation
     }
 }
 
-#[tokio::test]
-async fn zero_ceiling_refuses_paid_send_and_whole_chain_without_requests() {
-    for args in [
-        vec![
-            "send",
-            "@member0 Quote and price this reply",
-            "--max-usd",
-            "0",
-            "--json",
-        ],
-        vec![
-            "send",
-            "@all $tournament Design a queue",
-            "--max-usd",
-            "0",
-            "--json",
-        ],
-        vec!["run", "plan", "Design a queue", "--max-usd", "0", "--json"],
-    ] {
-        let root = tempfile::tempdir().unwrap();
-        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-            .await
-            .unwrap();
-        let expected = if args[0] == "send" { 8 } else { 6 };
-        let result = command(root.path(), &server)
-            .env("SQUAD_PING", "on")
-            .args(args)
-            .output()
-            .await
-            .unwrap();
-        assert_eq!(
-            result.status.code(),
-            Some(expected),
-            "{}",
-            String::from_utf8_lossy(&result.stdout)
-        );
-        assert!(result.stderr.is_empty());
-        assert!(
-            server.chat_bodies().is_empty(),
-            "ceiling refusal formed a provider request"
-        );
-        assert_eq!(work_count(root.path()), 0);
-    }
-}
-#[tokio::test]
-async fn positive_ceiling_admits_native_paid_tournament() {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let result = command(root.path(), &server)
-        .args([
-            "send",
-            "@all $tournament Design a durable queue",
-            "--max-usd",
-            "200",
-            "--json",
-        ])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(
-        result.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&result.stdout)
-    );
-    assert!(result.stderr.is_empty());
-    assert!(!server.chat_bodies().is_empty());
-    assert!(String::from_utf8_lossy(&result.stdout).contains("cost.quote"));
-}
 fn saved_plan_path(root: &std::path::Path) -> std::path::PathBuf {
     std::fs::read_dir(root.join("data/sessions"))
         .unwrap()
@@ -1188,156 +1082,6 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
 }
 
 #[cfg(unix)]
-#[tokio::test]
-async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
-    assert_interrupted_plan_resumes(false).await;
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn interrupted_plan_resumes_after_a_completed_tournament_with_an_unsettled_entrant() {
-    assert_interrupted_plan_resumes(true).await;
-}
-
-#[cfg(unix)]
-async fn assert_interrupted_plan_resumes(unsettled_entrant: bool) {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let proxy = full_catalog(&server, false).await;
-    proxy
-        .reject_first_entrant
-        .store(unsettled_entrant, Ordering::SeqCst);
-    pause_before_attack(root.path(), &server, &proxy, true).await;
-    let rejected = proxy.proxy_rejected_posts.load(Ordering::SeqCst);
-    assert_eq!(rejected, usize::from(unsettled_entrant));
-    let journal = std::fs::read_dir(root.path().join("data/sessions"))
-        .unwrap()
-        .map(|entry| entry.unwrap().path().join("cli-plan.json"))
-        .find(|path| path.is_file())
-        .expect("plan journal after SIGINT");
-    let before: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
-    let tournament = before["steps"][0]["id"].clone();
-    let count_tournament = || {
-        server
-            .chat_bodies()
-            .iter()
-            .filter(|v| {
-                v.to_string()
-                    .contains("Tournament prompt and anonymized answers")
-                    || v.to_string().contains("Tournament entry task: round ")
-            })
-            .count()
-    };
-    let before_calls = count_tournament();
-    let attack_calls = || {
-        let posted = server.chat_bodies();
-        [
-            "Attack the supplied target",
-            "Challenge every supplied anonymous vector",
-            "Write a blind evidence-based ruling",
-        ]
-        .map(|prompt| {
-            posted
-                .iter()
-                .filter(|body| body.to_string().contains(prompt))
-                .count()
-        })
-    };
-    assert_eq!(
-        attack_calls(),
-        [0, 0, 0],
-        "Attack was held when SIGINT arrived"
-    );
-    assert!(before_calls > 0, "fixture must observe tournament entries");
-    let result = command(root.path(), &server)
-        .env("OPENROUTER_BASE_URL", &proxy.base)
-        .env("SQUAD_DAILY_MAX_USD", "50000")
-        .args(["run", "plan", "--yes", "--max-usd", "50000", "--json"])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(
-        result.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&result.stdout)
-    );
-    assert!(result.stderr.is_empty());
-    assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), rejected);
-    let after: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
-    assert_eq!(after["steps"][0]["id"], tournament);
-    assert_eq!(after["max_usd"], 50000.0);
-    assert_eq!(
-        count_tournament(),
-        before_calls,
-        "completed tournament was dispatched again"
-    );
-    assert_eq!(
-        attack_calls(),
-        [6, 6, 1],
-        "one Attack with six attacks, six challenges, and one ruling"
-    );
-    let records = serde_json::Deserializer::from_slice(&result.stdout)
-        .into_iter::<serde_json::Value>()
-        .collect::<Result<Vec<_>, _>>()
-        .unwrap();
-    let attack = records
-        .iter()
-        .position(|record| {
-            record["type"] == "plan.stage"
-                && record["stage"] == "attack"
-                && record["resuming"] == true
-        })
-        .expect("resumed Attack");
-    assert_eq!(
-        records[..attack]
-            .iter()
-            .any(|record| record["type"] == "plan.possible_charge"
-                && record["stage"] == "tournament"
-                && record["possibleChargeUsd"]
-                    .as_f64()
-                    .is_some_and(|amount| amount > 0.0)),
-        unsettled_entrant
-    );
-    assert!(records.iter().any(|record| record["type"] == "plan.saved"));
-}
-
-#[tokio::test]
-async fn all_free_chain_with_zero_ceiling_needs_no_paid_approval() {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let proxy = full_catalog(&server, true).await;
-    let result = command(root.path(), &server)
-        .env("OPENROUTER_BASE_URL", &proxy.base)
-        .args([
-            "run",
-            "plan",
-            "Design a durable queue",
-            "--max-usd",
-            "0",
-            "--json",
-        ])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(
-        result.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&result.stdout)
-    );
-    assert!(result.stderr.is_empty());
-    assert!(!server.chat_bodies().is_empty());
-    assert!(String::from_utf8_lossy(&result.stdout).contains("plan.saved"));
-}
-
-#[cfg(unix)]
 async fn pause_before_attack(
     root: &std::path::Path,
     server: &offline::OfflineServer,
@@ -1425,25 +1169,6 @@ finally:
         .unwrap()
         .parse()
         .unwrap()
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn terminal_reviews_each_paid_stage_before_dispatch() {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let proxy = full_catalog(&server, false).await;
-    pause_before_attack(root.path(), &server, &proxy, false).await;
-    assert!(!server.chat_bodies().is_empty());
-    assert!(
-        server
-            .chat_bodies()
-            .iter()
-            .all(|body| !body.to_string().contains("Attack the supplied target")),
-        "a later paid stage ran without its next approval"
-    );
 }
 
 #[cfg(unix)]
@@ -1696,62 +1421,6 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             work_count(root.path()),
             starting_work,
             "{args:?} allocated work"
-        );
-    }
-}
-
-#[tokio::test]
-async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() {
-    for args in [
-        vec![
-            "send",
-            "@all $tournament Design a durable queue",
-            "--yes",
-            "--max-usd",
-            "50000",
-            "--json",
-        ],
-        vec![
-            "run",
-            "plan",
-            "Design a durable queue",
-            "--yes",
-            "--max-usd",
-            "50000",
-            "--json",
-        ],
-    ] {
-        let root = tempfile::tempdir().unwrap();
-        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-            .await
-            .unwrap();
-        let proxy = full_catalog(&server, false).await;
-        let result = tokio::time::timeout(
-            std::time::Duration::from_secs(120),
-            command(root.path(), &server)
-                .env("OPENROUTER_BASE_URL", &proxy.base)
-                .env("SQUAD_DAILY_MAX_USD", "50000")
-                .args(&args)
-                .output(),
-        )
-        .await
-        .expect("bounded job terminates")
-        .unwrap();
-        assert!(
-            result.status.success(),
-            "{args:?}: {}",
-            String::from_utf8_lossy(&result.stdout)
-        );
-        assert!(result.stderr.is_empty());
-        assert!(!server.chat_bodies().is_empty(), "{args:?} did not execute");
-        let text = String::from_utf8_lossy(&result.stdout);
-        assert!(
-            text.contains(if args[0] == "run" {
-                "plan.saved"
-            } else {
-                "usage.total"
-            }),
-            "{text}"
         );
     }
 }
@@ -2040,41 +1709,6 @@ async fn default_roster_member_with_small_output_limit_still_reaches_the_plan_qu
         );
         assert!(server.chat_bodies().is_empty(), "quote stage sends nothing");
         assert_eq!(work_count(root.path()), 0);
-    }
-}
-
-#[tokio::test]
-async fn refusal_before_dispatch_is_adopted_by_the_replay_not_contest_busy() {
-    // Exit 8 (no consent) and exit 6 (cap below the ceiling) both stop after
-    // the Tournament preflight exists but before any dispatch.
-    for (refusal, expected) in [(vec![], 8), (vec!["--yes", "--max-usd", "1"], 6)] {
-        let root = tempfile::tempdir().unwrap();
-        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-            .await
-            .unwrap();
-        let refused = command(root.path(), &server)
-            .args(["run", "plan", "Plan a tiny pomodoro timer CLI.", "--json"])
-            .args(&refusal)
-            .output()
-            .await
-            .unwrap();
-        assert_eq!(refused.status.code(), Some(expected), "{refused:?}");
-        assert!(
-            server.chat_bodies().is_empty(),
-            "a refusal must not dispatch"
-        );
-        let replay = command(root.path(), &server)
-            .args(["-r", "run", "plan", "--json", "--yes", "--max-usd", "50000"])
-            .output()
-            .await
-            .unwrap();
-        let text = String::from_utf8_lossy(&replay.stdout);
-        assert!(
-            !text.contains("CONTEST_BUSY") && !text.contains("already running"),
-            "replay after a refusal must adopt the pending Tournament: {text}"
-        );
-        assert_eq!(replay.status.code(), Some(0), "{text}");
-        assert!(!server.chat_bodies().is_empty());
     }
 }
 

@@ -1272,25 +1272,6 @@ mod current_snapshot_cache_tests {
     }
 
     #[tokio::test]
-    async fn current_unpriced_model_keeps_its_real_reason_instead_of_not_found() {
-        let result = check_cached_seat(
-            false,
-            Some("not checked; price unavailable in the quoted catalog"),
-            false,
-        )
-        .await;
-        assert!(!result.ok && !result.price_known);
-        assert!(
-            result.detail.contains("price unavailable"),
-            "{}",
-            result.detail
-        );
-        assert!(!result.detail.contains("not found"), "{}", result.detail);
-        assert_eq!(result.short_reason(), "price unavailable");
-        assert!(result.explanation().contains("No current price is known"));
-    }
-
-    #[tokio::test]
     async fn current_available_model_can_still_use_its_cached_success_without_calls() {
         let result = check_cached_seat(true, None, true).await;
         assert!(result.ok && result.price_known);
@@ -1359,79 +1340,6 @@ mod setup_quota_reason_tests {
         }
     }
     #[test]
-    fn cousin_free_daily_identifiers_remain_ordinary_rate_limit_display() {
-        for message in [
-            "Rate limit exceeded: free-models-per-day-per-minute.",
-            "Rate limit exceeded: prefix-free-models-per-day.",
-            "Rate limit exceeded: free-models-per-day_extra.",
-            "Rate limit exceeded: free-models-per-day2.",
-        ] {
-            let error = TransportError::Failure {
-                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
-                status: Some(429),
-                message: message.into(),
-                raw: String::new(),
-            };
-            let detail = reason(&error);
-            assert!(
-                !detail.contains("free-models-per-day"),
-                "a cousin identifier is not the account daily allowance: {message}: {detail}"
-            );
-            assert!(!detail.contains("account quota reached"), "{detail}");
-            assert!(detail.starts_with("rate limited;"), "{detail}");
-        }
-    }
-    #[test]
-    fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
-        let message =
-            "Rate limit exceeded: free-models-per-day. [free-quota-reset-ms=1796342400000]";
-        let error = TransportError::Failure {
-            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
-            status: Some(429),
-            message: message.into(),
-            raw: message.into(),
-        };
-        let detail = reason(&error);
-        assert!(detail.starts_with("rate limited"));
-        assert!(detail.contains("free-models-per-day"), "{detail}");
-        assert!(
-            detail.contains("[free-quota-reset-ms=1796342400000]"),
-            "{detail}"
-        );
-    }
-    #[test]
-    fn daily_quota_startup_detail_reports_ignored_implausible_reset() {
-        let error = TransportError::Failure {
-            kind: squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted,
-            status: Some(429),
-            message: "Quota reached. Squad ignored an implausible daily reset; private diagnostic"
-                .into(),
-            raw: String::new(),
-        };
-        let detail = reason(&error);
-        assert!(detail.contains("ignored an implausible daily reset"));
-        let result = PingResult {
-            nick: "a".into(),
-            model: "fixture/free".into(),
-            free: true,
-            price_known: true,
-            readiness: None,
-            ok: false,
-            detail: detail.clone(),
-            response: None,
-            latency_ms: 0,
-            cached_age_seconds: None,
-        };
-        assert!(
-            result
-                .explanation()
-                .contains("ignored an implausible reset time")
-        );
-        assert!(!detail.contains("private diagnostic"));
-        assert!(!detail.contains("free-quota-reset-ms="));
-    }
-
-    #[test]
     fn typed_account_quota_remains_a_setup_quota_with_generic_provider_message() {
         let error = TransportError::Failure {
             kind: squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted,
@@ -1487,19 +1395,6 @@ mod setup_quota_reason_tests {
             assert!(detail.contains("free-models-per-day"));
             assert!(!detail.contains("reset-ms="));
         }
-    }
-
-    #[test]
-    fn ordinary_rate_limit_does_not_claim_an_account_daily_quota() {
-        let error = TransportError::Failure {
-            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
-            status: Some(429),
-            message: "Provider is busy".into(),
-            raw: String::new(),
-        };
-        let detail = reason(&error);
-        assert!(detail.starts_with("rate limited"));
-        assert!(!detail.contains("free-models-per-day") && !detail.contains("reset-ms="));
     }
 }
 

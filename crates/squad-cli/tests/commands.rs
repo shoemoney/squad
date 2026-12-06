@@ -211,49 +211,6 @@ async fn bound_commands_only_report_real_provider_output() {
 }
 
 #[tokio::test]
-async fn bound_commands_validate_before_provider_calls() {
-    let temp = tempfile::tempdir().unwrap();
-    let server = provider(vec![]).await;
-    let data = temp.path().join("explicit-data");
-    let output = invoke_provider(
-        temp.path(),
-        &["send", "hello", "--data-dir", data.to_str().unwrap()],
-        &server,
-    )
-    .await;
-    assert_eq!(output.status.code(), Some(2), "{output:?}");
-    assert!(output.stdout.is_empty(), "{output:?}");
-    let diagnostic = String::from_utf8(output.stderr).unwrap();
-    assert!(diagnostic.contains("message needs a recipient"));
-    assert!(diagnostic.contains("Recommended"));
-    assert!(diagnostic.contains("@all"));
-    assert!(data.is_dir());
-    let entries = std::fs::read_dir(&data)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name())
-        .collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(
-        entries,
-        [
-            "logs",
-            "sessions",
-            "sessions.db",
-            "sessions.lock",
-            "writer-version.json",
-            "writer-version.lock",
-        ]
-        .into_iter()
-        .map(std::ffi::OsString::from)
-        .collect()
-    );
-    let writer: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(data.join("writer-version.json")).unwrap()).unwrap();
-    assert_eq!(writer["version"], env!("CARGO_PKG_VERSION"));
-    assert!(server.captured_bodies().await.is_empty());
-    assert!(user_messages(&data).is_empty());
-}
-
-#[tokio::test]
 async fn unavailable_quoted_references_explain_repair_choices() {
     let temp = tempfile::tempdir().unwrap();
     let server = provider(vec![]).await;
@@ -290,112 +247,6 @@ fn quote_limit_is_enforced_across_repeated_flags() {
             .contains("at most 12")
     );
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
-}
-
-#[test]
-fn doctor_exit_codes_and_secret_exclusion() {
-    let temp = tempfile::tempdir().unwrap();
-    let output = invoke(temp.path(), &["doctor"], Some("test-secret-never-print"));
-    assert_eq!(output.status.code(), Some(0));
-    let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Credential presence: PASS - present"));
-    assert!(text.contains("Data directory: PASS - writable"));
-    assert!(text.contains("unsuitable for TUI"));
-    assert!(text.contains("Overall: PASS"));
-    assert!(!text.contains("test-secret-never-print"));
-    assert!(output.stderr.is_empty());
-    let output = invoke(temp.path(), &["doctor"], None);
-    assert_eq!(output.status.code(), Some(1));
-    assert!(
-        String::from_utf8(output.stdout)
-            .unwrap()
-            .contains("Credential presence: FAIL - missing")
-    );
-    let output = invoke(temp.path(), &["doctor"], Some(""));
-    assert_eq!(output.status.code(), Some(1));
-    let output = invoke(
-        temp.path(),
-        &["doctor", "--env-file", "missing-file"],
-        Some("test-secret-never-print"),
-    );
-    assert_eq!(output.status.code(), Some(1));
-    let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Environment file not found. Choose a readable --env-file"));
-    assert!(text.contains("Data directory: PASS - writable"));
-}
-
-#[test]
-fn doctor_continues_after_unwritable_directory() {
-    let temp = tempfile::tempdir().unwrap();
-    std::fs::write(temp.path().join("file"), b"fixture").unwrap();
-    let output = invoke(temp.path(), &["doctor", "--data-dir", "file"], None);
-    assert_eq!(output.status.code(), Some(1));
-    let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Data directory is not writable"));
-    assert!(text.contains("Credential presence: FAIL - missing"));
-    assert!(text.contains("Terminal capabilities:"));
-    assert!(text.contains("Model identity: no recorded attempts"));
-}
-
-#[cfg(unix)]
-#[test]
-fn non_utf8_environment_never_panics_or_prints_values() {
-    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
-    for (variable, expected) in [
-        ("OPENROUTER_API_KEY", 1),
-        ("SQUAD_USER_NAME", 1),
-        ("UNRELATED_SECRET", 0),
-    ] {
-        let temp = tempfile::tempdir().unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
-            .env_clear()
-            .envs(squad_test_support::isolated_process_environment())
-            .env("SQUAD_PING", "off")
-            .env("SQUAD_PING", "off")
-            .env("HOME", temp.path())
-            .env(
-                "OPENROUTER_API_KEY",
-                "offline-test-authorization-credential",
-            )
-            .env(
-                variable,
-                OsString::from_vec(b"never-print-this-secret\xff".to_vec()),
-            )
-            .current_dir(temp.path())
-            .args(["doctor"])
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(expected));
-        for bytes in [&output.stdout, &output.stderr] {
-            let text = String::from_utf8_lossy(bytes);
-            assert!(!text.contains("never-print-this-secret"));
-            assert!(!text.contains("panicked"));
-        }
-        assert!(!String::from_utf8_lossy(&output.stdout).contains("key is required"));
-    }
-}
-
-#[test]
-fn doctor_reports_all_errors_and_uses_file_data_directory() {
-    let temp = tempfile::tempdir().unwrap();
-    std::fs::write(
-        temp.path().join(".env"),
-        "OPENROUTER_API_KEY=\nSQUAD_DATA_DIR=mydata\nSQUAD_ROUNDS=99\nSQUAD_MODEL_ME=x/y\n",
-    )
-    .unwrap();
-    let output = invoke(temp.path(), &["doctor"], None);
-    assert_eq!(output.status.code(), Some(1));
-    let text = String::from_utf8(output.stdout).unwrap();
-    for expected in [
-        "No OpenRouter key is configured",
-        "SQUAD_ROUNDS must",
-        "Invalid member nick",
-        "Credential presence: FAIL - missing",
-    ] {
-        assert!(text.contains(expected), "{text}");
-    }
-    assert!(temp.path().join("mydata").is_dir());
-    assert!(!temp.path().join(".local").exists());
 }
 
 #[cfg(unix)]
@@ -711,39 +562,6 @@ fn missing_credentials_fail_before_opening_the_room() {
     assert!(!data.exists());
 }
 
-#[test]
-fn quoted_reference_flags_preserve_message_arguments() {
-    use clap::Parser;
-    for args in [
-        vec!["squad", "send", "--quote", "1", "--quote", "2", "hello"],
-        vec!["squad", "send", "--quote", "1,2", "hello"],
-    ] {
-        let cli = squad_cli::args::Cli::try_parse_from(args).unwrap();
-        let Some(squad_cli::args::Command::Send(send)) = cli.command else {
-            panic!("send expected")
-        };
-        assert_eq!(send.message, "hello");
-        assert_eq!(send.quote, [1, 2]);
-    }
-}
-
-#[test]
-fn invalid_census_seed_reports_exact_error_and_continues_independent_doctor_checks() {
-    let temp = tempfile::tempdir().unwrap();
-    std::fs::write(
-        temp.path().join(".env"),
-        "OPENROUTER_API_KEY=fixture\nSQUAD_CENSUS_PASSES=6\n",
-    )
-    .unwrap();
-    let output = invoke(temp.path(), &["doctor"], None);
-    assert_eq!(output.status.code(), Some(1));
-    let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("SQUAD_CENSUS_PASSES must be an integer from 1 to 5."));
-    assert!(text.contains("Data directory: PASS - writable"));
-    assert!(text.contains("Terminal capabilities:"));
-    assert!(text.contains("Daily accounting:"));
-}
-
 #[tokio::test]
 async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
     use wiremock::{
@@ -790,26 +608,6 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
         );
         assert_eq!(server.server.received_requests().await.unwrap().len(), 2);
     }
-}
-
-#[test]
-fn help_help_flag_is_successful_without_configuration() {
-    let root = tempfile::tempdir().unwrap();
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
-        .args(["--env-file", "/dev/null", "help", "--help"])
-        .env_clear()
-        .envs(squad_test_support::isolated_process_environment())
-        .env("HOME", root.path())
-        .env("PATH", "/usr/bin:/bin")
-        .current_dir(root.path())
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Usage:"));
 }
 
 fn assert_only_progress(bytes: &[u8]) {

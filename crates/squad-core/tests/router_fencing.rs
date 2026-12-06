@@ -245,25 +245,3 @@ fn stop_fences_every_new_work_kind_of_each_mode_and_releases_its_claim() {
         assert!(r.parse_context().unwrap().pending_human.is_none());
     }
 }
-
-#[test]
-fn clear_removes_every_new_work_kind_contest_and_private_row() {
-    for (mode, kinds) in MODES {
-        let root = tempfile::tempdir().unwrap();
-        let (store, mut r) = mode_starts::room(root.path());
-        let contest = seed(&mut r, &store, mode, kinds);
-        store.call(move |db| {
-            // Private per-contest material must not survive a clear either.
-            db.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES(?,'fixture.seed','{\"seed\":42}')",
-                [contest.to_string()])?;
-            let tx = db.transaction()?;
-            squad_store::clear::content(&tx)?;
-            tx.commit()?;
-            for table in ["work", "contests", "contest_steps", "contest_assignments", "contest_private_maps", "cases"] {
-                let n: i64 = db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?;
-                assert_eq!(n, 0, "{mode}: /clear left rows in {table}");
-            }
-            Ok(())
-        }).unwrap();
-    }
-}

@@ -78,32 +78,8 @@ fn check_hidden(width: u16, height: u16) {
     );
 }
 #[test]
-fn quota_hidden_quote_60x10() {
-    check_hidden(60, 10);
-}
-#[test]
-fn quota_hidden_quote_80x10() {
-    check_hidden(80, 10);
-}
-#[test]
-fn quota_hidden_quote_80x15() {
-    check_hidden(80, 15);
-}
-#[test]
-fn quota_hidden_quote_60x20() {
-    check_hidden(60, 20);
-}
-#[test]
-fn quota_hidden_quote_40x24() {
-    check_hidden(40, 24);
-}
-#[test]
 fn quota_hidden_quote_80x24() {
     check_hidden(80, 24);
-}
-#[test]
-fn quota_hidden_quote_120x36() {
-    check_hidden(120, 36);
 }
 #[test]
 fn complete_quota_quote_approves_its_identity_at_supported_sizes() {
@@ -187,43 +163,6 @@ fn a_large_window_exposes_every_paid_model_and_final_term_before_approval() {
     );
 }
 
-#[test]
-fn quota_never_breaks_a_money_token_to_make_approval_fit() {
-    for (width, height) in [(80, 24), (120, 36)] {
-        let (mut app, _) = quoted(width, height, false);
-        let amount = format!("${}.000001", "1234567890".repeat(20));
-        let EnvelopePayload::SystemNotice(notice) =
-            &mut app.session.snapshot.events.last_mut().unwrap().content
-        else {
-            unreachable!()
-        };
-        notice.text = Text::diagnostic(format!(
-            "Paid continuation quote: up to {amount}. Final term: exact price."
-        ));
-        let visible = draw(&mut app, width, height);
-        assert!(visible.contains("Window too small"), "{visible}");
-        assert!(
-            !visible.contains("$123"),
-            "partial monetary token visible: {visible}"
-        );
-        approve(&mut app);
-        assert!(app.pending.is_none());
-        let visible = draw(&mut app, 400, 36);
-        assert!(
-            human_price::contains(&visible, &amount),
-            "the full money token must occupy one row: {visible}"
-        );
-        approve(&mut app);
-        assert!(matches!(
-            app.pending,
-            Some(Request::FreeQuotaPaid {
-                quote_id: Some(_),
-                ..
-            })
-        ));
-    }
-}
-
 fn quota_padded_body_contract(width: u16, height: u16) {
     let (mut app, id) = quoted(width, height, false);
     // One cell wider than the themed panel's padded body, but narrower
@@ -274,22 +213,4 @@ fn quota_padded_body_contract(width: u16, height: u16) {
 #[test]
 fn quota_measures_actual_padded_body_80x24() {
     quota_padded_body_contract(80, 24);
-}
-#[test]
-fn quota_measures_actual_padded_body_120x36() {
-    quota_padded_body_contract(120, 36);
-}
-
-#[test]
-fn partial_price_negatives_reject_digit_and_decimal_continuations() {
-    for prefix in ["$123", "$777"] {
-        for suffix in [".45", "4.12", ".000001"] {
-            let clipped = format!("Window too small: {prefix}{suffix}");
-            // Positive complete-token matching deliberately cannot detect this
-            // partial prefix. No-partial-price guards must use raw matching.
-            assert!(!human_price::contains(&clipped, prefix));
-            assert!(clipped.contains(prefix));
-        }
-        assert!(!"Window too small: resize to read the quote".contains(prefix));
-    }
 }

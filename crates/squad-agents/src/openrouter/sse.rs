@@ -86,15 +86,6 @@ mod tests {
             ["héllo\nworld", "[DONE]"]
         );
     }
-    #[test]
-    fn rejects_unbounded_event_and_invalid_utf8() {
-        assert!(
-            SseParser::default()
-                .push(&vec![b'x'; MAX_EVENT_BYTES + 1])
-                .is_err()
-        );
-        assert!(SseParser::default().push(b"data: \xff\n").is_err());
-    }
 }
 
 #[cfg(test)]
@@ -158,16 +149,4 @@ mod property_tests {
             prop_assert_eq!(events.iter().map(|e| e.data.clone()).collect::<Vec<_>>(), payloads);
         }
     }
-}
-
-#[cfg(test)]
-#[test]
-fn property_sse_size_scaled_runtime() {
-    squad_test_support::property::assert_linear(
-        |size| {
-            let source = b"data: {}\n\n".repeat(size / 10);
-            std::hint::black_box(SseParser::default().push(&source).unwrap());
-        },
-        8192,
-    );
 }

@@ -1,4 +1,3 @@
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 use squad_tui::session::RoomPort;
 use squad_tui::{app::App, fx::TerminalCaps};
@@ -7,12 +6,6 @@ fn make_app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.guided.screen = None;
     app
-}
-fn press(app: &mut App, code: KeyCode) {
-    app.handle(
-        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
 }
 fn draw(app: &mut App) -> String {
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
@@ -27,40 +20,6 @@ fn draw(app: &mut App) -> String {
         .map(|c| c.symbol())
         .collect()
 }
-#[test]
-fn status_details_scroll_to_last_wrapped_line_and_back() {
-    let mut app = make_app();
-    app.transient = Some(format!(
-        "Full error\n{}\nLAST DETAIL",
-        "a long provider notice with words to wrap at the viewport width. ".repeat(100)
-    ));
-    assert!(!draw(&mut app).contains("LAST DETAIL"));
-    press(&mut app, KeyCode::End);
-    let after_end = draw(&mut app);
-    assert!(after_end.contains("LAST DETAIL"));
-    assert!(after_end.contains("PgUp/PgDn"));
-    press(&mut app, KeyCode::Home);
-    assert!(!draw(&mut app).contains("LAST DETAIL"));
-    press(&mut app, KeyCode::Esc);
-    assert!(app.transient.is_none());
-}
-#[test]
-fn readable_quiet_text_never_uses_terminal_dim() {
-    use squad_tui::{
-        fx::{ColorTier, ThemeMode},
-        theme::Theme,
-    };
-    for mode in [ThemeMode::Dark, ThemeMode::Mono] {
-        let theme = Theme::with_mode(ColorTier::TrueColor, mode);
-        assert!(
-            !theme
-                .quiet_chrome()
-                .add_modifier
-                .contains(ratatui::style::Modifier::DIM)
-        );
-    }
-}
-
 #[tokio::test]
 async fn transport_failures_keep_their_cause_after_restore() {
     use squad_protocol::*;

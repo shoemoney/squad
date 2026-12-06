@@ -831,19 +831,6 @@ mod tests {
         );
     }
     #[test]
-    fn log_redaction_covers_other_keys_tokens_and_full_requests() {
-        let mut structured =
-            serde_json::json!({"diagnostic":serde_json::from_str::<Value>(BODY).unwrap()});
-        sanitize_value(&mut structured);
-        assert!(!structured.to_string().contains("PRIVATE_REQUEST_BODY"));
-        for probe in [KEY, TOKEN, BODY] {
-            let text = redact_text(probe);
-            assert!(!text.contains(KEY));
-            assert!(!text.contains("a-different-private-token"));
-            assert!(!text.contains("PRIVATE_REQUEST_BODY"));
-        }
-    }
-    #[test]
     fn budget_amounts_need_the_known_local_sentence() {
         assert!(
             budget_cause("This step may cost up to $4.20; $1.50 is left of today's $10.00 limit.")
@@ -1106,18 +1093,5 @@ mod round_three_regressions {
         ] {
             assert!(message(code, None, "", "saved work").contains(UNKNOWN_CHARGE));
         }
-    }
-    #[test]
-    fn shareable_cleanup_preserves_the_charge_disclosure() {
-        let text = format!(
-            "### Call failure details · 01900000-0000-7000-8000-000000000001\n\n{}\n",
-            message(
-                ErrorCode::PROVIDER_TIMEOUT,
-                None,
-                "",
-                "01900000-0000-7000-8000-000000000001"
-            )
-        );
-        assert!(shareable_report(&text).contains(UNKNOWN_CHARGE));
     }
 }

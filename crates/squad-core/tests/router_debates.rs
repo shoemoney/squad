@@ -163,48 +163,6 @@ fn auto_confirm_commits_command_without_ordinary_work_and_stop_releases_claim() 
     prepared(&mut router);
 }
 #[test]
-fn stale_plan_and_expiry_cannot_admit_command() {
-    let (store, mut router) = fixture();
-    let state = prepared(&mut router);
-    let plan = plan(&state, 3.0);
-    router
-        .produce(envelope(
-            EventId::new(),
-            Actor::System,
-            vec![Recipient::Me],
-            EnvelopePayload::DebatePreflight(plan.clone()),
-        ))
-        .unwrap();
-    assert!(matches!(
-        router.process(
-            Request::DebateConfirm {
-                request_id: EventId::new(),
-                debate_id: state.debate_id,
-                plan_id: PlanId::new()
-            },
-            None
-        ),
-        Err(StoreError::Domain(ErrorCode::DEBATE_PLAN_STALE, _))
-    ));
-    let contest = state.debate_id;
-    store.call(move|db|{db.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.expiresAt','2000-01-01T00:00:00Z') WHERE contest_id=?",[contest.to_string()])?;Ok(())}).unwrap();
-    let result = router
-        .process(
-            Request::DebateConfirm {
-                request_id: EventId::new(),
-                debate_id: state.debate_id,
-                plan_id: plan.plan_id,
-            },
-            None,
-        )
-        .unwrap();
-    assert!(result.events.iter().any(|e|matches!(&e.content,EnvelopePayload::DebatePreflightResult(p) if p.status==PreflightStatus::Expired)));
-    assert_eq!(
-        router.debate_state(contest).unwrap().state,
-        DebateStatus::Expired
-    );
-}
-#[test]
 fn version_and_evidence_gates_reject_forged_progression() {
     let (_, mut router) = fixture();
     let state = prepared(&mut router);

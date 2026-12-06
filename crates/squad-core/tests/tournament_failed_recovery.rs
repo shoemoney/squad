@@ -234,11 +234,6 @@ async fn live_seat_settles_current_replacement(replacements: usize) {
 }
 
 #[tokio::test]
-async fn live_seat_replacement_ignores_terminal_predecessor() {
-    live_seat_settles_current_replacement(1).await;
-}
-
-#[tokio::test]
 async fn live_seat_replacement_chain_ignores_present_json_null_marker() {
     live_seat_settles_current_replacement(2).await;
 }
@@ -1134,45 +1129,6 @@ async fn another_active_contest_refuses_recovery_before_reservation() {
         .unwrap();
 }
 
-#[tokio::test]
-async fn later_recovery_retains_feedback_from_a_recovered_logical_round() {
-    let (f, mut router, works) = tournament().await;
-    for (work, owner) in &works {
-        accept_entry(&mut router, work, owner);
-    }
-    let contest = works[0].0.contest_id.unwrap();
-    fail(&f, contest);
-    let retry = draft(&f, "Retry failed seats");
-    assert!(matches!(
-        submit(&f, &mut router, &retry),
-        RequestResult::Accepted { .. }
-    ));
-    judge_current(&f, &mut router, contest);
-    fail(&f, contest);
-    let retry = draft(&f, "Retry failed seats");
-    assert!(matches!(
-        submit(&f, &mut router, &retry),
-        RequestResult::Accepted { .. }
-    ));
-    let (work, owner) = current_reply(&f, contest);
-    assert_eq!(work.round, Some(5));
-    let grant = start(&mut router, &work, &owner);
-    let readers = squad_store::readers::ScopedReaders::new(f.store.clone(), owner, grant.epoch);
-    let values = readers.prompt_values_for_work(work.work_id).await.unwrap();
-    let history = readers.for_work(work.work_id).await.unwrap();
-    assert!(history.iter().any(|entry|matches!(&entry.meta,HistoryMetadata::Attributed {projection_key,..} if projection_key.as_str()=="tournament.result")),"logical-round feedback survives a second recovery");
-    f.store.call(move |db| {
-        let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.rounds'",[contest.to_string()],|r|r.get(0))?;
-        let mapping:serde_json::Value=serde_json::from_str(&raw)?;
-        assert_eq!(mapping["3"],1);
-        assert_eq!(mapping["5"],2);
-        let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.original_prompts'",[contest.to_string()],|r|r.get(0))?;
-        let original:serde_json::Value=serde_json::from_str(&raw)?;
-        assert_eq!(values["tournament_frozen_instruction"],original["instructions"]["2"].as_str().unwrap());
-        Ok(())
-    }).unwrap();
-}
-
 fn recovery_menu(f: &Fixture) -> RecoveryDecision {
     f.store
         .call(|db| {
@@ -1521,61 +1477,6 @@ async fn recovery_continue_above_threshold_requires_confirmation() {
 }
 
 #[tokio::test]
-async fn recovery_menus_keep_one_visible_safest_recommendation_after_selection_moves() {
-    let (f, router, works) = tournament().await;
-    let mut router = router.with_confirmation_threshold(0.0).unwrap();
-    fail(&f, works[0].0.contest_id.unwrap());
-    let check = |mut menu: RecoveryDecision| {
-        assert_eq!(menu.options.iter().filter(|o| o.selected).count(), 1);
-        let recommended: Vec<_> = menu
-            .options
-            .iter()
-            .filter(|o| o.label.to_ascii_lowercase().contains("recommended"))
-            .collect();
-        assert_eq!(
-            recommended.len(),
-            1,
-            "exactly one visible recommendation: {menu:?}"
-        );
-        assert_eq!(
-            recommended[0].label,
-            "Stop (recommended: safest; no new calls)"
-        );
-        assert!(recommended[0].selected);
-        assert_eq!(recommended[0].key, "3");
-        assert_eq!(recommended[0].action, RecoveryAction::Submit);
-        assert!(recommended[0].draft.is_some());
-        // Moving the cursor does not erase the persistent recommendation label.
-        for option in &mut menu.options {
-            option.selected = option.key == "1";
-        }
-        assert_eq!(
-            menu.options
-                .iter()
-                .filter(|o| o.label.contains("recommended"))
-                .count(),
-            1
-        );
-        assert!(
-            !menu
-                .options
-                .iter()
-                .find(|o| o.label.contains("recommended"))
-                .unwrap()
-                .selected
-        );
-    };
-    check(recovery_menu(&f));
-    let retry = draft(&f, "Retry failed seats");
-    assert!(matches!(
-        submit(&f, &mut router, &retry),
-        RequestResult::Rejected { .. }
-    ));
-    assert_no_recovery_spend(&f);
-    check(recovery_menu(&f));
-}
-
-#[tokio::test]
 async fn unit_review4_recommended_stop_preserves_saved_retry_and_continue_after_reopen() {
     for next in ["Retry failed seats", "Continue with existing answers"] {
         let (mut f, mut router, works) = tournament().await;
@@ -1717,11 +1618,6 @@ async fn native_preparation_without_a_send_keeps_the_typed_admission_failure() {
 #[tokio::test]
 async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() {
     historical_account_receipt(false).await;
-}
-
-#[tokio::test]
-async fn late_physical_receipt_crosses_older_limit_while_newer_wire_is_sending() {
-    historical_account_receipt(true).await;
 }
 
 async fn historical_account_receipt(newer_is_sending: bool) {

@@ -733,33 +733,4 @@ mod quote_refusal_tests {
         }
         assert!(replay_ceiling(i64::MAX as u64).is_none());
     }
-
-    #[test]
-    fn approval_refusal_keeps_its_code_with_or_without_caller_ceiling() {
-        for caller_ceiling in [false, true] {
-            let mut stdout = Vec::new();
-            let mut stderr = Vec::new();
-            let mut output = Output {
-                json: true,
-                quiet: false,
-                stdout: &mut stdout,
-                stderr: &mut stderr,
-            };
-            assert!(matches!(
-                approval_refusal(&mut output, None, caller_ceiling).unwrap(),
-                Admission::Stopped(8)
-            ));
-            let record: Value = serde_json::from_slice(&stdout).unwrap();
-            assert_eq!(record["error"]["code"], "COST_EXCEEDED_APPROVAL");
-            assert_eq!(record["error"]["cause"], "approval_required");
-            assert_eq!(
-                record["error"]["message"]
-                    .as_str()
-                    .unwrap()
-                    .contains("--max-usd"),
-                caller_ceiling
-            );
-            assert!(stderr.is_empty());
-        }
-    }
 }

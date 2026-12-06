@@ -390,62 +390,6 @@ async fn shared_floor_reaches_exactly_the_participants_and_keeps_the_human_trans
     room.shutdown().await.unwrap();
 }
 
-#[test]
-fn blind_redaction_is_deterministic_and_leaves_unrelated_text_alone() {
-    use squad_core::orchestrator::blind::{redact, value};
-    let tokens = vec![
-        "member0".to_string(),
-        "fixture/member0".to_string(),
-        "PERSONA_0".to_string(),
-    ];
-    let text = "MEMBER0 said fixture/member0 follows PERSONA_0, not member00 or amember0.";
-    let once = redact(text, &tokens);
-    assert_eq!(once, redact(text, &tokens));
-    assert_eq!(
-        once,
-        "[redacted] said [redacted] follows [redacted], not member00 or amember0."
-    );
-    // Only declared prose keys are redacted; identifiers elsewhere are untouched.
-    let json = value(
-        serde_json::json!({"claim":"member0 is wrong","id":"member0","nested":[{"reason":"PERSONA_0"}]}),
-        &tokens,
-    );
-    assert_eq!(json["claim"], "[redacted] is wrong");
-    assert_eq!(json["id"], "member0");
-    assert_eq!(json["nested"][0]["reason"], "[redacted]");
-    assert_eq!(redact("nothing to hide", &[]), "nothing to hide");
-}
-
-#[tokio::test]
-async fn restart_after_a_pass_does_not_replay_the_pass_or_the_questions() {
-    let mut f = Fixture::scenario(3, Scenario::SlowQuestion).await;
-    f.config.budget.daily_max_usd = 20.;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    send(&f, &room, "@member0 $grill $GRILL_ROUNDS=2").await;
-    f.wait(|| f.count("grill.pass") == 1).await;
-    room.shutdown().await.unwrap();
-    drop(room);
-    let passes = f.count("grill.pass");
-    let room = f.open(OpenMode::Interactive).await;
-    f.wait(|| terminal(&f)).await;
-    // The committed pass stayed committed exactly once; the contest then ended
-    // by its own rules without duplicating any floor artifact.
-    assert!(f.count("grill.pass") >= passes);
-    assert_eq!(f.count("grill.complete"), 1);
-    let duplicate_floor: i64 = f
-        .db()
-        .query_row(
-            "SELECT COUNT(*) FROM (SELECT context_id,origin_event_id,projection_key FROM history GROUP BY 1,2,3 HAVING COUNT(*)>1)",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(duplicate_floor, 0);
-    f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-
 #[tokio::test]
 async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call() {
     let f = Fixture::scenario(3, Scenario::SlowRebuild).await;

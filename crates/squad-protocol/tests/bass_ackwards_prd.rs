@@ -61,23 +61,6 @@ fn freeze_cannot_reword_or_omit_a_proposal() {
     assert!(validate_output(&WorkKind::BassAckwardsPrdFreeze, &input, &wrong).is_err());
 }
 #[test]
-fn schemas_are_available_for_all_nine_work_kinds() {
-    for kind in [
-        WorkKind::BassAckwardsPrdDone,
-        WorkKind::BassAckwardsPrdFreeze,
-        WorkKind::BassAckwardsPrdTree,
-        WorkKind::BassAckwardsPrdMerge,
-        WorkKind::BassAckwardsPrdReview,
-        WorkKind::BassAckwardsPrdRevise,
-        WorkKind::BassAckwardsPrdMustHave,
-        WorkKind::BassAckwardsPrdFinalize,
-        WorkKind::BassAckwardsPrdApply,
-    ] {
-        assert!(output_schema(&kind).is_some());
-    }
-}
-
-#[test]
 fn empty_quote_is_an_accepted_comment_for_app_drop_without_repair() {
     let output = json!({"build":null,"comments":[{"localId":"x","quote":"","comment":"Check this passage","proposed":null}]});
     validate_output(

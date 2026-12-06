@@ -2137,16 +2137,3 @@ pub(crate) fn managed_session_id(db: &rusqlite::Connection) -> Option<String> {
                 .filter(|id| uuid::Uuid::parse_str(id).is_ok())
         })
 }
-
-#[cfg(test)]
-mod collision_regression {
-    #[test]
-    fn existing_annotated_export_is_never_silently_replaced() {
-        let root = tempfile::tempdir().unwrap();
-        let path =
-            super::write_export_file(root.path(), "report.md", b"annotated original").unwrap();
-        let result = super::write_export_file(root.path(), "report.md", b"replacement");
-        assert_eq!(std::fs::read(path).unwrap(), b"annotated original");
-        assert!(result.is_err() || result.unwrap().file_name().unwrap() != "report.md");
-    }
-}

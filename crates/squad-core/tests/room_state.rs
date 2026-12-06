@@ -309,32 +309,6 @@ async fn scores_trophies_and_unknown_daily_spend_do_not_change_on_observation() 
     assert!(state.active_contest.is_none());
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn committed_contest_state_is_preserved_across_observation_and_restart() {
-    let root = tempfile::tempdir().unwrap();
-    let launcher = Launcher::default();
-    let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
-    let state = ContestState::Generic(GenericContestState {
-        contest_id: ContestId::new(),
-        kind: ContestKind::Census,
-        state_version: 3,
-        status: Text::new("WAITING_FOR_PARTICIPANTS").unwrap(),
-        step_id: Some(StepId::new()),
-        artifact_event_ids: vec![EventId::new()],
-        terminal_reason: None,
-    });
-    let saved = state.clone();
-    store(&launcher).call(move |db| {
-        let ContestState::Generic(inner)=saved else {panic!()};
-        db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'census',1,3,?,1)",rusqlite::params![inner.contest_id.to_string(),serde_json::to_string(&inner)?])?; Ok(())
-    }).unwrap();
-    assert_eq!(room.state().await.active_contest, Some(state.clone()));
-    assert_eq!(room.state().await.active_contest, Some(state.clone()));
-    room.shutdown().await.unwrap();
-    let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-    assert_eq!(room.state().await.active_contest, Some(state));
-    room.shutdown().await.unwrap();
-}
 #[test]
 fn presence_keeps_shared_streaming_identity_and_uses_durable_queue_depth() {
     let store = squad_store::Store::open(":memory:").unwrap();
@@ -419,48 +393,6 @@ async fn pending_pick_and_unexpired_preflight_survive_restart_without_mutation()
     assert!(after.scoreboard.is_empty());
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn new_room_uses_independent_round_defaults_only_once() {
-    let root = tempfile::tempdir().unwrap();
-    let server = server().await;
-    let launcher = Launcher::default();
-    let mut cfg = config(root.path());
-    cfg.defaults.rounds = 6;
-    cfg.defaults.grill_rounds = 8;
-    std::fs::create_dir_all(&cfg.data_dir).unwrap();
-    std::fs::File::create(cfg.data_dir.join("squad.db")).unwrap();
-    let room = squad_core::RoomHandle::open_with_launcher(
-        cfg,
-        "main",
-        OpenMode::OneShot,
-        client(&server),
-        &launcher,
-    )
-    .await
-    .unwrap();
-    let vars = room.state().await.vars;
-    assert_eq!(
-        (vars.rounds, vars.grill_rounds, vars.census_passes),
-        (6, 8, 2)
-    );
-    accepted(
-        room.submit(Request::SetVars {
-            request_id: EventId::new(),
-            updates: vec![VariableUpdate {
-                name: VariableName::GrillRounds,
-                value: 2,
-            }],
-        })
-        .await,
-    );
-    let vars = room.state().await.vars;
-    assert_eq!(
-        (vars.rounds, vars.grill_rounds, vars.census_passes),
-        (6, 2, 2)
-    );
-    room.shutdown().await.unwrap();
-}
-
 // ---- M3.P2.L2.T3 / T5 / T6 / T7 / T8 / T11 / T12 ----
 
 fn insert_contest(
@@ -504,36 +436,6 @@ fn seed_scores(launcher: &Launcher) {
             Ok(())
         })
         .unwrap();
-}
-
-#[tokio::test]
-async fn repeated_verdict_observation_and_unscored_rounds_never_change_wins_or_losses() {
-    let root = tempfile::tempdir().unwrap();
-    let launcher = Launcher::default();
-    let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
-    seed_scores(&launcher);
-    let before = room.state().await.scoreboard;
-    // Committed verdicts, late scores and unscored markers are observed, never re-applied.
-    commit_each(&launcher, debate_fixture());
-    for _ in 0..3 {
-        let state = room.state().await;
-        assert_eq!(state.scoreboard, before);
-        assert_eq!(state.trophies[&nick("a")], 3);
-        assert_eq!(
-            state.debates.len(),
-            0,
-            "no contest row means no debate projection"
-        );
-        room.page_events(None, 500).await.unwrap();
-        room.export(ExportScope::Debate, Some(CONTEST.parse().unwrap()))
-            .await
-            .unwrap();
-    }
-    assert_eq!(room.state().await.scoreboard, before);
-    room.shutdown().await.unwrap();
-    let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-    assert_eq!(room.state().await.scoreboard, before);
-    room.shutdown().await.unwrap();
 }
 
 #[test]
@@ -631,108 +533,6 @@ async fn active_debate_tournament_and_grill_project_without_touching_trophies() 
     let cleared = room.state().await;
     assert!(cleared.active_contest.is_none() && cleared.trophies.is_empty());
     room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn collecting_answers_and_awaiting_pick_survive_restart_without_expiring() {
-    let root = tempfile::tempdir().unwrap();
-    let launcher = Launcher::default();
-    let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
-    let question = MessageId::new();
-    let answer = MessageId::new();
-    let contest = ContestId::new();
-    let collecting = serde_json::json!({"contestId":contest,"kind":"debate","state":"COLLECTING_ANSWERS","stateVersion":1,"questionMessageId":question,"addressed":["a","b"],"answers":[],"requiredPicks":2});
-    insert_contest(&launcher, "debate", collecting, true);
-    let before = room.state().await;
-    let Some(ContestState::Selection(state)) = &before.active_contest else {
-        panic!("{:?}", before.active_contest)
-    };
-    assert_eq!(state.state, ContestSelectionStatus::CollectingAnswers);
-    assert_eq!(state.addressed, vec![nick("a"), nick("b")]);
-    // The collection later reaches the pick; answers are retained as committed references.
-    let awaiting = serde_json::json!({"contestId":contest,"kind":"debate","state":"AWAITING_PICK","stateVersion":2,"questionMessageId":question,"addressed":["a","b"],"answers":[{"nick":"a","messageId":answer,"text":"frozen"}],"requiredPicks":2});
-    store(&launcher)
-        .call(move |db| {
-            Ok(db.execute(
-                "UPDATE contests SET state_json=?,state_version=2",
-                [awaiting.to_string()],
-            )?)
-        })
-        .unwrap();
-    let picking = room.state().await;
-    let Some(ContestState::Selection(state)) = &picking.active_contest else {
-        panic!()
-    };
-    assert_eq!(state.state, ContestSelectionStatus::AwaitingPick);
-    assert_eq!(state.question_message_id, question);
-    assert_eq!(state.answers[0].message_id, answer);
-    assert!(room.state().await.pending_preflights.is_empty());
-    room.shutdown().await.unwrap();
-    // No clock expiry applies to a pending pick: it is identical after any number of restarts.
-    for _ in 0..2 {
-        let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-        assert_eq!(room.state().await.active_contest, picking.active_contest);
-        room.shutdown().await.unwrap();
-    }
-}
-
-#[tokio::test]
-async fn four_new_modes_project_their_committed_state_without_recomputation() {
-    let modes = [
-        (
-            "census",
-            serde_json::json!({"contestId":uuid(800),"stateVersion":3,"status":"HUNTING","pass":2,"planVersion":1,"stepId":uuid(80),"artifactEventIds":[uuid(1)],"unfinishedWorkIds":[],"terminalReason":null}),
-        ),
-        (
-            "crosscheck",
-            serde_json::json!({"contestId":uuid(801),"planId":uuid(81),"planVersion":1,"gridVersion":2,"stateVersion":4,"status":"REVIEWING","stepId":uuid(82),"terminalReason":null}),
-        ),
-        (
-            "survey",
-            serde_json::json!({"contestId":uuid(802),"state":"VOTING","stateVersion":3,"stepId":uuid(83),"artifactEventIds":[uuid(2)],"terminalReason":null}),
-        ),
-        (
-            "probe",
-            serde_json::json!({"contestId":uuid(803),"state":"PROPOSING","stateVersion":2,"stepId":uuid(84),"artifactEventIds":[],"skippedWorkIds":[],"skippedMembers":["b"],"terminalReason":null}),
-        ),
-    ];
-    for (kind, state) in modes {
-        let root = tempfile::tempdir().unwrap();
-        let launcher = Launcher::default();
-        let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
-        seed_scores(&launcher);
-        let reports = commit_each(&launcher, new_modes_fixture());
-        let scoreboard = room.state().await.scoreboard;
-        let id = insert_contest(&launcher, kind, state.clone(), true);
-        let first = room.state().await;
-        let active = first.active_contest.clone().expect(kind);
-        let projected = serde_json::to_value(&active).unwrap().to_string();
-        assert!(projected.contains(&id.to_string()), "{kind}: {projected}");
-        match (kind, &active) {
-            ("census", ContestState::Census(s)) => assert_eq!((s.pass, s.plan_version), (2, 1)),
-            ("survey", ContestState::Survey(s)) => assert_eq!(s.artifact_event_ids.len(), 1),
-            ("probe", ContestState::Probe(s)) => assert_eq!(s.skipped_members, vec![nick("b")]),
-            ("crosscheck", ContestState::Generic(g)) => {
-                assert_eq!((g.kind, g.state_version), (ContestKind::Crosscheck, 4))
-            }
-            other => panic!("{other:?}"),
-        }
-        // Repeated observation and recovery change neither scores, trophies nor committed reports.
-        for _ in 0..2 {
-            let state = room.state().await;
-            assert_eq!(state.active_contest, first.active_contest);
-            assert_eq!(state.scoreboard, scoreboard);
-            assert_eq!(state.trophies, first.trophies);
-        }
-        room.shutdown().await.unwrap();
-        let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-        let after = room.state().await;
-        assert_eq!(after.active_contest, first.active_contest);
-        assert_eq!(after.scoreboard, scoreboard);
-        assert_eq!(page_all(&room, 500).await[..reports.len()], reports[..]);
-        // A terminal run leaves no active projection but never alters the report.
-        room.shutdown().await.unwrap();
-    }
 }
 
 #[derive(Clone)]

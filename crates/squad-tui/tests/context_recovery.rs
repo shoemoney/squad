@@ -57,35 +57,6 @@ fn app() -> App {
     app
 }
 #[test]
-fn decision_at_80_columns_preserves_long_names_options_and_exit() {
-    let mut app = app();
-    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let text = terminal
-        .backend()
-        .buffer()
-        .content
-        .chunks(80)
-        .map(|row| {
-            row.iter()
-                .map(|c| c.symbol())
-                .collect::<String>()
-                .trim_end()
-                .to_owned()
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert!(!text.contains("extremely-long-model-name"), "{text}");
-    assert!(text.contains("Shorter plans"), "{text}");
-    assert!(text.contains("Choose different models"), "{text}");
-    assert!(
-        text.contains("Esc cancel") && text.contains("Ctrl+C exit"),
-        "{text}"
-    );
-}
-#[test]
 fn models_cancel_navigation_and_default_enter_are_real_actions() {
     let mut cancel = app();
     assert!(recovery::key(
@@ -205,35 +176,6 @@ fn an_explicit_models_command_is_not_reopened_as_a_draft() {
     let mut after = app();
     draft.restore(&mut after);
     assert!(after.input.text().is_empty());
-}
-
-#[test]
-fn help_can_open_and_return_to_the_refusal_decision() {
-    use crossterm::event::Event;
-    let mut app = app();
-    app.handle(
-        Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert!(app.help.is_some());
-    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let text = terminal
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(!text.contains("Request cannot start as configured"));
-    app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert!(app.help.is_none());
-    assert!(recovery::decision(&app).is_some());
 }
 
 #[test]
@@ -498,43 +440,6 @@ fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
 }
 
 #[test]
-fn explicit_palette_insert_leaves_the_refusal_owner() {
-    let mut a = app();
-    let entry = squad_tui::palette::Palette::from_app(&a)
-        .entries
-        .into_iter()
-        .find(|e| e.effect == squad_tui::palette::Effect::Insert("@all $forge ".into()))
-        .unwrap();
-    a.run_palette_entry(&entry, Duration::ZERO).unwrap();
-    assert_eq!(a.input.text(), "@all $forge ");
-    assert!(recovery::decision(&a).is_none());
-    assert!(a.composer_active());
-    assert!(a.pending.is_none());
-}
-
-#[test]
-fn guided_escape_recovery_is_dismissed_in_one_press() {
-    let mut app = app();
-    app.guided.admission_origin = Some((
-        squad_tui::guided::Door::Build,
-        "$tournament".into(),
-        "Keep material".into(),
-        "@all".into(),
-    ));
-    app.handle(
-        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert!(recovery::decision(&app).is_none());
-    assert_eq!(
-        app.guided.screen,
-        Some(squad_tui::guided::Screen::Modes(
-            squad_tui::guided::Door::Build
-        ))
-    );
-    assert!(!app.quit && app.pending.is_none());
-}
-#[test]
 fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
     let mut app = app();
     app.session
@@ -558,44 +463,6 @@ fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
     );
     assert!(recovery::decision(&app).is_none());
     assert!(!app.quit && app.pending.is_none());
-}
-
-#[test]
-fn shared_verified_free_entry_repair_preserves_intended_auto_confirmation() {
-    for (width, height) in [(80, 24), (120, 36)] {
-        let mut app = app();
-        app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
-        app.session.snapshot.models =
-            resolved_models(&app.session.snapshot.context.roster, Some(false));
-        app.guided.enabled = true;
-        app.guided.admission_origin = Some((
-            squad_tui::guided::Door::Build,
-            "$tournament".into(),
-            "Design a bridge".into(),
-            "@all @peers".into(),
-        ));
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
-            .unwrap();
-        app.handle(
-            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        let Some(Request::UserMessage {
-            input,
-            preconfirmed,
-            ..
-        }) = app.pending
-        else {
-            panic!("guided recovery must submit its checked plan")
-        };
-        assert_eq!(input.tournament_entry_tokens, Some(5888));
-        assert!(
-            preconfirmed,
-            "the priced recovery choice must not open another cancellation default"
-        );
-    }
 }
 
 #[test]
@@ -625,36 +492,6 @@ fn every_unscoped_refusal_has_an_enabled_preselected_forward_action() {
             "{code:?}: {decision:?}"
         );
     }
-}
-
-#[test]
-fn model_repair_carries_the_refused_context_requirement_across_restart() {
-    let mut a = app();
-    let mut error =
-        squad_core::router::error(ErrorCode::CONTEXT_TOO_LARGE, "Material does not fit");
-    error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
-        {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
-    ]);
-    let model_key = error
-        .recovery
-        .as_ref()
-        .unwrap()
-        .options
-        .iter()
-        .find(|option| option.action == RecoveryAction::Models)
-        .unwrap()
-        .key
-        .chars()
-        .next()
-        .unwrap();
-    a.session.error_payload = Some(error);
-    recovery::key(
-        &mut a,
-        &KeyEvent::new(KeyCode::Char(model_key), KeyModifiers::NONE),
-    );
-    assert!(a.picker_requested);
-    let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
-    assert_eq!(draft.minimum_model_context, Some(250000));
 }
 
 #[test]

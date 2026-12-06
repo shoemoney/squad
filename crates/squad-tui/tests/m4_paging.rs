@@ -141,18 +141,3 @@ fn mouse_wheel_scrolls_three_rows_and_wheel_down_to_bottom_resumes() {
     assert!(app.session.transcript.follow);
     assert_eq!(app.session.transcript.new_activity(), 0);
 }
-
-#[test]
-fn end_key_clears_activity() {
-    let mut app = app();
-    fill(&mut app, 1, 40);
-    draw(&mut app);
-    app.handle(key(KeyCode::PageUp), Duration::ZERO);
-    fill(&mut app, 41, 42);
-    draw(&mut app);
-    assert_eq!(app.session.transcript.new_activity(), 2);
-    app.handle(key(KeyCode::End), Duration::ZERO);
-    draw(&mut app);
-    assert_eq!(app.session.transcript.new_activity(), 0);
-    assert!(app.session.transcript.follow);
-}

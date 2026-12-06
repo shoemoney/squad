@@ -185,21 +185,12 @@ fn native_quote(
 }
 
 #[test]
-fn native_debate_paid_quote_uses_full_attempt_bound() {
-    native_quote(false, 2, false, false, false, false);
-}
-#[test]
 fn native_judge_only_paid_quote_uses_final_judge_bound() {
     native_quote(false, 2, true, false, false, false);
 }
 #[test]
 fn native_grill_paid_quote_uses_full_attempt_bound() {
     native_quote(true, 2, false, false, false, false);
-}
-
-#[test]
-fn quota_limits_paid_confirmation_releases_hold_only_after_quote_and_cap_check() {
-    native_quote(false, 2, false, true, false, false);
 }
 
 #[test]

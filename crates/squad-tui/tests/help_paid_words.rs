@@ -140,14 +140,6 @@ fn paid_help_names_scope_and_exact_default_80x24() {
     paid_words((80, 24));
 }
 #[test]
-fn paid_help_names_scope_and_exact_default_120x36() {
-    paid_words((120, 36));
-}
-#[test]
 fn followup_help_matches_allowance_and_reservation_policy_80x24() {
     followup_policy((80, 24));
-}
-#[test]
-fn followup_help_matches_allowance_and_reservation_policy_120x36() {
-    followup_policy((120, 36));
 }

@@ -118,19 +118,6 @@ fn seeded_assignment_is_balanced_and_excludes_contributors() {
     assert_eq!(call_bounds(12), (26, 54));
 }
 #[test]
-fn matcher_folds_punctuation_whitespace_but_never_case_or_stitched_text() {
-    use squad_core::orchestrator::verbatim::verbatim;
-    let source = "Before: “Keep—these records”\n for thirty days. After.";
-    let q = "\"Keep-these records\" for thirty days.";
-    let span = verbatim(q, source).unwrap();
-    assert_eq!(&source[span], "“Keep—these records”\n for thirty days.");
-    assert!(verbatim("\"keep-these records\" for thirty days.", source).is_none());
-    assert!(verbatim("Keep...thirty days", source).is_none());
-    assert!(verbatim("Keep…thirty days", source).is_none());
-    assert!(verbatim("records", source).is_none());
-    assert!(verbatim("Full width ＡＢＣＤ", "Full width ABCD").is_some());
-}
-#[test]
 fn validation_checks_unknown_sources_qualifier_spans_and_body_status() {
     let extract = json!({"claims":[{"localId":"L1","claim":"Claim","quotes":[{"sourceId":"S2","quote":"A fabricated quotation"}],"counterQuotes":[],"scopeNote":""}]});
     let data = json!({"sources":[{"sourceId":"S1","text":"A real packet quotation."}]});

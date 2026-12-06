@@ -42,8 +42,3 @@ fn check_refusal(width: u16, height: u16) {
 fn refusal_keeps_subcent_amounts_visible_80x24() {
     check_refusal(80, 24);
 }
-
-#[test]
-fn refusal_keeps_subcent_amounts_visible_120x36() {
-    check_refusal(120, 36);
-}

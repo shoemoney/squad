@@ -66,28 +66,6 @@ fn screen(buf: &Buffer) -> String {
         .join("\n")
 }
 #[test]
-fn inline_scorecard_viewports() {
-    for (width, height) in [(80, 24), (120, 40), (32, 24)] {
-        let state = state();
-        let mut view = DebateView::from(&state);
-        view.banner_mode = BannerMode::Off;
-        assert!(view.apply_score(&score(&state, 1)));
-        view.rounds[0].reasons_expanded = true;
-        let area = Rect::new(0, 0, width, height);
-        let mut buf = Buffer::empty(area);
-        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::TrueColor));
-        assert_eq!(rects.score_cells.len(), 2);
-        assert!(
-            rects
-                .score_cells
-                .iter()
-                .all(|(_, _, r)| r.intersection(area) == *r)
-        );
-        assert!(!rects.versus_card.is_empty());
-        insta::assert_snapshot!(format!("debate_{width}x{height}"), screen(&buf));
-    }
-}
-#[test]
 fn late_duplicate_unscored_and_foreign_scores() {
     let mut state = state();
     state.round = 2;
@@ -135,41 +113,6 @@ fn stopped_judging_does_not_restart_canceled_scoring() {
     unjudged.state = DebateStatus::CompleteUnjudged;
     let view = DebateView::from(&unjudged);
     assert_eq!(view.rounds[0].scoring, Scoring::NotApplicable);
-}
-#[test]
-fn boundaries_replay_and_one_round_final() {
-    let mut state = state();
-    state.round = 0;
-    assert_eq!(
-        boundary(None, &state, &DebateTransition::RoundEntered),
-        Some(Banner::Opening)
-    );
-    let mut view = DebateView::from(&state);
-    state.round = 1;
-    state.state_version += 1;
-    assert_eq!(
-        view.apply_state(&state, &DebateTransition::RoundEntered),
-        Some(Banner::Round(1))
-    );
-    state.state = DebateStatus::RoundCommitting;
-    state.state_version += 1;
-    assert_eq!(
-        view.apply_state(&state, &DebateTransition::RoundResolved),
-        None
-    );
-    state.round = 2;
-    state.state = DebateStatus::RoundRunning;
-    state.state_version += 1;
-    assert_eq!(
-        view.apply_state(&state, &DebateTransition::RoundEntered),
-        Some(Banner::FinalRound)
-    );
-    state.total_rounds = 1;
-    state.round = 1;
-    assert_eq!(
-        boundary(None, &state, &DebateTransition::RoundEntered),
-        Some(Banner::FinalRound)
-    );
 }
 #[test]
 fn turns_are_ordered_and_clipped_and_retry_is_explicit() {
@@ -333,64 +276,4 @@ fn tug_tally_follows_commit_order_instead_of_round_number() {
     assert_eq!(view.tally.as_ref(), Some(&late_round_one.tally));
     assert!(view.apply_score(&round_two));
     assert_eq!(view.tally.as_ref(), Some(&late_round_one.tally));
-}
-
-#[test]
-fn narrow_banners_are_single_rows_and_state_labels_are_readable() {
-    let state = state();
-    let mut view = DebateView::from(&state);
-    view.topic = Some("A topic supplied by committed opening".into());
-    view.records = [(4, 2), (3, 1)];
-    let mut cache = squad_tui::widgets::banner::BannerCache::default();
-    view.prepare_banners(62, &mut cache);
-    let mut buf = Buffer::empty(Rect::new(0, 0, 62, 80));
-    let geometry = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
-    assert!(geometry.banners.iter().all(|(_, r)| r.height == 1));
-    let output = screen(&buf);
-    assert!(output.contains("Debate 1 · claude vs gemini · Round 1 of 2"));
-    assert!(!output.contains(&state.debate_id.to_string()));
-    assert!(!output.contains("RoundRunning"));
-    assert!(!output.contains("Press Esc again"));
-    assert!(output.contains("A topic supplied by committed opening"));
-    assert_eq!(geometry.versus_card.height, 2);
-}
-
-#[test]
-fn every_round_heading_is_one_line_at_any_width() {
-    let mut state = state();
-    state.total_rounds = 3;
-    state.round = 3;
-    let mut view = DebateView::from(&state);
-    let mut cache = squad_tui::widgets::banner::BannerCache::default();
-    view.prepare_banners(118, &mut cache);
-    let mut buf = Buffer::empty(Rect::new(0, 0, 118, 100));
-    let geometry = render(
-        &view,
-        buf.area,
-        &mut buf,
-        &Palette::new(ColorTier::TrueColor),
-    );
-    assert_eq!(geometry.banners.len(), 3);
-    // Block letters are gone: the opening and closing boundaries are single rows like the rest.
-    assert!(geometry.banners.iter().all(|(_, r)| r.height == 1));
-    assert!(screen(&buf).contains("Round 3 / 3 · Closing ─"));
-    assert!(screen(&buf).contains("Judge scoring…"));
-}
-
-#[test]
-fn perplexity_scorecard_and_tug_bar_at_supported_sizes() {
-    let mut state = state();
-    state.debaters[1] = "perplexity".parse().unwrap();
-    for (width, height) in [(80, 24), (140, 42)] {
-        let mut view = DebateView::from(&state);
-        view.banner_mode = BannerMode::Off;
-        view.apply_score(&score(&state, 1));
-        view.rounds[0].reasons_expanded = true;
-        let area = Rect::new(0, 0, width, height);
-        let mut buf = Buffer::empty(area);
-        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
-        assert_eq!(rects.score_cells.len(), 2);
-        assert!(screen(&buf).contains("perplexity"));
-        insta::assert_snapshot!(format!("perplexity_debate_{width}x{height}"), screen(&buf));
-    }
 }

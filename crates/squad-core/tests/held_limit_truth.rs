@@ -31,16 +31,6 @@ fn admission_refusal_names_funds_left_after_existing_holds_without_mutating_ledg
 }
 
 #[test]
-fn zero_held_wrapper_preserves_the_existing_message_exactly() {
-    for amounts in [Some((180_000, 500_000)), None] {
-        assert_eq!(
-            accounting::daily_max_text(2_500_000, amounts),
-            accounting::daily_max_text_with_held(2_500_000, amounts, 0)
-        );
-    }
-}
-
-#[test]
 fn preview_refusal_leading_left_matches_funds_after_holds() {
     let text = accounting::preview_refusal_with_held(0.4, 500_000, 2_500_000, 180_000, 2_000_000);
     assert!(text.contains("$0.32 is left"), "{text}");

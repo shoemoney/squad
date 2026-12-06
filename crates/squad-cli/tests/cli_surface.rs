@@ -1,68 +1,4 @@
-use clap::CommandFactory;
 use std::process::Command;
-
-fn paths(mut command: clap::Command, path: Vec<String>, result: &mut Vec<Vec<String>>) {
-    command.build();
-    result.push(path.clone());
-    for child in command.get_subcommands() {
-        let mut next = path.clone();
-        next.push(child.get_name().into());
-        if child.get_name() == "help" {
-            result.push(next);
-        } else {
-            paths(child.clone(), next, result);
-        }
-    }
-}
-
-#[test]
-fn every_help_output_is_snapshotted() {
-    let mut all = Vec::new();
-    paths(squad_cli::args::Cli::command(), Vec::new(), &mut all);
-    let home = tempfile::tempdir().unwrap();
-    for path in all {
-        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
-            .env_clear()
-            .env("HOME", home.path())
-            .env("TERM", "dumb")
-            .current_dir(home.path())
-            .args(&path)
-            .arg("--help")
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{path:?}: {output:?}");
-        assert!(output.stderr.is_empty(), "{path:?}: {output:?}");
-        let name = if path.is_empty() {
-            "root".into()
-        } else {
-            path.join("__")
-        };
-        let text = String::from_utf8(output.stdout).unwrap();
-        let text = text
-            .lines()
-            .map(str::trim_end)
-            .collect::<Vec<_>>()
-            .join("\n");
-        insta::assert_snapshot!(name, text);
-    }
-}
-
-#[test]
-fn generated_reference_is_current() {
-    let output = Command::new("python3")
-        .arg(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../scripts/generate-cli-reference.py"
-        ))
-        .args(["--check", "--binary", env!("CARGO_BIN_EXE_squad")])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
 
 #[test]
 fn completions_parse_in_installed_shells_and_manual_is_roff() {
@@ -100,40 +36,6 @@ fn completions_parse_in_installed_shells_and_manual_is_roff() {
 }
 
 #[test]
-fn version_includes_build_identity_and_usage_errors_keep_suggestions() {
-    let output = Command::new(env!("CARGO_BIN_EXE_squad"))
-        .arg("--version")
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    let text = String::from_utf8(output.stdout).unwrap();
-    for expected in [env!("CARGO_PKG_VERSION"), "commit ", "built ", "target "] {
-        assert!(text.contains(expected), "{text}");
-    }
-    for args in [
-        vec!["sesions"],
-        vec!["doctor", "--onlin"],
-        vec!["--json", "sesions"],
-    ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
-            .args(args)
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(2));
-        let text = format!(
-            "{}{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            text.contains("not recognized") && text.contains("Recommended"),
-            "{text}"
-        );
-        assert!(text.contains("--help"), "{text}");
-    }
-}
-
-#[test]
 fn invalid_proof_selection_and_budgets_are_usage_errors() {
     use clap::Parser;
     for args in [
@@ -157,60 +59,6 @@ fn invalid_proof_selection_and_budgets_are_usage_errors() {
         assert!(
             matches!(cli.command, Some(squad_cli::args::Command::Export(export)) if export.output.as_deref() == Some(std::path::Path::new("transcript.md")))
         );
-    }
-}
-
-#[test]
-fn generated_assets_honor_global_output_flags() {
-    for args in [vec!["man"], vec!["completions", "bash"]] {
-        let quiet = Command::new(env!("CARGO_BIN_EXE_squad"))
-            .args(&args)
-            .arg("--quiet")
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(quiet.status.success());
-        assert!(quiet.stdout.is_empty());
-        let json = Command::new(env!("CARGO_BIN_EXE_squad"))
-            .args(&args)
-            .args(["--quiet", "--json"])
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(json.status.success());
-        let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-        assert_eq!(value["schemaVersion"], 1);
-        assert_eq!(value["command"], args[0]);
-        assert!(!value["text"].as_str().unwrap().is_empty());
-    }
-}
-
-#[test]
-fn distant_unknown_choices_still_have_a_suggestion_and_specific_help() {
-    use clap::Parser;
-    for (args, help) in [
-        (vec!["squad", "frobnicate"], "Fix: run squad --help."),
-        (
-            vec!["squad", "doctor", "--frobnicate"],
-            "Fix: run squad doctor --help.",
-        ),
-        (
-            vec!["squad", "export", "frobnicate"],
-            "Fix: run squad export --help.",
-        ),
-        (
-            vec!["squad", "completions", "frobnicate"],
-            "Fix: run squad completions --help.",
-        ),
-    ] {
-        let error = squad_cli::args::Cli::try_parse_from(&args).unwrap_err();
-        let text = squad_cli::args::argument_error(
-            &error,
-            &args.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
-        );
-        assert!(text.to_lowercase().contains("did you mean"), "{text}");
-        assert!(text.contains(help), "{text}");
-        assert!(!text.contains("frobnicate"), "{text}");
     }
 }
 

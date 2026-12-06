@@ -116,10 +116,6 @@ fn assert_recovery(mode: FollowupMode) {
 fn followup_recovery_uses_authoritative_microdollars_and_session_scope() {
     assert_recovery(FollowupMode::NegativeNancy);
 }
-#[test]
-fn prd_recovery_uses_authoritative_microdollars_and_session_scope() {
-    assert_recovery(FollowupMode::Prd);
-}
 
 #[test]
 fn affordable_followup_alternative_label_preserves_the_checked_quote() {

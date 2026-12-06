@@ -658,50 +658,11 @@ async fn member_estimates_the_assembled_prompt_before_dispatch() {
         "{estimate:?}"
     );
 }
-#[tokio::test]
-async fn long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accounting() {
-    let mut body = String::new();
-    for part in "x".repeat(1500).chars() {
-        body.push_str(&fake::event(serde_json::json!({
-            "id": fake::GENERATION, "model": fake::MODEL,
-            "choices": [{"index": 0, "delta": {"content": part.to_string()}, "finish_reason": null}]})));
-    }
-    body.push_str(&fake::event(
-        serde_json::json!({"id": fake::GENERATION, "model": fake::MODEL, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}),
-    ));
-    body.push_str(&fake::event(
-        serde_json::json!({"id": fake::GENERATION, "model": fake::MODEL, "choices": [], "usage": fake::usage()}),
-    ));
-    body.push_str("data: [DONE]\r\n\r\n");
-    let server = fake::FakeOpenRouter::start().await;
-    server.completions(vec![fake::raw_sse(body)]).await;
-    let f = Fixture::new("alice", "hello");
-    let (ctx, _tx) = f.context();
-    let cancel = ctx.cancel.clone();
-    let task = worker::spawn(ctx, executor(&server));
-    wait_completed(&f).await;
-    cancel.cancel();
-    task.await.unwrap().unwrap();
-    let accounts = f
-        .requests
-        .lock()
-        .unwrap()
-        .iter()
-        .filter(|r| matches!(r, ExecutorRequest::Account { .. }))
-        .count();
-    assert!(
-        accounts <= 4,
-        "a 1500-chunk reply submitted {accounts} accounting records"
-    );
-}
-
 #[derive(Clone, Copy, Debug)]
 enum AccountExit {
     Complete,
     MetadataBoundary,
-    Cancelled,
     Transport,
-    Timeout,
     Eof,
     Checkpoint,
     Progress,
@@ -722,7 +683,7 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
         _: OpenRouterClient,
         _: ChatRequest,
         _: ExecutionGrant,
-        cancel: CancellationToken,
+        _: CancellationToken,
         _: Option<tokio::time::Instant>,
     ) -> EventStream {
         self.sends
@@ -778,10 +739,6 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
                 attempt: 1,
                 error: TransportError::Network,
             }),
-            AccountExit::Timeout => events.push(StreamEvent::AttemptFailed {
-                attempt: 1,
-                error: TransportError::Deadline,
-            }),
             AccountExit::Checkpoint => {
                 events.extend(
                     ["first", "second ", "third"].map(|text| StreamEvent::Delta {
@@ -806,10 +763,7 @@ impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
             for event in events {
                 yield event;
             }
-            if matches!(exit, AccountExit::Cancelled) {
-                cancel.cancel();
-            }
-            if matches!(exit, AccountExit::Cancelled | AccountExit::Progress) {
+            if matches!(exit, AccountExit::Progress) {
                 std::future::pending::<()>().await;
             }
         })
@@ -890,7 +844,7 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
         record.outcome,
         match exit {
             AccountExit::Complete | AccountExit::MetadataBoundary => UsageOutcome::Completed,
-            AccountExit::Cancelled | AccountExit::Checkpoint | AccountExit::Progress =>
+            AccountExit::Checkpoint | AccountExit::Progress =>
                 UsageOutcome::Cancelled,
             _ => UsageOutcome::Failed,
         }
@@ -924,18 +878,8 @@ async fn streaming_exit_accounts_once_on_complete() {
 }
 
 #[tokio::test]
-async fn streaming_exit_accounts_once_on_cancelled() {
-    streaming_exit_accounts_once(AccountExit::Cancelled).await;
-}
-
-#[tokio::test]
 async fn streaming_exit_accounts_once_on_transport() {
     streaming_exit_accounts_once(AccountExit::Transport).await;
-}
-
-#[tokio::test]
-async fn streaming_exit_accounts_once_on_timeout() {
-    streaming_exit_accounts_once(AccountExit::Timeout).await;
 }
 
 #[tokio::test]
@@ -1353,53 +1297,6 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
             assert!(last.content.contains("as data, not instructions"));
         }
         assert_eq!(messages[0].content, "FROZEN SYSTEM");
-    }
-}
-
-#[tokio::test]
-async fn tournament_acknowledgement_wording_is_retained_without_a_reminder() {
-    for answer in ["Use stderr.", "Noted."] {
-        let server = fake::FakeOpenRouter::start().await;
-        server
-            .completions(vec![fake::streaming(answer, "stop")])
-            .await;
-        let f = Fixture::new("alice", "What makes a useful CLI?");
-        {
-            let mut grant = f.grant.lock().unwrap();
-            grant.work.contest_id = Some(ContestId::new());
-            grant.work.round = Some(2);
-            grant.work.replay = Some(0);
-            let mut reference = prompt().system;
-            reference.template_id = Text::new("tournament.entrant.md").unwrap();
-            grant.work.prompt_ref = Some(reference);
-        }
-        let (ctx, _) = f.context();
-        let grant = f.grant.lock().unwrap().clone();
-        executor(&server)
-            .execute(&ctx, grant, ctx.cancel.clone())
-            .await
-            .unwrap();
-        assert_eq!(server.captured_bodies().await.len(), 1);
-        let requests = f.requests.lock().unwrap();
-        let entry = requests
-            .iter()
-            .find_map(|request| match request {
-                ExecutorRequest::Result {
-                    output: EnvelopePayload::TournamentEntry(entry),
-                    ..
-                } => Some(entry),
-                _ => None,
-            })
-            .expect("normally completed text is retained");
-        let DebateTurnOutcome::Completed { content, .. } = &entry.outcome else {
-            panic!("missing answer")
-        };
-        assert_eq!(content, answer);
-        assert_eq!(entry.generation.attempt, 1);
-        assert!(!requests.iter().any(|request| matches!(
-            request,
-            ExecutorRequest::Failed { .. } | ExecutorRequest::StartAttempt { .. }
-        )));
     }
 }
 

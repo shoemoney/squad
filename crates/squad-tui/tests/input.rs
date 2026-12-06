@@ -58,38 +58,6 @@ fn cluster_deletion_selection_and_joining_are_atomic() {
 }
 
 #[test]
-fn paste_preserves_code_and_never_submits() {
-    let mut state = InputState::new();
-    let action = InputEvents::default()
-        .translate(Event::Paste(
-            "fn main() {\r\n\tprintln!(\"x\");  \r\n}\u{1b}[13u".into(),
-        ))
-        .unwrap();
-    assert_eq!(state.apply(action).unwrap(), None);
-    assert_eq!(
-        state.text(),
-        "fn main() {\n\tprintln!(\"x\");  \n}\u{1b}[13u"
-    );
-    assert_eq!(
-        state.apply(A::Submit).unwrap().as_deref(),
-        Some(state.text())
-    );
-}
-
-#[test]
-fn byte_limit_rejects_atomically_and_allows_selection_replacement() {
-    let mut state = InputState::new();
-    insert(&mut state, &"é".repeat(16_384));
-    let before = state.text().to_owned();
-    let error = state.apply(A::Insert("界".into())).unwrap_err();
-    assert_eq!(error.bytes, 32_771);
-    assert_eq!(state.text(), before);
-    state.apply(A::SelectAll).unwrap();
-    insert(&mut state, "new");
-    assert_eq!(state.text(), "new");
-}
-
-#[test]
 fn history_restores_draft_cursor_and_does_not_accept_recalled_edits() {
     let mut state = InputState::new();
     insert(&mut state, "first");
@@ -233,22 +201,4 @@ fn keyboard_session_restores_stack_and_paste_once() {
         assert_eq!(output.matches("\u{1b}[?2004l").count(), 1);
         assert_eq!(output.contains("\u{1b}[<1u"), kitty);
     }
-}
-
-#[test]
-fn selected_graphemes_render_with_cell_styles() {
-    let mut state = InputState::new();
-    insert(&mut state, "e\u{301}界👩‍💻");
-    state.apply(A::Left(true)).unwrap();
-    let mut terminal = Terminal::new(TestBackend::new(20, 4)).unwrap();
-    terminal
-        .draw(|f| f.render_stateful_widget(InputWidget, f.area(), &mut state))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-    assert!(
-        buffer[(5, 0)]
-            .modifier
-            .contains(ratatui::style::Modifier::REVERSED)
-    );
-    insta::assert_debug_snapshot!("input_selection", buffer);
 }

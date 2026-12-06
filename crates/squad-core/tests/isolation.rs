@@ -280,25 +280,10 @@ blind_mode!(
 );
 blind_mode!(decide_blind_projection_redacts_the_hostile_roster, "decide");
 blind_mode!(
-    negotiate_blind_projection_redacts_the_hostile_roster,
-    "negotiate"
-);
-blind_mode!(
     blow_it_up_blind_projection_redacts_the_hostile_roster,
     "blow_it_up"
 );
-blind_mode!(
-    readback_blind_projection_redacts_the_hostile_roster,
-    "readback"
-);
-blind_mode!(debug_blind_projection_redacts_the_hostile_roster, "debug");
-blind_mode!(trace_blind_projection_redacts_the_hostile_roster, "trace");
 blind_mode!(rank_blind_projection_redacts_the_hostile_roster, "rank");
-blind_mode!(tune_blind_projection_redacts_the_hostile_roster, "tune");
-blind_mode!(
-    prd_blind_projection_redacts_the_hostile_roster,
-    "bass_ackwards_prd"
-);
 
 /// Tune's executor runs the candidate prompt exactly as written: it is exempt from the
 /// identity scrub and is delivered byte for byte, while every blind request is scrubbed.

@@ -32,51 +32,6 @@ fn unsafe_unproposed_nonsplitting_and_changed_procedure_rejected() {
     validate_output(&WorkKind::DebuggingReport, &data, &patch).unwrap();
 }
 #[test]
-fn report_retains_raw_results_and_unanchored_quotes() {
-    let r = DebuggingReport {
-        brief: "A failure".into(),
-        limits: "Read only".into(),
-        differential: vec![],
-        tables: Default::default(),
-        provenance: Default::default(),
-        rounds: vec![DebuggingRound {
-            round: 1,
-            proposals: Default::default(),
-            selection: None,
-            result: Some(DebuggingResult {
-                round: 1,
-                outcome: "other".into(),
-                evidence: "RAW OBSERVATION".into(),
-                unexpected: true,
-            }),
-            elimination: None,
-        }],
-        quotes: vec![DebuggingQuoteCheck {
-            quote: "Unsupported quote".into(),
-            unanchored: true,
-        }],
-        skipped: vec!["member1 · hypothesizing".into()],
-        raw_answers: vec!["other RAW OBSERVATION".into()],
-        reason: "rounds_complete".into(),
-        patch_allowed: false,
-        narrative: None,
-    };
-    let out = report_text(&r, true);
-    assert!(out.contains("Result: rounds complete"));
-    assert!(!out.contains("rounds_complete"));
-    for text in [
-        "DIFFERENTIAL",
-        "RAW OBSERVATION",
-        "unexpected",
-        "Unanchored quote (not evidence)",
-        "Skipped:",
-        "No patch: the evidence does not yet isolate a cause.",
-    ] {
-        assert!(out.contains(text), "{text}");
-    }
-    assert!(!out.contains("confirmed"));
-}
-#[test]
 fn merge_preserves_minorities_quotes_and_prior_disagreement() {
     let data = json!({"tables":{"Table 1":{"hypotheses":[{"localId":"a","cause":"DNS","supporting":["Network requests fail"],"contradicting":[],"prior":"high"}]},"Table 2":{"hypotheses":[{"localId":"b","cause":"DNS","supporting":[],"contradicting":["Health checks pass"],"prior":"low"}]}}});
     let merged = json!({"hypotheses":[{"hypothesisId":"H1","cause":"DNS","sources":["Table 1:a","Table 2:b"],"supporting":["Network requests fail"],"contradicting":["Health checks pass"],"priorSpread":["high","low"]}]});

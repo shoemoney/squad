@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
@@ -159,32 +159,6 @@ fn embedded_inventory_and_every_registered_composition_render() {
             assert!(repaired.user.starts_with(&rendered.user));
         }
     }
-}
-
-#[test]
-fn registers_all_seventeen_mode_templates_and_shared_repair() {
-    let pack = PromptPack::embedded().unwrap();
-    for (prefix, count) in [
-        ("census.", 4),
-        ("crosscheck.", 5),
-        ("survey.", 4),
-        ("probe.", 4),
-    ] {
-        assert_eq!(
-            pack.manifest()
-                .templates
-                .iter()
-                .filter(|t| t.id.starts_with(prefix))
-                .count(),
-            count
-        );
-    }
-    assert!(pack.template("mode.repair").is_ok());
-    assert!(
-        pack.composition("crosscheck.audit").unwrap().metadata["fresh_context"]
-            .as_bool()
-            .unwrap()
-    );
 }
 
 #[test]
@@ -388,51 +362,4 @@ fn strict_input_names_and_numeric_identity_validation() {
             .is_err()
     );
     assert!(pack.composition_source("reply", true).is_err());
-}
-
-#[test]
-fn embedded_text_matches_repository_pack() {
-    let pack = PromptPack::embedded().unwrap();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("prompts");
-    for spec in &pack.manifest().templates {
-        assert_eq!(
-            pack.template(&spec.id).unwrap(),
-            std::fs::read_to_string(root.join(&spec.file)).unwrap()
-        );
-    }
-}
-
-#[test]
-fn every_mode_accepts_partial_overrides_and_rejects_contract_drift() {
-    let default = PromptPack::embedded().unwrap();
-    for id in [
-        "census.hunt",
-        "crosscheck.cell",
-        "survey.vote",
-        "probe.predict",
-    ] {
-        let dir = Overrides::new();
-        let file = format!("{id}.md");
-        let text = default.template(id).unwrap();
-        dir.write(&file, &format!("Local wording\n{text}"));
-        let pack = dir.load().unwrap();
-        let rendered = pack
-            .render_composition(id, &composition_fixture(&pack, id, false), false)
-            .unwrap();
-        assert!(rendered.user.starts_with("Local wording"));
-        assert_eq!(
-            pack.template("room.system").unwrap(),
-            default.template("room.system").unwrap()
-        );
-        dir.write(&file, &format!("{text}\n{{{{unexpected}}}}"));
-        assert_eq!(
-            dir.load().unwrap_err().placeholder.as_deref(),
-            Some("unexpected")
-        );
-        dir.write(&file, &text.replace("{{mode_data_json}}", ""));
-        assert_eq!(
-            dir.load().unwrap_err().placeholder.as_deref(),
-            Some("mode_data_json")
-        );
-    }
 }

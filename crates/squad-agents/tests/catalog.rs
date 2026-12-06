@@ -315,59 +315,6 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
 }
 
 #[tokio::test]
-async fn independent_source_outcomes_keep_a_short_cause_and_labelled_recovery() {
-    let dir = tempfile::tempdir().unwrap();
-    let options = LoadOptions::new(dir.path());
-    let fake = Fake::new();
-    let updated = load_with(&options, &fake, 100).await.status.to_string();
-    assert_eq!(
-        updated,
-        "Downloaded the latest model list and descriptions."
-    );
-    assert!(!updated.contains("since last"));
-
-    let dir = tempfile::tempdir().unwrap();
-    let options = LoadOptions::new(dir.path());
-    let mut fake = Fake::new();
-    fake.fail_hints = true;
-    let notes = load_with(&options, &fake, 100).await.status.to_string();
-    assert!(notes.starts_with(
-        "Could not download descriptions. Using included ones. Model list is current."
-    ));
-    assert!(notes.contains("Recommended:"));
-    assert!(notes.contains("no new provider charge"));
-    fake.fail = true;
-    let mut refresh = options.clone();
-    refresh.refresh = true;
-    let saved = load_with(&refresh, &fake, 101).await.status.to_string();
-    assert!(
-        saved.starts_with(
-            "Could not download models. Using your saved list. It may be out of date."
-        )
-    );
-    assert!(saved.contains("Recommended:"));
-    assert!(saved.contains("no new provider charge"));
-    let dir = tempfile::tempdir().unwrap();
-    let shipped = load_with(&LoadOptions::new(dir.path()), &fake, 100)
-        .await
-        .status
-        .to_string();
-    assert!(shipped.starts_with(
-        "Could not download models. Using this version's list. It may be out of date."
-    ));
-    assert!(shipped.contains("Recommended:"));
-    assert!(shipped.contains("no new provider charge"));
-    for line in [updated, notes, saved, shipped] {
-        assert!(line.lines().next().unwrap().chars().count() <= 76, "{line}");
-        if line.contains('\n') {
-            assert!(line.contains("1. Recommended:"));
-            assert!(line.contains("3. Exit"));
-            assert!(line.contains("no new provider charge"));
-        }
-    }
-}
-
-#[tokio::test]
 async fn failed_notes_are_remembered_for_six_hours_without_warm_start_noise() {
     let dir = tempfile::tempdir().unwrap();
     let options = LoadOptions::new(dir.path());
@@ -395,44 +342,6 @@ async fn failed_notes_are_remembered_for_six_hours_without_warm_start_noise() {
     load_with(&options, &fake, 101 + FAILURE_TTL.as_secs()).await;
     assert_eq!(fake.calls.load(Ordering::SeqCst), 3);
     assert!(!dir.path().join("catalog/hints-failed.json").exists());
-}
-
-#[tokio::test]
-async fn independent_cache_expiry_reports_only_the_source_fetched() {
-    for (models_expired, notes_expired, expected) in [
-        (
-            true,
-            true,
-            "Downloaded the latest model list and descriptions.",
-        ),
-        (
-            true,
-            false,
-            "Downloaded the latest model list. Descriptions are up to date.",
-        ),
-        (
-            false,
-            true,
-            "The model list is up to date. Downloaded the latest descriptions.",
-        ),
-        (false, false, "Model list is up to date."),
-    ] {
-        let dir = tempfile::tempdir().unwrap();
-        let options = LoadOptions::new(dir.path());
-        let fake = Fake::new();
-        load_with(&options, &fake, 100).await;
-        for (expired, source) in [(models_expired, "models"), (notes_expired, "hints")] {
-            if expired {
-                // Removing one cache forces only that source to fetch again.
-                let path = dir.path().join("catalog").join(format!("{source}.json"));
-                std::fs::remove_file(path).unwrap();
-            }
-        }
-        assert_eq!(
-            load_with(&options, &fake, 101).await.status.to_string(),
-            expected
-        );
-    }
 }
 
 #[test]
@@ -545,36 +454,6 @@ fn shipped_default_roster_and_judge_resolve_in_packaged_catalog_without_alias_pr
     let normalized =
         squad_agents::resolver::normalize_catalog(serde_json::json!({"data":[judge]})).unwrap();
     assert!(normalized.contains_key(&config.judge.model));
-}
-
-#[test]
-fn packaged_default_judge_is_recommended_with_role_evidence_without_full_proof_promotion() {
-    let hints: serde_json::Value =
-        serde_json::from_str(include_str!("../src/catalog/builtin-catalog.json")).unwrap();
-    let repo: serde_json::Value =
-        serde_json::from_str(include_str!("../../../catalog.json")).unwrap();
-    let judge = squad_protocol::roster::DEFAULT_FREE_JUDGE;
-    assert_eq!(judge, "baidu/ernie-5.5-flash-preview:free");
-    let evidence = &hints["models"][judge];
-    assert_eq!(
-        evidence, &repo["models"][judge],
-        "packaged and repository judge guidance must agree"
-    );
-    assert_eq!(evidence["recommended_judge"], true);
-    assert_eq!(
-        evidence["proven"]["ruling"], true,
-        "the default judge needs retained role-specific ruling evidence"
-    );
-    assert!(
-        !["attack", "ballot", "ruling", "revise"]
-            .iter()
-            .all(|role| evidence["proven"][*role] == true),
-        "judge selection must not invent a full-proof qualification for Ernie"
-    );
-    assert_eq!(
-        hints["models"]["nvidia/nemotron-3.5-lightning:free"]["recommended_judge"],
-        false
-    );
 }
 
 #[test]

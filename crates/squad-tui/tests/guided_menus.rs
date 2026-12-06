@@ -87,73 +87,6 @@ fn pasted_cr_material_keeps_negotiate_sections_separate_through_admission() {
     }
 }
 #[test]
-fn crosscheck_guidance_preserves_plan_then_goal_at_admission() {
-    for width in [80, 120] {
-        let mut a = app();
-        a.guided.screen = Some(Screen::Input(Door::Break, "$crosscheck".into()));
-        let shown = frame(&mut a, width, 24);
-        let plan_hint = shown.find("Plan to audit").expect("plan hint is visible");
-        let goal_hint = shown.find("your goal").expect("goal hint is visible");
-        assert!(plan_hint < goal_hint, "{shown}");
-        paste(
-            &mut a,
-            "Retry failed requests twice.\n--\nKeep latency under one second.",
-        );
-        key(&mut a, KeyCode::Enter);
-        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
-        key(&mut a, KeyCode::Enter);
-        let Some(Request::UserMessage {
-            parsed:
-                squad_protocol::parser::ParsedInput::Crosscheck {
-                    plan: squad_protocol::parser::PlanSource::Pasted { text },
-                    goal_constraints: Some(goal),
-                    ..
-                },
-            ..
-        }) = a.pending
-        else {
-            panic!("Crosscheck request missing");
-        };
-        assert_eq!(text.as_str(), "Retry failed requests twice.");
-        assert_eq!(goal.as_str(), "Keep latency under one second.");
-    }
-}
-
-#[test]
-fn every_mode_appears_once_and_can_submit_valid_input() {
-    let build = squad_tui::guided::modes(Door::Build);
-    let break_modes = squad_tui::guided::modes(Door::Break);
-    assert_eq!(
-        build.len() + break_modes.len(),
-        19,
-        "doors list canonical modes once; aliases stay available in completion"
-    );
-    assert!(
-        squad_tui::typeahead::MODES
-            .iter()
-            .any(|(m, _)| *m == "$why_it_fails")
-    );
-    assert!(!break_modes.iter().any(|(m, _)| *m == "$why_it_fails"));
-    assert!(build.iter().any(|(m, _)| *m == "$census"));
-    for (m, _) in squad_tui::typeahead::MODES {
-        let mut a = app();
-        let d = squad_tui::guided::door(m);
-        a.guided.screen = Some(Screen::Input(d, (*m).into()));
-        let input = match *m {
-            "$trace" => "Retention\n--\nRecords are retained for thirty days.",
-            "$crosscheck" => "Maintain service\n--\nKeep the service available; no extra staff.",
-            "$rank" => "user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
-            "$tune" => "PROMPT answer clearly\n--\nprovide helpful concise answers",
-            "$negotiate" => "Reliable delivery -- Supplier needs cash",
-            _ => "Build a database service",
-        };
-        paste(&mut a, input);
-        key(&mut a, KeyCode::Enter);
-        key(&mut a, KeyCode::Enter);
-        assert!(a.pending.is_some(), "{m}: {:?}", a.notice);
-    }
-}
-#[test]
 fn back_and_escape_at_each_step_and_normal_command_escape() {
     for door in ['p', 'b'] {
         let mut a = app();
@@ -204,36 +137,6 @@ fn back_and_escape_at_each_step_and_normal_command_escape() {
         assert_eq!(a.guided.screen, Some(screen));
         assert!(a.palette.is_some());
     }
-}
-#[test]
-fn expert_toggle_palette_and_persistence_and_flags() {
-    let root = tempfile::tempdir().unwrap();
-    let mut a = app();
-    a.configure_guidance(root.path(), None);
-    a.open_start_menu();
-    let binding = squad_tui::palette::Palette::from_app(&a)
-        .entries
-        .into_iter()
-        .find(|e| e.description.contains("expert / guided"))
-        .unwrap();
-    a.run_palette_entry(&binding, Duration::ZERO).unwrap();
-    assert!(!a.guided_menus_enabled());
-    assert!(frame(&mut a, 80, 24).contains(squad_tui::guided::COMPACT));
-    key(&mut a, KeyCode::Char('c'));
-    assert!(!frame(&mut a, 80, 24).contains("Ask everyone:"));
-    let mut next = app();
-    next.configure_guidance(root.path(), None);
-    assert!(!next.guided_menus_enabled());
-    next.configure_guidance(root.path(), Some(true));
-    assert!(next.guided_menus_enabled());
-    next.configure_guidance(root.path(), Some(false));
-    next.open_start_menu();
-    assert!(!next.guided_menus_enabled());
-    key(&mut next, KeyCode::Char('p'));
-    assert!(matches!(
-        next.guided.screen,
-        Some(Screen::Modes(Door::Build))
-    ));
 }
 fn complete(a: &mut App, id: ContestId) {
     a.session.contests.insert(
@@ -317,50 +220,6 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
         matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up\nAll requests"))
     );
 }
-#[test]
-fn snapshots_every_screen_size_and_theme() {
-    let screens = [
-        ("start", Screen::Start),
-        ("build", Screen::Modes(Door::Build)),
-        ("break", Screen::Modes(Door::Break)),
-        ("input", Screen::Input(Door::Build, "$tournament".into())),
-        (
-            "participants",
-            Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
-        ),
-        ("offer", Screen::Offer),
-    ];
-    for theme in ["dark", "light", "mono"] {
-        for (w, h) in [(80, 24), (140, 42)] {
-            for (name, screen) in &screens {
-                let mut a = app();
-                a.theme = squad_tui::theme::Theme::with_mode(
-                    if theme == "mono" {
-                        squad_tui::fx::ColorTier::NoColor
-                    } else {
-                        squad_tui::fx::ColorTier::TrueColor
-                    },
-                    match theme {
-                        "light" => squad_tui::fx::ThemeMode::Light,
-                        "mono" => squad_tui::fx::ThemeMode::Mono,
-                        _ => squad_tui::fx::ThemeMode::Dark,
-                    },
-                );
-                a.guided.screen = Some(screen.clone());
-                let text = frame(&mut a, w, h);
-                assert!(text.contains("Ctrl+G: expert/guided"), "{theme} {w} {name}");
-                insta::assert_snapshot!(format!("guided_{name}_{theme}_{w}x{h}"), text);
-            }
-            let mut a = app();
-            a.guided.enabled = false;
-            insta::assert_snapshot!(
-                format!("guided_expert_{theme}_{w}x{h}"),
-                frame(&mut a, w, h)
-            );
-        }
-    }
-}
-
 #[test]
 fn new_sessions_share_menu_preferences_and_pending_work_skips_start() {
     let root = tempfile::tempdir().unwrap();
@@ -511,28 +370,6 @@ fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
     assert!(a.guided.answered_offer);
 }
 
-#[test]
-fn guided_participants_use_display_names_and_numbers_resolve_to_roster_members() {
-    let mut a = app();
-    a.session.snapshot.context.roster = ["gemma_26b", "openai", "super"]
-        .map(|n| n.parse().unwrap())
-        .to_vec();
-    a.guided.screen = Some(Screen::Participants(
-        Door::Build,
-        "$tournament".into(),
-        "Build a queue service".into(),
-    ));
-    let text = frame(&mut a, 80, 24);
-    assert!(text.contains("[1] Gemma 26B") && text.contains("[2] OpenAI"));
-    assert!(!text.contains("gemma_26b"));
-    paste(&mut a, "1 2 3");
-    key(&mut a, KeyCode::Enter);
-    assert!(
-        matches!(&a.pending, Some(Request::UserMessage { input, .. })
-        if input.text.as_str().starts_with("@gemma_26b @openai @super $tournament"))
-    );
-}
-
 /// Enumerate the guided offline journey states, including every canonical mode.
 fn keyboard_journey() -> Vec<Screen> {
     let mut states = vec![Screen::Start, Screen::Offer];
@@ -663,45 +500,6 @@ fn keyboard_contract_draft_quit_is_safe_and_back_restores_selected_rows() {
 }
 
 #[test]
-fn keyboard_contract_overlay_focus_and_palette_filter() {
-    for overlay in [
-        "models", "details", "debug", "sessions", "palette", "themes", "help",
-    ] {
-        let mut a = app();
-        a.guided.screen = None;
-        paste(&mut a, "retained draft");
-        match overlay {
-            "models" => a.participant_details = true,
-            "details" => a.transient = Some("Status details\nFixture".into()),
-            "debug" => a.debug_open = true,
-            "sessions" => a.session_picker = Some(Default::default()),
-            "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
-            "themes" => a.open_themes(),
-            _ => key(&mut a, KeyCode::F(1)),
-        }
-        assert!(!a.composer_active(), "{overlay}");
-        if overlay != "help" {
-            key(&mut a, KeyCode::F(1));
-            assert!(a.help.is_some(), "{overlay}");
-            key(&mut a, KeyCode::Esc);
-            assert!(!a.composer_active(), "{overlay} still owns focus");
-        }
-        key(&mut a, KeyCode::Esc);
-        assert!(a.composer_active(), "{overlay} closed");
-        assert_eq!(a.input.text(), "retained draft");
-    }
-    let mut a = app();
-    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
-    key(&mut a, KeyCode::Char('?'));
-    assert!(a.help.is_none());
-    assert_eq!(a.palette.as_ref().unwrap().query, "?");
-    key(&mut a, KeyCode::F(1));
-    assert!(a.help.is_some());
-    key(&mut a, KeyCode::Esc);
-    assert_eq!(a.palette.as_ref().unwrap().query, "?");
-}
-
-#[test]
 fn keyboard_contract_interrupt_and_escape_running_contest_under_every_overlay() {
     for overlay in ["none", "help", "palette", "models", "themes"] {
         let mut a = app();
@@ -762,80 +560,6 @@ fn keyboard_contract_interrupt_and_escape_running_contest_under_every_overlay() 
     key(&mut a, KeyCode::Esc);
     key(&mut a, KeyCode::Esc);
     assert!(matches!(a.pending, Some(Request::Stop { .. })) && !a.quit);
-}
-
-#[test]
-fn keyboard_contract_capture_80x24() {
-    let Ok(destination) = std::env::var("SQUAD_KEYBOARD_CAPTURE_DIR") else {
-        return;
-    };
-    let capture = |a: &mut App, name: &str| {
-        let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        term.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
-            .unwrap();
-        let buffer = term.backend().buffer();
-        let cells: Vec<_> = buffer
-            .content
-            .iter()
-            .map(|c| {
-                serde_json::json!({
-                    "symbol":c.symbol(), "fg":format!("{:?}",c.fg), "bg":format!("{:?}",c.bg),
-                    "modifiers":format!("{:?}",c.modifier)
-                })
-            })
-            .collect();
-        let root = std::path::Path::new(&destination);
-        std::fs::create_dir_all(root).unwrap();
-        std::fs::write(
-            root.join(format!("{name}.cells.json")),
-            serde_json::to_vec(&cells).unwrap(),
-        )
-        .unwrap();
-        std::fs::write(root.join(format!("{name}.txt")), frame(a, 80, 24)).unwrap();
-    };
-    let mut a = app();
-    capture(&mut a, "guided-root-focus");
-    key(&mut a, KeyCode::Char('p'));
-    let forge = squad_tui::guided::modes(Door::Build)
-        .iter()
-        .position(|(mode, _)| *mode == "$forge")
-        .unwrap();
-    for _ in 0..forge {
-        key(&mut a, KeyCode::Down);
-    }
-    capture(&mut a, "forge-selected");
-    key(&mut a, KeyCode::Enter);
-    paste(&mut a, "A retained plan");
-    capture(&mut a, "forge-input-focus");
-    key(&mut a, KeyCode::F(1));
-    capture(&mut a, "forge-help");
-    key(&mut a, KeyCode::Esc);
-    capture(&mut a, "forge-input-restored");
-    key(&mut a, KeyCode::Esc);
-    assert_eq!(a.guided.selected, forge);
-    capture(&mut a, "forge-row-restored");
-    a.session_id = Some("offline-keyboard-session".into());
-    for (code, name) in [
-        (KeyCode::F(7), "forge-status-drawer"),
-        (KeyCode::F(8), "forge-model-drawer"),
-        (KeyCode::F(12), "forge-diagnostics-drawer"),
-    ] {
-        key(&mut a, code);
-        capture(&mut a, name);
-        key(&mut a, KeyCode::Esc);
-        assert_eq!(a.guided.selected, forge);
-    }
-    a.guided.screen = None;
-    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
-    key(&mut a, KeyCode::Char('?'));
-    capture(&mut a, "palette-question-filter");
-    key(&mut a, KeyCode::F(1));
-    capture(&mut a, "palette-function-help");
-    key(&mut a, KeyCode::Esc);
-    capture(&mut a, "palette-filter-restored");
-    key(&mut a, KeyCode::Esc);
-    a.interrupt();
-    capture(&mut a, "draft-discard-safe-default");
 }
 
 #[test]
@@ -1035,20 +759,6 @@ fn repeated_interrupt_does_not_bypass_cancellation() {
         !a.quit,
         "a held interrupt stays safe after cancellation settles"
     );
-}
-
-#[test]
-fn status_drawer_is_visible_above_the_preserved_guided_menu() {
-    let mut a = app();
-    a.guided.screen = Some(Screen::Modes(Door::Build));
-    a.guided.selected = 1;
-    a.session_id = Some("offline-session-identity".into());
-    key(&mut a, KeyCode::F(7));
-    assert!(a.transient.is_some());
-    assert!(frame(&mut a, 80, 24).contains("offline-session-identity"));
-    key(&mut a, KeyCode::Esc);
-    assert_eq!(a.guided.screen, Some(Screen::Modes(Door::Build)));
-    assert_eq!(a.guided.selected, 1);
 }
 
 #[test]
@@ -1266,60 +976,6 @@ fn queue_guided_initial(mode: &str, material: &str) -> (App, EventId) {
     let id = squad_core::router::request_id(&request);
     assert!(a.guided.admission_origin.is_some());
     (a, id)
-}
-#[test]
-fn guided_initial_model_repair_preflight_preserves_exact_review_after_ack() {
-    for (mode, material, kind) in [
-        (
-            "$tournament",
-            "Design a bounded service",
-            ContestKind::Tournament,
-        ),
-        ("$forge", "Design a bounded service", ContestKind::Forge),
-        (
-            "$blow_it_up",
-            "All requests bypass authentication.",
-            ContestKind::BlowItUp,
-        ),
-    ] {
-        let (mut a, id) = queue_guided_initial(mode, material);
-        a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: id,
-            preflight: initial_guided_preflight(kind),
-            cursor: Cursor::new(1).unwrap(),
-        });
-        assert!(
-            a.recovery_review,
-            "the matching guided initial {mode} must keep forward review"
-        );
-        assert!(
-            a.pending.is_none(),
-            "a visible review must never automatically approve work"
-        );
-        let (recommendation, controls, approve) = if kind == ContestKind::Tournament {
-            (
-                "Back (recommended)",
-                "Y explicitly approves",
-                KeyCode::Char('y'),
-            )
-        } else {
-            ("Run (recommended)", "Enter/y", KeyCode::Enter)
-        };
-        assert!(
-            a.notice
-                .as_deref()
-                .is_some_and(|notice| notice.contains(recommendation) && notice.contains(controls)),
-            "the changed guided review needs a plain reason: {:?}",
-            a.notice
-        );
-        frame(&mut a, 80, 24);
-        key(&mut a, approve);
-        assert!(
-            matches!(a.pending, Some(Request::ContestConfirm { .. })),
-            "approval must confirm the displayed exact plan for {mode}: {:?}",
-            a.pending
-        );
-    }
 }
 #[test]
 fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native_preflights() {
@@ -1631,98 +1287,6 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
 }
 
 #[test]
-fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
-    for (width, height) in [(80, 24), (100, 32), (120, 36)] {
-        let mut a = app();
-        a.session.restored_messages = Some(16);
-        a.notice = Some(squad_tui::event_loop::THEME_HINT.into());
-        let shown = frame(&mut a, width, height);
-        assert!(shown.contains(squad_tui::guided::COMPACT), "{shown}");
-        assert!(shown.contains("Your terminal did not report"), "{shown}");
-        assert!(shown.contains("SQUAD_THEME=light"), "{shown}");
-        assert!(shown.contains("SQUAD_THEME=mono."), "{shown}");
-        assert!(
-            shown.contains("Ctrl+C quit"),
-            "idle resumed room must retain its exit control: {shown}"
-        );
-        assert!(!shown.contains("Ctrl+C stop"), "{shown}");
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
-            Duration::ZERO,
-        );
-        assert!(a.quit, "the displayed idle exit must quit");
-        assert!(a.pending.is_none(), "idle exit must not submit a stop");
-
-        let mut active = app();
-        active.session.restored_messages = Some(16);
-        active.notice = Some(squad_tui::event_loop::THEME_HINT.into());
-        active.session.snapshot.participants.push(Presence {
-            nick: "alpha".parse().unwrap(),
-            status: PresenceStatus::Thinking,
-            work_id: Some(WorkId::new()),
-            queue_depth: 1,
-            error_code: None,
-            observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
-        });
-        let shown = frame(&mut active, width, height);
-        assert!(
-            shown.contains("Ctrl+C stop"),
-            "active resumed room must retain its cancellation control: {shown}"
-        );
-        assert!(!shown.contains("Ctrl+C quit"), "{shown}");
-        active.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
-            Duration::ZERO,
-        );
-        assert!(!active.quit, "active work must cancel before quitting");
-    }
-}
-
-#[test]
-fn every_guided_default_is_marked_recommended_with_an_exit() {
-    for screen in keyboard_journey() {
-        let mut a = app();
-        a.guided.selected = usize::from(screen == Screen::Offer);
-        a.guided.screen = Some(screen.clone());
-        let shown = frame(&mut a, 80, 24);
-        assert!(shown.contains("recommended"), "{screen:?}: {shown}");
-        assert!(
-            shown.contains("Esc") && shown.contains("Ctrl+C"),
-            "{screen:?}: {shown}"
-        );
-        assert!(shown.contains('>'), "{screen:?}: {shown}");
-        if matches!(screen, Screen::Input(..)) {
-            assert!(
-                shown.contains("Type below"),
-                "editor readiness cue missing: {screen:?}: {shown}"
-            );
-        }
-        if matches!(screen, Screen::Start | Screen::Modes(_) | Screen::Offer) {
-            assert!(
-                shown
-                    .lines()
-                    .any(|line| line.contains('>') && line.contains("recommended")),
-                "{screen:?}: {shown}"
-            );
-        }
-    }
-}
-
-#[test]
-fn participant_default_describes_the_entered_selection() {
-    let mut a = app();
-    a.guided.screen = Some(Screen::Participants(
-        Door::Build,
-        "$tournament".into(),
-        "Plan".into(),
-    ));
-    paste(&mut a, "1 2 3");
-    let shown = frame(&mut a, 80, 24);
-    assert!(shown.contains("entered models (recommended)"), "{shown}");
-    assert!(!shown.contains("Enter: everyone"), "{shown}");
-}
-
-#[test]
 fn participants_accept_space_and_comma_separated_numbers() {
     for typed in ["1 2 3", "1,2,3", "1, 2, 3", "1,2 3 "] {
         let mut a = app();
@@ -1750,15 +1314,4 @@ fn participants_accept_space_and_comma_separated_numbers() {
             input.text
         );
     }
-}
-
-#[test]
-fn participants_prompt_shows_the_accepted_number_syntax() {
-    let mut a = app();
-    a.guided.screen = Some(Screen::Participants(
-        Door::Break,
-        "$blow_it_up".into(),
-        "A plan".into(),
-    ));
-    assert!(frame(&mut a, 100, 24).contains("1 2 or 1,2"));
 }

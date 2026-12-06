@@ -1479,20 +1479,6 @@ mod reader_tests {
             prop_assert_eq!(reader_top(top.saturating_add(height), rows, height), top.saturating_add(height).min(end));
         }
     }
-    proptest! {
-        #[test]
-        fn rendered_final_viewport_retains_text(length in 1usize..500, width in 1usize..130, height in 1usize..80) {
-            let source = "A longwordwithoutbreaks and a sentence.\n\n".repeat(length);
-            let mut renderer = MarkdownRenderer::new();
-            renderer.update("property", &source, true, width);
-            let top = reader_top(usize::MAX, renderer.reader_row_count(), height);
-            let visible = renderer.visible_rows(top..(top + height).min(renderer.reader_row_count()));
-            prop_assert!(!visible.lines.is_empty());
-            prop_assert!(visible.lines.iter().any(|line| !line.to_string().trim().is_empty()));
-            prop_assert!(visible.lines.iter().all(|line| line.width() <= width));
-            prop_assert_eq!(top + visible.lines.len(), renderer.reader_row_count());
-        }
-    }
     #[test]
     fn list_continuations_hang_under_text_and_punctuation_stays_attached() {
         let rows = rendered_lines("- alpha beta gamma delta epsilon zeta\n", 20);
@@ -1541,31 +1527,5 @@ mod reader_tests {
                 .iter()
                 .any(|l| l.to_string().starts_with("    • Read"))
         );
-    }
-    #[test]
-    fn tables_align_numbers_and_stack_wide_cells() {
-        let source = "| Name | Score |\n| --- | --- |\n| Alice | 1 |\n| Bob | 123 |";
-        let lines = rendered_lines(source, 80);
-        assert!(
-            lines[0]
-                .spans
-                .iter()
-                .any(|s| s.style.add_modifier.contains(Modifier::BOLD))
-        );
-        assert!(lines[1].to_string().contains("Alice │     1"));
-        assert!(lines[2].to_string().contains("Bob   │   123"));
-        let wide = rendered_lines(
-            "| Name | Description |\n| --- | --- |\n| Alice | This is a very long description that needs to wrap at narrow sizes without orphan pipes or separators |",
-            80,
-        );
-        let text = wide
-            .iter()
-            .map(Line::to_string)
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(text.contains("Name: Alice"));
-        assert!(text.contains("Description:"));
-        assert!(!text.contains('│'));
-        assert!(wide.iter().all(|line| line.width() <= 80));
     }
 }

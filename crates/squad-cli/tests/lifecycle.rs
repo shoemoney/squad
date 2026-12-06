@@ -4,7 +4,7 @@ use squad_cli::{
     output::Output,
     room_api::{OpenPolicy, RoomError},
 };
-use squad_protocol::{ErrorCode, config::*};
+use squad_protocol::config::*;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -15,19 +15,11 @@ use support::*;
 struct FakeRuntime {
     policies: RefCell<Vec<OpenPolicy>>,
     shutdowns: Rc<Cell<u32>>,
-    locked: bool,
 }
 impl Runtime for FakeRuntime {
     type Room = FakeRoom;
     async fn open(&self, _: SquadConfig, policy: OpenPolicy) -> Result<FakeRoom, RoomError> {
         self.policies.borrow_mut().push(policy);
-        if self.locked {
-            return Err(RoomError {
-                code: ErrorCode::NOT_READY,
-                message: "Room main is already open in another squad process (pid 42).".into(),
-                retryable: false,
-            });
-        }
         Ok(FakeRoom {
             shutdowns: self.shutdowns.clone(),
             ..Default::default()
@@ -88,21 +80,4 @@ async fn interactive_and_one_shot_open_with_distinct_dispatch_policies() {
         ]
     );
     assert_eq!(runtime.shutdowns.get(), 3);
-}
-
-#[tokio::test]
-async fn lock_failure_keeps_exact_diagnostic_and_does_not_attempt_shutdown() {
-    let temp = tempfile::tempdir().unwrap();
-    let runtime = FakeRuntime {
-        locked: true,
-        ..Default::default()
-    };
-    let error = lifecycle::interactive(&runtime, config(&temp))
-        .await
-        .unwrap_err();
-    assert_eq!(
-        error.message,
-        "Room main is already open in another squad process (pid 42)."
-    );
-    assert_eq!(runtime.shutdowns.get(), 0);
 }

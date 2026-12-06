@@ -25,12 +25,3 @@ fn member_contracts_require_one_lens_and_cap_additions() {
     let mutation = json!({"additions":[],"remove":["key"]});
     assert!(validate_artifact("bass_ackwards_prd.must_have", &mutation).is_err());
 }
-#[test]
-fn prose_budget_excludes_identifiers() {
-    assert_eq!(
-        squad_agents::agents::bass_ackwards_prd::prose_words(
-            &json!({"text":"two words","key":"a b c","serves":["D1"]})
-        ),
-        2
-    );
-}

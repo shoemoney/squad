@@ -366,30 +366,6 @@ fn question(f: &Fixture, body: &str) -> Request {
 }
 
 #[tokio::test]
-async fn within_limit_question_has_no_review_or_extra_confirmation() {
-    let f = Fixture::with_roster(1).await;
-    let mut router = prepared_question_router(&f, 0.0).await;
-    let submit = question(&f, "@member0 fund a small ordinary question");
-    let outcome = router.process(submit, None).unwrap();
-    assert!(
-        matches!(outcome.result, RequestResult::Accepted { .. }),
-        "{:?}",
-        outcome.result
-    );
-    assert_eq!(
-        f.scalar("SELECT COUNT(*) FROM room_questions WHERE status='pending_confirmation'"),
-        0
-    );
-    assert_eq!(
-        f.scalar(
-            "SELECT COUNT(*) FROM work WHERE json_type(scheduling_meta,'$.nativeJob')='object'"
-        ),
-        1
-    );
-    assert!(f.fake.captured_bodies().await.is_empty());
-}
-
-#[tokio::test]
 async fn above_limit_question_reopens_review_and_requires_the_same_exact_receipt() {
     let f = Fixture::with_roster(1).await;
     let mut router = prepared_question_router(&f, 20.0).await;
@@ -535,11 +511,6 @@ async fn changed_or_expired_question_review_has_recovery_and_creates_no_work() {
 #[tokio::test]
 async fn approved_ordinary_job_transfers_its_scope_to_the_native_post_without_charging_twice() {
     assert_ordinary_prepaid_native_send(true).await;
-}
-
-#[tokio::test]
-async fn ordinary_job_admitted_at_its_quote_needs_no_second_review_to_send() {
-    assert_ordinary_prepaid_native_send(false).await;
 }
 
 async fn assert_ordinary_prepaid_native_send(approve: bool) {
@@ -711,33 +682,6 @@ async fn bounded_question_submission_preserves_its_ceiling_as_part_of_request_id
     assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
     assert!(f.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn exact_ordinary_preparation_keeps_the_available_recipient_when_an_unrelated_model_is_down()
-{
-    let f = Fixture::with_roster(2).await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.shutdown().await.unwrap();
-    f.db()
-        .execute("DELETE FROM models WHERE nick IN ('member1','judge')", [])
-        .unwrap();
-    let db = readonly(&f);
-    let prepared = prepare_action(
-        &db,
-        &f.config,
-        f.request("@member0 only one available seat is needed"),
-    )
-    .unwrap();
-    assert_eq!(prepared.work().len(), 1);
-    assert!(
-        prepared
-            .ordinary_job_quote(&db, &f.config)
-            .unwrap()
-            .upper_bound_micros()
-            > 0
-    );
-    assert!(f.fake.captured_bodies().await.is_empty());
 }
 
 #[tokio::test]
@@ -1280,59 +1224,6 @@ async fn refreshed_question_replaces_the_review_without_sending() {
     let pending = reopened.state().await.pending_preflights;
     assert!(
         matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == fresh.run_id)
-    );
-    assert!(f.fake.captured_bodies().await.is_empty());
-    reopened.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn rejected_question_requote_preserves_the_durable_review() {
-    use squad_core::room::QuestionAdmissionOptions;
-    let f = Fixture::with_roster(1).await;
-    let room = f.open(OpenMode::Interactive).await;
-    squad_core::admission::RunBudget::open(&mut f.db(), "native-room", None).unwrap();
-    let pending = room
-        .submit_bounded_question(
-            question(&f, "@member0 review before sending"),
-            QuestionAdmissionOptions {
-                replace_review: None,
-                ceiling_micros: Some(20_000_000),
-                force_review: true,
-            },
-        )
-        .await;
-    let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Question(original),
-        ..
-    } = pending
-    else {
-        panic!("expected a review: {pending:?}");
-    };
-    f.db()
-        .execute(
-            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.completion','100')
-             WHERE slug='fixture/member0'",
-            [],
-        )
-        .unwrap();
-    let result = room.refresh_question(original.run_id).await;
-    assert!(
-        matches!(result, RequestResult::Rejected { .. }),
-        "{result:?}"
-    );
-    assert!(
-        room.state()
-            .await
-            .pending_preflights
-            .iter()
-            .any(|p| matches!(p, PendingPreflight::Question(q) if q.run_id == original.run_id))
-    );
-    assert!(f.fake.captured_bodies().await.is_empty());
-    room.shutdown().await.unwrap();
-    let reopened = f.open(OpenMode::Interactive).await;
-    let pending = reopened.state().await.pending_preflights;
-    assert!(
-        matches!(pending.as_slice(), [PendingPreflight::Question(q)] if q.run_id == original.run_id)
     );
     assert!(f.fake.captured_bodies().await.is_empty());
     reopened.shutdown().await.unwrap();

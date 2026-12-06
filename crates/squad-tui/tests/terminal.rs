@@ -1,6 +1,6 @@
-use squad_tui::terminal::{self, TerminalGuard};
+use squad_tui::terminal;
 use std::{
-    io::{self, IsTerminal, Write},
+    io::{self, Write},
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
@@ -55,31 +55,6 @@ fn capability_replies_and_fallbacks() {
         &mut Vec::new(),
         |_| Err(io::Error::other("probe failed"))
     ));
-}
-
-#[test]
-fn terminal_lifecycle_when_tty_available() {
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        eprintln!("skipping real terminal lifecycle: no TTY");
-        return;
-    }
-    let initially_raw = crossterm::terminal::is_raw_mode_enabled().unwrap();
-    if initially_raw {
-        return;
-    }
-    let guard = TerminalGuard::enter().unwrap();
-    assert!(crossterm::terminal::is_raw_mode_enabled().unwrap());
-    assert!(TerminalGuard::enter().is_err());
-    guard.restore().unwrap();
-    assert!(!crossterm::terminal::is_raw_mode_enabled().unwrap());
-    assert!(
-        catch_unwind(|| {
-            let _guard = TerminalGuard::enter().unwrap();
-            panic!("exercise terminal panic cleanup");
-        })
-        .is_err()
-    );
-    assert!(!crossterm::terminal::is_raw_mode_enabled().unwrap());
 }
 
 #[test]

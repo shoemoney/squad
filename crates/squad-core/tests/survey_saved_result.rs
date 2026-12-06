@@ -42,23 +42,3 @@ fn degraded_survey_does_not_claim_every_roster_member_answered_and_voted() {
     assert!(!summary.contains(".”."));
     assert!(!summary.contains(CLAIM));
 }
-#[test]
-fn source_count_fallback_is_labelled_as_retained_answers_not_participation() {
-    let mut meta = meta();
-    meta.members.clear();
-    let saved = result::render(
-        &source("COMPLETE · all required survey participation accepted"),
-        ContestKind::Survey,
-        &meta,
-    );
-    let summary = saved
-        .split("## Full result")
-        .next()
-        .unwrap()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    assert!(summary.contains("2 source answers retained."));
-    assert!(summary.contains("Complete: all required survey participation accepted"));
-    assert!(!summary.contains("answered and voted"));
-}

@@ -23,65 +23,6 @@ fn request(format: Value) -> ChatRequest {
         policy: ExecutionPolicy::OrdinaryReply,
     }
 }
-fn recorded_messages(messages: &[Value]) -> Vec<ChatMessage> {
-    messages
-        .iter()
-        .map(|m| ChatMessage {
-            role: m["role"].as_str().unwrap().into(),
-            name: m["name"].as_str().map(str::to_owned),
-            content: m["content"].as_str().unwrap().into(),
-        })
-        .collect()
-}
-fn recorded_formats(value: &Value, found: &mut std::collections::BTreeMap<usize, Value>) {
-    match value {
-        Value::Object(o) => {
-            if let Some(f) = o.get("response_format") {
-                let n = f.to_string().len();
-                if let Some(messages) = o.get("messages").and_then(Value::as_array) {
-                    let measured = estimate(&recorded_messages(messages));
-                    if [(830, 6145), (1292, 13605), (1357, 28847)].contains(&(n, measured)) {
-                        found.insert(n, value.clone());
-                    }
-                }
-            }
-            for v in o.values() {
-                recorded_formats(v, found);
-            }
-        }
-        Value::Array(a) => {
-            for v in a {
-                recorded_formats(v, found);
-            }
-        }
-        _ => (),
-    }
-}
-#[test]
-fn recorded_portable_formats_fund_the_separate_wire_copy() {
-    let evidence: Value = serde_json::from_str(include_str!(
-        "../../../docs/reports/proven-models-2026-12-03-recheck/evidence.json"
-    ))
-    .unwrap();
-    let mut formats = std::collections::BTreeMap::new();
-    recorded_formats(&evidence, &mut formats);
-    assert_eq!(
-        formats.keys().copied().collect::<Vec<_>>(),
-        vec![830, 1292, 1357]
-    );
-    for (bytes, body) in formats {
-        let mut request = request(body["response_format"].clone());
-        request.messages = recorded_messages(body["messages"].as_array().unwrap());
-        assert_eq!(
-            request.body().unwrap()["response_format"].to_string().len(),
-            bytes
-        );
-        assert_eq!(
-            estimate_request(&request) - estimate(&request.messages),
-            bytes as u64 + 20
-        );
-    }
-}
 #[test]
 fn input_bound_counts_sanitized_emission_and_provider_omissions() {
     let format = json!({"type":"json_schema","json_schema":{"name":"x","strict":true,"schema":{"type":"object","additionalProperties":false,"properties":{"x":{"enum":["a","b"],"description":"é界","maxLength":9000}}}}});

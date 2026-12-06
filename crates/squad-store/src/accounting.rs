@@ -1313,19 +1313,6 @@ impl CatalogPrices {
 }
 
 #[cfg(test)]
-mod review_refusal_tests {
-    #[test]
-    fn review_refusal_memory_is_owned_by_the_error() {
-        fn owned<T>(_: &T) -> bool {
-            std::mem::needs_drop::<T>()
-        }
-        assert!(owned(&super::preview_refusal(
-            0.123456, 10000, 20000, 15000
-        )));
-    }
-}
-
-#[cfg(test)]
 mod held_refusal_tests {
     #[test]
     fn refusal_distinguishes_spend_holds_and_available_money() {

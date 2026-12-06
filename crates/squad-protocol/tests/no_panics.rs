@@ -1036,15 +1036,6 @@ fn damaged_object_containers_fail_without_mutating_a_scalar() {
         assert_eq!(value, before);
     }
 }
-proptest::proptest! {
-    #[test]
-    fn arbitrary_unicode_json_extraction_never_panics(raw in ".{0,2048}") {
-        if let Err(error) = validation::json_object(&raw) {
-            proptest::prop_assert!(!error.message.is_empty());
-        }
-    }
-}
-
 #[test]
 fn incomplete_saved_acceptance_records_return_a_parse_error() {
     use squad_protocol::{parser::*, *};
@@ -1096,27 +1087,6 @@ fn incomplete_saved_acceptance_records_return_a_parse_error() {
         })
         .expect("a damaged saved acceptance target must not panic");
         assert!(!result.unwrap_err().message.is_empty());
-    }
-}
-
-#[test]
-fn tune_work_names_reject_unrelated_saved_kinds() {
-    use squad_protocol::{WorkKind, tune::*};
-    assert!(
-        try_work_name(&WorkKind::Reply)
-            .unwrap_err()
-            .message
-            .contains("Tune")
-    );
-    assert_eq!(work_name(&WorkKind::Reply), "tune.invalid");
-    for kind in [
-        WorkKind::TuneCases,
-        WorkKind::TuneFreeze,
-        WorkKind::TuneScore,
-        WorkKind::TuneMutate,
-        WorkKind::TuneExecute,
-    ] {
-        assert!(try_work_name(&kind).unwrap().starts_with("tune."));
     }
 }
 

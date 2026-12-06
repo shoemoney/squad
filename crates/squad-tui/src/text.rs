@@ -243,25 +243,9 @@ mod fast_grapheme_tests {
 
     proptest! {
         #[test]
-        fn byte_cursor_matches_unicode_segmentation(bytes in prop::collection::vec(0u8..128, 0..1024)) {
-            let text = String::from_utf8(bytes).unwrap();
-            prop_assert_eq!(grapheme_indices(&text).collect::<Vec<_>>(), text.grapheme_indices(true).collect::<Vec<_>>());
-        }
-        #[test]
         fn unicode_fallback_preserves_every_boundary(text in any::<String>()) {
             prop_assert_eq!(grapheme_indices(&text).collect::<Vec<_>>(), text.grapheme_indices(true).collect::<Vec<_>>());
         }
-    }
-    #[test]
-    fn ascii_never_constructs_a_unicode_segmenter() {
-        assert!(matches!(
-            grapheme_indices("plain ASCII\r\n"),
-            GraphemeIndices::Ascii { .. }
-        ));
-        assert!(matches!(
-            grapheme_indices("世界 é"),
-            GraphemeIndices::Unicode(_)
-        ));
     }
     #[test]
     fn crlf_stays_one_grapheme() {

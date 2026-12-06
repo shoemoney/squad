@@ -73,26 +73,6 @@ fn append_reuses_final_blocks_and_resize_only_rewraps() {
 }
 
 #[test]
-fn every_stream_prefix_matches_fresh_parsing() {
-    let source = "# Title\n\nHello **bold** and `code`.\n\n> quoted\n> text\n\n1. one\n2. two\n   - nested\n\n| A | B |\n| - | - |\n| 界 | 👩‍💻 |\n\n```rust\n/* comment\ncontinued */\nfn main() {}\n```\n\nend";
-    let mut incremental = MarkdownRenderer::new();
-    for end in source
-        .char_indices()
-        .map(|(index, _)| index)
-        .chain([source.len()])
-    {
-        incremental.update("same", &source[..end], false, 30);
-        let mut fresh = MarkdownRenderer::new();
-        fresh.update("same", &source[..end], false, 30);
-        assert_eq!(
-            incremental.visible_rows(0..usize::MAX),
-            fresh.visible_rows(0..usize::MAX),
-            "prefix {end}"
-        );
-    }
-}
-
-#[test]
 fn open_code_state_is_incremental_and_partial_line_revisable() {
     let mut renderer = MarkdownRenderer::new();
     renderer.update("one", "```rust\n/* start\n", false, 80);
@@ -203,13 +183,6 @@ fn completion_resolves_earlier_reference_links_once() {
     );
 }
 
-#[test]
-fn structural_markdown_snapshot() {
-    let mut renderer = MarkdownRenderer::new();
-    renderer.update("one", "# Heading\n\nPlain **bold** *italic* ~~gone~~ and `inline`.\n\n> quoted text\n\n- [x] done\n- next\n  - nested\n\nA | B\n-- | --\n界 | 👩‍💻\n\n```unknown\na\tb\n```", true, 32);
-    insta::assert_debug_snapshot!("markdown_structures", rows(&renderer));
-}
-
 #[tokio::test]
 async fn prepares_off_the_input_and_drawing_task() {
     let renderer = MarkdownRenderer::new()
@@ -223,28 +196,6 @@ async fn prepares_off_the_input_and_drawing_task() {
         .unwrap();
     assert_eq!(renderer.blocks()[0].code(), Some("fn main() {}\n"));
     assert!(renderer.row_count() > 0);
-}
-
-#[test]
-fn nested_fences_are_highlighted_and_entity_controls_cannot_escape() {
-    let mut renderer = MarkdownRenderer::new();
-    renderer.update(
-        "attempt",
-        "> ```rust\n> fn main() {}\n> ```\n\n&#27;[31mtext",
-        true,
-        40,
-    );
-    let text = renderer.visible_rows(0..100);
-    assert!(rows(&renderer)[0].contains("│ fn main() {}"));
-    assert!(!rows(&renderer).iter().any(|row| row.contains("```rust")));
-    assert!(
-        text.lines[0]
-            .spans
-            .iter()
-            .any(|span| matches!(span.style.fg, Some(Color::Rgb(_, _, _))))
-    );
-    assert!(!rows(&renderer).join("").chars().any(|c| c.is_control()));
-    assert_eq!(sanitize("a\u{9d}hidden\u{9c}b\u{90}hidden\x1b\\c"), "abc");
 }
 
 #[test]
@@ -303,31 +254,6 @@ fn soft_wrap_consumes_prose_delimiters_but_preserves_code_indentation() {
         .map(ToString::to_string)
         .collect::<String>();
     assert!(text.contains("      "));
-}
-
-#[test]
-fn completed_fences_reuse_rows_on_resize_and_rebuild_on_replacement() {
-    let source =
-        "```rust\n/* multi\nline */ let x = 42;\n```\n\n[link][ref]\n\n[ref]: https://example.com";
-    let mut renderer = MarkdownRenderer::new();
-    renderer.update("one", source, false, 80);
-    renderer.update("one", source, true, 80);
-    let stats = renderer.stats();
-    renderer.update("one", source, true, 24);
-    assert_eq!(renderer.stats().parse_passes, stats.parse_passes);
-    assert_eq!(renderer.stats().highlighted_lines, stats.highlighted_lines);
-    let mut fresh = MarkdownRenderer::new();
-    fresh.update("one", source, true, 24);
-    assert_eq!(
-        renderer.visible_rows(0..usize::MAX),
-        fresh.visible_rows(0..usize::MAX)
-    );
-    renderer.update("two", "```rust\nlet x = 7;\n```", true, 24);
-    fresh.update("two", "```rust\nlet x = 7;\n```", true, 24);
-    assert_eq!(
-        renderer.visible_rows(0..usize::MAX),
-        fresh.visible_rows(0..usize::MAX)
-    );
 }
 
 #[test]

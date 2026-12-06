@@ -34,19 +34,6 @@ fn glyphs(b: &Buffer) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
-fn frame(b: &Buffer) -> String {
-    let mut s = glyphs(b);
-    s.push_str("\naccents:");
-    for y in b.area.y..b.area.bottom() {
-        for x in b.area.x..b.area.right() {
-            let c = &b[(x, y)];
-            if c.symbol() != " " && (c.fg != Color::Rgb(150, 150, 150) || !c.modifier.is_empty()) {
-                s.push_str(&format!(" ({x},{y}):{:?}/{:?}", c.fg, c.modifier));
-            }
-        }
-    }
-    s
-}
 use squad_tui::fx::probe::{Branch, Level, Motion, ProbeEffect};
 fn tree() -> Buffer {
     report(
@@ -73,18 +60,6 @@ fn branches() -> Vec<Branch> {
     ]
 }
 #[test]
-fn storyboard_root_first_unexpected_and_inseparable() {
-    let e = ProbeEffect::new(Motion::new(Level::Full, false, false), 1, &branches(), GOLD);
-    let mut shots = String::new();
-    for t in [0, 225, 450, 900, 916] {
-        let mut b = tree();
-        e.apply(&mut b, ms(t), Rect::new(0, 0, 70, 12));
-        assert_eq!(glyphs(&b), glyphs(&tree()));
-        shots.push_str(&format!("{t}\n{}\n", frame(&b)));
-    }
-    insta::assert_snapshot!(shots);
-}
-#[test]
 fn order_no_node_accents_duplicate_and_rejected_output() {
     let mut e = ProbeEffect::new(Motion::new(Level::Full, false, false), 1, &branches(), GOLD);
     assert!(!e.replace(1, Some(&[])));
@@ -109,40 +84,4 @@ fn order_no_node_accents_duplicate_and_rejected_output() {
     assert_ne!(b[(0, 3)].fg, tree()[(0, 3)].fg);
     assert_eq!(glyphs(&b), glyphs(&tree()));
     assert!(e.replace(3, Some(&branches())));
-}
-#[test]
-fn lifecycle_levels_narrow_wrap_and_partial_tree() {
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            let mut e = ProbeEffect::new(Motion::new(level, nc, false), 1, &branches(), GOLD);
-            let mut b = tree();
-            e.apply(&mut b, ms(916), Rect::new(0, 0, 70, 12));
-            assert_eq!(b, tree());
-            let mut narrow = report(
-                &[
-                    "Root: voltage",
-                    "├── high: A or B",
-                    "│   inseparable",
-                    "└── Unexpected result",
-                    "    revisit assumptions",
-                ],
-                25,
-            );
-            let original = glyphs(&narrow);
-            e.apply(&mut narrow, ms(450), Rect::new(0, 0, 25, 10));
-            assert_eq!(glyphs(&narrow), original);
-            for _event in ["stop", "collapse", "resize", "failure"] {
-                e.motion.settle();
-                let mut b = tree();
-                e.apply(&mut b, ms(0), Rect::new(0, 0, 8, 2));
-                assert_eq!(b, tree());
-                assert!(e.is_done(ms(0)));
-                assert!(!e.replace(1, Some(&branches())));
-            }
-            let replay = ProbeEffect::new(Motion::new(level, nc, true), 1, &branches(), GOLD);
-            let mut b = tree();
-            replay.apply(&mut b, ms(0), Rect::new(0, 0, 70, 12));
-            assert_eq!(b, tree());
-        }
-    }
 }

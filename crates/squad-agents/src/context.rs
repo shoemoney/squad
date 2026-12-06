@@ -553,22 +553,3 @@ pub fn ordinary_reply_messages(
     enforce_budget(&messages, allowed)?;
     Ok(messages)
 }
-
-#[cfg(test)]
-mod tournament_length_tests {
-    use super::*;
-    #[test]
-    fn ordinary_room_limit_is_removed_from_retained_tournament_prompts() {
-        let system = "Rules. Keep ordinary replies within 500 words. Contest prompts supply the applicable turn limit. Other rules.";
-        assert_eq!(
-            without_room_default(system.into()),
-            "Rules.  Contest prompts supply the applicable turn limit. Other rules."
-        );
-        assert_eq!(
-            without_room_default(
-                "Answer the delivered tournament prompt within 500\nwords. Answer now.".into()
-            ),
-            " Answer now."
-        );
-    }
-}

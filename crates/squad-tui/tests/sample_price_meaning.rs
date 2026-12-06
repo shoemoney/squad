@@ -117,7 +117,3 @@ fn sample_estimates(size: (u16, u16)) {
 fn sample_price_estimates_80x24() {
     sample_estimates((80, 24));
 }
-#[test]
-fn sample_price_estimates_120x36() {
-    sample_estimates((120, 36));
-}

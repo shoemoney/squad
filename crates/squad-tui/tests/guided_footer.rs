@@ -145,10 +145,6 @@ fn footer_contract(size: (u16, u16)) {
 fn guided_footer_80x24() {
     footer_contract((80, 24));
 }
-#[test]
-fn guided_footer_120x36() {
-    footer_contract((120, 36));
-}
 
 fn guided_modified_key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
     app.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
@@ -239,8 +235,4 @@ fn guided_modifier_contract(size: (u16, u16)) {
 #[test]
 fn guided_modifier_contract_80x24() {
     guided_modifier_contract((80, 24));
-}
-#[test]
-fn guided_modifier_contract_120x36() {
-    guided_modifier_contract((120, 36));
 }

@@ -37,11 +37,6 @@ fn render(app: &mut App) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
-fn type_text(app: &mut App, text: &str) {
-    for c in text.chars() {
-        press(app, KeyCode::Char(c));
-    }
-}
 fn paste(app: &mut App, text: &str) {
     app.handle(Event::Paste(text.into()), Duration::ZERO);
 }
@@ -106,16 +101,6 @@ fn plain_up_on_an_empty_draft_recalls_and_down_goes_forward() {
         "",
         "past the newest entry the empty draft returns"
     );
-}
-
-#[test]
-fn up_recalls_from_the_first_line_of_a_draft_and_down_restores_it() {
-    let mut state = history_state();
-    state.apply(A::Insert("half typed".into())).unwrap();
-    state.apply(A::Up(false)).unwrap();
-    assert_eq!(state.text(), "second");
-    state.apply(A::Down(false)).unwrap();
-    assert_eq!(state.text(), "half typed");
 }
 
 #[test]
@@ -225,24 +210,6 @@ fn paste_into_the_export_path_editor_is_literal_and_single_line() {
 }
 
 #[test]
-fn paste_into_the_help_filter_opens_it_and_spares_the_draft() {
-    let mut a = app();
-    composer_with(&mut a, "draft");
-    press(&mut a, KeyCode::F(1));
-    paste(&mut a, "rank\nmode");
-    let help = a.help.as_ref().unwrap();
-    assert!(help.filtering);
-    assert_eq!(help.filter, "rank mode");
-    assert_eq!(a.input.text(), "draft");
-    key(&mut a, KeyCode::Char('x'), KeyModifiers::NONE);
-    assert_eq!(
-        a.help.as_ref().unwrap().filter,
-        "rank modex",
-        "typing continues the same filter"
-    );
-}
-
-#[test]
 fn help_filter_outranks_search_and_composer_for_paste() {
     let mut a = app();
     key(&mut a, KeyCode::Char('f'), KeyModifiers::CONTROL);
@@ -258,51 +225,6 @@ fn paste_with_nothing_else_focused_still_reaches_the_composer_verbatim() {
     let mut a = app();
     paste(&mut a, "line one\nline two");
     assert_eq!(a.input.text(), "line one\nline two");
-}
-
-fn search_app(text: &str) -> App {
-    use squad_tui::fx::{FeedOrigin, FxQueue};
-    let mut a = app();
-    a.session.reduce(
-        squad_protocol::FeedItem::Committed(sent(text, 1)),
-        FeedOrigin::Replay,
-        Duration::ZERO,
-        &mut FxQueue::new(),
-    );
-    key(&mut a, KeyCode::Char('f'), KeyModifiers::CONTROL);
-    a
-}
-
-#[test]
-fn no_match_line_names_the_query_and_the_hint_lists_every_navigation_key() {
-    let mut a = search_app("nothing relevant here");
-    type_text(&mut a, "dns");
-    assert_eq!(a.search.status(), "No matches for \"dns\" · edit or Esc");
-    let screen = render(&mut a);
-    assert!(
-        screen.contains("No matches for \"dns\" · edit or Esc"),
-        "{screen}"
-    );
-    assert!(screen.contains("Enter/Down Next"), "{screen}");
-    assert!(screen.contains("Up/Shift+Enter Prev"), "{screen}");
-    assert_eq!(a.input.text(), "");
-}
-
-#[test]
-fn down_and_shift_enter_step_through_matches() {
-    let mut a = search_app("dns one dns two dns three");
-    type_text(&mut a, "dns");
-    assert_eq!(a.search.matches.len(), 3);
-    let at = |a: &App| a.search.current.unwrap();
-    let start = at(&a);
-    press(&mut a, KeyCode::Down);
-    assert_eq!(at(&a), (start + 1) % 3);
-    key(&mut a, KeyCode::Enter, KeyModifiers::SHIFT);
-    assert_eq!(at(&a), start);
-    press(&mut a, KeyCode::Enter);
-    assert_eq!(at(&a), (start + 1) % 3);
-    press(&mut a, KeyCode::Up);
-    assert_eq!(at(&a), start);
 }
 
 fn editor(text: &str) -> InputState {

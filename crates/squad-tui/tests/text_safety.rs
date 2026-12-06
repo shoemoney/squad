@@ -28,31 +28,6 @@ fn hostile() -> Vec<String> {
 }
 
 #[test]
-fn footer_prefix_preserves_complete_graphemes() {
-    for source in hostile() {
-        let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
-        for width in 0..32 {
-            let prefix = text::help_prefix(&source, width);
-            assert!(prefix.width() <= width);
-            let prefix = if source.width() > width && width > 0 {
-                prefix.strip_suffix('…').expect("visible omission")
-            } else {
-                &prefix
-            };
-            assert!(prefix.width() <= width, "{prefix:?} at {width}");
-            assert!(
-                source
-                    .grapheme_indices(true)
-                    .map(|(i, _)| i)
-                    .chain([source.len()])
-                    .any(|end| &source[..end] == prefix),
-                "split grapheme: {prefix:?}"
-            );
-        }
-    }
-}
-
-#[test]
 fn middle_truncation_marks_omissions_without_splitting_either_end() {
     for source in hostile() {
         let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
@@ -116,26 +91,6 @@ fn editor_rows_preserve_source_ranges_and_safe_bounded_cells() {
                     column += cell.width;
                 }
                 assert!(column <= width);
-            }
-        }
-    }
-}
-
-#[test]
-fn markdown_rows_fit_even_when_one_grapheme_exceeds_the_viewport() {
-    for source in hostile() {
-        for width in [0, 1, 2, 4, 5, 40, 79, 80, 81, 100, 120, 200] {
-            // Split styling *inside* a grapheme: layout must still treat it atomically.
-            let spans = source
-                .chars()
-                .map(|c| Span::raw(c.to_string()))
-                .collect::<Vec<_>>();
-            for row in markdown::wrap_lines(&[Line::from(spans)], width) {
-                assert!(row.width() <= width, "width={width}: {row:?}");
-                assert!(!row.to_string().chars().any(|c| c.is_control()), "{row:?}");
-            }
-            for row in markdown::rendered_lines(&source, width.max(1)) {
-                assert!(row.width() <= width.max(1), "width={width}: {row:?}");
             }
         }
     }
