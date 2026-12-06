@@ -73,7 +73,7 @@ pub async fn run(
     let presentation = squad_ui::accessibility::Presentation::detect();
     line(
         "Terminal",
-        Some(presentation.fullscreen),
+        None,
         if presentation.fullscreen {
             "interactive; the full-screen UI will open".into()
         } else {
