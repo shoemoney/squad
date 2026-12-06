@@ -13,7 +13,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - 💸 **You approve the worst case, never a guess.** Paid work is compared with your confirmation limit by its worst-case ceiling. Enter never approves work above that limit; press the key printed beside Run.
 - 🧾 **Headless plans need explicit consent.** In a terminal, `squad run plan` asks before each paid stage. Headless and JSON runs need both `--yes` and `--max-usd` for any paid stage: exit 8 without consent, exit 6 when the cap is too low. Free stages need neither.
 - 🔁 **A stage is never bought twice.** Resume skips finished stages, continues only work that was never sent, and stops with exit 8 when a sent request has an unknown outcome, printing the `squad send` command to finish that stage by hand.
-- 🛑 **Quitting is safe while a paid reply streams.** `q`, Ctrl+C, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open.
+- 🛑 **Quitting is safe while a paid reply streams.** Ctrl+C, `/stop`, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open. In the chat input `q` types the letter; from menus and review screens it cancels or goes back.
 - 🧭 **Guided recovery and member fail-over** (new since 0.8.0): a failing member is replaced during the run, recovery choices are checked before they run, and F1 help keeps your place.
 - 📄 **Readable saved results** (new since 0.8.0): title-first documents, Home/End and g/G navigation, and `d` for technical run details.
 - ⚡ **Faster streaming** of long replies: the first chunk still appears immediately.
