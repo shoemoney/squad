@@ -4,13 +4,6 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Fixed
-- Patch now returns the complete revised plan. The repair request no longer asks for a shorter plan, the first request says never to summarize, and a revision that keeps under 70% of the plan's words or section headings is sent back once for the full plan.
-- Patch output allowance is sized from the plan length with real headroom (2 bytes per token plus 4,096 tokens, up to 64,000), so a long champion is no longer cut off at 16,384 tokens. The quote, the reservation and the wire `max_tokens` still read the same number.
-- The PRD body is readable prose: no `Source excerpt N` fragments, no code-quoted titles or milestone names, and later mentions of a long text carry only its opening sentence.
-
 ## [1.0.0] - 2026-12-05
 
 Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from 0.9.0-beta.1 plus the money-safety work below.
@@ -38,6 +31,10 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
 
 ### Reliability
+
+- Patch now returns the complete revised plan. The repair request no longer asks for a shorter plan, the first request says never to summarize, and a revision that keeps under 70% of the plan's words or section headings is sent back once for the full plan.
+- Patch output allowance is sized from the plan length with real headroom (2 bytes per token plus 4,096 tokens, up to 64,000), so a long champion is no longer cut off at 16,384 tokens. The quote, the reservation and the wire `max_tokens` still read the same number.
+- The PRD body is readable prose: no `Source excerpt N` fragments, no code-quoted titles or milestone names, and later mentions of a long text carry only its opening sentence.
 
 - A refusal before any request (a price that cannot be bounded, a missing saved model snapshot) now says no request was sent, and no longer warns that started calls may remain billable.
 - The open-files warning names the real member count and stays quiet when the limit is enough for that room.
