@@ -1920,6 +1920,82 @@ async fn patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence()
 }
 
 #[tokio::test]
+async fn patch_allowance_from_the_work_is_the_sent_max_tokens() {
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::streaming(
+        "Revised plan: Authenticate each write and verify the caller before saving any data.\n[F1] fixed: Each write checks permission.",
+        "stop")]).await;
+    let f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding.\nCurrent plan:\nA long plan.",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    f.grant.lock().unwrap().work.max_output_tokens = Some(6000);
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    wait_completed(&f).await;
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    let bodies = server.captured_bodies().await;
+    // 6000 visible + the low reasoning allowance (1024): the whole allowance reaches the wire,
+    // not the 2048-token ordinary-reply ceiling a Patch used to get.
+    assert_eq!(bodies[0]["max_tokens"], 7024);
+}
+
+#[tokio::test]
+async fn patch_cut_off_with_no_budget_for_the_retry_fails_typed_never_internal() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::streaming("Revised plan: Authenticate", "length"),
+            fake::streaming("Revised plan: never sent", "length"),
+        ])
+        .await;
+    let mut f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding.\nCurrent plan:\nA long plan.",
+    );
+    Arc::get_mut(&mut f).unwrap().reject_start_budget_at = Some(2);
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_integration.rs::patch_cut_off_with_no_budget_for_the_retry_fails_typed_never_internal",
+        async {
+            loop {
+                if *f.status.lock().unwrap() == WorkStatus::Failed {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    assert_eq!(
+        server.captured_bodies().await.len(),
+        1,
+        "the refused retry sends nothing"
+    );
+    let requests = f.requests.lock().unwrap().clone();
+    assert!(
+        !requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::INTERNAL_ERROR)),
+        "a budget refusal is never an internal fault: {requests:?}"
+    );
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. }
+        if error.code == ErrorCode::MODE_INVALID_OUTPUT && error.text.as_str().contains("cut off") && error.text.as_str().contains("budget"))));
+}
+
+#[tokio::test]
 async fn oversized_tournament_answer_requests_one_shorter_complete_plan() {
     let server = fake::FakeOpenRouter::start().await;
     server

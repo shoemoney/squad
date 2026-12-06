@@ -639,7 +639,7 @@ mod tests {
         store.call(|db| {
             for model in ["fixture/old","fixture/new"] { db.execute("INSERT INTO catalog VALUES (?,128000,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",params![model,chrono::Utc::now().to_rfc3339()])?; }
             let source=source();
-            let mut resolved=followups::Resolved {patch_validation:None,input:UserMessageInput {message_id:MessageId::new(),text:Text::new("synthetic source").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},parsed:None,grill:Some(GrillSetup {contest_id:ContestId::new(),leader:source.participants[0].clone(),grillers:source.participants[1..].to_vec(),source_message_id:MessageId::new(),initial_plan:"old material".into(),focus:"capacity".into(),total_rounds:1})};
+            let mut resolved=followups::Resolved {patch_validation:None,patch_visible_tokens:None,input:UserMessageInput {message_id:MessageId::new(),text:Text::new("synthetic source").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},parsed:None,grill:Some(GrillSetup {contest_id:ContestId::new(),leader:source.participants[0].clone(),grillers:source.participants[1..].to_vec(),source_message_id:MessageId::new(),initial_plan:"old material".into(),focus:"capacity".into(),total_rounds:1})};
             let mut bindings=BTreeMap::from([("judge".into(),ExecutorBinding {model:Text::new("fixture/old").unwrap(),effort:ReasoningEffort::Low})]);
             let first=context(db,source.clone(),&resolved,&bindings,None)?;
             resolved.grill.as_mut().unwrap().contest_id=ContestId::new();
@@ -675,7 +675,17 @@ mod patch_quote_regressions {
     fn patch_quote_refuses_unrunnable_primary_with_parameter_reason() {
         patch_quote_fixture(Some("unrunnable_primary"));
     }
+    #[test]
+    fn patch_allowance_follows_the_plan_and_the_quote_covers_it() {
+        patch_quote_fixture(Some("long_plan"));
+    }
     fn patch_quote_fixture(only: Option<&str>) {
+        let plan_body: String = if only == Some("long_plan") {
+            "Retain the canonical bounded queue plan. ".repeat(900)
+        } else {
+            "Retain the canonical bounded queue plan.".into()
+        };
+        let seed_body = plan_body.clone();
         let store = squad_store::Store::open(":memory:").unwrap();
         let question = EventId::new();
         let plan = EventId::new();
@@ -690,7 +700,7 @@ mod patch_quote_regressions {
         group.push(tx,question_event)?;
         let mut plan_event=envelope(seed,Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport {
             contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],
-            data:serde_json::json!({"body":"Retain the canonical bounded queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
+            data:serde_json::json!({"body":seed_body,"findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
         }));
         plan_event.base.id=plan;
         plan_event.validate().expect("fixture plan/finding report must be a real durable human-facing report");
@@ -774,7 +784,9 @@ mod patch_quote_regressions {
             ("unrunnable_alternate", false),
             ("unrunnable_primary", false),
         ] {
-            if let Some(wanted) = only {
+            if let Some(wanted) =
+                only.map(|only| if only == "long_plan" { "uniform" } else { only })
+            {
                 if phase != wanted {
                     continue;
                 }
@@ -988,7 +1000,7 @@ mod patch_quote_regressions {
                 "quoting may not queue provider work, persist speculative events, spend or reserve money"
             );
         }
-        if only == Some("unrunnable_alternate") {
+        if matches!(only, Some("unrunnable_alternate" | "long_plan")) {
             let bindings = roster
                 .iter()
                 .map(|nick| {
@@ -1025,14 +1037,43 @@ mod patch_quote_regressions {
                 "healthy primary must still admit with one unrunnable spare: {:?}",
                 started.result
             );
+            let long_plan = only == Some("long_plan");
+            let plan_len = plan_body.len() as u64;
+            let reserved = estimates.first().map_or(0., |e| e.reserved_usd);
             store
-                .call(|db| {
+                .call(move |db| {
                     let model: String = db.query_row(
                         "SELECT json_extract(scheduling_meta,'$.binding.model') FROM work",
                         [],
                         |row| row.get(0),
                     )?;
                     assert_eq!(model, "fixture/cheap");
+                    if long_plan {
+                        // The work is created with the allowance the quote priced: it holds the
+                        // whole plan plus the fixes, is never below an ordinary reply, and the
+                        // approved maximum covers every possible author's attempts at it.
+                        let visible: u32 =
+                            db.query_row("SELECT max_output_tokens FROM work", [], |row| {
+                                row.get(0)
+                            })?;
+                        assert!(
+                            u64::from(visible) >= plan_len / 3,
+                            "the Patch allowance must hold the plan"
+                        );
+                        assert!(
+                            visible > constants::REPLY_VISIBLE_TOKENS
+                                && visible <= constants::PATCH_MAX_VISIBLE_TOKENS
+                        );
+                        assert!(visible.is_multiple_of(256));
+                        let floor = 5.
+                            * f64::from(constants::attempt_limit(&WorkKind::Reply))
+                            * f64::from(visible)
+                            * 0.000002;
+                        assert!(
+                            reserved >= floor,
+                            "the quote must cover the larger allowance: {reserved} < {floor}"
+                        );
+                    }
                     Ok(())
                 })
                 .unwrap();

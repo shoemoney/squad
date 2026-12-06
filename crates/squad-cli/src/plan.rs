@@ -852,8 +852,40 @@ async fn finish_stage(
             ),
             ceiling_charge(Some(amount)),
         )),
-        (Err(error), None) => Err(stage_failure(STAGE_TITLES[step.stage], error)),
+        (Err(error), None) => {
+            let charge = settled_charge(&checked_state(&room.room).await?);
+            Err(stage_failure_charged(
+                STAGE_TITLES[step.stage],
+                error,
+                charge,
+            ))
+        }
     }
+}
+
+/// The charge truth for a stopped stage: when every started call has a final
+/// cost, say so with the known total; the unknown-charge paragraph is only for
+/// calls that have no final cost (or when nothing is recorded to say otherwise).
+fn settled_charge(state: &crate::adapter::State) -> crate::failure::Charge {
+    let mut charges = std::collections::BTreeMap::new();
+    for event in &state.events {
+        match &event.content {
+            EnvelopePayload::WorkState(w) if w.attempt > 0 => {
+                charges.entry((w.work_id, w.attempt)).or_insert(None);
+            }
+            EnvelopePayload::UsageRecord(u) => {
+                charges.insert(
+                    (u.work_id, u.attempt),
+                    u.usage.as_ref().and_then(|u| u.cost_usd),
+                );
+            }
+            _ => {}
+        }
+    }
+    if charges.is_empty() || charges.values().any(Option::is_none) {
+        return crate::failure::Charge::Unknown;
+    }
+    crate::failure::Charge::Known(charges.values().flatten().sum())
 }
 
 fn show_completed_charge(

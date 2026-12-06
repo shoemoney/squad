@@ -75,6 +75,9 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - A headless `squad run plan` replayed after its quote expired cancels the stale Tournament and shows a fresh quote, instead of asking consent for the old one and stranding the stage as an unknown charge.
 - `squad export`, `sessions`, `models` and other text output exit 0 quietly when the reader closes the pipe (`| head`) instead of panicking.
 - A saved plan's cap can be raised on resume only while no stage has been approved or charged; the exit 6 advice now says so.
+- The Patch stage's output allowance follows the plan it rewrites (up to 16,384 visible tokens, bounded by the model's published output limit) instead of a fixed 2,048, so `squad run plan` finishes on long goals. The Patch quote's worst case prices the same allowance that is reserved and sent.
+- A Patch cut off on a fail-over member whose approved budget has no room for the shorter retry now stops with a typed, actionable message (`MODE_INVALID_OUTPUT`) instead of `INTERNAL_ERROR`.
+- A stopped plan stage whose calls all have a final cost reports that known cost, and the "Cost unknown" paragraph appears only when a call has no final cost.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

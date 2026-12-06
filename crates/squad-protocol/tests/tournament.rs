@@ -42,7 +42,9 @@ fn long_entry_ceiling_is_tournament_only() {
     w.replay = None;
     w.contest_id = None;
     w.prompt_ref = None;
-    w.max_output_tokens = Some(8192);
+    // The tournament entry ceiling stops at 8192; a plain reply's only larger
+    // allowance is the Patch cap.
+    w.max_output_tokens = Some(constants::PATCH_MAX_VISIBLE_TOKENS + 1);
     assert!(w.validate().is_err());
     w.max_output_tokens = Some(constants::REPLY_VISIBLE_TOKENS);
     assert!(w.validate().is_ok());

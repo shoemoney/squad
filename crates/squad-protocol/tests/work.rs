@@ -56,7 +56,10 @@ fn ceilings_rounds_and_optional_replay_are_validated() {
     let mut work = ordinary();
     work.max_output_tokens = Some(2048);
     assert!(work.validate().is_ok());
-    work.max_output_tokens = Some(2049);
+    // A Patch is an ordinary reply sized to the plan it rewrites, up to its own cap.
+    work.max_output_tokens = Some(constants::PATCH_MAX_VISIBLE_TOKENS);
+    assert!(work.validate().is_ok());
+    work.max_output_tokens = Some(constants::PATCH_MAX_VISIBLE_TOKENS + 1);
     assert!(work.validate().is_err());
     work.max_output_tokens = None;
     work.replay = Some(2);
