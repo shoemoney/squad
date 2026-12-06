@@ -542,4 +542,3 @@ proptest::proptest! {
         proptest::prop_assert_eq!(left, right);
     }
 }
-

@@ -547,8 +547,7 @@ async fn controlled_run_count(
                 f.assert_ledger();
                 return f;
             }
-            if grant.work.kind == WorkKind::NegotiatePlaybook
-                && matches!(s, Scenario::MoveAbandon)
+            if grant.work.kind == WorkKind::NegotiatePlaybook && matches!(s, Scenario::MoveAbandon)
             {
                 let db = f.db();
                 let raw: String = db

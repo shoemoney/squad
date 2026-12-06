@@ -1018,4 +1018,3 @@ async fn report_commit_is_atomic_and_terminal_restart_makes_no_provider_call() {
     );
     f.assert_ledger();
 }
-

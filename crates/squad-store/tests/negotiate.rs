@@ -1,8 +1,8 @@
 mod support;
 use rusqlite::params;
 use squad_protocol::*;
-use squad_store::{Store, negotiate};
 use squad_store::contest_steps;
+use squad_store::{Store, negotiate};
 #[test]
 fn private_maps_are_immutable_and_clear_cascades_invocations() {
     let store = Store::open(":memory:").unwrap();

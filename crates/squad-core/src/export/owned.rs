@@ -1077,8 +1077,7 @@ pub(crate) fn protect_prd_report(
 }
 
 #[cfg(test)]
-mod tests {
-}
+mod tests {}
 
 #[cfg(test)]
 mod restoration_tests {

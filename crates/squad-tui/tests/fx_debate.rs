@@ -1,8 +1,4 @@
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    style::Color,
-};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 use squad_tui::fx::debate::*;
 use std::time::Duration;
 fn presentation(level: Level, no_color: bool) -> Presentation {

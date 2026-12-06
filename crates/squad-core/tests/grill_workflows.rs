@@ -124,6 +124,7 @@ fn nick(s: &str) -> MemberNick {
     s.parse().unwrap()
 }
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 enum Scenario {
     Happy,
     Pass,

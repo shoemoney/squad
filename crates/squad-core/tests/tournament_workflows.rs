@@ -3,6 +3,7 @@ mod fake_openrouter;
 #[path = "support/unknown_exposure.rs"]
 mod unknown_exposure;
 use fake_openrouter::*;
+use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
@@ -893,7 +894,6 @@ async fn renamed_legacy_peer_finishes_saved_bracket_under_its_original_identity(
     check_renamed_legacy_peer_resume("@all $tournament Design a bridge").await;
 }
 
-
 async fn check_renamed_legacy_peer_resume(command: &str) {
     let _ = tracing_subscriber::fmt()
         .with_max_level(tracing::Level::ERROR)
@@ -1060,7 +1060,6 @@ async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
     }
     room.shutdown().await.unwrap();
 }
-
 
 #[tokio::test]
 async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
@@ -1441,7 +1440,6 @@ async fn peer_stop_releases_unstarted_votes() {
     room.shutdown().await.unwrap();
 }
 
-
 fn long_entry_text() -> String {
     format!(
         "BEGIN_FULL_ENTRY\n## Plan\n{}\n### Milestone 1\nVerify acceptance criteria.\n```json\n{{\"check\":\"# preserved\"}}\n```\nEND_FULL_ENTRY",
@@ -1791,7 +1789,6 @@ async fn check_real_router_normal_stop(case: ReminderCase) {
 async fn real_router_slow_normal_stop_keeps_one_call_and_original_deadline() {
     check_real_router_normal_stop(ReminderCase::SlowFirst).await;
 }
-
 
 #[tokio::test]
 async fn held_paid_rolling_tournament_cannot_replenish_past_accepted_quote() {

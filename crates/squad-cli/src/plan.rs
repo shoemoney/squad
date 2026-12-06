@@ -1619,7 +1619,6 @@ mod charge_truth {
         assert!(!text.contains("Cost unknown"), "{text}");
         assert!(!text.contains("may remain billable"), "{text}");
     }
-
 }
 
 #[cfg(test)]

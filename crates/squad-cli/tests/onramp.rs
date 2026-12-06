@@ -2,7 +2,7 @@
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
 use squad_cli::wizard::{Picker, save, validate_key};
-use squad_core::ping::{FREE_NOTICE, PingResult, diagnose};
+use squad_core::ping::{FREE_NOTICE, PingReport, PingResult, diagnose};
 use squad_protocol::config::{LoadOptions, SquadConfig};
 use std::{collections::BTreeMap, path::Path};
 fn config(root: &Path, server: &offline::OfflineServer) -> SquadConfig {

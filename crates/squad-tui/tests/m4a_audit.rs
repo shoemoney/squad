@@ -2,12 +2,7 @@
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
-use squad_tui::{
-    app::App,
-    fx::TerminalCaps,
-    ui,
-    widgets::input::EditorAction,
-};
+use squad_tui::{app::App, fx::TerminalCaps, ui, widgets::input::EditorAction};
 use std::time::Duration;
 
 fn app() -> App {

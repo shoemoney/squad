@@ -1,11 +1,6 @@
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, layout::Size};
-use squad_tui::{
-    app::App,
-    fx::TerminalCaps,
-    help::HelpContext,
-    widgets::help::HelpState,
-};
+use squad_tui::{app::App, fx::TerminalCaps, help::HelpContext, widgets::help::HelpState};
 use std::time::Duration;
 
 fn app() -> App {

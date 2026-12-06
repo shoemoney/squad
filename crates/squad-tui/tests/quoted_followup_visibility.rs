@@ -194,7 +194,6 @@ fn saved_quote_resize_80x24() {
     check_resize(80, 24);
 }
 
-
 #[test]
 fn paid_followup_owns_screen_and_keys_over_retained_start_screen() {
     for (width, height) in [(80, 24), (120, 36)] {

@@ -141,4 +141,3 @@ fn background_storage_failure_reaches_screen_without_a_committed_error_event() {
             .contains("/owned/session/squad.db")
     );
 }
-

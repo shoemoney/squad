@@ -5,11 +5,7 @@ use squad_core::ping::{
     readiness::{Check, Readiness, VERSION},
 };
 use squad_protocol::*;
-use squad_tui::{
-    app::App,
-    fx::TerminalCaps,
-    wizard::Picker,
-};
+use squad_tui::{app::App, fx::TerminalCaps, wizard::Picker};
 use std::time::Duration;
 fn check(status: Readiness) -> Check {
     Check {

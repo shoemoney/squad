@@ -176,7 +176,6 @@ fn roster_sizes_and_duplicate_models() {
     assert!(Nick::new(&longest).is_ok());
 }
 
-
 #[test]
 fn file_order_and_environment_overrides() {
     let mut f = Fixture::new();
@@ -366,7 +365,6 @@ fn credential_and_syntax_errors_are_redacted() {
     assert!(!format!("{err:?} {err}").contains("fixture-credential"));
 }
 
-
 #[test]
 fn os_paths_use_only_injected_environment() {
     let env = BTreeMap::from([
@@ -389,8 +387,6 @@ fn os_paths_use_only_injected_environment() {
         assert_eq!(o.default_data_dir, PathBuf::from("/custom/data/squad"));
     }
 }
-
-
 
 #[test]
 fn literal_single_line_crlf_and_empty_overrides() {
@@ -510,7 +506,6 @@ fn usd_settings_accept_only_plain_decimal_syntax() {
     }
 }
 
-
 #[test]
 fn new_mode_round_seeds_have_independent_defaults_and_bounds() {
     let f = Fixture::new();
@@ -540,8 +535,6 @@ fn new_mode_round_seeds_have_independent_defaults_and_bounds() {
         }
     }
 }
-
-
 
 #[test]
 fn credential_files_accept_crlf_and_trailing_spaces() {

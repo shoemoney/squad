@@ -1,10 +1,5 @@
 use ratatui::{Terminal, backend::TestBackend};
-use squad_tui::{
-    app::App,
-    event_loop,
-    fx::TerminalCaps,
-    session::FakeRoom,
-};
+use squad_tui::{app::App, event_loop, fx::TerminalCaps, session::FakeRoom};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::mpsc;
 

@@ -2,6 +2,7 @@
 //! record progress without extending the overall cap; cleanup stays supervised.
 use std::{ffi::OsStr, process::Output};
 
+#[allow(dead_code)]
 pub fn run_command(args: &[&OsStr], seconds: f64) -> Output {
     std::process::Command::new("python3")
         .arg("-c")

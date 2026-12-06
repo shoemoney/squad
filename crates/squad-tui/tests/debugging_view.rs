@@ -26,4 +26,3 @@ fn committed_state_is_idempotent_and_pending_shape_is_visible() {
     assert!(lines.contains("RUN THE TEST"));
     assert!(lines.contains("/answer O1 <what you saw>"));
 }
-

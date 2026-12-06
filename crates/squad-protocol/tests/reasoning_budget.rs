@@ -17,4 +17,3 @@ fn judge_round_reserves_the_low_budget_whatever_the_judge_binding_says() {
         REASONING_MEDIUM_TOKENS
     );
 }
-
