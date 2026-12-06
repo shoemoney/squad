@@ -169,7 +169,7 @@ async fn run_roster(
                     micros(ceiling),
                     price.model_calls
                 ),
-                (585_364, 878_046, 10_021_554, 21)
+                (585_364, 878_046, 8_862_894, 21)
             );
             assert_eq!(quote.base.participants.len(), 4);
             assert!(price.estimated_usd < allowance);

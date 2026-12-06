@@ -446,7 +446,21 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
         let worst_micros = (input as f64 * 0.000001
             + body["max_tokens"].as_u64().unwrap() as f64 * 0.000002)
             * 1e6;
-        assert!(worst_micros <= plan.base.settings["attemptShares"][kind].as_i64().unwrap() as f64);
+        // Ballot and judge seats keep their own `judge.tournament:<seat>` share; a
+        // request is bounded by its own seat, so the largest seat share covers it.
+        let share = if kind == "judge.tournament" {
+            plan.base.settings["attemptShares"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .filter(|(k, _)| k.starts_with("judge.tournament:"))
+                .filter_map(|(_, v)| v.as_i64())
+                .max()
+                .unwrap()
+        } else {
+            plan.base.settings["attemptShares"][kind].as_i64().unwrap()
+        };
+        assert!(worst_micros <= share as f64);
     }
     f.assert_ledger();
     room.shutdown().await.unwrap();
@@ -660,7 +674,14 @@ fn overridden_repair_template_is_included_in_the_maximum_request_share() {
     let priced = bounds::price(&db, &bindings, std::slice::from_ref(step)).unwrap();
     let cost_micros = actual
         + 2 * u64::from(constants::FINAL_JUDGE_VISIBLE_TOKENS + constants::REASONING_HIGH_TOKENS);
-    assert!(cost_micros <= priced.shares["judge.tournament"] as u64);
+    let seat_share = priced
+        .shares
+        .iter()
+        .filter(|(k, _)| k.starts_with("judge.tournament:"))
+        .map(|(_, v)| *v)
+        .max()
+        .unwrap();
+    assert!(cost_micros <= seat_share as u64);
     db.execute("UPDATE catalog SET context_length=200000", [])
         .unwrap();
     let failure = bounds::price(&db, &bindings, std::slice::from_ref(step)).unwrap_err();

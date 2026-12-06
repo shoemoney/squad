@@ -198,7 +198,7 @@ mod tests {
         let estimate = expected(&db, &bindings, &steps).unwrap();
         assert!((estimate - 0.006248).abs() < 1e-12);
         let priced = super::super::bounds::price(&db, &bindings, &steps).unwrap();
-        assert_eq!(priced.shares["judge.tournament"], 43680);
+        assert_eq!(priced.shares["judge.tournament:judge"], 43680);
         assert_eq!(
             constants::effective_effort(&WorkKind::JudgeTournament, ReasoningEffort::Low),
             ReasoningEffort::High

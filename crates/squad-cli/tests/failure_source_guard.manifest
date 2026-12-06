@@ -206,7 +206,7 @@ squad-core/src/router/accounting.rs|5bdcee9a7c7165a7|1
 squad-core/src/router/authorization.rs|c58b30509c23eace|1
 squad-core/src/router/bass_ackwards_prd.rs|e14065d9a5a523b0|1
 squad-core/src/router/blow_it_up.rs|523b99d7e510ea1b|1
-squad-core/src/router/bounds.rs|c5b87b986c360fc3|1
+squad-core/src/router/bounds.rs|9898e574d1bd3403|1
 squad-core/src/router/budget_recovery.rs|3d7f3c33c1da586c|1
 squad-core/src/router/cases.rs|1b9941190533a9a2|1
 squad-core/src/router/census.rs|70523668eaa1e2b8|1
@@ -219,7 +219,7 @@ squad-core/src/router/debugging.rs|6acb7c78d14b85c6|1
 squad-core/src/router/decide.rs|9901ea3dc9964613|1
 squad-core/src/router/ephemeral.rs|9514909af8d90049|1
 squad-core/src/router/executor.rs|492cc359f8841983|1
-squad-core/src/router/expected_cost.rs|1eef6acd57ecf3fe|1
+squad-core/src/router/expected_cost.rs|50cbeb42504eac19|1
 squad-core/src/router/failover.rs|1a8eb38733b9139e|1
 squad-core/src/router/failover_resume_tests.rs|51a26be2915ec663|1
 squad-core/src/router/failover_tests.rs|6c123d4e7f7ec25f|1

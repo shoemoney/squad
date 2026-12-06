@@ -25,6 +25,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 
 ### Spending and consent
 
+- A peer-judged Tournament's worst-case ceiling now prices each ballot seat at its own model instead of the dearest seat's price, so a mixed cheap/dear panel quotes lower (about half for Opus, Sol, Haiku with a DeepSeek judge). The ceiling still never drops below the cost of every permitted attempt.
 - Compare the worst-case ceiling with your confirmation limit. Enter never approves work above that limit.
 - Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
 
