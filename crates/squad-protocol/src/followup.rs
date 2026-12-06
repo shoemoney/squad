@@ -177,7 +177,7 @@ impl FollowupContent {
         }
         if mode == FollowupMode::Patch {
             text = format!(
-                "Rewrite the current best plan against every unresolved finding. For each finding ID include '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a fix without explaining the change.\n{text}"
+                "Rewrite the current best plan against every unresolved finding. For each finding ID include '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a fix without explaining the change. Return the COMPLETE plan, fixed in place; never summarize.\n{text}"
             );
         } else if mode == FollowupMode::Ask {
             text = format!("Discuss this plan with me. Explain the next useful step.\n{text}");
@@ -185,6 +185,76 @@ impl FollowupContent {
         text
     }
 }
+/// Plans shorter than this are not coverage-checked.
+pub const PATCH_COVERAGE_MIN_WORDS: u32 = 200;
+/// A complete revision keeps at least this share (percent) of the source words
+/// and section headings.
+pub const PATCH_COVERAGE_PERCENT: u32 = 70;
+
+fn normalized_heading(line: &str) -> Option<String> {
+    let line = line.trim_start();
+    if !line.starts_with('#') {
+        return None;
+    }
+    let words = line
+        .trim_start_matches('#')
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+fn is_disposition(line: &str) -> bool {
+    line.trim_start()
+        .strip_prefix('[')
+        .and_then(|rest| rest.split_once(']'))
+        .is_some_and(|(_, tail)| {
+            let tail = tail.trim_start().to_ascii_lowercase();
+            tail.starts_with("fixed:") || tail.starts_with("accepted:")
+        })
+}
+
+/// Section headings of a plan, normalized, in order, without repeats.
+pub fn plan_sections(plan: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for heading in plan.lines().filter_map(normalized_heading) {
+        if !out.contains(&heading) && out.len() < 400 {
+            out.push(heading);
+        }
+    }
+    out
+}
+
+/// Words of a plan or revision, not counting the finding disposition lines.
+pub fn plan_words(text: &str) -> u32 {
+    let n: usize = text
+        .lines()
+        .filter(|line| !is_disposition(line))
+        .map(|line| line.split_whitespace().count())
+        .sum();
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+/// True when a Patch revision keeps the substance of the plan it rewrites:
+/// enough of its words and of its section headings. Short plans always pass.
+pub fn patch_covers_plan(revision: &str, source_words: u32, source_sections: &[String]) -> bool {
+    if source_words < PATCH_COVERAGE_MIN_WORDS {
+        return true;
+    }
+    if u64::from(plan_words(revision)) * 100
+        < u64::from(source_words) * u64::from(PATCH_COVERAGE_PERCENT)
+    {
+        return false;
+    }
+    if source_sections.len() < 3 {
+        return true;
+    }
+    let kept = plan_sections(revision);
+    let present = source_sections.iter().filter(|s| kept.contains(s)).count();
+    present * 100 >= source_sections.len() * PATCH_COVERAGE_PERCENT as usize
+}
+
 pub fn extractive_summary(text: &str) -> String {
     let mut words = Vec::new();
     for paragraph in text.split("\n\n") {
@@ -900,5 +970,42 @@ mod disposition_source_tests {
         assert_eq!(first["status"], "surviving");
         assert_eq!(second["status"], "fixed");
         assert_eq!(second["handling"], "fixed: replaced the <br> marker");
+    }
+}
+
+#[cfg(test)]
+mod patch_coverage_tests {
+    use super::*;
+
+    fn plan() -> String {
+        let mut p = String::new();
+        for m in 1..=4 {
+            p.push_str(&format!(
+                "## Milestone {m}\n{}\n",
+                "work item with a testable done criterion ".repeat(30)
+            ));
+        }
+        p
+    }
+
+    #[test]
+    fn complete_revision_passes_and_summary_fails() {
+        let plan = plan();
+        let words = plan_words(&plan);
+        let sections = plan_sections(&plan);
+        assert_eq!(sections.len(), 4);
+        let revised = format!("{plan}\n[F1] fixed: yes it is fixed here.\n");
+        assert!(patch_covers_plan(&revised, words, &sections));
+        let summary =
+            "Revised plan: build it in two milestones.\n[F1] fixed: yes it is fixed here.";
+        assert!(!patch_covers_plan(summary, words, &sections));
+        // Words alone are not enough: the milestones must still be there.
+        let flat = "filler ".repeat(words as usize);
+        assert!(!patch_covers_plan(&flat, words, &sections));
+    }
+
+    #[test]
+    fn short_plans_are_not_checked() {
+        assert!(patch_covers_plan("tiny", 50, &[]));
     }
 }

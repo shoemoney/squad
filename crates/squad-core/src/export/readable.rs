@@ -353,6 +353,53 @@ pub(crate) fn inline(source: &str) -> String {
     format!("{fence}{source}{fence}")
 }
 
+/// Source-owned text shown as ordinary prose in a PRD body. Controls stay
+/// visible and nothing can start a heading, list, fence, link, table cell or tag;
+/// the words themselves are not wrapped in code or numbered as excerpts.
+pub(crate) fn prose(source: &str) -> String {
+    let flat = visible_controls(source)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut out = String::with_capacity(flat.len() + 8);
+    for (index, c) in flat.chars().enumerate() {
+        match c {
+            '\\' | '`' | '<' | '>' | '[' | ']' | '|' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '#' | '-' | '+' | '=' if index == 0 => {
+                out.push('\\');
+                out.push(c);
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// First sentence or about 160 characters, for a back-reference to prose
+/// already given in full earlier in the document.
+pub(crate) fn prose_reference(source: &str) -> String {
+    let full = prose(source);
+    let mut end = full.len();
+    for (index, c) in full.char_indices() {
+        if index >= 60 && matches!(c, '.' | ';' | '!' | '?') {
+            end = index + 1;
+            break;
+        }
+        if index >= 160 {
+            end = index;
+            break;
+        }
+    }
+    if end >= full.len() {
+        full
+    } else {
+        format!("{}…", full[..end].trim_end())
+    }
+}
+
 fn escape_nonliteral_html(markdown: &str) -> String {
     let (display, literals) = mask_literals(markdown);
     let escaped = HTML.replace_all(&display, |caps: &regex::Captures<'_>| {

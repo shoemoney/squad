@@ -394,6 +394,8 @@ pub fn resolve(
     let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())
         .map_err(|e| StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, e))?;
     let patch_validation = (source.mode == FollowupMode::Patch).then(|| PatchValidation {
+        source_words: squad_protocol::followup::plan_words(&content.plan),
+        source_sections: squad_protocol::followup::plan_sections(&content.plan),
         finding_ids: content
             .findings
             .iter()
