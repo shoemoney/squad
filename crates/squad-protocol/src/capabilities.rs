@@ -215,10 +215,16 @@ pub trait HistoryReader: Send + Sync {
     fn for_work(&self, work_id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>>;
 }
 /// Server-issued patch validation contract, never inferred from message prose.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PatchValidation {
     pub finding_ids: Vec<String>,
+    /// Words in the plan being rewritten. Zero means no coverage check.
+    #[serde(default)]
+    pub source_words: u32,
+    /// Normalized section headings of the plan being rewritten.
+    #[serde(default)]
+    pub source_sections: Vec<String>,
 }
 pub trait WorkReader: Send + Sync {
     fn patch_validation(&self, _work_id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {

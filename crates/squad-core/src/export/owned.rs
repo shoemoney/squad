@@ -954,6 +954,16 @@ fn archive_replacements(
 
 /// Fill registered writer slots only after all structural transformations.
 pub fn restore(markdown: &str, sources: &[Source]) -> String {
+    restore_with(markdown, sources, false)
+}
+
+/// Like `restore`, but long source text appears in the body as readable prose
+/// (never code-quoted, never numbered as an excerpt). Used for the PRD body.
+pub fn restore_readable(markdown: &str, sources: &[Source]) -> String {
+    restore_with(markdown, sources, true)
+}
+
+fn restore_with(markdown: &str, sources: &[Source], readable: bool) -> String {
     use pulldown_cmark::{Event, Options, Parser, Tag};
     let archives = archive_replacements(markdown, sources);
     let cells = Parser::new_ext(markdown, Options::ENABLE_TABLES)
@@ -984,7 +994,16 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
                 } else {
                     &replacement
                 };
-                let replacement = if short || markdown[line_start..start].starts_with("# ") {
+                let replacement = if readable {
+                    // Readable prose: the first mention carries the whole text, later
+                    // mentions of a long text carry its opening sentence.
+                    if !short && excerpt_shown {
+                        super::readable::prose_reference(&source.text)
+                    } else {
+                        excerpt_shown = true;
+                        super::readable::prose(&source.text)
+                    }
+                } else if short || markdown[line_start..start].starts_with("# ") {
                     replacement.clone()
                 } else if excerpt_shown {
                     format!("Source excerpt {}", index + 1)
@@ -1186,5 +1205,54 @@ mod restoration_tests {
         let saved = super::restore("# Result\n\n## Run details\n\nCharge: none.\n", &[source]);
         assert!(saved.contains("Accepted member evidence"), "{saved}");
         assert!(saved.contains("````markdown\nRun details\n````"), "{saved}");
+    }
+}
+
+#[cfg(test)]
+mod readable_prd_tests {
+    fn src(token: &str, text: &str) -> super::Source {
+        super::Source {
+            token: token.into(),
+            text: text.into(),
+            contexts: vec!["Accepted PRD document".into()],
+        }
+    }
+
+    #[test]
+    fn prd_body_has_clean_title_and_no_source_excerpt_fragments() {
+        let long = "Seller confirms delivery with TEE attestation and output-hash verification, then the contract releases the escrowed SHOE to the seller; a mismatch reverts and the buyer keeps the funds until the dispute window closes.";
+        let saved = super::restore_readable(
+            "# title-slot\n\n## Requirements\n- req-slot\n\n## Definition of done\n- Done item 1 — req-slot\n\n### Milestone 1 — ms-slot\n",
+            &[
+                src("title-slot", "Shoemoney Marketplace Backward PRD"),
+                src("req-slot", long),
+                src("ms-slot", "Testnet core"),
+            ],
+        );
+        assert!(
+            saved.starts_with("# Shoemoney Marketplace Backward PRD\n"),
+            "{saved}"
+        );
+        assert!(!saved.contains("Source excerpt"), "{saved}");
+        assert!(!saved.contains('`'), "{saved}");
+        assert!(
+            saved.contains(&format!("- {long}\n")),
+            "full text appears once in the body"
+        );
+        assert!(saved.contains("Done item 1 — Seller confirms delivery"));
+        assert!(saved.contains("### Milestone 1 — Testnet core"));
+    }
+
+    #[test]
+    fn readable_prose_cannot_start_structure() {
+        let saved = super::restore_readable(
+            "x slot-a\n",
+            &[src("slot-a", "## Heading\n```\n[l](http://e) <b>|")],
+        );
+        assert!(
+            !saved.contains("```") && !saved.contains("<b>") && !saved.contains("[l]"),
+            "{saved}"
+        );
+        assert_eq!(saved.lines().count(), 1, "{saved}");
     }
 }

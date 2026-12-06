@@ -2018,7 +2018,7 @@ fn full_document(
         );
     }
 
-    Ok(crate::export::owned::restore(&out, &sources))
+    Ok(crate::export::owned::restore_readable(&out, &sources))
 }
 
 fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Result<()> {

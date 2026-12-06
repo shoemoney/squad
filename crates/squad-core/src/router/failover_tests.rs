@@ -382,7 +382,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let meta:String=tx.query_row("SELECT scheduling_meta FROM work WHERE work_id=?",[next],|r|r.get(0))?;
         let meta:serde_json::Value=serde_json::from_str(&meta)?;
         assert_eq!(meta["frozenInputBound"],4096);
-        assert_eq!(meta["patchValidation"],serde_json::json!({"findingIds":["F1"]}));
+        assert_eq!(meta["patchValidation"],serde_json::json!({"findingIds":["F1"],"sourceWords":5,"sourceSections":[]}));
         let history=squad_store::history::read(tx,&replacement.context_id,replacement.history_through)?;
         assert_eq!(history.len(),original_history.len());
         for (old,new) in original_history.iter().zip(&history) { assert_eq!(old.content,new.content); }

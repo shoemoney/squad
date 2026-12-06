@@ -1905,6 +1905,7 @@ async fn patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence()
     );
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F1".into()],
+        ..Default::default()
     });
     let (context, _tx) = f.context();
     let cancel = context.cancel.clone();
@@ -1916,6 +1917,93 @@ async fn patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence()
         server.captured_bodies().await.len(),
         1,
         "fake plan IDs must not cause a paid repair"
+    );
+}
+
+fn long_champion() -> (String, Vec<String>) {
+    let mut plan = String::new();
+    for m in 1..=6 {
+        plan.push_str(&format!("## Milestone {m}\n"));
+        for p in 1..=2 {
+            plan.push_str(&format!("### Phase {m}.{p}\n"));
+            plan.push_str(&"Build the escrow contract, index its events, and prove the delivery attestation path with a test that fails closed on every mismatch. ".repeat(3));
+            plan.push_str("\nDone when the testnet run shows the order settling.\n");
+        }
+    }
+    let sections = squad_protocol::followup::plan_sections(&plan);
+    (plan, sections)
+}
+
+#[tokio::test]
+async fn a_long_champion_survives_patch_without_a_repair() {
+    let (plan, sections) = long_champion();
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming(
+            &format!("Revised plan:\n{plan}\n[F1] fixed: Each write checks permission."),
+            "stop",
+        )])
+        .await;
+    let f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding.\nCurrent plan:\nlong",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+        source_words: squad_protocol::followup::plan_words(&plan),
+        source_sections: sections,
+    });
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    wait_completed(&f).await;
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    assert_eq!(
+        server.captured_bodies().await.len(),
+        1,
+        "a complete plan needs no repair"
+    );
+}
+
+#[tokio::test]
+async fn a_summarizing_patch_is_sent_back_for_the_full_plan() {
+    let (plan, sections) = long_champion();
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::streaming(
+                "Revised plan: Build the marketplace in two milestones and test it well enough to launch safely on the testnet first.\n[F1] fixed: Each write checks permission by the caller.",
+                "stop",
+            ),
+            fake::streaming(
+                &format!("Revised plan:\n{plan}\n[F1] fixed: Each write checks permission."),
+                "stop",
+            ),
+        ])
+        .await;
+    let f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding.\nCurrent plan:\nlong",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+        source_words: squad_protocol::followup::plan_words(&plan),
+        source_sections: sections,
+    });
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    wait_completed(&f).await;
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    let bodies = server.captured_bodies().await;
+    assert_eq!(bodies.len(), 2, "the summary is repaired once");
+    let retry = bodies[1].to_string();
+    assert!(retry.contains("COMPLETE revised plan"), "{retry}");
+    assert!(
+        !retry.contains("under 3,000 tokens"),
+        "the repair must not ask for a shorter plan"
     );
 }
 
@@ -1931,6 +2019,7 @@ async fn patch_allowance_from_the_work_is_the_sent_max_tokens() {
     );
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F1".into()],
+        ..Default::default()
     });
     f.grant.lock().unwrap().work.max_output_tokens = Some(6000);
     let (context, _tx) = f.context();
@@ -1961,6 +2050,7 @@ async fn patch_cut_off_with_no_budget_for_the_retry_fails_typed_never_internal()
     Arc::get_mut(&mut f).unwrap().reject_start_budget_at = Some(2);
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F1".into()],
+        ..Default::default()
     });
     let (context, _tx) = f.context();
     let cancel = context.cancel.clone();
@@ -2343,7 +2433,10 @@ async fn first_patch_estimate_includes_every_server_appended_message() {
         "alice",
         "Revise the saved plan against the supplied findings.",
     );
-    *f.patch.lock().unwrap() = Some(PatchValidation { finding_ids });
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids,
+        ..Default::default()
+    });
     let (context, _tx) = f.context();
     let grant = f.grant.lock().unwrap().clone();
     let exec = executor(&server);
@@ -2619,6 +2712,7 @@ async fn patch_suffix_context_overflow_is_never_sent() {
     f.grant.lock().unwrap().work.max_output_tokens = Some(100);
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F".repeat(4000)],
+        ..Default::default()
     });
     let (ctx, _) = f.context();
     let g = f.grant.lock().unwrap().clone();
@@ -2643,6 +2737,7 @@ async fn patch_repair_reserves_the_previous_answer_and_all_instructions() {
     let f = Fixture::new("alice", "Revise the plan.");
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F1".into()],
+        ..Default::default()
     });
     let (ctx, _) = f.context();
     let g = f.grant.lock().unwrap().clone();
@@ -2687,6 +2782,7 @@ async fn oversized_patch_repair_is_never_admitted_or_sent() {
     f.grant.lock().unwrap().work.max_output_tokens = Some(100);
     *f.patch.lock().unwrap() = Some(PatchValidation {
         finding_ids: vec!["F1".into()],
+        ..Default::default()
     });
     let (ctx, _) = f.context();
     let g = f.grant.lock().unwrap().clone();
