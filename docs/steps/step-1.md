@@ -232,7 +232,7 @@ Revision B makes three changes:
 Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy approved it the same day. Definition of done for step 1 now includes: the Ultimate beats the best plain single-model answer on the ladder.
 
 ## Reasoning effort (Jeremy, 2026-12-06)
-Members write their PRDs at **low** reasoning effort (also their Blow it up attacks and format repairs). The Squad Leader (Opus) combines and rules at **high**. Before this, every call used medium. Constants `MEMBER_EFFORT` and `LEADER_EFFORT` live in `money.rs`.
+Members write their PRDs at **low** reasoning effort (also their Blow it up attacks and format repairs). The Squad Leader (Opus) combines and rules at **low** too: it was set to high, then lowered the same evening before its first combine. Jeremy's combine prompt already makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking, which would squeeze the master PRD. Before this, every call used medium. Constants `MEMBER_EFFORT` and `LEADER_EFFORT` live in `money.rs`.
 
 ## Next lineup change, queued (Jeremy, 2026-12-06: "use the glm where you want")
 After the revision B run is scored, GLM 5.4 (`z-ai/glm-5.4`, pinned because `~z-ai/glm-latest` still showed 5.3 pricing; $1.40/$4.40, AA index 42) replaces Grok (index 35, about $6/M output, last in the blind jury). One change, one test. GLM then leaves the judge panel so that no judge scores its own family's plan.

@@ -250,7 +250,7 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
     assert_eq!(bodies.len(), 7);
     let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
     assert_eq!(leader["messages"][0]["content"], prompts::system_message());
-    assert_eq!(leader["reasoning"]["effort"], "high", "the leader combines at high effort");
+    assert_eq!(leader["reasoning"]["effort"], "low", "the leader combines at low effort");
     let user = leader["messages"][1]["content"].as_str().unwrap();
     assert!(user.starts_with(&format!(
         "USER IDEA:\n{IDEA}\n\nYou are a principal product manager"
@@ -1417,7 +1417,7 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         rig.blow_round().await;
         let bodies = server.chat_bodies();
         let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
-        assert_eq!(leader["reasoning"]["effort"], "high", "the leader rules at high effort");
+        assert_eq!(leader["reasoning"]["effort"], "low", "the leader rules at low effort");
         assert_eq!(leader["messages"][0]["content"], prompts::system_message());
         let user = leader["messages"][1]["content"].as_str().unwrap();
         assert!(user.starts_with(&format!(

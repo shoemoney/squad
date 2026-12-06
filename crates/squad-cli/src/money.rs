@@ -56,8 +56,8 @@ pub fn input_tokens(chars: usize) -> u64 {
 
 /// Members write their PRDs (and attacks, and format repairs) at low reasoning effort.
 pub const MEMBER_EFFORT: &str = "low";
-/// The Squad Leader combines and rules at high reasoning effort.
-pub const LEADER_EFFORT: &str = "high";
+/// The Squad Leader combines and rules at low effort too: the combine prompt makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking.
+pub const LEADER_EFFORT: &str = "low";
 
 pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, String> {
     plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS, MEMBER_EFFORT)
