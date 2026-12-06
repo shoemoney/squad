@@ -91,3 +91,14 @@ Same as step 1: up to 64,000 output tokens, medium effort, time limits scale wit
 ## Not in step 2
 
 Negative Nancy (a second round) stays parked until this one round proves its worth. The old Blow it up's separate challenge stage is folded into the leader's ruling.
+
+## Live run 1 (SHOE idea, 2026-12-06): not proven
+- Six attackers found 60 defects for $1.39. DeepSeek hit HTTP 429 three times and the MiniMax fallback took over live.
+- The leader (Fable) ACCEPTED all 60 and rejected none, so the ruling did not filter anything.
+- The full rewrite of the 14,434-word Ultimate hit the 64k output limit. The guard kept v1, as designed. Total $4.50, no v2.
+- Open problems:
+  - one-call full rewrite cannot fit;
+  - the ruling rubber-stamps;
+  - attackers get the "visionary PM" system prompt, which is the wrong role for a critic;
+  - the price screen lacks the fallback line.
+- The same day's raw-idea ladder showed plain Kimi (9.27) scoring level with the Ultimate (9.23), and our prompt lowering 3 of 5 models. Step 1's prompt gets fixed before step 2 resumes.
