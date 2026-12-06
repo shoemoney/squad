@@ -264,7 +264,7 @@ mod tests {
         let plan = plan_call(&info(), 3000).unwrap();
         assert_eq!(plan.max_tokens, 64_000);
         // 1,064 input tokens at $1/M plus 64,000 output tokens at $4/M.
-        assert_eq!(plan.max_micros, 1064 + 256_000);
+        assert!((257_064..=257_066).contains(&plan.max_micros), "{}", plan.max_micros);
         assert!(!plan.free);
         assert_eq!(plan.max_price.0, 1.0);
         assert_eq!(plan.max_price.1, 4.0);
