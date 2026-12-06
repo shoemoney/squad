@@ -547,6 +547,7 @@ impl Output<'_> {
                             .collect::<Vec<_>>()
                             .join(", ")
                     )?;
+                    self.reasoning_notes(&p.settings)?;
                     if let Some(field) = p.settings.get("defaultField") {
                         writeln!(
                             self.stdout,
@@ -580,6 +581,15 @@ impl Output<'_> {
             }
             Ok(())
         }
+    }
+    /// Members run with a lower reasoning effort than asked, in plain words.
+    pub fn reasoning_notes(&mut self, settings: &serde_json::Value) -> io::Result<()> {
+        for note in settings["reasoningNotes"].as_array().into_iter().flatten() {
+            if let Some(note) = note.as_str() {
+                writeln!(self.stdout, "Note: {}", sanitize(note))?;
+            }
+        }
+        Ok(())
     }
     /// Human send output deliberately has no catch-all event serialization.
     /// Protocol receipts and provider diagnostics belong only to --json.
@@ -1189,6 +1199,7 @@ fn public_settings(settings: &serde_json::Value) -> serde_json::Value {
     if let Some(map) = settings.as_object_mut() {
         map.remove("attemptShares");
         map.remove("stepInputBounds");
+        map.remove("reasoningNotes");
     }
     settings
 }

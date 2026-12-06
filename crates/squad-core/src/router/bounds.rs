@@ -147,6 +147,9 @@ pub struct Priced {
     pub input_bounds: BTreeMap<String, u64>,
     /// Price class selected in the preview, retained through confirmation.
     pub price_classes: BTreeMap<String, String>,
+    /// Plain-words disclosures of members run at a lower reasoning effort
+    /// because their published output limit cannot fund the requested one.
+    pub reasoning_notes: std::collections::BTreeSet<String>,
     pub calls: u32,
     pub uncapped_reserved_micros: Option<i64>,
     pub remaining_budget_cap_micros: Option<i64>,
@@ -168,6 +171,9 @@ impl Priced {
     /// Plan settings the store and the dispatch checks read.
     pub fn settings(&self) -> serde_json::Value {
         let mut settings = serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds,"selectedPriceClasses":self.price_classes});
+        if !self.reasoning_notes.is_empty() {
+            settings["reasoningNotes"] = serde_json::json!(self.reasoning_notes);
+        }
         if let Some(worst) = self.uncapped_reserved_micros {
             settings["worstCaseUsd"] = (worst as f64 / 1e6).into();
         }
@@ -332,8 +338,24 @@ fn price_internal(
             );
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
+            if reasoning_model && let Some(limit) = output_limit {
+                let wanted = constants::effective_effort(&step.kind, binding.effort);
+                let used = constants::fundable_effort(wanted, limit);
+                if used != wanted {
+                    out.reasoning_notes.insert(format!(
+                        "@{target} ({}) thinks at {} effort instead of {}: its output limit is {limit} tokens, too small to fund more. It still takes part.",
+                        binding.model,
+                        format!("{used:?}").to_lowercase(),
+                        format!("{wanted:?}").to_lowercase(),
+                    ));
+                }
+            }
             let reasoning = if reasoning_model {
-                reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
+                reasoning_budget(constants::funded_effort(
+                    &step.kind,
+                    binding.effort,
+                    output_limit,
+                ))
             } else {
                 0
             };

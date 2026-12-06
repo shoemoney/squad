@@ -52,6 +52,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 ### Fixed
 
 - Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+- `squad run plan` works with the default roster. A member whose published output limit cannot fund the default high reasoning allowance (Perplexity Sonar Pro Search, 8,000 tokens) now thinks at a lower effort, disclosed in a `Note:` line, instead of failing with `MODEL_PARAMETER_UNSUPPORTED` before the quote. An effort you set explicitly is never changed.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

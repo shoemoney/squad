@@ -290,9 +290,10 @@ fn size_context_stages(
             let context = u64::from(super::bounds::catalog_limit(context)?);
             let supported: Vec<String> = serde_json::from_str(&supported)?;
             let reasoning = if supported.iter().any(|p| p == "reasoning") {
-                super::bounds::reasoning_budget(constants::effective_effort(
+                super::bounds::reasoning_budget(constants::funded_effort(
                     &step.kind,
                     binding.effort,
+                    max_output,
                 ))
             } else {
                 0

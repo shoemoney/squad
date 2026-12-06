@@ -410,9 +410,10 @@ fn fit_output(
         &supported,
     )?;
     let reasoning = if supported.iter().any(|value| value == "reasoning") {
-        constants::reasoning_budget(constants::effective_effort(
+        constants::reasoning_budget(constants::funded_effort(
             &grant.work.kind,
             grant.binding.effort,
+            published,
         ))
     } else {
         0

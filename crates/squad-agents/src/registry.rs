@@ -252,6 +252,11 @@ impl<'a> Registry<'a> {
                 }),
             ),
         };
+        let effort = if explicit || !model.supports_reasoning() {
+            effort
+        } else {
+            squad_protocol::constants::fundable_effort(effort, model.output_limit)
+        };
         let request = ChatRequest {
             model: model.id.clone(),
             messages: Vec::new(),

@@ -715,9 +715,10 @@ fn dispatch_unit(
     let supported: Vec<String> = serde_json::from_str(&supported)?;
     let prices = CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
     let reasoning = if supported.iter().any(|p| p == "reasoning") {
-        constants::reasoning_budget(constants::effective_effort(
+        constants::reasoning_budget(constants::funded_effort(
             &grant.work.kind,
             grant.binding.effort,
+            published,
         ))
     } else {
         0
