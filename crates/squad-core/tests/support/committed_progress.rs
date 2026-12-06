@@ -3,6 +3,7 @@ use rusqlite::Connection;
 use squad_test_support::{Deadline, TimedOut};
 use std::time::Duration;
 
+#[allow(dead_code)]
 pub async fn wait(
     db: &Connection,
     budget: Duration,

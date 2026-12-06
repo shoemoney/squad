@@ -1,6 +1,7 @@
 use regex::Regex;
 use unicode_width::UnicodeWidthStr;
 
+#[allow(dead_code)]
 pub fn violations(markdown: &str) -> Vec<String> {
     let mut errors = vec![];
     let opaque =

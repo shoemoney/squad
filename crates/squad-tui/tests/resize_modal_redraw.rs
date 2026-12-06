@@ -1,5 +1,4 @@
 use crossterm::event::Event;
-use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps};
 use std::time::Duration;
 fn app() -> App {

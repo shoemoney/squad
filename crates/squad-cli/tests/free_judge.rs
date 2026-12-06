@@ -203,7 +203,8 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer) {
             count += 1;
         }
     }
-    let expected = u32::try_from(cfg.agents.len() * cfg.agents.len().saturating_sub(1) / 2).unwrap();
+    let expected =
+        u32::try_from(cfg.agents.len() * cfg.agents.len().saturating_sub(1) / 2).unwrap();
     assert_eq!(count, expected);
     assert_eq!(
         db.query_row(

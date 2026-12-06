@@ -1,7 +1,4 @@
-use squad_core::export::{
-    ExportSnapshot,
-    rank::render,
-};
+use squad_core::export::{ExportSnapshot, rank::render};
 use squad_protocol::{rank::*, *};
 use std::collections::BTreeMap;
 fn report() -> RankReport {

@@ -38,6 +38,14 @@ fn rows(table: &str) -> Vec<Vec<&str>> {
         .skip(1)
         .collect()
 }
+fn numbered(text: &str) -> usize {
+    text.lines()
+        .filter(|line| {
+            line.split_once(". ")
+                .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        })
+        .count()
+}
 fn check(name: &str, kind: ContestKind) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/results");
     let ranking_rounds = Regex::new(r"Accepted ranking · round (\d+)").unwrap();

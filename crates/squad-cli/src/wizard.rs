@@ -2589,16 +2589,6 @@ fn scan_judge_model(
         .ok_or_else(|| "No free models available; retry catalog update.".into())
 }
 
-/// Price only paid picker candidates, retaining useful estimates when another
-/// candidate has unsupported fees or an alias whose target is not known yet.
-#[cfg(test)]
-fn scan_estimate(
-    catalog: &squad_agents::resolver::Catalog,
-    budget: f64,
-) -> Option<(f64, usize, usize)> {
-    scan_estimate_for_candidates(catalog, budget, squad_protocol::roster::picker_candidates())
-}
-
 #[cfg(test)]
 fn scan_estimate_for_candidates(
     catalog: &squad_agents::resolver::Catalog,

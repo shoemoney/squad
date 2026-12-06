@@ -275,6 +275,10 @@ impl DispatchContract {
             RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
         }
     }
+    #[cfg(test)]
+    pub(super) fn into_request(self) -> ChatRequest {
+        self.into_stream_request().expect("streaming test fixture")
+    }
     pub(super) fn into_prepared_stream(self) -> Result<PreparedChatRequest, Refusal> {
         match self.witness {
             RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote),

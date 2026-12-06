@@ -844,8 +844,7 @@ async fn streaming_exit_accounts_once(exit: AccountExit) {
         record.outcome,
         match exit {
             AccountExit::Complete | AccountExit::MetadataBoundary => UsageOutcome::Completed,
-            AccountExit::Checkpoint | AccountExit::Progress =>
-                UsageOutcome::Cancelled,
+            AccountExit::Checkpoint | AccountExit::Progress => UsageOutcome::Cancelled,
             _ => UsageOutcome::Failed,
         }
     );
