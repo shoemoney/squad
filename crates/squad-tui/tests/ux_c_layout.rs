@@ -2,13 +2,7 @@
 mod nancy_view;
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer};
 use squad_protocol::{ContestId, ContestKind};
-use squad_tui::{
-    app::App,
-    fx::TerminalCaps,
-    now_what::ResultPlan,
-    session::LifecycleStatus,
-    ui,
-};
+use squad_tui::{app::App, fx::TerminalCaps, now_what::ResultPlan, session::LifecycleStatus, ui};
 use std::time::Duration;
 fn app(w: u16, h: u16) -> App {
     let mut a = App::new(

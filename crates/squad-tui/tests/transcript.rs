@@ -72,4 +72,3 @@ fn cache_noop_and_source_anchor_survive_reflow_and_offscreen_preceding_growth() 
     assert_eq!(after.id, anchor.id);
     assert!(after.source_grapheme <= anchor.source_grapheme);
 }
-

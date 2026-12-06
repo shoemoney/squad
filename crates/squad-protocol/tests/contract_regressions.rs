@@ -73,7 +73,6 @@ fn anonymity_is_enforced_even_on_trusted_serde_paths() {
     }
 }
 
-
 #[test]
 fn judge_only_estimate_is_explicit() {
     let mut preflight: DebatePreflight = validation::decode(&fixture("debate.preflight")).unwrap();

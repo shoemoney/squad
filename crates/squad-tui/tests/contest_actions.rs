@@ -226,4 +226,3 @@ fn debug_diagnostics_are_redacted_codes_and_counters() {
             .contains("draws 12")
     );
 }
-

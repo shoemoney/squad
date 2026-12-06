@@ -386,7 +386,6 @@ mod local_clipboard {
         closer.join().unwrap();
         assert_eq!(result, Ok(()));
     }
-
 }
 
 mod copy_through_the_loop {
@@ -690,7 +689,6 @@ mod composer_history {
             assert_eq!(input.text(), "my draft", "{clear:?}");
         }
     }
-
 }
 
 #[test]

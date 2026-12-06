@@ -1,5 +1,4 @@
 use ratatui::{buffer::Buffer, layout::Rect};
-use squad_protocol::ContestKind;
 use squad_tui::fx::ColorTier;
 
 fn words(text: &str) -> String {
