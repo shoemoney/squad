@@ -72,6 +72,9 @@ impl Look {
     }
 }
 
+/// A price shown for approval: what it covers, the lines, and members that cannot be priced.
+pub type PendingQuote = (Kind, Quote, Vec<(String, String)>);
+
 #[derive(Debug)]
 pub enum Msg {
     Key(KeyEvent),
@@ -140,7 +143,7 @@ pub struct App {
     pub combine: CombineState,
     pub tab: usize,
     pub folder: Option<PathBuf>,
-    pub quote: Option<(Kind, Quote, Vec<(String, String)>)>,
+    pub quote: Option<PendingQuote>,
     pub notice: Option<String>,
     reader: Option<Reader>,
     clock: Duration,
@@ -634,12 +637,12 @@ impl App {
             .render(Rect::new(body.x, y, body.width, 1), buf);
         y += 2;
         // The input box.
-        let width = body.width.saturating_sub(4).min(100).max(10);
+        let width = body.width.saturating_sub(4).clamp(10, 100);
         let x = body.x + (body.width - width) / 2;
         let available = body.bottom().saturating_sub(y + 3);
         let inner_width = usize::from(width.saturating_sub(4));
         let rows = text::wrap(&self.idea, inner_width.max(1));
-        let shown = (rows.len() as u16).clamp(1, available.max(1).min(8));
+        let shown = (rows.len() as u16).clamp(1, available.clamp(1, 8));
         let input = Rect::new(x, y, width, shown + 2);
         let block = theme.panel_focused("Your idea");
         let inner = block.inner(input);
@@ -1016,7 +1019,7 @@ impl App {
             .visible_rows_themed(reader.scroll..end, &theme.palette);
         let text_area = Rect::new(body.x, body.y, body.width, body.height.saturating_sub(1));
         Paragraph::new(text).render(text_area, buf);
-        let percent = if max == 0 { 100 } else { reader.scroll * 100 / max };
+        let percent = (reader.scroll * 100).checked_div(max).unwrap_or(100);
         let status = format!(
             "lines {}-{} of {} · {percent}%",
             reader.scroll + 1,

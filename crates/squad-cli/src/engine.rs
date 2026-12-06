@@ -185,8 +185,9 @@ pub fn spawn(
                                         let _ = shared.tx.send(Ev::Failed { kind: Kind::Members, message });
                                     }
                                 }
-                            } else if let Some(prepared) = combine.take() {
-                                if let Some(dir) = &dir {
+                            } else if let Some(prepared) = combine.take()
+                                && let Some(dir) = &dir
+                            {
                                     let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
                                         l.reserve(prepared.plan.max_micros, money::usd_up(shared.cfg.daily_max_usd))
                                             .map_err(|_| ())
@@ -203,7 +204,6 @@ pub fn spawn(
                                             let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                         }
                                     }
-                                }
                             }
                         }
                         Cmd::Decline => {
