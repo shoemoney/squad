@@ -428,6 +428,90 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
 }
 
 #[test]
+fn a_dearer_patch_replacement_is_funded_from_the_stage_pool_and_never_beyond_it() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let question_message_id = MessageId::new();
+    let question_id: EventId = question_message_id.to_string().parse().unwrap();
+    let plan_id = EventId::new();
+    let seed_id = EventId::new();
+    // Saved material belongs to an earlier, complete durable commit, as it does
+    // in a real follow-up. Keep replay's complete-group validation enabled.
+    store.commit(seed_id, "patch-fixture".into(), "canonical-plan".into(), move |tx, group| {
+        let mut question = super::super::envelope(question_message_id.to_string().parse().unwrap(), Actor::Me, vec![Recipient::Me], EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput { message_id: question_message_id, text: Text::new("Build an offline queue").unwrap(), quote: None, reply_to: None, tournament_entry_tokens: None },
+            body: "Build an offline queue".into(), resolved_quotes: vec![], debate_id: None, case_id: None, contest_id: Some(ContestId::new()),
+        }));
+        question.base.id = question_message_id.to_string().parse().unwrap();
+        group.push(tx, question).expect("valid canonical question envelope");
+        let mut plan = super::super::envelope(plan_id, Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
+            contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![], data: serde_json::json!({"body":"Retain the canonical queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
+        }));
+        plan.base.id = plan_id;
+        group.push(tx, plan).expect("valid canonical plan envelope");
+        for (nick, order, model) in [("eve",0,"fixture/free"),("alice",1,"fixture/alice"),("bob",2,"fixture/bob"),("carol",3,"fixture/carol")] {
+            review_candidate(tx,nick,order,model)?;
+        }
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug!='fixture/free'",[])?;
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.0000001\",\"completion\":\"0.0000002\"}' WHERE slug='fixture/alice'",[])?;
+        Ok(group.accepted(seed_id))
+    }).unwrap();
+    store.call(move |db| {
+        let roster: Vec<MemberNick> = ["alice","bob","eve","carol"].into_iter().map(|n|n.parse().unwrap()).collect();
+        let bindings: std::collections::BTreeMap<String,ExecutorBinding> = roster.iter().map(|nick|(nick.to_string(),ExecutorBinding {
+            model: Text::new(format!("fixture/{}",if nick.as_str()=="eve" {"free"}else{nick.as_str()})).unwrap(), effort:ReasoningEffort::Low,
+        })).collect();
+        let source = SavedFollowup { mode:FollowupMode::Patch, question:question_id, plan:Some(plan_id), final_entries:vec![], findings:vec![plan_id], participants:vec![roster[0].clone()], leader:Some(roster[0].clone()), summary:false,prd_staged:false,prd_free_roster:false };
+        let id = EventId::new();
+        squad_store::commit::commit(db, id, "patch-fixture", "failed-authors", |tx, group| {
+        let resolved = super::super::followups::resolve(tx,id,source.clone(),&roster,&bindings)?;
+        super::super::ordinary_message_context(tx,group,id,resolved.input,resolved.parsed.unwrap(),&roster,&bindings,true).expect("valid resolved Patch admission");
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?)) WHERE trigger_event_id=?",params![serde_json::to_string(&resolved.patch_validation.unwrap())?,id.to_string()])?;
+        let work_id: String = tx.query_row("SELECT work_id FROM work",[],|r|r.get(0))?;
+        tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[0].clone()))?,work_id])?;
+        // A long Patch: every author is dearer than the failed one, which alone fixes a 2x ceiling.
+        tx.execute("UPDATE work SET max_output_tokens=24832,scheduling_meta=json_set(scheduling_meta,'$.work.maxOutputTokens',24832) WHERE work_id=?",[&work_id])?;
+        let (work,binding) = squad_store::work::template(tx,work_id.parse().unwrap())?.unwrap();
+        let original_history = squad_store::history::read(tx,&work.context_id,work.history_through)?;
+        assert!(original_history.iter().any(|entry|entry.content.contains("F1") && entry.content.contains("Bound queue admission")));
+        let grant = ExecutionGrant { price_ceiling: None, work:work.clone(),binding,owner:ExecutorKey::Member(roster[0].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
+        squad_store::accounting::start_priced(tx,&grant,chrono::Utc::now(),"2026-12-03",Some(4096),1_000_000)?;
+        let settle_zero = |grant:&ExecutionGrant| squad_store::accounting::reconcile(tx,&UsageRecord {
+            provider_metadata:Default::default(),work_id:grant.work.work_id,attempt:grant.work.attempt,target:grant.work.target.clone(),context_id:grant.work.context_id.clone(),provider_request_id:None,model:grant.binding.model.clone(),started_at:chrono::Utc::now(),ended_at:Some(chrono::Utc::now()),outcome:UsageOutcome::Failed,usage:Some(Usage {input_tokens:0,output_tokens:0,cost_usd:Some(0.)}),estimated_cost_usd:Some(0.),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,response_model:None,day:"2026-12-03".into(),
+        });
+        settle_zero(&grant)?;
+        let mut failure = super::super::error(ErrorCode::MODE_INVALID_OUTPUT,"fixture unusable Patch");
+        failure.work_id=Some(work.work_id);
+        let unit_of = |model:&str| squad_store::accounting::replacement_budget(tx,&work,&grant.binding,&ExecutorBinding{model:Text::new(model).unwrap(),effort:ReasoningEffort::Low},None,Some(i64::MAX));
+        assert!(unit_of("fixture/bob")?.is_some());
+        // Guard: a pool that cannot fund the replacement still stops, with no new work and no spend.
+        tx.execute_batch("SAVEPOINT patch_pool_guard")?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.fallbackBudgetMicros',1000) WHERE work_id=?",[work.work_id.to_string()])?;
+        assert!(!try_next(tx,group,id,&work,&failure)?);
+        let stopped:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.patchAutomaticStop') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        assert!(stopped.contains("admitted budget"),"{stopped}");
+        let works:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE trigger_event_id=?",[id.to_string()],|r|r.get(0))?;
+        assert_eq!(works,1,"a refused replacement admits no extra work");
+        tx.execute_batch("ROLLBACK TO patch_pool_guard; RELEASE patch_pool_guard")?;
+        // The unused Patch pool funds a dearer author than the one that failed.
+        assert!(try_next(tx,group,id,&work,&failure)?,"a dearer replacement inside the stage pool must be tried");
+        let next:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let (replacement,binding)=squad_store::work::template(tx,next.parse().unwrap())?.unwrap();
+        assert_eq!(binding.model.as_str(),"fixture/bob");
+        assert_eq!(binding.effort,ReasoningEffort::Low);
+        let meta:String=tx.query_row("SELECT scheduling_meta FROM work WHERE work_id=?",[next],|r|r.get(0))?;
+        let meta:serde_json::Value=serde_json::from_str(&meta)?;
+        let pool=meta["fallbackBudgetMicros"].as_i64().unwrap();
+        tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member("bob".parse().unwrap()))?,replacement.work_id.to_string()])?;
+        let grant = ExecutionGrant { price_ceiling: None,work:replacement.clone(),binding,owner:ExecutorKey::Member("bob".parse().unwrap()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
+        squad_store::accounting::start_priced(tx,&grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
+        let reserved:i64=tx.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",[replacement.work_id.to_string()],|r|r.get(0))?;
+        assert!(reserved>0 && reserved<=pool,"the replacement dispatches inside the pool: reserved {reserved}, pool {pool}");
+        Ok(group.accepted(id))
+        })?;
+        Ok(())
+    }).unwrap();
+}
+#[test]
 fn unpriceable_candidate_does_not_block_a_later_eligible_replacement() {
     for has_eligible in [true, false] {
         let store = squad_store::Store::open(":memory:").unwrap();

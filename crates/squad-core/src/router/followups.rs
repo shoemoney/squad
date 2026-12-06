@@ -843,6 +843,8 @@ pub(super) fn patch_quote(
 ) -> Result<DebateEstimate> {
     let failed = failed_patch_models(db, &source)?;
     let resolved = resolve(db, id, source, roster, bindings)?;
+    // Patch runs at Low effort; price exactly what the saved work reserves.
+    let bindings = &super::bounds::patch_bindings(bindings);
     let validation = resolved
         .patch_validation
         .as_ref()

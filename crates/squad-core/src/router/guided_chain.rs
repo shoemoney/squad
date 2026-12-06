@@ -203,7 +203,14 @@ pub fn forecast(
         ("patch", patch.as_slice()),
         ("nancy", nancy.as_slice()),
     ] {
-        stages.push(quote_stage(db, bindings, name, steps, None)?);
+        let low;
+        let stage_bindings = if name == "patch" {
+            low = bounds::patch_bindings(bindings);
+            &low
+        } else {
+            bindings
+        };
+        stages.push(quote_stage(db, stage_bindings, name, steps, None)?);
     }
     let full_steps = super::bass_ackwards_prd::steps(&prd_setup, pack)?;
     let mut prd = quote_stage(db, bindings, "prd", &full_steps, None)?;

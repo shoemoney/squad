@@ -1373,8 +1373,12 @@ pub fn replacement_budget(
     let original_unit = frozen
         .map(Ok)
         .unwrap_or_else(|| dispatch_unit(db, &grant(original), input_bound))?;
-    let ceiling = inherited
-        .unwrap_or(original_unit.saturating_mul(i64::from(constants::attempt_limit(&work.kind))));
+    let ceiling = inherited.unwrap_or_else(|| {
+        let own = original_unit.saturating_mul(i64::from(constants::attempt_limit(&work.kind)));
+        // A Patch quote prices every attempt at the dearest eligible author, so a
+        // dearer replacement than the failed author is inside what was approved.
+        own.max(patch_pool(db, work, &grant, input_bound).unwrap_or(0))
+    });
     let remaining = ceiling
         .saturating_sub(fallback_spent(db, work.work_id, original_unit)?)
         .max(0);
@@ -1383,6 +1387,46 @@ pub fn replacement_budget(
     // pricing a full context here incorrectly rejects otherwise affordable calls.
     // Older plans keep the conservative full-context calculation.
     Ok((dispatch_unit(db, &grant(replacement), input_bound)? <= remaining).then_some(remaining))
+}
+
+/// What an automatic Patch may spend across authors: the attempt allowance priced
+/// at the dearest configured member, exactly how the Patch stage quote sizes it.
+fn patch_pool(
+    db: &Connection,
+    work: &Work,
+    grant: &dyn Fn(&ExecutorBinding) -> ExecutionGrant,
+    input_bound: Option<u64>,
+) -> Result<i64> {
+    let patch: bool = db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    if !patch {
+        return Ok(0);
+    }
+    let effort: String = db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.binding.effort') FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    let effort = serde_json::from_value(serde_json::Value::String(effort))?;
+    let mut query = db.prepare("SELECT resolved_slug FROM models WHERE role='member'")?;
+    let slugs = query
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let dearest = slugs
+        .into_iter()
+        .filter_map(|slug| {
+            let binding = ExecutorBinding {
+                model: squad_protocol::Text::new(slug).ok()?,
+                effort,
+            };
+            dispatch_unit(db, &grant(&binding), input_bound).ok()
+        })
+        .max()
+        .unwrap_or(0);
+    Ok(dearest.saturating_mul(i64::from(constants::attempt_limit(&work.kind))))
 }
 
 // Durable Debate quotes include first and repair inputs. Native mode settings
