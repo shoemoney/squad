@@ -1,5 +1,7 @@
 //! Message builders, the 13-section check, and names for saved files.
-use crate::prompts_consts::{FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT};
+use crate::prompts_consts::{
+    ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, RULING_INTRO,
+};
 
 /// The 13 required PRD sections: number, name shown to the repair model, and a
 /// lowercase phrase that identifies its heading.
@@ -50,6 +52,148 @@ pub fn leader_user_message(idea: &str, plans: &[&str]) -> String {
         ));
     }
     text
+}
+
+/// Most characters of one reviewer's defects the leader is sent; the price is computed to match.
+pub const DEFECT_CAP_CHARS: usize = 40_000;
+
+/// Step 2 attack: the idea, the instruction, then the PRD.
+pub fn attack_user_message(idea: &str, prd: &str) -> String {
+    format!(
+        "USER IDEA:\n{idea}\n\n{}\n\n=== PRD ===\n{}",
+        ATTACK_INTRO,
+        prd.trim_end()
+    )
+}
+
+/// Step 2 ruling and rewrite: the PRD, then every reviewer's defects, already in the
+/// random order that gives them their letters.
+pub fn ruling_user_message(idea: &str, prd: &str, defects: &[&str]) -> String {
+    let last = (b'A' + defects.len().saturating_sub(1).min(25) as u8) as char;
+    let mut text = format!(
+        "USER IDEA:\n{idea}\n\n{}\n\n=== PRD ===\n{}\n\n=== DEFECTS ===",
+        RULING_INTRO.replace("{last}", &last.to_string()),
+        prd.trim_end()
+    );
+    for (i, defect) in defects.iter().enumerate() {
+        text.push_str(&format!(
+            "\n--- Reviewer {} ---\n{}\n",
+            reviewer_letter(i),
+            defect.trim_end()
+        ));
+    }
+    text.trim_end().to_owned()
+}
+
+pub fn reviewer_letter(index: usize) -> char {
+    (b'A' + index.min(25) as u8) as char
+}
+
+/// Cut a reviewer's defects to [`DEFECT_CAP_CHARS`], saying so.
+pub fn cap_defects(text: &str) -> String {
+    if text.chars().count() <= DEFECT_CAP_CHARS {
+        return text.trim().to_owned();
+    }
+    let cut: String = text.chars().take(DEFECT_CAP_CHARS).collect();
+    format!(
+        "{}\n[cut: this reviewer's list was too long]",
+        cut.trim_end()
+    )
+}
+
+/// Defect IDs (`B-D3`) announced by `### D3. title` headings in one reviewer's answer.
+pub fn defect_ids(letter: char, answer: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for line in answer.lines() {
+        let t = line.trim_start();
+        if !t.starts_with('#') {
+            continue;
+        }
+        let t = t
+            .trim_start_matches('#')
+            .trim_start()
+            .trim_start_matches(['*', '_']);
+        let Some(rest) = t.strip_prefix('D') else {
+            continue;
+        };
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        if digits.is_empty() {
+            continue;
+        }
+        let id = format!("{letter}-D{digits}");
+        if !ids.contains(&id) && ids.len() < 10 {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+fn heading_is(line: &str, name: &str) -> bool {
+    let t = line.trim();
+    t.starts_with('#')
+        && t.trim_start_matches('#')
+            .trim()
+            .trim_matches('*')
+            .trim()
+            .trim_end_matches(':')
+            .eq_ignore_ascii_case(name)
+}
+
+/// Split the leader's answer into the rulings and the revised PRD.
+pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
+    let lines: Vec<&str> = answer.lines().collect();
+    let rulings = lines.iter().position(|l| heading_is(l, "Rulings"));
+    let revised = lines
+        .iter()
+        .enumerate()
+        .position(|(i, l)| heading_is(l, "Revised PRD") && rulings.is_some_and(|r| i > r));
+    match (rulings, revised) {
+        (Some(r), Some(v)) => {
+            let table = lines[r + 1..v].join("\n").trim().to_owned();
+            let mut prd = lines[v + 1..].join("\n").trim().to_owned();
+            if prd.starts_with("```") && prd.ends_with("```") && prd.len() > 6 {
+                let inner = prd.trim_start_matches('`');
+                let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
+                prd = inner.trim_end().trim_end_matches('`').trim().to_owned();
+            }
+            if table.is_empty() || prd.is_empty() {
+                Err("The leader's '# Rulings' or '# Revised PRD' part was empty.".into())
+            } else {
+                Ok((table, prd))
+            }
+        }
+        (None, _) => Err("The leader's answer had no '# Rulings' part.".into()),
+        (_, None) => {
+            Err("The leader's answer had no '# Revised PRD' part after the rulings.".into())
+        }
+    }
+}
+
+/// Why v2 may not replace v1 as the Ultimate PRD: missing sections or under 80% of v1's words.
+pub fn guard_v2(v1: &str, v2: &str) -> Result<(), String> {
+    let missing = missing_sections(v2);
+    if !missing.is_empty() {
+        let list: Vec<String> = missing.iter().map(usize::to_string).collect();
+        return Err(format!("v2 is missing section(s) {}.", list.join(", ")));
+    }
+    let (a, b) = (word_count(v1), word_count(v2));
+    if b * 10 < a * 8 {
+        return Err(format!(
+            "v2 keeps only {} of v1's {a} words ({b}); at least 80% is required.",
+            format_args!("{}%", (b * 100).checked_div(a).unwrap_or(0))
+        ));
+    }
+    Ok(())
+}
+
+/// Defect IDs the rulings never mention (a merged ID counts when the leader names it).
+pub fn unruled_ids<'a>(rulings: &str, ids: &'a [String]) -> Vec<&'a String> {
+    let tokens: Vec<&str> = rulings
+        .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+        .collect();
+    ids.iter()
+        .filter(|id| !tokens.contains(&id.as_str()))
+        .collect()
 }
 
 pub fn section_list() -> String {
@@ -217,5 +361,65 @@ mod tests {
         assert!(leader.contains("Plan A to Plan C in random order"));
         assert!(leader.ends_with("=== Plan C ===\nthree"));
         assert!(format_repair_message("body").contains("1. Vision and concept; 2. Decisions made"));
+    }
+}
+
+#[cfg(test)]
+mod blow_tests {
+    use super::*;
+
+    #[test]
+    fn rulings_and_the_revised_prd_are_split_even_with_chatter_and_a_fence() {
+        let answer = "Here you go.\n\n# Rulings\n| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n\n# Revised PRD\n```markdown\n## 1. Vision\nbody\n```\n";
+        let (rulings, prd) = parse_ruling(answer).unwrap();
+        assert!(rulings.starts_with("| ID |") && rulings.contains("A-D1"));
+        assert_eq!(prd, "## 1. Vision\nbody");
+        assert!(parse_ruling("# Revised PRD\nx\n# Rulings\n| a |").is_err());
+        assert!(
+            parse_ruling("# Rulings\n| a |")
+                .unwrap_err()
+                .contains("Revised PRD")
+        );
+    }
+
+    #[test]
+    fn the_guard_boundary_is_exactly_eighty_percent_and_all_sections() {
+        let section = |n: usize| format!("## {n}. {}\n", SECTIONS[n - 1].0);
+        let prd = |words: usize| {
+            let mut text: String = (1..=13).map(section).collect();
+            text.push_str(&"w ".repeat(words));
+            text
+        };
+        let v1 = prd(1000);
+        let base = word_count(&v1);
+        assert!(guard_v2(&v1, &prd(1000)).is_ok());
+        let need = (base * 8).div_ceil(10);
+        let ok = prd(need - word_count(&prd(0)));
+        assert!(word_count(&ok) * 10 >= base * 8 && guard_v2(&v1, &ok).is_ok());
+        let low = prd(need - word_count(&prd(0)) - 1);
+        assert!(guard_v2(&v1, &low).unwrap_err().contains("80%"));
+        assert!(
+            guard_v2(&v1, "## 1. Vision and concept\nx")
+                .unwrap_err()
+                .contains("missing")
+        );
+    }
+
+    #[test]
+    fn defect_ids_and_unruled_ids_match_whole_ids_only() {
+        let answer =
+            "### D1. a\n- Section: 1\n### D2. b\n#### D10. c\nnot a heading D3\n### D1. again";
+        assert_eq!(defect_ids('B', answer), ["B-D1", "B-D2", "B-D10"]);
+        let ids = vec!["B-D1".to_owned(), "B-D10".to_owned(), "C-D2".to_owned()];
+        let rulings = "| B-D10 | ACCEPT | x |\n| C-D2 | REJECT | dup of B-D10 |";
+        assert_eq!(unruled_ids(rulings, &ids), [&"B-D1".to_owned()]);
+    }
+
+    #[test]
+    fn the_ruling_message_letters_follow_the_order_given() {
+        let m = ruling_user_message("idea", "PRD", &["first", "second", "third"]);
+        assert!(m.contains("labelled A to C in random order"));
+        assert!(m.contains("--- Reviewer A ---\nfirst\n"));
+        assert!(m.ends_with("--- Reviewer C ---\nthird"));
     }
 }

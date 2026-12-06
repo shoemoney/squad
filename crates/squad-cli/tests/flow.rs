@@ -1214,3 +1214,512 @@ async fn the_leader_is_tried_three_times_on_the_same_model_and_never_falls_back(
     assert_eq!(server.chat_requests(LEADER), 3);
     assert_eq!(server.chat_requests(FB1) + server.chat_requests(FB2), 0);
 }
+
+// ---- step 2: Blow it up ----
+
+use squad::{
+    engine::{Restore, RuleEv},
+    files::OutputDir,
+};
+
+const SLUG: &str = "a-tiny-habit-tracker-for-night-owls";
+
+fn defects_of(nick: &str) -> String {
+    format!(
+        "### D1. First problem from {nick}\n- Section: 5\n- Defect: vague\n- Why it matters: untestable\n- Fix: make it testable\n\n### D2. Second problem from {nick}\n- Section: 9\n- Defect: no metric\n- Why it matters: cannot be checked\n- Fix: add a metric\n"
+    )
+}
+
+/// What the leader answers when it rules on every ID and writes `revised`.
+fn ruling(ids: &[String], revised: &str) -> String {
+    let rows: String = ids
+        .iter()
+        .map(|id| format!("| {id} | ACCEPT | real and material |\n"))
+        .collect();
+    format!("# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Revised PRD\n{revised}")
+}
+
+fn all_ids() -> Vec<String> {
+    "ABCDEF"
+        .chars()
+        .flat_map(|l| [format!("{l}-D1"), format!("{l}-D2")])
+        .collect()
+}
+
+/// Hand the engine a finished step 1 folder (no model is called) and return v1.
+fn restore(rig: &mut Rig, with_ultimate: bool) -> String {
+    let v1 = full_prd("Ultimate v1", 1300);
+    let dir = OutputDir::create(rig.cwd.path(), SLUG).unwrap();
+    if with_ultimate {
+        dir.save(&dir.ultimate_file(), &v1).unwrap();
+    }
+    let plans = MODELS.iter().map(|(n, _)| Some(full_prd(n, 260))).collect();
+    rig.cmd
+        .send(Cmd::Restore(Box::new(Restore {
+            idea: IDEA.into(),
+            dir,
+            plans,
+            ultimate: with_ultimate.then(|| v1.clone()),
+        })))
+        .unwrap();
+    v1
+}
+
+impl Rig {
+    async fn blow_quote(&mut self) -> Ev {
+        self.cmd.send(Cmd::PrepareBlow).unwrap();
+        loop {
+            let ev = self.next().await;
+            if matches!(
+                ev,
+                Ev::Quote {
+                    kind: Kind::Blow,
+                    ..
+                } | Ev::Failed {
+                    kind: Kind::Blow,
+                    ..
+                }
+            ) {
+                return ev;
+            }
+        }
+    }
+    /// Approve the round and keep every event until the leader is done or failed.
+    async fn blow_round(&mut self) -> Vec<Ev> {
+        self.cmd.send(Cmd::Approve).unwrap();
+        let mut events = Vec::new();
+        loop {
+            let ev = self.next().await;
+            let end = matches!(ev, Ev::Rule(RuleEv::Done { .. } | RuleEv::Failed { .. }));
+            events.push(ev);
+            if end {
+                return events;
+            }
+        }
+    }
+}
+
+fn rule_end(events: &[Ev]) -> &RuleEv {
+    match events.last() {
+        Some(Ev::Rule(ev)) => ev,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn blow_server_all_answer(server: &OfflineServer, leader_reply: String) {
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(defects_of(nick)), 300, Some(0.01));
+    }
+    server.behave(LEADER, Reply::Text(leader_reply), 0, Some(0.05));
+}
+
+#[tokio::test]
+async fn blow_it_up_is_locked_until_the_ultimate_prd_exists_and_sends_nothing() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, false);
+    let Ev::Failed { kind, message } = rig.blow_quote().await else {
+        panic!("a locked round has no price")
+    };
+    assert_eq!(kind, Kind::Blow);
+    assert!(message.contains("Ultimate PRD"), "{message}");
+    // Nothing was run before any Restore at all, either.
+    let mut bare = new_rig(config(&server, &[]));
+    assert!(matches!(bare.blow_quote().await, Ev::Failed { .. }));
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn the_round_is_priced_first_and_declining_sends_nothing() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    let Ev::Quote { quote, skipped, .. } = rig.blow_quote().await else {
+        panic!()
+    };
+    assert!(skipped.is_empty());
+    assert_eq!(quote.lines.len(), 7, "six attacks and the leader");
+    assert!(quote.lines[0].label.ends_with("attack"));
+    assert_eq!(quote.lines[6].model, LEADER);
+    assert!(quote.total() > quote.lines.iter().map(|l| l.micros).sum::<u64>() - 1);
+    rig.cmd.send(Cmd::Decline).unwrap();
+    rig.cmd.send(Cmd::Approve).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(server.chat_bodies().is_empty(), "Esc sends nothing");
+}
+
+#[tokio::test]
+async fn every_member_attacks_at_once_with_the_exact_prompt_and_it_streams() {
+    let server = OfflineServer::start(&ids()).await;
+    blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 1300)));
+    let mut rig = new_rig(config(&server, &[]));
+    let v1 = restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let bodies = server.chat_bodies();
+    let attacks: Vec<_> = bodies.iter().filter(|b| b["model"] != LEADER).collect();
+    assert_eq!(attacks.len(), 6);
+    assert_eq!(
+        server.peak_concurrency(),
+        6,
+        "all six attack at the same time"
+    );
+    for body in &attacks {
+        assert_eq!(body["max_tokens"], 64000);
+        assert_eq!(body["reasoning"]["effort"], "medium");
+        assert_eq!(body["messages"][0]["content"], prompts::system_message());
+        let user = body["messages"][1]["content"].as_str().unwrap();
+        assert_eq!(user, prompts::attack_user_message(IDEA, &v1));
+        assert!(user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow are")) || user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow is a PRD written for this idea. Act as a ruthless principal engineer, security reviewer and product critic.")));
+        assert!(user.contains("List at most 10, most serious first. Only real defects: fewer is fine. No praise, no summary, no questions."));
+        assert!(user.contains("### D{n}. {short title}\n- Section: {section number}\n- Defect: {what is wrong, quoting the PRD where you can}\n- Why it matters: {the concrete consequence}\n- Fix: {the exact change to make}\n\n=== PRD ===\n"));
+        assert!(user.ends_with(v1.trim_end()));
+    }
+    // Streamed and visible: every member shows its prompt, then its text.
+    for index in 0..6 {
+        let seen: Vec<&MemberEv> = events
+            .iter()
+            .filter_map(|e| match e {
+                Ev::Attack(i, ev) if *i == index => Some(ev),
+                _ => None,
+            })
+            .collect();
+        assert!(matches!(seen[0], MemberEv::Running));
+        assert!(
+            matches!(seen[1], MemberEv::Prompt { label, .. } if label == "Attack on the Ultimate PRD")
+        );
+        assert!(seen.iter().any(|e| matches!(e, MemberEv::Text(_))));
+        assert!(matches!(seen.last(), Some(MemberEv::Done { .. })));
+    }
+    let rule: Vec<&RuleEv> = events
+        .iter()
+        .filter_map(|e| match e {
+            Ev::Rule(ev) => Some(ev),
+            _ => None,
+        })
+        .collect();
+    assert!(matches!(rule[0], RuleEv::Running));
+    assert!(matches!(rule[1], RuleEv::Prompt { model, .. } if model == LEADER));
+    assert!(rule.iter().any(|e| matches!(e, RuleEv::Text(_))));
+}
+
+#[tokio::test]
+async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect() {
+    let mut orders = std::collections::BTreeSet::new();
+    for _ in 0..6 {
+        let server = OfflineServer::start(&ids()).await;
+        blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 1300)));
+        let mut rig = new_rig(config(&server, &[]));
+        let v1 = restore(&mut rig, true);
+        rig.blow_quote().await;
+        rig.blow_round().await;
+        let bodies = server.chat_bodies();
+        let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
+        assert_eq!(leader["messages"][0]["content"], prompts::system_message());
+        let user = leader["messages"][1]["content"].as_str().unwrap();
+        assert!(user.starts_with(&format!(
+            "USER IDEA:\n{IDEA}\n\nBelow is a PRD, followed by the defects that independent reviewers found in it. Reviewers are labelled A to F in random order; a defect's ID is its reviewer letter and number, for example B-D3."
+        )));
+        assert!(user.contains("Output exactly two parts and nothing else:\n# Rulings\n| ID | Verdict | Reason |\n...\n# Revised PRD\n{the complete PRD}\n\nNever ask a question.\n\n=== PRD ===\n"));
+        assert!(user.contains(&format!(
+            "=== PRD ===\n{}\n\n=== DEFECTS ===\n--- Reviewer A ---\n",
+            v1.trim_end()
+        )));
+        let mut order = Vec::new();
+        for letter in "ABCDEF".chars() {
+            assert_eq!(
+                user.matches(&format!("--- Reviewer {letter} ---")).count(),
+                1
+            );
+        }
+        for (nick, model) in MODELS {
+            assert!(!user.contains(model), "model id leaked: {model}");
+            // Both of this member's defects arrive, once each.
+            assert_eq!(
+                user.matches(&format!("First problem from {nick}")).count(),
+                1
+            );
+            assert_eq!(
+                user.matches(&format!("Second problem from {nick}")).count(),
+                1
+            );
+            order.push((
+                user.find(&format!("First problem from {nick}")).unwrap(),
+                nick,
+            ));
+        }
+        order.sort();
+        orders.insert(order.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(","));
+    }
+    assert!(orders.len() > 1, "the reviewer order is random: {orders:?}");
+}
+
+#[tokio::test]
+async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
+    let server = OfflineServer::start(&ids()).await;
+    let v2 = full_prd("Ultimate v2", 1400);
+    blow_server_all_answer(&server, ruling(&all_ids(), &v2));
+    let mut rig = new_rig(config(&server, &[]));
+    let v1 = restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Done {
+        v2: saved,
+        kept_v1,
+        warning,
+        cost,
+        findings,
+        rulings,
+    } = rule_end(&events)
+    else {
+        panic!("{:?}", rule_end(&events))
+    };
+    assert!(
+        kept_v1.is_none() && warning.is_none(),
+        "{kept_v1:?} {warning:?}"
+    );
+    assert!(cost.micros > 0);
+    assert!(rulings.contains("| A-D1 | ACCEPT |"));
+    let dir = rig.cwd.path().join("squad-prds").join(SLUG);
+    let (text, path) = saved.as_ref().unwrap();
+    assert_eq!(path, &dir.join(format!("{SLUG}-ultimate-v2.prd.md")));
+    assert_eq!(std::fs::read_to_string(path).unwrap().trim(), v2.trim());
+    assert!(text.contains("Ultimate v2 section 1 body"));
+    // v1 is exactly as it was.
+    let v1_now = std::fs::read_to_string(dir.join(format!("{SLUG}-ultimate.prd.md"))).unwrap();
+    assert_eq!(v1_now.trim(), v1.trim());
+    // The findings: every member's defects, then the rulings table.
+    let file = std::fs::read_to_string(dir.join(format!("{SLUG}-blow-it-up.md"))).unwrap();
+    assert_eq!(file.trim(), findings.text.trim());
+    assert_eq!(
+        findings.path.as_ref().unwrap(),
+        &dir.join(format!("{SLUG}-blow-it-up.md"))
+    );
+    for (nick, model) in MODELS {
+        assert!(
+            file.contains(&format!("({nick}, {model})")),
+            "{nick} named in the findings"
+        );
+        assert!(file.contains(&format!("First problem from {nick}")));
+    }
+    assert!(file.find("### Reviewer A").unwrap() < file.find("## The leader's rulings").unwrap());
+    assert!(file.contains("| F-D2 | ACCEPT |"));
+    assert!(file.contains("Ultimate v2 saved as"));
+}
+
+#[tokio::test]
+async fn a_failed_member_never_blocks_the_round_and_is_left_out_of_the_letters() {
+    let server = OfflineServer::start(&ids()).await;
+    let ids5: Vec<String> = "ABCDE"
+        .chars()
+        .flat_map(|l| [format!("{l}-D1"), format!("{l}-D2")])
+        .collect();
+    blow_server_all_answer(&server, ruling(&ids5, &full_prd("Ultimate v2", 1300)));
+    server.behave("~x-ai/grok-latest", Reply::Status(500), 0, None);
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    assert!(matches!(
+        rule_end(&events),
+        RuleEv::Done { v2: Some(_), .. }
+    ));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Ev::Attack(3, MemberEv::Failed { .. })))
+    );
+    let bodies = server.chat_bodies();
+    let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
+    let user = leader["messages"][1]["content"].as_str().unwrap();
+    assert!(user.contains("labelled A to E in random order"));
+    assert!(!user.contains("Reviewer F"));
+    let file = std::fs::read_to_string(
+        rig.cwd
+            .path()
+            .join("squad-prds")
+            .join(SLUG)
+            .join(format!("{SLUG}-blow-it-up.md")),
+    )
+    .unwrap();
+    assert!(file.contains("### grok: did not answer"), "{file}");
+}
+
+#[tokio::test]
+async fn fewer_than_two_answers_never_reach_the_leader() {
+    let server = OfflineServer::start(&ids()).await;
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Status(500), 0, None);
+    }
+    server.behave(
+        "~google/gemini-neon-latest",
+        Reply::Text(defects_of("gemini")),
+        0,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Failed {
+        reason, findings, ..
+    } = rule_end(&events)
+    else {
+        panic!()
+    };
+    assert!(reason.contains("at least 2"), "{reason}");
+    assert!(findings.is_some());
+    assert_eq!(server.chat_requests(LEADER), 0);
+    // The leader's held worst case came back.
+    assert!(rig.ledger.lock().unwrap().spent() < 100_000);
+}
+
+#[tokio::test]
+async fn malformed_leader_output_keeps_v1_and_says_why() {
+    for (answer, why) in [
+        (
+            "Sure! Here is the new PRD with everything fixed.".to_owned(),
+            "no '# Rulings'",
+        ),
+        (
+            "# Rulings\n| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n".to_owned(),
+            "no '# Revised PRD'",
+        ),
+        ("# Rulings\n\n# Revised PRD\n".to_owned(), "empty"),
+    ] {
+        let server = OfflineServer::start(&ids()).await;
+        blow_server_all_answer(&server, answer.clone());
+        let mut rig = new_rig(config(&server, &[]));
+        restore(&mut rig, true);
+        rig.blow_quote().await;
+        let events = rig.blow_round().await;
+        let RuleEv::Done {
+            v2,
+            kept_v1,
+            findings,
+            ..
+        } = rule_end(&events)
+        else {
+            panic!("{:?}", rule_end(&events))
+        };
+        assert!(v2.is_none());
+        assert!(kept_v1.as_deref().unwrap().contains(why), "{kept_v1:?}");
+        let dir = rig.cwd.path().join("squad-prds").join(SLUG);
+        assert!(!dir.join(format!("{SLUG}-ultimate-v2.prd.md")).exists());
+        assert!(findings.text.contains("Ultimate v1 stays the Ultimate PRD"));
+        assert!(
+            findings
+                .text
+                .contains("could not be read as rulings plus a revised PRD")
+                || answer.starts_with("# Rulings")
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_guard_keeps_v1_for_missing_sections_or_under_eighty_percent() {
+    // Missing sections 12 and 13.
+    let server = OfflineServer::start(&ids()).await;
+    blow_server_all_answer(&server, ruling(&all_ids(), &short_prd("Ultimate v2", 1300)));
+    let mut rig = new_rig(config(&server, &[]));
+    let v1 = restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Done { v2, kept_v1, .. } = rule_end(&events) else {
+        panic!()
+    };
+    assert!(v2.is_none());
+    assert!(
+        kept_v1
+            .as_deref()
+            .unwrap()
+            .contains("missing section(s) 12, 13"),
+        "{kept_v1:?}"
+    );
+    // All 13 sections but far fewer words.
+    let server = OfflineServer::start(&ids()).await;
+    blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 650)));
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Done { v2, kept_v1, .. } = rule_end(&events) else {
+        panic!()
+    };
+    assert!(v2.is_none());
+    assert!(
+        kept_v1
+            .as_deref()
+            .unwrap()
+            .contains("at least 80% is required"),
+        "{kept_v1:?}"
+    );
+    let dir = rig.cwd.path().join("squad-prds").join(SLUG);
+    let v1_now = std::fs::read_to_string(dir.join(format!("{SLUG}-ultimate.prd.md"))).unwrap();
+    assert_eq!(v1_now.trim(), v1.trim(), "v1 is never overwritten");
+    assert!(
+        dir.join(format!("{SLUG}-blow-it-up.md")).exists(),
+        "the findings are still saved"
+    );
+}
+
+#[tokio::test]
+async fn rulings_that_skip_a_defect_id_are_flagged() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut ids = all_ids();
+    ids.retain(|i| i != "C-D2");
+    blow_server_all_answer(&server, ruling(&ids, &full_prd("Ultimate v2", 1300)));
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Done { warning, v2, .. } = rule_end(&events) else {
+        panic!()
+    };
+    assert!(v2.is_some(), "a missing ruling is a warning, not a lost v2");
+    assert!(warning.as_deref().unwrap().contains("C-D2"), "{warning:?}");
+}
+
+#[tokio::test]
+async fn the_daily_cap_refuses_the_round_before_any_request() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config(&server, &[("SQUAD_DAILY_MAX_USD", "0.5")]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::Failed { kind, message } = rig.next().await {
+            assert_eq!(kind, Kind::Blow);
+            assert!(message.contains("daily cap"), "{message}");
+            break;
+        }
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn the_leader_ruling_is_tried_three_times_without_a_fallback() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    blow_server_all_answer(&server, String::new());
+    server.behave(LEADER, Reply::Status(500), 0, None);
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    restore(&mut rig, true);
+    rig.blow_quote().await;
+    let events = rig.blow_round().await;
+    let RuleEv::Failed {
+        reason, findings, ..
+    } = rule_end(&events)
+    else {
+        panic!()
+    };
+    assert!(reason.contains("3 attempts failed"), "{reason}");
+    assert_eq!(server.chat_requests(LEADER), 3);
+    assert_eq!(server.chat_requests(FB1) + server.chat_requests(FB2), 0);
+    assert!(
+        findings
+            .as_ref()
+            .unwrap()
+            .text
+            .contains("Defects found, by reviewer")
+    );
+}

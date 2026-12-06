@@ -77,7 +77,11 @@ fn run(cli: Cli) -> Result<u8, String> {
                 Err(errors) => return Err(render_errors(errors)),
             };
             need_terminal()?;
-            runtime()?.block_on(tui::run(config))
+            let open = cli.open.clone().map(|folder| tui::Open {
+                folder,
+                idea: cli.idea.clone(),
+            });
+            runtime()?.block_on(tui::run(config, open))
         }
     }
 }

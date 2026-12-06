@@ -4,7 +4,8 @@
 //! buffer. It owns no terminal and starts no work; it sends [`Cmd`]s to the engine.
 use crate::{
     config::Member,
-    engine::{Cmd, CombineEv, Ev, Kind, MemberEv},
+    engine::{Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
+    files::SavedRun,
     money::{Cost, Micros, Quote, fmt_usd},
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
@@ -123,8 +124,71 @@ pub struct Pane {
     pub retry: Option<String>,
 }
 
+/// A member's attack on the Ultimate PRD (step 2).
+#[derive(Clone, Debug)]
+pub enum Attack {
+    Idle,
+    Running {
+        since: Duration,
+        progress: Progress,
+    },
+    Done {
+        text: String,
+        warning: Option<String>,
+        cost: Cost,
+    },
+    Failed {
+        reason: String,
+        cost: Cost,
+    },
+}
+
+/// Where Blow it up stands (step 2).
+#[derive(Clone, Debug)]
+pub enum BlowState {
+    Idle,
+    Pricing,
+    /// The members are attacking.
+    Attacking {
+        since: Duration,
+    },
+    /// The leader is ruling and writing v2.
+    Ruling {
+        since: Duration,
+        progress: Progress,
+    },
+    Done {
+        /// Why v1 stays the Ultimate PRD, when it does.
+        kept_v1: Option<String>,
+        warning: Option<String>,
+        cost: Cost,
+    },
+    Failed {
+        reason: String,
+        cost: Cost,
+    },
+}
+
+/// A saved text that the reader can open.
+#[derive(Clone, Debug)]
+pub struct Saved {
+    pub text: String,
+    pub path: Option<PathBuf>,
+}
+
+/// What the reader is showing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Doc {
+    Member(usize),
+    /// v1, the Ultimate PRD from the combine.
+    Ultimate,
+    V2,
+    Findings,
+}
+
 #[derive(Clone, Debug)]
 pub struct MemberView {
+    pub attack: Attack,
     pub member: Member,
     /// The fallback model that is writing this PRD after the member's own model failed.
     pub via: Option<String>,
@@ -153,7 +217,7 @@ pub enum CombineState {
 }
 
 struct Reader {
-    tab: usize,
+    doc: Doc,
     scroll: usize,
     renderer: MarkdownRenderer,
     width: usize,
@@ -171,6 +235,11 @@ pub struct App {
     pub members: Vec<MemberView>,
     pub combine: CombineState,
     pub combine_pane: Pane,
+    pub blow: BlowState,
+    /// The leader's ruling and rewrite, streamed.
+    pub rule_pane: Pane,
+    pub v2: Option<Saved>,
+    pub findings: Option<Saved>,
     pub tab: usize,
     pub folder: Option<PathBuf>,
     pub quote: Option<PendingQuote>,
@@ -194,6 +263,7 @@ impl App {
             members: members
                 .into_iter()
                 .map(|member| MemberView {
+                    attack: Attack::Idle,
                     member,
                     via: None,
                     state: State::Waiting,
@@ -202,6 +272,10 @@ impl App {
                 .collect(),
             combine: CombineState::Idle,
             combine_pane: Pane::default(),
+            blow: BlowState::Idle,
+            rule_pane: Pane::default(),
+            v2: None,
+            findings: None,
             tab: 0,
             folder: None,
             quote: None,
@@ -216,6 +290,16 @@ impl App {
     /// Index of the "★ Combine" tab.
     pub fn combine_tab(&self) -> usize {
         self.members.len()
+    }
+
+    /// Index of the "💥 Blow it up" tab.
+    pub fn blow_tab(&self) -> usize {
+        self.members.len() + 1
+    }
+
+    /// Blow it up is offered only once the Ultimate PRD exists.
+    pub fn blow_unlocked(&self) -> bool {
+        matches!(self.combine, CombineState::Done { .. })
     }
 
     /// Every member finished or failed, and at least two PRDs exist.
@@ -240,6 +324,14 @@ impl App {
                 self.combine,
                 CombineState::Pricing | CombineState::Running { .. }
             )
+            || self.blow_busy()
+    }
+
+    fn blow_busy(&self) -> bool {
+        matches!(
+            self.blow,
+            BlowState::Pricing | BlowState::Attacking { .. } | BlowState::Ruling { .. }
+        )
     }
 
     /// Money counted for this run so far.
@@ -252,9 +344,22 @@ impl App {
                 _ => 0,
             })
             .sum();
+        let attacks: Micros = self
+            .members
+            .iter()
+            .map(|m| match &m.attack {
+                Attack::Done { cost, .. } | Attack::Failed { cost, .. } => cost.micros,
+                _ => 0,
+            })
+            .sum();
         members
+            + attacks
             + match &self.combine {
                 CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } => cost.micros,
+                _ => 0,
+            }
+            + match &self.blow {
+                BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } => cost.micros,
                 _ => 0,
             }
     }
@@ -300,6 +405,7 @@ impl App {
         match ev {
             Ev::Pricing(kind) => match kind {
                 Kind::Combine => self.combine = CombineState::Pricing,
+                Kind::Blow => self.blow = BlowState::Pricing,
                 Kind::Retry(_) => self.notice = Some("Looking up the price of the retry…".into()),
                 Kind::Members => self.screen = Screen::Pricing(kind),
             },
@@ -324,6 +430,14 @@ impl App {
                     };
                     self.screen = Screen::Results;
                     self.tab = self.combine_tab();
+                }
+                Kind::Blow => {
+                    self.blow = BlowState::Failed {
+                        reason: message,
+                        cost: Cost::default(),
+                    };
+                    self.screen = Screen::Results;
+                    self.tab = self.blow_tab();
                 }
                 Kind::Retry(_) => {
                     self.notice = Some(message);
@@ -410,6 +524,8 @@ impl App {
                     }
                 };
             }
+            Ev::Attack(index, ev) => self.attack_event(index, ev),
+            Ev::Rule(ev) => self.rule_event(ev),
             Ev::Combine(ev) => {
                 let now = self.clock;
                 let was_waiting = self.screen == Screen::Results && self.tab == self.combine_tab();
@@ -470,14 +586,252 @@ impl App {
                 };
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
-                    self.open_reader();
+                    self.open_reader(Doc::Ultimate);
                 }
             }
         }
     }
 
+    fn attack_event(&mut self, index: usize, ev: MemberEv) {
+        let now = self.clock;
+        let Some(view) = self.members.get_mut(index) else {
+            return;
+        };
+        let bump = |attack: &Attack, change: &dyn Fn(&mut Progress)| {
+            let (since, mut progress) = match attack {
+                Attack::Running { since, progress } => (*since, *progress),
+                _ => (now, Progress::default()),
+            };
+            change(&mut progress);
+            Attack::Running { since, progress }
+        };
+        view.attack = match ev {
+            MemberEv::Running => Attack::Running {
+                since: now,
+                progress: Progress::default(),
+            },
+            MemberEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => {
+                view.pane
+                    .transcript
+                    .begin(&label, &model, system.as_deref(), &user);
+                return;
+            }
+            MemberEv::Retrying(note) => {
+                view.pane.transcript.note(false, &note);
+                view.pane.retry = Some(note);
+                return;
+            }
+            MemberEv::Fallback(_) | MemberEv::Repairing => return,
+            MemberEv::Text(text) => {
+                view.pane.retry = None;
+                view.pane.transcript.answer(&text);
+                bump(&view.attack, &|p| p.chars += text.chars().count())
+            }
+            MemberEv::Think(text) => {
+                view.pane.transcript.thinking(&text);
+                bump(&view.attack, &|p| p.thinking_chars += text.len())
+            }
+            MemberEv::Done {
+                text,
+                warning,
+                cost,
+            } => {
+                view.pane.retry = None;
+                if let Some(w) = &warning {
+                    view.pane.transcript.note(false, w);
+                }
+                Attack::Done {
+                    text,
+                    warning,
+                    cost,
+                }
+            }
+            MemberEv::Failed { reason, cost } => {
+                view.pane.retry = None;
+                if !view.pane.transcript.is_empty() {
+                    view.pane.transcript.note(true, &reason);
+                }
+                Attack::Failed { reason, cost }
+            }
+        };
+    }
+
+    fn rule_event(&mut self, ev: RuleEv) {
+        let now = self.clock;
+        let was_waiting = self.screen == Screen::Results && self.tab == self.blow_tab();
+        let pane = &mut self.rule_pane;
+        self.blow = match ev {
+            RuleEv::Running => BlowState::Ruling {
+                since: now,
+                progress: Progress::default(),
+            },
+            RuleEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => {
+                pane.transcript
+                    .begin(&label, &model, system.as_deref(), &user);
+                return;
+            }
+            RuleEv::Retrying(note) => {
+                pane.transcript.note(false, &note);
+                pane.retry = Some(note);
+                return;
+            }
+            RuleEv::Text(text) | RuleEv::Think(text) if matches!(self.blow, BlowState::Idle) => {
+                let _ = text;
+                return;
+            }
+            RuleEv::Text(text) => {
+                pane.retry = None;
+                pane.transcript.answer(&text);
+                let (since, mut progress) = match &self.blow {
+                    BlowState::Ruling { since, progress } => (*since, *progress),
+                    _ => (now, Progress::default()),
+                };
+                progress.chars += text.chars().count();
+                BlowState::Ruling { since, progress }
+            }
+            RuleEv::Think(text) => {
+                pane.transcript.thinking(&text);
+                let (since, mut progress) = match &self.blow {
+                    BlowState::Ruling { since, progress } => (*since, *progress),
+                    _ => (now, Progress::default()),
+                };
+                progress.thinking_chars += text.len();
+                BlowState::Ruling { since, progress }
+            }
+            RuleEv::Done {
+                rulings: _,
+                v2,
+                kept_v1,
+                warning,
+                cost,
+                findings,
+            } => {
+                pane.retry = None;
+                if let Some(w) = &warning {
+                    pane.transcript.note(false, w);
+                }
+                if let Some(why) = &kept_v1 {
+                    pane.transcript
+                        .note(false, &format!("v1 stays the Ultimate PRD. {why}"));
+                }
+                self.v2 = v2.map(|(text, path)| Saved {
+                    text,
+                    path: Some(path),
+                });
+                self.findings = Some(Saved {
+                    text: findings.text,
+                    path: findings.path,
+                });
+                BlowState::Done {
+                    kept_v1,
+                    warning,
+                    cost,
+                }
+            }
+            RuleEv::Failed {
+                reason,
+                cost,
+                findings,
+            } => {
+                pane.retry = None;
+                if !pane.transcript.is_empty() {
+                    pane.transcript.note(true, &reason);
+                }
+                if let Some(f) = findings {
+                    self.findings = Some(Saved {
+                        text: f.text,
+                        path: f.path,
+                    });
+                }
+                BlowState::Failed { reason, cost }
+            }
+        };
+        // v2 (or the reason it was not kept) opens when you are waiting on this tab.
+        if was_waiting && matches!(self.blow, BlowState::Done { .. }) {
+            let doc = if self.v2.is_some() {
+                Doc::V2
+            } else {
+                Doc::Findings
+            };
+            self.open_reader(doc);
+        }
+    }
+
+    /// Show a result folder loaded from disk (`squad --open`): no model is called.
+    pub fn load(&mut self, run: &SavedRun) {
+        self.reset_members();
+        self.submitted = run.idea.clone();
+        self.folder = Some(run.dir.path.clone());
+        for (view, plan) in self.members.iter_mut().zip(&run.plans) {
+            view.state = match plan {
+                Some(file) => State::Done {
+                    text: file.text.clone(),
+                    warning: None,
+                    cost: Cost::default(),
+                    path: Some(file.path.clone()),
+                },
+                None => State::Failed {
+                    reason: "No saved PRD for this member in the folder.".into(),
+                    cost: Cost::default(),
+                },
+            };
+        }
+        if let Some(file) = &run.ultimate {
+            self.combine = CombineState::Done {
+                text: file.text.clone(),
+                warning: None,
+                cost: Cost::default(),
+                path: file.path.clone(),
+            };
+        }
+        self.v2 = run.v2.as_ref().map(|f| Saved {
+            text: f.text.clone(),
+            path: Some(f.path.clone()),
+        });
+        self.findings = run.findings.as_ref().map(|f| Saved {
+            text: f.text.clone(),
+            path: Some(f.path.clone()),
+        });
+        if self.findings.is_some() {
+            self.blow = BlowState::Done {
+                kept_v1: self
+                    .v2
+                    .is_none()
+                    .then(|| "An earlier round on this folder kept v1.".to_owned()),
+                warning: None,
+                cost: Cost::default(),
+            };
+        }
+        self.notice = Some(if run.idea_guessed {
+            "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
+        } else {
+            "Opened from disk: no model was called.".into()
+        });
+        self.screen = Screen::Results;
+        self.tab = if self.blow_unlocked() {
+            self.blow_tab()
+        } else {
+            0
+        };
+    }
+
     fn reset_members(&mut self) {
+        self.blow = BlowState::Idle;
+        self.rule_pane = Pane::default();
+        self.v2 = None;
+        self.findings = None;
         for member in &mut self.members {
+            member.attack = Attack::Idle;
             member.state = State::Waiting;
             member.via = None;
             member.pane = Pane::default();
@@ -514,6 +868,9 @@ impl App {
                     if kind != Kind::Members {
                         self.screen = Screen::Results;
                     }
+                    if kind == Kind::Blow {
+                        self.start_blow_view();
+                    }
                     self.notice = None;
                     self.quote = None;
                 }
@@ -525,6 +882,12 @@ impl App {
                         Kind::Combine => {
                             self.combine = CombineState::Idle;
                             self.screen = Screen::Results;
+                        }
+                        Kind::Blow => {
+                            self.blow = BlowState::Idle;
+                            self.notice = Some("Cancelled. Nothing was sent.".into());
+                            self.screen = Screen::Results;
+                            self.tab = self.blow_tab();
                         }
                         Kind::Retry(_) => {
                             self.notice = Some("Cancelled. Nothing was sent.".into());
@@ -605,7 +968,18 @@ impl App {
     }
 
     fn tab_count(&self) -> usize {
-        self.members.len() + 1
+        self.members.len() + 2
+    }
+
+    /// A fresh round: the attacks and the ruling start from empty.
+    fn start_blow_view(&mut self) {
+        self.rule_pane = Pane::default();
+        self.v2 = None;
+        for member in &mut self.members {
+            member.attack = Attack::Idle;
+        }
+        self.blow = BlowState::Attacking { since: self.clock };
+        self.tab = self.blow_tab();
     }
 
     fn key_results(&mut self, key: KeyEvent) {
@@ -639,6 +1013,15 @@ impl App {
                 self.send(Cmd::PrepareRetry(self.tab));
             }
             KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
+            KeyCode::Char('f') if self.tab == self.blow_tab() && self.findings.is_some() => {
+                self.open_reader(Doc::Findings)
+            }
+            KeyCode::Char('v') if self.tab == self.blow_tab() && self.v2.is_some() => {
+                self.open_reader(Doc::V2)
+            }
+            KeyCode::Char('u') if self.tab == self.blow_tab() && self.blow_unlocked() => {
+                self.open_reader(Doc::Ultimate)
+            }
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('n') if !self.busy() => {
                 self.reset_members();
@@ -652,7 +1035,9 @@ impl App {
 
     /// The live pane of the focused tab.
     fn pane_mut(&mut self) -> &mut Pane {
-        if self.tab == self.combine_tab() {
+        if self.tab == self.blow_tab() {
+            &mut self.rule_pane
+        } else if self.tab == self.combine_tab() {
             &mut self.combine_pane
         } else {
             &mut self.members[self.tab].pane
@@ -660,9 +1045,29 @@ impl App {
     }
 
     fn enter_tab(&mut self) {
-        if self.tab == self.combine_tab() {
+        if self.tab == self.blow_tab() {
+            match &self.blow {
+                BlowState::Done { .. } => {
+                    let doc = if self.v2.is_some() {
+                        Doc::V2
+                    } else {
+                        Doc::Findings
+                    };
+                    self.open_reader(doc);
+                }
+                BlowState::Idle | BlowState::Failed { .. } => {
+                    if self.blow_unlocked() {
+                        self.send(Cmd::PrepareBlow);
+                    } else {
+                        self.notice =
+                            Some("Blow it up unlocks when the Ultimate PRD exists.".into());
+                    }
+                }
+                _ => {}
+            }
+        } else if self.tab == self.combine_tab() {
             match &self.combine {
-                CombineState::Done { .. } => self.open_reader(),
+                CombineState::Done { .. } => self.open_reader(Doc::Ultimate),
                 CombineState::Idle | CombineState::Failed { .. } => {
                     if self.combine_unlocked() {
                         self.send(Cmd::PrepareCombine);
@@ -674,13 +1079,13 @@ impl App {
             self.members.get(self.tab).map(|m| &m.state),
             Some(State::Done { .. })
         ) {
-            self.open_reader();
+            self.open_reader(Doc::Member(self.tab));
         }
     }
 
-    fn open_reader(&mut self) {
+    fn open_reader(&mut self, doc: Doc) {
         self.reader = Some(Reader {
-            tab: self.tab,
+            doc,
             scroll: 0,
             renderer: MarkdownRenderer::new(),
             width: 0,
@@ -690,18 +1095,52 @@ impl App {
         self.screen = Screen::Reader;
     }
 
-    fn reader_text(&self, tab: usize) -> String {
-        if tab == self.combine_tab() {
-            if let CombineState::Done { text, .. } = &self.combine {
-                return text.clone();
-            }
-        } else if let Some(State::Done { text, .. }) = self.members.get(tab).map(|m| &m.state) {
-            return text.clone();
+    fn reader_text(&self, doc: Doc) -> String {
+        match doc {
+            Doc::Ultimate => match &self.combine {
+                CombineState::Done { text, .. } => text.clone(),
+                _ => String::new(),
+            },
+            Doc::V2 => self.v2.as_ref().map(|s| s.text.clone()).unwrap_or_default(),
+            Doc::Findings => self
+                .findings
+                .as_ref()
+                .map(|s| s.text.clone())
+                .unwrap_or_default(),
+            Doc::Member(tab) => match self.members.get(tab).map(|m| &m.state) {
+                Some(State::Done { text, .. }) => text.clone(),
+                _ => String::new(),
+            },
         }
-        String::new()
+    }
+
+    /// The documents Tab walks through in the reader once a blow-it-up round has run.
+    fn blow_docs(&self) -> Vec<Doc> {
+        let mut docs = Vec::new();
+        if self.v2.is_some() {
+            docs.push(Doc::V2);
+        }
+        if self.findings.is_some() {
+            docs.push(Doc::Findings);
+        }
+        if self.blow_unlocked() {
+            docs.push(Doc::Ultimate);
+        }
+        docs
     }
 
     fn key_reader(&mut self, key: KeyEvent) {
+        if key.code == KeyCode::Tab
+            && let Some(current) = self.reader.as_ref().map(|r| r.doc)
+        {
+            let docs = self.blow_docs();
+            if let Some(at) = docs.iter().position(|d| *d == current)
+                && docs.len() > 1
+            {
+                self.open_reader(docs[(at + 1) % docs.len()]);
+            }
+            return;
+        }
         let Some(reader) = &mut self.reader else {
             self.screen = Screen::Results;
             return;
@@ -890,6 +1329,7 @@ impl App {
             Kind::Members => "Looking up what each model costs…",
             Kind::Combine => "Pricing the combine…",
             Kind::Retry(_) => "Pricing the retry…",
+            Kind::Blow => "Pricing Blow it up…",
         };
         Paragraph::new(vec![
             Line::from(vec![
@@ -914,6 +1354,7 @@ impl App {
             Kind::Members => "Squad · Before anything is spent",
             Kind::Combine => "Squad · Before the combine is spent",
             Kind::Retry(_) => "Squad · Before the retry is spent",
+            Kind::Blow => "Squad · Before Blow it up is spent",
         };
         let body = frame(
             &theme,
@@ -1004,6 +1445,23 @@ impl App {
 
     fn tab_label(&self, index: usize) -> (String, Style) {
         let theme = &self.look.theme;
+        if index == self.blow_tab() {
+            let (glyph, style) = match &self.blow {
+                BlowState::Done { .. } => ("✓", theme.success()),
+                BlowState::Failed { .. } => ("×", theme.error()),
+                BlowState::Pricing | BlowState::Attacking { .. } | BlowState::Ruling { .. } => {
+                    ("…", theme.accent())
+                }
+                BlowState::Idle if self.blow_unlocked() => ("💥", theme.chrome()),
+                BlowState::Idle => ("🔒", theme.quiet_chrome()),
+            };
+            let glyph = match (glyph, self.look.no_color) {
+                ("💥", true) => "*",
+                ("🔒", true) => "-",
+                (g, _) => g,
+            };
+            return (format!("{glyph} Blow it up"), style);
+        }
         if index == self.combine_tab() {
             let (glyph, style) = match &self.combine {
                 CombineState::Done { .. } => ("✓", theme.success()),
@@ -1058,7 +1516,7 @@ impl App {
                 .collect::<Vec<_>>(),
             usize::from(body.width.saturating_sub(2)),
         );
-        let extra = u16::from(ready.iter().all(|(i, _, _)| *i == self.combine_tab()));
+        let extra = u16::from(ready.iter().all(|(i, _, _)| *i >= self.combine_tab()));
         let wanted = 3 + rows.len() as u16 + extra;
         let panel_h = if body.height >= 14 {
             wanted.min(body.height / 3).max(4)
@@ -1110,6 +1568,12 @@ impl App {
             label.push_str(" (locked until ready)");
         }
         chips.push((c, label, style));
+        let b = self.blow_tab();
+        let (mut label, style) = self.tab_label(b);
+        if matches!(self.blow, BlowState::Idle) && !self.blow_unlocked() {
+            label.push_str(" (locked until the Ultimate PRD exists)");
+        }
+        chips.push((b, label, style));
         chips
     }
 
@@ -1231,14 +1695,22 @@ impl App {
         let theme = self.look.theme.clone();
         let tab = self.tab;
         let combine = tab == self.combine_tab();
-        let has_stream = if combine {
+        let blow = tab == self.blow_tab();
+        let has_stream = if blow {
+            !self.rule_pane.transcript.is_empty()
+        } else if combine {
             !self.combine_pane.transcript.is_empty()
         } else {
             !self.members[tab].pane.transcript.is_empty()
         };
         if !has_stream {
             let whole = Rect::new(head.x, head.y, head.width, head.height + live.height);
-            Paragraph::new(self.detail_lines())
+            let mut lines = self.detail_lines();
+            if let Some(notice) = &self.notice {
+                lines.push(Line::raw(""));
+                lines.push(Line::styled(notice.clone(), theme.warning()));
+            }
+            Paragraph::new(lines)
                 .wrap(Wrap { trim: false })
                 .render(whole, buf);
             return;
@@ -1247,13 +1719,15 @@ impl App {
         if live.height < 3 {
             return;
         }
-        let writing = if combine {
+        let writing = if blow {
+            matches!(self.blow, BlowState::Ruling { .. })
+        } else if combine {
             matches!(self.combine, CombineState::Running { .. })
         } else {
             matches!(
                 self.members[tab].state,
                 State::Running { .. } | State::Repairing
-            )
+            ) || matches!(self.members[tab].attack, Attack::Running { .. })
         };
         let block = theme.panel_focused(if writing { "Live" } else { "Transcript" });
         let inner = block.inner(live);
@@ -1272,7 +1746,9 @@ impl App {
         };
         let text_h = usize::from(inner.height - 1);
         let width = usize::from(inner.width);
-        let pane = if combine {
+        let pane = if blow {
+            &mut self.rule_pane
+        } else if combine {
             &mut self.combine_pane
         } else {
             &mut self.members[tab].pane
@@ -1318,7 +1794,11 @@ impl App {
         let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
         let mut lines = Vec::new();
         let mut last: Option<Line<'static>> = None;
-        if self.tab == self.combine_tab() {
+        if self.tab == self.blow_tab() {
+            let (status, hint) = self.blow_status(&mut last);
+            lines.push(status);
+            lines.push(Line::styled(hint, theme.chrome()));
+        } else if self.tab == self.combine_tab() {
             let (status, hint) = match &self.combine {
                 CombineState::Idle | CombineState::Pricing => (
                     Line::raw("The Squad Leader has not started."),
@@ -1447,10 +1927,53 @@ impl App {
                     "r: retry this model (price shown first; nothing is sent until you approve).",
                 ),
             };
+            let attack_spinner = self
+                .look
+                .status(theme.palette.member(&view.member.nick, self.tab))
+                .thinking(self.clock);
+            let (status, hint) = match &view.attack {
+                Attack::Idle => (status, hint.to_owned()),
+                Attack::Running { since, progress } => (
+                    Line::from(vec![
+                        Span::styled(attack_spinner.text, attack_spinner.style),
+                        Span::raw(format!(
+                            " attacking the Ultimate PRD · {} · {}",
+                            elapsed(*since),
+                            short_progress(progress)
+                        )),
+                    ]),
+                    "Still attacking: Tab to look at another model.".to_owned(),
+                ),
+                Attack::Done { text, cost, .. } => (
+                    Line::from(vec![
+                        Span::styled("✓ attack done", theme.success()),
+                        Span::raw(format!(
+                            " · {} defects · cost {}",
+                            crate::prompts::defect_ids('A', text).len(),
+                            cost.label()
+                        )),
+                    ]),
+                    "Its defects are in the findings file (Blow it up tab). Enter still opens its PRD."
+                        .to_owned(),
+                ),
+                Attack::Failed { cost, .. } => (
+                    Line::from(vec![
+                        Span::styled("× attack failed", theme.error()),
+                        Span::raw(if cost.micros > 0 {
+                            format!(" · counted cost {}", cost.label())
+                        } else {
+                            String::new()
+                        }),
+                    ]),
+                    "The round went on without it.".to_owned(),
+                ),
+            };
             lines.push(who(status));
             lines.push(Line::styled(hint, theme.chrome()));
         }
-        let pane = if self.tab == self.combine_tab() {
+        let pane = if self.tab == self.blow_tab() {
+            &self.rule_pane
+        } else if self.tab == self.combine_tab() {
             &self.combine_pane
         } else {
             &self.members[self.tab].pane
@@ -1469,6 +1992,9 @@ impl App {
         let theme = &self.look.theme;
         let mut lines = Vec::new();
         let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
+        if self.tab == self.blow_tab() {
+            return self.blow_detail();
+        }
         if self.tab == self.combine_tab() {
             lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
             lines.push(Line::raw(""));
@@ -1613,28 +2139,183 @@ impl App {
         lines
     }
 
+    /// Two lines for the header of the Blow it up tab.
+    fn blow_status(&self, last: &mut Option<Line<'static>>) -> (Line<'static>, String) {
+        let theme = &self.look.theme;
+        let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
+        let spinner = self
+            .look
+            .status(theme.palette.chrome())
+            .thinking(self.clock);
+        match &self.blow {
+            BlowState::Idle if !self.blow_unlocked() => (
+                Line::raw("Locked until the Ultimate PRD exists."),
+                "Pick the Combine tab first.".to_owned(),
+            ),
+            BlowState::Idle => (
+                Line::raw(
+                    "Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2.",
+                ),
+                "Enter: price it and blow it up (nothing is sent until you approve).".to_owned(),
+            ),
+            BlowState::Pricing => (
+                Line::raw("Pricing the round…"),
+                "Nothing is sent yet.".to_owned(),
+            ),
+            BlowState::Attacking { since } => {
+                let done = self
+                    .members
+                    .iter()
+                    .filter(|m| matches!(m.attack, Attack::Done { .. } | Attack::Failed { .. }))
+                    .count();
+                (
+                    Line::from(vec![
+                        Span::styled(spinner.text, spinner.style),
+                        Span::raw(format!(
+                            " the members are attacking · {} · {done} of {} finished",
+                            elapsed(*since),
+                            self.members.len()
+                        )),
+                    ]),
+                    "Tab to any member to watch its attack live.".to_owned(),
+                )
+            }
+            BlowState::Ruling { since, progress } => (
+                Line::from(vec![
+                    Span::styled(spinner.text, spinner.style),
+                    Span::raw(format!(
+                        " the Squad Leader is ruling and writing v2 · {} · {}",
+                        elapsed(*since),
+                        short_progress(progress)
+                    )),
+                ]),
+                "Still writing.".to_owned(),
+            ),
+            BlowState::Done {
+                kept_v1,
+                warning,
+                cost,
+            } => {
+                if let Some(w) = warning {
+                    *last = Some(Line::styled(format!("Warning: {w}"), theme.warning()));
+                }
+                let head = match kept_v1 {
+                    None => Line::from(vec![
+                        Span::styled("✓ Ultimate v2 written", theme.success()),
+                        Span::raw(format!(" · cost {}", cost.label())),
+                    ]),
+                    Some(why) => Line::from(vec![
+                        Span::styled("v1 stays the Ultimate PRD", theme.warning()),
+                        Span::raw(format!(" · {why}")),
+                    ]),
+                };
+                (
+                    head,
+                    "Enter: read it. f findings · v v2 · u v1 (the original).".to_owned(),
+                )
+            }
+            BlowState::Failed { cost, .. } => (
+                Line::from(vec![
+                    Span::styled("× Blow it up failed", theme.error()),
+                    Span::raw(if cost.micros > 0 {
+                        format!(" · counted cost {}", cost.label())
+                    } else {
+                        String::new()
+                    }),
+                ]),
+                "Enter: price a new round. f: the findings so far.".to_owned(),
+            ),
+        }
+    }
+
+    /// The Blow it up tab before the leader's text is streaming.
+    fn blow_detail(&self) -> Vec<Line<'static>> {
+        let theme = &self.look.theme;
+        let mut lines = vec![Line::styled("💥 Blow it up", theme.chrome()), Line::raw("")];
+        let mut last = None;
+        let (status, hint) = self.blow_status(&mut last);
+        lines.push(status);
+        lines.push(Line::styled(hint, theme.chrome()));
+        if let BlowState::Failed { reason, .. } = &self.blow {
+            lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
+        }
+        match &self.blow {
+            BlowState::Idle if self.blow_unlocked() => {
+                lines.push(Line::raw(""));
+                lines.push(Line::raw("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten."));
+                lines.push(Line::raw(""));
+                lines.push(Line::from(vec![
+                    Span::styled("> [Enter] ", theme.chrome()),
+                    Span::raw("Price it and blow it up (recommended)"),
+                ]));
+            }
+            BlowState::Done { .. } => {
+                if let Some(v2) = &self.v2
+                    && let Some(path) = &v2.path
+                {
+                    lines.push(Line::raw(format!("v2 saved: {}", display_path(path))));
+                }
+                if let Some(f) = &self.findings
+                    && let Some(path) = &f.path
+                {
+                    lines.push(Line::raw(format!("Findings saved: {}", display_path(path))));
+                }
+                lines.push(Line::raw(""));
+                lines.push(Line::from(vec![
+                    Span::styled("> [Enter] ", theme.chrome()),
+                    Span::raw(if self.v2.is_some() {
+                        "Read v2 (recommended)"
+                    } else {
+                        "Read the findings (recommended)"
+                    }),
+                ]));
+                lines.push(Line::raw(
+                    "  [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
+                ));
+            }
+            _ => {}
+        }
+        lines
+    }
+
     fn draw_reader(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
-        let Some(tab) = self.reader.as_ref().map(|r| r.tab) else {
+        let Some(doc) = self.reader.as_ref().map(|r| r.doc) else {
             return;
         };
-        let name = if tab == self.combine_tab() {
-            "Ultimate PRD".to_owned()
-        } else {
-            format!("{} PRD", self.members[tab].member.nick)
+        let name = match doc {
+            Doc::Ultimate if self.v2.is_some() || self.findings.is_some() => {
+                "Ultimate PRD (v1, the original)".to_owned()
+            }
+            Doc::Ultimate => "Ultimate PRD".to_owned(),
+            Doc::V2 => "Ultimate PRD v2 (after Blow it up)".to_owned(),
+            Doc::Findings => "Blow it up: defects and rulings".to_owned(),
+            Doc::Member(tab) => format!("{} PRD", self.members[tab].member.nick),
         };
-        let source = self.reader_text(tab);
+        let source = self.reader_text(doc);
+        let tab_hint =
+            self.blow_docs().len() > 1 && matches!(doc, Doc::V2 | Doc::Findings | Doc::Ultimate);
         let body = frame(
             &theme,
             area,
             buf,
             &format!("Squad · {name}"),
-            &[
-                ("↑/↓ j/k", "Scroll"),
-                ("PgUp/PgDn", "Page"),
-                ("Home/End", "Top/bottom"),
-                ("Esc", "Back"),
-            ],
+            &if tab_hint {
+                vec![
+                    ("↑/↓ j/k", "Scroll"),
+                    ("PgUp/PgDn", "Page"),
+                    ("Home/End", "Top/bottom"),
+                    ("Tab", "v2 / findings / v1"),
+                    ("Esc", "Back"),
+                ]
+            } else {
+                vec![
+                    ("↑/↓ j/k", "Scroll"),
+                    ("PgUp/PgDn", "Page"),
+                    ("Home/End", "Top/bottom"),
+                    ("Esc", "Back"),
+                ]
+            },
         );
         let Some(reader) = &mut self.reader else {
             return;
@@ -1643,7 +2324,7 @@ impl App {
         if reader.width != width {
             reader
                 .renderer
-                .update(&format!("reader-{tab}"), &source, true, width);
+                .update(&format!("reader-{doc:?}"), &source, true, width);
             reader.width = width;
         }
         reader.height = usize::from(body.height.saturating_sub(1));

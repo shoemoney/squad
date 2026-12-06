@@ -40,9 +40,94 @@ impl OutputDir {
     pub fn ultimate_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate.prd.md", self.name))
     }
+    pub fn ultimate_v2_file(&self) -> PathBuf {
+        self.path.join(format!("{}-ultimate-v2.prd.md", self.name))
+    }
+    pub fn blow_file(&self) -> PathBuf {
+        self.path.join(format!("{}-blow-it-up.md", self.name))
+    }
     pub fn save(&self, path: &Path, text: &str) -> std::io::Result<()> {
         let mut body = text.trim_end().to_owned();
         body.push('\n');
         std::fs::write(path, body)
     }
+}
+
+/// A file read back from a folder: its text and where it is.
+#[derive(Clone, Debug)]
+pub struct SavedFile {
+    pub text: String,
+    pub path: PathBuf,
+}
+
+/// What an earlier run left in a folder, found without any model call.
+#[derive(Clone, Debug)]
+pub struct SavedRun {
+    pub dir: OutputDir,
+    pub idea: String,
+    /// One slot per configured member, in order.
+    pub plans: Vec<Option<SavedFile>>,
+    pub ultimate: Option<SavedFile>,
+    pub v2: Option<SavedFile>,
+    pub findings: Option<SavedFile>,
+    /// The idea was rebuilt from the folder name because `--idea` was not given.
+    pub idea_guessed: bool,
+}
+
+/// `<name>-<nick>.prd.md`, or the PRD a fallback model wrote for that member.
+fn read_member(dir: &OutputDir, nick: &str) -> Option<SavedFile> {
+    read(dir.member_file(nick, None)).or_else(|| {
+        let prefix = format!("{}-{nick}-via-", dir.name);
+        let mut names: Vec<PathBuf> = std::fs::read_dir(&dir.path)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".prd.md"))
+            })
+            .collect();
+        names.sort();
+        names.into_iter().find_map(read)
+    })
+}
+
+fn read(path: PathBuf) -> Option<SavedFile> {
+    let text = std::fs::read_to_string(&path).ok()?;
+    (!text.trim().is_empty()).then_some(SavedFile { text, path })
+}
+
+/// Load a step 1 result folder (`squad-prds/<idea>`). `nicks` are the configured members.
+pub fn load_run(folder: &Path, nicks: &[String], idea: Option<&str>) -> Result<SavedRun, String> {
+    let folder = folder
+        .canonicalize()
+        .map_err(|_| format!("{} is not a folder Squad can open.", folder.display()))?;
+    let name = folder
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("That folder has no name Squad can use.")?
+        .to_owned();
+    let dir = OutputDir {
+        path: folder,
+        name: name.clone(),
+    };
+    let plans: Vec<Option<SavedFile>> = nicks.iter().map(|n| read_member(&dir, n)).collect();
+    let ultimate = read(dir.ultimate_file());
+    if ultimate.is_none() && plans.iter().flatten().count() < 2 {
+        return Err(format!(
+            "{} has no Ultimate PRD and fewer than two member PRDs (looked for {name}-<member>.prd.md and {name}-ultimate.prd.md).",
+            dir.path.display()
+        ));
+    }
+    let given = idea.map(str::trim).filter(|i| !i.is_empty());
+    Ok(SavedRun {
+        idea: given.map_or_else(|| name.replace('-', " "), str::to_owned),
+        idea_guessed: given.is_none(),
+        v2: read(dir.ultimate_v2_file()),
+        findings: read(dir.blow_file()),
+        plans,
+        ultimate,
+        dir,
+    })
 }

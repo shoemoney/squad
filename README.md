@@ -21,6 +21,7 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 | Tab / → | Next tab |
 | Shift-Tab / ← | Previous tab |
 | Esc | Go back (or cancel a price) |
+| f, v, u | On the Blow it up tab: findings, v2, the original Ultimate PRD |
 | p | Show or hide the prompt Squad sent (folded to one line by default) |
 | r | Retry a failed member (price first) |
 | n | New idea (when nothing is running) |
@@ -36,6 +37,17 @@ squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 ```
 
 A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
+
+## Blow it up
+
+Once the Ultimate PRD exists, the **💥 Blow it up** tab becomes available. Enter shows the worst-case price and asks. Then every member reads the Ultimate PRD and lists its worst defects at the same time, and the Squad Leader rules ACCEPT or REJECT on each (reviewers are labelled A, B, C in random order, never by model) and writes **Ultimate v2** with the accepted fixes. If v2 lost a section or under 80% of v1's words, v1 stays and the screen says why; v1 is never overwritten.
+
+```
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate-v2.prd.md   (the revised PRD)
+squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-blow-it-up.md        (every defect, then the rulings)
+```
+
+On the blow tab: Enter reads v2, `f` the findings, `v` v2, `u` the original. To blow up a run you already have, without paying for new PRDs: `squad --open ./squad-prds/<idea> --idea "what you typed"`.
 
 ## Configuration
 

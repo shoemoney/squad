@@ -2,6 +2,7 @@
 use crate::app::{App, Look, Msg};
 use crate::config::Config;
 use crate::engine;
+use crate::files;
 use crate::money::{Ledger, SharedLedger};
 use crossterm::{
     event::{self, DisableBracketedPaste, EnableBracketedPaste, Event},
@@ -41,14 +42,41 @@ fn restore() {
     let _ = execute!(stdout(), DisableBracketedPaste, LeaveAlternateScreen);
 }
 
+/// A result folder to open instead of starting from the idea screen (`squad --open`).
+pub struct Open {
+    pub folder: std::path::PathBuf,
+    pub idea: Option<String>,
+}
+
 /// Run the interactive app until the user quits. Returns the process exit code.
-pub async fn run(config: Config) -> Result<u8, String> {
+pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
     let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let members = config.members.clone();
+    // Read the folder before the terminal changes, so a mistake is a plain message.
+    let saved = match &open {
+        Some(open) => {
+            let nicks: Vec<String> = members.iter().map(|m| m.nick.clone()).collect();
+            Some(files::load_run(&open.folder, &nicks, open.idea.as_deref())?)
+        }
+        None => None,
+    };
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
     let look = Look::detect();
-    let mut app = App::new(look, members, cmd_tx);
+    let mut app = App::new(look, members, cmd_tx.clone());
+    if let Some(run) = &saved {
+        let _ = cmd_tx.send(engine::Cmd::Restore(Box::new(engine::Restore {
+            idea: run.idea.clone(),
+            dir: run.dir.clone(),
+            plans: run
+                .plans
+                .iter()
+                .map(|p| p.as_ref().map(|f| f.text.clone()))
+                .collect(),
+            ultimate: run.ultimate.as_ref().map(|f| f.text.clone()),
+        })));
+        app.load(run);
+    }
     let (guard, mut terminal) =
         Guard::enter().map_err(|e| format!("Cannot open the terminal: {e}"))?;
     // Keys come from a blocking thread; the loop wakes on keys, engine events and ticks.

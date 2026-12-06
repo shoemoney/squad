@@ -12,6 +12,12 @@ How it works:
   2. Squad shows the worst-case price and asks before spending anything.
   3. Six PRDs appear as tabs, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When all six have finished or failed (and at least two exist), pick the Combine tab.
+  5. Once the Ultimate PRD exists, the 💥 Blow it up tab (price shown first) has every member attack it, then the
+     Squad Leader rules on each defect and writes Ultimate v2 (the original is never overwritten).
+
+Blow it up on a run you already have, with no new PRDs to pay for:
+  squad --open ./squad-prds/<idea> --idea \"What you typed\"
+  loads that folder's member PRDs and Ultimate PRD (no model is called); then pick 💥 Blow it up.
 
 Configuration is the .env file in the current folder, or ~/.config/squad/.env (`squad setup` writes it).
 See .env.example for every variable.";
@@ -25,6 +31,15 @@ pub struct Cli {
     /// Read configuration from this file instead of ./.env or ~/.config/squad/.env.
     #[arg(long, global = true, value_name = "PATH")]
     pub env_file: Option<PathBuf>,
+    /// Open a finished step 1 result folder (./squad-prds/<idea>) without calling any model, so
+    /// that 💥 Blow it up can run on it. It loads the member PRDs and the Ultimate PRD (and a
+    /// v2 or findings file from an earlier round, if there is one).
+    #[arg(long, value_name = "FOLDER")]
+    pub open: Option<PathBuf>,
+    /// With --open: the idea exactly as you typed it. Without it Squad uses the folder name,
+    /// which loses capitals and punctuation.
+    #[arg(long, value_name = "TEXT", requires = "open")]
+    pub idea: Option<String>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }

@@ -21,6 +21,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 pub enum Kind {
     Members,
     Combine,
+    /// Step 2: every member attacks the Ultimate PRD, then the leader rules and rewrites.
+    Blow,
     /// Calling one failed member again, on the user's say-so.
     Retry(usize),
 }
@@ -38,6 +40,20 @@ pub enum Cmd {
     PrepareCombine,
     /// Ask what calling one failed member again would cost. Nothing is sent until `Approve`.
     PrepareRetry(usize),
+    /// Ask what blowing up the Ultimate PRD would cost. Nothing is sent until `Approve`.
+    PrepareBlow,
+    /// Hand the engine a result folder loaded from disk (`squad --open`); no model is called.
+    Restore(Box<Restore>),
+}
+
+/// An earlier run, loaded from its folder.
+#[derive(Debug)]
+pub struct Restore {
+    pub idea: String,
+    pub dir: OutputDir,
+    /// One slot per configured member.
+    pub plans: Vec<Option<String>>,
+    pub ultimate: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -94,6 +110,42 @@ pub enum CombineEv {
     },
 }
 
+/// The findings file: its text, and where it was saved.
+#[derive(Clone, Debug)]
+pub struct Findings {
+    pub text: String,
+    pub path: Option<PathBuf>,
+}
+
+#[derive(Clone, Debug)]
+pub enum RuleEv {
+    Running,
+    Prompt {
+        label: String,
+        model: String,
+        system: Option<String>,
+        user: String,
+    },
+    Text(String),
+    Think(String),
+    Retrying(String),
+    Done {
+        rulings: String,
+        /// The revised PRD, when it passed the guard and was saved.
+        v2: Option<(String, PathBuf)>,
+        /// Why v1 stays the Ultimate PRD, when v2 was not kept.
+        kept_v1: Option<String>,
+        warning: Option<String>,
+        cost: Cost,
+        findings: Findings,
+    },
+    Failed {
+        reason: String,
+        cost: Cost,
+        findings: Option<Findings>,
+    },
+}
+
 /// From the engine to the screen.
 #[derive(Clone, Debug)]
 pub enum Ev {
@@ -118,6 +170,9 @@ pub enum Ev {
     },
     Member(usize, MemberEv),
     Combine(CombineEv),
+    /// One member's attack on the Ultimate PRD (same events as writing a PRD).
+    Attack(usize, MemberEv),
+    Rule(RuleEv),
 }
 
 /// Attempts on each model before moving on.
@@ -183,6 +238,18 @@ struct PendingCombine {
     plan: CallPlan,
     user: String,
 }
+struct PendingBlow {
+    idea: String,
+    ultimate: String,
+    attackers: Vec<AttackRun>,
+    leader: CallPlan,
+    total: Micros,
+}
+struct AttackRun {
+    index: usize,
+    member: Member,
+    plan: CallPlan,
+}
 struct PendingRetry {
     run: MemberRun,
     total: Micros,
@@ -244,13 +311,17 @@ pub fn spawn_tuned(
         let mut pending: Option<PendingMembers> = None;
         let mut combine: Option<PendingCombine> = None;
         let mut retry: Option<PendingRetry> = None;
+        let mut blow: Option<PendingBlow> = None;
+        let mut ultimate: Option<String> = None;
         let mut dir: Option<OutputDir> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
         // PRDs finish on their own tasks; this channel carries them back for combining.
         let (done_tx, mut done_rx) = unbounded_channel::<(usize, String)>();
+        let (ult_tx, mut ult_rx) = unbounded_channel::<String>();
         loop {
             tokio::select! {
                 biased;
+                Some(text) = ult_rx.recv() => ultimate = Some(text),
                 Some((index, text)) = done_rx.recv() => {
                     if plans.len() <= index {
                         plans.resize(index + 1, None);
@@ -265,6 +336,8 @@ pub fn spawn_tuned(
                             pending = None;
                             combine = None;
                             retry = None;
+                            blow = None;
+                            ultimate = None;
                             let _ = shared.tx.send(Ev::Pricing(Kind::Members));
                             match shared.quote_members(&idea).await {
                                 Ok((quote, skipped, prepared)) => {
@@ -298,13 +371,31 @@ pub fn spawn_tuned(
                                             let s = shared.clone();
                                             let dir = dir.clone();
                                             let idea = idea.clone();
-                                            tokio::spawn(async move { s.run_combine(prepared, dir, idea).await });
+                                            let ult = ult_tx.clone();
+                                            tokio::spawn(async move { s.run_combine(prepared, dir, idea, ult).await });
                                         }
                                         Err(()) => {
                                             let message = shared.cap_message(prepared.plan.max_micros);
                                             let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                         }
                                     }
+                            } else if let Some(prepared) = blow.take()
+                                && let Some(dir) = &dir
+                            {
+                                let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                                    l.reserve(prepared.total, money::usd_up(shared.cfg.daily_max_usd))
+                                        .map_err(|_| ())
+                                });
+                                match reserve {
+                                    Ok(()) => {
+                                        let (s, dir) = (shared.clone(), dir.clone());
+                                        tokio::spawn(async move { s.run_blow(prepared, dir).await });
+                                    }
+                                    Err(()) => {
+                                        let message = shared.cap_message(prepared.total);
+                                        let _ = shared.tx.send(Ev::Failed { kind: Kind::Blow, message });
+                                    }
+                                }
                             } else if let Some(prepared) = retry.take()
                                 && let Some(dir) = &dir
                             {
@@ -330,11 +421,42 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Decline => {
+                            blow = None;
                             pending = None;
                             combine = None;
                             retry = None;
                         }
+                        Cmd::Restore(run) => {
+                            let run = *run;
+                            idea = run.idea;
+                            dir = Some(run.dir);
+                            plans = run.plans;
+                            plans.resize(shared.cfg.members.len(), None);
+                            ultimate = run.ultimate;
+                            (pending, combine, retry, blow) = (None, None, None, None);
+                        }
+                        Cmd::PrepareBlow => {
+                            let Some(text) = ultimate.clone().filter(|_| dir.is_some()) else {
+                                let _ = shared.tx.send(Ev::Failed {
+                                    kind: Kind::Blow,
+                                    message: "Blow it up needs the Ultimate PRD first.".into(),
+                                });
+                                continue;
+                            };
+                            (pending, combine, retry, blow) = (None, None, None, None);
+                            let _ = shared.tx.send(Ev::Pricing(Kind::Blow));
+                            match shared.quote_blow(&idea, &text).await {
+                                Ok((quote, skipped, prepared)) => {
+                                    blow = Some(prepared);
+                                    let _ = shared.tx.send(Ev::Quote { kind: Kind::Blow, quote, skipped });
+                                }
+                                Err(message) => {
+                                    let _ = shared.tx.send(Ev::Failed { kind: Kind::Blow, message });
+                                }
+                            }
+                        }
                         Cmd::PrepareRetry(index) => {
+                            blow = None;
                             pending = None;
                             combine = None;
                             retry = None;
@@ -361,8 +483,9 @@ pub fn spawn_tuned(
                             }
                             pending = None;
                             retry = None;
+                            blow = None;
                             let _ = shared.tx.send(Ev::Pricing(Kind::Combine));
-                            match shared.quote_combine(&idea, finished) {
+                            match shared.quote_combine(&idea, finished).await {
                                 Ok((quote, prepared)) => {
                                     combine = Some(prepared);
                                     let _ = shared.tx.send(Ev::Quote { kind: Kind::Combine, quote, skipped: vec![] });
@@ -977,17 +1100,12 @@ impl Shared {
         }
     }
 
-    fn quote_combine(
+    async fn quote_combine(
         &self,
         idea: &str,
         finished: Vec<String>,
     ) -> Result<(Quote, PendingCombine), String> {
-        let catalog = self
-            .catalog
-            .lock()
-            .map_err(|_| "internal error".to_owned())?
-            .clone()
-            .ok_or("The model list is not loaded.")?;
+        let catalog = self.catalog().await?;
         let info = catalog.priced(&self.cfg.leader)?;
         let mut order: Vec<usize> = (0..finished.len()).collect();
         order.shuffle(&mut rand::rng());
@@ -1015,6 +1133,7 @@ impl Shared {
         prepared: PendingCombine,
         folder: OutputDir,
         _idea: String,
+        ultimate: UnboundedSender<String>,
     ) {
         let send = |ev: CombineEv| {
             let _ = self.tx.send(Ev::Combine(ev));
@@ -1065,6 +1184,7 @@ impl Shared {
                         "Squad could not save the Ultimate PRD.".into(),
                     ));
                 }
+                let _ = ultimate.send(text.clone());
                 send(CombineEv::Done {
                     text,
                     warning,
@@ -1075,6 +1195,384 @@ impl Shared {
             Err(reason) => send(CombineEv::Failed { reason, cost }),
         }
     }
+}
+
+/// One reviewer in the round: the letter the leader sees, who it really was, what it said.
+struct Reviewer {
+    letter: char,
+    nick: String,
+    model: String,
+    text: String,
+}
+
+impl Shared {
+    /// Price Blow it up: every member's attack, and the leader's ruling and rewrite.
+    async fn quote_blow(
+        &self,
+        idea: &str,
+        ultimate: &str,
+    ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), String> {
+        let catalog = self.catalog().await?;
+        let system = prompts::system_message();
+        let user = prompts::attack_user_message(idea, ultimate);
+        let chars = system.chars().count() + user.chars().count();
+        let mut quote = Quote {
+            title: "Blow it up: the members attack the Ultimate PRD, then the leader rules and rewrites"
+                .into(),
+            ..Quote::default()
+        };
+        let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
+        for (index, member) in self.cfg.members.iter().enumerate() {
+            match catalog
+                .priced(&member.model)
+                .and_then(|info| money::plan_call(info, chars))
+            {
+                Ok(plan) => {
+                    quote.lines.push(QuoteLine {
+                        label: format!("{} attack", member.nick),
+                        model: member.model.clone(),
+                        micros: plan.max_micros,
+                    });
+                    attackers.push(AttackRun {
+                        index,
+                        member: member.clone(),
+                        plan,
+                    });
+                }
+                Err(reason) => {
+                    let _ = self.tx.send(Ev::Attack(
+                        index,
+                        MemberEv::Failed {
+                            reason: reason.clone(),
+                            cost: Cost::default(),
+                        },
+                    ));
+                    skipped.push((member.nick.clone(), reason));
+                }
+            }
+        }
+        if attackers.len() < 2 {
+            return Err(
+                "Blow it up needs at least two members that can be priced, so nothing was sent."
+                    .into(),
+            );
+        }
+        // The leader reads every reviewer's list, each cut to a fixed size, so this is a bound.
+        let leader_chars = system.chars().count()
+            + idea.chars().count()
+            + ultimate.chars().count()
+            + 1500
+            + attackers.len() * (prompts::DEFECT_CAP_CHARS + 80);
+        let leader = catalog
+            .priced(&self.cfg.leader)
+            .and_then(|info| money::plan_call(info, leader_chars))?;
+        quote.lines.push(QuoteLine {
+            label: "Squad Leader ruling + v2".into(),
+            model: self.cfg.leader.clone(),
+            micros: leader.max_micros,
+        });
+        let total = quote.total();
+        Ok((
+            quote,
+            skipped,
+            PendingBlow {
+                idea: idea.to_owned(),
+                ultimate: ultimate.to_owned(),
+                attackers,
+                leader,
+                total,
+            },
+        ))
+    }
+
+    /// One member reads the Ultimate PRD and lists its defects. Like writing a PRD, a failed
+    /// call is tried 3 times and then on each fallback model.
+    async fn run_attack(
+        self: Arc<Self>,
+        run: AttackRun,
+        system: String,
+        user: String,
+    ) -> (AttackRun, Result<String, String>) {
+        let index = run.index;
+        let send = |ev: MemberEv| {
+            let _ = self.tx.send(Ev::Attack(index, ev));
+        };
+        send(MemberEv::Running);
+        let chars = system.chars().count() + user.chars().count();
+        let mut steps = vec![Step {
+            model: run.member.model.clone(),
+            plan: run.plan.clone(),
+        }];
+        steps.extend(self.fallback_steps(chars).await);
+        let chain = self
+            .run_chain(
+                &steps,
+                Some(system.clone()),
+                user.clone(),
+                true,
+                "Attack on the Ultimate PRD",
+                |delta| {
+                    send_delta(
+                        &delta,
+                        |t| send(MemberEv::Text(t)),
+                        |t| send(MemberEv::Think(t)),
+                    );
+                },
+                |info| {
+                    send(MemberEv::Prompt {
+                        label: info.label,
+                        model: info.model,
+                        system: Some(system.clone()),
+                        user: user.clone(),
+                    });
+                },
+                |note| send(MemberEv::Retrying(note)),
+            )
+            .await;
+        let cost = chain.cost;
+        let outcome = match chain.result {
+            Ok((completion, _)) => {
+                let text = completion.text.trim().to_owned();
+                let warning = completion.truncated().then(|| {
+                    "The model hit its output limit, so this list may be cut off.".to_owned()
+                });
+                send(MemberEv::Done {
+                    text: text.clone(),
+                    warning,
+                    cost,
+                });
+                Ok(text)
+            }
+            Err(reason) => {
+                send(MemberEv::Failed {
+                    reason: reason.clone(),
+                    cost,
+                });
+                Err(reason)
+            }
+        };
+        (run, outcome)
+    }
+
+    async fn run_blow(self: Arc<Self>, prepared: PendingBlow, folder: OutputDir) {
+        let PendingBlow {
+            idea,
+            ultimate,
+            attackers,
+            leader,
+            ..
+        } = prepared;
+        let system = prompts::system_message();
+        let user = prompts::attack_user_message(&idea, &ultimate);
+        let handles: Vec<_> = attackers
+            .into_iter()
+            .map(|run| {
+                let (s, system, user) = (self.clone(), system.clone(), user.clone());
+                tokio::spawn(async move { s.run_attack(run, system, user).await })
+            })
+            .collect();
+        let mut answered: Vec<(String, String, String)> = Vec::new();
+        let mut unanswered: Vec<(String, String)> = Vec::new();
+        for handle in handles {
+            if let Ok((run, outcome)) = handle.await {
+                match outcome {
+                    Ok(text) => answered.push((run.member.nick, run.member.model, text)),
+                    Err(reason) => unanswered.push((run.member.nick, reason)),
+                }
+            }
+        }
+        // Letters go to the answers in a random order, so a letter says nothing about who wrote it.
+        answered.shuffle(&mut rand::rng());
+        let reviewers: Vec<Reviewer> = answered
+            .into_iter()
+            .enumerate()
+            .map(|(i, (nick, model, text))| Reviewer {
+                letter: prompts::reviewer_letter(i),
+                nick,
+                model,
+                text,
+            })
+            .collect();
+        let send = |ev: RuleEv| {
+            let _ = self.tx.send(Ev::Rule(ev));
+        };
+        let save_findings = |outcome: &str, rulings: Option<&str>, raw: Option<&str>| {
+            let text = findings_text(&idea, &reviewers, &unanswered, outcome, rulings, raw);
+            let path = folder.blow_file();
+            let saved = folder.save(&path, &text).is_ok();
+            Findings {
+                text,
+                path: saved.then_some(path),
+            }
+        };
+        if reviewers.len() < 2 {
+            self.release(leader.max_micros);
+            let reason = format!(
+                "Only {} member(s) answered the attack; the leader needs at least 2. The ruling was not sent.",
+                reviewers.len()
+            );
+            let findings = save_findings(&reason, None, None);
+            send(RuleEv::Failed {
+                reason,
+                cost: Cost::default(),
+                findings: Some(findings),
+            });
+            return;
+        }
+        let defects: Vec<String> = reviewers
+            .iter()
+            .map(|r| prompts::cap_defects(&r.text))
+            .collect();
+        let refs: Vec<&str> = defects.iter().map(String::as_str).collect();
+        let user = prompts::ruling_user_message(&idea, &ultimate, &refs);
+        send(RuleEv::Running);
+        let chain = self
+            .run_chain(
+                &[Step {
+                    model: self.cfg.leader.clone(),
+                    plan: leader.clone(),
+                }],
+                Some(system.clone()),
+                user.clone(),
+                true,
+                "Ruling and rewrite",
+                |delta| {
+                    send_delta(
+                        &delta,
+                        |t| send(RuleEv::Text(t)),
+                        |t| send(RuleEv::Think(t)),
+                    );
+                },
+                |info| {
+                    send(RuleEv::Prompt {
+                        label: info.label,
+                        model: info.model,
+                        system: Some(system.clone()),
+                        user: user.clone(),
+                    });
+                },
+                |note| send(RuleEv::Retrying(note)),
+            )
+            .await;
+        let cost = chain.cost;
+        let completion = match chain.result {
+            Ok((completion, _)) => completion,
+            Err(reason) => {
+                let findings = save_findings(
+                    &format!("The leader's call failed ({reason}). Ultimate v1 stays."),
+                    None,
+                    None,
+                );
+                send(RuleEv::Failed {
+                    reason,
+                    cost,
+                    findings: Some(findings),
+                });
+                return;
+            }
+        };
+        let answer = completion.text.trim().to_owned();
+        let mut warning = None;
+        let mut rulings_text = String::new();
+        let mut v2: Option<(String, PathBuf)> = None;
+        let mut kept_v1: Option<String> = None;
+        match prompts::parse_ruling(&answer) {
+            Err(why) => kept_v1 = Some(why),
+            Ok((rulings, revised)) => {
+                let ids: Vec<String> = reviewers
+                    .iter()
+                    .flat_map(|r| prompts::defect_ids(r.letter, &r.text))
+                    .collect();
+                let unruled = prompts::unruled_ids(&rulings, &ids);
+                if !unruled.is_empty() {
+                    let names: Vec<&str> = unruled.iter().map(|s| s.as_str()).collect();
+                    warning = Some(format!(
+                        "The rulings do not mention {} defect(s): {}.",
+                        names.len(),
+                        names.join(", ")
+                    ));
+                }
+                rulings_text = rulings;
+                if completion.truncated() {
+                    kept_v1 =
+                        Some("The leader hit its output limit, so v2 may be cut off.".to_owned());
+                } else if let Err(why) = prompts::guard_v2(&ultimate, &revised) {
+                    kept_v1 = Some(why);
+                } else {
+                    let path = folder.ultimate_v2_file();
+                    if folder.save(&path, &revised).is_ok() {
+                        v2 = Some((revised, path));
+                    } else {
+                        kept_v1 = Some("Squad could not save v2 to disk.".to_owned());
+                    }
+                }
+            }
+        }
+        let outcome = match (&v2, &kept_v1) {
+            (Some((_, path)), _) => format!(
+                "Ultimate v2 saved as {}. v1 was not touched.",
+                path.file_name().and_then(|n| n.to_str()).unwrap_or("v2")
+            ),
+            (None, Some(why)) => format!("Ultimate v1 stays the Ultimate PRD. {why}"),
+            (None, None) => String::new(),
+        };
+        let findings = save_findings(
+            &outcome,
+            (!rulings_text.is_empty()).then_some(rulings_text.as_str()),
+            rulings_text.is_empty().then_some(answer.as_str()),
+        );
+        send(RuleEv::Done {
+            rulings: rulings_text,
+            v2,
+            kept_v1,
+            warning,
+            cost,
+            findings,
+        });
+    }
+}
+
+/// `<idea>-blow-it-up.md`: every reviewer's defects, then the leader's rulings.
+fn findings_text(
+    idea: &str,
+    reviewers: &[Reviewer],
+    unanswered: &[(String, String)],
+    outcome: &str,
+    rulings: Option<&str>,
+    raw: Option<&str>,
+) -> String {
+    let first = idea
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim();
+    let mut text = format!("# Blow it up: {first}\n\n{outcome}\n\n## Defects found, by reviewer\n");
+    for r in reviewers {
+        text.push_str(&format!(
+            "\n### Reviewer {} ({}, {})\n\nDefect IDs are {}-D1, {}-D2, and so on.\n\n{}\n",
+            r.letter,
+            r.nick,
+            r.model,
+            r.letter,
+            r.letter,
+            r.text.trim()
+        ));
+    }
+    for (nick, reason) in unanswered {
+        text.push_str(&format!("\n### {nick}: did not answer\n\n{reason}\n"));
+    }
+    if let Some(rulings) = rulings {
+        text.push_str(&format!(
+            "\n## The leader's rulings\n\n{}\n",
+            rulings.trim()
+        ));
+    } else if let Some(raw) = raw {
+        text.push_str(&format!(
+            "\n## The leader's answer (could not be read as rulings plus a revised PRD)\n\n{}\n",
+            raw.trim()
+        ));
+    }
+    text
 }
 
 /// Pass on whichever halves of a network read have text in them.

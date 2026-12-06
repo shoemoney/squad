@@ -4,7 +4,8 @@ use ratatui::{buffer::Buffer, layout::Rect};
 use squad::{
     app::{App, Look, Msg, Screen},
     config::Member,
-    engine::{Cmd, CombineEv, Ev, Kind, MemberEv},
+    engine::{Cmd, CombineEv, Ev, Findings, Kind, MemberEv, RuleEv},
+    files::{OutputDir, SavedFile, SavedRun},
     money::{Cost, Quote, QuoteLine},
 };
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -145,9 +146,12 @@ fn tabs_move_both_ways_and_wrap() {
     app.update(key(KeyCode::Left));
     assert_eq!(
         app.tab,
-        app.combine_tab(),
-        "left of the first tab wraps to Combine"
+        app.blow_tab(),
+        "left of the first tab wraps to Blow it up"
     );
+    app.update(key(KeyCode::Left));
+    assert_eq!(app.tab, app.combine_tab());
+    app.update(key(KeyCode::Tab));
     app.update(key(KeyCode::Tab));
     assert_eq!(app.tab, 0);
     let text = screen(&mut app, 120, 30);
@@ -822,4 +826,274 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
         "{text}"
     );
     assert!(text.contains("Worst-case total"));
+}
+
+// ---- step 2 screens ----
+
+fn saved(text: &str, name: &str) -> SavedFile {
+    SavedFile {
+        text: text.into(),
+        path: format!("/tmp/x/squad-prds/a-game/{name}").into(),
+    }
+}
+
+fn run_on_disk(ultimate: bool, v2: bool) -> SavedRun {
+    SavedRun {
+        dir: OutputDir {
+            path: "/tmp/x/squad-prds/a-game".into(),
+            name: "a-game".into(),
+        },
+        idea: "a game about bees".into(),
+        plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+            .iter()
+            .map(|n| {
+                Some(saved(
+                    &format!("# PRD from {n}\n\nbody"),
+                    &format!("a-game-{n}.prd.md"),
+                ))
+            })
+            .collect(),
+        ultimate: ultimate
+            .then(|| saved("# ULTIMATE-V1\n\nthe original", "a-game-ultimate.prd.md")),
+        v2: v2.then(|| saved("# ULTIMATE-V2\n\nthe rewrite", "a-game-ultimate-v2.prd.md")),
+        findings: v2.then(|| saved("# FINDINGS-FILE\n\nthe defects", "a-game-blow-it-up.md")),
+        idea_guessed: false,
+    }
+}
+
+#[test]
+fn the_blow_tab_is_locked_until_the_ultimate_prd_exists() {
+    let (mut app, mut rx) = app();
+    app.load(&run_on_disk(false, false));
+    assert_eq!(app.screen, Screen::Results);
+    assert!(!app.blow_unlocked());
+    app.update(key(KeyCode::Left));
+    assert_eq!(app.tab, app.blow_tab());
+    let text = screen(&mut app, 130, 40);
+    assert!(
+        text.contains("Blow it up") && text.contains("Locked until the Ultimate PRD exists"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Enter));
+    assert!(rx.try_recv().is_err(), "a locked item sends nothing");
+    assert!(screen(&mut app, 130, 40).contains("unlocks when the Ultimate PRD exists"));
+}
+
+#[test]
+fn an_opened_folder_unlocks_blow_it_up_and_asks_for_the_price_first() {
+    let (mut app, mut rx) = app();
+    app.load(&run_on_disk(true, false));
+    assert_eq!(app.tab, app.blow_tab(), "it opens on the next step");
+    assert!(app.blow_unlocked());
+    let text = screen(&mut app, 130, 40);
+    assert!(
+        text.contains("Opened from disk: no model was called."),
+        "{text}"
+    );
+    assert!(
+        text.contains("Ready: every member attacks the Ultimate PRD"),
+        "{text}"
+    );
+    assert!(text.contains("Saved in /tmp/x/squad-prds/a-game"));
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    app.update(Msg::Engine(Ev::Pricing(Kind::Blow)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: Quote {
+            title: "Blow it up: the members attack".into(),
+            ..quote()
+        },
+        skipped: vec![],
+    }));
+    assert_eq!(app.screen, Screen::Consent(Kind::Blow));
+    let text = screen(&mut app, 130, 30);
+    assert!(
+        text.contains("Before Blow it up is spent") && text.contains("Worst-case total"),
+        "{text}"
+    );
+    // Esc sends nothing.
+    app.update(key(KeyCode::Esc));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    assert!(rx.try_recv().is_err());
+    assert_eq!(app.screen, Screen::Results);
+    // Enter approves.
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+}
+
+#[test]
+fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
+    let (mut app, mut rx) = app();
+    app.load(&run_on_disk(true, false));
+    app.show_prompt = true;
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    // A member's attack: prompt, then text, in that member's own tab.
+    app.update(Msg::Engine(Ev::Attack(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Attack(
+        0,
+        MemberEv::Prompt {
+            label: "Attack on the Ultimate PRD".into(),
+            model: "~v/gemini-latest".into(),
+            system: Some("SYS".into()),
+            user: "USER IDEA:\na game about bees\n\nBelow is a PRD".into(),
+        },
+    )));
+    app.update(Msg::Engine(Ev::Attack(
+        0,
+        MemberEv::Text("### D1. Too vague".into()),
+    )));
+    app.tab = 0;
+    let text = screen(&mut app, 130, 50);
+    assert!(text.contains("attacking the Ultimate PRD"), "{text}");
+    assert!(
+        text.contains("Attack on the Ultimate PRD") && text.contains("### D1. Too vague"),
+        "{text}"
+    );
+    app.update(Msg::Engine(Ev::Attack(
+        0,
+        MemberEv::Done {
+            text: "### D1. Too vague".into(),
+            warning: None,
+            cost: Cost {
+                micros: 5000,
+                unknown: false,
+            },
+        },
+    )));
+    app.update(Msg::Engine(Ev::Attack(
+        1,
+        MemberEv::Failed {
+            reason: "HTTP 500".into(),
+            cost: Cost::default(),
+        },
+    )));
+    // The leader's ruling streams in the Blow tab.
+    app.tab = app.blow_tab();
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Prompt {
+        label: "Ruling and rewrite".into(),
+        model: "~v/leader-latest".into(),
+        system: Some("SYS".into()),
+        user: "USER IDEA:\na game about bees\n\n--- Reviewer A ---".into(),
+    })));
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Text(
+        "# Rulings\n| A-D1 | ACCEPT |".into(),
+    ))));
+    let text = screen(&mut app, 130, 50);
+    assert!(
+        text.contains("the Squad Leader is ruling and writing v2"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Ruling and rewrite") && text.contains("| A-D1 | ACCEPT |"),
+        "{text}"
+    );
+    // Done: v2 opens while you are watching this tab.
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: "| A-D1 | ACCEPT |".into(),
+        v2: Some((
+            "# ULTIMATE-V2\n\nthe rewrite".into(),
+            "/tmp/x/a-game-ultimate-v2.prd.md".into(),
+        )),
+        kept_v1: None,
+        warning: None,
+        cost: Cost {
+            micros: 9000,
+            unknown: false,
+        },
+        findings: Findings {
+            text: "# FINDINGS-FILE\n\ndefects".into(),
+            path: Some("/tmp/x/a-game-blow-it-up.md".into()),
+        },
+    })));
+    assert_eq!(app.screen, Screen::Reader);
+    let text = screen(&mut app, 130, 30);
+    assert!(
+        text.contains("ULTIMATE-V2") && text.contains("Ultimate PRD v2"),
+        "{text}"
+    );
+    // Tab walks v2, findings, v1; Esc returns.
+    app.update(key(KeyCode::Tab));
+    assert!(screen(&mut app, 130, 30).contains("FINDINGS-FILE"));
+    app.update(key(KeyCode::Tab));
+    let text = screen(&mut app, 130, 30);
+    assert!(
+        text.contains("ULTIMATE-V1") && text.contains("the original"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Results);
+    // The three are reachable from the results screen by key.
+    for (code, needle) in [
+        ('f', "FINDINGS-FILE"),
+        ('v', "ULTIMATE-V2"),
+        ('u', "ULTIMATE-V1"),
+    ] {
+        app.update(key(KeyCode::Char(code)));
+        assert!(screen(&mut app, 130, 30).contains(needle), "{code}");
+        app.update(key(KeyCode::Esc));
+    }
+    let text = screen(&mut app, 130, 40);
+    assert!(text.contains("Ultimate v2 written"), "{text}");
+    assert!(text.contains("Spent this run"));
+}
+
+#[test]
+fn a_kept_v1_says_why_on_the_screen() {
+    let (mut app, _rx) = app();
+    app.load(&run_on_disk(true, false));
+    app.tab = 0;
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: String::new(),
+        v2: None,
+        kept_v1: Some("v2 is missing section(s) 12, 13.".into()),
+        warning: None,
+        cost: Cost::default(),
+        findings: Findings {
+            text: "# FINDINGS-FILE".into(),
+            path: None,
+        },
+    })));
+    app.tab = app.blow_tab();
+    let text = screen(&mut app, 130, 40);
+    assert!(
+        text.contains("v1 stays the Ultimate PRD") && text.contains("missing section(s) 12, 13."),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_earlier_round_in_the_folder_is_loaded_with_its_v2_and_findings() {
+    let (mut app, _rx) = app();
+    app.load(&run_on_disk(true, true));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Reader);
+    assert!(screen(&mut app, 130, 30).contains("ULTIMATE-V2"));
+}
+
+#[test]
+fn the_help_documents_opening_an_existing_run() {
+    use clap::CommandFactory;
+    let help = squad::cli::Cli::command().render_long_help().to_string();
+    assert!(
+        help.contains("--open <FOLDER>") && help.contains("--idea <TEXT>"),
+        "{help}"
+    );
+    assert!(help.contains("squad --open ./squad-prds/<idea>"), "{help}");
+    assert!(help.contains("Blow it up"), "{help}");
 }

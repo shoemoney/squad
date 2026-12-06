@@ -6,6 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Step 2: Blow it up (light, one round)
+
+- **💥 Blow it up** is a new tab on the results screen, locked until the Ultimate PRD exists. Enter shows the worst-case price (the six attacks, the leader's ruling and rewrite, and the retry and fallback worst case) and asks; Esc sends nothing.
+- **Attack.** Every member reads the Ultimate PRD at the same time and lists at most 10 concrete defects, each with a fix, using the exact prompt in `docs/steps/step-2.md`. Each member's own tab streams its prompt and answer live; a failed member never blocks the round.
+- **Ruling and rewrite.** When every member has finished or failed (and at least 2 answered), the Squad Leader gets the Ultimate PRD and every defect, labelled by reviewer letter in random order with no model names, and in one streamed call rules ACCEPT or REJECT on each defect and writes Ultimate v2.
+- **Guard.** If v2 is missing any of the 13 sections or keeps under 80% of v1's words, or the leader's answer cannot be read as `# Rulings` plus `# Revised PRD`, v1 stays the Ultimate PRD and the screen says why. v1 is never overwritten.
+- **Files**, next to the step 1 files: `<idea>-ultimate-v2.prd.md` (the revised PRD only) and `<idea>-blow-it-up.md` (every member's defects, then the leader's rulings). Both open from the results screen: Enter on the tab reads v2, `f` the findings, `v` v2, `u` the original v1, and Tab inside the reader walks all three.
+- **`squad --open ./squad-prds/<idea> [--idea "..."]`** loads a finished step 1 folder (member PRDs, the Ultimate PRD, and a v2 or findings file from an earlier round) into the results screen without calling any model, so Blow it up can run on a run you already paid for. Without `--idea` the idea comes from the folder name; give your exact words to keep capitals and punctuation.
+
 ### Step 1 close-out
 
 - **The price title says the real member count** ("Four PRDs written at the same time"), not a fixed "Six".
