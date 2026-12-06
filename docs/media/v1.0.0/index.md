@@ -47,4 +47,4 @@ Cut windows depend on how fast the free models answer; re-pick them from the raw
 
 ## Verification
 
-Frames of every GIF and all stills were viewed. No blank pane, error screen, key or personal path appears. `grep` for the key value, its tail and `sk-or` over the tapes, scripts, GIFs, PNGs, raw captures and logs: 0 matches.
+Frames of every GIF and all stills were viewed. No blank pane, error screen, key or personal path appears. `grep` for the key value, its tail and the OpenRouter key prefix over the tapes, scripts, GIFs, PNGs, raw captures and logs: 0 matches.
