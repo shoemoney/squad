@@ -43,6 +43,10 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
 - On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
 - Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
+- A plain question typed without a recipient now goes to `@all`, as the composer placeholder says, and the sent line shows `@all`. Cost approval is unchanged.
+- The guided participant prompt accepts model numbers separated by spaces or commas (`1 2` or `1,2`) and shows that syntax.
+- The result reader footer lists `g/G` for top and bottom.
+- A finished run on free models no longer shows a "Cost unknown" notice. A call with a possible charge still does.
 
 ### Headless/CLI
 
@@ -52,6 +56,9 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 ### Fixed
 
 - Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+- Saved result summaries no longer print "recorded source text" glued to a label; they say the answer is recorded below.
+- `squad sessions` prints each session's short id, the form `squad -r <id>` accepts.
+- The PRD and result header date uses your local calendar day. Stored timestamps stay UTC.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

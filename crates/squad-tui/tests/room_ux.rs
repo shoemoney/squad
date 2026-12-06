@@ -561,7 +561,7 @@ fn recipient_validation_has_an_addressing_hint() {
     let mut a = app();
     a.input
         .apply(squad_tui::widgets::input::EditorAction::Insert(
-            "hello?".into(),
+            "@nobody hello?".into(),
         ))
         .unwrap();
     a.refresh_preview();
@@ -569,6 +569,42 @@ fn recipient_validation_has_an_addressing_hint() {
     let hint = squad_tui::help::next_action_line(squad_tui::help::dead_end(&a).unwrap());
     assert!(hint.contains("Add @all or a member name"));
     assert!(!hint.contains("retry"));
+}
+
+#[test]
+fn plain_question_without_a_recipient_goes_to_all_as_the_placeholder_promises() {
+    let mut a = app();
+    a.session.snapshot.context.roster = vec![MemberNick::new("alice").unwrap()];
+    a.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "hello?".into(),
+        ))
+        .unwrap();
+    a.refresh_preview();
+    assert!(a.preview.is_ok(), "{:?}", a.preview.as_ref().err());
+    a.submit();
+    let Some(Request::UserMessage { input, .. }) = &a.pending else {
+        panic!("no request was queued: {:?}", a.notice);
+    };
+    assert_eq!(input.text.as_str(), "@all hello?");
+    assert!(a.notice.is_none(), "{:?}", a.notice);
+}
+
+#[test]
+fn slash_commands_and_unknown_recipients_are_not_rewritten_to_all() {
+    let mut a = app();
+    for text in ["/nonsense", "@nobody hello?"] {
+        a.input
+            .apply(squad_tui::widgets::input::EditorAction::SelectAll)
+            .unwrap();
+        a.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(text.into()))
+            .unwrap();
+        a.refresh_preview();
+        if let Ok(valid) = &a.preview {
+            assert!(!valid.parsed.raw().starts_with("@all "), "{text}");
+        }
+    }
 }
 
 #[test]

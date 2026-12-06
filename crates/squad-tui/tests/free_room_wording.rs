@@ -123,3 +123,80 @@ fn free_room_does_not_hide_unresolved_costs_from_other_or_finished_work() {
     assert!(flat.contains("Cost unknown"), "{text}");
     assert!(!text.contains("replies in progress"), "{text}");
 }
+
+fn finished_uncosted_call(slug: &str) -> squad_protocol::CommittedEnvelope {
+    use squad_protocol::*;
+    let now = "2026-12-01T00:00:00Z".parse().unwrap();
+    CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: now,
+        },
+        content: EnvelopePayload::UsageRecord(UsageRecord {
+            provider_metadata: Default::default(),
+            work_id: WorkId::new(),
+            attempt: 1,
+            target: Target::Member(Nick::new("alpha").unwrap()),
+            context_id: ContextId("alpha".into()),
+            provider_request_id: None,
+            model: Text::new(slug).unwrap(),
+            started_at: now,
+            ended_at: Some(now),
+            outcome: UsageOutcome::Completed,
+            usage: None,
+            estimated_cost_usd: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+            response_model: None,
+            day: "2026-12-01".into(),
+        }),
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: now,
+            commit_index: 0,
+            commit_size: 1,
+        },
+    }
+}
+#[test]
+fn finished_free_calls_without_a_receipt_cost_raise_no_unknown_cost_notice() {
+    let mut app = app();
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    app.session
+        .snapshot
+        .events
+        .push(finished_uncosted_call("fixture/model"));
+    assert!(!app.accounting_visible());
+    assert!(!screen(&mut app).join("\n").contains("Cost unknown"));
+}
+#[test]
+fn finished_paid_calls_without_a_receipt_cost_still_raise_the_unknown_cost_notice() {
+    let mut app = app();
+    app.session
+        .snapshot
+        .models
+        .push(model(Actor::Member(Nick::new("beta").unwrap()), "0.01"));
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    app.session
+        .snapshot
+        .events
+        .push(finished_uncosted_call("fixture/model"));
+    assert!(app.accounting_visible());
+}
+#[test]
+fn a_free_call_does_not_hide_an_unrelated_unknown_call() {
+    let mut app = app();
+    app.session.snapshot.daily_spend.unknown_calls = 2;
+    app.session
+        .snapshot
+        .events
+        .push(finished_uncosted_call("fixture/model"));
+    assert!(app.accounting_visible());
+}

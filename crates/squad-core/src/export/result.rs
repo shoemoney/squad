@@ -174,7 +174,8 @@ pub fn metadata(
                 (c, usage.usage.as_ref().and_then(|u| u.cost_usd).is_some()),
             );
         }
-        date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+        // The header date is the reader's calendar day; stored timestamps stay UTC.
+        date = Some(header_date(event.base.created_at, &chrono::Local));
     }
     let cost =
         (!attempt_costs.is_empty()).then(|| attempt_costs.values().map(|(cost, _)| cost).sum());
@@ -2650,9 +2651,7 @@ pub(super) fn render_export_with_sources(
         .map_or_else(|| recorded_outcome(&doc).unwrap_or_else(|| if kind.is_some() {
             "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
         } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
-    let summary = sources.iter().fold(summary, |summary, source| {
-        summary.replace(&source.token, "recorded source text")
-    });
+    let summary = mask_source_tokens(summary, sources.iter().map(|source| source.token.as_str()));
     let (summary, participation) = participation_summary(summary, &failures);
     let title = if kind == Some(ContestKind::BassAckwardsPrd) {
         body.lines()
@@ -2953,9 +2952,10 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             && !s.title.starts_with("Provider diagnostic ·")
     });
     let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    for source in &meta.sources {
-        parts.summary = parts.summary.replace(&source.token, "recorded source text");
-    }
+    parts.summary = mask_source_tokens(
+        std::mem::take(&mut parts.summary),
+        meta.sources.iter().map(|source| source.token.as_str()),
+    );
     let (summary, participation) = participation_summary(parts.summary, &failures);
     parts.summary = summary;
     parts.body.insert_str(0, &participation);
@@ -3300,6 +3300,26 @@ pub fn participation_caveat(
     ))
 }
 
+/// Replace protected source tokens in a summary with readable prose. A bare
+/// token, or a `Label: token` clause, becomes a whole sentence so the summary
+/// never reads as a label glued to a placeholder.
+fn mask_source_tokens<'a>(summary: String, tokens: impl Iterator<Item = &'a str>) -> String {
+    let mut summary = summary;
+    for token in tokens {
+        if !summary.contains(token) {
+            continue;
+        }
+        let labelled = format!("Champion's final answer: {token}");
+        summary = summary.replace(&labelled, "The champion's final answer is recorded below.");
+        if summary.trim() == token {
+            summary = "The recorded text is retained below.".into();
+        } else {
+            summary = summary.replace(token, "the recorded text");
+        }
+    }
+    summary
+}
+
 fn summary_lines(summary: &str) -> String {
     static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|did not reply before the time limit[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
@@ -3513,6 +3533,14 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     out
 }
 
+/// Calendar day shown in result headers, in the given zone (local in production).
+fn header_date<Tz: chrono::TimeZone>(at: squad_protocol::DateTime, zone: &Tz) -> String
+where
+    Tz::Offset: std::fmt::Display,
+{
+    at.with_timezone(zone).format("%Y-%m-%d").to_string()
+}
+
 /// Number of lines in the rendered artifact, for the acknowledgement.
 pub fn line_count(markdown: &str) -> usize {
     markdown.lines().count()
@@ -3524,6 +3552,29 @@ pub const APPENDIX_HEADING: &str = "## Run details";
 #[cfg(test)]
 mod regression_tests {
     use super::*;
+    #[test]
+    fn header_date_uses_the_readers_calendar_day() {
+        let at: squad_protocol::DateTime = "2026-12-06T03:00:00Z".parse().unwrap();
+        let central = chrono::FixedOffset::west_opt(6 * 3600).unwrap();
+        assert_eq!(header_date(at, &central), "2026-12-05");
+        assert_eq!(header_date(at, &chrono::Utc), "2026-12-06");
+    }
+    #[test]
+    fn masked_source_tokens_read_as_whole_sentences() {
+        let token = "squadsourcefield0123end";
+        let labelled =
+            format!("member0 won. Champion's final answer: {token} Choose Read the result.");
+        let out = mask_source_tokens(labelled, [token].into_iter());
+        assert_eq!(
+            out,
+            "member0 won. The champion's final answer is recorded below. Choose Read the result."
+        );
+        let bare = mask_source_tokens(token.to_owned(), [token].into_iter());
+        assert_eq!(bare, "The recorded text is retained below.");
+        assert!(!summary_lines(&bare).contains("recorded source text"));
+        let inline = mask_source_tokens(format!("See {token} here."), [token].into_iter());
+        assert_eq!(inline, "See the recorded text here.");
+    }
     #[test]
     fn resumed_member_completion_replaces_historical_participation_failure() {
         use squad_protocol::*;

@@ -577,9 +577,9 @@ fn working_indicator_lasts_until_first_reply_and_rejection_restores_text() {
 #[test]
 fn parse_error_keeps_text() {
     let mut app = app();
-    type_text(&mut app, "no recipient at all");
+    type_text(&mut app, "@nobody at all");
     plain(&mut app, KeyCode::Enter);
-    assert_eq!(app.input.text(), "no recipient at all");
+    assert_eq!(app.input.text(), "@nobody at all");
     assert!(app.working.is_none());
     assert!(app.pending.is_none());
 }

@@ -1410,7 +1410,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     "menu"
                 };
                 Paragraph::new(format!(
-                    "PgUp/Dn Home/End{toggle} · Esc: {back} · Enter/q: room · F1"
+                    "PgUp/Dn Home/End g/G{toggle} · Esc: {back} · Enter/q: room · F1"
                 ))
                 .style(theme.body())
                 .render(

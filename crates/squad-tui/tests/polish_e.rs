@@ -102,6 +102,42 @@ fn theme_preview_retains_populated_room_and_restores_on_escape() {
     assert_eq!(app.theme.name(), original);
 }
 #[test]
+fn reader_footer_lists_g_and_capital_g_for_top_and_bottom() {
+    let mut app = app();
+    app.now_what.result = Some(ResultPlan {
+        repeat: None,
+        chain: None,
+        id: ContestId::new(),
+        kind: ContestKind::BassAckwardsPrd,
+        question: "Queue".into(),
+        rematch_prompt: "Queue".into(),
+        rematch_command: None,
+        plan: Some("# Queue\n\nBody\n".into()),
+        action: None,
+        champion: Some("alpha".into()),
+        members: vec!["alpha".into(), "beta".into()],
+        saved: Some(SavedResult {
+            path: PathBuf::from("/tmp/queue-prd.md"),
+            markdown: "# Queue\n\nBody\n".into(),
+            acknowledgement: "saved".into(),
+        }),
+        root: None,
+        findings: None,
+        status: LifecycleStatus::Complete,
+        error: None,
+        can_save: true,
+    });
+    app.rebuild_now_what();
+    app.now_what.reading = true;
+    let shown = text(&draw(&mut app));
+    let footer = shown.lines().last().unwrap();
+    assert!(footer.contains("PgUp/Dn Home/End g/G"), "{footer}");
+    assert!(
+        unicode_width::UnicodeWidthStr::width(footer) <= 80,
+        "{footer}"
+    );
+}
+#[test]
 fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let mut app = app();
     let markdown = std::env::var("POLISH_E_PRD").ok().map(|p| std::fs::read_to_string(p).unwrap())

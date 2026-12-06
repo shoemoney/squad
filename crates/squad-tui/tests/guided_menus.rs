@@ -1721,3 +1721,44 @@ fn participant_default_describes_the_entered_selection() {
     assert!(shown.contains("entered models (recommended)"), "{shown}");
     assert!(!shown.contains("Enter: everyone"), "{shown}");
 }
+
+#[test]
+fn participants_accept_space_and_comma_separated_numbers() {
+    for typed in ["1 2 3", "1,2,3", "1, 2, 3", "1,2 3 "] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Participants(
+            Door::Break,
+            "$blow_it_up".into(),
+            "All requests are accepted without authentication.".into(),
+        ));
+        paste(&mut a, typed);
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            !a.notice.as_deref().unwrap_or_default().contains("Use all"),
+            "{typed}: {:?}",
+            a.notice
+        );
+        let Some(Request::UserMessage { input, .. }) = &a.pending else {
+            panic!("{typed}: no request: {:?}", a.notice);
+        };
+        assert!(
+            input
+                .text
+                .as_str()
+                .starts_with("@alpha @beta @gamma $blow_it_up"),
+            "{typed}: {}",
+            input.text
+        );
+    }
+}
+
+#[test]
+fn participants_prompt_shows_the_accepted_number_syntax() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Participants(
+        Door::Break,
+        "$blow_it_up".into(),
+        "A plan".into(),
+    ));
+    assert!(frame(&mut a, 100, 24).contains("1 2 or 1,2"));
+}

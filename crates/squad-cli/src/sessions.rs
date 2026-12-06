@@ -2138,8 +2138,8 @@ pub fn render(sessions: &[Summary]) -> String {
             ""
         };
         text.push_str(&format!(
-            "{}  {} {}  {}{}\n",
-            opened, session.messages, noun, prompt, ellipsis
+            "{}  {}  {} {}  {}{}\n",
+            session.short_id, opened, session.messages, noun, prompt, ellipsis
         ));
         if let Some(diagnostic) = &session.diagnostic
             && diagnostic.contains("Interrupted session deletion")
@@ -2156,7 +2156,7 @@ pub fn render(sessions: &[Summary]) -> String {
         ));
         text.push('\n');
     }
-    text.push_str("Resume the latest with: squad -r. Use squad sessions --json for selection identifiers. A bare squad starts a new session.\n");
+    text.push_str("Resume the latest with: squad -r. Resume one with: squad -r <id> (the first column). Use squad sessions --json for selection identifiers. A bare squad starts a new session.\n");
     text
 }
 

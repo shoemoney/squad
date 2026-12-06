@@ -223,10 +223,12 @@ fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
         "{text}"
     );
     for row in &rows {
-        chrono::NaiveDate::parse_from_str(row.split_whitespace().next().unwrap(), "%Y-%m-%d")
+        // First column is the short id, second the last-opened date.
+        chrono::NaiveDate::parse_from_str(row.split_whitespace().nth(1).unwrap(), "%Y-%m-%d")
             .unwrap();
     }
     assert!(text.contains("squad sessions --json"), "{text}");
+    assert!(text.contains("squad -r <id>"), "{text}");
     assert!(text.contains("A bare squad starts a new session"), "{text}");
 
     let json = squad(
@@ -247,11 +249,15 @@ fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
         assert_eq!(session["id"], id.as_str());
         let short = session["shortId"].as_str().unwrap();
         assert!(short.len() >= 8 && id.starts_with(short), "{short} vs {id}");
-        assert!(!text.contains(short), "identifier in human list: {text}");
-        // Machine selection identifiers must still resume the correct session.
+        // The human list shows the same short id, and it resumes the session.
+        let shown = rows
+            .iter()
+            .filter_map(|row| row.split_whitespace().next())
+            .find(|first| *first == short)
+            .unwrap_or_else(|| panic!("short id missing from the human list: {text}"));
         let resumed = squad(
             root.path(),
-            &["-r", short, "models", "--data-dir", data],
+            &["-r", shown, "models", "--data-dir", data],
             &[],
         );
         assert!(resumed.status.success(), "{resumed:?}");
