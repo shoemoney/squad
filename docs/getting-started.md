@@ -41,7 +41,9 @@ Once credentials and a roster are configured:
 squad send '@all What should this release include?' --yes --json
 ```
 
-`--yes` approves the cost confirmation, not unlimited spending. The daily cap still applies. `--plain` explains headless alternatives; it does not provide a line-oriented version of the interactive wizard. [Scripting details](accessibility-and-scripting.md).
+`--yes` approves the cost confirmation, not unlimited spending. It only matters for quotes above the confirmation threshold; below-threshold quotes run without it. The daily cap still applies. `--plain` explains headless alternatives; it does not provide a line-oriented version of the interactive wizard. [Scripting details](accessibility-and-scripting.md).
+
+The first paid `squad send` on a fresh data directory prints a one-time notice that the default roster includes `@perplexity` and exits 8 without sending. The next identical call runs.
 
 </details>
 
