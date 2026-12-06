@@ -126,8 +126,11 @@ pub fn fix(code: ErrorCode) -> String {
         | SURVEY_PARTICIPANTS_REQUIRED | PROBE_INPUT_REQUIRED | PROBE_PARTICIPANTS_REQUIRED => {
             squad_tui::help::recovery::repair(code).into()
         }
-        INVALID_STATE_TRANSITION | STALE_WORK_ATTEMPT | WORK_CANCELLED => {
+        INVALID_STATE_TRANSITION | STALE_WORK_ATTEMPT => {
             "wait for the current contest to finish or stop it, then retry.".into()
+        }
+        WORK_CANCELLED => {
+            "you declined or interrupted this work; nothing more runs until you resume. Reopen it with squad -r <id>, then continue with squad run plan.".into()
         }
         JUDGE_INVALID_VERDICT | JUDGE_INVALID_RANKING | JUDGE_INVALID_MODE_OUTPUT
         | MODE_INVALID_OUTPUT => {
@@ -138,12 +141,12 @@ pub fn fix(code: ErrorCode) -> String {
         }
         REGEN_NOT_ALLOWED => "send a new message instead of regenerating this reply.".into(),
         NOTHING_TO_STOP => "nothing is running; send a message to start work.".into(),
-        COST_EXCEEDED_APPROVAL => "review a new quote or choose work that fits the approved amount.".into(),
+        COST_EXCEEDED_APPROVAL => "re-run with --yes --max-usd <cap covering the shown worst case>, or approve the quote in a terminal.".into(),
         COST_UNKNOWN => {
             "wait for pending receipts to settle, or choose models with published prices; raising the daily cap does not fix missing prices.".into()
         }
         DAILY_MAX_REACHED => {
-            "raise SQUAD_DAILY_MAX_USD, or wait for the daily budget to reset; squad doctor shows today's spend.".into()
+            "the request was not sent. Raise the limit with --max-usd on squad send or squad run plan, or set SQUAD_DAILY_MAX_USD before starting squad; the limit is tracked per session and resets each local calendar day. squad doctor shows spend.".into()
         }
         STORAGE_LIMIT => {
             "export what you need with squad export room -o transcript.md, then delete old sessions you no longer want.".into()

@@ -297,14 +297,15 @@ impl PublicCause {
         }
     }
     fn charge(&self) -> Charge {
-        if matches!(
-            self.0.as_ref(),
-            PublicFact::Http(_) | PublicFact::PlanStage(_)
-        ) {
-            Charge::Unknown
-        } else {
-            Charge::NotStarted
+        match self.0.as_ref() {
+            PublicFact::PlanStage(report) => report.charge(),
+            PublicFact::Http(_) => Charge::Unknown,
+            _ => Charge::NotStarted,
         }
+    }
+    /// A plan failure that carries its own labelled choices needs no generic list.
+    fn has_own_choices(&self) -> bool {
+        matches!(self.0.as_ref(), PublicFact::PlanStage(report) if report.text().contains("\n1. Recommended"))
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -333,6 +334,9 @@ pub fn render_cause(code: ErrorCode, cause: FailureCause<'_>) -> String {
             ) =>
         {
             cause.report()
+        }
+        FailureCause::Public(cause) if cause.has_own_choices() => {
+            format!("{}\n{}", cause.report(), charge_text(cause.charge()))
         }
         FailureCause::Public(cause) => format!(
             "{}\n1. Recommended — Follow the repair above, or inspect command help: squad --help\n2. Inspect saved data without starting work: squad doctor\n3. Exit; keep saved files and results.\n{}",
@@ -395,6 +399,8 @@ pub enum Charge {
     Unknown,
     Known(f64),
     NotStarted,
+    /// The call's worst-case ceiling is provably $0 (free model): it cannot be billed.
+    Free,
 }
 
 pub fn charge_text(charge: Charge) -> String {
@@ -413,6 +419,7 @@ pub fn charge_text(charge: Charge) -> String {
         Charge::NotStarted => {
             "No work started; no new provider charge is possible for this refused request.".into()
         }
+        Charge::Free => "Free model, no charge possible: this call's worst-case ceiling is $0.000000, so it cannot be billed.".into(),
     }
 }
 
@@ -618,7 +625,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     } else if diagnostic.starts_with("Plan output must end in -prd.md") {
         (
             "The plan output filename must end in -prd.md.",
-            "Correct the -o filename locally before returning to squad run plan",
+            "Correct the -o filename, for example: squad run plan 'goal' -o service-prd.md",
             "Read plan options without running work: squad run plan --help",
         )
     } else if diagnostic.starts_with("Cannot write plan output to") {
@@ -749,15 +756,15 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         )
     } else if diagnostic == "The OpenRouter account needs credits." {
         (
-            "The OpenRouter account needs credits.",
-            "Review credits before retrying: https://openrouter.ai/settings/credits",
-            "Choose other models: squad setup",
+            "The OpenRouter account is out of credit.",
+            "Add credit at https://openrouter.ai/settings/credits, then send the request again",
+            "Switch to free models instead: squad setup",
         )
     } else if diagnostic == "The provider is rate limiting this request." {
         (
             "The provider is rate limiting this request; the reset time is unknown.",
-            "Wait before checking again: squad doctor --online",
-            "Choose another model: squad setup",
+            "Wait about a minute, then send the request again",
+            "Switch to another model: squad setup",
         )
     } else if lower.contains("none of") && lower.contains("answered")
         || model_check
@@ -874,8 +881,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         )
     } else if code == MODEL_UNAVAILABLE {
         (
-            "A selected model is unavailable.",
-            "Inspect model availability without generating replies: squad catalog",
+            "A selected model is unavailable or no longer offered.",
+            "Pick another model: squad catalog shows what is available, then squad setup chooses it",
             "Check connection and access: squad doctor --online",
         )
     } else if matches!(code, PROVIDER_TIMEOUT | PROVIDER_NETWORK_ERROR)
@@ -1017,8 +1024,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     } else if code == DAILY_MAX_REACHED {
         (
             "This request exceeds the remaining spending allowance.",
-            "Inspect spending and model prices without generating work: squad doctor; squad catalog",
-            "Inspect spending and limits: squad doctor",
+            "Raise the limit: --max-usd <higher cap> on squad send or squad run plan, or SQUAD_DAILY_MAX_USD=<amount> before starting squad",
+            "Inspect spending without generating work: squad doctor",
         )
     } else if code == CONTEXT_TOO_LARGE {
         (
@@ -1029,8 +1036,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     } else if code == RATE_LIMITED {
         (
             "The provider is rate limiting this request; the reset time is unknown.",
-            "Wait before checking again: squad doctor --online",
-            "Choose another model: squad setup",
+            "Wait about a minute, then send the request again",
+            "Switch to another model: squad setup",
         )
     } else if diagnostic == crate::onboarding::NO_SESSIONS || lower.contains("no sessions") {
         (
@@ -1239,6 +1246,9 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     {
         text = text.replacen(sentence, &cause, 1);
     }
+    if code == DAILY_MAX_REACHED {
+        text.push_str("\nThe request was not sent. The limit is tracked per session (a new session has its own ledger) and resets each local calendar day.");
+    }
     if diagnostic.starts_with("Session ")
         && let Some(id) = diagnostic
             .split_whitespace()
@@ -1302,6 +1312,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         }
     }
     if !text.contains("Cost unknown:") && !text.contains("no provider charge is possible") {
+        // Local failures never reached a provider. Only a failure that can follow
+        // a started request may carry the possible-charge warning.
         let local = matches!(
             code,
             CREDENTIALS_MISSING
@@ -1312,6 +1324,16 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
                 | CONTEST_NOT_FOUND
                 | DEBATE_NOT_FOUND
                 | CASE_NOT_FOUND
+                | DATA_DIR_NOT_WRITABLE
+                | STORAGE_LIMIT
+                | NOT_READY
+                | UNAVAILABLE
+                | INTERNAL_ERROR
+                | INVALID_STATE_TRANSITION
+                | CONTEXT_TOO_LARGE
+                | MESSAGE_TOO_LARGE
+                | DAILY_MAX_REACHED
+                | COST_EXCEEDED_APPROVAL
         ) || diagnostic.starts_with("Input ")
             || diagnostic.starts_with("Cannot read input");
         text.push('\n');
@@ -1444,9 +1466,21 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
             "Correct the rejected key before any further call: squad setup",
             "Inspect key settings: https://openrouter.ai/keys",
         ),
-        Some(402 | 403) => (
-            "Inspect account access and limits without making another call: https://openrouter.ai/settings",
-            "Edit model settings locally before considering new work",
+        Some(402) => (
+            "Add credit at https://openrouter.ai/settings/credits, then send the request again",
+            "Switch to free models instead: squad setup",
+        ),
+        Some(403) => (
+            "Review account access and limits: https://openrouter.ai/settings",
+            "Choose another model: squad setup",
+        ),
+        Some(404) => (
+            "Pick another model: squad catalog shows what is available, then squad setup chooses it",
+            "Check connection and access: squad doctor --online",
+        ),
+        Some(429) => (
+            "Wait about a minute, then send the request again",
+            "Switch to another model: squad setup",
         ),
         _ => (
             "Inspect the retained request and evidence, then correct the cause above without submitting more work",
@@ -1584,6 +1618,10 @@ pub fn write_failure(code: ErrorCode, diagnostic: &str) {
 pub fn render_with_session(code: ErrorCode, diagnostic: &str, session: Option<&str>) -> String {
     let mut text = render(code, diagnostic);
     if let Some(id) = session.and_then(|id| uuid::Uuid::parse_str(id).ok()) {
+        text = text.replace(
+            "squad -r export room",
+            &format!("squad -r {id} export room"),
+        );
         text.push_str(&format!("\nReference: selected session {id}"));
         if matches!(
             code,
@@ -1815,5 +1853,72 @@ mod tests {
         }
         assert!(charge_text(Charge::NotStarted).contains("no new provider charge"));
         assert!(charge_text(Charge::Known(0.25)).contains("$0.25"));
+    }
+}
+
+#[cfg(test)]
+mod local_failures_are_not_billable {
+    use super::*;
+
+    #[test]
+    fn local_failures_never_warn_about_billable_provider_calls() {
+        use ErrorCode::*;
+        for code in [
+            DATA_DIR_NOT_WRITABLE,
+            STORAGE_LIMIT,
+            NOT_READY,
+            UNAVAILABLE,
+            INTERNAL_ERROR,
+            INVALID_STATE_TRANSITION,
+            CONTEXT_TOO_LARGE,
+            DAILY_MAX_REACHED,
+        ] {
+            let text = render(code, "");
+            assert!(!text.contains("Cost unknown"), "{code:?}: {text}");
+            assert!(!text.contains("may remain billable"), "{code:?}: {text}");
+            assert!(
+                text.contains("no new provider charge is possible"),
+                "{code:?}: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn failures_after_a_started_request_keep_the_warning() {
+        use ErrorCode::*;
+        for code in [
+            PROVIDER_ERROR,
+            PROVIDER_TIMEOUT,
+            PROVIDER_NETWORK_ERROR,
+            WORK_CANCELLED,
+            COST_UNKNOWN,
+            RATE_LIMITED,
+        ] {
+            let text = render(code, "");
+            assert!(text.contains("Cost unknown"), "{code:?}: {text}");
+        }
+    }
+
+    #[test]
+    fn rate_limit_and_missing_credit_name_the_next_step() {
+        let limited = render(ErrorCode::RATE_LIMITED, "");
+        assert!(
+            limited.contains("Wait about a minute, then send the request again"),
+            "{limited}"
+        );
+        assert!(limited.contains("squad setup"), "{limited}");
+        assert!(!limited.contains("doctor --online"), "{limited}");
+        let credit = render(
+            ErrorCode::PROVIDER_ERROR,
+            "The OpenRouter account needs credits.",
+        );
+        assert!(
+            credit.contains("Add credit at https://openrouter.ai/settings/credits"),
+            "{credit}"
+        );
+        let spent = render(ErrorCode::DAILY_MAX_REACHED, "");
+        assert!(spent.contains("--max-usd"), "{spent}");
+        assert!(spent.contains("SQUAD_DAILY_MAX_USD"), "{spent}");
+        assert!(spent.contains("request was not sent"), "{spent}");
     }
 }

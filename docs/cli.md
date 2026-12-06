@@ -235,7 +235,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --max-usd <MAX_USD>      Hard complete-chain ceiling in USD, retained when resuming
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
-      --yes-paid               Legacy option. Use --yes with --max-usd to approve paid plan stages
+      --yes-paid               Ignored by run plan; use --yes with --max-usd
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --yes                    Approve paid stages headlessly with --max-usd (terminals still prompt)
       --start-over             Start a new chain in a new session, retaining the previous job and its results

@@ -771,7 +771,7 @@ async fn execute<R: RoomApi>(
             if progress == Progress::Running {
                 return Err(RoomError {
                     code: ErrorCode::NOT_READY,
-                    message: "Room feed closed before completion; accepted work may still have run and its final charge may be unknown. Inspect saved history and usage (recommended): squad -r export room --json with the same --data-dir and session selection before retrying. Retry only after reviewing that record; a new request may cost more. Cancel: exit and keep the saved session.".into(),
+                    message: "Room feed closed before completion; accepted work may still have run and its final charge may be unknown. Inspect saved history and usage (recommended): squad export room --json for the session you used (reopen a specific one with squad -r <session-id>; squad sessions lists the ids) before retrying. Retry only after reviewing that record; a new request may cost more. Cancel: exit and keep the saved session.".into(),
                     retryable: false,
                 });
             }

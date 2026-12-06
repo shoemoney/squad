@@ -549,7 +549,6 @@ fn round_three_all_judge_failures_and_wrapped_errors_disclose_charge_uncertainty
     for code in [
         ErrorCode::JUDGE_INVALID_VERDICT,
         ErrorCode::JUDGE_INVALID_RANKING,
-        ErrorCode::INTERNAL_ERROR,
         ErrorCode::CONTEXT_TOO_LARGE,
         ErrorCode::RATE_LIMITED,
     ] {
@@ -561,6 +560,20 @@ fn round_three_all_judge_failures_and_wrapped_errors_disclose_charge_uncertainty
         assert!(text.contains("Cost unknown:"), "{text}");
         assert!(!text.contains("INTERNAL_BODY"));
     }
+}
+#[test]
+fn internal_errors_without_a_provider_status_state_no_new_charge() {
+    let error = serde_json::from_value(
+        json!({"code":ErrorCode::INTERNAL_ERROR,"text":"wrapped dependency: INTERNAL_BODY","retryable":false}),
+    )
+    .unwrap();
+    let text = failure::render_payload(&error);
+    assert!(!text.contains("Cost unknown:"), "{text}");
+    assert!(
+        text.contains("no new provider charge is possible"),
+        "{text}"
+    );
+    assert!(!text.contains("INTERNAL_BODY"));
 }
 #[test]
 fn round_three_first_run_and_local_input_state_no_model_charge_for_this_attempt() {

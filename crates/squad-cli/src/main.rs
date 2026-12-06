@@ -309,7 +309,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 session_reference: None,
                 public_cause: None,
                 code: ErrorCode::INVALID_COMMAND,
-                message: "Plan output must end in -prd.md".into(),
+                message: "Plan output must end in -prd.md, for example: squad run plan 'goal' -o service-prd.md".into(),
             });
         }
         cli.command = Some(Command::Send(cli::Send {
