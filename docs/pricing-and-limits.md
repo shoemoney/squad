@@ -9,15 +9,19 @@ Squad uses your OpenRouter key. Paid generations spend its credit. Free roster s
 | Expected cost | Forecast for the admitted work, not a guaranteed bill |
 | Upper bound / reserved cost | Conservative per-attempt allowance with bounded retries |
 | `SQUAD_CONFIRM_USD=2` | Prepared ordinary quotes above this threshold require approval. Values round down to microdollars. |
-| `SQUAD_DEBATE_CONFIRM_USD=2` | Contest expected-cost threshold above which approval is required |
+| `SQUAD_DEBATE_CONFIRM_USD=2` | Contest worst-case reserved ceiling threshold above which approval is required |
 | `SQUAD_DAILY_MAX_USD=150` | Default session spending limit, resetting each local calendar day; shared only by work in that session's ledger |
 | Actual cost | Provider-reported usage settles the reservation; unknown receipts can retain a hold |
 
 The setting retains its existing environment-variable name for compatibility. Each session has its own SQLite spend ledger. There is no account-wide daily ceiling across sessions; creating another session starts a separate ledger. Some app screens still call this a “daily” budget; its scope is one session, with a reset each local calendar day.
 
-Contest confirmation checks the expected cost. It does not guarantee enough budget for every round and retry. A contest can start and later stop at the session limit. Each provider attempt must reserve its bounded cost before dispatch, including replacements. `send --yes` and MCP self-confirmation never bypass this limit.
+Contest confirmation checks the worst-case reserved ceiling, not the expected cost. It does not guarantee enough budget for every round and retry. A contest can start and later stop at the session limit. Each provider attempt must reserve its bounded cost before dispatch, including replacements. `send --yes` and MCP self-confirmation never bypass this limit. A contest whose expected cost is below the threshold but whose reserved ceiling is above it still requires approval; a contest whose reserved ceiling is below the threshold but whose expected cost is above it is approved automatically.
 
 A reservation is headroom, not an additional charge. Do not add it to actual spend. Estimates include supported catalog request/search fees as well as token prices; unknown or unsupported pricing can refuse with `COST_UNKNOWN`. Failed attempts may still cost money.
+
+`squad catalog prove --cheap` includes paid models and spends real money up to the `--max-usd` cap; it is not a free command. `--free` tests current catalog-priced free models without paid generations. Paid proof requires `--max-usd`.
+
+A caller ceiling of `--max-usd 0` refuses any paid quote, but some contest modes return `COST_UNKNOWN` rather than `DAILY_MAX_REACHED` when the cap is zero because the preview cannot bound the cost at that ceiling.
 
 ## 🆓 Start free
 

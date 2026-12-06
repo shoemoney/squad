@@ -52,8 +52,5 @@ installs them into its completion and man directories. The generator uses the
 package version for the manual, so build timestamps and commits do not make the
 committed asset stale on every build.
 
-Out-of-territory observation: an idle `squad send '/stop' --json` currently returns
-exit 1 with `INVALID_ENVELOPE` / `Unexpected local command response.` This audit
-leaves the command execution handler unchanged. The README also needs a link to
-the generated CLI reference and mention of `completions` and `man`; README edits
-were excluded from this worker's territory.
+An idle `squad send '/stop' --json` returns exit 0 with `command.result`
+`Nothing is running.`

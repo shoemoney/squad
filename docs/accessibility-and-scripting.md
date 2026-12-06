@@ -55,8 +55,12 @@ squad run plan 'Build a service where all requests are accepted without authenti
 
 The plan command runs tournament → attack → patch → Negative Nancy → PRD,
 using the tournament champion's plan. In a terminal it shows each paid stage's
-worst-case cost and asks for confirmation. Headless runs refuse paid stages
-above the configured confirmation threshold unless given `--yes --max-usd`.
+worst-case cost and asks for confirmation. Headless runs (JSON, redirected or quiet) run a paid stage only with both
+`--yes` and `--max-usd` on that invocation: missing consent exits 8 and a cap
+below the stage's worst-case ceiling exits 6, in both cases before any request
+is sent. Resuming skips completed stages and continues work that was never sent;
+a sent request with an unknown outcome stops with exit 8 and prints a
+`squad send` command. Unreadable plan state exits 4.
 Each stage must fit the remaining chain allowance and the configured daily
 budget. Free stages need no confirmation.
 
@@ -108,8 +112,9 @@ bare array.
 | 3 | Configuration or credentials missing/invalid. |
 | 4 | Storage, data directory or session failure. |
 | 5 | Provider/unavailable failure without useful results. |
-| 6 | Daily budget refusal or unknown cost preventing admission. |
+| 6 | Budget refusal (daily limit, cap below the worst-case ceiling) or unknown cost preventing admission. |
 | 7 | Account-wide daily free-request quota exhausted; the session is saved for resume. |
+| 8 | Paid approval required (for `run plan`, both `--yes` and `--max-usd`), or an unfinished plan stage has an unknown outcome. |
 | 130 | SIGINT cancelled the one-shot command. |
 
 For `send`, a completed reply/result plus a failure exits 1. With no completed

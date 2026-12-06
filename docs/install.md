@@ -6,12 +6,12 @@
 
 | Route | Version |
 |:--|:--|
-| Installer without a tag | Latest published stable release, **v0.8.0** when checked 2026-12-02 |
-| `brew install shoemoney/tap/squad` | Published tap formula, **v0.8.0** when checked; updates follow merged tap changes |
-| Installer with `--version` | That exact published tag, including prereleases if their assets exist |
-| Source instructions below | This **1.0.0** development branch |
+| Installer without a tag | Latest published stable release (**1.0.0** once it is published) |
+| `brew install shoemoney/tap/squad` | Published tap formula: the latest stable release (**1.0.0** once the tap update is merged) |
+| Installer with `--version` | That exact published tag, if its assets exist |
+| Source instructions below | The checked-out source tree (**1.0.0** on the release branch) |
 
-Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting any tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
+The installer and Homebrew both install the latest stable release; Homebrew has no prerelease formula. A source tree's version is not evidence that a release exists, so check [Releases](https://github.com/shoemoney/squad/releases) before selecting any tag. If you installed an older release, features described here can differ. Check `squad --version` and `squad --help`.
 
 ## 🧰 Prerequisites
 
@@ -58,14 +58,20 @@ less install.sh
 bash install.sh --version v1.0.0
 ```
 
-The published beta can be installed explicitly in a separate directory, leaving the stable binary in place:
+Any other published release, including an older one, can be installed explicitly in a separate directory, leaving your current binary in place:
 
 ```bash
-bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
-"$HOME/.local/bin/squad-beta/squad" --version
+bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-old"
+"$HOME/.local/bin/squad-old/squad" --version
 ```
 
-For another published prerelease, set `SQUAD_VERSION` to its exact tag, then run:
+Use `--dry-run` to print the resolved download URL and checksum path without downloading or installing:
+
+```bash
+bash install.sh --dry-run --version v1.0.0
+```
+
+For another published tag, set `SQUAD_VERSION` to its exact value, then run:
 
 ```bash
 : "${SQUAD_VERSION:?Set SQUAD_VERSION to a published release tag first}"
@@ -74,8 +80,8 @@ bash install.sh --version "$SQUAD_VERSION"
 
 ```bash
 bash install.sh --uninstall
-# For the separate beta location, retain its directory:
-bash install.sh --uninstall --dir "$HOME/.local/bin/squad-beta"
+# For a separate location, retain its directory:
+bash install.sh --uninstall --dir "$HOME/.local/bin/squad-old"
 ```
 
 Uninstall removes the binary and retains configuration and sessions.
@@ -146,11 +152,11 @@ squad --version
 squad --help
 ```
 
-This builds the default branch from source. To build an immutable release instead, add `--branch TAG` to the clone command, using an exact published tag from [Releases](https://github.com/shoemoney/squad/releases). The branch can include work newer than the latest stable release.
+This builds the default branch from source. To build an immutable release instead, add `--branch TAG` to the clone command, using an exact published tag from [Releases](https://github.com/shoemoney/squad/releases). The default branch can include work newer than the latest stable release.
 
 ## 🔑 Next
 
-Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
+Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. Bare `squad` with a missing key opens setup automatically; `squad setup` opens it directly. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
 
 Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).
 

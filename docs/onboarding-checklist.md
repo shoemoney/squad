@@ -34,7 +34,7 @@ Then open a **new terminal window** and check:
 squad --version
 ```
 
-Expected: `squad 0.7.0` (or newer). `command not found` means the install directory is not on your
+Expected: `squad 1.0.0 (commit …; built …; target …)` (or newer). `command not found` means the install directory is not on your
 `PATH` in this shell; open a new window or add it to the file your shell reads (`~/.bashrc`,
 `~/.zshrc`).
 
@@ -52,6 +52,9 @@ directory file below. A variable already set in your shell wins over the file.
 | Linux | `$XDG_CONFIG_HOME/squad/.env` (default `~/.config/squad/.env`) |
 | macOS | `~/Library/Application Support/squad/.env` |
 
+On macOS, themes live under `~/.config/squad/themes/` rather than under the macOS
+config directory. `$HOME` is read from the real home, not from a `HOME` override.
+
 The file needs one line, `OPENROUTER_API_KEY=your-key-here`, and mode `0600`. If you ran the installer
 with your key, this is already done. If not, run `squad doctor`: with no key it prints the exact
 paths and a copy-paste block for your platform (it never overwrites an existing file).
@@ -67,6 +70,11 @@ squad doctor
 Expected last lines: `Overall: PASS` and `Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.` Add `--online` to also
 test OpenRouter reachability and your key (free; it never generates text). `Overall: FAIL` ends with
 `Most important next step: …`; do that, then run `squad doctor` again.
+
+On the first run, `doctor` may also print a model-resolution note about an
+unknown cost because no catalog snapshot is cached yet. When `Overall: PASS`
+remains, that note is informational and is cleared after the first `--online`
+run or successful room start.
 
 ## 4. First question
 
@@ -125,7 +133,7 @@ squad-export.md`. If the file exists the field says so and `Tab` offers a new na
 Press `Ctrl+C` (or `q` when focus is not in the input). Squad restores your terminal and prints:
 
 ```text
-Resume this session: squad -r 01a22a20 · a bare squad starts a new one.
+Resume this session: squad -r 01a2489d · start a new session: squad.
 ```
 
 ## 9. Resume
