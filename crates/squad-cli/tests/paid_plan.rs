@@ -22,6 +22,8 @@ struct CatalogProxy {
     hold_first_entrant: Arc<AtomicBool>,
     held_entrant_posts: Arc<AtomicUsize>,
     add_unrelated_model: Arc<AtomicBool>,
+    /// Catalog context windows that replace the roomy default, by model id.
+    context_overrides: Arc<std::sync::Mutex<Vec<(String, u64)>>>,
 }
 impl Drop for CatalogProxy {
     fn drop(&mut self) {
@@ -52,6 +54,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let entrant_posts = held_entrant_posts.clone();
     let add_unrelated_model = Arc::new(AtomicBool::new(false));
     let add_model = add_unrelated_model.clone();
+    let context_overrides = Arc::new(std::sync::Mutex::new(Vec::<(String, u64)>::new()));
+    let overrides = context_overrides.clone();
     let observed_log = quote_log.clone();
     let observations = quote_seen_before_dispatch.clone();
     let app = Router::new().fallback(any(move |request: Request| {
@@ -63,6 +67,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let reject_draft = reject_draft.clone();
         let hold_entrant = hold_entrant.clone();
         let add_model = add_model.clone();
+        let overrides = overrides.clone();
         let entrant_posts = entrant_posts.clone();
         let rejected = rejected.clone();
         async move {
@@ -129,6 +134,11 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                 let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
                 for model in v["data"].as_array_mut().unwrap() {
                     model["context_length"] = serde_json::json!(1000000000);
+                    for (id, window) in overrides.lock().unwrap().iter() {
+                        if model["id"] == id.as_str() {
+                            model["context_length"] = serde_json::json!(window);
+                        }
+                    }
                     if free {
                         for value in model["pricing"].as_object_mut().unwrap().values_mut() {
                             *value = serde_json::json!("0");
@@ -199,6 +209,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         hold_first_entrant,
         held_entrant_posts,
         add_unrelated_model,
+        context_overrides,
     }
 }
 fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
@@ -690,7 +701,11 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
     .output()
     .await
     .unwrap();
-    assert_eq!(complete.status.code(), Some(6), "{complete:?}");
+    // Settled stages release their ceilings, so the chain may run past the Tournament.
+    assert!(
+        matches!(complete.status.code(), Some(0 | 6)),
+        "{complete:?}"
+    );
     let original_count = server.chat_bodies().len();
     assert!(original_count > 6);
     let first_entrant_posts = |since: usize| {
@@ -848,7 +863,7 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
             .await
             .expect("the reopened Tournament must advance")
             .unwrap();
-            assert_eq!(resumed.status.code(), Some(6), "{resumed:?}");
+            assert!(matches!(resumed.status.code(), Some(0 | 6)), "{resumed:?}");
             assert!(
                 records(&resumed.stdout)
                     .iter()
@@ -869,10 +884,13 @@ async fn tournament_crash_resumes_only_unsent_entrants_under_the_original_reserv
         }
         assert_eq!(approved_ceiling(), ceiling_at_crash);
         assert_eq!(
-            db.query_row("SELECT COUNT(*) FROM test_plan_allocations", [], |row| row
-                .get::<_, i64>(
-                0
-            ))
+            // Later stages allocate their own plan reservations now that the
+            // settled Tournament no longer stops the chain; it allocates only once.
+            db.query_row(
+                "SELECT COUNT(*) FROM test_plan_allocations WHERE reservation_id=?",
+                [&reservation.0],
+                |row| row.get::<_, i64>(0)
+            )
             .unwrap(),
             1
         );
@@ -1448,7 +1466,7 @@ async fn terminal_reviews_each_paid_stage_before_dispatch() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
+async fn a_resumed_chain_releases_a_settled_stage_allowance_to_its_known_charges() {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
@@ -1499,16 +1517,12 @@ async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
         .output()
         .await
         .unwrap();
-    assert_eq!(
-        result.status.code(),
-        Some(6),
-        "an admitted allowance was replenished from settled cost: {}",
+    // The settled Tournament commits only its known charges, so the Attack
+    // stage that fits the remaining cap runs. Later stages are checked again.
+    assert!(
+        server.chat_bodies().len() > before,
+        "a settled stage kept its whole ceiling committed: {}",
         String::from_utf8_lossy(&result.stdout)
-    );
-    assert_eq!(
-        server.chat_bodies().len(),
-        before,
-        "a consumed stage allowance funded additional requests"
     );
 }
 
@@ -1997,6 +2011,7 @@ async fn small_output_perplexity(server: &offline::OfflineServer, limit: u64) ->
         hold_first_entrant: Default::default(),
         held_entrant_posts: Default::default(),
         add_unrelated_model: Default::default(),
+        context_overrides: Default::default(),
     }
 }
 
@@ -2214,4 +2229,224 @@ async fn replay_after_the_quote_expired_requotes_instead_of_adopting_the_stale_t
     );
     assert_eq!(replay.status.code(), Some(0), "{text}\n{err}");
     assert!(!server.chat_bodies().is_empty());
+}
+
+fn quotes(stdout: &[u8]) -> Vec<f64> {
+    String::from_utf8_lossy(stdout)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|record| record["type"] == "cost.quote")
+        .filter_map(|record| record["worstCaseUsd"].as_f64())
+        .collect()
+}
+
+/// Completed stages whose every charge is final stop holding their whole approved
+/// ceilings against the chain cap, on a fresh run and again on a resumed one.
+#[tokio::test]
+async fn settled_stages_release_their_ceilings_to_known_charges() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    let probe = tempfile::tempdir().unwrap();
+    let measured = command(probe.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes",
+            "--max-usd",
+            "50000",
+            "--json",
+        ])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        measured.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&measured.stdout)
+    );
+    let ceilings = quotes(&measured.stdout);
+    assert_eq!(ceilings.len(), 5, "{ceilings:?}");
+    let sum: f64 = ceilings.iter().sum();
+    let largest = ceilings.iter().copied().fold(0.0, f64::max);
+    // Each stage fits alone, but the five approved ceilings together do not.
+    let cap = (largest * 1.5).max(ceilings[4] + 0.000001);
+    assert!(
+        sum > cap,
+        "fixture ceilings {ceilings:?} cannot show the release"
+    );
+    let cap = format!("{cap:.6}");
+
+    let fresh = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes",
+            "--max-usd",
+            &cap,
+            "--json",
+        ])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        fresh.status.code(),
+        Some(0),
+        "settled stages must release their ceilings: {}",
+        String::from_utf8_lossy(&fresh.stdout)
+    );
+
+    // Resume with the PRD stage not yet started: the four settled stages again
+    // count only their known charges.
+    let path = saved_plan_path(root.path());
+    let mut job: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    job["steps"].as_array_mut().unwrap().truncate(4);
+    std::fs::write(&path, serde_json::to_vec(&job).unwrap()).unwrap();
+    let resumed = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args(["-r", "run", "plan", "--yes", "--max-usd", &cap, "--json"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        resumed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&resumed.stdout)
+    );
+    assert!(String::from_utf8_lossy(&resumed.stdout).contains("plan.saved"));
+}
+
+/// A completed Tournament..Negative Nancy session whose PRD stage has not started,
+/// with the catalog windows of `small` models cut after the fact. The saved plan's
+/// fingerprint is rewritten to the same windows so the plan still resumes.
+async fn session_before_prd(
+    root: &std::path::Path,
+    server: &offline::OfflineServer,
+    proxy: &CatalogProxy,
+    small: &[&str],
+) {
+    let first = command(root, server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes",
+            "--max-usd",
+            "50000",
+            "--json",
+        ])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&first.stdout)
+    );
+    let path = saved_plan_path(root);
+    let mut job: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    job["steps"].as_array_mut().unwrap().truncate(4);
+    for model in small {
+        let entry = job["signature"]["models"][*model].as_object_mut().unwrap();
+        entry.insert("context_length".into(), serde_json::json!(TINY_WINDOW));
+        entry.insert("output_limit".into(), serde_json::json!(TINY_WINDOW));
+    }
+    std::fs::write(&path, serde_json::to_vec(&job).unwrap()).unwrap();
+    *proxy.context_overrides.lock().unwrap() = small
+        .iter()
+        .map(|model| ((*model).to_owned(), TINY_WINDOW))
+        .collect();
+}
+
+const TINY_WINDOW: u64 = 25_000;
+
+fn records(stdout: &[u8]) -> Vec<serde_json::Value> {
+    String::from_utf8_lossy(stdout)
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect()
+}
+
+/// A PRD writer whose context window cannot hold the saved plan is seated out;
+/// the others still write the PRD from the whole material.
+#[tokio::test]
+async fn prd_stage_seats_out_a_writer_that_cannot_hold_the_material() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    session_before_prd(root.path(), &server, &proxy, &["fixture/member0"]).await;
+    let resumed = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args(["-r", "run", "plan", "--yes", "--max-usd", "50000", "--json"])
+        .output()
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&resumed.stdout);
+    assert_eq!(resumed.status.code(), Some(0), "{text}");
+    let notes = records(&resumed.stdout);
+    let note = notes
+        .iter()
+        .find(|record| record["type"] == "plan.prd_fit")
+        .unwrap_or_else(|| panic!("the seat-out must be announced: {text}"));
+    let note = note["note"].as_str().unwrap();
+    assert!(
+        note.contains("member0") && note.contains("fixture/member0"),
+        "{note}"
+    );
+    assert!(text.contains("plan.saved"), "{text}");
+}
+
+/// When no roster, summary or staged PRD fits, the stage stops before any request
+/// and names the model, the size and the limit with a mid-chain next step.
+#[tokio::test]
+async fn prd_stage_that_fits_nowhere_names_the_model_size_and_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    let everyone = [
+        "fixture/member0",
+        "fixture/member1",
+        "fixture/member2",
+        "fixture/member3",
+        "fixture/member4",
+        "fixture/member5",
+        "fixture/judge",
+    ];
+    session_before_prd(root.path(), &server, &proxy, &everyone).await;
+    let before = server.chat_bodies().len();
+    let resumed = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .args(["-r", "run", "plan", "--yes", "--max-usd", "50000", "--json"])
+        .output()
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&resumed.stdout);
+    assert_ne!(resumed.status.code(), Some(0), "{text}");
+    let error = records(&resumed.stdout)
+        .into_iter()
+        .find(|record| record["type"] == "error")
+        .unwrap_or_else(|| panic!("{text}"));
+    let message = error["error"]["message"].as_str().unwrap();
+    assert!(message.contains("fixture/"), "{message}");
+    assert!(message.contains("25000"), "{message}");
+    assert!(message.contains("needs up to"), "{message}");
+    assert!(message.contains("squad -r"), "{message}");
+    assert!(!message.contains("Shorten the material"), "{message}");
+    assert_eq!(server.chat_bodies().len(), before, "nothing may be sent");
 }

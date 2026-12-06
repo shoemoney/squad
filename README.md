@@ -127,7 +127,7 @@ Squad is built so that the most it can spend is the number you saw and approved.
 |:--|:--|
 | 💸 **Worst-case approval** | The worst-case ceiling, not the expected cost, decides whether explicit approval is required. |
 | ⏎ **Enter never approves above the limit** | By default quotes above **$2** need approval. On a review above your confirmation limit Enter goes Back; Run needs the key printed beside it, with the whole quote visible. |
-| 🤖 **Headless needs consent** | `squad run plan 'your goal' --yes --max-usd <cap>` for any paid stage. Missing consent exits **8**; a cap too low for the next stage exits **6** and earlier results stay saved. Free stages need neither flag. |
+| 🤖 **Headless needs consent** | `squad run plan 'your goal' --yes --max-usd <cap>` for any paid stage. Missing consent exits **8**; a cap too low for the next stage exits **6** and earlier results stay saved. Finished stages whose charges are all final count only what they cost against the cap. Free stages need neither flag. |
 | 🔁 **Resume never rebuys** | `squad -r run plan` skips completed stages and continues only work that was never sent. A sent request with an unknown outcome stops with exit **8** and prints a `squad send` command with an explicit cap. |
 | 🛑 **Cancel keeps the room open** | Ctrl+C, `/stop`, `/clear`, `/models` and session switching cancel an in-flight paid reply first; repeat the action once cancellation settles. In the chat input `q` is just a letter. |
 | 📒 **Honest ledger** | Reported charges, conservative estimates and money held for unfinished calls are shown separately. Default session limit **$150** per local calendar day, per session. |

@@ -75,6 +75,9 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - A headless `squad run plan` replayed after its quote expired cancels the stale Tournament and shows a fresh quote, instead of asking consent for the old one and stranding the stage as an unknown charge.
 - `squad export`, `sessions`, `models` and other text output exit 0 quietly when the reader closes the pipe (`| head`) instead of panicking.
 - A saved plan's cap can be raised on resume only while no stage has been approved or charged; the exit 6 advice now says so.
+- The PRD stage of `squad run plan` no longer refuses your own plan as `CONTEXT_TOO_LARGE`. Its request bound counted the goal twice, so a 70 KB plan seemed to overflow 256k-token models; it now counts the goal once, as sent. A writer whose context still cannot hold the material is seated out (announced as `plan.prd_fit` / `Note:`), then a summary and smaller stages are tried, and only when nothing fits does it stop, naming the model, the size and the limit with a next step that works mid-chain.
+- A PRD member step is reserved at the price of the member that runs it, not at the dearest member's price for every member (flagship five-member roster: $90.93 worst case before, $24.76 after).
+- Completed plan stages whose attempts are all settled with a final provider cost count only their known charges against `--max-usd`, on a fresh run and on resume. A stage with an unknown, unsettled or in-flight attempt still keeps its whole approved ceiling, and the exit 6 advice and `docs/cli.md` say so.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

@@ -207,7 +207,7 @@ Examples:
 
 ## `squad run plan`
 
-The cap applies to the whole chain, with each stage checked before it starts. Squad compares the stage’s worst-case cost with the remaining allowance after earlier stages. Once a stage has attempts, the greatest of its approved ceiling, known charges, and unsettled liability stays committed against the cap, even if the provider bills less. A cap that covers one stage can still stop the next stage before dispatch, with earlier results saved.
+The cap applies to the whole chain, with each stage checked before it starts. Squad compares the stage’s worst-case cost with the remaining allowance after earlier stages. A stage that is complete and whose every attempt is settled with a final provider cost counts only its known charges against the cap. A stage with an unknown, unsettled or in-flight attempt keeps the greatest of its approved ceiling, known charges, and unsettled liability committed, even if the provider bills less. A cap that covers one stage can still stop the next stage before dispatch, with earlier results saved.
 
 Every new paid stage prompts `[y/N]` in a terminal and Enter declines. In headless or JSON mode, supply both `--yes` and `--max-usd <cap>` on the current invocation. `--yes-paid` is a legacy flag and does not supply plan consent. Free stages require neither flag and do not prompt.
 

@@ -426,12 +426,12 @@ impl Router {
             failure.code,
             &limits,
             original_price.as_ref().map(|q| q.reserved_usd),
-            original_context,
+            &original_context,
         ))?;
         let quoted_failure = serde_json::json!({"code":failure.code,"originalText":original_text,"originalQuote":original_price,"bindings":self.bindings,"limits":limits});
         failure.recovery = Some(RecoveryDecision {
             options,
-            details: serde_json::json!({"preStart":true,"savedFollowup":true,"prd":true,"disabled":disabled,"prdProgression":progression,"prdFreeScan":true,"savedFollowupSource":source_for_state,"quotedFailure":quoted_failure,"prdStateKey":state_key}),
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"prd":true,"disabled":disabled,"prdProgression":progression,"prdFreeScan":true,"savedFollowupSource":source_for_state,"quotedFailure":quoted_failure,"prdStateKey":state_key,"prdContextFailures":original_context}),
         });
         Ok(failure)
     }
