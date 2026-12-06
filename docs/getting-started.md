@@ -8,9 +8,9 @@ After the default install, run `squad --version`, then `squad setup`, then `squa
 
 The guided start offers **Build a plan**, **Break something**, and **Just chat**. Choose Build a plan, select Tournament, enter your question and choose participants. Read the checked summary before starting. Cost confirmation uses the displayed approval key; Enter never approves a cost above the confirmation limit.
 
-![Recorded offline setup (v0.9.0 build): masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
+![Squad 1.0.0 setup: masked key entry followed by the model roster](media/v1.0.0/setup.gif)
 
-This recording, made with the v0.9.0 build, demonstrates the setup flow. No live provider quality or current price is implied.
+This recording of the 1.0.0 build shows the setup flow: masked key entry, then the model roster. No current price or model quality is implied.
 
 ## 🧭 After the answer
 

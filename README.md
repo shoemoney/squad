@@ -38,8 +38,8 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 | Start | Explore | Reference |
 |:--|:--|:--|
-| [What's new in 1.0.0](#-whats-new-in-100) | [The guided chain](#-how-it-works) | [Command reference](#-command-reference) |
-| [Money safety](#-money-safety) | [All 19 modes](#-modes) | [Fail-over and MCP](#-fail-over-and-tool-server) |
+| [What's new in 1.0.0](#-whats-new-in-100) | [The guided chain](#-how-it-works) | [Command reference](#command-reference) |
+| [Money safety](#money-safety) | [All 19 modes](#-modes) | [Fail-over and MCP](#fail-over-and-mcp) |
 | [Quick start](#-quick-start) · [Install](#-install) | [Read the result](#-read-the-result) | [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap) |
 
 ## 🎉 What's new in 1.0.0
@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 | 💸 | **You approve the worst case, never a guess.** Paid work is compared with your confirmation limit by its worst-case ceiling. Enter never approves work above that limit; press the key printed beside Run. |
 | 🧾 | **Headless plans need explicit consent.** In a terminal `squad run plan` asks before each paid stage. Headless and JSON runs need both `--yes` and `--max-usd` for any paid stage: exit 8 without consent, exit 6 when the cap is too low. Free stages need neither. |
 | 🔁 | **A stage is never bought twice.** Resume skips finished stages, continues only work that was never sent, and stops with exit 8 when a sent request has an unknown outcome, printing the `squad send` command to finish that stage by hand. |
-| 🛑 | **Quitting is safe while a paid reply streams.** `q`, Ctrl+C, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open. |
+| 🛑 | **Quitting is safe while a paid reply streams.** Ctrl+C, `/stop`, `/clear`, `/models` and switching sessions cancel the reply first and keep the room open. In the chat input `q` types the letter; from menus and review screens it cancels or goes back. |
 | 🧭 | **Guided recovery and member fail-over** (new since 0.8.0): a failing member is replaced during the run, recovery choices are checked before they run, and F1 help keeps your place. |
 | 📄 | **Readable saved results** (new since 0.8.0): title-first documents, Home/End and g/G navigation, and `d` for technical run details. |
 | ⚡ | **Faster streaming** of long replies; the first chunk still appears immediately. |
@@ -117,6 +117,8 @@ The app sends model requests through OpenRouter and persists room events in SQLi
 
 </details>
 
+<a id="money-safety"></a>
+
 ## 🛡️ Money safety
 
 Squad is built so that the most it can spend is the number you saw and approved.
@@ -127,7 +129,7 @@ Squad is built so that the most it can spend is the number you saw and approved.
 | ⏎ **Enter never approves above the limit** | By default quotes above **$2** need approval. On a review above your confirmation limit Enter goes Back; Run needs the key printed beside it, with the whole quote visible. |
 | 🤖 **Headless needs consent** | `squad run plan 'your goal' --yes --max-usd <cap>` for any paid stage. Missing consent exits **8**; a cap too low for the next stage exits **6** and earlier results stay saved. Free stages need neither flag. |
 | 🔁 **Resume never rebuys** | `squad -r run plan` skips completed stages and continues only work that was never sent. A sent request with an unknown outcome stops with exit **8** and prints a `squad send` command with an explicit cap. |
-| 🛑 **Cancel keeps the room open** | Quit, Ctrl+C, `/clear`, `/models` and session switching cancel an in-flight paid reply first; repeat the action once cancellation settles. |
+| 🛑 **Cancel keeps the room open** | Ctrl+C, `/stop`, `/clear`, `/models` and session switching cancel an in-flight paid reply first; repeat the action once cancellation settles. In the chat input `q` is just a letter. |
 | 📒 **Honest ledger** | Reported charges, conservative estimates and money held for unfinished calls are shown separately. Default session limit **$150** per local calendar day, per session. |
 
 <details>
@@ -139,6 +141,8 @@ Squad is built so that the most it can spend is the number you saw and approved.
 | 6 | The next stage exceeds the remaining cap. Earlier results stay saved. A displayed PRD quote above the allowance also exits 6. |
 | 8 | Paid consent is missing, or an unfinished stage has an unknown outcome or unsettled charge. A PRD receipt that fails validation or exceeds the allowance, or a quote that changes after consent, also exits 8. |
 
+Contest stages (Tournament, Blow it up, Patch, Negative Nancy and the PRD) use `SQUAD_DEBATE_CONFIRM_USD` (default $2) as their confirmation limit, while ordinary questions use `SQUAD_CONFIRM_USD` (default $2).
+
 Settings: `SQUAD_CONFIRM_USD` (ordinary confirmation, default $2), `SQUAD_DEBATE_CONFIRM_USD` (contest confirmation) and `SQUAD_DAILY_MAX_USD` (session limit). [Full pricing and limits](docs/pricing-and-limits.md) · [Recorded costs](docs/live-run-costs.md).
 
 </details>
@@ -146,6 +150,8 @@ Settings: `SQUAD_CONFIRM_USD` (ordinary confirmation, default $2), `SQUAD_DEBATE
 ![The 1.0.0 approval review: the complete worst-case quote with the Run key printed beside it](docs/media/v1.0.0/approval.png)
 
 ![Headless squad run plan with --yes and --max-usd, showing consent and the cap exit codes](docs/media/v1.0.0/headless.gif)
+
+<sub>In the recording, `show` is a tiny helper that prints the JSON error code.</sub>
 
 ## 🚀 Quick start
 
@@ -165,7 +171,7 @@ squad
 
 ![Squad 1.0.0 setup: masked key entry followed by the model roster](docs/media/v1.0.0/setup.gif)
 
-![squad doctor showing a labelled result and fix for each check](docs/media/v1.0.0/doctor.png)
+![squad doctor checks your setup offline](docs/media/v1.0.0/doctor.png)
 
 ![The in-app F1 help screen with keys and next steps for the current screen](docs/media/v1.0.0/help.png)
 
@@ -173,7 +179,7 @@ squad
 
 The saved document leads with the result; supporting evidence and run details stay one keypress away (`d` for technical details, Home/End and g/G to move). [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
 
-![A saved result in the reader: title first, then the answer and rankings](docs/media/v1.0.0/saved.png)
+![A saved result in the reader: title first, then rankings](docs/media/v1.0.0/saved.png)
 
 ## 📦 Install
 
@@ -216,7 +222,7 @@ No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. 
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
-Tournament streams each submission, ballot and critique. The session's `log.md` sits beside `squad.db`; Page Up past the live transcript reads earlier rounds from it. F7 toggles the compact scoreboard and `/export tournament` writes the full saved exchange.
+Tournament streams each submission, ballot and critique. The session's `log.md` sits beside `squad.db`; Page Up past the live transcript reads earlier rounds from it. F7 toggles the compact scoreboard. In the room, `/export tournament` writes the full saved exchange of the latest tournament in that room through a destination editor; if the room has no tournament nothing opens, and `/export room` exports the whole transcript. From a shell, use `squad -r <session-id> export tournament <contest-id> -o tournament.md`.
 
 If a saved member uses the reserved nickname `judge` or `peers`, rename that seat with `squad sessions rename-member <session-id> <old-nick> <new-nick>`. The rename keeps the saved transcript.
 
@@ -224,7 +230,9 @@ If a saved member uses the reserved nickname `judge` or `peers`, rename that sea
 
 </details>
 
-## 🛟 Fail-over and tool server
+<a id="fail-over-and-mcp"></a>
+
+## 🛟 Fail-over and MCP
 
 When an eligible step exhausts its attempts, Squad replaces the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free; completed work is kept and the recovery is disclosed. A peer ballot stays with its voter and Tune keeps its frozen executor. [Recovery details](docs/troubleshooting.md).
 
@@ -233,6 +241,8 @@ squad mcp
 ```
 
 `squad mcp` serves the same roster and session budget to a coding client over stdio or authenticated Streamable HTTP. Paid direct reviews (tournament, Grill, Forge, Blow it up, Negative Nancy) need an explicit `max_usd`; a worst case above `SQUAD_CONFIRM_USD` needs the server started with `--allow-self-confirm`. [Server and cost authorization](docs/mcp.md) · [Client configurations](docs/mcp-clients.md).
+
+<a id="command-reference"></a>
 
 ## ⌨️ Command reference
 

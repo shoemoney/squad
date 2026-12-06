@@ -38,4 +38,4 @@ Use the first-run model picker to select the free roster and a free judge. Avail
 | Output and attempt bounds | Truncation or invalid structured output can exhaust a step |
 | One writer process per session | Close an MCP server before opening that session in the TUI |
 
-The **$2.81** README example is the historical mean of two judged, ten-round `@claude @openai` debates in [the recorded study](costs.md#seven-member-roster-update). It does not estimate the current default roster, a free roster or your question. All review-kit prices are synthetic.
+The recorded costs in [live-run-costs.md](live-run-costs.md) and the historical studies in [costs.md](costs.md#seven-member-roster-update) are single measurements. They do not estimate the current default roster, a free roster or your question. All review-kit prices are synthetic.
