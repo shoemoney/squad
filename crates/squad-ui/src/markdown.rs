@@ -54,9 +54,6 @@ impl MarkdownBlock {
     pub fn code(&self) -> Option<&str> {
         self.code.as_deref()
     }
-    pub(crate) fn row_count(&self) -> usize {
-        self.wrapped.len()
-    }
 }
 
 /// Counters useful for verifying that streaming and resizing reuse cached work.
@@ -85,14 +82,6 @@ impl MarkdownRenderer {
         Self::default()
     }
 
-    /// Temporary height/anchor preparation for an evicted layout. Its styles
-    /// must never be painted; visible rows use a normal renderer.
-    pub(crate) fn layout_only() -> Self {
-        Self {
-            fence: FenceHighlighter::layout_only(),
-            ..Self::default()
-        }
-    }
 
     /// Parse only the revisable tail on append. Replacement invalidates all state;
     /// durable completion reconciles the whole message once (including references).
@@ -208,14 +197,6 @@ impl MarkdownRenderer {
         self.stats
     }
 
-    /// Width above which this layout cannot rewrap. Width-dependent tables and
-    /// indentation deliberately fall back to normal reflow.
-    pub(crate) fn unwrapped_layout_width(&self) -> Option<usize> {
-        self.blocks.iter().try_fold(5usize, |width, block| {
-            (block.table.is_none() && block.indent == 0)
-                .then_some(width.max(block.unwrapped_width.saturating_add(4)))
-        })
-    }
 
     pub fn row_count(&self) -> usize {
         self.blocks.iter().map(|block| block.wrapped.len()).sum()
@@ -246,60 +227,6 @@ impl MarkdownRenderer {
         palette: &crate::fx::Palette,
     ) -> Text<'static> {
         self.visible_rows_with_palette(rows, Some(palette))
-    }
-    /// Paint borrowed spans through Ratatui's own line renderer. A single scratch
-    /// vector is reused across the visible window; even Ratatui's internal span
-    /// clones then borrow their strings instead of allocating owned copies.
-    pub(crate) fn render_rows_themed(
-        &self,
-        rows: Range<usize>,
-        area: Rect,
-        buffer: &mut Buffer,
-        palette: &crate::fx::Palette,
-    ) {
-        let mut offset = 0;
-        let mut y = area.y;
-        let mut scratch = Line::default();
-        for block in &self.blocks {
-            let end = offset + block.wrapped.len();
-            if offset >= rows.end || y >= area.bottom() {
-                break;
-            }
-            let start = rows.start.saturating_sub(offset);
-            let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
-            if start < stop {
-                for source in &block.wrapped[start..stop] {
-                    let color = (!palette.legacy)
-                        .then(|| semantic_role(&block.kind, source))
-                        .flatten()
-                        .map(|role| palette.semantic(role));
-                    let themed = |mut style: Style| {
-                        if let Some(color) = color {
-                            style.fg = Some(color);
-                        }
-                        if palette.tier == crate::fx::ColorTier::NoColor {
-                            style = palette.mono_style(style);
-                        }
-                        style
-                    };
-                    scratch.style = themed(source.style);
-                    scratch.alignment = source.alignment;
-                    scratch.spans.clear();
-                    scratch.spans.extend(
-                        source
-                            .spans
-                            .iter()
-                            .map(|span| Span::styled(span.content.as_ref(), themed(span.style))),
-                    );
-                    (&scratch).render(Rect::new(area.x, y, area.width, 1), buffer);
-                    y += 1;
-                    if y >= area.bottom() {
-                        return;
-                    }
-                }
-            }
-            offset = end;
-        }
     }
     fn visible_rows_with_palette(
         &self,
@@ -417,7 +344,7 @@ fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> 
         });
         text.push('\n');
     }
-    parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles, 0)
+    parse_styled_blocks(&text, 0, &mut FenceHighlighter, &styles, 0)
         .into_iter()
         .flat_map(|block| layout_block(&block, width))
         .collect()
@@ -684,7 +611,7 @@ fn table_cells(events: &[Event<'_>], styles: &[Style]) -> Vec<Vec<Line<'static>>
                     &events[start..index],
                     styles.get(start..index).unwrap_or(&[]),
                     0,
-                    &mut FenceHighlighter::default(),
+                    &mut FenceHighlighter,
                 );
                 let mut spans = Vec::new();
                 for (line_index, line) in lines.into_iter().enumerate() {
@@ -1025,10 +952,6 @@ pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
     wrap_safe_lines(lines, width, None)
 }
 
-/// Chrome uses the same safe column policy without document side padding.
-pub(crate) fn wrap_chrome_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
-    wrap_safe_lines(lines, width, Some(0))
-}
 
 fn wrap_safe_lines(lines: &[Line<'_>], width: usize, padding: Option<usize>) -> Vec<Line<'static>> {
     if lines.iter().flat_map(|l| &l.spans).any(|span| {

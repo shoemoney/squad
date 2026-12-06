@@ -5,9 +5,6 @@ use ratatui::text::Line;
 pub(super) struct FenceHighlighter;
 
 impl FenceHighlighter {
-    pub fn layout_only() -> Self {
-        Self
-    }
     pub fn clear(&mut self) {}
     pub fn highlighted_lines(&self) -> usize {
         0
