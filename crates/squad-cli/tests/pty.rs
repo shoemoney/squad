@@ -3032,7 +3032,8 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             assert!(
                 screen.contains("Cancel")
                     && screen.contains("all attempts")
-                    && screen.contains("first-pass bound"),
+                    && (screen.contains("first-pass bound")
+                        || screen.contains("Upper limits, not charges")),
                 "the whole-chain bounds and exit must be visible"
             );
             pty.send(b"t");

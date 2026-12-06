@@ -941,7 +941,8 @@ async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
         no_spend();
         s.contains("Whole guided path · before paid work")
             && s.contains("Cancel · keep the brief")
-            && s.contains("Planned full-attempt bounds:")
+            && (s.contains("Planned full-attempt bounds:")
+                || s.contains("Upper limits, not charges"))
             && !s.contains("Preflight")
     });
     no_spend();

@@ -44,7 +44,9 @@ pub(super) fn whole_path_review_ready(screen: &str) -> bool {
     screen.contains("Whole guided path · before paid work")
         && screen.contains("4/q Cancel · keep the brief")
         && screen.contains("Enter Back")
-        && screen.contains("Planned full-attempt bounds:")
+        // The 80x24 compact layout words the same bounds as "Upper limits".
+        && (screen.contains("Planned full-attempt bounds:")
+            || screen.contains("Upper limits, not charges"))
         && !screen.contains("Preflight")
 }
 
