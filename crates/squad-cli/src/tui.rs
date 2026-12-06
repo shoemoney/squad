@@ -1,0 +1,98 @@
+//! The terminal loop: raw mode, the alternate screen, key reading and redraw.
+use crate::app::{App, Look, Msg};
+use crate::config::Config;
+use crate::engine;
+use crate::money::{Ledger, SharedLedger};
+use crossterm::{
+    event::{self, DisableBracketedPaste, EnableBracketedPaste, Event},
+    execute,
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+};
+use ratatui::{Terminal, backend::CrosstermBackend};
+use std::{
+    io::{Stdout, stdout},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+use tokio::sync::mpsc::unbounded_channel;
+
+/// Restores the terminal on every exit path, including panics.
+struct Guard;
+impl Guard {
+    fn enter() -> std::io::Result<(Self, Terminal<CrosstermBackend<Stdout>>)> {
+        enable_raw_mode()?;
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore();
+            hook(info);
+        }));
+        let mut out = stdout();
+        execute!(out, EnterAlternateScreen, EnableBracketedPaste)?;
+        Ok((Self, Terminal::new(CrosstermBackend::new(out))?))
+    }
+}
+impl Drop for Guard {
+    fn drop(&mut self) {
+        restore();
+    }
+}
+fn restore() {
+    let _ = disable_raw_mode();
+    let _ = execute!(stdout(), DisableBracketedPaste, LeaveAlternateScreen);
+}
+
+/// Run the interactive app until the user quits. Returns the process exit code.
+pub async fn run(config: Config) -> Result<u8, String> {
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
+    let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
+    let members = config.members.clone();
+    let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
+    let look = Look::detect();
+    let mut app = App::new(look, members, cmd_tx);
+    let (guard, mut terminal) = Guard::enter().map_err(|e| format!("Cannot open the terminal: {e}"))?;
+    // Keys come from a blocking thread; the loop wakes on keys, engine events and ticks.
+    let (key_tx, mut key_rx) = unbounded_channel::<Event>();
+    std::thread::spawn(move || {
+        while let Ok(ev) = event::read() {
+            if key_tx.send(ev).is_err() {
+                break;
+            }
+        }
+    });
+    let started = Instant::now();
+    let mut tick = tokio::time::interval(Duration::from_millis(80));
+    let mut dirty = true;
+    loop {
+        if dirty || app.animating() {
+            app.set_clock(started.elapsed());
+            terminal
+                .draw(|frame| {
+                    let area = frame.area();
+                    app.render(area, frame.buffer_mut());
+                })
+                .map_err(|e| format!("Cannot draw: {e}"))?;
+            dirty = false;
+        }
+        if app.quit {
+            break;
+        }
+        tokio::select! {
+            Some(ev) = key_rx.recv() => {
+                match ev {
+                    Event::Key(key) => app.update(Msg::Key(key)),
+                    Event::Paste(text) => app.update(Msg::Paste(text)),
+                    _ => {}
+                }
+                dirty = true;
+            }
+            Some(ev) = ev_rx.recv() => {
+                app.update(Msg::Engine(ev));
+                dirty = true;
+            }
+            _ = tick.tick() => {}
+            _ = tokio::signal::ctrl_c() => break,
+        }
+    }
+    drop(guard);
+    Ok(0)
+}

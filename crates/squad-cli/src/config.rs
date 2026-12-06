@@ -1,0 +1,418 @@
+//! Environment loading. One selected file plus the process environment; the process wins.
+//! Values are literals, never evaluated as shell.
+use std::{
+    collections::BTreeMap,
+    fmt,
+    path::{Path, PathBuf},
+};
+
+pub const DEFAULT_MODELS: [(&str, &str); 6] = [
+    ("gemini", "~google/gemini-neon-latest"),
+    ("opus", "~anthropic/claude-opus-latest"),
+    ("gpt", "~openai/gpt-sol-latest"),
+    ("grok", "~x-ai/grok-latest"),
+    ("deepseek", "~deepseek/deepseek-flash-latest"),
+    ("kimi", "~moonshotai/kimi-pro-latest"),
+];
+pub const DEFAULT_LEADER: &str = "~anthropic/claude-fable-latest";
+pub const DEFAULT_FORMAT_MODEL: &str = "~deepseek/deepseek-flash-latest";
+pub const DEFAULT_BASE_URL: &str = "https://openrouter.ai/api/v1/";
+pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
+pub const MAX_MEMBERS: usize = 12;
+
+/// The key never prints: Debug and Display are redacted.
+#[derive(Clone)]
+pub struct ApiKey(String);
+impl ApiKey {
+    pub fn new(value: String) -> Self {
+        Self(value)
+    }
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+    /// Remove the key from text that may echo it.
+    pub fn redact(&self, text: &str) -> String {
+        if self.0.len() < 8 {
+            return text.to_owned();
+        }
+        text.replace(&self.0, "[redacted key]")
+    }
+}
+impl fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ApiKey([redacted])")
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Member {
+    pub nick: String,
+    pub model: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub api_key: ApiKey,
+    pub base_url: String,
+    pub members: Vec<Member>,
+    pub leader: String,
+    pub format_model: String,
+    pub daily_max_usd: f64,
+    pub data_dir: PathBuf,
+    pub env_file: Option<PathBuf>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConfigError {
+    EnvFileNotFound(PathBuf),
+    EnvFileUnreadable(PathBuf),
+    EnvFileSyntax { path: PathBuf, line: usize },
+    MissingApiKey,
+    InvalidApiKey,
+    InvalidNick(String),
+    DuplicateNick(String),
+    NoMembers,
+    TooManyMembers,
+    InvalidModel(String),
+    DailyMax,
+    NoDataDir,
+}
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EnvFileNotFound(p) => write!(f, "Environment file not found: {}.", p.display()),
+            Self::EnvFileUnreadable(p) => {
+                write!(f, "Environment file cannot be read: {}.", p.display())
+            }
+            Self::EnvFileSyntax { path, line } => {
+                write!(f, "Environment file {} line {line} is not KEY=value.", path.display())
+            }
+            Self::MissingApiKey => f.write_str(
+                "OPENROUTER_API_KEY is required. Run `squad setup`, or add it to .env or the process environment.",
+            ),
+            Self::InvalidApiKey => f.write_str(
+                "OPENROUTER_API_KEY is a placeholder or contains whitespace; replace it with your key.",
+            ),
+            Self::InvalidNick(n) => write!(
+                f,
+                "SQUAD_MODEL_{n} needs a name of lowercase letters, digits or _ starting with a letter."
+            ),
+            Self::DuplicateNick(n) => write!(f, "Member {n} is configured twice."),
+            Self::NoMembers => f.write_str("Configure at least one SQUAD_MODEL_<NAME>."),
+            Self::TooManyMembers => write!(f, "Configure at most {MAX_MEMBERS} members."),
+            Self::InvalidModel(v) => write!(f, "{v} must be a model id like vendor/name or ~vendor/name-latest."),
+            Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a nonnegative number."),
+            Self::NoDataDir => f.write_str(
+                "Cannot resolve the data directory without HOME; set SQUAD_DATA_DIR.",
+            ),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct LoadOptions {
+    pub env_file: Option<PathBuf>,
+    pub working_dir: PathBuf,
+}
+
+/// Process environment as a plain map; non-UTF-8 entries are skipped.
+pub fn process_env() -> BTreeMap<String, String> {
+    std::env::vars().collect()
+}
+
+/// `~/.config/squad/.env` (or the platform equivalent).
+pub fn default_env_file(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    config_dir(env).map(|d| d.join("squad/.env"))
+}
+fn home(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    env.get("HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+}
+fn config_dir(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    let home = home(env);
+    if cfg!(target_os = "macos") {
+        return home.map(|h| h.join("Library/Application Support"));
+    }
+    env.get("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.map(|h| h.join(".config")))
+}
+fn data_dir(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    if let Some(dir) = env.get("SQUAD_DATA_DIR").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
+    let home = home(env);
+    if cfg!(target_os = "macos") {
+        return home.map(|h| h.join("Library/Application Support/squad"));
+    }
+    env.get("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.map(|h| h.join(".local/share")))
+        .map(|d| d.join("squad"))
+}
+
+/// The env file Squad reads: `--env-file`, else `./.env`, else the config directory's.
+pub fn select_file(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<Option<PathBuf>, ConfigError> {
+    if let Some(path) = &options.env_file {
+        let resolved = if path.is_absolute() {
+            path.clone()
+        } else {
+            options.working_dir.join(path)
+        };
+        return match std::fs::metadata(&resolved) {
+            Ok(_) => Ok(Some(resolved)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Err(ConfigError::EnvFileNotFound(path.clone()))
+            }
+            Err(_) => Err(ConfigError::EnvFileUnreadable(path.clone())),
+        };
+    }
+    for path in std::iter::once(options.working_dir.join(".env")).chain(default_env_file(env)) {
+        match std::fs::metadata(&path) {
+            Ok(_) => return Ok(Some(path)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(ConfigError::EnvFileUnreadable(path)),
+        }
+    }
+    Ok(None)
+}
+
+/// Literal `KEY=value` lines: `#` comments, optional `export`, optional quotes.
+pub fn parse_env(content: &str, path: &Path) -> Result<Vec<(String, String)>, ConfigError> {
+    let mut entries = Vec::new();
+    for (index, raw) in content.trim_start_matches('\u{feff}').lines().enumerate() {
+        let invalid = || ConfigError::EnvFileSyntax {
+            path: path.to_owned(),
+            line: index + 1,
+        };
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line
+            .strip_prefix("export")
+            .filter(|rest| rest.starts_with(char::is_whitespace))
+            .map(str::trim_start)
+            .unwrap_or(line);
+        let (key, raw_value) = line.split_once('=').ok_or_else(invalid)?;
+        let key = key.trim();
+        if key.is_empty()
+            || !(key.as_bytes()[0].is_ascii_alphabetic() || key.starts_with('_'))
+            || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return Err(invalid());
+        }
+        let raw_value = raw_value.trim_start();
+        let value = if raw_value.starts_with(['"', '\'']) {
+            let quote = raw_value.chars().next().ok_or_else(invalid)?;
+            let pending = &raw_value[1..];
+            let end = pending.find(quote).ok_or_else(invalid)?;
+            let tail = pending[end + 1..].trim_start();
+            if !tail.is_empty() && !tail.starts_with('#') {
+                return Err(invalid());
+            }
+            pending[..end].to_owned()
+        } else {
+            let end = raw_value
+                .char_indices()
+                .find(|(i, c)| {
+                    *c == '#' && (*i == 0 || raw_value[..*i].ends_with(char::is_whitespace))
+                })
+                .map_or(raw_value.len(), |(i, _)| i);
+            raw_value[..end].trim_end().to_owned()
+        };
+        entries.push((key.to_owned(), value));
+    }
+    Ok(entries)
+}
+
+fn valid_nick(nick: &str) -> bool {
+    !nick.is_empty()
+        && nick.len() <= 16
+        && nick.as_bytes()[0].is_ascii_lowercase()
+        && nick
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+fn valid_model(model: &str) -> bool {
+    let body = model.strip_prefix('~').unwrap_or(model);
+    body.contains('/')
+        && !body.starts_with('/')
+        && !body.ends_with('/')
+        && !model.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// Resolve the configuration from an env map and an optional file's entries.
+pub fn from_entries(
+    file: &[(String, String)],
+    env: &BTreeMap<String, String>,
+    env_file: Option<PathBuf>,
+) -> Result<Config, Vec<ConfigError>> {
+    let mut values: BTreeMap<String, String> = file.iter().cloned().collect();
+    // The process environment overrides the file for every Squad variable.
+    for (key, value) in env {
+        if key == "OPENROUTER_API_KEY" || key == "OPENROUTER_BASE_URL" || key.starts_with("SQUAD_")
+        {
+            values.insert(key.clone(), value.clone());
+        }
+    }
+    let mut errors = Vec::new();
+    let get = |key: &str| values.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
+    let api_key = match get("OPENROUTER_API_KEY") {
+        None => {
+            errors.push(ConfigError::MissingApiKey);
+            String::new()
+        }
+        Some(key) => {
+            if key.chars().any(char::is_whitespace)
+                || key.eq_ignore_ascii_case("your_key_here")
+                || key.contains("...")
+            {
+                errors.push(ConfigError::InvalidApiKey);
+            }
+            key.to_owned()
+        }
+    };
+    // File order first (the order the user wrote the team in), then process-only members.
+    let mut keys: Vec<&String> = Vec::new();
+    for (key, _) in file {
+        if key.starts_with("SQUAD_MODEL_") && !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    for key in values.keys() {
+        if key.starts_with("SQUAD_MODEL_") && !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    let mut members: Vec<Member> = Vec::new();
+    for key in keys {
+        let suffix = &key["SQUAD_MODEL_".len()..];
+        let nick = suffix.to_ascii_lowercase();
+        let Some(model) = get(key) else { continue };
+        if !valid_nick(&nick) {
+            errors.push(ConfigError::InvalidNick(suffix.to_owned()));
+        } else if members.iter().any(|m| m.nick == nick) {
+            errors.push(ConfigError::DuplicateNick(nick));
+        } else if !valid_model(model) {
+            errors.push(ConfigError::InvalidModel(key.clone()));
+        } else {
+            members.push(Member {
+                nick,
+                model: model.to_owned(),
+            });
+        }
+    }
+    if members.is_empty() && errors.iter().all(|e| !matches!(e, ConfigError::InvalidNick(_))) {
+        members = DEFAULT_MODELS
+            .iter()
+            .map(|(nick, model)| Member {
+                nick: (*nick).to_owned(),
+                model: (*model).to_owned(),
+            })
+            .collect();
+    }
+    if members.len() > MAX_MEMBERS {
+        errors.push(ConfigError::TooManyMembers);
+    }
+    let mut model_var = |key: &str, default: &str| {
+        let value = get(key).unwrap_or(default).to_owned();
+        if !valid_model(&value) {
+            errors.push(ConfigError::InvalidModel(key.to_owned()));
+        }
+        value
+    };
+    let leader = model_var("SQUAD_JUDGE_MODEL", DEFAULT_LEADER);
+    let format_model = model_var("SQUAD_FORMAT_MODEL", DEFAULT_FORMAT_MODEL);
+    let daily_max_usd = match get("SQUAD_DAILY_MAX_USD") {
+        None => DEFAULT_DAILY_MAX_USD,
+        Some(v) => match v.parse::<f64>() {
+            Ok(n) if n.is_finite() && n >= 0.0 => n,
+            _ => {
+                errors.push(ConfigError::DailyMax);
+                DEFAULT_DAILY_MAX_USD
+            }
+        },
+    };
+    let data = data_dir(env);
+    if data.is_none() {
+        errors.push(ConfigError::NoDataDir);
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    Ok(Config {
+        api_key: ApiKey::new(api_key),
+        base_url: normalise_base(get("OPENROUTER_BASE_URL").unwrap_or(DEFAULT_BASE_URL)),
+        members,
+        leader,
+        format_model,
+        daily_max_usd,
+        data_dir: data.unwrap_or_default(),
+        env_file,
+    })
+}
+
+fn normalise_base(url: &str) -> String {
+    format!("{}/", url.trim_end_matches('/'))
+}
+
+/// Load from disk and the given process environment.
+pub fn load(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<Config, Vec<ConfigError>> {
+    let selected = select_file(options, env).map_err(|e| vec![e])?;
+    let entries = match &selected {
+        Some(path) => {
+            let text = std::fs::read_to_string(path)
+                .map_err(|_| vec![ConfigError::EnvFileUnreadable(path.clone())])?;
+            parse_env(&text, path).map_err(|e| vec![e])?
+        }
+        None => Vec::new(),
+    };
+    from_entries(&entries, env, selected)
+}
+
+/// The env file in the exact shape of `.env.example`; `setup` writes this.
+pub fn render_env(api_key: &str, members: &[Member], leader: &str, format_model: &str) -> String {
+    let mut text = String::from("OPENROUTER_API_KEY=");
+    text.push_str(api_key);
+    text.push_str("\n\n# Ultimate judge (Squad Leader)\nSQUAD_JUDGE_MODEL=");
+    text.push_str(leader);
+    text.push_str("\n\n# Squad members\n");
+    for member in members {
+        text.push_str(&format!(
+            "SQUAD_MODEL_{}={}\n",
+            member.nick.to_ascii_uppercase(),
+            member.model
+        ));
+    }
+    text.push_str("\n# Cheap fast model used only to repair a PRD that is missing required sections\nSQUAD_FORMAT_MODEL=");
+    text.push_str(format_model);
+    text.push('\n');
+    text
+}
+
+/// Write the env file privately (mode 0600), creating its folder.
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)?.write_all(text.as_bytes())
+}

@@ -1,0 +1,436 @@
+//! OpenRouter: the model listing with prices, and one streaming chat call.
+//!
+//! A call is sent exactly once. Nothing here retries or resends: when an outcome
+//! is unknown the call may have been billed, and the caller is told so.
+use crate::config::Config;
+use futures_util::StreamExt;
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, time::Duration};
+
+/// Output allowance for every member and leader call.
+pub const MAX_OUTPUT_TOKENS: u64 = 64_000;
+/// Generation budget that grows with the allowance: 10 minutes at 8,192 tokens,
+/// scaling to 30 minutes (the same rule the previous release used for long entries).
+pub fn entry_generation_timeout_ms(visible_tokens: u64) -> u64 {
+    (600_000 * visible_tokens)
+        .div_ceil(8_192)
+        .clamp(300_000, 1_800_000)
+}
+/// A call with no bytes at all (not even a keep-alive) for this long has stalled.
+pub const IDLE_TIMEOUT: Duration = Duration::from_secs(300);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModelInfo {
+    pub id: String,
+    pub context_length: u64,
+    pub max_completion: Option<u64>,
+    /// USD per token.
+    pub prompt: f64,
+    pub completion: f64,
+    pub reasoning: Option<f64>,
+    pub request: f64,
+    pub supports_reasoning: bool,
+}
+impl ModelInfo {
+    /// Highest per-token rate an output token can be billed at.
+    pub fn output_rate(&self) -> f64 {
+        self.completion.max(self.reasoning.unwrap_or(0.0))
+    }
+    pub fn is_free(&self) -> bool {
+        self.prompt == 0.0 && self.output_rate() == 0.0 && self.request == 0.0
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Catalog(pub BTreeMap<String, ModelInfo>);
+
+impl Catalog {
+    /// A model priced by its own exact listing entry. A `~…-latest` alias is priced by
+    /// the alias entry; the usage record later names the concrete model served.
+    pub fn priced(&self, id: &str) -> Result<&ModelInfo, String> {
+        self.0.get(id).ok_or_else(|| {
+            format!("{id} is not in OpenRouter's model list, so its price is unknown and no call was made.")
+        })
+    }
+}
+
+fn price(value: Option<&Value>) -> Option<f64> {
+    let n = match value? {
+        Value::String(s) => s.trim().parse::<f64>().ok()?,
+        Value::Number(n) => n.as_f64()?,
+        _ => return None,
+    };
+    (n.is_finite() && n >= 0.0).then_some(n)
+}
+
+/// Parse `GET /models`. An entry with a missing or malformed price is left out: unknown is
+/// never treated as free.
+pub fn parse_catalog(listing: &Value) -> Catalog {
+    let mut map = BTreeMap::new();
+    for entry in listing["data"].as_array().into_iter().flatten() {
+        let Some(id) = entry["id"].as_str() else {
+            continue;
+        };
+        let pricing = &entry["pricing"];
+        let (Some(prompt), Some(completion)) = (price(pricing.get("prompt")), price(pricing.get("completion")))
+        else {
+            continue;
+        };
+        let reasoning = pricing.get("internal_reasoning").and_then(|v| price(Some(v)));
+        let request = match pricing.get("request") {
+            None | Some(Value::Null) => 0.0,
+            other => match price(other) {
+                Some(n) => n,
+                None => continue,
+            },
+        };
+        let context_length = entry["context_length"]
+            .as_u64()
+            .or_else(|| entry["top_provider"]["context_length"].as_u64())
+            .unwrap_or(0);
+        if context_length == 0 {
+            continue;
+        }
+        let supports_reasoning = entry["supported_parameters"]
+            .as_array()
+            .is_some_and(|p| p.iter().any(|v| v == "reasoning"));
+        map.insert(
+            id.to_owned(),
+            ModelInfo {
+                id: id.to_owned(),
+                context_length,
+                max_completion: entry["top_provider"]["max_completion_tokens"].as_u64(),
+                prompt,
+                completion,
+                reasoning,
+                request,
+                supports_reasoning,
+            },
+        );
+    }
+    Catalog(map)
+}
+
+pub fn http_client() -> Result<reqwest::Client, String> {
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        "http-referer",
+        reqwest::header::HeaderValue::from_static("https://github.com/shoemoney/squad"),
+    );
+    headers.insert(
+        "x-openrouter-title",
+        reqwest::header::HeaderValue::from_static("Squad"),
+    );
+    reqwest::Client::builder()
+        .default_headers(headers)
+        .connect_timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "Cannot create the HTTP client.".to_owned())
+}
+
+fn authorization(config: &Config) -> Result<reqwest::header::HeaderValue, String> {
+    let mut value =
+        reqwest::header::HeaderValue::from_str(&format!("Bearer {}", config.api_key.expose()))
+            .map_err(|_| "OPENROUTER_API_KEY has characters a header cannot hold.".to_owned())?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+pub async fn fetch_catalog(http: &reqwest::Client, config: &Config) -> Result<Catalog, String> {
+    let response = http
+        .get(format!("{}models", config.base_url))
+        .header(reqwest::header::AUTHORIZATION, authorization(config)?)
+        .timeout(Duration::from_secs(30))
+        .send()
+        .await
+        .map_err(|_| "Could not reach OpenRouter for the model list. Check your connection.".to_owned())?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "OpenRouter's model list answered HTTP {}.",
+            response.status().as_u16()
+        ));
+    }
+    let listing: Value = response
+        .json()
+        .await
+        .map_err(|_| "OpenRouter's model list was not readable.".to_owned())?;
+    Ok(parse_catalog(&listing))
+}
+
+#[derive(Clone, Debug)]
+pub struct ChatRequest {
+    pub model: String,
+    pub system: Option<String>,
+    pub user: String,
+    pub max_tokens: u64,
+    pub reasoning: bool,
+    /// Per-million-token ceiling sent as `provider.max_price`.
+    pub max_price: Option<(f64, f64, f64)>,
+}
+impl ChatRequest {
+    pub fn body(&self) -> Value {
+        let mut messages = Vec::new();
+        if let Some(system) = &self.system {
+            messages.push(json!({"role":"system","content":system}));
+        }
+        messages.push(json!({"role":"user","content":self.user}));
+        let mut body = json!({
+            "model": self.model,
+            "messages": messages,
+            "stream": true,
+            "max_tokens": self.max_tokens,
+            "usage": {"include": true},
+            "plugins": [{"id":"web","enabled":false}],
+        });
+        if self.reasoning {
+            body["reasoning"] = json!({"effort":"medium"});
+        }
+        if let Some((prompt, completion, request)) = self.max_price {
+            body["provider"] = json!({"max_price":{"prompt":prompt,"completion":completion,"request":request}});
+        }
+        body
+    }
+}
+
+/// Per-million ceiling from per-token prices, free of float noise.
+pub fn per_million(per_token: f64) -> f64 {
+    (per_token * 1e12).round() / 1e6
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Usage {
+    pub prompt_tokens: Option<u64>,
+    pub completion_tokens: Option<u64>,
+    /// Dollars billed, as reported by OpenRouter.
+    pub cost: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Completion {
+    pub text: String,
+    pub finish_reason: Option<String>,
+    pub usage: Option<Usage>,
+    pub served_model: Option<String>,
+}
+impl Completion {
+    pub fn truncated(&self) -> bool {
+        self.finish_reason.as_deref() == Some("length")
+    }
+}
+
+/// How far a failed call got, which decides what we may say about its cost.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sent {
+    /// Proven not to have reached OpenRouter (connection never opened).
+    No,
+    /// OpenRouter refused the request outright (HTTP error before any output).
+    Refused,
+    /// The request went out and the outcome is unknown: it may have been billed.
+    Unknown,
+}
+#[derive(Clone, Debug)]
+pub struct CallError {
+    pub message: String,
+    pub sent: Sent,
+    /// Dollars reported before the failure, when OpenRouter said.
+    pub usage: Option<Usage>,
+}
+impl CallError {
+    fn new(message: impl Into<String>, sent: Sent) -> Self {
+        Self {
+            message: message.into(),
+            sent,
+            usage: None,
+        }
+    }
+    pub fn may_have_billed(&self) -> bool {
+        self.sent == Sent::Unknown
+    }
+}
+
+/// Live progress of one call.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub chars: usize,
+    pub thinking_chars: usize,
+}
+
+fn http_failure(status: u16, body: &str, config: &Config) -> String {
+    let parsed: Option<Value> = serde_json::from_str(body).ok();
+    let detail = parsed
+        .as_ref()
+        .and_then(|v| v["error"]["message"].as_str())
+        .unwrap_or("")
+        .to_owned();
+    let meaning = match status {
+        401 => "OpenRouter rejected the key (HTTP 401). Check OPENROUTER_API_KEY.",
+        402 => "OpenRouter says the account is out of credits (HTTP 402).",
+        403 => "OpenRouter refused the request (HTTP 403).",
+        404 => "OpenRouter has no endpoint for this model right now (HTTP 404).",
+        408 => "OpenRouter timed out (HTTP 408).",
+        429 => "The model is rate limited (HTTP 429).",
+        500..=599 => "The model provider failed (HTTP 5xx).",
+        _ => "OpenRouter refused the request.",
+    };
+    let detail: String = config.api_key.redact(&detail).chars().take(300).collect();
+    if detail.is_empty() {
+        meaning.to_owned()
+    } else {
+        format!("{meaning} {detail}")
+    }
+}
+
+/// Stream one chat completion, once. `on_progress` sees every delta.
+pub async fn stream_chat(
+    http: &reqwest::Client,
+    config: &Config,
+    request: &ChatRequest,
+    total: Duration,
+    mut on_progress: impl FnMut(Progress),
+) -> Result<Completion, CallError> {
+    let started = tokio::time::Instant::now();
+    let auth = authorization(config).map_err(|m| CallError::new(m, Sent::No))?;
+    let send = http
+        .post(format!("{}chat/completions", config.base_url))
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .json(&request.body())
+        .send();
+    let response = match tokio::time::timeout(total, send).await {
+        Err(_) => {
+            return Err(CallError::new(
+                "OpenRouter did not answer within the time limit; the call may have been billed.",
+                Sent::Unknown,
+            ));
+        }
+        Ok(Err(error)) if error.is_connect() => {
+            return Err(CallError::new(
+                "Could not connect to OpenRouter; nothing was sent.",
+                Sent::No,
+            ));
+        }
+        Ok(Err(_)) => {
+            return Err(CallError::new(
+                "The connection to OpenRouter broke while sending; the call may have been billed.",
+                Sent::Unknown,
+            ));
+        }
+        Ok(Ok(response)) => response,
+    };
+    let status = response.status().as_u16();
+    if !(200..300).contains(&status) {
+        let body = response.text().await.unwrap_or_default();
+        let body: String = body.chars().take(4000).collect();
+        return Err(CallError::new(http_failure(status, &body, config), Sent::Refused));
+    }
+    let mut completion = Completion::default();
+    let mut progress = Progress::default();
+    let mut buffer = Vec::<u8>::new();
+    let mut done = false;
+    let mut stream = response.bytes_stream();
+    while !done {
+        let remaining = total.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            return Err(CallError::new(
+                "The model ran past its time limit; the call may have been billed.",
+                Sent::Unknown,
+            ));
+        }
+        let wait = remaining.min(IDLE_TIMEOUT);
+        let chunk = match tokio::time::timeout(wait, stream.next()).await {
+            Err(_) => {
+                return Err(CallError::new(
+                    if wait == IDLE_TIMEOUT {
+                        "The model went silent for 5 minutes; the call may have been billed."
+                    } else {
+                        "The model ran past its time limit; the call may have been billed."
+                    },
+                    Sent::Unknown,
+                ));
+            }
+            Ok(None) => break,
+            Ok(Some(Err(_))) => {
+                return Err(CallError::new(
+                    "The connection broke mid-answer; the call may have been billed.",
+                    Sent::Unknown,
+                ));
+            }
+            Ok(Some(Ok(bytes))) => bytes,
+        };
+        buffer.extend_from_slice(&chunk);
+        while let Some(end) = buffer.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = buffer.drain(..=end).collect();
+            let line = String::from_utf8_lossy(&line);
+            let line = line.trim();
+            let Some(data) = line.strip_prefix("data:") else {
+                continue;
+            };
+            let data = data.trim();
+            if data == "[DONE]" {
+                done = true;
+                break;
+            }
+            let Ok(value) = serde_json::from_str::<Value>(data) else {
+                continue;
+            };
+            if let Some(error) = value.get("error") {
+                let message = error["message"].as_str().unwrap_or("The provider reported an error.");
+                let mut failure = CallError::new(
+                    format!(
+                        "{} The call may have been billed.",
+                        config.api_key.redact(message).chars().take(300).collect::<String>()
+                    ),
+                    Sent::Unknown,
+                );
+                failure.usage = completion.usage.clone();
+                return Err(failure);
+            }
+            if let Some(model) = value["model"].as_str() {
+                completion.served_model = Some(model.to_owned());
+            }
+            let choice = &value["choices"][0];
+            if let Some(text) = choice["delta"]["content"].as_str() {
+                completion.text.push_str(text);
+                progress.chars += text.chars().count();
+                on_progress(progress);
+            }
+            let thinking = choice["delta"]["reasoning"]
+                .as_str()
+                .map(str::len)
+                .unwrap_or(0)
+                + choice["delta"]["reasoning_content"].as_str().map(str::len).unwrap_or(0);
+            if thinking > 0 {
+                progress.thinking_chars += thinking;
+                on_progress(progress);
+            }
+            if let Some(reason) = choice["finish_reason"].as_str() {
+                completion.finish_reason = Some(reason.to_owned());
+            }
+            if value["usage"].is_object() {
+                let usage = &value["usage"];
+                completion.usage = Some(Usage {
+                    prompt_tokens: usage["prompt_tokens"].as_u64(),
+                    completion_tokens: usage["completion_tokens"].as_u64(),
+                    cost: usage["cost"].as_f64().filter(|c| c.is_finite() && *c >= 0.0),
+                });
+            }
+        }
+    }
+    if completion.text.trim().is_empty() {
+        let mut failure = CallError::new(
+            "The model returned an empty answer; the call may have been billed.",
+            Sent::Unknown,
+        );
+        failure.usage = completion.usage;
+        return Err(failure);
+    }
+    if completion.finish_reason.is_none() && !done {
+        let mut failure = CallError::new(
+            "The answer stopped before it finished; the call may have been billed.",
+            Sent::Unknown,
+        );
+        failure.usage = completion.usage;
+        return Err(failure);
+    }
+    Ok(completion)
+}

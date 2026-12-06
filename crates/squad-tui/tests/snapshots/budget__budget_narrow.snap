@@ -1,7 +1,0 @@
----
-source: crates/squad-tui/tests/budget.rs
-expression: "screen(32, 3)"
----
-Resize to 64 cols for amounts.
-Session only; local-day reset.
-Amounts appear after resizing.

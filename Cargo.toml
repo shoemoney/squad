@@ -11,21 +11,11 @@ rust-version = "1.99"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-uuid = { version = "1", features = ["serde"] }
-insta = { version = "1", features = ["json"] }
-proptest = "1"
+serde_json = "1"
 clap = { version = "4", features = ["derive"] }
 crossterm = "0.29"
-serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["registry"] }
 tempfile = "3"
-squad-protocol = { path = "crates/squad-protocol", version = "1.0.0" }
-squad-store = { path = "crates/squad-store", version = "1.0.0" }
-squad-agents = { path = "crates/squad-agents", version = "1.0.0" }
-squad-core = { path = "crates/squad-core", version = "1.0.0" }
-squad-tui = { path = "crates/squad-tui", version = "1.0.0" }
-squad-test-support = { path = "crates/squad-test-support", version = "1.0.0" }
+squad-ui = { path = "crates/squad-ui", version = "1.0.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
