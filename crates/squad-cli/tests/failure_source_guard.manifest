@@ -51,7 +51,7 @@ squad-cli/src/doctor.rs|324ec14cbc6d1256|1
 squad-cli/src/explain.rs|32672ac170628e44|1
 squad-cli/src/export.rs|2fbd5d78a9352799|1
 squad-cli/src/failure.rs|d8d27b493e1175df|1
-squad-cli/src/interruption.rs|647b2a4bc5f0f159|1
+squad-cli/src/interruption.rs|5e855ac086a73226|1
 squad-cli/src/lib.rs|e7e348390de0ee66|1
 squad-cli/src/lifecycle.rs|ac9f7cfd41b678c0|1
 squad-cli/src/logging.rs|3bd94e8510925dbf|1
@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|8d8445c9a5c70c7d|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|d9223715342b9fac|1
+squad-cli/src/plan.rs|03b1ece370aeb2c0|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -404,7 +404,7 @@ squad-store/src/work.rs|07a2308989d5b530|1
 squad-store/src/writer.rs|06571bb037e28432|1
 squad-tui/src/accessibility.rs|96486e179c0c0667|1
 squad-tui/src/actions.rs|d91df45931976ae3|1
-squad-tui/src/app.rs|34f1e4f18aebfb1b|1
+squad-tui/src/app.rs|6dfdc3e5468fa1d8|1
 squad-tui/src/app/prd_retirement.rs|dc7080c17909ad72|1
 squad-tui/src/clipboard.rs|a18cb92df276afe1|1
 squad-tui/src/composed.rs|75f4140bfee97901|1
@@ -488,7 +488,7 @@ squad-tui/src/readiness_admission.rs|b976877c392a244c|1
 squad-tui/src/recovery.rs|7da3447faad2e6a0|1
 squad-tui/src/recovery/debate.rs|e7977d78775416d0|1
 squad-tui/src/recovery/enter_policy.rs|c12890d852167d3b|1
-squad-tui/src/recovery/ordinary.rs|0252966175a7ae0b|1
+squad-tui/src/recovery/ordinary.rs|107bb0bca581bede|1
 squad-tui/src/review_state.rs|e9d4fcb01e272b63|1
 squad-tui/src/room_adapter.rs|b5f04be155a1e8e3|1
 squad-tui/src/save.rs|e3290da5c45aec7a|1

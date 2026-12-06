@@ -2189,6 +2189,11 @@ async fn replay_after_the_quote_expired_requotes_instead_of_adopting_the_stale_t
         rusqlite::params![plan.to_string(), past, plan_id],
     )
     .unwrap();
+    db.execute(
+        "UPDATE events SET payload=json_set(payload,'$.base.expiresAt',?) WHERE kind='tournament.preflight'",
+        [past],
+    )
+    .unwrap();
     drop(db);
     let replay = command(root.path(), &server)
         .args(["-r", "run", "plan", "--json", "--yes", "--max-usd", "50000"])

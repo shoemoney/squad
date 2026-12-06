@@ -1146,12 +1146,28 @@ async fn execute(
         // again under a fresh cursor with a new quote and new consent.
         if stage == 0
             && has_events
-            && let Some(ref expired @ PendingPreflight::Contest(ref preflight)) =
-                cost::pending(&room.room, id).await
-            && preflight.expires_at <= chrono::Utc::now()
+            && job.steps[index].authorized.is_none()
+            && let Ok(quoted) = cost::quote(&room.room, id).await
+            && quoted["expiresAt"]
+                .as_str()
+                .and_then(|at| at.parse::<chrono::DateTime<chrono::Utc>>().ok())
+                .is_some_and(|at| at <= chrono::Utc::now())
         {
-            cost::accepted(&cost::resolve(&room.room, &expired, false).await)
-                .map_err(|error| stage_unsent(STAGE_TITLES[stage], error))?;
+            // The expired Tournament may still be the room's active contest;
+            // cancel it by its quoted ids so a fresh one can start.
+            if let (Ok(contest_id), Ok(plan_id)) = (
+                serde_json::from_value(quoted["contestId"].clone()),
+                serde_json::from_value(quoted["planId"].clone()),
+            ) {
+                let _ = room
+                    .room
+                    .submit(Request::ContestCancel {
+                        request_id: EventId::new(),
+                        contest_id,
+                        plan_id,
+                    })
+                    .await;
+            }
             job.steps[index] = Step {
                 stage,
                 id: EventId::new(),
@@ -1161,9 +1177,6 @@ async fn execute(
             id = job.steps[index].id;
             has_events = false;
         }
-        // A Tournament refused before approval stays pending under this cursor
-        // and is the room's active contest. Resuming adopts it: parsing the
-        // goal again would only report that a Tournament is already running.
         let request = if stage == 0 && has_events {
             None
         } else {
