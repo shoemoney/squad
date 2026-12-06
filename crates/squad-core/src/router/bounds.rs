@@ -400,9 +400,14 @@ fn price_internal(
         out.estimated_usd += f64::from(step.calls) * first;
         let share = squad_store::accounting::reservation_micros(worst)
             .map_err(|_| invalid("Invalid step reservation"))?;
+        // Each voter or judge keeps its own share: a Tournament ballot is cast by one
+        // fixed seat, so a cheap seat must not be reserved at the dearest seat's price.
         let kind = if matches!(
             step.kind,
-            WorkKind::BlowItUpAttack | WorkKind::BlowItUpChallenge | WorkKind::NegativeNancyAttack
+            WorkKind::BlowItUpAttack
+                | WorkKind::BlowItUpChallenge
+                | WorkKind::NegativeNancyAttack
+                | WorkKind::JudgeTournament
         ) {
             format!("{}:{}", kind_key(&step.kind), step.target)
         } else {

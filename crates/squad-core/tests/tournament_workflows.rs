@@ -2212,7 +2212,10 @@ impl Respond for LongEntries {
 }
 #[tokio::test]
 async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instructions() {
-    let f = Fixture::new().await;
+    let mut f = Fixture::new().await;
+    // Each ballot seat is priced at its own model, so this field's ceiling is now
+    // below the fixture's $10 default; keep the review reachable.
+    f.config.budget.debate_confirm_usd = 1.;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .respond_with(LongEntries)
