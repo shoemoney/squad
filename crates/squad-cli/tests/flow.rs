@@ -226,15 +226,15 @@ async fn format_repair_runs_only_for_missing_sections_and_never_shrinks() {
     let server = OfflineServer::start(&ids()).await;
     server.behave("~anthropic/claude-opus-latest", Reply::Text(short_prd("opus", 520)), 0, Some(0.01));
     server.repair_with(Reply::Text("## 1. Vision and concept\nshort".into()));
-    let mut rig = rig(config(&server, &[]));
-    rig.quote().await;
-    let done = rig.run_members(6).await;
+    let mut second = rig(config(&server, &[]));
+    second.quote().await;
+    let done = second.run_members(6).await;
     let MemberEv::Done { text, warning, .. } = &done[&1] else { panic!() };
     assert!(text.contains("opus section 1 body"), "original kept");
     let warning = warning.as_deref().expect("warning shown");
     assert!(warning.contains("shortened"), "{warning}");
     let saved = std::fs::read_to_string(
-        rig.cwd.path().join("squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-opus.prd.md"),
+        second.cwd.path().join("squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-opus.prd.md"),
     )
     .unwrap();
     assert!(saved.contains("opus section 1 body"));
@@ -249,17 +249,17 @@ async fn a_second_run_in_the_same_folder_gets_a_numbered_idea_folder() {
     let server = OfflineServer::start(&ids()).await;
     let mut rig = rig(config(&server, &[]));
     for _ in 0..2 {
-        rig.quote().await;
-        rig.cmd.send(Cmd::Approve).unwrap();
+        second.quote().await;
+        second.cmd.send(Cmd::Approve).unwrap();
         // Wait for the folder, then let the six calls finish.
         let mut finished = 0;
         while finished < 6 {
-            if let Ev::Member(_, MemberEv::Done { .. } | MemberEv::Failed { .. }) = rig.next().await {
+            if let Ev::Member(_, MemberEv::Done { .. } | MemberEv::Failed { .. }) = second.next().await {
                 finished += 1;
             }
         }
     }
-    let root = rig.cwd.path().join("squad-prds");
+    let root = second.cwd.path().join("squad-prds");
     assert!(root.join("a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-gemini.prd.md").exists());
     assert!(root.join("a-tiny-habit-tracker-for-night-owls-2/a-tiny-habit-tracker-for-night-owls-2-gemini.prd.md").exists());
 }
@@ -268,25 +268,25 @@ async fn a_second_run_in_the_same_folder_gets_a_numbered_idea_folder() {
 async fn the_daily_cap_refuses_before_any_request() {
     let server = OfflineServer::start(&ids()).await;
     let mut rig = rig(config(&server, &[("SQUAD_DAILY_MAX_USD", "0.01")]));
-    rig.quote().await;
-    rig.cmd.send(Cmd::Approve).unwrap();
+    second.quote().await;
+    second.cmd.send(Cmd::Approve).unwrap();
     let message = loop {
-        if let Ev::Failed { message, .. } = rig.next().await {
+        if let Ev::Failed { message, .. } = second.next().await {
             break message;
         }
     };
     assert!(message.contains("daily cap"), "{message}");
     assert!(server.chat_bodies().is_empty(), "nothing was sent");
-    assert_eq!(rig.ledger.lock().unwrap().spent(), 0);
+    assert_eq!(second.ledger.lock().unwrap().spent(), 0);
 }
 
 #[tokio::test]
 async fn declining_the_price_sends_nothing() {
     let server = OfflineServer::start(&ids()).await;
     let mut rig = rig(config(&server, &[]));
-    rig.quote().await;
-    rig.cmd.send(Cmd::Decline).unwrap();
-    rig.cmd.send(Cmd::Approve).unwrap();
+    second.quote().await;
+    second.cmd.send(Cmd::Decline).unwrap();
+    second.cmd.send(Cmd::Approve).unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(server.chat_bodies().is_empty());
 }
@@ -296,12 +296,12 @@ async fn an_unlisted_alias_is_skipped_not_called() {
     let listed: Vec<&str> = ids().into_iter().filter(|id| *id != "~x-ai/grok-latest").collect();
     let server = OfflineServer::start(&listed).await;
     let mut rig = rig(config(&server, &[]));
-    let Ev::Quote { quote, skipped, .. } = rig.quote().await else { panic!() };
+    let Ev::Quote { quote, skipped, .. } = second.quote().await else { panic!() };
     assert_eq!(quote.lines.len(), 5);
     assert_eq!(skipped.len(), 1);
     assert_eq!(skipped[0].0, "grok");
     assert!(skipped[0].1.contains("price is unknown"));
-    let done = rig.run_members(6).await;
+    let done = second.run_members(6).await;
     assert!(matches!(done[&3], MemberEv::Failed { .. }));
     assert_eq!(server.chat_requests("~x-ai/grok-latest"), 0);
     assert_eq!(server.chat_bodies().len(), 5);
@@ -312,8 +312,8 @@ async fn a_cut_connection_is_never_resent_and_stays_counted() {
     let server = OfflineServer::start(&ids()).await;
     server.behave("~google/gemini-neon-latest", Reply::Cut(full_prd("cut", 260)), 0, None);
     let mut rig = rig(config(&server, &[]));
-    rig.quote().await;
-    let done = rig.run_members(6).await;
+    second.quote().await;
+    let done = second.run_members(6).await;
     let MemberEv::Failed { reason, cost } = &done[&0] else { panic!("{:?}", done[&0]) };
     assert!(reason.contains("may have been billed"), "{reason}");
     assert!(cost.unknown && cost.micros > 0, "held at the worst case");
