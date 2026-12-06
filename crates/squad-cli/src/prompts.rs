@@ -144,3 +144,65 @@ pub fn slug(idea: &str) -> String {
         cut
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn prd(sections: &[usize]) -> String {
+        sections
+            .iter()
+            .map(|n| format!("## {n}. {}\n\ntext\n\n", SECTIONS[n - 1].0))
+            .collect()
+    }
+
+    #[test]
+    fn finds_exactly_the_missing_sections() {
+        let all: Vec<usize> = (1..=13).collect();
+        assert!(missing_sections(&prd(&all)).is_empty());
+        let most: Vec<usize> = (1..=11).collect();
+        assert_eq!(missing_sections(&prd(&most)), vec![12, 13]);
+        assert_eq!(missing_sections("no headings at all"), (1..=13).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn accepts_common_heading_styles() {
+        let text = "# PRD\n**1. Vision and concept**\n2) Decisions made\n### Section 3: Scope\n4. Users and key scenarios\n5. Functional requirements\n6. Non-functional requirements\n7. Technical design\n8. Phases and milestones\n9. Definition of done\n10. Testing plan\n11. Release and operations\n12. Risks\n13. Ready-to-code checklist";
+        assert!(missing_sections(text).is_empty(), "{:?}", missing_sections(text));
+    }
+
+    #[test]
+    fn numbered_list_items_do_not_fake_a_heading() {
+        // A checklist item "12. write the tests" is not the Risks heading.
+        let text = format!("{}12. write the tests\n13. ship it\n", prd(&(1..=11).collect::<Vec<_>>()));
+        assert_eq!(missing_sections(&text), vec![12, 13]);
+    }
+
+    #[test]
+    fn repair_may_not_shrink_below_ninety_percent() {
+        let original = "word ".repeat(100);
+        assert!(repair_keeps_content(&original, &"word ".repeat(90)));
+        assert!(!repair_keeps_content(&original, &"word ".repeat(89)));
+        assert!(repair_keeps_content(&original, &"word ".repeat(300)));
+    }
+
+    #[test]
+    fn slugs_are_short_lowercase_and_never_empty() {
+        assert_eq!(slug("A tiny habit tracker for night owls"), "a-tiny-habit-tracker-for-night-owls");
+        assert_eq!(slug("  Wow!!  C++ & Rust??? "), "wow-c-rust");
+        assert_eq!(slug("!!!"), "prd");
+        assert!(slug(&"word ".repeat(40)).len() <= 40);
+    }
+
+    #[test]
+    fn messages_match_the_contract() {
+        assert!(member_user_message("x").starts_with("USER IDEA:\nx\n\nCreate the complete PRD"));
+        assert!(member_user_message("x").ends_with("Output only the PRD in Markdown."));
+        assert!(system_message().starts_with("You are a visionary principal product manager"));
+        let leader = leader_user_message("x", &["one", "two", "three"]);
+        assert!(leader.contains("Below are 3 complete PRDs"));
+        assert!(leader.contains("Plan A to Plan C in random order"));
+        assert!(leader.ends_with("=== Plan C ===\nthree"));
+        assert!(format_repair_message("body").contains("1. Vision and concept; 2. Decisions made"));
+    }
+}

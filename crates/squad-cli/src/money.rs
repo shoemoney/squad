@@ -241,3 +241,87 @@ impl Ledger {
         let _ = self.save();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn info() -> ModelInfo {
+        ModelInfo {
+            id: "~v/m-latest".into(),
+            context_length: 1_000_000,
+            max_completion: Some(128_000),
+            prompt: 0.000_001,
+            completion: 0.000_004,
+            reasoning: None,
+            request: 0.0,
+            supports_reasoning: true,
+        }
+    }
+
+    #[test]
+    fn worst_case_is_prompt_plus_every_allowed_output_token() {
+        let plan = plan_call(&info(), 3000).unwrap();
+        assert_eq!(plan.max_tokens, 64_000);
+        // 1,064 input tokens at $1/M plus 64,000 output tokens at $4/M.
+        assert_eq!(plan.max_micros, 1064 + 256_000);
+        assert!(!plan.free);
+        assert_eq!(plan.max_price.0, 1.0);
+        assert_eq!(plan.max_price.1, 4.0);
+    }
+
+    #[test]
+    fn reasoning_rate_above_the_completion_rate_is_what_is_priced() {
+        let mut model = info();
+        model.reasoning = Some(0.00001);
+        assert_eq!(plan_call(&model, 0).unwrap().max_micros, 64 + 640_000);
+    }
+
+    #[test]
+    fn output_is_clamped_to_the_model_and_the_window() {
+        let mut model = info();
+        model.max_completion = Some(8_000);
+        assert_eq!(plan_call(&model, 0).unwrap().max_tokens, 8_000);
+        model.max_completion = None;
+        model.context_length = 40_000;
+        assert!(plan_call(&model, 0).unwrap().max_tokens < 40_000);
+        assert!(plan_call(&model, 400_000).is_err());
+    }
+
+    #[test]
+    fn free_models_cost_nothing() {
+        let mut model = info();
+        model.prompt = 0.0;
+        model.completion = 0.0;
+        let plan = plan_call(&model, 100).unwrap();
+        assert!(plan.free && plan.max_micros == 0);
+    }
+
+    #[test]
+    fn the_cap_refuses_and_settling_returns_the_unused_hold() {
+        let mut ledger = Ledger::in_memory();
+        ledger.reserve(600_000, 1_000_000).unwrap();
+        assert!(matches!(ledger.reserve(500_000, 1_000_000), Err(Refusal::DailyCap { .. })));
+        assert_eq!(ledger.spent(), 600_000);
+        ledger.settle(600_000, 100_000);
+        assert_eq!(ledger.spent(), 100_000);
+        ledger.reserve(900_000, 1_000_000).unwrap();
+        ledger.reserve(0, 0).unwrap();
+    }
+
+    #[test]
+    fn the_ledger_survives_a_restart_within_the_day() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut ledger = Ledger::open(dir.path());
+        ledger.reserve(250_000, 1_000_000).unwrap();
+        assert_eq!(Ledger::open(dir.path()).spent(), 250_000);
+    }
+
+    #[test]
+    fn dollars_read_plainly_and_round_up() {
+        assert_eq!(fmt_usd(0), "$0.00");
+        assert_eq!(fmt_usd(1), "$0.0001");
+        assert_eq!(fmt_usd(4_200), "$0.0042");
+        assert_eq!(fmt_usd(1_501_000), "$1.51");
+    }
+}
