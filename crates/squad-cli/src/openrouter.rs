@@ -72,11 +72,15 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
             continue;
         };
         let pricing = &entry["pricing"];
-        let (Some(prompt), Some(completion)) = (price(pricing.get("prompt")), price(pricing.get("completion")))
-        else {
+        let (Some(prompt), Some(completion)) = (
+            price(pricing.get("prompt")),
+            price(pricing.get("completion")),
+        ) else {
             continue;
         };
-        let reasoning = pricing.get("internal_reasoning").and_then(|v| price(Some(v)));
+        let reasoning = pricing
+            .get("internal_reasoning")
+            .and_then(|v| price(Some(v)));
         let request = match pricing.get("request") {
             None | Some(Value::Null) => 0.0,
             other => match price(other) {
@@ -144,7 +148,9 @@ pub async fn fetch_catalog(http: &reqwest::Client, config: &Config) -> Result<Ca
         .timeout(Duration::from_secs(30))
         .send()
         .await
-        .map_err(|_| "Could not reach OpenRouter for the model list. Check your connection.".to_owned())?;
+        .map_err(|_| {
+            "Could not reach OpenRouter for the model list. Check your connection.".to_owned()
+        })?;
     if !response.status().is_success() {
         return Err(format!(
             "OpenRouter's model list answered HTTP {}.",
@@ -187,7 +193,8 @@ impl ChatRequest {
             body["reasoning"] = json!({"effort":"medium"});
         }
         if let Some((prompt, completion, request)) = self.max_price {
-            body["provider"] = json!({"max_price":{"prompt":prompt,"completion":completion,"request":request}});
+            body["provider"] =
+                json!({"max_price":{"prompt":prompt,"completion":completion,"request":request}});
         }
         body
     }
@@ -321,7 +328,10 @@ pub async fn stream_chat(
     if !(200..300).contains(&status) {
         let body = response.text().await.unwrap_or_default();
         let body: String = body.chars().take(4000).collect();
-        return Err(CallError::new(http_failure(status, &body, config), Sent::Refused));
+        return Err(CallError::new(
+            http_failure(status, &body, config),
+            Sent::Refused,
+        ));
     }
     let mut completion = Completion::default();
     let mut progress = Progress::default();
@@ -374,11 +384,18 @@ pub async fn stream_chat(
                 continue;
             };
             if let Some(error) = value.get("error") {
-                let message = error["message"].as_str().unwrap_or("The provider reported an error.");
+                let message = error["message"]
+                    .as_str()
+                    .unwrap_or("The provider reported an error.");
                 let mut failure = CallError::new(
                     format!(
                         "{} The call may have been billed.",
-                        config.api_key.redact(message).chars().take(300).collect::<String>()
+                        config
+                            .api_key
+                            .redact(message)
+                            .chars()
+                            .take(300)
+                            .collect::<String>()
                     ),
                     Sent::Unknown,
                 );
@@ -398,7 +415,10 @@ pub async fn stream_chat(
                 .as_str()
                 .map(str::len)
                 .unwrap_or(0)
-                + choice["delta"]["reasoning_content"].as_str().map(str::len).unwrap_or(0);
+                + choice["delta"]["reasoning_content"]
+                    .as_str()
+                    .map(str::len)
+                    .unwrap_or(0);
             if thinking > 0 {
                 progress.thinking_chars += thinking;
                 on_progress(progress);
@@ -411,7 +431,9 @@ pub async fn stream_chat(
                 completion.usage = Some(Usage {
                     prompt_tokens: usage["prompt_tokens"].as_u64(),
                     completion_tokens: usage["completion_tokens"].as_u64(),
-                    cost: usage["cost"].as_f64().filter(|c| c.is_finite() && *c >= 0.0),
+                    cost: usage["cost"]
+                        .as_f64()
+                        .filter(|c| c.is_finite() && *c >= 0.0),
                 });
             }
         }

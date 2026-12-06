@@ -27,7 +27,6 @@ pub fn setup_theme(background: Option<Background>) -> Theme {
     }
 }
 
-
 /// One line of keys: each key in the accent, what it does beside it, dots between.
 pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     let mut spans = Vec::new();
@@ -103,4 +102,3 @@ pub fn frame(
     }
     frame_body(theme, area, footer)
 }
-

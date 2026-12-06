@@ -138,5 +138,9 @@ pub fn slug(idea: &str) -> String {
         }
         cut.push_str(&word[..word.len().min(40)]);
     }
-    if cut.is_empty() { "prd".to_owned() } else { cut }
+    if cut.is_empty() {
+        "prd".to_owned()
+    } else {
+        cut
+    }
 }

@@ -1,11 +1,11 @@
 //! Daily accounting presentation. Values are authoritative snapshots, never accumulated here.
 pub use crate::fx::FxLevel as Level;
+use crate::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
     style::{Color, Modifier, Style},
 };
-use crate::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heat {

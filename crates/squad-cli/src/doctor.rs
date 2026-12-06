@@ -30,7 +30,8 @@ pub async fn run(
         Ok(None) => line(
             "Env file",
             None,
-            "none found (using the process environment and defaults); `squad setup` creates one".into(),
+            "none found (using the process environment and defaults); `squad setup` creates one"
+                .into(),
         ),
         Err(error) => line("Env file", Some(false), error.to_string()),
     }
@@ -51,11 +52,22 @@ pub async fn run(
             format!("set ({} characters)", cfg.api_key.expose().chars().count()),
         );
         for member in &cfg.members {
-            line(&format!("Member {}", member.nick), None, member.model.clone());
+            line(
+                &format!("Member {}", member.nick),
+                None,
+                member.model.clone(),
+            );
         }
         line("Squad Leader", None, cfg.leader.clone());
         line("Format repair model", None, cfg.format_model.clone());
-        line("Daily cap", None, format!("{} (SQUAD_DAILY_MAX_USD)", fmt_usd(usd_up(cfg.daily_max_usd))));
+        line(
+            "Daily cap",
+            None,
+            format!(
+                "{} (SQUAD_DAILY_MAX_USD)",
+                fmt_usd(usd_up(cfg.daily_max_usd))
+            ),
+        );
         line("Data directory", None, cfg.data_dir.display().to_string());
     }
     let presentation = squad_ui::accessibility::Presentation::detect();
@@ -70,13 +82,21 @@ pub async fn run(
     );
     if online {
         match cfg {
-            None => line("Online checks", Some(false), "skipped: fix the configuration first".into()),
+            None => line(
+                "Online checks",
+                Some(false),
+                "skipped: fix the configuration first".into(),
+            ),
             Some(cfg) => online_checks(cfg, &mut line).await,
         }
     } else {
         line("Online checks", None, "not run (use --online)".into());
     }
-    text.push_str(if failed { "Overall: FAIL\n" } else { "Overall: PASS\n" });
+    text.push_str(if failed {
+        "Overall: FAIL\n"
+    } else {
+        "Overall: PASS\n"
+    });
     (text, u8::from(failed))
 }
 
@@ -89,12 +109,19 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
         Ok(catalog) => catalog,
         Err(e) => return line("Model list", Some(false), e),
     };
-    line("Model list", Some(true), format!("{} priced models", catalog.0.len()));
+    line(
+        "Model list",
+        Some(true),
+        format!("{} priced models", catalog.0.len()),
+    );
     let wanted = cfg
         .members
         .iter()
         .map(|m| (m.nick.as_str(), m.model.as_str()))
-        .chain([("leader", cfg.leader.as_str()), ("format", cfg.format_model.as_str())]);
+        .chain([
+            ("leader", cfg.leader.as_str()),
+            ("format", cfg.format_model.as_str()),
+        ]);
     for (label, model) in wanted {
         match catalog.priced(model) {
             Ok(info) => line(

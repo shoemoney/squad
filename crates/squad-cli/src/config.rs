@@ -310,7 +310,11 @@ pub fn from_entries(
             });
         }
     }
-    if members.is_empty() && errors.iter().all(|e| !matches!(e, ConfigError::InvalidNick(_))) {
+    if members.is_empty()
+        && errors
+            .iter()
+            .all(|e| !matches!(e, ConfigError::InvalidNick(_)))
+    {
         members = DEFAULT_MODELS
             .iter()
             .map(|(nick, model)| Member {

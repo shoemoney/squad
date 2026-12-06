@@ -97,7 +97,10 @@ pub enum Screen {
 #[derive(Clone, Debug)]
 pub enum State {
     Waiting,
-    Running { since: Duration, progress: Progress },
+    Running {
+        since: Duration,
+        progress: Progress,
+    },
     Repairing,
     Done {
         text: String,
@@ -105,7 +108,10 @@ pub enum State {
         cost: Cost,
         path: Option<PathBuf>,
     },
-    Failed { reason: String, cost: Cost },
+    Failed {
+        reason: String,
+        cost: Cost,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -118,9 +124,20 @@ pub struct MemberView {
 pub enum CombineState {
     Idle,
     Pricing,
-    Running { since: Duration, progress: Progress },
-    Done { text: String, warning: Option<String>, cost: Cost, path: PathBuf },
-    Failed { reason: String, cost: Cost },
+    Running {
+        since: Duration,
+        progress: Progress,
+    },
+    Done {
+        text: String,
+        warning: Option<String>,
+        cost: Cost,
+        path: PathBuf,
+    },
+    Failed {
+        reason: String,
+        cost: Cost,
+    },
 }
 
 struct Reader {
@@ -197,12 +214,13 @@ impl App {
     }
 
     fn busy(&self) -> bool {
-        self.members.iter().any(|m| {
-            matches!(m.state, State::Running { .. } | State::Repairing)
-        }) || matches!(
-            self.combine,
-            CombineState::Pricing | CombineState::Running { .. }
-        )
+        self.members
+            .iter()
+            .any(|m| matches!(m.state, State::Running { .. } | State::Repairing))
+            || matches!(
+                self.combine,
+                CombineState::Pricing | CombineState::Running { .. }
+            )
     }
 
     /// Money counted for this run so far.
@@ -268,7 +286,11 @@ impl App {
                     self.screen = Screen::Pricing(kind);
                 }
             }
-            Ev::Quote { kind, quote, skipped } => {
+            Ev::Quote {
+                kind,
+                quote,
+                skipped,
+            } => {
                 self.quote = Some((kind, quote, skipped));
                 self.screen = Screen::Consent(kind);
             }
@@ -294,8 +316,10 @@ impl App {
                 self.notice = None;
             }
             Ev::Saved { index, path } => {
-                if let Some(MemberView { state: State::Done { path: p, .. }, .. }) =
-                    self.members.get_mut(index)
+                if let Some(MemberView {
+                    state: State::Done { path: p, .. },
+                    ..
+                }) = self.members.get_mut(index)
                 {
                     *p = Some(path);
                 }
@@ -315,10 +339,17 @@ impl App {
                             since: *since,
                             progress,
                         },
-                        _ => State::Running { since: now, progress },
+                        _ => State::Running {
+                            since: now,
+                            progress,
+                        },
                     },
                     MemberEv::Repairing => State::Repairing,
-                    MemberEv::Done { text, warning, cost } => State::Done {
+                    MemberEv::Done {
+                        text,
+                        warning,
+                        cost,
+                    } => State::Done {
                         text,
                         warning,
                         cost,
@@ -340,11 +371,22 @@ impl App {
                             since: *since,
                             progress,
                         },
-                        _ => CombineState::Running { since: now, progress },
+                        _ => CombineState::Running {
+                            since: now,
+                            progress,
+                        },
                     },
-                    CombineEv::Done { text, warning, cost, path } => {
-                        CombineState::Done { text, warning, cost, path }
-                    }
+                    CombineEv::Done {
+                        text,
+                        warning,
+                        cost,
+                        path,
+                    } => CombineState::Done {
+                        text,
+                        warning,
+                        cost,
+                        path,
+                    },
                     CombineEv::Failed { reason, cost } => CombineState::Failed { reason, cost },
                 };
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
@@ -557,8 +599,12 @@ impl App {
             }
             KeyCode::Down | KeyCode::Char('j') => reader.scroll = (reader.scroll + 1).min(max),
             KeyCode::Up | KeyCode::Char('k') => reader.scroll = reader.scroll.saturating_sub(1),
-            KeyCode::PageDown | KeyCode::Char(' ') => reader.scroll = (reader.scroll + page).min(max),
-            KeyCode::PageUp | KeyCode::Char('b') => reader.scroll = reader.scroll.saturating_sub(page),
+            KeyCode::PageDown | KeyCode::Char(' ') => {
+                reader.scroll = (reader.scroll + page).min(max)
+            }
+            KeyCode::PageUp | KeyCode::Char('b') => {
+                reader.scroll = reader.scroll.saturating_sub(page)
+            }
             KeyCode::Home | KeyCode::Char('g') => reader.scroll = 0,
             KeyCode::End | KeyCode::Char('G') => reader.scroll = max,
             _ => {}
@@ -598,21 +644,35 @@ impl App {
             area,
             buf,
             "Squad",
-            &[("Enter", "Send idea"), ("Shift+Enter", "New line"), ("Esc", "Clear / quit")],
+            &[
+                ("Enter", "Send idea"),
+                ("Shift+Enter", "New line"),
+                ("Esc", "Clear / quit"),
+            ],
         );
         if body.height < 4 {
             Paragraph::new(QUESTION).render(body, buf);
             return;
         }
         // Logo: the FIGlet word, centred, with the entrance sweep while it plays.
-        let mode = if self.look.level == FxLevel::Off { BannerMode::Compact } else { BannerMode::On };
+        let mode = if self.look.level == FxLevel::Off {
+            BannerMode::Compact
+        } else {
+            BannerMode::On
+        };
         let logo = figlet::render("SQUAD", usize::from(body.width), mode);
-        let logo_rows = if logo.style == figlet::BannerStyle::Default || logo.style == figlet::BannerStyle::Compact {
+        let logo_rows = if logo.style == figlet::BannerStyle::Default
+            || logo.style == figlet::BannerStyle::Compact
+        {
             logo.lines.len() as u16
         } else {
             1
         };
-        let logo_height = if body.height >= logo_rows + 9 { logo_rows } else { 1 };
+        let logo_height = if body.height >= logo_rows + 9 {
+            logo_rows
+        } else {
+            1
+        };
         let logo_area = Rect::new(body.x, body.y + 1, body.width, logo_height);
         if logo_height == logo_rows {
             for (i, line) in logo.lines.iter().enumerate() {
@@ -630,7 +690,11 @@ impl App {
         }
         self.chrome().logo(buf, logo_area, self.clock, &[]);
         let mut y = logo_area.bottom() + 1;
-        let tagline = Line::styled("Six models write a PRD. The Squad Leader combines them.", theme.quiet_chrome()).centered();
+        let tagline = Line::styled(
+            "Six models write a PRD. The Squad Leader combines them.",
+            theme.quiet_chrome(),
+        )
+        .centered();
         Paragraph::new(tagline).render(Rect::new(body.x, y, body.width, 1), buf);
         y += 2;
         Paragraph::new(Line::styled(QUESTION, theme.chrome()).centered())
@@ -664,14 +728,20 @@ impl App {
             })
             .collect();
         if self.idea.is_empty() {
-            Paragraph::new(Line::styled("Describe it in a sentence or a page…", theme.quiet_chrome()))
-                .render(inner, buf);
+            Paragraph::new(Line::styled(
+                "Describe it in a sentence or a page…",
+                theme.quiet_chrome(),
+            ))
+            .render(inner, buf);
         } else {
             Paragraph::new(shown_text).render(inner, buf);
         }
         // The caret: a reversed cell.
         let cx = inner.x + cursor_col.min(usize::from(inner.width.saturating_sub(1))) as u16;
-        let cy = inner.y + cursor_row.saturating_sub(first).min(usize::from(inner.height.saturating_sub(1))) as u16;
+        let cy = inner.y
+            + cursor_row
+                .saturating_sub(first)
+                .min(usize::from(inner.height.saturating_sub(1))) as u16;
         if cx < inner.right() && cy < inner.bottom() {
             let cell = &mut buf[(cx, cy)];
             cell.modifier.insert(Modifier::REVERSED);
@@ -689,7 +759,13 @@ impl App {
 
     fn draw_pricing(&mut self, area: Rect, buf: &mut Buffer, kind: Kind) {
         let theme = self.look.theme.clone();
-        let body = frame(&theme, area, buf, "Squad · Checking prices", &[("Esc", "Cancel")]);
+        let body = frame(
+            &theme,
+            area,
+            buf,
+            "Squad · Checking prices",
+            &[("Esc", "Cancel")],
+        );
         let spinner = self
             .look
             .status(theme.palette.chrome())
@@ -699,8 +775,15 @@ impl App {
             Kind::Combine => "Pricing the combine…",
         };
         Paragraph::new(vec![
-            Line::from(vec![Span::styled(what, theme.chrome()), Span::raw("  "), Span::styled(spinner.text, spinner.style)]),
-            Line::styled("Nothing has been sent and nothing is spent yet.", theme.quiet_chrome()),
+            Line::from(vec![
+                Span::styled(what, theme.chrome()),
+                Span::raw("  "),
+                Span::styled(spinner.text, spinner.style),
+            ]),
+            Line::styled(
+                "Nothing has been sent and nothing is spent yet.",
+                theme.quiet_chrome(),
+            ),
         ])
         .render(body, buf);
     }
@@ -719,7 +802,10 @@ impl App {
             area,
             buf,
             title,
-            &[("Enter", "Approve and start"), ("Esc", "Cancel; nothing is sent")],
+            &[
+                ("Enter", "Approve and start"),
+                ("Esc", "Cancel; nothing is sent"),
+            ],
         );
         let mut lines: Vec<Line> = vec![
             Line::styled(quote.title.clone(), theme.chrome()),
@@ -729,7 +815,13 @@ impl App {
             ),
             Line::raw(""),
         ];
-        let name_width = quote.lines.iter().map(|l| l.label.len()).max().unwrap_or(0).max(8);
+        let name_width = quote
+            .lines
+            .iter()
+            .map(|l| l.label.len())
+            .max()
+            .unwrap_or(0)
+            .max(8);
         for line in &quote.lines {
             lines.push(Line::from(vec![
                 Span::styled(format!("{:<name_width$}  ", line.label), theme.accent()),
@@ -773,7 +865,9 @@ impl App {
             Span::styled("  [Esc]   ", theme.chrome()),
             Span::raw("Cancel; nothing is sent"),
         ]));
-        Paragraph::new(lines).wrap(Wrap { trim: false }).render(body, buf);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(body, buf);
     }
 
     fn tab_label(&self, index: usize) -> (String, Style) {
@@ -786,7 +880,11 @@ impl App {
                 CombineState::Idle if self.combine_unlocked() => ("★", theme.chrome()),
                 CombineState::Idle => ("🔒", theme.quiet_chrome()),
             };
-            let glyph = if glyph == "🔒" && self.look.no_color { "-" } else { glyph };
+            let glyph = if glyph == "🔒" && self.look.no_color {
+                "-"
+            } else {
+                glyph
+            };
             return (format!("{glyph} Combine → Ultimate PRD"), style);
         }
         let view = &self.members[index];
@@ -814,8 +912,12 @@ impl App {
             return;
         }
         // Tab bar, windowed around the selected tab when it does not fit.
-        let labels: Vec<(String, Style)> = (0..self.tab_count()).map(|i| self.tab_label(i)).collect();
-        let widths: Vec<usize> = labels.iter().map(|(l, _)| text::display_width(l) + 3).collect();
+        let labels: Vec<(String, Style)> =
+            (0..self.tab_count()).map(|i| self.tab_label(i)).collect();
+        let widths: Vec<usize> = labels
+            .iter()
+            .map(|(l, _)| text::display_width(l) + 3)
+            .collect();
         let total: usize = widths.iter().sum();
         let mut start = 0;
         let mut end = labels.len();
@@ -860,9 +962,16 @@ impl App {
             spans.push(Span::styled("›", theme.quiet_chrome()));
         }
         Paragraph::new(Line::from(spans)).render(Rect::new(body.x, body.y, body.width, 1), buf);
-        let detail = Rect::new(body.x, body.y + 2, body.width, body.height.saturating_sub(4));
+        let detail = Rect::new(
+            body.x,
+            body.y + 2,
+            body.width,
+            body.height.saturating_sub(4),
+        );
         let lines = self.detail_lines();
-        Paragraph::new(lines).wrap(Wrap { trim: false }).render(detail, buf);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(detail, buf);
         // Footer line: folder and cost.
         let mut foot = Vec::new();
         if let Some(folder) = &self.folder {
@@ -895,8 +1004,18 @@ impl App {
                             Span::raw("Price it and combine (recommended)"),
                         ]));
                     } else {
-                        let waiting = self.members.iter().filter(|m| !matches!(m.state, State::Done { .. } | State::Failed { .. })).count();
-                        let done = self.members.iter().filter(|m| matches!(m.state, State::Done { .. })).count();
+                        let waiting = self
+                            .members
+                            .iter()
+                            .filter(|m| {
+                                !matches!(m.state, State::Done { .. } | State::Failed { .. })
+                            })
+                            .count();
+                        let done = self
+                            .members
+                            .iter()
+                            .filter(|m| matches!(m.state, State::Done { .. }))
+                            .count();
                         lines.push(Line::styled("Locked.", theme.warning()));
                         lines.push(Line::raw(if waiting > 0 {
                             format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far.")
@@ -907,14 +1026,25 @@ impl App {
                 }
                 CombineState::Pricing => lines.push(Line::raw("Pricing the combine…")),
                 CombineState::Running { since, progress } => {
-                    let spinner = self.look.status(theme.palette.chrome()).thinking(self.clock);
+                    let spinner = self
+                        .look
+                        .status(theme.palette.chrome())
+                        .thinking(self.clock);
                     lines.push(Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
-                        Span::raw(format!(" The Squad Leader is writing · {}", elapsed(*since))),
+                        Span::raw(format!(
+                            " The Squad Leader is writing · {}",
+                            elapsed(*since)
+                        )),
                     ]));
                     lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
                 }
-                CombineState::Done { warning, cost, path, .. } => {
+                CombineState::Done {
+                    warning,
+                    cost,
+                    path,
+                    ..
+                } => {
                     lines.push(Line::styled("✓ Ultimate PRD written", theme.success()));
                     lines.push(Line::raw(format!("Cost: {}", cost.label())));
                     lines.push(Line::raw(format!("Saved: {}", display_path(path))));
@@ -934,7 +1064,9 @@ impl App {
                         lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
                     }
                     lines.push(Line::raw(""));
-                    lines.push(Line::raw("It was not resent automatically. Press Enter to price a new attempt."));
+                    lines.push(Line::raw(
+                        "It was not resent automatically. Press Enter to price a new attempt.",
+                    ));
                 }
             }
             return lines;
@@ -948,17 +1080,31 @@ impl App {
         match &view.state {
             State::Waiting => lines.push(Line::raw("Waiting to start…")),
             State::Running { since, progress } => {
-                let spinner = self.look.status(theme.palette.member(&view.member.nick, self.tab)).thinking(self.clock);
+                let spinner = self
+                    .look
+                    .status(theme.palette.member(&view.member.nick, self.tab))
+                    .thinking(self.clock);
                 lines.push(Line::from(vec![
                     Span::styled(spinner.text, spinner.style),
                     Span::raw(format!(" writing its PRD · {}", elapsed(*since))),
                 ]));
                 lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
             }
-            State::Repairing => lines.push(Line::raw("Repairing the format: a cheap model is reorganising missing sections…")),
-            State::Done { text, warning, cost, path } => {
+            State::Repairing => lines.push(Line::raw(
+                "Repairing the format: a cheap model is reorganising missing sections…",
+            )),
+            State::Done {
+                text,
+                warning,
+                cost,
+                path,
+            } => {
                 lines.push(Line::styled("✓ PRD ready", theme.success()));
-                lines.push(Line::raw(format!("{} words · cost {}", crate::prompts::word_count(text), cost.label())));
+                lines.push(Line::raw(format!(
+                    "{} words · cost {}",
+                    crate::prompts::word_count(text),
+                    cost.label()
+                )));
                 if let Some(path) = path {
                     lines.push(Line::raw(format!("Saved: {}", display_path(path))));
                 }
@@ -977,7 +1123,9 @@ impl App {
                 if cost.micros > 0 {
                     lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
                 }
-                lines.push(Line::raw("The others are not affected. Nothing is resent automatically."));
+                lines.push(Line::raw(
+                    "The others are not affected. Nothing is resent automatically.",
+                ));
             }
         }
         lines
@@ -999,14 +1147,21 @@ impl App {
             area,
             buf,
             &format!("Squad · {name}"),
-            &[("↑/↓ j/k", "Scroll"), ("PgUp/PgDn", "Page"), ("Home/End", "Top/bottom"), ("Esc", "Back")],
+            &[
+                ("↑/↓ j/k", "Scroll"),
+                ("PgUp/PgDn", "Page"),
+                ("Home/End", "Top/bottom"),
+                ("Esc", "Back"),
+            ],
         );
         let Some(reader) = &mut self.reader else {
             return;
         };
         let width = usize::from(body.width.saturating_sub(1)).max(10);
         if reader.width != width {
-            reader.renderer.update(&format!("reader-{tab}"), &source, true, width);
+            reader
+                .renderer
+                .update(&format!("reader-{tab}"), &source, true, width);
             reader.width = width;
         }
         reader.height = usize::from(body.height.saturating_sub(1));
@@ -1026,13 +1181,19 @@ impl App {
             end.max(reader.scroll + 1),
             reader.rows
         );
-        Paragraph::new(Line::styled(status, theme.quiet_chrome()))
-            .render(Rect::new(body.x, body.bottom().saturating_sub(1), body.width, 1), buf);
+        Paragraph::new(Line::styled(status, theme.quiet_chrome())).render(
+            Rect::new(body.x, body.bottom().saturating_sub(1), body.width, 1),
+            buf,
+        );
     }
 }
 
 fn money_or_free(micros: Micros) -> String {
-    if micros == 0 { "free".to_owned() } else { format!("up to {}", fmt_usd(micros)) }
+    if micros == 0 {
+        "free".to_owned()
+    } else {
+        format!("up to {}", fmt_usd(micros))
+    }
 }
 fn short(text: &str, max: usize) -> String {
     let one: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1044,8 +1205,12 @@ fn short(text: &str, max: usize) -> String {
 }
 fn display_path(path: &std::path::Path) -> String {
     let cwd = std::env::current_dir().ok();
-    cwd.and_then(|c| path.strip_prefix(c).ok().map(|p| format!("./{}", p.display())))
-        .unwrap_or_else(|| path.display().to_string())
+    cwd.and_then(|c| {
+        path.strip_prefix(c)
+            .ok()
+            .map(|p| format!("./{}", p.display()))
+    })
+    .unwrap_or_else(|| path.display().to_string())
 }
 fn fmt_elapsed(d: Duration) -> String {
     let s = d.as_secs();
@@ -1053,9 +1218,16 @@ fn fmt_elapsed(d: Duration) -> String {
 }
 fn progress_text(p: &Progress) -> String {
     if p.chars > 0 {
-        format!("{} characters written (about {} words)", p.chars, p.chars / 6)
+        format!(
+            "{} characters written (about {} words)",
+            p.chars,
+            p.chars / 6
+        )
     } else if p.thinking_chars > 0 {
-        format!("thinking: {} characters of reasoning so far", p.thinking_chars)
+        format!(
+            "thinking: {} characters of reasoning so far",
+            p.thinking_chars
+        )
     } else {
         "waiting for the first output; reasoning models can think for minutes first".to_owned()
     }

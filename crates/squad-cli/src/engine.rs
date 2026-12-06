@@ -322,14 +322,19 @@ impl Shared {
         if runs.is_empty() {
             return Err(format!(
                 "None of the members can be priced, so nothing was sent. {}",
-                skipped
-                    .first()
-                    .map(|(_, r)| r.as_str())
-                    .unwrap_or_default()
+                skipped.first().map(|(_, r)| r.as_str()).unwrap_or_default()
             ));
         }
         let total = quote.total();
-        Ok((quote, skipped, PendingMembers { idea: idea.to_owned(), runs, total }))
+        Ok((
+            quote,
+            skipped,
+            PendingMembers {
+                idea: idea.to_owned(),
+                runs,
+                total,
+            },
+        ))
     }
 
     fn start_members(
@@ -340,16 +345,22 @@ impl Shared {
     ) -> Result<(), String> {
         let cap = self.cap();
         {
-            let mut ledger = self.ledger.lock().map_err(|_| "internal error".to_owned())?;
-            ledger.reserve(prepared.total, cap).map_err(|e| e.to_string())?;
+            let mut ledger = self
+                .ledger
+                .lock()
+                .map_err(|_| "internal error".to_owned())?;
+            ledger
+                .reserve(prepared.total, cap)
+                .map_err(|e| e.to_string())?;
         }
-        let folder = OutputDir::create(&self.cwd, &prompts::slug(&prepared.idea)).map_err(|_| {
-            // Nothing was sent, so the hold is returned.
-            if let Ok(mut l) = self.ledger.lock() {
-                l.settle(prepared.total, 0);
-            }
-            "Squad cannot create the squad-prds folder here. Nothing was sent.".to_owned()
-        })?;
+        let folder =
+            OutputDir::create(&self.cwd, &prompts::slug(&prepared.idea)).map_err(|_| {
+                // Nothing was sent, so the hold is returned.
+                if let Ok(mut l) = self.ledger.lock() {
+                    l.settle(prepared.total, 0);
+                }
+                "Squad cannot create the squad-prds folder here. Nothing was sent.".to_owned()
+            })?;
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
         });
@@ -358,7 +369,8 @@ impl Shared {
         let user = prompts::member_user_message(&prepared.idea);
         for run in prepared.runs {
             let shared = self.clone();
-            let (system, user, folder, done) = (system.clone(), user.clone(), folder.clone(), done.clone());
+            let (system, user, folder, done) =
+                (system.clone(), user.clone(), folder.clone(), done.clone());
             tokio::spawn(async move { shared.run_member(run, system, user, folder, done).await });
         }
         Ok(())
@@ -443,7 +455,10 @@ impl Shared {
         if folder.save(&path, &text).is_err() {
             warning = Some("Squad could not save this PRD to disk.".into());
         } else {
-            let _ = self.tx.send(Ev::Saved { index, path: path.clone() });
+            let _ = self.tx.send(Ev::Saved {
+                index,
+                path: path.clone(),
+            });
         }
         let missing = prompts::missing_sections(&text);
         match (missing.is_empty(), run.repair) {
@@ -451,7 +466,10 @@ impl Shared {
             (false, None) => {
                 warning = Some(join_warning(
                     warning,
-                    format!("Missing sections {}; format repair was unavailable.", list(&missing)),
+                    format!(
+                        "Missing sections {}; format repair was unavailable.",
+                        list(&missing)
+                    ),
                 ));
             }
             (false, Some(plan)) => {
@@ -464,7 +482,9 @@ impl Shared {
                 match result {
                     Ok(repaired) => {
                         let repaired_text = repaired.text.trim().to_owned();
-                        if repaired.truncated() || !prompts::repair_keeps_content(&text, &repaired_text) {
+                        if repaired.truncated()
+                            || !prompts::repair_keeps_content(&text, &repaired_text)
+                        {
                             warning = Some(join_warning(
                                 warning,
                                 format!(
@@ -475,13 +495,19 @@ impl Shared {
                         } else {
                             text = repaired_text;
                             if folder.save(&path, &text).is_err() {
-                                warning = Some(join_warning(warning, "Squad could not save the repaired PRD.".into()));
+                                warning = Some(join_warning(
+                                    warning,
+                                    "Squad could not save the repaired PRD.".into(),
+                                ));
                             }
                             let still = prompts::missing_sections(&text);
                             if !still.is_empty() {
                                 warning = Some(join_warning(
                                     warning,
-                                    format!("Still missing sections {} after one repair.", list(&still)),
+                                    format!(
+                                        "Still missing sections {} after one repair.",
+                                        list(&still)
+                                    ),
                                 ));
                             }
                         }
@@ -500,7 +526,11 @@ impl Shared {
             }
         }
         let _ = done.send((index, text.clone()));
-        send(MemberEv::Done { text, warning, cost });
+        send(MemberEv::Done {
+            text,
+            warning,
+            cost,
+        });
     }
 
     fn release(&self, held: Micros) {
@@ -541,32 +571,50 @@ impl Shared {
         Ok((quote, PendingCombine { plan, user }))
     }
 
-    async fn run_combine(self: Arc<Self>, prepared: PendingCombine, folder: OutputDir, _idea: String) {
+    async fn run_combine(
+        self: Arc<Self>,
+        prepared: PendingCombine,
+        folder: OutputDir,
+        _idea: String,
+    ) {
         let send = |ev: CombineEv| {
             let _ = self.tx.send(Ev::Combine(ev));
         };
         send(CombineEv::Running);
         let mut last = Instant::now() - Duration::from_secs(1);
         let result = self
-            .call(&prepared.plan, Some(prompts::system_message()), prepared.user.clone(), |p| {
-                if last.elapsed() >= Duration::from_millis(120) {
-                    last = Instant::now();
-                    send(CombineEv::Progress(p));
-                }
-            })
+            .call(
+                &prepared.plan,
+                Some(prompts::system_message()),
+                prepared.user.clone(),
+                |p| {
+                    if last.elapsed() >= Duration::from_millis(120) {
+                        last = Instant::now();
+                        send(CombineEv::Progress(p));
+                    }
+                },
+            )
             .await;
         let cost = self.settle(prepared.plan.max_micros, &result);
         match result {
             Ok(completion) => {
                 let text = completion.text.trim().to_owned();
-                let mut warning = completion
-                    .truncated()
-                    .then(|| "The leader hit its output limit, so this PRD may be cut off.".to_owned());
+                let mut warning = completion.truncated().then(|| {
+                    "The leader hit its output limit, so this PRD may be cut off.".to_owned()
+                });
                 let path = folder.ultimate_file();
                 if folder.save(&path, &text).is_err() {
-                    warning = Some(join_warning(warning, "Squad could not save the Ultimate PRD.".into()));
+                    warning = Some(join_warning(
+                        warning,
+                        "Squad could not save the Ultimate PRD.".into(),
+                    ));
                 }
-                send(CombineEv::Done { text, warning, cost, path });
+                send(CombineEv::Done {
+                    text,
+                    warning,
+                    cost,
+                    path,
+                });
             }
             Err(error) => send(CombineEv::Failed {
                 reason: self.cfg.api_key.redact(&error.message),

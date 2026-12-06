@@ -49,7 +49,8 @@ pub async fn run(config: Config) -> Result<u8, String> {
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
     let look = Look::detect();
     let mut app = App::new(look, members, cmd_tx);
-    let (guard, mut terminal) = Guard::enter().map_err(|e| format!("Cannot open the terminal: {e}"))?;
+    let (guard, mut terminal) =
+        Guard::enter().map_err(|e| format!("Cannot open the terminal: {e}"))?;
     // Keys come from a blocking thread; the loop wakes on keys, engine events and ticks.
     let (key_tx, mut key_rx) = unbounded_channel::<Event>();
     std::thread::spawn(move || {

@@ -455,4 +455,3 @@ pub fn quote_usd(estimate: f64, reserved: f64, remaining: f64) -> [String; 3] {
         context_micros((l, Rounding::Down), 6),
     ]
 }
-

@@ -16,7 +16,8 @@ fn main() -> ExitCode {
 fn options(cli: &Cli) -> Result<config::LoadOptions, String> {
     Ok(config::LoadOptions {
         env_file: cli.env_file.clone(),
-        working_dir: std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?,
+        working_dir: std::env::current_dir()
+            .map_err(|_| "Cannot resolve the working directory.")?,
     })
 }
 
@@ -35,11 +36,16 @@ fn run(cli: Cli) -> Result<u8, String> {
             match command {
                 ThemeCommand::List => {
                     println!("{}", squad_ui::theme::data::names(&dir).join("\n"));
-                    eprintln!("Use one with: squad --theme <name>   Create one: squad theme new my-theme --from dracula");
+                    eprintln!(
+                        "Use one with: squad --theme <name>   Create one: squad theme new my-theme --from dracula"
+                    );
                 }
                 ThemeCommand::New { name, from } => {
                     let path = squad_ui::theme::data::starter(name, from, &dir)?;
-                    println!("Created {}\nEdit it, then run: squad --theme {name}", path.display());
+                    println!(
+                        "Created {}\nEdit it, then run: squad --theme {name}",
+                        path.display()
+                    );
                 }
             }
             Ok(0)

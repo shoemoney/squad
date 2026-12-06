@@ -71,7 +71,10 @@ pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, Strin
         .min(info.max_completion.unwrap_or(MAX_OUTPUT_TOKENS))
         .min(available);
     if max_tokens < 1024 {
-        return Err(format!("{} allows too little output to write a PRD.", info.id));
+        return Err(format!(
+            "{} allows too little output to write a PRD.",
+            info.id
+        ));
     }
     let usd = input as f64 * info.prompt + max_tokens as f64 * info.output_rate() + info.request;
     Ok(CallPlan {
@@ -137,7 +140,11 @@ impl Quote {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refusal {
-    DailyCap { spent: Micros, cap: Micros, needs: Micros },
+    DailyCap {
+        spent: Micros,
+        cap: Micros,
+        needs: Micros,
+    },
     Storage,
 }
 impl std::fmt::Display for Refusal {

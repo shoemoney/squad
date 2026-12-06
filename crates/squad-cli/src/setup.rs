@@ -7,7 +7,13 @@ use crossterm::{
     execute,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use ratatui::{Terminal, backend::CrosstermBackend, layout::Rect, text::Line, widgets::{Paragraph, Widget, Wrap}};
+use ratatui::{
+    Terminal,
+    backend::CrosstermBackend,
+    layout::Rect,
+    text::Line,
+    widgets::{Paragraph, Widget, Wrap},
+};
 use squad_ui::frame::{frame, setup_theme};
 use std::{collections::BTreeMap, io::stdout, path::PathBuf};
 
@@ -21,12 +27,18 @@ pub fn target_file(
     if let Ok(Some(path)) = config::select_file(options, env) {
         return Ok(path);
     }
-    config::default_env_file(env).ok_or_else(|| "Cannot find a config folder without HOME.".to_owned())
+    config::default_env_file(env)
+        .ok_or_else(|| "Cannot find a config folder without HOME.".to_owned())
 }
 
 /// The env text setup writes: the user's own members if the file already has some.
 pub fn env_text(existing: &[(String, String)], api_key: &str) -> String {
-    let get = |key: &str| existing.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
+    let get = |key: &str| {
+        existing
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+    };
     let mut members: Vec<Member> = existing
         .iter()
         .filter_map(|(k, v)| {
@@ -91,19 +103,36 @@ pub fn run(
                     &[("Enter", "Save"), ("Esc", "Quit")],
                 );
                 let mut lines = vec![
-                    Line::styled("Squad needs an OpenRouter key to call the models.", theme.chrome()),
-                    Line::styled(format!("Create one (free) at {KEY_URL}, then paste it here."), theme.quiet_chrome()),
+                    Line::styled(
+                        "Squad needs an OpenRouter key to call the models.",
+                        theme.chrome(),
+                    ),
+                    Line::styled(
+                        format!("Create one (free) at {KEY_URL}, then paste it here."),
+                        theme.quiet_chrome(),
+                    ),
                     Line::raw(""),
                     Line::raw(format!("Key: {}", "•".repeat(key.chars().count().min(60)))),
-                    Line::styled(format!("({} characters; the key is never shown)", key.chars().count()), theme.quiet_chrome()),
+                    Line::styled(
+                        format!(
+                            "({} characters; the key is never shown)",
+                            key.chars().count()
+                        ),
+                        theme.quiet_chrome(),
+                    ),
                 ];
                 if let Some(p) = &problem {
                     lines.push(Line::raw(""));
                     lines.push(Line::styled(p.clone(), theme.warning()));
                 }
                 lines.push(Line::raw(""));
-                lines.push(Line::styled(format!("It will be saved to {} (private to you).", path.display()), theme.quiet_chrome()));
-                Paragraph::new(lines).wrap(Wrap { trim: false }).render(body, buf);
+                lines.push(Line::styled(
+                    format!("It will be saved to {} (private to you).", path.display()),
+                    theme.quiet_chrome(),
+                ));
+                Paragraph::new(lines)
+                    .wrap(Wrap { trim: false })
+                    .render(body, buf);
             })
             .map_err(|e| e.to_string())?;
         let Event::Key(k) = event::read().map_err(|e| e.to_string())? else {
@@ -113,7 +142,9 @@ pub fn run(
             continue;
         }
         match k.code {
-            KeyCode::Char('c' | 'd') if k.modifiers.contains(KeyModifiers::CONTROL) => return Ok(None),
+            KeyCode::Char('c' | 'd') if k.modifiers.contains(KeyModifiers::CONTROL) => {
+                return Ok(None);
+            }
             KeyCode::Esc => return Ok(None),
             KeyCode::Char(c) => key.push(c),
             KeyCode::Backspace => {
@@ -121,8 +152,14 @@ pub fn run(
             }
             KeyCode::Enter => {
                 let trimmed = key.trim().to_owned();
-                if trimmed.is_empty() || trimmed.chars().any(char::is_whitespace) || trimmed.len() < 8 {
-                    problem = Some("That does not look like a key. Paste the whole key, with no spaces.".into());
+                if trimmed.is_empty()
+                    || trimmed.chars().any(char::is_whitespace)
+                    || trimmed.len() < 8
+                {
+                    problem = Some(
+                        "That does not look like a key. Paste the whole key, with no spaces."
+                            .into(),
+                    );
                     key.clear();
                 } else {
                     break trimmed;
@@ -132,7 +169,8 @@ pub fn run(
         }
     };
     drop(terminal);
-    config::write_private(&path, &env_text(&existing, &key)).map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    config::write_private(&path, &env_text(&existing, &key))
+        .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     drop(_raw);
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
     Ok(Some(path))

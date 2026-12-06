@@ -79,7 +79,6 @@ impl MarkdownRenderer {
         Self::default()
     }
 
-
     /// Parse only the revisable tail on append. Replacement invalidates all state;
     /// durable completion reconciles the whole message once (including references).
     /// Highlighting happens here, never in `visible_rows`.
@@ -193,7 +192,6 @@ impl MarkdownRenderer {
     pub fn stats(&self) -> CacheStats {
         self.stats
     }
-
 
     pub fn row_count(&self) -> usize {
         self.blocks.iter().map(|block| block.wrapped.len()).sum()
@@ -948,7 +946,6 @@ fn render_events(
 pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
     wrap_safe_lines(lines, width, None)
 }
-
 
 fn wrap_safe_lines(lines: &[Line<'_>], width: usize, padding: Option<usize>) -> Vec<Line<'static>> {
     if lines.iter().flat_map(|l| &l.spans).any(|span| {
