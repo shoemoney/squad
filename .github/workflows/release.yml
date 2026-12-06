@@ -88,12 +88,44 @@ jobs:
           dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
-          echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
+          # Job outputs must stay small and secret-free: the runner drops an output
+          # whose value is altered by its secret masker ("Skip output 'val' since it
+          # may contain secret"), which emptied the v1.0.0 build matrix. The announcement
+          # bodies (~140 KB of changelog) are never read downstream (the full manifest is
+          # the artifacts-plan-dist-manifest artifact), so strip them from the output.
+          jq -c 'del(.announcement_changelog, .announcement_github_body)' plan-dist-manifest.json > plan-dist-output.json
+          echo "manifest=$(cat plan-dist-output.json)" >> "$GITHUB_OUTPUT"
+      - name: Guard plan output is non-empty
+        env:
+          PUBLISHING: ${{ !github.event.pull_request }}
+        run: |
+          # Fail loudly rather than "succeed" with no binaries.
+          jq -e '(.ci.github.artifacts_matrix.include | length) > 0 and (.artifacts | length) > 0 and (.announcement_tag | length) > 0' plan-dist-manifest.json \
+            || { echo "::error::dist plan produced no artifacts or an empty build matrix"; exit 1; }
+          size=$(wc -c < plan-dist-output.json)
+          echo "plan output is $size bytes"
+          if [[ "$size" -gt 65536 ]]; then echo "::error::plan job output too large ($size bytes)"; exit 1; fi
       - name: "Upload dist-manifest.json"
         uses: actions/upload-artifact@v7
         with:
           name: artifacts-plan-dist-manifest
           path: plan-dist-manifest.json
+
+  # Fail the run if GitHub dropped the plan output (e.g. masked as a possible secret),
+  # because every downstream job would otherwise be silently skipped.
+  verify-plan-output:
+    needs:
+      - plan
+    runs-on: "ubuntu-22.04"
+    steps:
+      - name: Require the plan output to reach downstream jobs
+        env:
+          PLAN_VAL: ${{ needs.plan.outputs.val }}
+        run: |
+          if [[ -z "$PLAN_VAL" ]] || ! jq -e '(.ci.github.artifacts_matrix.include | length) > 0' <<<"$PLAN_VAL" >/dev/null; then
+            echo "::error::plan job output 'val' is empty or has no build matrix (dropped by GitHub?); no binaries would be built"
+            exit 1
+          fi
 
   # Build and packages all the platform-specific things
   build-local-artifacts:
@@ -227,10 +259,11 @@ jobs:
   host:
     needs:
       - plan
+      - verify-plan-output
       - build-local-artifacts
       - build-global-artifacts
     # Only run if we're "publishing", and only if plan, local and global didn't fail (skipped is fine)
-    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    if: ${{ always() && needs.plan.result == 'success' && needs.verify-plan-output.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: "ubuntu-22.04"
@@ -277,7 +310,7 @@ jobs:
           dist host ${{ needs.plan.outputs.tag-flag }} --steps=upload --steps=release --output-format=json > dist-manifest.json
           echo "artifacts uploaded and released successfully"
           cat dist-manifest.json
-          echo "manifest=$(jq -c "." dist-manifest.json)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(jq -c 'del(.announcement_changelog, .announcement_github_body)' dist-manifest.json)" >> "$GITHUB_OUTPUT"
       - name: "Upload dist-manifest.json"
         uses: actions/upload-artifact@v7
         with:
