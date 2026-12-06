@@ -34,6 +34,9 @@ pub fn apply(
     if let Some(failure) = &record.error
         && let Some(status) = failure.provider_status
         && !failure.retryable
+        // A 5xx is the provider failing, not the request being refused: an
+        // explicit retry of the same request can succeed, so it stays allowed.
+        && status < 500
     {
         let recovery = match status {
             401 => "Replace the API key before sending another request",

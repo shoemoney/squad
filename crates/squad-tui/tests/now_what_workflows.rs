@@ -396,9 +396,17 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
         );
     }
     if app.now_what.confirmation.is_some() {
-        if quoted_source
-            .as_ref()
-            .is_some_and(|source| source.mode == FollowupMode::Patch)
+        // A Patch holds its funded whole-plan allowance, so its reservation can
+        // exceed the contest confirmation limit; then the menu asks for Y, not Enter.
+        let needs_y = app.now_what.menu.as_ref().is_some_and(|menu| {
+            menu.title
+                .iter()
+                .any(|line| line.starts_with("Approval needs Y"))
+        });
+        if !needs_y
+            && quoted_source
+                .as_ref()
+                .is_some_and(|source| source.mode == FollowupMode::Patch)
         {
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
