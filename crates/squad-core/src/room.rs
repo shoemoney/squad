@@ -671,20 +671,31 @@ impl RoomHandle {
                 continue;
             };
             let judge = index == config.agents.len();
-            let effort = if judge {
-                config.judge.reasoning_effort
+            let (effort, explicit) = if judge {
+                (
+                    config.judge.reasoning_effort,
+                    config.judge.reasoning_effort_explicit,
+                )
             } else {
-                config
-                    .agents
-                    .get(index)
-                    .ok_or_else(|| {
-                        RoomError::public(
-                            ErrorCode::INVALID_REFERENCE,
-                            "Saved roster does not match configured members",
-                        )
-                    })?
-                    .reasoning_effort
-                    .unwrap_or(config.defaults.reasoning_effort)
+                let agent = config.agents.get(index).ok_or_else(|| {
+                    RoomError::public(
+                        ErrorCode::INVALID_REFERENCE,
+                        "Saved roster does not match configured members",
+                    )
+                })?;
+                (
+                    agent
+                        .reasoning_effort
+                        .unwrap_or(config.defaults.reasoning_effort),
+                    agent.reasoning_effort.is_some() || config.defaults.reasoning_effort_explicit,
+                )
+            };
+            // A default effort the model's output limit cannot fund is lowered; an
+            // effort the user chose explicitly is kept and refused honestly.
+            let effort = if explicit || !model.supports_reasoning() {
+                effort
+            } else {
+                squad_protocol::constants::fundable_effort(effort, model.output_limit)
             };
             bindings.insert(
                 pinned.nick.clone(),

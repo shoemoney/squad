@@ -1890,3 +1890,115 @@ async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
         assert_eq!(work_count(root.path()), 0);
     }
 }
+
+/// Forwards everything to the offline server but publishes the real
+/// `perplexity/sonar-pro-search` output limit (8,000 completion tokens), which
+/// cannot fund the default high reasoning allowance (8,192) on its own.
+async fn small_output_perplexity(server: &offline::OfflineServer, limit: u64) -> CatalogProxy {
+    use axum::{
+        Router,
+        body::{Body, to_bytes},
+        extract::Request,
+        response::Response,
+        routing::any,
+    };
+    let base = server.base_url.clone();
+    let client = reqwest::Client::new();
+    let app = Router::new().fallback(any(move |request: Request| {
+        let (base, client) = (base.clone(), client.clone());
+        async move {
+            let (parts, body) = request.into_parts();
+            let path = parts.uri.path_and_query().unwrap().as_str();
+            let url = format!(
+                "{}{}",
+                base.trim_end_matches('/'),
+                path.strip_prefix("/api/v1").unwrap_or(path)
+            );
+            let body = to_bytes(body, usize::MAX).await.unwrap();
+            let response = client
+                .request(parts.method, url)
+                .headers(parts.headers)
+                .body(body)
+                .send()
+                .await
+                .unwrap();
+            let (status, content_type) = (
+                response.status(),
+                response.headers().get("content-type").cloned(),
+            );
+            let mut text = response.text().await.unwrap();
+            if path.ends_with("/models") {
+                let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+                for model in v["data"].as_array_mut().unwrap() {
+                    if model["id"] == "perplexity/sonar-pro-search" {
+                        model["top_provider"]["max_completion_tokens"] = serde_json::json!(limit);
+                    }
+                }
+                text = v.to_string();
+            }
+            let mut out = Response::new(Body::from(text));
+            *out.status_mut() = status;
+            if let Some(v) = content_type {
+                out.headers_mut().insert("content-type", v);
+            }
+            out
+        }
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}/api/v1", listener.local_addr().unwrap());
+    let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    CatalogProxy {
+        base,
+        task,
+        quote_log: Default::default(),
+        quote_seen_before_dispatch: Default::default(),
+        reject_tournament_judging: Default::default(),
+        reject_first_entrant: Default::default(),
+        proxy_rejected_posts: Default::default(),
+        hold_first_entrant: Default::default(),
+        held_entrant_posts: Default::default(),
+    }
+}
+
+#[tokio::test]
+async fn default_roster_member_with_small_output_limit_still_reaches_the_plan_quote() {
+    for (flags, code) in [(vec![], 8), (vec!["--max-usd", "0", "--yes"], 6)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = small_output_perplexity(&server, 8000).await;
+        let result = command(root.path(), &server)
+            .env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_MODEL_PERPLEXITY", "perplexity/sonar-pro-search")
+            .args(["run", "plan", "Build a tool"])
+            .args(&flags)
+            .output()
+            .await
+            .unwrap();
+        let (out, err) = (
+            String::from_utf8_lossy(&result.stdout).to_string(),
+            String::from_utf8_lossy(&result.stderr).to_string(),
+        );
+        assert_eq!(result.status.code(), Some(code), "{flags:?}\n{out}\n{err}");
+        assert!(
+            !(out.contains("MODEL_PARAMETER_UNSUPPORTED")
+                || err.contains("MODEL_PARAMETER_UNSUPPORTED")),
+            "{out}\n{err}"
+        );
+        assert!(
+            format!("{out}{err}")
+                .to_lowercase()
+                .contains("stage worst case $"),
+            "{out}\n{err}"
+        );
+        let all = format!("{out}{err}");
+        assert!(all.contains("perplexity"), "member stays in: {all}");
+        assert!(
+            all.contains("thinks at low effort instead of high") && all.contains("8000 tokens"),
+            "disclosure missing: {all}"
+        );
+        assert!(server.chat_bodies().is_empty(), "quote stage sends nothing");
+        assert_eq!(work_count(root.path()), 0);
+    }
+}

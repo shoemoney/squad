@@ -1122,6 +1122,14 @@ async fn execute(
                     .join(", ")
             )
             .map_err(io_error)?;
+            for note in preflight.settings["reasoningNotes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|n| n.as_str())
+            {
+                writeln!(output.stderr, "Note: {note}").map_err(io_error)?;
+            }
         }
         let maximum =
             squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;

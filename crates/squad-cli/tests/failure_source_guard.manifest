@@ -31,7 +31,7 @@ squad-agents/src/openrouter/rate_limit.rs|0e802eb5da9fff33|1
 squad-agents/src/openrouter/rejection.rs|a5894096ebb3ead6|1
 squad-agents/src/openrouter/sse.rs|b039e71b7390a73a|1
 squad-agents/src/readiness.rs|a758f8bd9d0eff6b|1
-squad-agents/src/registry.rs|e57873b52f3c9a14|1
+squad-agents/src/registry.rs|aa3a135e115b205a|1
 squad-agents/src/resolver.rs|c1a0f25def76cba8|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|fd65b6bac8c7e49a|1
@@ -66,9 +66,9 @@ squad-cli/src/mcp/tasks.rs|b6ba23ae865bf789|1
 squad-cli/src/mcp/types.rs|e948130528514a57|1
 squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
-squad-cli/src/output.rs|26130d463db7204c|1
+squad-cli/src/output.rs|8d8445c9a5c70c7d|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|44787ae4fd1f31c3|1
+squad-cli/src/plan.rs|0475c1d764eeb80b|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -201,12 +201,12 @@ squad-core/src/prompts/render.rs|100b1f8ef0381620|1
 squad-core/src/prompts/tests.rs|9449c6fc7c14241d|1
 squad-core/src/resolution.rs|f375caccd2e1e238|1
 squad-core/src/resolution_tests.rs|22d8f9bb70e6e4cc|1
-squad-core/src/room.rs|f7b787d030c1e4f5|1
+squad-core/src/room.rs|766eb33f092c549c|1
 squad-core/src/router/accounting.rs|5bdcee9a7c7165a7|1
 squad-core/src/router/authorization.rs|c58b30509c23eace|1
-squad-core/src/router/bass_ackwards_prd.rs|da3167b07f060549|1
+squad-core/src/router/bass_ackwards_prd.rs|e14065d9a5a523b0|1
 squad-core/src/router/blow_it_up.rs|523b99d7e510ea1b|1
-squad-core/src/router/bounds.rs|2c15f412c5efd233|1
+squad-core/src/router/bounds.rs|c5b87b986c360fc3|1
 squad-core/src/router/budget_recovery.rs|3d7f3c33c1da586c|1
 squad-core/src/router/cases.rs|1b9941190533a9a2|1
 squad-core/src/router/census.rs|70523668eaa1e2b8|1
@@ -297,7 +297,7 @@ squad-protocol/src/blow_it_up.rs|8b8d51704ddce6ab|1
 squad-protocol/src/capabilities.rs|0252f3bc1a0044b1|1
 squad-protocol/src/census.rs|ac73f490bc183258|1
 squad-protocol/src/config.rs|18605a1e483c3bf3|1
-squad-protocol/src/constants.rs|00d8a0e5c69947fb|1
+squad-protocol/src/constants.rs|a522384dd1718c22|1
 squad-protocol/src/contest.rs|53d00c4f333c089d|1
 squad-protocol/src/crosscheck.rs|40106c5ac6c81644|1
 squad-protocol/src/cursor.rs|3a96ee4fdfd03659|1
@@ -347,9 +347,9 @@ squad-protocol/src/tune.rs|eccdeacd07e4f470|1
 squad-protocol/src/validation.rs|2f0f5d116a9fcccc|1
 squad-protocol/src/verdict.rs|a58c17d035a17b6e|1
 squad-protocol/src/work.rs|014f0eebbbdb9e84|1
-squad-store/src/accounting.rs|a104b3227182e0d5|1
+squad-store/src/accounting.rs|bcae28d93cf6d2aa|1
 squad-store/src/accounting/admission.rs|d6185582bf9348cb|1
-squad-store/src/accounting/capped_budget.rs|0d9bbf5c3ed634b5|1
+squad-store/src/accounting/capped_budget.rs|bd2d5289332ab842|1
 squad-store/src/accounting/native_pacing.rs|05c757183c820c80|1
 squad-store/src/accounting/native_prepaid.rs|681ceddd01a73345|1
 squad-store/src/accounting/native_sends.rs|9eeadabfc84e8904|1

@@ -251,6 +251,35 @@ pub fn reasoning_budget(effort: crate::config::ReasoningEffort) -> u32 {
     }
 }
 
+/// Highest effort, not above `requested`, whose reasoning allowance takes at
+/// most half of the model's published completion limit, so visible output keeps
+/// real room. Models with small limits (Perplexity Sonar Pro Search publishes
+/// 8,000) run at a lower effort instead of being refused for an optional hint.
+/// Quote, reservation and request all call this, so they never disagree.
+pub fn fundable_effort(
+    requested: crate::config::ReasoningEffort,
+    published_limit: u32,
+) -> crate::config::ReasoningEffort {
+    use crate::config::ReasoningEffort::{High, Low, Medium};
+    let fits = |effort| reasoning_budget(effort).saturating_mul(2) <= published_limit;
+    match requested {
+        High if fits(High) => High,
+        High | Medium if fits(Medium) => Medium,
+        _ => Low,
+    }
+}
+
+/// `effective_effort`, lowered to what the model's published completion limit
+/// (when known) can fund. Every reservation and quote reads this one rule.
+pub fn funded_effort(
+    kind: &crate::work::WorkKind,
+    bound: crate::config::ReasoningEffort,
+    published_limit: Option<u32>,
+) -> crate::config::ReasoningEffort {
+    let effort = effective_effort(kind, bound);
+    published_limit.map_or(effort, |limit| fundable_effort(effort, limit))
+}
+
 /// Effort a call actually runs with: `judge.round` is always low, whatever the
 /// judge binding says. Preflight and runtime reservation both read this.
 pub fn effective_effort(
@@ -287,3 +316,20 @@ pub fn timeout_duration(seconds: u64) -> String {
 
 /// Maximum actual rate-limit waiting credited to one tournament attempt.
 pub const TOURNAMENT_WAIT_CREDIT_MS: u64 = 180_000;
+
+#[cfg(test)]
+mod fundable_effort_tests {
+    use super::fundable_effort;
+    use crate::config::ReasoningEffort::{High, Low, Medium};
+
+    #[test]
+    fn effort_drops_until_its_allowance_is_at_most_half_the_output_limit() {
+        assert_eq!(fundable_effort(High, 65_536), High);
+        assert_eq!(fundable_effort(High, 16_384), High);
+        assert_eq!(fundable_effort(High, 8_000), Low);
+        assert_eq!(fundable_effort(High, 8_192), Medium);
+        assert_eq!(fundable_effort(Medium, 8_000), Low);
+        assert_eq!(fundable_effort(Low, 65_536), Low);
+        assert_eq!(fundable_effort(Low, 100), Low);
+    }
+}
