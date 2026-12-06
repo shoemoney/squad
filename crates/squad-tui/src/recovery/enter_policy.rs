@@ -73,9 +73,8 @@ pub fn repair_enter_policy(
         },
         // Patch/Ask queue ordinary replies, DebateRematch collects unpriced
         // candidate answers, and RepeatOriginal can replay ordinary messages.
-        RepairMode::Saved(Patch | Ask | DebateRematch | RepeatOriginal) | RepairMode::Unknown => {
-            Back
-        }
+        RepairMode::Saved(Patch | FinalWrite | Ask | DebateRematch | RepeatOriginal)
+        | RepairMode::Unknown => Back,
     }
 }
 

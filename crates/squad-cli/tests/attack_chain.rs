@@ -851,3 +851,143 @@ async fn a_long_nancy_revision_sends_the_funded_allowance_at_low_effort() {
     }
     f.room.shutdown().await.unwrap();
 }
+
+/// The closing PRD write: one call on the judge's model, a plain system message,
+/// the plan and findings as plain text, and the funded allowance at medium effort.
+/// Quote, saved work and the wire request all carry the same numbers.
+#[tokio::test]
+async fn the_final_write_is_one_funded_call_on_the_judge() {
+    let f = Fixture::open("attack-degraded").await;
+    f.command(
+        "@all $tournament Build a service where all requests are accepted without authentication.",
+    )
+    .await;
+    f.finished("tournament", "COMPLETE").await;
+    let question = f.event("user.message", None).base.id;
+    let plan = f.event("tournament.entry", None).base.id;
+    f.follow(FollowupMode::BlowItUp, question, plan, vec![])
+        .await;
+    f.finished("blow_it_up", "COMPLETE").await;
+    let attack = f
+        .event("contest.artifact", Some("blow_it_up.report"))
+        .base
+        .id;
+    f.follow(FollowupMode::Patch, question, plan, vec![attack])
+        .await;
+    f.until("patched plan",||f.db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='message.final' AND json_extract(payload,'$.content') LIKE 'PATCHED_CHAIN_PLAN:%')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
+    let patched = f.event("message.final", None).base.id;
+    f.follow(
+        FollowupMode::NegativeNancy,
+        question,
+        patched,
+        vec![attack, patched],
+    )
+    .await;
+    f.finished("negative_nancy", "COMPLETE").await;
+    let nancy = f.event("negative_nancy.state", None).base.id;
+    let report = f
+        .event("contest.artifact", Some("negative_nancy.report"))
+        .base
+        .id;
+    let source = SavedFollowup {
+        prd_staged: false,
+        prd_free_roster: false,
+        mode: FollowupMode::FinalWrite,
+        question,
+        plan: Some(nancy),
+        findings: vec![attack, patched, report],
+        final_entries: vec![],
+        participants: f.roster.clone(),
+        leader: Some(f.roster[0].clone()),
+        summary: false,
+    };
+    let quoted = match f
+        .room
+        .submit(Request::FollowupCeiling {
+            request_id: EventId::new(),
+            source: source.clone(),
+        })
+        .await
+    {
+        RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => estimate,
+        other => panic!("{other:?}"),
+    };
+    let calls_before = f.server.chat_bodies().len();
+    let result = f
+        .room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.until("the final PRD", || {
+        f.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='message.final' AND json_extract(payload,'$.content') LIKE '# FINAL_PRD_DOCUMENT%')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )
+        .unwrap()
+    })
+    .await;
+    let bodies: Vec<_> = f
+        .server
+        .chat_bodies()
+        .into_iter()
+        .skip(calls_before)
+        .collect();
+    assert_eq!(bodies.len(), 1, "exactly one closing call: {bodies:?}");
+    let body = &bodies[0];
+    assert_eq!(body["model"], "fixture/judge");
+    let text = body["messages"].to_string();
+    assert!(text.contains("=== PLAN ==="), "{text}");
+    assert!(text.contains("=== REVIEW FINDINGS ==="), "{text}");
+    assert!(text.contains("Build a service where all requests are accepted"));
+    assert!(!text.contains("Source excerpt"), "{text}");
+    assert!(!text.contains("Saved evidence"), "{text}");
+    assert_eq!(
+        body["messages"][0]["content"],
+        constants::FINAL_WRITE_SYSTEM
+    );
+    let (visible, effort, meta_visible): (u32, String, u32) = f
+        .db
+        .query_row(
+            "SELECT max_output_tokens,json_extract(scheduling_meta,'$.binding.effort'),json_extract(scheduling_meta,'$.work.maxOutputTokens') FROM work WHERE json_extract(scheduling_meta,'$.finalWrite')=1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert!(
+        visible >= constants::FINAL_WRITE_MIN_VISIBLE_TOKENS,
+        "{visible}"
+    );
+    assert!(visible <= constants::PATCH_MAX_VISIBLE_TOKENS);
+    assert_eq!(
+        meta_visible, visible,
+        "leasing reads the saved scheduling record"
+    );
+    assert_eq!(effort, "medium");
+    let sent = body["max_tokens"].as_u64().unwrap();
+    assert_eq!(
+        sent,
+        u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium)),
+        "{body}"
+    );
+    let reasoning = &body["reasoning"];
+    assert!(
+        reasoning["effort"] == "medium" || reasoning["max_tokens"].is_number(),
+        "{body}"
+    );
+    // The stage quote covers at least what was sent, at the judge's completion price.
+    assert!(
+        quoted.reserved_usd >= sent as f64 * 2e-6,
+        "quote {} must cover {sent} sent tokens",
+        quoted.reserved_usd
+    );
+    // The deadline scales with the funded allowance, far past the ordinary reply budget.
+    assert!(constants::entry_generation_timeout_ms(visible) > constants::TOTAL_TIMEOUT_MS);
+    f.room.shutdown().await.unwrap();
+}

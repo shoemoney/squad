@@ -177,8 +177,25 @@ impl WorkExecutor for MemberExecutor {
             if self.request.model != grant.binding.model.as_str() {
                 return Err(ReaderError::Forbidden);
             }
+            let final_write = grant.work.kind == WorkKind::Reply
+                && grant.work.round.is_none()
+                && context
+                    .work
+                    .final_write(grant.work.work_id)
+                    .await
+                    .unwrap_or(false);
+            // The closing PRD write gets time in proportion to its funded allowance.
             let ordinary_deadline = tokio::time::Instant::now()
-                + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
+                + std::time::Duration::from_millis(if final_write {
+                    constants::entry_generation_timeout_ms(
+                        grant
+                            .work
+                            .max_output_tokens
+                            .unwrap_or(constants::FINAL_WRITE_MIN_VISIBLE_TOKENS),
+                    )
+                } else {
+                    constants::TOTAL_TIMEOUT_MS
+                });
             let mut shorter_feedback = false;
             let mut shorter_entry = false;
             let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
@@ -300,6 +317,13 @@ impl WorkExecutor for MemberExecutor {
                                 return failed(context,&grant,ErrorCode::MODE_INVALID_OUTPUT).await;
                             }
 
+                            if final_write
+                                && (output.finish_reason == FinishReason::Length
+                                    || output.content.trim().is_empty())
+                            {
+                                // A cut-off or empty PRD is never saved as the final document.
+                                return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some("The final PRD was cut off or empty.")).await;
+                            }
                             let tournament =
                                 grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
                             let oversized = tournament && serde_json::to_string(&output.content)

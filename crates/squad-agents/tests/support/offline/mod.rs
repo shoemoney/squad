@@ -451,6 +451,34 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    // The closing PRD write: one long answer from the judge. A marker in the
+    // brief makes it fail the way a test needs.
+    if let Some(task) = v["messages"].as_array().and_then(|messages| {
+        messages
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|text| {
+                text.contains("=== REVIEW FINDINGS ===")
+                    && text.contains("Write the final, complete product requirements document")
+            })
+    }) {
+        if task.contains("[final-write: error]") {
+            return provider_error(400);
+        }
+        if task.contains("[final-write: cut]") {
+            return streaming("# Cut off PRD", "length");
+        }
+        let plan = task
+            .split("=== PLAN ===")
+            .nth(1)
+            .and_then(|tail| tail.split("=== REVIEW FINDINGS ===").next())
+            .unwrap_or("")
+            .trim();
+        return streaming(
+            &format!("# FINAL_PRD_DOCUMENT\n\nWritten by the closing call.\n\n{plan}"),
+            "stop",
+        );
+    }
     if prompt.starts_with("Tournament entry task: round 1.")
         && (scenario == "tournament-all-length"
             || (scenario == "tournament-length" && v["model"] == "fixture/member0"))

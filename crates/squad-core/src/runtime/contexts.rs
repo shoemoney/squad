@@ -51,6 +51,10 @@ struct ScopedWork {
     scope: Scope,
 }
 impl WorkReader for ScopedWork {
+    fn final_write(&self, id: WorkId) -> ReaderFuture<'_, bool> {
+        self.inner.final_write(id)
+    }
+
     fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
         self.inner.patch_validation(id)
     }

@@ -318,6 +318,15 @@ pub async fn member_messages_with_feedback_limit(
         }
         tournament_task = Some(task);
         system
+    } else if grant.work.kind == WorkKind::Reply
+        && context
+            .work
+            .final_write(grant.work.work_id)
+            .await
+            .unwrap_or(false)
+    {
+        // The closing PRD write is a plain writer: no persona, no reply word limit.
+        constants::FINAL_WRITE_SYSTEM.to_owned()
     } else {
         context
             .render

@@ -69,7 +69,7 @@ Paid benchmark runners should invoke
 brief on stdin, and record the refusal if a stage cannot fit the cap. Keep the
 runner's existing spending limit when replaying a benchmark.
 
-Progress lines go to stderr. Success prints the saved path or a `plan.saved` JSON record.
+Progress lines go to stderr. Success prints the saved path or a `plan.saved` JSON record. `path` is the final written PRD (clean Markdown) and `evidencePath` is the template PRD with every source and run detail; when the closing call failed, `finalWrite` is `false`, `path` is the template PRD and a `plan.final_write_skipped` record says why.
 An explicit destination must end in `-prd.md`. The core also retains its own
 saved PRD and the session's intermediate results. Human decisions are never
 silently answered; if one is required the command reports it and preserves the
@@ -86,7 +86,7 @@ own version and schema. No progress prose is mixed into JSON stdout.
 | Command | Success schema |
 | --- | --- |
 | `send` | Stream of records: `ack` (`requestId`, `eventIds`, optional `cursor`); `event` (`cursor`, `event`); `<mode>.preflight` (shared plan fields plus `requestId`); `usage.total` (`calls`, `knownCostUsd`, `unknownCostCalls`); `command.result` (`requestId`, `result` for local room commands); `export.ready` (`scope`, `filename`, `path`, optional `id`); `contest.awaiting_human` (`contestId`, `pending`); `startup.model_checks` (`models`, `droppedMembers`); `debate.cancelled` / `contest.cancelled` (request and plan/contest identities). IDs and cursors are strings. |
-| `run plan` | `{"schemaVersion":1,"type":"plan.saved","path":"...-prd.md","markdown":"..."}` |
+| `run plan` | `{"schemaVersion":1,"type":"plan.saved","path":"...-prd.md","evidencePath":"...-prd.evidence.md","finalWrite":true,"markdown":"..."}` |
 | `sessions` | `{"schemaVersion":1,"type":"sessions","sessions":[...]}`. Session entries retain `id`, `shortId`, `messages`, `firstPrompt`, `lastOpened` and the other session metadata fields. |
 | `models` | `{"schemaVersion":1,"type":"command.result","command":"models","text":"..."}` |
 | `doctor` | Same envelope, `command: "doctor"`; exit status carries the check verdict. |

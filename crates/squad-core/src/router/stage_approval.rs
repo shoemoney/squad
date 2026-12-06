@@ -639,7 +639,7 @@ mod tests {
         store.call(|db| {
             for model in ["fixture/old","fixture/new"] { db.execute("INSERT INTO catalog VALUES (?,128000,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",params![model,chrono::Utc::now().to_rfc3339()])?; }
             let source=source();
-            let mut resolved=followups::Resolved {patch_validation:None,patch_visible_tokens:None,input:UserMessageInput {message_id:MessageId::new(),text:Text::new("synthetic source").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},parsed:None,grill:Some(GrillSetup {contest_id:ContestId::new(),leader:source.participants[0].clone(),grillers:source.participants[1..].to_vec(),source_message_id:MessageId::new(),initial_plan:"old material".into(),focus:"capacity".into(),total_rounds:1})};
+            let mut resolved=followups::Resolved {patch_validation:None,patch_visible_tokens:None,final_write_visible_tokens:None,input:UserMessageInput {message_id:MessageId::new(),text:Text::new("synthetic source").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},parsed:None,grill:Some(GrillSetup {contest_id:ContestId::new(),leader:source.participants[0].clone(),grillers:source.participants[1..].to_vec(),source_message_id:MessageId::new(),initial_plan:"old material".into(),focus:"capacity".into(),total_rounds:1})};
             let mut bindings=BTreeMap::from([("judge".into(),ExecutorBinding {model:Text::new("fixture/old").unwrap(),effort:ReasoningEffort::Low})]);
             let first=context(db,source.clone(),&resolved,&bindings,None)?;
             resolved.grill.as_mut().unwrap().contest_id=ContestId::new();

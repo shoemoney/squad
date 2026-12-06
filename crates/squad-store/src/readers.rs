@@ -260,6 +260,21 @@ impl HistoryReader for ScopedReaders {
     }
 }
 impl WorkReader for ScopedReaders {
+    fn final_write(&self, id: WorkId) -> ReaderFuture<'_, bool> {
+        Box::pin(async move {
+            self.read(move |db, owner| {
+                owned(db, owner, id)?;
+                let flag: Option<bool> = db
+                    .query_row(
+                        "SELECT json_extract(scheduling_meta,'$.finalWrite') FROM work WHERE work_id=?",
+                        [id.to_string()],
+                        |r| r.get(0),
+                    )
+                    .map_err(|_| ReaderError::NotFound)?;
+                Ok(flag.unwrap_or(false))
+            })
+        })
+    }
     fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
         Box::pin(async move {
             self.read(move |db, owner| {

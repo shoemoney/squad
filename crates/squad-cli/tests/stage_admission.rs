@@ -757,7 +757,10 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             | FollowupMode::Prd
             | FollowupMode::TournamentRematch
             | FollowupMode::RepeatOriginal => true,
-            FollowupMode::Patch | FollowupMode::Ask | FollowupMode::DebateRematch => false,
+            FollowupMode::Patch
+            | FollowupMode::FinalWrite
+            | FollowupMode::Ask
+            | FollowupMode::DebateRematch => false,
         };
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         app.guided.enabled = false;

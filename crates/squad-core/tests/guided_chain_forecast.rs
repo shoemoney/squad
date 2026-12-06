@@ -55,7 +55,17 @@ async fn paid_tournament_preflight_forecasts_attack_patch_nancy_and_prd_before_d
         .iter()
         .map(|stage| stage["stage"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["tournament", "attack", "patch", "nancy", "prd"]);
+    assert_eq!(
+        names,
+        [
+            "tournament",
+            "attack",
+            "patch",
+            "nancy",
+            "prd",
+            "final_write"
+        ]
+    );
     assert!(
         stages
             .iter()

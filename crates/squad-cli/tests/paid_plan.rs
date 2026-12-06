@@ -2345,10 +2345,10 @@ async fn settled_stages_release_their_ceilings_to_known_charges() {
         String::from_utf8_lossy(&measured.stdout)
     );
     let ceilings = quotes(&measured.stdout);
-    assert_eq!(ceilings.len(), 5, "{ceilings:?}");
+    assert_eq!(ceilings.len(), 6, "{ceilings:?}");
     let sum: f64 = ceilings.iter().sum();
     let largest = ceilings.iter().copied().fold(0.0, f64::max);
-    // Each stage fits alone, but the five approved ceilings together do not.
+    // Each stage fits alone, but the six approved ceilings together do not.
     let cap = (largest * 1.5).max(ceilings[4] + 0.000001);
     assert!(
         sum > cap,

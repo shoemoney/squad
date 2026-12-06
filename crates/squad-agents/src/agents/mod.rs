@@ -120,6 +120,14 @@ pub async fn stream_attempt(
     cancel: CancellationToken,
     forward_deltas: bool,
 ) -> Result<StreamOutput, ExecutionError> {
+    // The closing PRD write is one long answer: its deadline scales with its allowance.
+    let final_write = grant.work.kind == WorkKind::Reply
+        && grant.work.round.is_none()
+        && context
+            .work
+            .final_write(grant.work.work_id)
+            .await
+            .unwrap_or(false);
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
         WorkKind::TuneFreeze => DeadlineClass::FinalJudge,
@@ -198,6 +206,12 @@ pub async fn stream_attempt(
                 .work
                 .max_output_tokens
                 .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+        },
+        WorkKind::Reply if final_write => DeadlineClass::TournamentEntry {
+            visible_tokens: grant
+                .work
+                .max_output_tokens
+                .unwrap_or(constants::FINAL_WRITE_MIN_VISIBLE_TOKENS),
         },
         WorkKind::Reply => DeadlineClass::Ordinary,
         WorkKind::ProbeExplain | WorkKind::ProbeCheck | WorkKind::ProbePredict => {
