@@ -479,7 +479,12 @@ fn split_plan_reservation(
     if debate_quote.is_some() || (cap.is_none() && !rolling) {
         // An approved plan ceiling and a frozen per-attempt share are independent limits.
         let current = dispatch_unit(db, grant, input_tokens)?;
-        if current > amount {
+        // A fail-over replacement already passed the step maximum (fallback_remaining)
+        // and may draw on the stage pool; the `amount > remaining` check below
+        // keeps it inside the approved stage ceiling.
+        if current > amount && has_fallback_budget(db, grant)? {
+            amount = current;
+        } else if current > amount {
             return Err(StoreError::DomainOwned(
                 ErrorCode::COST_EXCEEDED_APPROVAL,
                 format!(
@@ -1449,6 +1454,16 @@ fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
     Ok(total)
 }
 
+fn has_fallback_budget(db: &Connection, grant: &ExecutionGrant) -> Result<bool> {
+    Ok(db
+        .query_row(
+            "SELECT json_extract(scheduling_meta,'$.fallbackBudgetMicros') IS NOT NULL FROM work WHERE work_id=?",
+            [grant.work.work_id.to_string()],
+            |r| r.get::<_, bool>(0),
+        )
+        .optional()?
+        .unwrap_or(false))
+}
 fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<i64>> {
     let ceiling: Option<i64> = db.query_row(
         "SELECT json_extract(scheduling_meta,'$.fallbackBudgetMicros') FROM work WHERE work_id=?",

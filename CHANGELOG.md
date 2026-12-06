@@ -87,6 +87,8 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 
 - 🔁 **A stage whose fail-over member completes now counts as done.** When the first Patch member failed and Squad switched to another member that finished the patch, `squad run plan` still stopped with the first member's error. A stage now follows its fail-over replacement and fails only if the replacement fails too; the failed attempts stay recorded and charged.
 
+- 🔁 **A dearer fail-over model no longer kills a paid stage.** A replacement that costs more than the failed model's per-step share now draws on the stage's approved remaining allowance (never past the approved ceiling, your cap or the daily limit), and a refusal that started no call no longer claims a cost is unknown. Usage totals also use each call's final receipt, so a settled run reports its charges as final.
+
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>
 

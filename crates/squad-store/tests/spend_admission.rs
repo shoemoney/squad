@@ -420,3 +420,35 @@ fn paid_debate_final_judge_uses_its_own_first_and_repair_quotes_without_growing_
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+/// A fail-over replacement (carries `fallbackBudgetMicros`) draws on the stage pool
+/// instead of the failed model's frozen per-step share, never past the pool.
+fn failover_share(pool_micros: i64) -> (bool, i64) {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut grant = grant(event.base.id);
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![
+            json!({"prompt":"0.000001","completion":"0.000001"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+        let contest=ContestId::new();let plan=PlanId::new();grant.work.contest_id=Some(contest);
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'probe',1,1,'{}',0,'{}')",[contest.to_string()])?;
+        tx.execute("UPDATE work SET attempt=1,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',1000,'$.fallbackBudgetMicros',100000) WHERE work_id=?",params![contest.to_string(),plan.to_string(),grant.work.work_id.to_string()])?;
+        let pool=format!("plan:{plan}");
+        a::reserve(&tx,&pool,None,"2026-12-04",pool_micros,1000000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        tx.execute("UPDATE catalog SET pricing_json=? WHERE slug='test/price'",[json!({"prompt":"0.0001","completion":"0.0001"}).to_string()])?;
+        let started=a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",Some(20),1000000).is_ok();
+        let attempts=tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?;
+        Ok((started,attempts))
+    }).unwrap()
+}
+#[test]
+fn failover_replacement_dearer_than_its_share_fits_the_stage_pool() {
+    assert_eq!(failover_share(50000), (true, 1));
+}
+#[test]
+fn failover_replacement_beyond_the_stage_pool_is_refused_before_any_call() {
+    assert_eq!(failover_share(5000), (false, 0));
+}
