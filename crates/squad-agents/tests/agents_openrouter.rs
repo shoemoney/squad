@@ -185,7 +185,10 @@ fn request_reserves_reasoning_clamps_visible_and_rejects_invalid_parameters() {
         TransportError::UnsupportedReasoning
     );
     req.reasoning_explicit = false;
+    // A listed "~" alias is sent as listed; an unqualified name is still invalid.
     req.model = "~fixture/latest".into();
+    assert_eq!(req.body().unwrap()["model"], "~fixture/latest");
+    req.model = "latest".into();
     assert_eq!(req.body().unwrap_err(), TransportError::InvalidModel);
     req = request();
     for (effort, tokens) in [(ReasoningEffort::Low, 1024), (ReasoningEffort::High, 8192)] {

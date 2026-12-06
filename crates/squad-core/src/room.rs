@@ -558,12 +558,13 @@ impl RoomHandle {
                 squad_agents::catalog::retirement::message(id, &reason, listed),
             ));
         }
-        let mut resolution = resolver::resolve_persisted_with_progress(
+        let mut resolution = resolver::resolve_persisted_directly(
             &client,
             &config,
             u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
             &mut persistence,
             progress,
+            headless && !config.ping.enabled,
         )
         .await
         .map_err(|e| {
@@ -620,6 +621,25 @@ impl RoomHandle {
             };
             return Err(RoomError::new(ErrorCode::CONFIG_INVALID, error.to_string())
                 .with_public_cause(error.public_cause()));
+        }
+        // A "~" alias is priced from its own listing entry. One the listing does not
+        // carry cannot be bounded, and no identity probe may be sent to find out in
+        // headless modes.
+        if headless
+            && !config.ping.enabled
+            && let Some(seat) = resolution
+                .members
+                .iter()
+                .chain(std::iter::once(&resolution.judge))
+                .find(|s| s.model.is_none() && s.configured.starts_with('~'))
+        {
+            return Err(RoomError::new(
+                ErrorCode::COST_UNKNOWN,
+                format!(
+                    "The complete worst case cannot be bounded: OpenRouter lists no price for {}. No provider request was sent. Use a listed, priced model ID (recommended): squad catalog, then squad setup. Cancel without dispatch: keep saved results.",
+                    seat.configured
+                ),
+            ));
         }
         let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;
         if report.failed() && !headless {

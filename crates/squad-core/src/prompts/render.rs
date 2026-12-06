@@ -160,7 +160,7 @@ fn encode(id: &str, name: &str, value: &Value) -> Result<String, PromptError> {
         !text.is_empty()
             && text
                 .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"_-.:/@".contains(&c))
+                .all(|c| c.is_ascii_alphanumeric() || b"_-.:/@~".contains(&c))
     };
     if !valid {
         return Err(invalid());
