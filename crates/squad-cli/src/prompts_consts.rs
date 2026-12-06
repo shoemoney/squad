@@ -40,12 +40,19 @@ RULES:
 /// Leader user message after `USER IDEA:\n<idea>\n\n`; `{N}` and `{last}` are filled in.
 pub const LEADER_INTRO: &str = r####"Below are {N} complete PRDs for this idea, written independently by different expert models. They are labelled Plan A to Plan {last} in random order.
 
-Work in this order:
-1. Review every plan as a ruthless principal engineer. Find vague requirements, weak or unmeasurable done criteria, missing edge cases, contradictions, half-specified mechanisms, and anything that drifts from what the user asked for.
-2. Choose as the base the plan whose reading of the idea is most faithful to the user's words and whose design is most sound. Do not average the plans into a compromise.
-3. Write ONE ultimate PRD on that base: take every strong requirement, test and risk from any plan that fits it, fix every weakness you found, and add what all of them missed. Make it more correct, more specific and more complete than any single plan. Add no mechanism you do not specify end to end.
+Work in this order, and show your work:
+1. Go through every plan, one at a time. For each, list what is strong and worth keeping (name the section), and what is weak, wrong, missing, contradictory, half-specified, or drifts from what the user asked for.
+2. Compare the plans on their core design choices (for example architecture, data model, payments, business model, security). For each choice, say which plan handles it best and why.
+3. Pick as the base the plan whose reading of the idea is most faithful to the user's words and whose design is most sound. Do not average the plans into a compromise.
+4. Write ONE ultimate PRD on that base: bring in every strong part you listed from the other plans where it fits, fix every weakness you found, and add what all of them missed. Make it more correct, more specific and more complete than any single plan. Add no mechanism you do not specify end to end.
 
-Use exactly the same 13-section structure and numbering as the plans. Never ask a question. Never mention Plan A, Plan B or that this was combined. Output only the final PRD in Markdown.
+Output exactly two parts and nothing else:
+# Review
+{steps 1 to 3: a short subsection per plan, then the design comparison, then the base you chose and why}
+# Ultimate PRD
+{the complete PRD, using exactly the same 13-section structure and numbering as the plans}
+
+Never ask a question. Inside the Ultimate PRD, never mention Plan A, Plan B or that it was combined.
 
 "####;
 

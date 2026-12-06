@@ -1173,10 +1173,18 @@ impl Shared {
         let cost = chain.cost;
         match chain.result {
             Ok((completion, _)) => {
-                let text = completion.text.trim().to_owned();
+                let (review, text) = prompts::parse_combine(&completion.text);
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
                 });
+                if let Some(review) = review
+                    && folder.save(&folder.combine_review_file(), &review).is_err()
+                {
+                    warning = Some(join_warning(
+                        warning,
+                        "Squad could not save the leader's review.".into(),
+                    ));
+                }
                 let path = folder.ultimate_file();
                 if folder.save(&path, &text).is_err() {
                     warning = Some(join_warning(

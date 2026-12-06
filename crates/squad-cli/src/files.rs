@@ -40,6 +40,10 @@ impl OutputDir {
     pub fn ultimate_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate.prd.md", self.name))
     }
+    /// The leader's plan-by-plan review written before the Ultimate PRD.
+    pub fn combine_review_file(&self) -> PathBuf {
+        self.path.join(format!("{}-combine-review.md", self.name))
+    }
     pub fn ultimate_v2_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate-v2.prd.md", self.name))
     }

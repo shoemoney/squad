@@ -139,6 +139,30 @@ fn heading_is(line: &str, name: &str) -> bool {
             .eq_ignore_ascii_case(name)
 }
 
+/// Split the combine answer into the leader's review and the Ultimate PRD. An answer
+/// without a '# Ultimate PRD' heading is taken whole as the PRD, with no review.
+pub fn parse_combine(answer: &str) -> (Option<String>, String) {
+    let lines: Vec<&str> = answer.lines().collect();
+    let Some(u) = lines.iter().position(|l| heading_is(l, "Ultimate PRD")) else {
+        return (None, answer.trim().to_owned());
+    };
+    let start = lines[..u]
+        .iter()
+        .position(|l| heading_is(l, "Review"))
+        .map_or(0, |r| r + 1);
+    let review = lines[start..u].join("\n").trim().to_owned();
+    let mut prd = lines[u + 1..].join("\n").trim().to_owned();
+    if prd.starts_with("```") && prd.ends_with("```") && prd.len() > 6 {
+        let inner = prd.trim_start_matches('`');
+        let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
+        prd = inner.trim_end().trim_end_matches('`').trim().to_owned();
+    }
+    if prd.is_empty() {
+        return (None, answer.trim().to_owned());
+    }
+    ((!review.is_empty()).then_some(review), prd)
+}
+
 /// Split the leader's answer into the rulings and the revised PRD.
 pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
     let lines: Vec<&str> = answer.lines().collect();
@@ -361,6 +385,31 @@ mod tests {
         assert!(leader.contains("Plan A to Plan C in random order"));
         assert!(leader.ends_with("=== Plan C ===\nthree"));
         assert!(format_repair_message("body").contains("1. Product summary; 2. Decisions made"));
+    }
+}
+
+#[cfg(test)]
+mod combine_tests {
+    use super::*;
+
+    #[test]
+    fn review_and_prd_are_split() {
+        let (review, prd) = parse_combine("# Review\n## Plan A\nstrong\n# Ultimate PRD\n## 1. Product summary\nbody");
+        assert_eq!(review.as_deref(), Some("## Plan A\nstrong"));
+        assert_eq!(prd, "## 1. Product summary\nbody");
+    }
+
+    #[test]
+    fn an_answer_without_the_heading_is_all_prd() {
+        let (review, prd) = parse_combine("## 1. Product summary\nbody\n");
+        assert!(review.is_none());
+        assert_eq!(prd, "## 1. Product summary\nbody");
+    }
+
+    #[test]
+    fn a_fenced_prd_is_unwrapped() {
+        let (_, prd) = parse_combine("# Review\nx\n# Ultimate PRD\n```markdown\n## 1. Product summary\nbody\n```");
+        assert_eq!(prd, "## 1. Product summary\nbody");
     }
 }
 
