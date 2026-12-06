@@ -242,6 +242,17 @@ async fn usage(
             _ => {}
         }
     }
+    resolve_final_records(
+        state.events.iter().filter_map(|e| match &e.content {
+            EnvelopePayload::UsageRecord(u) => Some((
+                u.work_id,
+                u.attempt,
+                u.usage.as_ref().and_then(|u| u.cost_usd),
+            )),
+            _ => None,
+        }),
+        &mut charges,
+    );
     let known = charges.values().flatten().copied().fold(0.0, |a, b| a + b);
     let unknown = charges.values().filter(|n| n.is_none()).count();
     if output.json && (interrupted || !charges.is_empty()) {
@@ -1085,6 +1096,19 @@ async fn finish_stage(
     }
 }
 
+/// A call's final usage record can sit outside the causal chain of the step that
+/// opened it, leaving only its earlier "unknown" record in view. For every call
+/// already counted, the latest record in the room wins, as in the ledger.
+fn resolve_final_records(
+    records: impl IntoIterator<Item = (WorkId, u32, Option<f64>)>,
+    charges: &mut std::collections::BTreeMap<(WorkId, u32), Option<f64>>,
+) {
+    for (work, attempt, cost) in records {
+        if let Some(slot) = charges.get_mut(&(work, attempt)) {
+            *slot = cost;
+        }
+    }
+}
 /// The charge truth for a stopped stage: when every started call has a final
 /// cost, say so with the known total; the unknown-charge paragraph is only for
 /// calls that have no final cost (or when nothing is recorded to say otherwise).
@@ -2121,5 +2145,20 @@ mod prd_fit_tests {
         assert!(text.contains("squad -r"), "{text}");
         assert!(!text.contains("Shorten the material"), "{text}");
         assert!(!text.contains("squad --help"), "{text}");
+    }
+}
+#[cfg(test)]
+mod final_record_resolution {
+    use super::*;
+    #[test]
+    fn an_unknown_record_with_a_later_final_one_counts_no_unknown() {
+        let (done, lost) = (WorkId::new(), WorkId::new());
+        let mut charges = std::collections::BTreeMap::from([((done, 1), None), ((lost, 1), None)]);
+        resolve_final_records(
+            [(done, 1, Some(0.5)), (WorkId::new(), 1, Some(9.0))],
+            &mut charges,
+        );
+        assert_eq!(charges[&(done, 1)], Some(0.5));
+        assert_eq!(charges.values().filter(|n| n.is_none()).count(), 1);
     }
 }

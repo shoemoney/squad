@@ -1368,6 +1368,9 @@ fn proves_no_dispatch(code: ErrorCode, diagnostic: &str) -> bool {
     diagnostic == "No cached model snapshot exists."
         || diagnostic.starts_with("MODEL_RETIRED:")
         || (code == ErrorCode::COST_UNKNOWN && refuses_before_dispatch(diagnostic))
+        // An approval refusal that says no call was started leaves nothing awaiting a final cost.
+        || (code == ErrorCode::COST_EXCEEDED_APPROVAL
+            && diagnostic.contains("no provider call was started"))
 }
 
 /// A cost refusal that names itself a pre-dispatch refusal: nothing was sent, so no
@@ -2024,5 +2027,18 @@ mod pre_dispatch_refusals_do_not_warn_about_started_calls {
             "A started call has no final receipt, so the cost is pending.",
         );
         assert!(text.contains("Cost unknown"), "{text}");
+    }
+}
+#[cfg(test)]
+mod approval_refusal_before_dispatch {
+    use super::*;
+    #[test]
+    fn a_share_refusal_with_no_call_started_has_no_cost_unknown_paragraph() {
+        let text = render(
+            ErrorCode::COST_EXCEEDED_APPROVAL,
+            "This saved step now needs $0.020266, above its approved $0.011064 share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
+        );
+        assert!(!text.contains("Cost unknown"), "{text}");
+        assert!(!text.contains("may remain billable"), "{text}");
     }
 }
