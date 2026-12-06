@@ -208,25 +208,26 @@ async fn sufficient_cap_admits_paid_chain() {
     );
 }
 #[tokio::test]
-async fn cap_fitting_only_tournament_continues_until_a_stage_exceeds_the_whole_cap() {
+async fn cap_fitting_only_tournament_continues_through_every_stage_that_fits() {
     let f = Fixture::open("happy").await;
     let maximum = f.maximum().await;
     let (result, _) = run(&f, args(true, Some(maximum as f64 / 1e6)), false, false).await;
     // The Tournament's whole approved ceiling used to stay committed after it
     // settled, which stopped the chain before "Blow it up". Its final charges are
-    // tiny, so the next stages now fit until one is dearer than the whole cap.
-    let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{error}");
-    assert!(error.message.contains("Negative Nancy"), "{error}");
-    assert!(
-        f.db.query_row(
-            "SELECT COUNT(*) FROM contests WHERE kind='blow_it_up'",
-            [],
-            |r| r.get::<_, i64>(0)
-        )
-        .unwrap()
-            > 0
-    );
+    // tiny, so the next stages fit. Negative Nancy's revision now thinks at Low
+    // effort, so its worst case no longer exceeds the Tournament's whole cap and
+    // the chain runs on through it.
+    assert!(matches!(result, Ok(0)), "{result:?}");
+    for kind in ["blow_it_up", "negative_nancy"] {
+        assert!(
+            f.db.query_row("SELECT COUNT(*) FROM contests WHERE kind=?", [kind], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap()
+                > 0,
+            "{kind} must have run"
+        );
+    }
 }
 
 #[tokio::test]

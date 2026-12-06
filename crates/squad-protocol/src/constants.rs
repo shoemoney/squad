@@ -80,6 +80,24 @@ pub fn patch_visible_tokens(material_bytes: u64) -> u32 {
         .max(REPLY_VISIBLE_TOKENS)
 }
 
+/// Visible allowance for a Negative Nancy revision, which rewrites the whole plan
+/// it was given plus the finding dispositions. Same sizing rule as a Patch, never
+/// below the ordinary tournament entry allowance. Quote, reservation and wire
+/// `max_tokens` all read this one number.
+pub fn nancy_revision_visible_tokens(plan_bytes: u64) -> u32 {
+    patch_visible_tokens(plan_bytes).max(TOURNAMENT_ENTRY_VISIBLE_TOKENS)
+}
+/// Longest generation budget a single sized entry may be granted.
+pub const ENTRY_GENERATION_MAX_MS: u64 = 1_800_000;
+/// Generation budget that grows with the admitted visible allowance: 5 minutes at
+/// the floor, 10 minutes at 8,192 tokens, scaling on (to 30 minutes) for the
+/// larger rewrite allowances. Router lease deadline and transport deadline both
+/// read this.
+pub fn entry_generation_timeout_ms(visible_tokens: u32) -> u64 {
+    (600_000 * u64::from(visible_tokens))
+        .div_ceil(u64::from(TOURNAMENT_ENTRY_VISIBLE_TOKENS))
+        .clamp(TOTAL_TIMEOUT_MS, ENTRY_GENERATION_MAX_MS)
+}
 /// Debate turn visible output ceiling.
 pub const DEBATE_TURN_VISIBLE_TOKENS: u32 = 2_048;
 
@@ -314,6 +332,9 @@ pub fn effective_effort(
 ) -> crate::config::ReasoningEffort {
     if *kind == crate::work::WorkKind::JudgeTournament {
         DEFAULT_FINAL_JUDGE_REASONING_EFFORT
+    } else if *kind == crate::work::WorkKind::NegativeNancyRevision {
+        // A faithful rewrite of a plan the attacks already analysed, like Patch.
+        crate::config::ReasoningEffort::Low
     } else if kind.new_mode_judge()
         || kind.census_judge()
         || kind.is_crosscheck_judge()
@@ -393,5 +414,23 @@ mod patch_allowance_tests {
             last = now;
         }
         assert_eq!(patch_visible_tokens(u64::MAX), PATCH_MAX_VISIBLE_TOKENS);
+        // A Nancy revision is never funded below today's entry allowance, and grows with the plan.
+        assert_eq!(
+            nancy_revision_visible_tokens(0),
+            TOURNAMENT_ENTRY_VISIBLE_TOKENS
+        );
+        assert_eq!(
+            nancy_revision_visible_tokens(u64::MAX),
+            PATCH_MAX_VISIBLE_TOKENS
+        );
+        assert!(nancy_revision_visible_tokens(30_000) > TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        // Its deadline keeps the 5 and 10 minute points and scales past them, bounded.
+        assert_eq!(entry_generation_timeout_ms(2_048), 300_000);
+        assert_eq!(entry_generation_timeout_ms(8_192), 600_000);
+        assert!(entry_generation_timeout_ms(20_736) > 1_000_000);
+        assert_eq!(
+            entry_generation_timeout_ms(PATCH_MAX_VISIBLE_TOKENS),
+            ENTRY_GENERATION_MAX_MS
+        );
     }
 }

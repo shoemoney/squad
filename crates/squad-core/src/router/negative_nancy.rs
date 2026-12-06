@@ -78,6 +78,7 @@ pub fn steps(
         + json_text(&setup.target).max(project(artifact(
             constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
         )));
+    let revision_visible = constants::nancy_revision_visible_tokens(setup.target.len() as u64);
     let revision_data = base + json_text(&setup.target) + u64::from(setup.rounds) * m * 6 * digest;
     let mut out = vec![];
     for n in &setup.participants {
@@ -109,7 +110,7 @@ pub fn steps(
         template: template(pack, "negative_nancy.revision")?,
         schema: schema_bytes(output_schema(&WorkKind::NegativeNancyRevision).ok_or_else(invalid)?),
         data: revision_data,
-        visible: constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+        visible: revision_visible,
         calls: 1,
         attempts: 2,
     });
@@ -806,7 +807,8 @@ fn allocate(
     };
     let ordinal = s.round;
     let visible = if kind == WorkKind::NegativeNancyRevision {
-        constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS
+        // Sized from the plan it rewrites, exactly as the quote priced it.
+        constants::nancy_revision_visible_tokens(setup.target.len() as u64)
     } else {
         ATTACK_TOKENS
     };
@@ -892,8 +894,12 @@ fn allocate(
     s.step_id = Some(step);
     for mut w in works {
         let data = stage_input(tx, s, &w.target)?;
-        let binding: ExecutorBinding =
+        let mut binding: ExecutorBinding =
             serde_json::from_value(p.settings["bindings"][w.target.to_string()].clone())?;
+        if w.kind == WorkKind::NegativeNancyRevision {
+            // The saved work carries the Low effort the quote and reservation price.
+            binding.effort = squad_protocol::config::ReasoningEffort::Low;
+        }
         let (length, output, params_json): (u32, Option<u32>, String) = tx.query_row(
             "SELECT context_length,max_output,supported_params_json FROM catalog WHERE slug=?",
             [binding.model.as_str()],

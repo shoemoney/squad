@@ -622,7 +622,7 @@ impl Work {
             )?;
         }
         let ceiling = match self.kind {
-            WorkKind::NegativeNancyRevision => constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+            WorkKind::NegativeNancyRevision => constants::PATCH_MAX_VISIBLE_TOKENS,
             WorkKind::TuneCases
             | WorkKind::TuneFreeze
             | WorkKind::TuneExecute

@@ -287,6 +287,12 @@ pub fn claim(
             .checked_add_signed(chrono::Duration::milliseconds(
                 if work.kind == WorkKind::ProbeReport || work.kind.new_mode_judge() {
                     constants::FINAL_JUDGE_DEADLINE_MS
+                } else if work.kind == WorkKind::NegativeNancyRevision {
+                    // A whole-plan rewrite is given time in proportion to its allowance.
+                    constants::entry_generation_timeout_ms(
+                        work.max_output_tokens
+                            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+                    )
                 } else {
                     constants::DEBATE_TURN_DEADLINE_MS
                 } as i64,

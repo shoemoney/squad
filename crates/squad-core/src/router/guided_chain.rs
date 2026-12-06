@@ -164,7 +164,10 @@ pub fn forecast(
     })?;
     let final_material = FollowupContent {
         question: prompt.into(),
-        plan: bounded_source(bounds::artifact(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))?,
+        // The revised plan the PRD reads is as long as the revision allowance.
+        plan: bounded_source(bounds::artifact(constants::nancy_revision_visible_tokens(
+            patched.len() as u64,
+        )))?,
         final_entries: vec![],
         findings: vec![
             retained.findings[0].clone(),

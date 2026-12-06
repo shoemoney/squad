@@ -790,3 +790,64 @@ async fn a_long_patch_and_its_failover_replacement_send_the_funded_allowance() {
     }
     f.room.shutdown().await.unwrap();
 }
+
+/// A Negative Nancy revision rewrites the whole plan it was handed, so like a
+/// Patch it is sized to that plan: the saved work, the wire `max_tokens` and the
+/// execution deadline all carry the funded allowance, at Low effort.
+#[tokio::test]
+async fn a_long_nancy_revision_sends_the_funded_allowance_at_low_effort() {
+    let f = Fixture::open("patch-length-long").await;
+    f.command("@all $tournament NO_CONSENSUS Build an authenticated service.")
+        .await;
+    f.finished("tournament", "COMPLETE").await;
+    let question = f.event("user.message", None).base.id;
+    let plan = f.event("tournament.entry", None).base.id;
+    f.follow(FollowupMode::NegativeNancy, question, plan, vec![])
+        .await;
+    f.finished("negative_nancy", "COMPLETE").await;
+    let (visible, effort, deadline_ms): (u32, String, i64) = f
+        .db
+        .query_row(
+            "SELECT w.max_output_tokens,json_extract(w.scheduling_meta,'$.binding.effort'), CAST((julianday(w.execution_deadline)-julianday((SELECT MIN(started_at) FROM attempts a WHERE a.work_id=w.work_id)))*86400000 AS INTEGER) FROM work w WHERE w.kind='negative_nancy.revision' ORDER BY w.rowid LIMIT 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    let meta_visible: u32 = f
+        .db
+        .query_row(
+            "SELECT json_extract(scheduling_meta,'$.work.maxOutputTokens') FROM work WHERE kind='negative_nancy.revision' ORDER BY rowid LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        visible > constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+        "{visible}"
+    );
+    assert_eq!(
+        meta_visible, visible,
+        "leasing reads the saved scheduling record"
+    );
+    assert_eq!(effort, "low");
+    assert!(
+        deadline_ms as u64 >= constants::entry_generation_timeout_ms(visible) - 5_000
+            && deadline_ms as u64 > constants::DEBATE_TURN_DEADLINE_MS,
+        "revision deadline {deadline_ms} ms must scale with {visible} tokens"
+    );
+    let bodies: Vec<_> = f
+        .server
+        .chat_bodies()
+        .into_iter()
+        .filter(|body| body["messages"].to_string().contains("Rewrite the WHOLE"))
+        .collect();
+    assert!(!bodies.is_empty());
+    for body in bodies {
+        assert_eq!(
+            body["max_tokens"].as_u64().unwrap(),
+            u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Low)),
+            "{body}"
+        );
+    }
+    f.room.shutdown().await.unwrap();
+}

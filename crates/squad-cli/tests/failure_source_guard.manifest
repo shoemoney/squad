@@ -16,7 +16,7 @@ squad-agents/src/agents/probe.rs|09c1458bec7f08fc|1
 squad-agents/src/agents/rank.rs|320789757def7036|1
 squad-agents/src/agents/readback.rs|594b2626cc066a34|1
 squad-agents/src/agents/survey.rs|c6162328adc2bdc0|1
-squad-agents/src/agents/tournament.rs|ce290500c0d1db10|1
+squad-agents/src/agents/tournament.rs|c18b34ead96b16e6|1
 squad-agents/src/agents/trace.rs|bddbcf9988c793c5|1
 squad-agents/src/agents/tune.rs|6305e1b56f64a5e8|1
 squad-agents/src/catalog/mod.rs|8a08b66fd310aeb4|1
@@ -231,13 +231,13 @@ squad-core/src/router/free_quota.rs|cdebdb2050b22de0|1
 squad-core/src/router/free_quota_tests.rs|19e499f9df6bf999|1
 squad-core/src/router/fresh.rs|57221aa5d7a219fa|1
 squad-core/src/router/grill.rs|11b0c2e7a718307a|1
-squad-core/src/router/guided_chain.rs|83ac775d3fa15c00|1
+squad-core/src/router/guided_chain.rs|852394559fcdd12c|1
 squad-core/src/router/held_cancel.rs|968c59c93f8d9ca4|1
 squad-core/src/router/held_cancel_tests.rs|b28e8145d0e7038e|1
 squad-core/src/router/held_quote_tests.rs|161fb90f582f50f0|1
 squad-core/src/router/human.rs|b8f4105ee19a613c|1
 squad-core/src/router/mod.rs|9d67236ba6ee81b6|1
-squad-core/src/router/negative_nancy.rs|1b723e76e5688704|1
+squad-core/src/router/negative_nancy.rs|694bb4996dd6a129|1
 squad-core/src/router/negotiate.rs|594bacb425139654|1
 squad-core/src/router/observability_tests.rs|e05e48cf54c3d923|1
 squad-core/src/router/ordinary_render.rs|48c2a2399110a6c4|1
@@ -297,7 +297,7 @@ squad-protocol/src/blow_it_up.rs|8b8d51704ddce6ab|1
 squad-protocol/src/capabilities.rs|2b39cedf3f2360db|1
 squad-protocol/src/census.rs|ac73f490bc183258|1
 squad-protocol/src/config.rs|18605a1e483c3bf3|1
-squad-protocol/src/constants.rs|105e20451126a051|1
+squad-protocol/src/constants.rs|b9968b8fc24424fb|1
 squad-protocol/src/contest.rs|53d00c4f333c089d|1
 squad-protocol/src/crosscheck.rs|40106c5ac6c81644|1
 squad-protocol/src/cursor.rs|3a96ee4fdfd03659|1
@@ -346,8 +346,8 @@ squad-protocol/src/trace.rs|1b3c9185e4beb477|1
 squad-protocol/src/tune.rs|eccdeacd07e4f470|1
 squad-protocol/src/validation.rs|2f0f5d116a9fcccc|1
 squad-protocol/src/verdict.rs|a58c17d035a17b6e|1
-squad-protocol/src/work.rs|d5f95950a42ee0eb|1
-squad-store/src/accounting.rs|1d8eff98aec3d830|1
+squad-protocol/src/work.rs|85fdae9644e5533a|1
+squad-store/src/accounting.rs|ef7ab5af4ffff979|1
 squad-store/src/accounting/admission.rs|d6185582bf9348cb|1
 squad-store/src/accounting/capped_budget.rs|962320b4a850a68d|1
 squad-store/src/accounting/native_pacing.rs|05c757183c820c80|1
@@ -376,7 +376,7 @@ squad-store/src/free_quota.rs|5b0bca5d63c3d3ca|1
 squad-store/src/grill.rs|0781cfb677b21ccf|1
 squad-store/src/history.rs|c3e4345057b959d8|1
 squad-store/src/judge_repairs.rs|22cad63a039f619b|1
-squad-store/src/leases.rs|4af16e770bc2227b|1
+squad-store/src/leases.rs|6a164fd194b68a21|1
 squad-store/src/lib.rs|0bb4fd935a40f1cb|1
 squad-store/src/migration_recovery.rs|722f39d3c059d4df|1
 squad-store/src/model_ping.rs|5c6e86467efaccd7|1

@@ -1397,8 +1397,10 @@ fn patch_pool(
     grant: &dyn Fn(&ExecutorBinding) -> ExecutionGrant,
     input_bound: Option<u64>,
 ) -> Result<i64> {
+    // A Nancy revision is the same whole-plan rewrite and its stage quote prices the
+    // same dearest-author pool.
     let patch: bool = db.query_row(
-        "SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL FROM work WHERE work_id=?",
+        "SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL OR kind='negative_nancy.revision' FROM work WHERE work_id=?",
         [work.work_id.to_string()],
         |r| r.get(0),
     )?;

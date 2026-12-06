@@ -2,9 +2,7 @@
 use super::*;
 /// Generation budget grows with the admitted visible allowance: 5–10 minutes.
 pub fn generation_timeout_ms(visible_tokens: u32) -> u64 {
-    (600_000 * u64::from(visible_tokens.min(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)))
-        .div_ceil(u64::from(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))
-        .max(constants::TOTAL_TIMEOUT_MS)
+    constants::entry_generation_timeout_ms(visible_tokens)
 }
 
 pub fn entry(
