@@ -2142,3 +2142,71 @@ async fn sigterm_mid_stage_pauses_like_sigint_and_resume_discloses_the_possible_
     );
     assert_eq!(server.chat_bodies().len(), posts, "nothing was resent");
 }
+
+#[tokio::test]
+async fn replay_after_the_quote_expired_requotes_instead_of_adopting_the_stale_tournament() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let refused = command(root.path(), &server)
+        .args(["run", "plan", "Plan a tiny pomodoro timer CLI.", "--json"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(8), "{refused:?}");
+    // Age the pending Tournament past its ten minute quote, in the column the
+    // expiry sweeps read and in the stored plan the confirmation checks.
+    let db = rusqlite::Connection::open(saved_plan_path(root.path()).with_file_name("squad.db"))
+        .unwrap();
+    let past = "2020-01-01T00:00:00+00:00";
+    let (plan_json, plan_id): (String, String) = db
+        .query_row(
+            "SELECT plan_json, plan_id FROM contests WHERE active=1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    let mut plan: serde_json::Value = serde_json::from_str(&plan_json).unwrap();
+    fn age(value: &mut serde_json::Value, past: &str) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, inner) in map.iter_mut() {
+                    if key == "expiresAt" || key == "expires_at" {
+                        *inner = serde_json::json!(past);
+                    } else {
+                        age(inner, past);
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(|i| age(i, past)),
+            _ => {}
+        }
+    }
+    age(&mut plan, past);
+    db.execute(
+        "UPDATE contests SET plan_json=?, expires_at=? WHERE plan_id=?",
+        rusqlite::params![plan.to_string(), past, plan_id],
+    )
+    .unwrap();
+    drop(db);
+    let replay = command(root.path(), &server)
+        .args(["-r", "run", "plan", "--json", "--yes", "--max-usd", "50000"])
+        .output()
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&replay.stdout);
+    let err = String::from_utf8_lossy(&replay.stderr);
+    assert!(
+        !text.contains("nknown charge")
+            && !text.contains("possible")
+            && !err.contains("nknown charge"),
+        "a stale quote must not strand the stage as an unknown charge: {text}\n{err}"
+    );
+    assert!(
+        text.contains("cost.quote"),
+        "a fresh quote must be shown: {text}"
+    );
+    assert_eq!(replay.status.code(), Some(0), "{text}\n{err}");
+    assert!(!server.chat_bodies().is_empty());
+}

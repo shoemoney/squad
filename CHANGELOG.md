@@ -50,7 +50,6 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - A plain question typed without a recipient now goes to `@all`, as the composer placeholder says, and the sent line shows `@all`. Cost approval is unchanged.
 - The guided participant prompt accepts model numbers separated by spaces or commas (`1 2` or `1,2`) and shows that syntax.
 - The result reader footer lists `g/G` for top and bottom.
-- A finished run on free models no longer shows a "Cost unknown" notice. A call with a possible charge still does.
 
 ### Headless/CLI
 

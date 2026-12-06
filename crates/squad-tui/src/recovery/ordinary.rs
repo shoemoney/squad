@@ -121,7 +121,12 @@ pub fn accounting(app: &App, work: WorkId) -> String {
             || {
                 // A refusal before dispatch records an attempt ordinal but never
                 // starts a provider call, so the ledger charge is known to be zero.
+                // Only when no attempt of this work item has a usage record: an
+                // earlier attempt may have been sent and billed.
                 let refused_before_dispatch = usage.is_none()
+                    && !app.session.snapshot.events.iter().any(|e| {
+                        matches!(&e.content, EnvelopePayload::UsageRecord(r) if r.work_id == work)
+                    })
                     && state.is_some_and(|s| {
                         s.status == WorkStatus::Failed
                             && s.error.as_ref().is_some_and(|e| {

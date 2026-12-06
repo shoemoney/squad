@@ -166,15 +166,17 @@ fn finished_uncosted_call(slug: &str) -> squad_protocol::CommittedEnvelope {
     }
 }
 #[test]
-fn finished_free_calls_without_a_receipt_cost_raise_no_unknown_cost_notice() {
+fn old_free_unpriced_calls_never_hide_a_paid_unknown_call_today() {
+    // Session history holds a settled free call from an earlier day; today's
+    // single unknown call is a paid one. The notice must stay visible.
     let mut app = app();
     app.session.snapshot.daily_spend.unknown_calls = 1;
     app.session
         .snapshot
         .events
         .push(finished_uncosted_call("fixture/model"));
-    assert!(!app.accounting_visible());
-    assert!(!screen(&mut app).join("\n").contains("Cost unknown"));
+    assert!(app.accounting_visible());
+    assert!(screen(&mut app).join("\n").contains("Cost unknown"));
 }
 #[test]
 fn finished_paid_calls_without_a_receipt_cost_still_raise_the_unknown_cost_notice() {

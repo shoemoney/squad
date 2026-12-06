@@ -83,20 +83,28 @@ pub async fn stop_and_report<R: RoomApi>(
 }
 
 /// Resolves on SIGINT or, on Unix, SIGTERM, so service managers and `kill` pause
-/// durable work exactly as Ctrl+C does instead of leaving it mid-flight.
-pub async fn interrupted() -> std::io::Result<()> {
+/// durable work exactly as Ctrl+C does instead of leaving it mid-flight. The
+/// handlers are installed when this is called, not when the future is first
+/// polled, so a signal that arrives while the room is still opening is kept.
+/// Create it once and pass it down; a second listener would miss that signal.
+pub fn interrupted() -> impl std::future::Future<Output = std::io::Result<()>> {
     #[cfg(unix)]
-    {
-        let mut terminate =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
-        tokio::select! {
-            result = tokio::signal::ctrl_c() => result,
-            _ = terminate.recv() => Ok(()),
+    let terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate());
+    #[cfg(unix)]
+    let interrupt = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt());
+    async move {
+        #[cfg(unix)]
+        {
+            let (mut terminate, mut interrupt) = (terminate?, interrupt?);
+            tokio::select! {
+                _ = interrupt.recv() => Ok(()),
+                _ = terminate.recv() => Ok(()),
+            }
         }
-    }
-    #[cfg(not(unix))]
-    {
-        tokio::signal::ctrl_c().await
+        #[cfg(not(unix))]
+        {
+            tokio::signal::ctrl_c().await
+        }
     }
 }
 

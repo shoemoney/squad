@@ -585,7 +585,7 @@ fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError
                     "Stage worst case {exact} exceeds the remaining --max-usd allowance. No new work started for this stage; nothing was sent."
                 ),
                 "Start over with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap> (a new plan runs every stage again, so stages already completed here are re-run and charged again)",
-                "Keep what is saved: squad export room (resuming keeps the lower of the saved and requested cap, so it will not raise this one)",
+                "Keep what is saved: squad export room (a resume can raise the cap only while no stage has been approved or charged; after that it keeps the lower of the saved and requested cap)",
             ),
         ));
     }
@@ -984,8 +984,14 @@ async fn execute(
         return Err(damaged_plan("it has a repeated or out-of-order stage"));
     }
     // A cap saved by a refused first run authorized nothing; the replay's own
-    // explicit cap replaces it. Once any stage was approved, only a lower cap applies.
-    let nothing_approved = job.steps.iter().all(|step| step.authorized.is_none());
+    // explicit cap replaces it. Once any stage was approved or charged, only a lower cap applies.
+    let nothing_charged = !checked_state(&room.room)
+        .await?
+        .events
+        .iter()
+        .any(|event| matches!(event.content, EnvelopePayload::UsageRecord(_)));
+    let nothing_approved =
+        nothing_charged && job.steps.iter().all(|step| step.authorized.is_none());
     job.max_usd = match (job.max_usd, args.max_usd) {
         (Some(_), Some(requested)) if nothing_approved => Some(requested),
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
@@ -1132,7 +1138,29 @@ async fn execute(
         let before = checked_state(&room.room)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
-        let has_events = !crate::causal::related(&before.events, id).is_empty();
+        let mut id = id;
+        let mut has_events = !crate::causal::related(&before.events, id).is_empty();
+        // A refusal can be replayed long after the quote expired. An expired
+        // Tournament cannot be confirmed, so adopting it would ask consent for a
+        // stale quote and then strand the stage. Cancel it and start the stage
+        // again under a fresh cursor with a new quote and new consent.
+        if stage == 0
+            && has_events
+            && let Some(ref expired @ PendingPreflight::Contest(ref preflight)) =
+                cost::pending(&room.room, id).await
+            && preflight.expires_at <= chrono::Utc::now()
+        {
+            cost::accepted(&cost::resolve(&room.room, &expired, false).await)
+                .map_err(|error| stage_unsent(STAGE_TITLES[stage], error))?;
+            job.steps[index] = Step {
+                stage,
+                id: EventId::new(),
+                authorized: None,
+            };
+            save(&path, &job)?;
+            id = job.steps[index].id;
+            has_events = false;
+        }
         // A Tournament refused before approval stays pending under this cursor
         // and is the room's active contest. Resuming adopts it: parsing the
         // goal again would only report that a Tournament is already running.
@@ -1275,7 +1303,12 @@ async fn execute(
         job.steps[index].authorized = Some(usd);
         save(&path, &job)?;
         if let Some(p) = p {
-            cost::accepted(&cost::resolve(&room.room, &p, true).await)?;
+            // The approved amount stays saved only if the confirmation lands.
+            if let Err(error) = cost::accepted(&cost::resolve(&room.room, &p, true).await) {
+                job.steps[index].authorized = None;
+                save(&path, &job)?;
+                return Err(stage_unsent(STAGE_TITLES[stage], error));
+            }
         } else if !has_events
             && stage == 2
             && let Some(request) = request
