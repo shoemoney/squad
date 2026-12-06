@@ -141,11 +141,17 @@ pub(crate) fn try_next(
         .unwrap_or_default();
     let mut eligible = Vec::new();
     let mut budget_blocked = 0usize;
+    // Work selected as free may not silently move to a paid model: dispatch
+    // refuses that class change, so offering it would only fail after the
+    // original error was replaced by INVALID_STATE_TRANSITION.
+    let selected_free = meta.get("selectedPriceClass").and_then(|v| v.as_str()) == Some("free");
     for (mut recent, nick, mut model) in ranked {
+        let mut approved_paid = false;
         // A paid continuation uses its approved variants for replacement seats
         // too; their free counterparts still share the exhausted account quota.
         if !quota && let Some(paid) = paid_map.get(&model).and_then(|value| value.as_str()) {
             model = paid.to_owned();
+            approved_paid = true;
             recent = recently_failed(tx, &model, group.accepted_at)?;
         }
         if tried.contains(&model) {
@@ -166,6 +172,9 @@ pub(crate) fn try_next(
         let free = pricing.is_some_and(|raw| {
             serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
         });
+        if selected_free && !quota && !free && !approved_paid {
+            continue;
+        }
         // Automatic Patch recovery stays in the admitted pricing class. An
         // explicit model change starts a newly checked request on that roster.
         if patch {

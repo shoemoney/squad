@@ -51,11 +51,11 @@ squad-cli/src/doctor.rs|825541ce5b9d3d4a|1
 squad-cli/src/explain.rs|32672ac170628e44|1
 squad-cli/src/export.rs|2fbd5d78a9352799|1
 squad-cli/src/failure.rs|ece25f2768d926f5|1
-squad-cli/src/interruption.rs|88b1719a7961ec79|1
+squad-cli/src/interruption.rs|647b2a4bc5f0f159|1
 squad-cli/src/lib.rs|e7e348390de0ee66|1
 squad-cli/src/lifecycle.rs|ac9f7cfd41b678c0|1
 squad-cli/src/logging.rs|3bd94e8510925dbf|1
-squad-cli/src/main.rs|332d71da581cc547|1
+squad-cli/src/main.rs|61b1ab685155f196|1
 squad-cli/src/material.rs|76e9070428f3dd2a|1
 squad-cli/src/mcp/backend.rs|5a3a21fdb08216ad|1
 squad-cli/src/mcp/backend/modes.rs|0742f87ec25a5d2b|1
@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|8d8445c9a5c70c7d|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|f76541a64a1a4cc8|1
+squad-cli/src/plan.rs|24623b42933f950f|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -91,10 +91,10 @@ squad-core/src/admission/authority_nonstream.rs|4d06feee19eaad74|1
 squad-core/src/admission/authority_tests.rs|8fc3b40b97f79fb8|1
 squad-core/src/admission/capability_docs.rs|8805bb933fdec3b2|1
 squad-core/src/admission/contract.rs|7cfc6eba4edb7575|1
-squad-core/src/admission/dispatch_owner.rs|6ee414b5a056daa2|1
+squad-core/src/admission/dispatch_owner.rs|790a67533d3aec16|1
 squad-core/src/admission/identity.rs|69e7f15e5290391c|1
 squad-core/src/admission/lifecycle.rs|5b7c8cd461c25388|1
-squad-core/src/admission/lifecycle_tests.rs|84c8a1fc51acd7c3|1
+squad-core/src/admission/lifecycle_tests.rs|0afc50744c04e9ee|1
 squad-core/src/admission/native_pacing_clock_tests.rs|28317f6b91d48f66|1
 squad-core/src/admission/native_sends.rs|b8f323b7a0591f78|1
 squad-core/src/admission/native_sends_tests.rs|15db20eb21bdbbc2|1
@@ -220,9 +220,9 @@ squad-core/src/router/decide.rs|9901ea3dc9964613|1
 squad-core/src/router/ephemeral.rs|9514909af8d90049|1
 squad-core/src/router/executor.rs|492cc359f8841983|1
 squad-core/src/router/expected_cost.rs|50cbeb42504eac19|1
-squad-core/src/router/failover.rs|1a8eb38733b9139e|1
+squad-core/src/router/failover.rs|6ee52140ce521b44|1
 squad-core/src/router/failover_resume_tests.rs|51a26be2915ec663|1
-squad-core/src/router/failover_tests.rs|6c123d4e7f7ec25f|1
+squad-core/src/router/failover_tests.rs|77d596ce8c53532b|1
 squad-core/src/router/followup_prd_route_tests.rs|38e6bda969100109|1
 squad-core/src/router/followups.rs|2c1c633558bbed7e|1
 squad-core/src/router/forecast.rs|0404b36858bb8b3d|1
@@ -488,7 +488,7 @@ squad-tui/src/readiness_admission.rs|b976877c392a244c|1
 squad-tui/src/recovery.rs|7da3447faad2e6a0|1
 squad-tui/src/recovery/debate.rs|e7977d78775416d0|1
 squad-tui/src/recovery/enter_policy.rs|c12890d852167d3b|1
-squad-tui/src/recovery/ordinary.rs|ba099e486e1abd20|1
+squad-tui/src/recovery/ordinary.rs|0252966175a7ae0b|1
 squad-tui/src/review_state.rs|e9d4fcb01e272b63|1
 squad-tui/src/room_adapter.rs|b5f04be155a1e8e3|1
 squad-tui/src/save.rs|e3290da5c45aec7a|1

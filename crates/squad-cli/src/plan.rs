@@ -134,7 +134,7 @@ pub async fn run(
     args: &Plan,
     output: &mut Output<'_>,
 ) -> Result<u8, PlanFailure> {
-    run_until(room, args, output, None, tokio::signal::ctrl_c()).await
+    run_until(room, args, output, None, crate::interruption::interrupted()).await
 }
 pub async fn run_until(
     room: &DeferredRoom,
@@ -877,7 +877,8 @@ async fn execute(
         })
         .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
         .map_err(|_| cost::unknown())?;
-    let signature = json!({"templates":templates,"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars});
+    let signature = plan_signature(room, &state, &templates, false);
+    let legacy_signature = plan_signature(room, &state, &templates, true);
     let mut job = match std::fs::read(&path) {
         Ok(bytes) => serde_json::from_slice::<Job>(&bytes)
             .map_err(|_| damaged_plan("it cannot be decoded"))?,
@@ -922,7 +923,7 @@ async fn execute(
     if !valid || job.version != 1 {
         return Err(damaged_plan("its stages or prices are invalid"));
     }
-    if job.signature != signature {
+    if job.signature != signature && job.signature != legacy_signature {
         return Err(labelled_failure(
             ErrorCode::CONFIG_INVALID,
             "The saved plan's prices, model mapping or settings changed since it was saved. Nothing was sent.",
@@ -968,7 +969,11 @@ async fn execute(
     {
         return Err(damaged_plan("it has a repeated or out-of-order stage"));
     }
+    // A cap saved by a refused first run authorized nothing; the replay's own
+    // explicit cap replaces it. Once any stage was approved, only a lower cap applies.
+    let nothing_approved = job.steps.iter().all(|step| step.authorized.is_none());
     job.max_usd = match (job.max_usd, args.max_usd) {
+        (Some(_), Some(requested)) if nothing_approved => Some(requested),
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
         (saved, requested) => saved.or(requested),
     };
@@ -1110,15 +1115,26 @@ async fn execute(
             stage += 1;
             continue;
         }
-        let request = request(&room.room, &job, stage, id)
-            .await
-            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         let before = checked_state(&room.room)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         let has_events = !crate::causal::related(&before.events, id).is_empty();
-        let patch_source = match &request {
-            Request::FollowupStart { source, .. } if !has_events && stage == 2 => Some(source),
+        // A Tournament refused before approval stays pending under this cursor
+        // and is the room's active contest. Resuming adopts it: parsing the
+        // goal again would only report that a Tournament is already running.
+        let request = if stage == 0 && has_events {
+            None
+        } else {
+            Some(
+                request(&room.room, &job, stage, id)
+                    .await
+                    .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?,
+            )
+        };
+        let patch_source = match request.as_ref() {
+            Some(Request::FollowupStart { source, .. }) if !has_events && stage == 2 => {
+                Some(source)
+            }
             _ => None,
         };
         let patch_bound = if let Some(source) = patch_source {
@@ -1132,7 +1148,7 @@ async fn execute(
         if !has_events
             && matches!(stage, 1 | 3)
             && remaining.is_some()
-            && let Request::FollowupStart { source, .. } = &request
+            && let Some(Request::FollowupStart { source, .. }) = request.as_ref()
         {
             let usd = quote_followup(room, source)
                 .await
@@ -1146,10 +1162,9 @@ async fn execute(
             }
         }
 
-        let result = if !has_events && stage != 2 {
-            Some(room.room.submit(request.clone()).await)
-        } else {
-            None
+        let result = match request.clone() {
+            Some(request) if !has_events && stage != 2 => Some(room.room.submit(request).await),
+            _ => None,
         };
         if let Some(RequestResult::PendingConfirmation {
             preflight: PendingPreflight::Question(review),
@@ -1244,7 +1259,10 @@ async fn execute(
         save(&path, &job)?;
         if let Some(p) = p {
             cost::accepted(&cost::resolve(&room.room, &p, true).await)?;
-        } else if !has_events && stage == 2 {
+        } else if !has_events
+            && stage == 2
+            && let Some(request) = request
+        {
             cost::accepted(&room.room.submit(request).await)?;
         }
         let ids = room.gate.owned(&room.room, id).await?;
@@ -1320,6 +1338,49 @@ async fn execute(
         .map_err(io_error)?;
     }
     Ok(0)
+}
+
+/// Fingerprint of everything that prices or routes a saved plan. Only the models
+/// this room can call (members, judge and their free variants) are pinned; an
+/// unrelated catalog addition or price change must not strand a finished or
+/// paused plan. `whole_catalog` reproduces the older, broader fingerprint so
+/// plans saved before this change still resume.
+fn plan_signature(
+    room: &DeferredRoom,
+    state: &crate::adapter::State,
+    templates: &std::collections::BTreeMap<String, String>,
+    whole_catalog: bool,
+) -> Value {
+    let snapshot = room.gate.snapshot();
+    let models: std::collections::BTreeMap<_, _> = if whole_catalog {
+        snapshot.catalog.models.clone()
+    } else {
+        let mut relevant = std::collections::BTreeSet::new();
+        for pinned in snapshot
+            .members
+            .iter()
+            .chain(std::iter::once(&snapshot.judge))
+        {
+            for id in [
+                Some(pinned.configured.as_str()),
+                pinned.model.as_ref().map(|m| m.id.as_str()),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                let base = id.strip_suffix(":free").unwrap_or(id);
+                relevant.extend([id.to_owned(), base.to_owned(), format!("{base}:free")]);
+            }
+        }
+        snapshot
+            .catalog
+            .models
+            .iter()
+            .filter(|(id, _)| relevant.contains(*id))
+            .map(|(id, model)| (id.clone(), model.clone()))
+            .collect()
+    };
+    json!({"templates":templates,"models":models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars})
 }
 
 fn stage_failure(stage: &str, error: RoomError) -> PlanFailure {

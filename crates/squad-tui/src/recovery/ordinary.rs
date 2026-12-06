@@ -2,6 +2,7 @@ use crate::app::App;
 use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{
     EnvelopePayload, RecoveryAction, RecoveryDecision, RecoveryOption, UsageOutcome, WorkId,
+    WorkStatus,
 };
 
 pub(super) fn ensure(app: &mut App) {
@@ -117,7 +118,22 @@ pub fn accounting(app: &App, work: WorkId) -> String {
         .and_then(|u| u.cost_usd)
         .filter(|n| n.is_finite() && *n >= 0.0)
         .map_or_else(
-            || "unknown".into(),
+            || {
+                // A refusal before dispatch records an attempt ordinal but never
+                // starts a provider call, so the ledger charge is known to be zero.
+                let refused_before_dispatch = usage.is_none()
+                    && state.is_some_and(|s| {
+                        s.status == WorkStatus::Failed
+                            && s.error.as_ref().is_some_and(|e| {
+                                e.text.as_str().contains("no provider call was started")
+                            })
+                    });
+                if refused_before_dispatch {
+                    human_usd(0.0, MoneyRounding::Nearest)
+                } else {
+                    "unknown".into()
+                }
+            },
             |n| human_usd(n, MoneyRounding::Nearest),
         );
     let events = &app.session.snapshot.events;

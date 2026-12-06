@@ -1151,7 +1151,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     };
                     if let Some(plan) = &plan {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::PlanPing)));}
-                        let interrupt = tokio::signal::ctrl_c();
+                        let interrupt = squad_cli::interruption::interrupted();
                         tokio::pin!(interrupt);
                         let room = tokio::select! {
                             biased;

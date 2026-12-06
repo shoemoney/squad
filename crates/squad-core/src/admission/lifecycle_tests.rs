@@ -743,6 +743,30 @@ async fn upstream_pool_429_without_free_authority_keeps_charge_unresolved() {
     assert_eq!(row, ("unknown".into(), 429, false));
 }
 
+#[tokio::test]
+async fn upstream_pool_429_on_a_zero_priced_wire_settles_zero_instead_of_staying_unknown() {
+    use squad_agents::openrouter::{ProviderFailureKind, TransportError};
+
+    let raw = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"is_byok":false,"limit_source":"upstream_provider_shared_pool","provider_name":"Baidu","raw":"Model temporarily rate-limited upstream. Please retry shortly."}}}"#;
+    let proof = authentic_http_proof_for(429, raw).await;
+    let rejected = TransportError::Failure {
+        kind: ProviderFailureKind::RateLimited,
+        status: Some(429),
+        message: "Provider returned error".into(),
+        raw: raw.into(),
+    };
+    let mut db = database("sending");
+    let tx = db.transaction().unwrap();
+    let settlement =
+        record_http_rejection_in(&tx, "start", &rejected, false, Some(&proof), true).unwrap();
+    tx.commit().unwrap();
+    assert!(settlement.retry_safe);
+    let state: String = db
+        .query_row("SELECT state FROM admission_starts", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(state, "settled");
+}
+
 async fn authentic_http_proof() -> squad_agents::openrouter::HttpRejectionProof {
     authentic_http_proof_for(429, r#"{"error":{"code":429,"message":"Rate limited"}}"#).await
 }
