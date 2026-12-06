@@ -1,1 +1,0 @@
-Missing <worktree>/target/debug/squad. Build first: cargo build -p squad-cli --bin squad --example mock_openrouter

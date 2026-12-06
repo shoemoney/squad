@@ -1,2 +1,0 @@
-Unknown command; did you mean /continue? See /help.
-Try: /continue

@@ -4,6 +4,21 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Step 1: start over, light
+
+Squad now does one thing. You type what you want to build; six models write a PRD at the same time; the Squad Leader combines them into one Ultimate PRD.
+
+- **One flow.** `squad` opens on "What do you want to build?". A results screen has a tab per member plus "Combine → Ultimate PRD"; Tab/Shift-Tab or the arrows move, Enter opens a PRD in a scrolling full-screen reader, Esc goes back. A tab shows live progress, then the PRD, or the reason it failed. One failure never blocks the others.
+- **Saved as they land.** Every PRD is written to `./squad-prds/<idea>/<idea>-<member>.prd.md` the moment it arrives, the Ultimate PRD as `<idea>-ultimate.prd.md`. A second run with the same idea uses `<idea>-2`, `<idea>-3`, and so on.
+- **13 sections checked.** A PRD missing sections gets one repair by a cheap model; if the repair would shorten it, the original is kept and a warning shows.
+- **Money.** The worst-case price is shown, and approval is asked, before the six calls and again before the combine. Actual cost is shown afterwards. `SQUAD_DAILY_MAX_USD` is a hard cap. A call whose outcome is unknown is never resent and stays counted at its maximum.
+- **New configuration.** Six `SQUAD_MODEL_<NAME>` members, `SQUAD_JUDGE_MODEL` and `SQUAD_FORMAT_MODEL`, all `~...-latest` aliases priced from OpenRouter's own listing. `squad setup` writes this file.
+- **Removed.** All 19 modes and their `$commands`, `squad run plan`, sessions and resume, the MCP server, export, the catalog and ping machinery, the old setup wizard and every test and script that only guarded them. Deleted, not hidden: git history keeps them (branch `archive/full-squad-1.0`; see `docs/steps/parked.md`).
+- **Kept.** Themes, banner, colours, motion effects and layout; `setup`, `doctor`, `theme`, `--version`, `--help`.
+- **Smaller.** Two crates instead of seven, about 10,000 lines of Rust instead of about 500,000, and no SQLite or syntax-highlighting dependencies.
+
 ## [1.0.0] - 2026-12-05
 
 Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from 0.9.0-beta.1 plus the money-safety work below.

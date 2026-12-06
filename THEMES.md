@@ -13,7 +13,7 @@ and local files without needing credentials or opening a room.
 ## Credits
 
 Palette sources and licence declarations were checked on 2026-12-01. Hex values
-are stored in `crates/squad-tui/src/theme/builtins.rs`. One Dark publishes HSL;
+are stored in `crates/squad-ui/src/theme/builtins.rs`. One Dark publishes HSL;
 its values are converted to sRGB by rounding each channel to the nearest byte.
 Upstream licence notices are retained in [docs/licenses/themes](docs/licenses/themes).
 

@@ -1,3 +1,0 @@
-Next (recommended): squad --theme <name>
-Create a theme: squad theme new my-theme --from dracula
-Done: this command has exited.

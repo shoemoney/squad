@@ -133,7 +133,7 @@ The PRD below must use exactly these 13 numbered top-level sections: {list}. Reo
 - Format repair model: DeepSeek Flash ($0.20 per million output tokens), not Gemini Flash ($7.50).
 - Save path: `./squad-prds/<idea>/<idea>-<model>.prd.md`.
 - Expected cost per idea at today's OpenRouter prices: about $4-8 (six PRDs $2-4, Fable combine $2-4).
-- Removing the 19 modes in step 1 means making them unreachable (commands, menus, parser, `run plan`). Deleting their code is a separate clean-up once step 1 works, so the visual shell is never broken mid-way.
+- Step 1 deletes the 19 modes, `run plan`, MCP, export and every other feature step 1 does not use, instead of hiding them (decided 2026-12-06). Git history is the archive: branch `archive/full-squad-1.0`. The visual identity (themes, banner, colours, motion, layout) is kept. See `docs/steps/parked.md` for features to bring back later.
 
 ## Generation settings (learned the hard way)
 
