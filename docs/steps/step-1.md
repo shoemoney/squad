@@ -230,3 +230,6 @@ Revision B makes three changes:
 - Section 1 becomes "Product summary", and the leader picks the most faithful and sound plan as its base instead of the "strongest creative direction".
 
 Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy approved it the same day. Definition of done for step 1 now includes: the Ultimate beats the best plain single-model answer on the ladder.
+
+## Reasoning effort (Jeremy, 2026-12-06)
+Members write their PRDs at **low** reasoning effort (also their Blow it up attacks and format repairs). The Squad Leader (Opus) combines and rules at **high**. Before this, every call used medium. Constants `MEMBER_EFFORT` and `LEADER_EFFORT` live in `money.rs`.

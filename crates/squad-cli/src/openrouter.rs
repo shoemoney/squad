@@ -170,7 +170,8 @@ pub struct ChatRequest {
     pub system: Option<String>,
     pub user: String,
     pub max_tokens: u64,
-    pub reasoning: bool,
+    /// Reasoning effort to ask for ("low", "high"), or none for models without reasoning.
+    pub reasoning: Option<&'static str>,
     /// Per-million-token ceiling sent as `provider.max_price`.
     pub max_price: Option<(f64, f64, f64)>,
 }
@@ -189,8 +190,8 @@ impl ChatRequest {
             "usage": {"include": true},
             "plugins": [{"id":"web","enabled":false}],
         });
-        if self.reasoning {
-            body["reasoning"] = json!({"effort":"medium"});
+        if let Some(effort) = self.reasoning {
+            body["reasoning"] = json!({ "effort": effort });
         }
         if let Some((prompt, completion, request)) = self.max_price {
             body["provider"] =

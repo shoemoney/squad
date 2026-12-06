@@ -33,7 +33,7 @@ pub struct CallPlan {
     pub max_tokens: u64,
     pub max_micros: Micros,
     pub free: bool,
-    pub reasoning: bool,
+    pub reasoning: Option<&'static str>,
     pub max_price: (f64, f64, f64),
 }
 impl CallPlan {
@@ -54,12 +54,27 @@ pub fn input_tokens(chars: usize) -> u64 {
     chars as u64 / 3 + 64
 }
 
+/// Members write their PRDs (and attacks, and format repairs) at low reasoning effort.
+pub const MEMBER_EFFORT: &str = "low";
+/// The Squad Leader combines and rules at high reasoning effort.
+pub const LEADER_EFFORT: &str = "high";
+
 pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, String> {
-    plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS)
+    plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS, MEMBER_EFFORT)
 }
 
-/// [`plan_call`] with a different output ceiling (the leader's combine gets the model's full limit).
-pub fn plan_call_capped(info: &ModelInfo, input_chars: usize, cap: u64) -> Result<CallPlan, String> {
+/// A Squad Leader call: the usual output ceiling at [`LEADER_EFFORT`].
+pub fn plan_leader_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, String> {
+    plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS, LEADER_EFFORT)
+}
+
+/// [`plan_call`] with a chosen output ceiling and reasoning effort.
+pub fn plan_call_capped(
+    info: &ModelInfo,
+    input_chars: usize,
+    cap: u64,
+    effort: &'static str,
+) -> Result<CallPlan, String> {
     let input = input_tokens(input_chars);
     let safety = 1024.max(info.context_length / 20);
     let available = info
@@ -87,7 +102,7 @@ pub fn plan_call_capped(info: &ModelInfo, input_chars: usize, cap: u64) -> Resul
         max_tokens,
         max_micros: usd_up(usd),
         free: info.is_free(),
-        reasoning: info.supports_reasoning,
+        reasoning: info.supports_reasoning.then_some(effort),
         max_price: (
             per_million(info.prompt),
             per_million(info.output_rate()),

@@ -142,7 +142,7 @@ async fn six_parallel_requests_carry_the_exact_prompts() {
     for body in &bodies {
         assert_eq!(body["stream"], true);
         assert_eq!(body["max_tokens"], 64000);
-        assert_eq!(body["reasoning"]["effort"], "medium");
+        assert_eq!(body["reasoning"]["effort"], "low");
         let messages = body["messages"].as_array().unwrap();
         assert_eq!(messages.len(), 2);
         assert_eq!(messages[0]["role"], "system");
@@ -250,6 +250,7 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
     assert_eq!(bodies.len(), 7);
     let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
     assert_eq!(leader["messages"][0]["content"], prompts::system_message());
+    assert_eq!(leader["reasoning"]["effort"], "high", "the leader combines at high effort");
     let user = leader["messages"][1]["content"].as_str().unwrap();
     assert!(user.starts_with(&format!(
         "USER IDEA:\n{IDEA}\n\nYou are a principal product manager"
@@ -1367,7 +1368,7 @@ async fn every_member_attacks_at_once_with_the_exact_prompt_and_it_streams() {
     );
     for body in &attacks {
         assert_eq!(body["max_tokens"], 64000);
-        assert_eq!(body["reasoning"]["effort"], "medium");
+        assert_eq!(body["reasoning"]["effort"], "low");
         assert_eq!(body["messages"][0]["content"], prompts::system_message());
         let user = body["messages"][1]["content"].as_str().unwrap();
         assert_eq!(user, prompts::attack_user_message(IDEA, &v1));
@@ -1416,6 +1417,7 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         rig.blow_round().await;
         let bodies = server.chat_bodies();
         let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
+        assert_eq!(leader["reasoning"]["effort"], "high", "the leader rules at high effort");
         assert_eq!(leader["messages"][0]["content"], prompts::system_message());
         let user = leader["messages"][1]["content"].as_str().unwrap();
         assert!(user.starts_with(&format!(

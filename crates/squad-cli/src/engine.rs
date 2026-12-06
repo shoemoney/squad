@@ -1132,6 +1132,7 @@ impl Shared {
             info,
             user.chars().count() + system.chars().count(),
             COMBINE_MAX_OUTPUT_TOKENS,
+            money::LEADER_EFFORT,
         )?;
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
@@ -1321,7 +1322,7 @@ impl Shared {
             + attackers.len() * (prompts::DEFECT_CAP_CHARS + 80);
         let leader = catalog
             .priced(&self.cfg.leader)
-            .and_then(|info| money::plan_call(info, leader_chars))?;
+            .and_then(|info| money::plan_leader_call(info, leader_chars))?;
         quote.lines.push(QuoteLine {
             label: "Squad Leader ruling + v2".into(),
             model: self.cfg.leader.clone(),
