@@ -331,9 +331,10 @@ until tomorrow, or change `SQUAD_DAILY_MAX_USD`. Confirmation cannot bypass it.
 ## Fresh sessions and resumed results
 
 With a configured key and roster, `squad --data-dir /new/path mcp` selects or
-creates a session itself. No TUI visit is required. Discovery remains available
+creates a session itself. No TUI visit is required. Over stdio, discovery remains available
 without credentials; actual operations return structured configuration errors
-with a remedy. Use `squad --data-dir /same/path --resume` after stopping MCP to
+with a remedy. Streamable HTTP requires a configured key and bearer token
+before the server will start. Use `squad --data-dir /same/path --resume` after stopping MCP to
 release the room lock. Finished tournament answers and judge critiques are
 available through **F7 details**; **PageUp/PageDown** scroll the transcript and
 **End** returns to live. `/export tournament` saves the latest full evidence;
