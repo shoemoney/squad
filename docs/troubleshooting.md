@@ -4,16 +4,16 @@
 
 | Error or symptom | Recovery |
 |:--|:--|
-| `OPENROUTER_API_KEY is required` | Run interactive setup or set the key in the process environment; never send it as chat text |
+| `No OpenRouter key is configured. OPENROUTER_API_KEY is required.` | Run interactive setup or set the key in the process environment; never send it as chat text |
 | HTTP 401 / rejected key | Replace the key through setup and retry after validation |
 | HTTP 429 / rate limited | Allow the retry delay; if exhausted, choose a working model or retry later |
-| `DAILY_MAX_REACHED` | Inspect spend and held reservations; reduce work/use cheaper models, wait for the next local day, or deliberately raise `SQUAD_DAILY_MAX_USD` |
+| `DAILY_MAX_REACHED` | Inspect spend and held reservations; reduce work/use cheaper models, wait for the next local day, or deliberately raise `SQUAD_DAILY_MAX_USD`. This code also covers `--max-usd` refusals, so check the caller cap as well as the daily limit. |
 | `COST_UNKNOWN` | Check catalog availability/pricing; a missing price is not treated as zero |
 | `CONTEXT_TOO_LARGE` | Reduce supplied material or select the offered checked summary, staged PRD or larger-context roster |
-| `Confirmation required. Re-run with --yes in noninteractive mode.` | Review the forecast, then add `--yes` if you approve the spend |
+| `Confirmation required: stage worst case $X. No work started.` | Review the forecast, then add `--yes` if you approve the spend. This prompt appears only for quotes above the confirmation threshold. |
 | `Room main is already open in another squad process` | Close the process holding that session, or use a new session; do not delete a live lock |
-| `Data directory is not writable` | Fix directory permissions or choose a writable `--data-dir` |
-| `Cannot read environment file` | Check the explicit `--env-file` path exists and is readable |
+| `The saved-data folder is not writable; existing files are kept.` | Fix directory permissions or choose a writable `--data-dir` |
+| `Environment file not found. Choose a readable --env-file or use /dev/null…` | Check the explicit `--env-file` path exists and is readable |
 | `Terminal too small` | Resize to at least 80×24 |
 | Saved-result write fails | Keep the completed result and retry `/save <writable-path>` |
 | Installer reports missing curl/wget or unpack tools | Install the [prerequisites](install.md#-prerequisites), then rerun |
