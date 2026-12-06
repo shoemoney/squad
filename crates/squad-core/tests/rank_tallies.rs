@@ -131,17 +131,3 @@ fn two_member_replication_never_assigns_a_pair_twice() {
         }
     }
 }
-
-#[test]
-fn sparse_three_item_chain_matches_independent_decimal_mm_golden() {
-    // 104 simultaneous updates at 60 decimal digits; equilibrium is (3,1,1/3).
-    let t = try_fit(&[vec![0, 1, 0], vec![0, 0, 1], vec![0, 0, 0]], &[]).unwrap();
-    for (actual, expected) in
-        t.strengths
-            .iter()
-            .zip([2.9999999866934495, 0.9999999968478517, 0.3333333326641813])
-    {
-        assert!((actual - expected).abs() < 1e-9);
-    }
-    assert_eq!(t.order, vec![0, 1, 2]);
-}

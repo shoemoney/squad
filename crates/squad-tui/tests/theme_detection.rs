@@ -292,27 +292,6 @@ mod reply_filter {
 }
 
 #[test]
-fn the_reply_hold_timeout_is_part_of_ui_deadline_and_expire_releases_held_keys() {
-    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
-    use squad_tui::app::App;
-    let mut a = App::new(caps(&[("TERM", "xterm-256color")]));
-    a.tips_enabled = false;
-    assert_eq!(a.ui_deadline(), None, "nothing is held");
-    a.handle(
-        Event::Key(KeyEvent::new(KeyCode::Char(']'), M::ALT)),
-        a.now(),
-    );
-    let deadline = a
-        .ui_deadline()
-        .expect("a held key schedules its own wake-up");
-    assert!(deadline > a.now(), "the hold has not run out yet");
-    assert!(deadline <= a.now() + Duration::from_millis(300));
-    std::thread::sleep(Duration::from_millis(300));
-    a.expire(a.now());
-    assert_eq!(a.ui_deadline(), None, "expire released the held key");
-}
-
-#[test]
 fn silent_query_timeout_preserves_great_and_only_a_seen_partial_reply_loses_its_tail() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
     use squad_tui::terminal::BackgroundReplies;

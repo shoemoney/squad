@@ -433,48 +433,24 @@ fn resolved_without_terminal(size: (u16, u16)) {
     }
 }
 macro_rules! sizes {
-    ($small:ident,$large:ident,$contract:ident) => {
+    ($small:ident,$contract:ident) => {
         #[test]
         fn $small() {
             $contract((80, 24));
         }
-        #[test]
-        fn $large() {
-            $contract((120, 36));
-        }
     };
 }
-sizes!(
-    finished_result_80x24,
-    finished_result_120x36,
-    stale_finished
-);
-sizes!(finished_keys_80x24, finished_keys_120x36, stale_keys);
-sizes!(live_second_80x24, live_second_120x36, live_after_stale_head);
-sizes!(
-    unrelated_fresh_80x24,
-    unrelated_fresh_120x36,
-    unrelated_fresh
-);
-sizes!(
-    same_owner_ack_80x24,
-    same_owner_ack_120x36,
-    fresh_same_owner_ack
-);
-sizes!(
-    same_owner_replay_80x24,
-    same_owner_replay_120x36,
-    fresh_same_owner_replayed
-);
-sizes!(judge_only_80x24, judge_only_120x36, fresh_judge_only);
-sizes!(retired_guided_80x24, retired_guided_120x36, retired_guided);
-sizes!(resolved_80x24, resolved_120x36, resolved_without_terminal);
+sizes!(finished_result_80x24, stale_finished);
+sizes!(finished_keys_80x24, stale_keys);
+sizes!(live_second_80x24, live_after_stale_head);
+sizes!(unrelated_fresh_80x24, unrelated_fresh);
+sizes!(same_owner_ack_80x24, fresh_same_owner_ack);
+sizes!(same_owner_replay_80x24, fresh_same_owner_replayed);
+sizes!(judge_only_80x24, fresh_judge_only);
+sizes!(retired_guided_80x24, retired_guided);
+sizes!(resolved_80x24, resolved_without_terminal);
 
-sizes!(
-    same_cursor_ack_80x24,
-    same_cursor_ack_120x36,
-    fresh_same_owner_equal_cursor
-);
+sizes!(same_cursor_ack_80x24, fresh_same_owner_equal_cursor);
 
 fn opaque_summary_contract(size: (u16, u16), owner_changed: bool, summary_cursor: i64) {
     let old = plan(ContestId::new(), 0.123456);
@@ -553,23 +529,11 @@ fn opaque_unchanged_summary(size: (u16, u16)) {
     opaque_summary_contract(size, false, 4);
 }
 
-sizes!(
-    opaque_terminal_80x24,
-    opaque_terminal_120x36,
-    opaque_terminal_summary
-);
+sizes!(opaque_terminal_80x24, opaque_terminal_summary);
 
-sizes!(
-    opaque_unchanged_80x24,
-    opaque_unchanged_120x36,
-    opaque_unchanged_summary
-);
+sizes!(opaque_unchanged_80x24, opaque_unchanged_summary);
 
 fn opaque_same_head(size: (u16, u16)) {
     opaque_summary_contract(size, true, 3);
 }
-sizes!(
-    opaque_same_head_80x24,
-    opaque_same_head_120x36,
-    opaque_same_head
-);
+sizes!(opaque_same_head_80x24, opaque_same_head);

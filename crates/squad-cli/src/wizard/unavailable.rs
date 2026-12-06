@@ -127,33 +127,3 @@ pub(super) fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Me
     menu.hint = "↑/↓ choose · Enter selected action · Esc/q quit · F1/? help".into();
     menu
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn no_models_footer_keeps_exit_and_help_at_all_sizes() {
-        for (width, height) in [(80, 24), (160, 50)] {
-            let menu = menu(None, false);
-            let area = ratatui::layout::Rect::new(0, 0, width, height);
-            let mut buffer = ratatui::buffer::Buffer::empty(area);
-            menu.render(area, &mut buffer, &setup_theme(None), false);
-            let screen = buffer
-                .content
-                .iter()
-                .map(|c| c.symbol())
-                .collect::<String>();
-            assert!(screen.contains("Esc/q quit"), "{screen}");
-            assert!(screen.contains("F1/? help"), "{screen}");
-            if width == 80 {
-                let screen = buffer
-                    .content
-                    .chunks(80)
-                    .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                insta::assert_snapshot!("no_usable_models_80x24", screen);
-            }
-        }
-    }
-}

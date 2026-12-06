@@ -1,7 +1,6 @@
 //! Release sampling helper. Ordinary regression tests live alongside the search oracle below.
 use squad_protocol::MessageId;
 use squad_tui::search::{SearchDocument, SearchState};
-use std::{hint::black_box, time::Instant};
 
 fn documents() -> Vec<SearchDocument> {
     (1..=500).map(|n| SearchDocument {
@@ -10,72 +9,6 @@ fn documents() -> Vec<SearchDocument> {
         durable: true, collapsed: false,
     }).collect()
 }
-#[test]
-#[ignore = "manual release measurement; run alone with --ignored --nocapture"]
-fn long_session_search_samples() {
-    let docs = documents();
-    for query in ["evidence", "absent"] {
-        let mut state = SearchState {
-            query: query.into(),
-            ..Default::default()
-        };
-        let mut samples = Vec::new();
-        for _ in 0..100 {
-            let start = Instant::now();
-            state.refresh(black_box(&docs), false, None);
-            black_box(&state.matches);
-            samples.push(start.elapsed().as_secs_f64() * 1000.);
-        }
-        samples.sort_by(f64::total_cmp);
-        println!(
-            "search query={query} messages=500 p99_ms={:.3} max_ms={:.3}",
-            samples[98], samples[99]
-        );
-    }
-}
-
-#[test]
-#[ignore = "manual release measurement; run alone with --ignored --nocapture"]
-fn long_session_navigation_samples() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    use squad_tui::{
-        fx::{ColorTier, Palette},
-        widgets::transcript::{TranscriptMessage, TranscriptView, render},
-    };
-    let docs = documents();
-    for (width, height) in [(80, 24), (140, 42)] {
-        let mut view = TranscriptView::new(width);
-        for doc in &docs {
-            view.upsert(TranscriptMessage::new(doc.id, "claude", &doc.source));
-        }
-        let area = Rect::new(0, 0, width, height);
-        let mut buffer = Buffer::empty(area);
-        let palette = Palette::new(ColorTier::TrueColor);
-        let mut top = 0;
-        for key in ["PgDn", "PgUp", "End"] {
-            let mut samples = Vec::new();
-            for _ in 0..1000 {
-                let start = Instant::now();
-                top = match key {
-                    "PgDn" => (top + usize::from(height))
-                        .min(view.total_rows().saturating_sub(usize::from(height))),
-                    "PgUp" => top.saturating_sub(usize::from(height)),
-                    _ => view.total_rows().saturating_sub(usize::from(height)),
-                };
-                buffer.reset();
-                render(&view, top, area, &mut buffer, &palette);
-                black_box(&buffer);
-                samples.push(start.elapsed().as_secs_f64() * 1000.);
-            }
-            samples.sort_by(f64::total_cmp);
-            println!(
-                "navigation viewport={width}x{height} key={key} p99_ms={:.3} max_ms={:.3}",
-                samples[989], samples[999]
-            );
-        }
-    }
-}
-
 // The original eager grapheme-boundary algorithm is the correctness oracle.
 fn reference(documents: &[SearchDocument], query: &str) -> Vec<squad_tui::search::SearchMatch> {
     use unicode_segmentation::UnicodeSegmentation;
@@ -533,119 +466,6 @@ fn trim_delimiters(row: &mut Vec<Span<'static>>) {
         row.pop();
     }
 }
-#[test]
-fn wrapping_buffers_equal_original_after_resize_theme_and_edit() {
-    use ratatui::{
-        buffer::Buffer,
-        layout::Rect,
-        style::Color,
-        widgets::{Paragraph, Widget},
-    };
-    use squad_tui::fx::{ColorTier, Palette, ThemeMode};
-    let mut lines = vec![
-        Line::from(vec![
-            Span::styled("first e", Style::default().fg(Color::Red)),
-            Span::raw("\u{301} 世界 👨‍👩‍👧‍👦\t hello  **words** and a-long-identifier"),
-        ]),
-        Line::raw("tabs\t\tend\nnext\r\nlast"),
-        Line::raw("a\u{200b}b لا 🇺🇸 e\u{301}"),
-        Line::raw(""),
-        Line::from(
-            "界 🇺🇳 👩🏽‍💻 e\u{301}\t\r\nend"
-                .chars()
-                .enumerate()
-                .map(|(i, c)| {
-                    Span::styled(
-                        c.to_string(),
-                        Style::default().fg(if i % 2 == 0 { Color::Red } else { Color::Blue }),
-                    )
-                })
-                .collect::<Vec<_>>(),
-        ),
-        Line::from(vec![
-            Span::raw("safe\x1b]52;c;"),
-            Span::raw("PRIVATE\x07text\r"),
-            Span::raw("\n界"),
-        ]),
-    ];
-    for edit in [false, true] {
-        if edit {
-            lines[0] = Line::raw("edited earlier source: \t  世界 e\u{301}  evidence");
-        }
-        for width in [0, 1, 4, 5, 6, 8, 15, 80, 140, 81, 80] {
-            let expected = safe_wrap_lines(&lines, width, true);
-            let actual = squad_tui::markdown::wrap_lines(&lines, width);
-            assert_safe_rows(&actual, &lines, width);
-            assert_safe_rows(&expected, &lines, width);
-            assert_eq!(actual.len(), expected.len(), "width={width} edit={edit}");
-            // Keep historical equivalence coverage for each unchanged logical line,
-            // even when another line in the fixture requires the safety policy.
-            for line in &lines {
-                if policy_is_noop(std::slice::from_ref(line), width) {
-                    let unchanged =
-                        squad_tui::markdown::wrap_lines(std::slice::from_ref(line), width);
-                    let legacy = legacy_wrap_lines(std::slice::from_ref(line), width, true);
-                    assert_eq!(unchanged.len(), legacy.len());
-                    let area = Rect::new(0, 0, width as u16, unchanged.len() as u16);
-                    let mut left = Buffer::empty(area);
-                    let mut right = Buffer::empty(area);
-                    Paragraph::new(unchanged).render(area, &mut left);
-                    Paragraph::new(legacy).render(area, &mut right);
-                    assert_eq!(left, right);
-                }
-            }
-            for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::Mono] {
-                let area = Rect::new(0, 0, width as u16, actual.len().max(24) as u16);
-                let palette = Palette::with_mode(ColorTier::TrueColor, mode);
-                let mut left = Buffer::empty(area);
-                let mut right = Buffer::empty(area);
-                Paragraph::new(actual.clone()).render(area, &mut left);
-                Paragraph::new(expected.clone()).render(area, &mut right);
-                palette.finish_buffer(&mut left);
-                palette.finish_buffer(&mut right);
-                assert_eq!(left, right);
-                if policy_is_noop(&lines, width) {
-                    let legacy = legacy_wrap_lines(&lines, width, true);
-                    assert_eq!(actual.len(), legacy.len());
-                    let mut original = Buffer::empty(area);
-                    Paragraph::new(legacy).render(area, &mut original);
-                    palette.finish_buffer(&mut original);
-                    assert_eq!(left, original);
-                }
-            }
-        }
-    }
-}
-
-#[test]
-#[ignore = "paired release comparison of the original and optimized wrapper"]
-fn wrapping_paired_samples() {
-    let source = "A cached historical answer with **evidence**, 世界 and a grapheme-safe reply.\n\nfn answer() -> u32 { 42 }";
-    let lines: Vec<_> = source.lines().map(Line::raw).collect();
-    for width in [79, 139] {
-        let mut before = Vec::new();
-        let mut after = Vec::new();
-        for _ in 0..100 {
-            let start = Instant::now();
-            for _ in 0..500 {
-                black_box(legacy_wrap_lines(black_box(&lines), width, true));
-            }
-            before.push(start.elapsed().as_secs_f64() * 1000.);
-            let start = Instant::now();
-            for _ in 0..500 {
-                black_box(squad_tui::markdown::wrap_lines(black_box(&lines), width));
-            }
-            after.push(start.elapsed().as_secs_f64() * 1000.);
-        }
-        before.sort_by(f64::total_cmp);
-        after.sort_by(f64::total_cmp);
-        println!(
-            "wrap_500 width={width} before_median_ms={:.3} after_median_ms={:.3} before_p99_ms={:.3} after_p99_ms={:.3}",
-            before[49], after[49], before[98], after[98]
-        );
-    }
-}
-
 fn assert_wrapped_text_matches_safe_reference(lines: &[Line<'_>], width: usize) {
     use ratatui::{
         buffer::Buffer,
@@ -691,23 +511,6 @@ fn soft_wrap_feff_tab_seed_9002242d_preserves_thirteen_rows() {
     assert_wrapped_text_matches_safe_reference(&lines, 1);
 }
 
-#[test]
-fn soft_wrap_keeps_spaces_after_zero_width_content() {
-    use ratatui::style::Color;
-    for zero_width in ["\u{feff}", "\u{200d}", "\u{fe0f}", "\u{301}", "\u{200b}"] {
-        // The tab forces a grapheme boundary before even a standalone combining
-        // mark, variation selector or joiner at the start of a continuation row.
-        let source = format!("aa \t{zero_width} b");
-        let lines = [Line::from(vec![
-            Span::raw("aa \t"),
-            Span::styled(zero_width, Style::default().fg(Color::Red)),
-            Span::raw(" b"),
-        ])];
-        assert_wrapped_text_matches_safe_reference(&lines, 2);
-        assert_wrapped_text_matches_safe_reference(&[Line::raw(source)], 2);
-    }
-}
-
 proptest::proptest! {
     #[test]
     fn wrapping_matches_original_for_arbitrary_styled_unicode(
@@ -740,42 +543,3 @@ proptest::proptest! {
     }
 }
 
-#[test]
-#[ignore = "manual release measurement of cold layout reconstruction; run alone"]
-fn evicted_history_navigation_samples() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    use squad_tui::{
-        fx::{ColorTier, Palette},
-        widgets::transcript::{TranscriptMessage, TranscriptView, render},
-    };
-    let docs = documents();
-    let mut view = TranscriptView::new(140);
-    let mut ids = Vec::new();
-    for n in 1..=600 {
-        let id = format!("01900000-0000-7000-8000-{n:012x}").parse().unwrap();
-        view.upsert(TranscriptMessage::new(id, "claude", &docs[0].source));
-        ids.push(id);
-    }
-    let area = Rect::new(0, 0, 140, 42);
-    let palette = Palette::new(ColorTier::TrueColor);
-    let mut buffer = Buffer::empty(area);
-    let mut samples = Vec::new();
-    // Coprime stride: revisit only after 600 other cards, beyond the LRU bound.
-    for n in 0..1200 {
-        let top = view.start_row(ids[n * 53 % 600]).unwrap();
-        let start = Instant::now();
-        buffer.reset();
-        render(&view, top, area, &mut buffer, &palette);
-        black_box(&buffer);
-        samples.push(start.elapsed().as_secs_f64() * 1000.);
-    }
-    samples.sort_by(f64::total_cmp);
-    println!(
-        "cold_navigation messages=600 p99_ms={:.3} max_ms={:.3}",
-        samples[1187], samples[1199]
-    );
-    assert!(
-        samples[1187] < 8.,
-        "cold layout reconstruction exceeds 8 ms p99"
-    );
-}

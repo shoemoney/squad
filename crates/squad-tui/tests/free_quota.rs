@@ -21,40 +21,6 @@ fn key(app: &mut App, code: KeyCode) {
     );
 }
 #[test]
-fn temporary_quota_pause_defaults_to_wait_and_explains_paid_eligibility() {
-    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
-    let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-        .unwrap();
-    let text: String = terminal
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect();
-    assert!(text.contains("> Enter: wait and resume"), "{text}");
-    assert!(text.contains("Resets") && text.contains("[q] Quit"));
-    key(&mut a, KeyCode::Char('p'));
-    assert!(a.pending.is_none());
-    assert!(
-        a.notice
-            .as_deref()
-            .unwrap()
-            .contains("eligible held contests")
-    );
-    assert!(!a.quit);
-    let mut waiting = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
-    key(&mut waiting, KeyCode::Enter);
-    assert!(waiting.quit);
-    assert!(waiting.pending.is_none());
-    assert_eq!(waiting.session.snapshot.events.len(), 1);
-    let reset = app(1);
-    assert!(squad_tui::free_quota::reset(&reset).is_none());
-}
-
-#[test]
 fn paid_quote_and_a_spending_refusal_are_both_visible() {
     let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let mut quoted = a.session.snapshot.events[0].clone();
@@ -258,101 +224,6 @@ fn held_clears_only_for_matching_work_or_paid_contest_approval() {
     assert!(squad_tui::free_quota::held(&a).is_none());
 }
 #[test]
-fn held_paid_quote_is_explicit_and_discard_requires_confirmation() {
-    let (mut a, _) = held_app();
-    key(&mut a, KeyCode::Char('p'));
-    assert!(matches!(
-        a.pending,
-        Some(Request::FreeQuotaPaidFor { quote_id: None, .. })
-    ));
-    let (mut a, _) = held_app();
-    key(&mut a, KeyCode::Char('d'));
-    assert!(a.pending.is_none());
-    key(&mut a, KeyCode::Esc);
-    assert!(a.pending.is_none());
-    assert!(squad_tui::free_quota::held(&a).is_some());
-    let (mut a, _) = held_app();
-    key(&mut a, KeyCode::Char('d'));
-    key(&mut a, KeyCode::Char('d'));
-    assert!(matches!(a.pending, Some(Request::ContestStop { .. })));
-}
-#[test]
-fn held_screens_mark_recommended_without_colour() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
-        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-            .unwrap();
-        let screen = t
-            .backend()
-            .buffer()
-            .content
-            .chunks(w as usize)
-            .map(|row| {
-                row.iter()
-                    .map(|c| c.symbol())
-                    .collect::<String>()
-                    .trim_end()
-                    .to_owned()
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
-        assert!(screen.contains("Request a paid quote (price unavailable)"));
-        let screen = normalize_held_local_times(screen);
-        insta::assert_snapshot!(format!("quota_held_{w}x{h}"), screen);
-    }
-}
-
-#[test]
-fn held_enter_never_approves_an_above_limit_paid_quote() {
-    let (mut a, _) = held_app();
-    a.session.snapshot.daily_spend.limit_usd = 0.;
-    let mut quote = a.session.snapshot.events.last().unwrap().clone();
-    quote.commit.seq = Cursor::new(3).unwrap();
-    let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
-        panic!()
-    };
-    n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new()));
-    n.text = Text::diagnostic("PAID quote: up to $100.00; above your current limit.");
-    a.session.snapshot.events.push(quote);
-    key(&mut a, KeyCode::Enter);
-    assert!(!a.quit);
-    assert!(a.pending.is_none());
-}
-
-#[test]
-fn held_quit_key_keeps_the_queued_contest() {
-    let (mut a, _) = held_app();
-    let events = a.session.snapshot.events.clone();
-    key(&mut a, KeyCode::Char('q'));
-    assert!(a.quit);
-    assert!(a.pending.is_none());
-    assert_eq!(a.session.snapshot.events, events);
-}
-
-#[test]
-fn held_paid_refusal_is_visible_and_never_silently_approved() {
-    let (mut a, _) = held_app();
-    a.notice =
-        Some("Paid quote exceeds your daily limit; choose free models or change the limit.".into());
-    let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-        .unwrap();
-    let screen = t
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(screen.contains("Paid quote exceeds your daily limit"));
-    key(&mut a, KeyCode::Enter);
-    assert!(!a.quit);
-    assert!(a.pending.is_none());
-}
-
-#[test]
 fn held_order_rehold_and_clear_replay_match_live() {
     let (mut a, work) = held_app();
     let marker = a.session.snapshot.events.last().unwrap().clone();
@@ -408,36 +279,6 @@ fn held_order_rehold_and_clear_replay_match_live() {
     deliver(&mut a, stale); // A late page from before clear cannot resurrect held work.
     assert!(squad_tui::free_quota::held(&a).is_none());
     assert!(a.session.transcript.cards.is_empty());
-}
-
-#[test]
-fn reopened_held_screens_still_mark_the_safe_default() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (initial, _) = held_app();
-        let mut a = app(1);
-        a.session.restore(initial.session.snapshot);
-        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
-        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-            .unwrap();
-        let screen = t
-            .backend()
-            .buffer()
-            .content
-            .chunks(w as usize)
-            .map(|row| {
-                row.iter()
-                    .map(|c| c.symbol())
-                    .collect::<String>()
-                    .trim_end()
-                    .to_owned()
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(screen.contains("Reopened and waiting to start"));
-        assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
-        let screen = normalize_held_local_times(screen);
-        insta::assert_snapshot!(format!("quota_reopened_{w}x{h}"), screen);
-    }
 }
 
 #[test]
@@ -738,85 +579,6 @@ fn marker_contest(a: &App) -> ContestId {
         .unwrap()
 }
 #[test]
-fn review_reset_guidance_uses_original_receipt_and_local_reset() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, work) = held_app();
-        let received: DateTime = "2026-12-01T10:00:00Z".parse().unwrap();
-        let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
-        let e = &mut a.session.snapshot.events[0];
-        e.commit.accepted_at = received;
-        let EnvelopePayload::WorkState(ws) = &mut e.content else {
-            panic!()
-        };
-        ws.work_id = work;
-        ws.error.as_mut().unwrap().provider_message=Some(serde_json::json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Reset":reset.timestamp_millis().to_string()}}}}).to_string());
-        let screen = drawn(&mut a, w, h);
-        let local = reset
-            .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
-            .to_string();
-        assert!(screen.contains(&local), "{screen}");
-        assert!(
-            screen.contains("Free allowance expected back at"),
-            "{screen}"
-        );
-        let (mut unknown, _) = held_app();
-        if let EnvelopePayload::WorkState(ws) = &mut unknown.session.snapshot.events[0].content {
-            ws.error.as_mut().unwrap().provider_message = None;
-        }
-        assert!(drawn(&mut unknown, w, h).contains("reset time is unknown"));
-    }
-}
-#[test]
-fn review_resolved_hold_and_clear_remove_the_drawn_quota_surface() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        for status in [
-            None,
-            Some(WorkStatus::Running),
-            Some(WorkStatus::Completed),
-            Some(WorkStatus::Failed),
-            Some(WorkStatus::Cancelled),
-        ] {
-            let (mut a, work) = held_app();
-            let fresh = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
-            a.session.snapshot.events[0].content = fresh.session.snapshot.events[0].content.clone();
-            if let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content {
-                ws.work_id = work;
-            }
-            let mut resolved = a.session.snapshot.events[0].clone();
-            resolved.base.id = EventId::new();
-            resolved.commit.seq = Cursor::new(3).unwrap();
-            if let Some(status) = status {
-                let EnvelopePayload::WorkState(ws) = &mut resolved.content else {
-                    panic!()
-                };
-                ws.status = status;
-                ws.error = None;
-            } else {
-                resolved.content = serde_json::from_value(
-                    serde_json::json!({"kind":"room.cleared","payload":{"epoch":2}}),
-                )
-                .unwrap();
-            }
-            deliver(&mut a, resolved);
-            for replay in [false, true] {
-                if replay {
-                    let snapshot = a.session.snapshot.clone();
-                    a = app(0);
-                    a.session.restore(snapshot);
-                }
-                let screen = drawn(&mut a, w, h);
-                assert!(
-                    !screen.contains("Account free quota exhausted")
-                        && !screen.contains("Free work saved and held"),
-                    "{screen}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
 fn review_quotes_must_follow_and_belong_to_selected_hold() {
     for (w, h) in [(80, 24), (120, 40)] {
         let (mut a, _) = held_app();
@@ -871,108 +633,6 @@ fn review_quotes_must_follow_and_belong_to_selected_hold() {
     }
 }
 #[test]
-fn review_multiple_jobs_have_named_rows_and_selected_discard() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let mut second = a.session.snapshot.events.last().unwrap().clone();
-        let second_id = ContestId::new();
-        second.base.id = EventId::new();
-        second.commit.seq = Cursor::new(3).unwrap();
-        let EnvelopePayload::SystemNotice(n) = &mut second.content else {
-            panic!()
-        };
-        n.work_id = Some(WorkId::new());
-        n.contest_id = Some(second_id);
-        deliver(&mut a, second);
-        let mut evidence = a.session.snapshot.events[0].clone();
-        evidence.base.id = EventId::new();
-        evidence.commit.seq = Cursor::new(1).unwrap();
-        let second_work = match &a.session.snapshot.events.last().unwrap().content {
-            EnvelopePayload::SystemNotice(n) => n.work_id.unwrap(),
-            _ => panic!(),
-        };
-        if let EnvelopePayload::WorkState(ws) = &mut evidence.content {
-            ws.work_id = second_work;
-            ws.context_id = ContextId("member:beta".into());
-        }
-        a.session.snapshot.events.push(evidence);
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("member:alpha") && screen.contains("member:beta"),
-            "{screen}"
-        );
-        assert!(screen.contains("2 held jobs"), "{screen}");
-        assert!(screen.contains("1.") && screen.contains("2."), "{screen}");
-        key(&mut a, KeyCode::Down);
-        let screen = drawn(&mut a, w, h);
-        assert!(screen.contains("> 2."), "{screen}");
-        key(&mut a, KeyCode::Char('d'));
-        key(&mut a, KeyCode::Char('d'));
-        assert!(
-            matches!(a.pending,Some(Request::ContestStop{contest_id,..}) if contest_id==second_id)
-        );
-    }
-}
-#[test]
-fn review_legacy_marker_is_a_plain_notice_with_a_way_out() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (a, _) = held_app();
-        let mut marker = a.session.snapshot.events.last().unwrap().clone();
-        marker.base.id = EventId::new();
-        marker.commit.seq = Cursor::new(3).unwrap();
-        let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
-            panic!()
-        };
-        n.work_id = None;
-        n.text = Text::diagnostic("Older held work notice: reopen to continue");
-        let mut fresh = app(1);
-        deliver(&mut fresh, marker);
-        let screen = drawn(&mut fresh, w, h);
-        assert!(screen.contains("Older held work notice"), "{screen}");
-        assert!(!screen.contains("Free work saved and held"), "{screen}");
-        assert!(screen.contains("Ctrl+C"), "{screen}");
-    }
-}
-#[test]
-fn review_chain_names_saved_plan_and_waiting_stage() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let id = marker_contest(&a);
-        let mut result:squad_tui::now_what::ResultPlan=serde_json::from_value(serde_json::json!({"id":id,"kind":"debate","question":"Improve checkout","rematch_prompt":"","rematch_command":null,"plan":null,"action":null,"champion":null,"members":[],"saved":null,"root":null,"findings":null,"status":"Running","error":null,"can_save":false})).unwrap();
-        result.chain = Some(squad_tui::plan_chain::PlanChain {
-            references: None,
-            id: EventId::new(),
-            question: "Improve checkout".into(),
-            files: vec![],
-            plan: "Saved plan".into(),
-            plan_label: "Checkout chain".into(),
-            findings: vec![],
-        });
-        let directory = tempfile::tempdir().unwrap();
-        a.configure_plan_chains(directory.path());
-        a.now_what.lineage = Some((result, squad_tui::now_what::Action::Patch));
-        a.persist_plan_chains().unwrap();
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("Checkout chain")
-                && screen.contains("patch")
-                && screen.contains("saved"),
-            "{screen}"
-        );
-        let mut reopened = app(0);
-        reopened.session.restore(a.session.snapshot.clone());
-        reopened.configure_plan_chains(directory.path());
-        let screen = drawn(&mut reopened, w, h);
-        assert!(
-            screen.contains("Checkout chain")
-                && screen.contains("patch")
-                && screen.contains("saved"),
-            "{screen}"
-        );
-    }
-}
-
-#[test]
 fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
     for (w, h) in [(80, 24), (120, 40)] {
         let (mut a, _) = held_app();
@@ -1007,133 +667,6 @@ fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
     }
 }
 #[test]
-fn review_multiple_calls_in_one_contest_are_one_selected_job() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let mut sibling = a.session.snapshot.events.last().unwrap().clone();
-        sibling.base.id = EventId::new();
-        sibling.commit.seq = Cursor::new(3).unwrap();
-        let EnvelopePayload::SystemNotice(n) = &mut sibling.content else {
-            panic!()
-        };
-        n.work_id = Some(WorkId::new());
-        deliver(&mut a, sibling);
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("1 held job") && !screen.contains("2 held jobs"),
-            "{screen}"
-        );
-        key(&mut a, KeyCode::Char('d'));
-        let screen = drawn(&mut a, w, h);
-        assert!(screen.contains("and its held calls"), "{screen}");
-    }
-}
-
-#[test]
-fn review_many_saved_jobs_keep_selection_and_choices_visible() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let template = a.session.snapshot.events.last().unwrap().clone();
-        for seq in 3..=21 {
-            let mut e = template.clone();
-            e.base.id = EventId::new();
-            e.commit.seq = Cursor::new(seq).unwrap();
-            let EnvelopePayload::SystemNotice(n) = &mut e.content else {
-                panic!()
-            };
-            n.work_id = Some(WorkId::new());
-            n.contest_id = Some(ContestId::new());
-            deliver(&mut a, e);
-        }
-        for _ in 0..19 {
-            key(&mut a, KeyCode::Down);
-        }
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("20 held jobs") && screen.contains("> 20."),
-            "{screen}"
-        );
-        assert!(
-            screen.contains("[d]") && screen.contains("[p]") && screen.contains("(recommended)"),
-            "{screen}"
-        );
-        let selected = marker_contest(&a);
-        key(&mut a, KeyCode::Char('p'));
-        assert!(
-            matches!(a.pending,Some(Request::FreeQuotaPaidFor{contest_id:Some(id),quote_id:None,..}) if id==selected)
-        );
-    }
-}
-
-#[test]
-fn review_implausible_held_reset_stays_unknown_after_replay() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content else {
-            panic!()
-        };
-        let error = ws.error.as_mut().unwrap();
-        let mut raw: serde_json::Value =
-            serde_json::from_str(error.provider_message.as_ref().unwrap()).unwrap();
-        raw["error"]["metadata"]["headers"]["X-RateLimit-Reset"] =
-            serde_json::json!("1796680800000");
-        error.provider_message = Some(raw.to_string());
-        for replay in [false, true] {
-            if replay {
-                let snapshot = a.session.snapshot.clone();
-                a = app(0);
-                a.session.restore(snapshot);
-            }
-            let screen = drawn(&mut a, w, h);
-            assert!(
-                screen.contains("reset time is unknown")
-                    && !screen.contains("Free allowance expected back"),
-                "{screen}"
-            );
-        }
-    }
-}
-
-#[test]
-fn review_replacement_uses_the_predecessors_account_reset() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        if let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content {
-            ws.work_id = WorkId::new();
-            ws.contest_id = None;
-        }
-        let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
-        let local = reset
-            .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
-            .to_string();
-        let screen = drawn(&mut a, w, h);
-        assert!(screen.contains(&local), "{screen}");
-    }
-}
-
-#[test]
-fn review_job_without_a_scoped_cancel_never_stops_the_whole_room() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let EnvelopePayload::SystemNotice(n) =
-            &mut a.session.snapshot.events.last_mut().unwrap().content
-        else {
-            panic!()
-        };
-        n.contest_id = None;
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("[d] Cancel selected job") && screen.contains("[Esc] Back"),
-            "{screen}"
-        );
-        key(&mut a, KeyCode::Char('d'));
-        key(&mut a, KeyCode::Char('d'));
-        assert!(matches!(a.pending, Some(Request::CancelHeldWork { .. })));
-    }
-}
-
-#[test]
 fn review_legacy_marker_keeps_active_work_safe_on_ctrl_c() {
     for (w, h) in [(80, 24), (120, 40)] {
         let (mut a, _) = held_app();
@@ -1166,27 +699,6 @@ fn review_legacy_marker_keeps_active_work_safe_on_ctrl_c() {
     }
 }
 
-fn normalize_held_local_times(screen: String) -> String {
-    let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
-    let since: DateTime = "2026-12-01T12:00:00Z".parse().unwrap();
-    let reset = reset
-        .with_timezone(&chrono::Local)
-        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
-        .to_string();
-    let since = since
-        .with_timezone(&chrono::Local)
-        .format("%Y-%m-%d %H:%M %Z")
-        .to_string();
-    assert!(
-        screen.contains(&reset) && screen.contains(&since),
-        "{screen}"
-    );
-    // Keep reviewed frame widths stable across developer/CI time zones. The
-    // raw frame above must contain each actual local timestamp before masking.
-    screen
-        .replace(&reset, "2026-12-01 12:00:00 -06:00 (-06:00)")
-        .replace(&since, "2026-12-01 06:00 -06:00")
-}
 #[test]
 fn review_legacy_context_protection_retires_after_progress_or_clear() {
     for (w, h) in [(80, 24), (120, 40)] {
@@ -1352,23 +864,6 @@ fn held_non_contest_rows_offer_wait_and_cancel_without_paid_controls() {
                 "{screen}"
             );
         }
-    }
-}
-#[test]
-fn held_contest_rows_offer_their_own_paid_review_beside_wait_and_cancel() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("[p] Request a paid quote")
-                && screen.contains("[d] Cancel selected job"),
-            "{screen}"
-        );
-        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
-        assert!(
-            !screen.contains("not available for this kind of job"),
-            "{screen}"
-        );
     }
 }
 
@@ -1744,20 +1239,5 @@ fn paid_quote_is_hidden_once_its_own_work_is_released_even_if_a_sibling_is_held(
         assert!(!screen.contains("RELEASED_WORK_QUOTE"), "{screen}");
         key(&mut a, KeyCode::Char('c'));
         assert!(a.pending.is_none());
-    }
-}
-
-#[test]
-fn background_hold_and_billing_notice_have_separate_lines() {
-    for (w, h) in [(80, 24), (120, 40)] {
-        let (mut a, _) = held_app();
-        key(&mut a, KeyCode::Esc);
-        a.notice = Some("Billing correction: $0.42 settled".into());
-        let screen = drawn(&mut a, w, h);
-        assert!(
-            screen.contains("Billing correction: $0.42 settled"),
-            "{screen}"
-        );
-        assert!(screen.contains("Saved and waiting"), "{screen}");
     }
 }

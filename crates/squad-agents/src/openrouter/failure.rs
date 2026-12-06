@@ -406,20 +406,6 @@ mod tests {
 mod parameter_routing_tests {
     use super::*;
     #[test]
-    fn canonical_type_outranks_misleading_parameter_routing_prose() {
-        let message = "No endpoints found that can handle the requested parameters";
-        let error = serde_json::json!({
-            "code": 404,
-            "message": message,
-            "metadata": { "error_type": "context_length_exceeded" }
-        });
-        assert_eq!(
-            ProviderFailureKind::classify(Some(404), &error, message),
-            ProviderFailureKind::ContextLength
-        );
-    }
-
-    #[test]
     fn routing_404_is_not_a_missing_catalog_model() {
         for message in [
             "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection",

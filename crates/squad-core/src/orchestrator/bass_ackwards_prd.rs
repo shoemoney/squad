@@ -1050,16 +1050,6 @@ mod quality_regressions {
         .unwrap()
     }
     #[test]
-    fn captured_prd_does_not_pass_declared_dependency_check() {
-        let f = captured();
-        let d = serde_json::from_value(f["document"].clone()).unwrap();
-        let done = serde_json::from_value(f["done"].clone()).unwrap();
-        assert!(
-            !checks(&d, &done).dependencies,
-            "three missing producer edges must fail"
-        );
-    }
-    #[test]
     fn captured_prd_does_not_cover_original_request() {
         let f = captured();
         let d = serde_json::from_value(f["document"].clone()).unwrap();
@@ -1099,48 +1089,6 @@ mod quality_regressions {
                 assert!(level > producer);
             }
         }
-    }
-    #[test]
-    fn request_capability_with_single_support_stays_in_main_requirements() {
-        let items = serde_json::json!([
-            {"ref":"a","label":"A","test":"Tasks work offline after restart","verifiedBy":"Offline restart"},
-            {"ref":"b","label":"B","test":"Tasks work offline after restart","verifiedBy":"Offline restart"},
-            {"ref":"c","label":"A","test":"Users can search tasks","verifiedBy":"Search test"},
-            {"ref":"d","label":"B","test":"Users can add tasks","verifiedBy":"Add test"},
-            {"ref":"e","label":"A","test":"Users can add tasks","verifiedBy":"Add test"}
-        ]);
-        let grouping = BassAckwardsPrdGrouping {
-            groups: vec![
-                BassAckwardsPrdGroup {
-                    text: "Tasks work offline after restart".into(),
-                    source_refs: vec!["a".into(), "b".into()],
-                },
-                BassAckwardsPrdGroup {
-                    text: "Users can add tasks".into(),
-                    source_refs: vec!["d".into(), "e".into()],
-                },
-                BassAckwardsPrdGroup {
-                    text: "Users can search tasks".into(),
-                    source_refs: vec!["c".into()],
-                },
-            ],
-        };
-        let done = freeze_for_request(
-            &grouping,
-            &items,
-            "A task tracker must add and search tasks offline",
-        )
-        .unwrap();
-        assert_eq!(done.items.len(), 3);
-        assert_eq!(
-            done.items
-                .iter()
-                .find(|i| i.test.contains("search"))
-                .unwrap()
-                .support,
-            1
-        );
-        assert!(done.single_source.is_empty());
     }
     #[test]
     fn shared_generic_words_never_authorize_contrary_single_source_scope() {

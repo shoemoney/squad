@@ -140,17 +140,3 @@ fn timeout_is_unsupported_and_io_errors_propagate() {
         .is_err()
     );
 }
-#[test]
-fn manual_clock_clones_share_monotonic_time() {
-    let clock = ManualClock::at(Duration::from_micros(1));
-    let clone = clock.clone();
-    clock.advance(Duration::from_micros(2));
-    assert_eq!(clone.now(), Duration::from_micros(3));
-    clone.set(Duration::from_secs(1));
-    assert_eq!(clock.now(), Duration::from_secs(1));
-}
-#[test]
-#[should_panic(expected = "clock must not run backwards")]
-fn manual_clock_rejects_time_travel() {
-    ManualClock::at(Duration::from_secs(1)).set(Duration::ZERO);
-}

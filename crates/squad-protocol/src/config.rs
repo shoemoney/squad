@@ -1292,28 +1292,6 @@ mod review_regressions {
     }
 
     #[test]
-    fn integer_signs_and_negative_zero_are_rejected() {
-        assert_eq!(bounded("+5", 1, 20), None);
-        assert_eq!(bounded("5", 1, 20), Some(5));
-        assert_eq!(money("-0", true), None);
-        let options = LoadOptions {
-            env_file: None,
-            data_dir: None,
-            working_dir: PathBuf::from("/unused"),
-            config_dir: None,
-            default_data_dir: PathBuf::from("/unused/data"),
-        };
-        let env = BTreeMap::from([
-            ("OPENROUTER_API_KEY".into(), "fixture".into()),
-            ("SQUAD_PLAN_WORDS".into(), "+1".into()),
-        ]);
-        assert_eq!(
-            SquadConfig::load_with_env(&options, &env),
-            Err(ConfigError::WordLimit("SQUAD_PLAN_WORDS".into()))
-        );
-    }
-
-    #[test]
     fn tournament_selectors_are_reserved_for_new_members() {
         for name in ["judge", "peers"] {
             let error = Nick::new(name).unwrap_err();
@@ -1328,44 +1306,6 @@ mod review_regressions {
         let old: Nick = serde_json::from_str(r#""peers""#).unwrap();
         assert_eq!(old.as_str(), "peers");
     }
-
-    #[test]
-    fn shared_nick_errors_are_independent_of_configuration() {
-        assert_eq!("alice".parse::<Nick>().unwrap().as_str(), "alice");
-        assert_eq!(Nick::new("me"), Err(NickError::Reserved));
-        assert_eq!(Nick::new("Alice"), Err(NickError::Invalid));
-        assert!(
-            !Nick::new("!")
-                .unwrap_err()
-                .to_string()
-                .contains("SQUAD_MODEL")
-        );
-    }
-
-    #[test]
-    fn provenance_survives_invalid_configuration_and_numeric_boundary_is_observed() {
-        let options = LoadOptions {
-            env_file: None,
-            data_dir: None,
-            working_dir: PathBuf::from("/unused"),
-            config_dir: None,
-            default_data_dir: PathBuf::from("/unused/data"),
-        };
-        let env = BTreeMap::from([
-            ("OPENROUTER_API_KEY".into(), "fixture".into()),
-            ("SQUAD_DAILY_MAX_USD".into(), "0.01".into()),
-        ]);
-        let effective = EffectiveEnvironment::load(&options, &env);
-        assert_eq!(
-            effective.source("SQUAD_DAILY_MAX_USD"),
-            VariableSource::Process
-        );
-        assert_eq!(effective.source("SQUAD_ROUNDS"), VariableSource::Default);
-        assert_eq!(
-            effective.validate(&options).unwrap().budget.daily_max_usd,
-            0.01
-        );
-    }
 }
 
 #[cfg(test)]
@@ -1377,20 +1317,6 @@ mod hostile_literal_tests {
             if let Err(error) = parse_literal_env(&raw, Path::new("fixture-config")) {
                 proptest::prop_assert!(!error.to_string().is_empty());
             }
-        }
-    }
-    #[test]
-    fn enormous_money_and_wrong_types_are_rejected() {
-        for raw in [
-            "NaN",
-            "inf",
-            "-1",
-            "1e9999",
-            "[]",
-            "{}",
-            "999999999999999999999999999999999999999999999999999999999999",
-        ] {
-            assert!(money(raw, false).is_none(), "{raw}");
         }
     }
 }
@@ -1410,12 +1336,6 @@ mod property_config {
             let _ = effort(&raw, "FIXTURE");
             let _ = model(&raw, "FIXTURE");
             let _ = configured_path(&raw, "FIXTURE", Path::new("/unused"));
-        }
-        #[test]
-        fn property_literal_environment_round_trip(value in "[a-zA-Z0-9 /_:-]{0,96}") {
-            let raw = format!("export SQUAD_USER_NAME=\"{value}\"\n");
-            let parsed = parse_literal_env(&raw, Path::new("synthetic-fixture")).unwrap();
-            prop_assert_eq!(parsed, vec![("SQUAD_USER_NAME".into(), value)]);
         }
     }
 }

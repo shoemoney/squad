@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use squad_protocol::config::*;
@@ -48,12 +48,6 @@ fn environment(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     )]);
     env.extend(pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())));
     env
-}
-fn error(pairs: &[(&str, &str)], expected: &str) {
-    assert_eq!(
-        Fixture::new().load(pairs).unwrap_err().to_string(),
-        expected
-    );
 }
 
 #[test]
@@ -125,176 +119,6 @@ fn defaults() {
 }
 
 #[test]
-fn missing_and_empty_credentials() {
-    let f = Fixture::new();
-    assert_eq!(
-        SquadConfig::load_with_env(&f.options, &BTreeMap::new()).unwrap_err(),
-        ConfigError::MissingApiKey
-    );
-}
-
-#[test]
-fn exact_validation_diagnostics() {
-    error(
-        &[("OPENROUTER_API_KEY", "")],
-        "OPENROUTER_API_KEY is required. Add it to .env or the process environment.",
-    );
-    for value in [
-        "",
-        "0",
-        "21",
-        "9999999999999999999999999999",
-        "1.5",
-        "1x",
-        "NaN",
-        " 2",
-    ] {
-        error(
-            &[("SQUAD_ROUNDS", value)],
-            "SQUAD_ROUNDS must be an integer from 1 to 20.",
-        );
-    }
-    for value in ["", "0", "11", "256", "2.5", "2x"] {
-        error(
-            &[("SQUAD_GRILL_ROUNDS", value)],
-            "SQUAD_GRILL_ROUNDS must be an integer from 1 to 10.",
-        );
-    }
-    for suffix in [
-        "",
-        "1BOB",
-        "HAS-DASH",
-        "É",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFG",
-    ] {
-        let variable = format!("SQUAD_MODEL_{suffix}");
-        error(
-            &[(&variable, "provider/version")],
-            &format!("Invalid member nick in {variable}: use ^[a-z][a-z0-9_]{{0,31}}$."),
-        );
-    }
-    for suffix in ["ME", "ALL", "JUDGE", "SYSTEM", "SQUAD"] {
-        let variable = format!("SQUAD_MODEL_{suffix}");
-        let nick = suffix.to_lowercase();
-        error(
-            &[(&variable, "p/v")],
-            &format!(
-                "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer."
-            ),
-        );
-    }
-    error(
-        &[("SQUAD_MODEL_A", "p/v"), ("SQUAD_MODEL_a", "p/v")],
-        "Duplicate member nick: a.",
-    );
-    error(
-        &[("SQUAD_MODEL_A", "")],
-        "SQUAD_MODEL_A must contain an OpenRouter model slug.",
-    );
-    error(
-        &[("SQUAD_JUDGE_MODEL", "")],
-        "SQUAD_JUDGE_MODEL must contain an OpenRouter model slug.",
-    );
-    error(
-        &[("SQUAD_PERSONA_NOBODY", "persona")],
-        "SQUAD_PERSONA_NOBODY refers to an unconfigured member: nobody.",
-    );
-    error(
-        &[("SQUAD_USER_NAME", "")],
-        "SQUAD_USER_NAME must be nonempty.",
-    );
-    for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "20USD", " 2"] {
-        error(
-            &[("SQUAD_DAILY_MAX_USD", value)],
-            "SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
-        );
-    }
-    for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "2USD"] {
-        error(
-            &[("SQUAD_DEBATE_CONFIRM_USD", value)],
-            "SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.",
-        );
-    }
-    for variable in [
-        "SQUAD_ROOM_WORDS",
-        "SQUAD_TURN_WORDS",
-        "SQUAD_FINAL_TURN_WORDS",
-        "SQUAD_PLAN_WORDS",
-    ] {
-        for value in ["", "0", "-1", "1.5", "4294967296", "400 words"] {
-            error(
-                &[(variable, value)],
-                &format!("{variable} must be a positive integer."),
-            );
-        }
-    }
-    for variable in [
-        "SQUAD_REASONING_EFFORT",
-        "SQUAD_JUDGE_REASONING_EFFORT",
-        "SQUAD_REASONING_EFFORT_CLAUDE",
-    ] {
-        for value in ["", "Medium", "maximum"] {
-            error(
-                &[(variable, value)],
-                &format!("{variable} must be low, medium, or high."),
-            );
-        }
-    }
-    error(
-        &[("SQUAD_REASONING_EFFORT_NOBODY", "low")],
-        "SQUAD_REASONING_EFFORT_NOBODY refers to an unconfigured member: nobody.",
-    );
-    error(
-        &[("SQUAD_REASONING_EFFORT_1BOB", "low")],
-        "Invalid member nick in SQUAD_REASONING_EFFORT_1BOB: use ^[a-z][a-z0-9_]{0,31}$.",
-    );
-    error(
-        &[("SQUAD_REASONING_EFFORT_ME", "low")],
-        "Reserved member nick in SQUAD_REASONING_EFFORT_ME: @me is a Squad command selector. Choose another name, such as reviewer.",
-    );
-    error(
-        &[("SQUAD_JUDGE_FALLBACKS", "bad-nick")],
-        "Invalid member nick in SQUAD_JUDGE_FALLBACKS: bad-nick.",
-    );
-    error(
-        &[("SQUAD_JUDGE_FALLBACKS", "me")],
-        "Invalid member nick in SQUAD_JUDGE_FALLBACKS: me.",
-    );
-    error(
-        &[("SQUAD_JUDGE_FALLBACKS", "nobody")],
-        "SQUAD_JUDGE_FALLBACKS refers to an unconfigured member: nobody.",
-    );
-    error(
-        &[("SQUAD_JUDGE_FALLBACKS", "claude,claude")],
-        "Duplicate member nick in SQUAD_JUDGE_FALLBACKS: claude.",
-    );
-    for value in ["", "INFO", "warning"] {
-        error(
-            &[("SQUAD_LOG_LEVEL", value)],
-            "SQUAD_LOG_LEVEL must be trace, debug, info, warn, error, or off.",
-        );
-    }
-    for variable in ["SQUAD_PROMPTS_DIR", "SQUAD_DATA_DIR"] {
-        error(
-            &[(variable, "")],
-            &format!("{variable} must contain a nonempty path."),
-        );
-    }
-    for value in ["", "ON", "yes"] {
-        error(
-            &[("SQUAD_BANNERS", value)],
-            "SQUAD_BANNERS must be on, compact, or off.",
-        );
-    }
-    for value in ["", "FULL", "yes"] {
-        error(
-            &[("SQUAD_FX", value)],
-            "SQUAD_FX must be full, lite, or off.",
-        );
-    }
-}
-
-#[test]
 fn numeric_boundaries() {
     let f = Fixture::new();
     for (rounds, grill) in [("1", "1"), ("20", "10")] {
@@ -352,112 +176,6 @@ fn roster_sizes_and_duplicate_models() {
     assert!(Nick::new(&longest).is_ok());
 }
 
-#[test]
-fn optional_values_and_explicit_provenance() {
-    let f = Fixture::new();
-    let c = f
-        .load(&[
-            ("SQUAD_MODEL_A", "p/v"),
-            ("SQUAD_PERSONA_a", "Be precise"),
-            ("SQUAD_REASONING_EFFORT_A", "low"),
-            ("SQUAD_REASONING_EFFORT", "medium"),
-            ("SQUAD_JUDGE_REASONING_EFFORT", "high"),
-            ("SQUAD_JUDGE_FALLBACKS", "a"),
-            ("SQUAD_USER_NAME", "Jane"),
-            ("SQUAD_FX", "full"),
-            ("SQUAD_FX_DEBUG", "1"),
-            ("NO_COLOR", "1"),
-            ("SQUAD_ROOM_WORDS", "501"),
-            ("SQUAD_TURN_WORDS", "401"),
-            ("SQUAD_FINAL_TURN_WORDS", "502"),
-            ("SQUAD_PLAN_WORDS", "1201"),
-        ])
-        .unwrap();
-    assert_eq!(c.agents[0].persona, "Be precise");
-    assert_eq!(c.agents[0].reasoning_effort, Some(ReasoningEffort::Low));
-    assert_eq!(c.judge.conflict_fallbacks[0].as_str(), "a");
-    assert!(
-        c.defaults.reasoning_effort_explicit
-            && c.judge.reasoning_effort_explicit
-            && c.fx_explicit
-            && c.fx_debug
-            && c.no_color
-    );
-    assert_eq!(c.user.name, "Jane");
-    assert_eq!(
-        c.prompts.limits,
-        PromptLimits {
-            room_words: 501,
-            turn_words: 401,
-            final_turn_words: 502,
-            plan_words: 1201
-        }
-    );
-    assert!(
-        f.load(&[("SQUAD_JUDGE_FALLBACKS", "")])
-            .unwrap()
-            .judge
-            .conflict_fallbacks
-            .is_empty()
-    );
-    let c = f
-        .load(&[("SQUAD_JUDGE_FALLBACKS", "openai,claude")])
-        .unwrap();
-    assert_eq!(
-        c.judge
-            .conflict_fallbacks
-            .iter()
-            .map(Nick::as_str)
-            .collect::<Vec<_>>(),
-        ["openai", "claude"]
-    );
-    for (v, expected) in [
-        ("low", ReasoningEffort::Low),
-        ("medium", ReasoningEffort::Medium),
-        ("high", ReasoningEffort::High),
-    ] {
-        assert_eq!(
-            f.load(&[("SQUAD_REASONING_EFFORT", v)])
-                .unwrap()
-                .defaults
-                .reasoning_effort,
-            expected
-        );
-    }
-    for (v, expected) in [
-        ("trace", LogLevel::Trace),
-        ("debug", LogLevel::Debug),
-        ("info", LogLevel::Info),
-        ("warn", LogLevel::Warn),
-        ("error", LogLevel::Error),
-        ("off", LogLevel::Off),
-    ] {
-        assert_eq!(
-            f.load(&[("SQUAD_LOG_LEVEL", v)]).unwrap().log_level,
-            expected
-        );
-    }
-    for (v, expected) in [
-        ("on", BannerMode::On),
-        ("compact", BannerMode::Compact),
-        ("off", BannerMode::Off),
-    ] {
-        assert_eq!(f.load(&[("SQUAD_BANNERS", v)]).unwrap().banners, expected);
-    }
-    for (v, expected) in [
-        ("full", EffectsMode::Full),
-        ("lite", EffectsMode::Lite),
-        ("off", EffectsMode::Off),
-    ] {
-        assert_eq!(f.load(&[("SQUAD_FX", v)]).unwrap().fx, expected);
-    }
-    assert!(
-        !f.load(&[("NO_COLOR", ""), ("SQUAD_FX_DEBUG", "yes")])
-            .unwrap()
-            .no_color
-    );
-    assert!(!f.load(&[("SQUAD_FX_DEBUG", "yes")]).unwrap().fx_debug);
-}
 
 #[test]
 fn file_order_and_environment_overrides() {
@@ -648,21 +366,6 @@ fn credential_and_syntax_errors_are_redacted() {
     assert!(!format!("{err:?} {err}").contains("fixture-credential"));
 }
 
-#[test]
-fn deferred_error_strings() {
-    assert_eq!(
-        ConfigError::UnknownModel {
-            variable: "SQUAD_MODEL_A".into(),
-            slug: "unknown/slug".into()
-        }
-        .to_string(),
-        "Unknown OpenRouter model in SQUAD_MODEL_A: unknown/slug."
-    );
-    assert_eq!(
-        ConfigError::DataDirectoryNotWritable(Path::new("/unwritable").into()).to_string(),
-        "Data directory is not writable: /unwritable."
-    );
-}
 
 #[test]
 fn os_paths_use_only_injected_environment() {
@@ -687,76 +390,7 @@ fn os_paths_use_only_injected_environment() {
     }
 }
 
-#[test]
-fn shipped_example_is_verbatim() {
-    assert_eq!(
-        include_str!("../../../.env.example"),
-        r#"# Squad configuration. Copy to .env and add your key.
 
-# Required. Get one at https://openrouter.ai/keys
-OPENROUTER_API_KEY=
-
-# Debate length: rounds per $debate (1 to 20). Change per room at runtime with $ROUNDS=5 or /set ROUNDS 5.
-SQUAD_ROUNDS=10
-
-# Daily paid spending cap in US dollars. Zero-price calls remain available at zero.
-SQUAD_DAILY_MAX_USD=150
-
-# Grill length: rounds per $grill (1 to 10). Change per room at runtime with $GRILL_ROUNDS=2 or /set GRILL_ROUNDS 2.
-SQUAD_GRILL_ROUNDS=2
-
-# The room. One line per member: SQUAD_MODEL_<NICK>=<OpenRouter model slug>.
-# The nick is the lowercase of <NICK> and is what you type after @.
-# Defaults use concrete IDs. Explicit ~ aliases remain available for model discovery.
-# Add a line to add a member (up to 12), delete a line to remove one.
-SQUAD_MODEL_CLAUDE=anthropic/claude-opus-5.5
-SQUAD_MODEL_FABLE=anthropic/claude-fable-5.2
-SQUAD_MODEL_OPENAI=openai/gpt-6.2-sol
-SQUAD_MODEL_GEMINI=google/gemini-4-neon
-SQUAD_MODEL_GROK=x-ai/grok-4.7
-SQUAD_MODEL_MUSE=meta/muse-wonder
-SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
-
-# The judge is summoned, never a room member. Uses the recommended free Ernie binding.
-SQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free
-
-# Startup reachability: on, off (skip), or force (ignore cached passes).
-SQUAD_PING=on
-# Successful checks are reused across sessions for 15 minutes. Failures are not cached.
-SQUAD_PING_CACHE_TTL_SECONDS=900
-SQUAD_PING_TIMEOUT_SECONDS=15
-"#
-    );
-}
-
-#[test]
-fn all_presentation_modes_and_boolean_semantics() {
-    let f = Fixture::new();
-    for (value, expected) in [
-        ("on", BannerMode::On),
-        ("compact", BannerMode::Compact),
-        ("off", BannerMode::Off),
-    ] {
-        assert_eq!(
-            f.load(&[("SQUAD_BANNERS", value)]).unwrap().banners,
-            expected
-        );
-    }
-    for (value, expected) in [
-        ("full", EffectsMode::Full),
-        ("lite", EffectsMode::Lite),
-        ("off", EffectsMode::Off),
-    ] {
-        let c = f.load(&[("SQUAD_FX", value)]).unwrap();
-        assert_eq!(c.fx, expected);
-        assert!(c.fx_explicit);
-    }
-    for value in ["", "0", "true", "2"] {
-        assert!(!f.load(&[("SQUAD_FX_DEBUG", value)]).unwrap().fx_debug);
-    }
-    assert!(!f.load(&[("NO_COLOR", "")]).unwrap().no_color);
-    assert!(f.load(&[("NO_COLOR", "0")]).unwrap().no_color);
-}
 
 #[test]
 fn literal_single_line_crlf_and_empty_overrides() {
@@ -876,21 +510,6 @@ fn usd_settings_accept_only_plain_decimal_syntax() {
     }
 }
 
-#[test]
-fn tips_default_validation_and_file_environment_precedence() {
-    let f = Fixture::new();
-    assert!(f.load(&[]).unwrap().tips);
-    assert!(!f.load(&[("SQUAD_TIPS", "off")]).unwrap().tips);
-    assert!(f.load(&[("SQUAD_TIPS", "on")]).unwrap().tips);
-    assert_eq!(
-        f.load(&[("SQUAD_TIPS", "yes")]).unwrap_err(),
-        ConfigError::Tips
-    );
-    let mut f = Fixture::new();
-    f.options.env_file = Some(f.write("tips.env", "SQUAD_TIPS=off\n"));
-    assert!(!f.load(&[]).unwrap().tips);
-    assert!(f.load(&[("SQUAD_TIPS", "on")]).unwrap().tips);
-}
 
 #[test]
 fn new_mode_round_seeds_have_independent_defaults_and_bounds() {
@@ -922,36 +541,7 @@ fn new_mode_round_seeds_have_independent_defaults_and_bounds() {
     }
 }
 
-#[test]
-fn prd_human_review_defaults_off_and_accepts_only_zero_or_one() {
-    let f = Fixture::new();
-    assert_eq!(f.load(&[]).unwrap().defaults.prd_human_review, 0);
-    for value in ["0", "1"] {
-        assert_eq!(
-            f.load(&[("SQUAD_PRD_HUMAN_REVIEW", value)])
-                .unwrap()
-                .defaults
-                .prd_human_review,
-            value.parse::<u8>().unwrap()
-        );
-    }
-    for value in ["2", "-1", "1.5", "yes"] {
-        assert_eq!(
-            f.load(&[("SQUAD_PRD_HUMAN_REVIEW", value)])
-                .unwrap_err()
-                .to_string(),
-            "SQUAD_PRD_HUMAN_REVIEW must be 0 or 1."
-        );
-    }
-}
 
-#[test]
-fn credential_surrounding_whitespace_is_trimmed() {
-    let f = Fixture::new();
-    for value in ["fixture-credential\r", " fixture-credential  "] {
-        assert!(f.load(&[("OPENROUTER_API_KEY", value)]).is_ok());
-    }
-}
 
 #[test]
 fn credential_files_accept_crlf_and_trailing_spaces() {

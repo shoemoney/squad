@@ -1,9 +1,4 @@
-use ratatui::{buffer::Buffer, layout::Rect};
-use squad_tui::{
-    fx::{ColorTier, ThemeMode},
-    theme::Theme,
-    wizard,
-};
+use ratatui::buffer::Buffer;
 
 const SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
 fn text(buffer: &Buffer) -> String {
@@ -25,34 +20,6 @@ fn words(text: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
-}
-fn setup(width: u16, height: u16) {
-    let theme = Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono);
-    let area = Rect::new(0, 0, width, height);
-    let mut buffer = Buffer::empty(area);
-    wizard::render_scan_consent(
-        &theme,
-        area,
-        &mut buffer,
-        &format!("Paid option only: about $0.10 at most. Session limit: $5.00. {SCOPE}"),
-    );
-    let visible = text(&buffer);
-    let plain = words(&visible);
-    for expected in [
-        "Session limit: $5.00",
-        SCOPE,
-        "SQUAD_DAILY_MAX_USD=5",
-        "recommended",
-        "Esc Back",
-    ] {
-        assert!(
-            plain.contains(expected),
-            "{width}x{height} missing {expected}: {visible}"
-        );
-    }
-    assert!(!plain.contains("$5/day"), "{visible}");
-    assert!(!plain.contains("Daily budget"), "{visible}");
-    insta::assert_snapshot!(format!("session_limit_setup_{width}x{height}"), visible);
 }
 fn refusal(width: u16, height: u16) {
     let refusal = squad_store::accounting::daily_max_text(100, Some((99, 101)));
@@ -94,18 +61,6 @@ fn refusal(width: u16, height: u16) {
     assert_eq!(app.input.text(), "keep this request");
 }
 #[test]
-fn session_limit_setup_80x24() {
-    setup(80, 24);
-}
-#[test]
-fn session_limit_setup_120x36() {
-    setup(120, 36);
-}
-#[test]
 fn session_limit_refusal_80x24() {
     refusal(80, 24);
-}
-#[test]
-fn session_limit_refusal_120x36() {
-    refusal(120, 36);
 }

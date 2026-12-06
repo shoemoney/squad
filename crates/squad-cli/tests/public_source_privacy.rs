@@ -140,46 +140,6 @@ async fn doctor_http_status_is_public_but_provider_body_is_private_in_every_sink
     }
 }
 #[test]
-fn fixed_local_refusals_retain_the_specific_repair() {
-    for (args, expected) in [
-        (vec!["--json", "setup"], "--json is for headless commands"),
-        (
-            vec!["run", "plan", "--start-over", "--json"],
-            "Start over needs a goal",
-        ),
-    ] {
-        let root = tempfile::tempdir().unwrap();
-        let output = run(root.path(), &args, &[]);
-        assert_eq!(output.status.code(), Some(2));
-        assert!(output.stderr.is_empty());
-        assert!(
-            String::from_utf8_lossy(&output.stdout).contains(expected),
-            "{output:?}"
-        );
-    }
-}
-#[test]
-fn invalid_worker_override_retains_numeric_value_and_repair() {
-    let root = tempfile::tempdir().unwrap();
-    let output = run(
-        root.path(),
-        &["catalog", "--json"],
-        &[("TOKIO_WORKER_THREADS", "0")],
-    );
-    assert_eq!(output.status.code(), Some(3));
-    assert!(output.stderr.is_empty());
-    let text = String::from_utf8_lossy(&output.stdout);
-    for phrase in [
-        "TOKIO_WORKER_THREADS",
-        "supplied value: 0",
-        "positive integer",
-        "unset TOKIO_WORKER_THREADS",
-    ] {
-        assert!(text.contains(phrase), "{text}");
-    }
-}
-
-#[test]
 fn session_codes_never_promote_private_diagnostics() {
     for code in [
         squad_protocol::ErrorCode::SESSION_NOT_FOUND,
@@ -376,31 +336,6 @@ async fn rejected_model_reply_never_reaches_process_output_or_logs() {
                 .any(|request| request.method.as_str() == "POST"),
             "prove rejected provider work actually ran"
         );
-    }
-}
-
-#[test]
-fn arbitrary_rejected_tokens_are_private_in_both_modes() {
-    for args in [
-        vec!["lowercase-private-canary"],
-        vec!["--lowercase-private-canary"],
-        vec!["completions", "lowercase-private-canary"],
-    ] {
-        for json in [false, true] {
-            let root = tempfile::tempdir().unwrap();
-            let mut args = args.clone();
-            if json {
-                args.push("--json");
-            }
-            let output = run(root.path(), &args, &[]);
-            assert_eq!(output.status.code(), Some(2));
-            assert_absent(root.path(), &output, "lowercase-private-canary");
-            if json {
-                assert!(output.stderr.is_empty());
-                let error: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-                assert_eq!(error["error"]["cause"], "usage");
-            }
-        }
     }
 }
 

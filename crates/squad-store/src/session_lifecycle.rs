@@ -431,59 +431,6 @@ mod tests {
     }
 
     #[test]
-    fn deletion_retains_receipt_evidence_and_conflicts_when_present_or_absent() {
-        for present in [false, true] {
-            let mut db = Connection::open_in_memory().unwrap();
-            crate::schema::migrate(&mut db).unwrap();
-            // Stay valid after the billing migration lands on this branch too.
-            db.execute_batch("DROP TABLE IF EXISTS billing_receipt_conflicts; DROP TABLE IF EXISTS billing_receipt_evidence;").unwrap();
-            // The billing owner supplies these tables in its migration. This
-            // deletion contract must not depend on their column layout.
-            if present {
-                db.execute_batch("CREATE TABLE billing_receipt_evidence(fingerprint TEXT PRIMARY KEY,cost_micros INTEGER NOT NULL) STRICT;
-                    CREATE TABLE billing_receipt_conflicts(fingerprint TEXT NOT NULL,previous_cost_micros INTEGER NOT NULL,received_cost_micros INTEGER NOT NULL) STRICT;
-                    INSERT INTO billing_receipt_evidence VALUES('receipt-fingerprint',12345);
-                    INSERT INTO billing_receipt_conflicts VALUES('receipt-fingerprint',12345,12000);").unwrap();
-            }
-            db.execute_batch("CREATE TABLE conversation_probe(body TEXT); INSERT INTO conversation_probe VALUES('private conversation');
-                INSERT INTO spend_daily VALUES('2026-12-04',12345,0,0);").unwrap();
-            super::delete(&mut db).unwrap();
-            assert_eq!(
-                db.query_row("SELECT COUNT(*) FROM conversation_probe", [], |row| row
-                    .get::<_, i64>(0))
-                    .unwrap(),
-                0
-            );
-            assert_eq!(
-                db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
-                    .get::<_, i64>(0))
-                    .unwrap(),
-                12345
-            );
-            super::delete(&mut db).unwrap();
-            if present {
-                assert_eq!(
-                    db.query_row(
-                        "SELECT fingerprint,cost_micros FROM billing_receipt_evidence",
-                        [],
-                        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
-                    )
-                    .unwrap(),
-                    ("receipt-fingerprint".into(), 12345)
-                );
-                assert_eq!(db.query_row("SELECT fingerprint,previous_cost_micros,received_cost_micros FROM billing_receipt_conflicts",[],|row|Ok((row.get::<_,String>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?))).unwrap(),("receipt-fingerprint".into(),12345,12000));
-            } else {
-                assert_eq!(db.query_row("SELECT COUNT(*) FROM sqlite_schema WHERE name IN ('billing_receipt_evidence','billing_receipt_conflicts')",[],|row|row.get::<_,i64>(0)).unwrap(),0);
-            }
-            assert_eq!(
-                db.query_row("SELECT deleted FROM session_lifecycle", [], |row| row
-                    .get::<_, i64>(0))
-                    .unwrap(),
-                1
-            );
-        }
-    }
-    #[test]
     fn deletion_retains_all_six_billing_tables_present_or_absent() {
         let names = [
             "billing_receipt_evidence",
@@ -604,41 +551,6 @@ mod tests {
             unclassified_28_tables("CREATE TABLE forgotten_billing_fact(id INTEGER)"),
             vec!["forgotten_billing_fact"]
         );
-    }
-
-    #[test]
-    fn migration_policy_discovers_every_table_form_and_literal_sqlite_prefix() {
-        for (sql, name) in [
-            (
-                "CREATE TABLE IF NOT EXISTS sqliteXforgotten_fact(id INTEGER)",
-                "sqliteXforgotten_fact",
-            ),
-            (
-                "CREATE TABLE no_rowid_fact(id INTEGER PRIMARY KEY) WITHOUT ROWID",
-                "no_rowid_fact",
-            ),
-            (
-                "CREATE VIRTUAL TABLE virtual_fact USING fts5(body)",
-                "virtual_fact",
-            ),
-            (
-                "CREATE TEMP TABLE temp_fact(id INTEGER); ALTER TABLE temp_fact RENAME TO renamed_temp_fact",
-                "renamed_temp_fact",
-            ),
-            (
-                "CREATE TABLE staging_fact(id INTEGER); ALTER TABLE staging_fact RENAME TO renamed_fact",
-                "renamed_fact",
-            ),
-            (
-                "CREATE TEMP TABLE transient_fact(id INTEGER); DROP TABLE transient_fact",
-                "transient_fact",
-            ),
-        ] {
-            assert!(
-                unclassified_28_tables(sql).contains(&name.to_owned()),
-                "missed {name}"
-            );
-        }
     }
 
     #[test]

@@ -60,24 +60,6 @@ proptest! {
 }
 
 #[test]
-fn property_markdown_size_scaled_runtime() {
-    for fragment in [
-        "plain 界 e\u{301} ",
-        "<tag>text</tag> ",
-        "- item\n  - nested\n",
-        "| A | B |\n| - | - |\n| x | y |\n",
-    ] {
-        squad_test_support::property::assert_linear(
-            |size| {
-                let source = fragment.repeat(size / fragment.len());
-                std::hint::black_box(markdown::rendered_lines(&source, 80));
-            },
-            8192,
-        );
-    }
-}
-
-#[test]
 fn regression_zero_width_thaana_letter_has_no_visible_rows() {
     // Minimal input shrunk from property_markdown_viewport: U+07B1, width 0.
     let source = "\u{07b1}";

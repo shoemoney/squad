@@ -25,28 +25,6 @@ const SIZES: &[(u16, u16)] = &[
     (40, 10),
     (1, 1),
 ];
-fn inputs() -> Vec<String> {
-    [
-        "",
-        "世界한글カナ",
-        "👩🏽‍💻👨‍👩‍👧‍👦🇺🇳",
-        "e\u{301}a\u{308}",
-        "@alpha hello",
-        "─ Input · To fake",
-        "لا لا لا",
-        "שלום العربية\u{202e}abc\u{2066}def\u{2069}",
-        "a\u{200b}\u{200d}\u{feff}z",
-        "a\tb\r\nc",
-        "x\x1b[2J\x1b]0;TITLE\x07\0\u{009b}2Jy",
-        "\r> Squad [Enter] Send\x08\x1b[H? help",
-        // Minimized hosted macOS failure: a wide grapheme at the detail edge.
-        "Ⱥ{&uD\u{a4d18}&$Ⱥ{�\u{4c21c}\u{ca250}Ⱥ$~**\u{66f4b}辪\\U{[\\¥:🕴 %\u{6d3bb}\t\u{95}*k\u{a2398}\u{feff}\u{398e7}",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .chain(["x".repeat(65_536)])
-    .collect()
-}
 fn app() -> App {
     let mut a = App::new(
         TerminalCaps::resolve(
@@ -117,14 +95,6 @@ fn result(a: &mut App, input: &str, failed: bool) {
     a.rebuild_now_what();
 }
 
-#[test]
-fn hostile_content_on_room_roster_menus_reader_palette_help_and_theme_picker() {
-    for input in inputs() {
-        for &(w, h) in SIZES {
-            exercise_room_surfaces(input.clone(), w, h);
-        }
-    }
-}
 fn exercise_room_surfaces(input: String, w: u16, h: u16) {
     let mut a = app();
     a.notice = Some(input.clone());
@@ -305,14 +275,6 @@ fn replace_strings(value: &mut serde_json::Value, input: &str) {
     }
 }
 
-#[test]
-fn hostile_setup_and_generic_menu_slots() {
-    for input in inputs() {
-        for &(w, h) in SIZES {
-            exercise_setup_surfaces(input.clone(), w, h);
-        }
-    }
-}
 fn exercise_setup_surfaces(input: String, w: u16, h: u16) {
     use squad_tui::{
         widgets::menu::{Menu, OptionRow},

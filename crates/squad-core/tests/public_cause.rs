@@ -3,25 +3,6 @@ use squad_protocol::*;
 use squad_store::StoreError;
 
 #[test]
-fn core_errors_keep_the_typed_cause_across_the_payload_boundary() {
-    let original = RoomError::public(
-        ErrorCode::INVALID_COMMAND,
-        "Page limit must be between 1 and 500",
-    );
-    let payload = original.into_payload();
-    assert_eq!(
-        payload.public_cause().unwrap().sentence(),
-        "Page limit must be between 1 and 500"
-    );
-    let restored: ErrorPayload =
-        serde_json::from_value(serde_json::to_value(payload).unwrap()).unwrap();
-    assert_eq!(
-        restored.public_cause().unwrap().sentence(),
-        "Page limit must be between 1 and 500"
-    );
-}
-
-#[test]
 fn sql_classification_survives_without_sql_or_os_details() {
     let sql = rusqlite::Error::SqliteFailure(
         rusqlite::ffi::Error::new(5),

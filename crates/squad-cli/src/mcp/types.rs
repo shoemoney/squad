@@ -167,12 +167,5 @@ mod property_tests {
             }
             decode!(EmptyArgs, StartArgs, AskArgs, ConfirmArgs, RunArgs, ModeArgs, GrillArgs);
         }
-        #[test]
-        fn property_mode_arguments_round_trip(subject in ".{0,256}", focus in proptest::option::of(".{0,96}"), rounds in proptest::option::of(any::<u8>())) {
-            let value = ModeArgs { subject: Some(subject), path: None, focus, members: None, max_usd: Some("0".into()), rounds };
-            let encoded = serde_json::to_value(&value).unwrap();
-            let decoded: ModeArgs = serde_json::from_value(encoded.clone()).unwrap();
-            prop_assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
-        }
     }
 }

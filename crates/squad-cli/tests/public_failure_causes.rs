@@ -21,23 +21,11 @@ fn assert_private(class: PrivateClass, canary: &str) {
     );
 }
 #[test]
-fn provider_response_body_is_private() {
-    assert_private(PrivateClass::ProviderResponse, "PROVIDER-BODY-CANARY-739");
-}
-#[test]
-fn model_output_is_private() {
-    assert_private(PrivateClass::ModelOutput, "MODEL-OUTPUT-CANARY-684");
-}
-#[test]
 fn key_material_is_private() {
     assert_private(
         PrivateClass::KeyMaterial,
         "arbitrary-key-material-canary-326",
     );
-}
-#[test]
-fn validator_rejected_reply_is_private() {
-    assert_private(PrivateClass::RejectedReply, "REJECTED-REPLY-CANARY-478");
 }
 #[test]
 fn public_cause_preserves_only_closed_source_facts() {

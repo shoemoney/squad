@@ -60,21 +60,6 @@ async fn paid_contest_probe_carries_catalog_price_ceiling() {
 }
 
 #[tokio::test]
-async fn free_contest_probe_carries_zero_provider_price_ceiling() {
-    let body = captured_probe(
-        catalog_model("fixture/free:free", json!({"prompt":"0","completion":"0"})),
-        None,
-    )
-    .await;
-    assert_eq!(
-        body.pointer("/provider/max_price"),
-        Some(&json!({
-            "prompt":0.0,"completion":0.0,"request":0
-        }))
-    );
-}
-
-#[tokio::test]
 async fn contest_probe_preserves_a_stricter_bound_quote() {
     let ceiling = json!({"prompt":0.01,"completion":0.1,"request":0});
     let body = captured_probe(

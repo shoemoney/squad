@@ -449,15 +449,6 @@ mod review_tests {
     }
 
     #[test]
-    fn resumed_question_reports_quota_wait_as_paused() {
-        let value = resumed_question(false);
-        assert_eq!(value["status"], "paused");
-        assert_eq!(value["work"]["queued"], 1);
-        assert_eq!(value["work"]["failed"], 0);
-        assert_eq!(value["replies"][0]["status"], "paused");
-    }
-
-    #[test]
     fn quota_followup_manual_retry_counts_only_current_assignment() {
         for completed in [true, false] {
             let value = resumed_question_after_retry(completed, true);

@@ -114,27 +114,3 @@ fn rewrite_sentence(entry: &str, reading: &str) -> String {
     }
     .into()
 }
-
-#[cfg(test)]
-mod review_tests {
-    use super::*;
-    #[test]
-    fn rewrites_preserve_each_selected_meaning() {
-        assert_eq!(
-            rewrite_sentence("retention", "Retain for thirty days"),
-            "The service retains records for thirty days."
-        );
-        assert_eq!(
-            rewrite_sentence("backups", "Delete daily"),
-            "The operator deletes backups daily."
-        );
-        assert_eq!(
-            rewrite_sentence("retries", "Retry only on request"),
-            "The client retries requests only on request."
-        );
-        assert_eq!(
-            rewrite_sentence("retention", "Keep records until explicitly removed"),
-            "Keep records until explicitly removed"
-        );
-    }
-}

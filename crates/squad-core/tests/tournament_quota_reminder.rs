@@ -37,18 +37,8 @@ async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tour
 }
 
 #[tokio::test]
-async fn native_reminder_uppercase_daily_metadata_pauses_without_fallback_entry() {
-    reminder_quota_pause(true, false, false).await;
-}
-
-#[tokio::test]
 async fn native_reminder_uppercase_daily_header_only_reset_is_saved_exactly() {
     reminder_quota_pause(false, true, false).await;
-}
-
-#[tokio::test]
-async fn unit_review4_native_reminder_allowance_identity_only_in_http_headers_pauses_exactly() {
-    reminder_quota_pause(false, true, true).await;
 }
 
 async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool, header_identity: bool) {

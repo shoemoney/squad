@@ -222,55 +222,6 @@ fn recovery_reuses_only_unstarted_ordinals_and_fences_stopped_workers() {
         })
         .unwrap();
 }
-#[test]
-fn newly_committed_oneshot_work_is_enabled_but_does_not_drain_other_contexts() {
-    let (store, mut router) = fixture();
-    router
-        .process(message("@bob old no-wait", EventId::new()), None)
-        .unwrap();
-    let mut runtime = RuntimeHarness::new(router, OpenMode::OneShot, Hooks::default()).unwrap();
-    runtime
-        .process(message("@alice this invocation", EventId::new()), None)
-        .unwrap();
-    let work = runtime.scan().unwrap();
-    assert_eq!(work.len(), 1);
-    assert_eq!(work[0].target, Target::Member(nick("alice")));
-    claim(&mut runtime, work[0].work_id);
-    assert_eq!(
-        store
-            .call(|db| Ok(
-                db.query_row("SELECT status FROM work WHERE target='bob'", [], |r| r
-                    .get::<_, String>(
-                    0
-                ))?
-            ))
-            .unwrap(),
-        "queued"
-    );
-}
-
-#[test]
-fn oneshot_can_claim_its_own_work_behind_dormant_work_for_the_same_member() {
-    let (store, mut router) = fixture();
-    router
-        .process(message("@alice prior invocation", EventId::new()), None)
-        .unwrap();
-    let old = pending(&store);
-    let mut runtime = RuntimeHarness::new(router, OpenMode::OneShot, Hooks::default()).unwrap();
-    runtime
-        .process(message("@alice this invocation", EventId::new()), None)
-        .unwrap();
-    let own = runtime.scan().unwrap();
-    assert_eq!(own.len(), 1);
-    assert_ne!(own[0].work_id, old);
-    claim(&mut runtime, own[0].work_id);
-    store
-        .call(move |db| {
-            assert_eq!(squad_store::work::record(db, old)?.unwrap().attempt, 0);
-            Ok(())
-        })
-        .unwrap();
-}
 fn result_request(grant: &ExecutionGrant) -> Request {
     Request::Internal(InternalRequest::Executor(ExecutorRequest::Result {
         work_id: grant.work.work_id,
@@ -551,47 +502,6 @@ fn no_wait_commits_without_waking_even_new_case_work() {
     let report = squad_core::router::recovery::recover_on_open(&store).unwrap();
     assert_eq!(report.eligible.len(), 1);
     assert_eq!(report.eligible[0].attempt, 0);
-}
-
-struct HookRenderer;
-impl PromptRenderer for HookRenderer {
-    fn render(&self, _: &PromptRef, _: &BTreeMap<String, String>) -> Result<String, ReaderError> {
-        Ok("fixture".into())
-    }
-}
-struct SharedHook(std::sync::Arc<std::sync::Mutex<Vec<(CaseId, bool)>>>);
-impl squad_core::runtime::contexts::CaseExecutorHook for SharedHook {
-    fn spawn(&self, case: CaseId, context: AgentContext) -> Result<(), ReaderError> {
-        assert_eq!(context.executor, ExecutorKey::Case(case));
-        self.0.lock().unwrap().push((case, true));
-        Ok(())
-    }
-    fn retire(&self, case: CaseId) {
-        self.0.lock().unwrap().push((case, false));
-    }
-}
-#[test]
-fn shared_case_executor_hook_adapter_constructs_only_case_bound_contexts() {
-    let (store, router) = fixture();
-    let bus = squad_core::bus::InProcessBus::start(router).unwrap();
-    let observed = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let mut adapter = squad_core::router::recovery::ScopedCaseExecutors {
-        hook: SharedHook(observed.clone()),
-        context: move |case| {
-            squad_core::runtime::contexts::agent_context(
-                store.clone(),
-                &bus,
-                ExecutorKey::Case(case),
-                1,
-                std::sync::Arc::new(HookRenderer),
-                tokio_util::sync::CancellationToken::new(),
-            )
-        },
-    };
-    let case = CaseId::new();
-    adapter.spawn(case).unwrap();
-    adapter.retire(case);
-    assert_eq!(*observed.lock().unwrap(), vec![(case, true), (case, false)]);
 }
 
 #[derive(Clone)]

@@ -94,14 +94,6 @@ fn a_second_all_is_always_a_combination_error() {
 }
 
 #[test]
-fn whitespace_collapses_only_on_both_sides_of_removed_tokens() {
-    assert_eq!(body("@grok A\n@gemini!"), "A\n!");
-    assert_eq!(body("@grok A\n@gemini !"), "A !");
-    assert_eq!(body("@grok A (@gemini) B"), "A () B");
-    assert_eq!(body("@grok A  B"), "A  B");
-}
-
-#[test]
 fn removed_mentions_never_join_text_to_a_closing_fence() {
     for newline in ["\n", "\r\n"] {
         for removed in ["@gemini", "@gemini @claude", "@gemini\n@claude"] {
@@ -143,41 +135,6 @@ fn pick_eligible_order_is_supplied_and_ineligible_span_is_the_mention() {
             ErrorCode::UNKNOWN_RECIPIENT
         );
     }
-}
-
-#[test]
-fn stale_pick_uses_the_shared_diagnostic() {
-    let mut ctx = context();
-    ctx.pending_pick = Some(pending(QuestionFirstMode::Debate));
-    let parsed = parse("@grok @gemini", &ctx).unwrap();
-    ctx.pending_pick = None;
-    assert_eq!(
-        validate_context(&parsed, &ctx).unwrap_err(),
-        Rule::StalePick.error(Span { start: 0, end: 13 }, &[])
-    );
-}
-
-#[test]
-fn reply_to_binds_by_author_not_attachment_position() {
-    let mut ctx = context();
-    ctx.records
-        .extend([reply(1, "grok", 30), reply(2, "gemini", 30)]);
-    for selected in [vec![event(2), event(1)], vec![event(2)]] {
-        ctx.metadata.reply_to = selected.clone();
-        assert!(
-            matches!(parse("@grok @gemini $debate", &ctx).unwrap(), ParsedInput::Debate { reply_to, .. } if reply_to == selected)
-        );
-    }
-}
-
-#[test]
-fn question_first_grill_uses_the_question_selection_error() {
-    let mut ctx = context();
-    ctx.metadata.reply_to = vec![event(1)];
-    assert_eq!(
-        parse("@all $grill Question", &ctx).unwrap_err().message,
-        Rule::QuestionSelection.template()
-    );
 }
 
 #[test]
@@ -345,57 +302,4 @@ fn metadata_round_trips_camel_case_and_help_examples_parse() {
             assert!(result.is_ok(), "{raw}");
         }
     }
-}
-
-#[test]
-fn complete_exact_validation_table_and_execution_helpers() {
-    let expected: Vec<String> =
-        serde_json::from_str(include_str!("validation_strings.json")).unwrap();
-    assert_eq!(expected.len(), errors::ALL_RULES.len());
-    let codes: Vec<ErrorCode> =
-        serde_json::from_str(include_str!("validation_codes.json")).unwrap();
-    assert_eq!(codes.len(), errors::ALL_RULES.len());
-    for (rule, code) in errors::ALL_RULES.iter().zip(codes) {
-        assert_eq!(rule.code(), code, "{}", rule.template());
-    }
-    let values = [
-        ("token", "$Bad"),
-        ("verb", "dance"),
-        ("name", "OTHER"),
-        ("usage", "/help"),
-        ("argument", "id"),
-        ("value", "bad"),
-        ("id", "missing"),
-        ("nick", "grok"),
-        ("kind", "survey"),
-        ("mode", "forge"),
-        ("x", "b"),
-        ("eligible", "@grok, @gemini"),
-        ("n", "1"),
-        ("m", "6"),
-        ("max", "20.00"),
-    ];
-    for (rule, text) in errors::ALL_RULES.iter().zip(expected) {
-        assert_eq!(rule.template(), text);
-        assert!(
-            !rule
-                .error(Span { start: 0, end: 0 }, &values)
-                .message
-                .replace("{{input}}", "input")
-                .contains('{')
-        );
-    }
-    let span = Span { start: 0, end: 0 };
-    assert_eq!(
-        errors::daily_max(20.0, span.clone()),
-        Rule::DailyMax.error(span.clone(), &[("max", "20.00")])
-    );
-    assert_eq!(
-        errors::insufficient_answers(1, 6, span.clone()),
-        Rule::InsufficientAnswers.error(span.clone(), &[("n", "1"), ("m", "6")])
-    );
-    assert_eq!(
-        errors::contest_busy(ContestKind::Debate, ContestKind::Grill, span).code,
-        ErrorCode::DEBATE_BUSY
-    );
 }

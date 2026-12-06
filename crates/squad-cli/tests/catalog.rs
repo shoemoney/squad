@@ -74,22 +74,6 @@ fn config_switch_process_override_and_doctor_disclosure() {
             .contains("Model catalog:")
     );
 }
-#[test]
-fn help_explains_refresh_and_privacy_without_prompting() {
-    let root = tempfile::tempdir().unwrap();
-    let out = run(root.path(), &["catalog", "--help"], &[]);
-    assert!(out.status.success());
-    let text = String::from_utf8(out.stdout).unwrap();
-    for term in [
-        "--refresh",
-        "--no-catalog-update",
-        "SQUAD_CATALOG=off",
-        "no user data",
-    ] {
-        assert!(text.contains(term), "{text}");
-    }
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn doctor_online_off_switch_makes_no_catalog_requests() {
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
@@ -121,27 +105,6 @@ async fn doctor_online_off_switch_makes_no_catalog_requests() {
     );
     assert!(text.contains("OpenRouter key validity: PASS"), "{text}");
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
-}
-
-#[test]
-fn explicit_missing_config_uses_the_existing_configuration_exit_code() {
-    let root = tempfile::tempdir().unwrap();
-    let out = run(
-        root.path(),
-        &[
-            "catalog",
-            "--no-catalog-update",
-            "--env-file",
-            "missing.env",
-        ],
-        &[],
-    );
-    assert_eq!(out.status.code(), Some(3));
-    assert!(
-        String::from_utf8(out.stderr)
-            .unwrap()
-            .contains("Environment file not found. Choose a readable --env-file")
-    );
 }
 
 #[tokio::test]

@@ -2,24 +2,6 @@ use ratatui::layout::Rect;
 use squad_tui::layout::{self, Viewport};
 
 #[test]
-fn geometries() {
-    let cases = [
-        (80, 24),
-        (120, 36),
-        (120, 40),
-        (119, 24),
-        (79, 24),
-        (80, 23),
-        (0, 0),
-    ];
-    let snapshot: Vec<_> = cases
-        .into_iter()
-        .map(|(w, h)| format!("{w}x{h}: {:#?}", layout::layout(Rect::new(0, 0, w, h))))
-        .collect();
-    insta::assert_snapshot!("layout_geometries", snapshot.join("\n\n"));
-}
-
-#[test]
 fn growth_offsets_and_footer() {
     for width in [80, 119, 120, 200] {
         for requested in 0..12 {

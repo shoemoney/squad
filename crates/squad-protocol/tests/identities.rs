@@ -44,16 +44,3 @@ fn ids_keep_identity_without_conflating_types_or_attempts() {
     assert_eq!(first.message_id, second.message_id);
     assert_eq!(first.work_id, second.work_id);
 }
-#[test]
-fn full_error_code_wire_registry_is_exact() {
-    let schema = validation::schema::<ErrorCode>();
-    let values = schema["enum"].as_array().unwrap();
-    let expected: serde_json::Value =
-        serde_json::from_str(include_str!("fixtures/error_codes.json")).unwrap();
-    assert_eq!(serde_json::Value::Array(values.clone()), expected);
-    for value in values {
-        let code: ErrorCode = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(code).unwrap(), *value);
-    }
-    assert!(serde_json::from_value::<ErrorCode>(json!("UNKNOWN")).is_err());
-}

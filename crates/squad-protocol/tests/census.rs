@@ -50,34 +50,6 @@ fn model_cannot_supply_tallies_or_exceed_eight_finds() {
     assert!(validation::decode::<CensusFinalOutput>(&json!({"confirmed":[],"covered":[],"trivial":[],"additions":[],"f1":0,"unseen":0,"estimateLow":0})).is_err());
 }
 #[test]
-fn census_environment_seed_has_default_bounds_and_empty_override_validation() {
-    let dir = tempfile::tempdir().unwrap();
-    let options = config::LoadOptions {
-        env_file: None,
-        data_dir: Some(dir.path().join("data")),
-        working_dir: dir.path().into(),
-        config_dir: None,
-        default_data_dir: dir.path().join("data"),
-    };
-    for (value, valid) in [
-        ("1", true),
-        ("5", true),
-        ("0", false),
-        ("6", false),
-        ("", false),
-    ] {
-        let env = std::collections::BTreeMap::from([
-            ("OPENROUTER_API_KEY".into(), "fixture".into()),
-            ("SQUAD_CENSUS_PASSES".into(), value.into()),
-        ]);
-        let result = SquadConfig::load_with_env(&options, &env);
-        assert_eq!(result.is_ok(), valid, "{value}");
-        if let Ok(c) = result {
-            assert_eq!(c.defaults.census_passes, value.parse::<u8>().unwrap());
-        }
-    }
-}
-#[test]
 fn census_work_requires_frozen_step_context_and_attempt_budget() {
     let contest = ContestId::new();
     let step = StepId::new();

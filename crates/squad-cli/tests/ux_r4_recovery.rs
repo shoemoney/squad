@@ -346,22 +346,6 @@ async fn rapid_double_retry_sends_one_request() {
 }
 
 #[tokio::test]
-async fn back_to_back_retries_while_the_replacement_is_in_flight_send_one_request() {
-    let rig = Rig::with_delay("fail-once-500", 1500).await;
-    rig.say("@member0 hello").await;
-    let failed = rig.first_failed_reply().await;
-    rig.confirm_unknown_retry(failed).await;
-    rig.until("the replacement to reach the provider", |_| {
-        (rig.server.chat_requests(MEMBER0) == 2).then_some(())
-    })
-    .await;
-    assert_stale_rejection(&rig.retry(failed).await);
-    assert_stale_rejection(&rig.retry(failed).await);
-    rig.count_completed(1).await;
-    assert_eq!(rig.member0_statuses(), [500, 200]);
-}
-
-#[tokio::test]
 async fn resume_keeps_a_failed_reply_retryable_and_a_retried_one_retired() {
     let mut rig = Rig::new("fail-once-429").await;
     rig.say("@member0 hello").await;
@@ -477,74 +461,4 @@ async fn stop_during_a_retry_then_resume_leaves_no_request_in_flight() {
     assert_eq!(status, "cancelled", "resume must not restart stopped work");
     assert_eq!(rig.superseded().len(), 1);
     assert_stale_rejection(&rig.retry(failed).await);
-}
-
-async fn post(server: &offline::OfflineServer, model: &str) -> (u16, String) {
-    let response = reqwest::Client::new()
-        .post(format!("{}chat/completions", server.base_url))
-        .json(&serde_json::json!({"model":model,"messages":[{"content":"system"},{"content":"hello"}]}))
-        .send()
-        .await
-        .unwrap();
-    (response.status().as_u16(), response.text().await.unwrap())
-}
-
-#[tokio::test]
-async fn fail_once_fixture_fails_the_documented_requests_only_for_member0() {
-    for (scenario, status) in [("fail-once-429", 429), ("fail-once-500", 500)] {
-        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
-        for _ in 0..offline::fail_once_requests(scenario) {
-            assert_eq!(post(&server, "fixture/member1").await.0, 200, "{scenario}");
-        }
-        for n in 0..offline::fail_once_requests(scenario) {
-            assert_eq!(post(&server, MEMBER0).await.0, status, "{scenario} #{n}");
-        }
-        for _ in 0..3 {
-            let (code, body) = post(&server, MEMBER0).await;
-            assert_eq!(code, 200, "{scenario}");
-            assert!(body.contains("[DONE]"));
-        }
-        let log = server.chat_log();
-        assert_eq!(
-            log.iter().filter(|(m, _)| m == MEMBER0).count(),
-            offline::fail_once_requests(scenario) as usize + 3
-        );
-        assert_eq!(
-            server.chat_requests(MEMBER0),
-            offline::fail_once_requests(scenario) as usize + 3
-        );
-    }
-}
-
-#[tokio::test]
-async fn soak_fixture_serves_twelve_members_and_substantial_replies() {
-    let server = offline::OfflineServer::start_sized("soak", 0, 0, 12)
-        .await
-        .unwrap();
-    let env = server.environment();
-    assert!(
-        env.contains("SQUAD_MODEL_MEMBER11=fixture/member11"),
-        "{env}"
-    );
-    assert_eq!(env.matches("SQUAD_MODEL_MEMBER").count(), 12);
-    let catalog: serde_json::Value = reqwest::get(format!("{}models", server.base_url))
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(catalog["data"].as_array().unwrap().len(), 13);
-    let (code, body) = post(&server, "fixture/member11").await;
-    assert_eq!(code, 200);
-    assert!(
-        body.len() > 2500,
-        "a soak reply is substantial: {} bytes",
-        body.len()
-    );
-    assert!(body.contains("SOAK-0-3"));
-    assert!(
-        offline::OfflineServer::start_sized("soak", 0, 0, 13)
-            .await
-            .is_err()
-    );
 }

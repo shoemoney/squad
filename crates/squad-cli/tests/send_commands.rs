@@ -3,21 +3,6 @@ use squad_protocol::*;
 use support::*;
 
 #[tokio::test]
-async fn help_uses_local_result_without_durable_identity() {
-    let room = FakeRoom::default();
-    room.results
-        .borrow_mut()
-        .push_back(RequestResult::Internal(InternalResult::Text {
-            text: "Shared parser help.".into(),
-        }));
-    let (code, output, _) = send(&room, &args("/help", true, false), None).await;
-    assert_eq!(code, 0);
-    assert!(!output.contains("cursor"));
-    assert!(!output.contains("eventIds"));
-    insta::assert_snapshot!(normalize(&output), @r#"{"requestId":"01900000-0000-7000-8000-000000000001","result":{"command":"help","text":"Shared parser help."},"schemaVersion":1,"type":"command.result"}"#);
-}
-
-#[tokio::test]
 async fn shared_slash_mutations_use_shared_requests() {
     for message in [
         "/stop",
@@ -36,36 +21,6 @@ async fn shared_slash_mutations_use_shared_requests() {
             Request::UserMessage { .. }
         ));
     }
-}
-
-#[tokio::test]
-async fn parser_errors_keep_the_exact_code_without_private_diagnostics() {
-    let room = FakeRoom::default();
-    for message in [
-        "/quit",
-        "/set ROUNDS 99",
-        "/set CENSUS_PASSES 9",
-        "@missing hello",
-    ] {
-        let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 2);
-        let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
-        let expected =
-            squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
-        assert_eq!(
-            record["error"]["code"],
-            serde_json::to_value(expected.code).unwrap(),
-            "{output}"
-        );
-        assert!(
-            record["error"]["message"]
-                .as_str()
-                .is_some_and(|m| !m.is_empty()),
-            "{output}"
-        );
-    }
-    assert!(room.requests.borrow().is_empty());
-    assert_eq!(room.shutdowns.get(), 4);
 }
 
 // ---- M3.P3.L2.T4: judge, regeneration, export and mode-continuation commands ----

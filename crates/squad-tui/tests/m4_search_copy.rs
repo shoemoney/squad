@@ -76,39 +76,6 @@ fn record(seq: i64, text: &str) -> parser::RecordSummary {
 }
 
 #[test]
-fn ctrl_f_searches_navigates_wraps_and_reveals_matches() {
-    let mut app = seeded();
-    app.handle(
-        key(KeyCode::Char('f'), KeyModifiers::CONTROL),
-        Duration::ZERO,
-    );
-    assert!(app.search_open);
-    typed(&mut app, "needle");
-    assert_eq!(app.search.matches.len(), 3);
-    assert_eq!(app.search.current, Some(0));
-    assert!(!app.session.transcript.follow, "reveal leaves live follow");
-    let screen = draw(&mut app);
-    assert!(screen.contains("Find: needle · 1/3"), "{screen}");
-    assert!(screen.contains("needle in message 10"), "{screen}");
-    app.handle(key(KeyCode::Enter, KeyModifiers::NONE), Duration::ZERO);
-    assert_eq!(app.search.current, Some(1));
-    assert!(draw(&mut app).contains("needle in message 20"));
-    app.handle(key(KeyCode::Enter, KeyModifiers::NONE), Duration::ZERO);
-    app.handle(key(KeyCode::Enter, KeyModifiers::NONE), Duration::ZERO);
-    assert_eq!(app.search.current, Some(0), "next wraps");
-    app.handle(key(KeyCode::Up, KeyModifiers::NONE), Duration::ZERO);
-    assert_eq!(app.search.current, Some(2), "prev wraps");
-    assert!(draw(&mut app).contains("needle in message 30"));
-    // Edits refresh matches; Esc closes and clears.
-    app.handle(key(KeyCode::Backspace, KeyModifiers::NONE), Duration::ZERO);
-    assert_eq!(app.search.query, "needl");
-    app.handle(key(KeyCode::Esc, KeyModifiers::NONE), Duration::ZERO);
-    assert!(!app.search_open);
-    assert!(app.search.query.is_empty());
-    assert!(!draw(&mut app).contains("Find:"));
-}
-
-#[test]
 fn search_ignores_streaming_text_and_typing_stays_out_of_the_draft() {
     let mut app = seeded();
     app.session

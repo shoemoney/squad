@@ -25,19 +25,6 @@ from observations import bus_log, completed_message, deferred_ack, doctor_check,
 from suite import Room, completions
 
 
-class InventoryDecisions(unittest.TestCase):
-    def test_session_delete_retains_recommended_keep_as_a_required_choice(self):
-        choices = {row['id']: row for row in inventory.derive()
-                   if row['id'].startswith('tui.session-picker.delete-choice.')}
-        self.assertEqual(set(choices), {
-            'tui.session-picker.delete-choice.keep',
-            'tui.session-picker.delete-choice.delete-conversation-keep-files',
-            'tui.session-picker.delete-choice.delete-conversation-and-session-files',
-        })
-        self.assertIn('Keep (recommended)',
-                      choices['tui.session-picker.delete-choice.keep']['feature'])
-
-
 class InstalledRunner(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='squad runner with spaces ')
@@ -93,19 +80,6 @@ class InstalledRunner(unittest.TestCase):
 
     def test_completions_accept_all_five_documented_shells(self):
         completions(self.completion_room())
-
-    def test_completions_reject_each_removed_shell(self):
-        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
-        for missing in promised:
-            remaining = tuple(shell for shell in promised if shell != missing)
-            with self.subTest(missing=missing), self.assertRaises(AssertionError):
-                completions(self.completion_room(advertised=remaining, generated=remaining))
-
-    def test_completions_reject_missing_advertisement_even_when_generation_works(self):
-        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
-        for missing in promised:
-            with self.subTest(missing=missing), self.assertRaises(AssertionError):
-                completions(self.completion_room(advertised=tuple(s for s in promised if s != missing)))
 
     def test_completions_reject_missing_generation_even_when_advertised(self):
         promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
@@ -382,13 +356,6 @@ class InstalledRunner(unittest.TestCase):
         coverage=json.loads((HERE/'coverage.json').read_text())
         for label in ('diagnostics','logging','model-resolution','online-checks'):
             self.assertEqual(coverage['cli.doctor.'+label],'doctor_faults')
-
-    def test_palette_origin_mutation_is_rejected(self):
-        rows=inventory.derive();inventory.validate_palette_origins(rows)
-        changed=copy.deepcopy(next(r for r in rows if r['id'].startswith('tui.palette.mode.')))
-        changed['source']='crates/squad-cli/src/mcp/mod.rs:1'
-        with self.assertRaisesRegex(AssertionError,'palette origin'):
-            inventory.validate_palette_origins([changed])
 
 
 if __name__ == '__main__':

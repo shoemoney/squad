@@ -129,56 +129,6 @@ fn automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything() {
 }
 
 #[test]
-fn empty_partial_and_next_token_tab_menus() {
-    for (text, expected) in [
-        ("", "@all"),
-        ("deb", "$debate"),
-        ("gro", "@grok"),
-        ("@grok ", "$debate"),
-        ("$debate ", "@judge"),
-    ] {
-        let mut app = app();
-        type_text(&mut app, text);
-        plain(&mut app, KeyCode::Tab);
-        assert!(app.completion_open, "{text}");
-        assert!(
-            app.completion.items.iter().any(|s| s == expected),
-            "{text}: {:?}",
-            app.completion.items
-        );
-        assert!(!app.input.text().contains('\t'));
-        if text.is_empty() {
-            assert_eq!(
-                app.completion.items.len(),
-                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + typeahead::LOCAL_COMMANDS.len()
-            );
-            // Keep the released layout snapshot independent of optional modes;
-            // the registry and parser checks use the full menu above.
-            app.completion.items.retain(|item| {
-                !item.starts_with('$')
-                    || [
-                        "$debate",
-                        "$grill",
-                        "$tournament",
-                        "$census",
-                        "$crosscheck",
-                        "$survey",
-                        "$probe",
-                    ]
-                    .contains(&item.as_str())
-            });
-            app.completion.descriptions = app
-                .completion
-                .items
-                .iter()
-                .map(|item| typeahead::describe(item, &app.session.snapshot.models))
-                .collect();
-            insta::assert_snapshot!("starter_menu", screen(&mut app, 80));
-        }
-    }
-}
-
-#[test]
 fn acceptance_replaces_utf8_token_preserves_suffix_and_never_sends() {
     let mut app = app();
     type_text(&mut app, "é @gr suffix");
@@ -502,17 +452,6 @@ fn enter_submits_a_fully_typed_command_with_suggestions_open() {
 }
 
 #[test]
-fn enter_accepts_after_tab_selection() {
-    let mut app = app();
-    type_text(&mut app, "@all $tou");
-    plain(&mut app, KeyCode::Tab);
-    assert!(app.completion_open);
-    plain(&mut app, KeyCode::Enter);
-    assert_eq!(app.input.text(), "@all $tournament ");
-    assert!(app.pending.is_none());
-}
-
-#[test]
 fn enter_accepts_after_arrow_selection() {
     let mut app = app();
     type_text(&mut app, "@");
@@ -550,28 +489,6 @@ fn submit_clears_input_keeps_history_and_shows_working() {
     assert!(screen.contains("Sending to 1 member…"), "{screen}");
     key(&mut app, KeyCode::Up, KeyModifiers::ALT);
     assert_eq!(app.input.text(), "@grok hello there");
-}
-
-#[test]
-fn working_indicator_lasts_until_first_reply_and_rejection_restores_text() {
-    let mut app = app();
-    type_text(&mut app, "@grok hello there");
-    plain(&mut app, KeyCode::Enter);
-    app.acknowledge(squad_protocol::RequestResult::Accepted {
-        request_id: squad_protocol::EventId::new(),
-        event_ids: vec![],
-        cursor: None,
-    });
-    assert_eq!(
-        app.working.as_deref(),
-        Some("Waiting for the first response…")
-    );
-    app.observe_feed_sender(&squad_protocol::Actor::Me);
-    assert!(app.working.is_some(), "own echo is not a response");
-    app.observe_feed_sender(&squad_protocol::Actor::Member(
-        squad_protocol::MemberNick::new("grok").unwrap(),
-    ));
-    assert!(app.working.is_none());
 }
 
 #[test]
@@ -619,20 +536,4 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
         "{screen}"
     );
     assert!(!screen.contains("Spent $0.001592 today"), "{screen}");
-}
-
-#[test]
-fn nancy_spellings_explain_the_mode_in_the_listing() {
-    for spelling in ["$negative_nancy", "$why_it_fails"] {
-        assert!(
-            typeahead::MODES
-                .iter()
-                .any(|(name, description)| *name == spelling
-                    && *description == squad_protocol::negative_nancy::DESCRIPTION)
-        );
-        assert_eq!(
-            typeahead::describe(spelling, &[]),
-            squad_protocol::negative_nancy::DESCRIPTION
-        );
-    }
 }

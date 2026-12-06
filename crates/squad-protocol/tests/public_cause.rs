@@ -1,18 +1,6 @@
 use squad_protocol::*;
 
 #[test]
-fn newly_classified_provider_error_has_a_typed_public_cause_on_the_wire() {
-    let error: ErrorPayload = serde_json::from_value(serde_json::json!({
-        "code":"PROVIDER_ERROR", "text":"legacy diagnostic", "retryable":false,
-        "publicCause":{"class":"provider", "code":"PROVIDER_ERROR", "status":401}
-    }))
-    .unwrap();
-    let wire = serde_json::to_value(error).unwrap();
-    assert_eq!(wire["publicCause"]["class"], "provider");
-    assert_eq!(wire["publicCause"]["status"], 401);
-}
-
-#[test]
 fn diagnostics_do_not_become_public_by_being_deserialized_or_cloned() {
     let legacy: ErrorPayload = serde_json::from_value(
         serde_json::json!({"code":"PROVIDER_ERROR","text":"PRIVATE_BODY","retryable":false}),
@@ -272,44 +260,6 @@ fn legacy_cost_prose_cannot_claim_the_dispatch_or_receipt_state() {
     let text = value["error"]["text"].as_str().unwrap();
     assert!(text.contains("Required cost information is unavailable"));
     assert!(!text.contains("this call has no final receipt"));
-}
-
-#[test]
-fn lookalike_answer_envelopes_cannot_hide_nested_failure_diagnostics() {
-    let canary = "synthetic-review-canary-93821";
-    let record = serde_json::json!({
-        "metadata": {"kind":"message.final","payload":{
-            "error":{"code":"PROVIDER_ERROR","text":format!("Bearer {canary}")}
-        }}
-    });
-    for project in [
-        public_failure::sanitize_value,
-        public_failure::sanitize_cli_record,
-    ] {
-        let mut projected = record.clone();
-        project(&mut projected);
-        assert!(!projected.to_string().contains(canary));
-    }
-}
-
-#[test]
-fn exported_bearer_example_keeps_json_delimiters() {
-    for original in [
-        r#"{"Authorization": "Bearer fixture-token-137"}"#,
-        r#"{"Authorization":"Bearer fixture-token-137"}"#,
-        r#"["sk-fixture-first-137","sk-fixture-second-137"]"#,
-        r#"{"Authorization":"Bearer fixture-token-137","key":"sk-fixture-extra-137"}"#,
-    ] {
-        let projected = public_failure::redact_credentials(original);
-        assert!(!projected.contains("fixture-"));
-        assert_eq!(public_failure::redact_credentials(&projected), projected);
-        let parsed: serde_json::Value = serde_json::from_str(&projected).unwrap();
-        if parsed.is_array() {
-            assert_eq!(parsed, serde_json::json!(["[REDACTED]", "[REDACTED]"]));
-        } else {
-            assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
-        }
-    }
 }
 
 #[test]

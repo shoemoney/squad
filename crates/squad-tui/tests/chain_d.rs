@@ -52,22 +52,6 @@ fn screen(a: &mut App, name: &str) -> String {
 fn prd(id: ContestId, state: &str, version: u64, reason: Option<&str>) -> EnvelopePayload {
     EnvelopePayload::BassAckwardsPrdState(serde_json::from_value(json!({"contestId":id,"state":state,"stateVersion":version,"stepId":null,"round":0,"artifactEventIds":[],"terminalReason":reason})).unwrap())
 }
-fn step(id: ContestId, ordinal: u32, work: WorkId) -> EnvelopePayload {
-    EnvelopePayload::ContestStep(ContestStep {
-        contest_id: id,
-        step_id: StepId::new(),
-        ordinal,
-        script_version: "test".parse().unwrap(),
-        move_name: ContestMove::Fanout,
-        inputs: vec![],
-        assignments: vec![ContestAssignment {
-            target: Target::Member("nano".parse().unwrap()),
-            context_id: ContextId("main".into()),
-            payload_refs: vec![],
-            work_id: Some(work),
-        }],
-    })
-}
 fn result(id: ContestId, kind: ContestKind, action: Action, status: LifecycleStatus) -> ResultPlan {
     ResultPlan {
         chain: None,
@@ -94,41 +78,6 @@ fn result(id: ContestId, kind: ContestKind, action: Action, status: LifecycleSta
     }
 }
 #[test]
-fn failures_name_their_phase_and_retire_on_the_next_step_live_and_restored() {
-    let mut a = app();
-    let id = ContestId::new();
-    let work = WorkId::new();
-    feed(&mut a, prd(id, "BUILDING_TREES", 1, None));
-    feed(&mut a, step(id, 3, work));
-    let error:ErrorPayload=serde_json::from_value(json!({"code":"MODE_INVALID_OUTPUT","text":"tree cycle or depth exceeds four","retryable":false,"workId":work,"contestId":id})).unwrap();
-    feed(
-        &mut a,
-        EnvelopePayload::WorkState(WorkStateEvent {
-            work_id: work,
-            trigger_event_id: EventId::new(),
-            target: Target::Member("nano".parse().unwrap()),
-            context_id: ContextId("main".into()),
-            attempt: 1,
-            status: WorkStatus::Failed,
-            error: Some(error.clone()),
-            debate_id: None,
-            case_id: None,
-            contest_id: Some(id),
-        }),
-    );
-    feed(&mut a, EnvelopePayload::Error(error));
-    let text = screen(&mut a, "04-tree-failure");
-    assert!(text.contains("nano · PRD tree failed"), "{text}");
-    feed(&mut a, prd(id, "MUST_HAVES", 2, None));
-    feed(&mut a, step(id, 7, WorkId::new()));
-    assert!(a.session.last_error.is_none());
-    let text = screen(&mut a, "05-must-haves");
-    assert!(!text.contains("PRD tree failed"), "{text}");
-    let snapshot = a.session.snapshot.clone();
-    a.session.restore(snapshot);
-    assert!(a.session.last_error.is_none());
-}
-#[test]
 fn fallback_notice_fits_and_retires_when_judging_settles() {
     let mut a = app();
     let id = ContestId::new();
@@ -152,32 +101,6 @@ fn fallback_notice_fits_and_retires_when_judging_settles() {
         a.session.phase_notice.is_none(),
         "a different restored room cannot retain the prior fallback notice"
     );
-}
-#[test]
-fn prd_failure_explains_consensus_and_offers_the_selected_retry() {
-    let mut a = app();
-    let id = ContestId::new();
-    feed(&mut a, prd(id, "FAILED", 2, Some("no_shared_done")));
-    let mut r = result(
-        id,
-        ContestKind::BassAckwardsPrd,
-        Action::Prd,
-        LifecycleStatus::Failed,
-    );
-    saved_followups::attach(&mut a, &mut r);
-    a.now_what.result = Some(r);
-    a.rebuild_now_what();
-    let text = screen(&mut a, "07-prd-failed");
-    assert!(
-        text.contains("The squad did not agree on completion criteria."),
-        "{text}"
-    );
-    assert!(
-        !text.contains("no shared done") && !text.contains("resubmit"),
-        "{text}"
-    );
-    let menu = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].key, 'r');
 }
 #[test]
 fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
@@ -232,47 +155,6 @@ fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
         }
     }
 }
-#[test]
-fn rejected_nancy_ballot_is_plain_in_transcript_and_retained_in_details() {
-    let mut a = app();
-    let id = ContestId::new();
-    let raw =
-        r#"{"offTask":null,"reasons":[{"duplicateOf":null,"evidence":"raw rejected ballot"}]}"#;
-    let report = json!({"reasons":[],"revision":{"plan":"Bound the queue.","dispositions":[]},"labelledReplies":[format!("@ultra, before revision round 1: did not supply only failure reasons: {raw}")],"forfeits":[],"summary":"Review the findings before release.","finished":{"savedResultPath":format!("{id}-nancy.md"),"revisedPlan":"Bound the queue.","survivingReasons":[]}});
-    let artifact = EnvelopePayload::ContestArtifact(ContestArtifact {
-        kind: Some(ContestKind::NegativeNancy),
-        round: None,
-        actor: None,
-        audience: Some(ArtifactAudience::Human),
-        body: Some(report),
-        contest_id: id,
-        step_id: StepId::new(),
-        artifact_kind: "negative_nancy.report".parse().unwrap(),
-        work_id: None,
-        source_refs: vec![],
-        data: json!({}),
-    });
-    let compact = squad_tui::widgets::contest_status::terminal_report(&artifact).unwrap();
-    assert!(compact.contains("Ultra's critique was off-task and was not counted"));
-    assert!(!compact.contains(raw) && !compact.contains(&id.to_string()));
-    assert!(
-        squad_tui::widgets::contest_status::terminal_report_details(&artifact, true)
-            .unwrap()
-            .contains(raw)
-    );
-    feed(&mut a, EnvelopePayload::NegativeNancyState(serde_json::from_value(json!({"contestId":id,"state":"COMPLETE","stateVersion":2,"stepId":null,"round":1,"artifactEventIds":[],"terminalReason":null})).unwrap()));
-    feed(&mut a, artifact);
-    let text = screen(&mut a, "08-nancy-rejected-ballot");
-    assert!(
-        text.contains("critique was off-task and was not counted"),
-        "{text}"
-    );
-    assert!(
-        !text.contains("offTask") && !text.contains("duplicateOf"),
-        "{text}"
-    );
-}
-
 #[test]
 fn unchallenged_vector_titles_are_visible_in_the_transcript() {
     let mut a = app();

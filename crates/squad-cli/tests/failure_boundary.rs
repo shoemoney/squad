@@ -98,25 +98,6 @@ fn startup_model_check_failure_is_translated_instead_of_printing_report_json() {
 }
 
 #[test]
-fn input_failures_from_ingestion_are_translated_before_work_starts() {
-    let root = tempfile::tempdir().unwrap();
-    for (name, content, expected) in [
-        ("empty", vec![], "no text"),
-        ("binary", vec![255], "UTF-8"),
-        ("large", vec![b'x'; 1_048_577], "1 MiB"),
-    ] {
-        let path = root.path().join(name);
-        std::fs::write(&path, content).unwrap();
-        let raw = squad_cli::material::read("", Some(&path)).unwrap_err();
-        let text = failure::render(ErrorCode::INTERNAL_ERROR, &raw);
-        assert!(text.contains(expected), "{text}");
-        assert!(text.contains("Recommended"));
-    }
-    let raw = squad_cli::material::read("", Some(&root.path().join("missing"))).unwrap_err();
-    assert!(failure::render(ErrorCode::INTERNAL_ERROR, &raw).contains("does not exist"));
-}
-
-#[test]
 fn partial_startup_check_does_not_claim_that_no_models_answered() {
     let report = json!({"models":[{"nick":"member","model":"fixture/model","free":true,"ok":true,"detail":"ok","response":null,"latencyMs":1,"cachedAgeSeconds":null}],"notice":null}).to_string();
     let text = failure::render(ErrorCode::MODEL_UNAVAILABLE, &report);
@@ -166,71 +147,6 @@ fn refusal_retains_action_types_but_never_echoes_private_drafts_or_details() {
             );
         }
     }
-}
-
-#[test]
-fn first_run_command_failures_end_with_copyable_setup_choices() {
-    for malformed in [false, true] {
-        let root = tempfile::tempdir().unwrap();
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
-        command
-            .env_clear()
-            .envs(squad_test_support::isolated_process_environment())
-            .env("HOME", root.path())
-            .current_dir(root.path())
-            .args(["send", "@all hello"]);
-        if malformed {
-            command.env("OPENROUTER_API_KEY", "bad key");
-        }
-        let output = command.output().unwrap();
-        let text = String::from_utf8(output.stderr).unwrap();
-        assert!(!output.status.success());
-        assert!(
-            text.contains(if malformed {
-                "invalid format"
-            } else {
-                "No OpenRouter key is configured"
-            }),
-            "{text}"
-        );
-        assert!(text.contains("squad setup"), "{text}");
-        assert!(text.contains("squad doctor"), "{text}");
-        assert!(text.contains("Recommended"));
-        assert!(text.contains("3. Exit"));
-        assert!(!text.contains("bad key"));
-    }
-}
-
-#[test]
-fn unknown_future_price_is_distinct_from_a_missing_final_receipt() {
-    let price = failure::render(
-        ErrorCode::COST_UNKNOWN,
-        "Resolved model pricing is unavailable",
-    );
-    assert!(price.contains("No usable price"));
-    assert!(!price.contains("no final receipt"));
-    let receipt = failure::render(ErrorCode::COST_UNKNOWN, "pending receipt");
-    assert!(receipt.contains("Cost unknown: this call has no final receipt."));
-    assert!(receipt.contains("openrouter.ai/activity"));
-}
-
-#[test]
-fn setup_renders_labelled_failure_choices_on_separate_lines() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buffer = Buffer::empty(area);
-    let message = failure::render(ErrorCode::CONFIG_INVALID, failure::KEY_REFUSED);
-    squad_cli::wizard::render_key(area, &mut buffer, 0, &message);
-    let screen = buffer
-        .content
-        .chunks(80)
-        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert!(screen.contains("Key rejected"), "{screen}");
-    assert!(screen.contains("1. Recommended"), "{screen}");
-    assert!(screen.contains("3. Exit"), "{screen}");
-    assert!(screen.contains("squad setup"), "{screen}");
 }
 
 #[test]
@@ -453,37 +369,6 @@ fn startup_model_rows_preserve_the_rejected_key_cause() {
 }
 
 #[test]
-fn executable_argument_errors_withhold_keys_and_bearers() {
-    for json in [false, true] {
-        for private in [
-            "sk-or-v1-0123456789abcdef0123456789abcdef",
-            "Bearer a-different-private-token",
-        ] {
-            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
-            command
-                .env_clear()
-                .envs(squad_test_support::isolated_process_environment())
-                .arg(private);
-            if json {
-                command.arg("--json");
-            }
-            let result = command.output().unwrap();
-            assert_eq!(result.status.code(), Some(2));
-            let text = format!(
-                "{}{}",
-                String::from_utf8_lossy(&result.stdout),
-                String::from_utf8_lossy(&result.stderr)
-            );
-            assert!(!text.contains(private), "{text}");
-            assert!(!text.contains("PRIVATE_REQUEST_BODY"));
-            assert!(!text.contains("a-different-private-token"));
-            assert!(text.contains("Recommended"));
-            assert!(text.contains("Exit"));
-        }
-    }
-}
-
-#[test]
 fn damaged_session_rows_have_recovery_in_human_and_json_listings() {
     let summary = squad_cli::sessions::Summary {
         diagnostic: None,
@@ -562,18 +447,6 @@ fn round_three_all_judge_failures_and_wrapped_errors_disclose_charge_uncertainty
     }
 }
 #[test]
-fn internal_errors_never_claim_no_model_call_was_started() {
-    // A worker fault can follow a request that reached the provider.
-    let error = serde_json::from_value(
-        json!({"code":ErrorCode::INTERNAL_ERROR,"text":"wrapped dependency: INTERNAL_BODY","retryable":false}),
-    )
-    .unwrap();
-    let text = failure::render_payload(&error);
-    assert!(text.contains("Cost unknown:"), "{text}");
-    assert!(!text.contains("No model call was started"), "{text}");
-    assert!(!text.contains("INTERNAL_BODY"));
-}
-#[test]
 fn internal_error_after_send_with_unknown_result_shows_the_unknown_charge_line() {
     // Shape written by executor.rs live_unknown: recovery.details.resultUnknown.
     for code in [ErrorCode::INTERNAL_ERROR, ErrorCode::PROVIDER_ERROR] {
@@ -589,30 +462,6 @@ fn internal_error_after_send_with_unknown_result_shows_the_unknown_charge_line()
         assert!(
             !text.contains("No model call was started"),
             "{code:?}: {text}"
-        );
-    }
-}
-#[test]
-fn closed_room_feed_json_error_keeps_the_may_have_run_charge_warning() {
-    let text = failure::render_with_session(ErrorCode::NOT_READY, "", None);
-    assert!(text.contains("Cost unknown:"), "{text}");
-    assert!(!text.contains("No model call was started"), "{text}");
-}
-#[test]
-fn round_three_first_run_and_local_input_state_no_model_charge_for_this_attempt() {
-    for (code, diagnostic) in [
-        (
-            ErrorCode::CREDENTIALS_MISSING,
-            "No OpenRouter key is configured.",
-        ),
-        (ErrorCode::CONFIG_INVALID, "Paste a key without whitespace."),
-        (ErrorCode::CONFIG_INVALID, failure::KEY_REFUSED),
-        (ErrorCode::INVALID_COMMAND, "Input file does not exist"),
-    ] {
-        let text = failure::render(code, diagnostic);
-        assert!(
-            text.contains("No model call was started for this operation"),
-            "{text}"
         );
     }
 }

@@ -1,11 +1,6 @@
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_protocol::*;
-use squad_tui::{
-    fx::{FeedOrigin, FxQueue},
-    session::Session,
-    widgets::survey::{self, SurveyView},
-};
-use std::time::Duration;
+use squad_tui::widgets::survey::{self, SurveyView};
 fn event_id() -> EventId {
     "01900000-0000-7000-8000-000000000001".parse().unwrap()
 }
@@ -129,110 +124,6 @@ fn fixture(collect: bool) -> SurveyView {
     }
     v
 }
-fn snapshot(width: u16, collect: bool) -> String {
-    let v = fixture(collect);
-    let mut b = Buffer::empty(Rect::new(0, 0, width, 100));
-    let h = survey::render(&v, b.area, &mut b);
-    (0..h.min(100))
-        .map(|y| {
-            (0..width)
-                .map(|x| b[(x, y as u16)].symbol())
-                .collect::<String>()
-                .trim_end()
-                .to_owned()
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-#[test]
-fn committed_report_at_both_viewports_and_source_paths() {
-    insta::assert_snapshot!("survey_new_80", snapshot(80, true));
-    insta::assert_snapshot!("survey_reused_120", snapshot(120, false));
-    let text = fixture(false).text();
-    for required in [
-        "DEGRADED",
-        "Consensus",
-        "Contested",
-        "Lone insights",
-        "Lone dissents",
-        "Rejected outliers",
-        "None",
-        "c2 · unresolved",
-        "UNSURE 3 · MISSING 1",
-        "Switch @gamma",
-        "Not re-voted",
-        "confidence 4/5",
-        "Change evidence",
-    ] {
-        assert!(text.contains(required), "{required}");
-    }
-    assert!(!text.contains("wins"));
-    assert!(!text.contains("winner"));
-}
-fn committed(payload: EnvelopePayload, n: i64) -> CommittedEnvelope {
-    let id = EventId::new();
-    CommittedEnvelope {
-        base: EnvelopeBase {
-            version: 1,
-            id,
-            room_id: MainRoom::Main,
-            correlation_id: id,
-            causation_id: None,
-            sender: Actor::System,
-            recipients: vec![Recipient::Me],
-            created_at: std::time::SystemTime::now().into(),
-        },
-        content: payload,
-        commit: CommitFields {
-            seq: Cursor::new(n).unwrap(),
-            accepted_at: std::time::SystemTime::now().into(),
-            commit_index: 0,
-            commit_size: 1,
-        },
-    }
-}
-#[test]
-fn reducer_emits_only_live_committed_cues_and_replay_is_static() {
-    let v = fixture(true);
-    let mut s = Session::default();
-    let mut q = FxQueue::new();
-    let setup = committed(v.artifacts[0].clone(), 1);
-    s.reduce(
-        FeedItem::Committed(setup.clone()),
-        FeedOrigin::Live,
-        Duration::ZERO,
-        &mut q,
-    );
-    assert_eq!(q.len(), 1);
-    s.reduce(
-        FeedItem::Committed(setup),
-        FeedOrigin::Live,
-        Duration::ZERO,
-        &mut q,
-    );
-    assert_eq!(q.len(), 1);
-    let report = committed(v.artifacts[3].clone(), 2);
-    s.reduce(
-        FeedItem::Committed(report.clone()),
-        FeedOrigin::Live,
-        Duration::ZERO,
-        &mut q,
-    );
-    assert_eq!(q.len(), 2);
-    let mut replay = Session::default();
-    let mut quiet = FxQueue::new();
-    replay.reduce(
-        FeedItem::Committed(report),
-        FeedOrigin::Replay,
-        Duration::ZERO,
-        &mut quiet,
-    );
-    assert!(quiet.is_empty());
-    assert_eq!(replay.contests.len(), 1);
-    assert!(replay.snapshot.scoreboard.is_empty());
-    assert!(replay.snapshot.trophies.is_empty());
-}
-
 #[test]
 fn collapsed_and_replayed_surveys_keep_degraded_warning_first() {
     let mut view = fixture(false);

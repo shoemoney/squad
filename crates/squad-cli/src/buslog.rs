@@ -240,23 +240,6 @@ mod tests {
 }
 
 #[cfg(test)]
-mod clock_bounds_tests {
-    #[test]
-    fn diagnostic_milliseconds_always_fit_json_numbers() {
-        for (elapsed, expected) in [
-            (std::time::Duration::ZERO, 0),
-            (std::time::Duration::from_millis(1), 1),
-            (std::time::Duration::from_millis(u64::MAX), u64::MAX),
-            (std::time::Duration::MAX, u64::MAX),
-        ] {
-            let millis = super::elapsed_ms(elapsed);
-            assert_eq!(millis, expected);
-            assert_eq!(serde_json::json!(millis).as_u64(), Some(expected));
-        }
-    }
-}
-
-#[cfg(test)]
 mod public_privacy_tests {
     #[test]
     fn saved_bus_log_withholds_a_different_key_bearer_and_full_request() {

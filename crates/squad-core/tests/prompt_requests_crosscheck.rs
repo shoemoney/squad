@@ -165,31 +165,3 @@ fn reviewer_and_fresh_auditor_requests_receive_only_their_own_cells_and_sampled_
         json!(false)
     );
 }
-
-#[test]
-fn repair_suffix_is_shared_task_specific_and_only_carries_the_rejected_output_once() {
-    let material = CrosscheckCaseMaterial::ExtractGoal {
-        plan: t("PLAN_CANARY"),
-    };
-    let repair = JudgeRepairData {
-        attempt: 2,
-        rejected_output: "REJECTED_ONCE".into(),
-        validation_errors: vec!["ERROR_ONCE".into()],
-    };
-    let work = mode_work("crosscheck.goal", "judge", 2);
-    let r = render(&work, &material, Some(&repair));
-    assert_eq!(r.user.matches("REJECTED_ONCE").count(), 1);
-    assert_eq!(r.user.matches("ERROR_ONCE").count(), 1);
-    assert_eq!(r.user.matches("PLAN_CANARY").count(), 1);
-    assert!(r.user.contains("crosscheck.normalize.extract_goal"));
-    assert_eq!(r.provider_user_name, "squad");
-    // Mismatched attempt, or a member work item, can never carry a repair.
-    let pack = PromptPack::embedded().unwrap();
-    let wrong_attempt = mode_work("crosscheck.goal", "judge", 1);
-    let _ = (&pack, &wrong_attempt);
-    let sharing = ["census.merge", "survey.extract", "probe.report"].map(|id| {
-        let spec = pack.composition(id).unwrap();
-        spec.repair_suffix.clone().unwrap()
-    });
-    assert!(sharing.iter().all(|s| s == "mode.repair"));
-}

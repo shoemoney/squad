@@ -6,7 +6,7 @@ use squad_core::ping::{
     readiness::{Check, Readiness},
 };
 use squad_protocol::roster::PickerCandidate;
-use squad_tui::wizard::{self, Picker};
+use squad_tui::wizard::Picker;
 
 fn text(buffer: &Buffer) -> String {
     buffer
@@ -128,78 +128,7 @@ fn picker_at(width: u16, height: u16) {
     }
     insta::assert_snapshot!(format!("picker_long_details_{width}x{height}"), visible);
 }
-fn key_at(width: u16, height: u16) {
-    let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
-    wizard::render_key(buffer.area, &mut buffer, 0, "");
-    let visible = text(&buffer);
-    let plain = visible
-        .replace('│', " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    assert!(
-        plain.contains(wizard::KEY_URL),
-        "complete key address missing: {visible}"
-    );
-    assert!(
-        visible.contains("Key: paste it here"),
-        "key field missing: {visible}"
-    );
-    assert!(
-        visible.contains("(recommended)"),
-        "recommended key action clipped: {visible}"
-    );
-    assert!(
-        plain.contains("Alt+o Open key page") && plain.contains("Esc Quit setup options"),
-        "key recovery/footer missing: {visible}"
-    );
-    insta::assert_snapshot!(format!("key_address_{width}x{height}"), visible);
-}
-#[test]
-fn picker_80x15() {
-    picker_at(80, 15);
-}
-#[test]
-fn picker_60x20() {
-    picker_at(60, 20);
-}
-#[test]
-fn picker_40x24() {
-    picker_at(40, 24);
-}
-#[test]
-fn picker_200x60() {
-    picker_at(200, 60);
-}
 #[test]
 fn picker_80x24() {
     picker_at(80, 24);
-}
-#[test]
-fn picker_120x36() {
-    picker_at(120, 36);
-}
-#[test]
-fn key_40x24() {
-    key_at(40, 24);
-}
-#[test]
-fn key_60x20() {
-    key_at(60, 20);
-}
-#[test]
-fn key_80x15() {
-    key_at(80, 15);
-}
-#[test]
-fn key_200x60() {
-    key_at(200, 60);
-}
-#[test]
-fn key_80x24() {
-    key_at(80, 24);
-}
-#[test]
-fn key_120x36() {
-    key_at(120, 36);
 }

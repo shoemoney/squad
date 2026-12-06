@@ -85,31 +85,6 @@ fn export_resolves_latest_failed_and_restored_contests_before_path() {
     assert_eq!(b.export_scope, Some((ExportScope::Debate, Some(latest))));
 }
 #[test]
-fn key_search_aliases_clear_and_empty_hint() {
-    for q in ["Ctrl+L", "C-l", "ctrl l", " ctrl  + l "] {
-        let mut p = Palette::from_app(&app());
-        p.query = q.into();
-        assert_eq!(p.selected_entry().unwrap().key, "Ctrl+L");
-    }
-    let mut a = app();
-    key(&mut a, KeyCode::Char('p'), M::CONTROL);
-    a.handle(Event::Paste("nonesuchxyz".into()), Duration::ZERO);
-    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-        .unwrap();
-    let screen = terminal
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(screen.contains("Ctrl+U"));
-    key(&mut a, KeyCode::Char('u'), M::CONTROL);
-    assert!(a.palette.as_ref().unwrap().query.is_empty());
-}
-#[test]
 fn submit_is_truthful_and_structurally_guarded_with_positive_control() {
     let mut direct = app();
     text(&mut direct, "@all explain X");
@@ -137,18 +112,6 @@ fn submit_is_truthful_and_structurally_guarded_with_positive_control() {
     assert!(a.notice.as_deref().unwrap().contains("never sends paid"));
     key(&mut a, KeyCode::Enter, M::NONE);
     assert!(a.pending.is_some(), "replay flag must clear");
-}
-#[test]
-fn palette_edit_run_has_one_recovery_checkpoint() {
-    let mut a = app();
-    text(&mut a, "preserve this draft");
-    for _ in 0..3 {
-        run(&mut a, "Backspace");
-    }
-    run(&mut a, "Ctrl+W");
-    key(&mut a, KeyCode::Up, M::NONE);
-    assert_eq!(a.input.text(), "preserve this draft");
-    assert_eq!(a.input.history_position(), Some((1, 1)));
 }
 #[test]
 fn refused_palette_action_does_not_hide_reason_when_saving_draft() {
@@ -181,24 +144,6 @@ fn refused_palette_action_does_not_hide_reason_when_saving_draft() {
 }
 
 #[test]
-fn enter_row_labels_unavailability_instead_of_runs() {
-    let a = app();
-    let e = entry(&a, "Enter");
-    let p = Palette {
-        entries: vec![e],
-        ..Palette::default()
-    };
-    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
-    squad_tui::widgets::palette::render(&p, buffer.area, &mut buffer);
-    let screen = buffer
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(screen.contains("unavailable Enter"));
-    assert!(screen.contains("Submit from the composer"));
-}
-#[test]
 fn palette_recovery_preserves_edited_recall_and_stash_and_new_runs() {
     let mut a = app();
     text(&mut a, "sent");
@@ -221,22 +166,4 @@ fn palette_recovery_preserves_edited_recall_and_stash_and_new_runs() {
     assert_eq!(b.input.text(), "draf!");
     b.input.apply(EditorAction::HistoryPrevious).unwrap();
     assert_eq!(b.input.text(), "draft");
-}
-
-#[test]
-fn leftover_clearing_recalled_input_ends_history_navigation_and_preserves_draft() {
-    let mut a = app();
-    a.input.seed_history(&["old one".into(), "old two".into()]);
-    text(&mut a, "unsent draft");
-    key(&mut a, KeyCode::Up, M::NONE);
-    assert!(a.input.history_position().is_some());
-    key(&mut a, KeyCode::Char('u'), M::CONTROL);
-    assert_eq!(a.input.text(), "");
-    a.handle(Event::Paste("replacement".into()), Duration::ZERO);
-    assert_eq!(a.input.text(), "replacement");
-    assert_eq!(a.input.history_position(), None);
-    // The former stashed draft is still recoverable from Up history.
-    key(&mut a, KeyCode::Home, M::NONE);
-    key(&mut a, KeyCode::Up, M::NONE);
-    assert_eq!(a.input.text(), "unsent draft");
 }

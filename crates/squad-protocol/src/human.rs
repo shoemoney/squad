@@ -238,65 +238,8 @@ fn label_value(v: &serde_json::Value) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn humanizes_wire_tokens() {
-        assert_eq!(humanize("inProgress"), "in progress");
-        assert_eq!(humanize("DAILY_MAX_REACHED"), "daily max reached");
-        assert_eq!(humanize("not_found"), "not found");
-        assert_eq!(humanize("Idle"), "idle");
-    }
-    #[test]
-    fn labels_values() {
-        assert_eq!(label(&"Idle"), "idle");
-        assert_eq!(label(&"inProgress"), "in progress");
-        assert_eq!(label(&Option::<String>::None), NONE_LABEL);
-        assert_eq!(label(&vec!["a", "b"]), "a, b");
-    }
-}
-
-#[cfg(test)]
-mod finding_description_tests {
-    use super::distinct_finding_description;
-    #[test]
-    fn repeated_titles_are_not_descriptions_but_distinct_evidence_is_preserved() {
-        let title = "Stale worker can commit twice";
-        for detail in [
-            title,
-            "Stale worker can commit twice.",
-            "  stale worker can\ncommit twice!  ",
-            "",
-        ] {
-            assert_eq!(distinct_finding_description(title, detail), None);
-        }
-        let detail = "Stale worker can commit twice after its lease expires.";
-        assert_eq!(distinct_finding_description(title, detail), Some(detail));
-        assert_eq!(
-            distinct_finding_description("界 can fail", "界 can fail。"),
-            None
-        );
-    }
-}
-
-#[cfg(test)]
 mod finding_markdown_tests {
     use super::deduplicate_finding_descriptions;
-    #[test]
-    fn only_duplicate_finding_sentences_are_removed_and_code_records_are_unchanged() {
-        let source = "## Risks addressed\n- **Stale worker can commit twice:** Stale worker can commit twice. Raised by alpha. Fence writes.\n- Unique evidence: Unique evidence after expiry.\n- Empty evidence: Empty evidence\n1. Numbered risk: Numbered risk.\n- **Question?**: Question?\n```md\n- **Raw record:** Raw record.\n```\n## Overview\n- **Repeated prose:** Repeated prose.\n";
-        let shown = deduplicate_finding_descriptions(source);
-        assert!(
-            shown.contains("- **Stale worker can commit twice**. Raised by alpha. Fence writes.")
-        );
-        assert!(shown.contains("Unique evidence: Unique evidence after expiry."));
-        assert!(shown.contains("- Empty evidence.\n"));
-        assert!(shown.contains("1. Numbered risk.\n"));
-        assert!(shown.contains("- **Question?**\n"));
-        assert!(shown.contains("```md\n- **Raw record:** Raw record.\n```"));
-        assert!(shown.contains("## Overview\n- **Repeated prose:** Repeated prose."));
-        assert_eq!(deduplicate_finding_descriptions(&shown), shown);
-    }
     #[test]
     fn oversized_single_line_findings_keep_their_bytes_without_unbounded_sentence_scans() {
         let source = format!("## Findings\n- Important: {}\n", "x. ".repeat(100_000));

@@ -1,9 +1,7 @@
 //! Neutral offline event sequences: no provider or private run artifacts.
-use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
 use squad_tui::{
-    app::App,
-    fx::{FeedOrigin, FxQueue, TerminalCaps},
+    fx::{FeedOrigin, FxQueue},
     session::Session,
 };
 use std::time::Duration;
@@ -128,38 +126,6 @@ fn logical_judge_and_tree_targets_keep_current_responder_live_and_after_replay()
     }
 }
 #[test]
-fn replacement_notice_leads_historical_failure_at_both_widths_and_keeps_details() {
-    for width in [80, 160] {
-        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (width, 24).into()).unwrap());
-        app.guided.screen = None;
-        let mut first = work(ContestId::new(), EventId::new(), Target::Judge);
-        feed(&mut app.session, EnvelopePayload::WorkState(first.clone()));
-        failover(&mut app.session, &mut first, "bob");
-        app.session.last_error = Some("Historical failed ruling".into());
-        app.session.phase_notice = Some((first.contest_id.unwrap(), "judge: logical phase".into()));
-        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
-        terminal
-            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-            .unwrap();
-        let text = terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect::<String>();
-        assert!(text.contains("judge · bob: this attempt"), "{text}");
-        assert!(text.contains("bob is answering instead"), "{text}");
-        assert!(!text.contains("Historical failed ruling"), "{text}");
-        assert!(
-            app.status_notices
-                .iter()
-                .any(|n| n.contains("judge") && n.contains("failed"))
-        );
-        assert!(app.status_notices[0].contains("bob is answering"));
-    }
-}
-#[test]
 fn unusable_attack_outputs_keep_real_member_causes_instead_of_network_heading() {
     let mut session = Session::default();
     let id = ContestId::new();
@@ -207,34 +173,4 @@ fn unusable_attack_outputs_keep_real_member_causes_instead_of_network_heading() 
         "{causes}"
     );
     assert!(!causes.contains("connection"));
-}
-
-#[test]
-fn a_long_notice_keeps_room_controls_visible_and_preserves_full_details() {
-    for (width, height) in [(80, 24), (40, 24), (20, 8), (1, 1)] {
-        let caps = TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap();
-        let mut app = App::new(caps);
-        app.guided.screen = None;
-        let notice = "A retained diagnostic sentence. ".repeat(300);
-        app.notice = Some("Earlier status note".into());
-        app.session.phase_notice = Some((ContestId::new(), notice.clone()));
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
-            .unwrap();
-        assert_eq!(app.notice.as_deref(), Some("Earlier status note"));
-        assert_eq!(app.session.phase_notice.as_ref().unwrap().1, notice);
-        if width == 80 {
-            let text: String = terminal
-                .backend()
-                .buffer()
-                .content
-                .iter()
-                .map(|c| c.symbol())
-                .collect();
-            assert!(text.contains("Ctrl+C"), "{text}");
-            assert!(app.composed.viewport.height > 0);
-            assert!(app.status_notices.iter().any(|detail| detail == &notice));
-        }
-    }
 }

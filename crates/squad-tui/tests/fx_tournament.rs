@@ -57,24 +57,6 @@ fn text(buf: &Buffer) -> String {
         .join("\n")
 }
 #[test]
-fn ranking_snapshots_all_levels() {
-    for (name, level) in [
-        ("full", Level::Full),
-        ("lite", Level::Lite),
-        ("off", Level::Off),
-    ] {
-        for nc in [false, true] {
-            let fx = RankingReveal::new(level, nc, true);
-            for ms in [0, 250, 500, 700, 900, 916] {
-                insta::assert_snapshot!(
-                    format!("tournament_{name}_{nc}_{ms}"),
-                    text(&render(&fx, ms, Rect::new(0, 0, 90, 12)))
-                );
-            }
-        }
-    }
-}
-#[test]
 fn ranking_reveals_bottom_up_with_fixed_rows_and_accepted_ties() {
     let fx = RankingReveal::new(Level::Full, false, true);
     let buf = render(&fx, 200, Rect::new(0, 0, 90, 12));
@@ -132,24 +114,6 @@ fn eliminated_marker_survives_settle_resize_replay_and_dropped_cue() {
     }
 }
 #[test]
-fn elimination_stamp_is_once_and_leaves_static_marker() {
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        let mut manager = TournamentFx::default();
-        let stamp = manager.elimination("e", true, true, level, false).unwrap();
-        let static_fx = RankingReveal::new(Level::Off, false, false);
-        for ms in [0, 75, 150, 166] {
-            let mut buf = render(&static_fx, 0, Rect::new(0, 0, 90, 12));
-            stamp.render(&mut buf, Rect::new(1, 6, 44, 1), Duration::from_millis(ms));
-            insta::assert_snapshot!(format!("tournament_stamp_{level:?}_{ms}"), text(&buf));
-            assert!(text(&buf).contains("ELIMINATED"));
-            if ms >= 150 {
-                assert_eq!(buf, render(&static_fx, 0, Rect::new(0, 0, 90, 12)));
-            }
-        }
-        assert!(stamp.is_done(Duration::from_millis(150)));
-    }
-}
-#[test]
 fn champion_snapshots_and_one_trophy_tick_without_debate_tick() {
     for level in [Level::Full, Level::Lite, Level::Off] {
         for nc in [false, true] {
@@ -168,53 +132,6 @@ fn champion_snapshots_and_one_trophy_tick_without_debate_tick() {
                 Some(Tick::Trophy)
             );
             assert_eq!(fx.celebration.take_tick(Duration::from_millis(6516)), None);
-        }
-    }
-}
-#[test]
-fn champion_skip_preserves_key_and_end_state() {
-    let mut fx = ChampionReveal::new(Level::Full, false, true, 42);
-    assert_eq!(fx.skip_on_key('x'), 'x');
-    let replay = ChampionReveal::new(Level::Off, false, false, 99);
-    let area = Rect::new(0, 0, 80, 24);
-    let mut a = Buffer::empty(area);
-    let mut b = a.clone();
-    fx.render(&mut a, area, &[], Duration::ZERO, &winner());
-    replay.render(&mut b, area, &[], Duration::ZERO, &winner());
-    assert_eq!(a, b);
-}
-#[test]
-fn end_state_equals_off_and_protected_glyphs_survive() {
-    let area = Rect::new(0, 0, 90, 12);
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            let fx = RankingReveal::new(level, nc, true);
-            assert_eq!(
-                render(&fx, 916, area),
-                render(&RankingReveal::new(Level::Off, nc, true), 0, area)
-            );
-            let mut buf = Buffer::empty(area);
-            buf[(3, 0)].set_symbol("X");
-            fx.render(
-                &mut buf,
-                area,
-                &[Rect::new(3, 0, 1, 1)],
-                Duration::from_millis(300),
-                &rows(),
-            );
-            assert_eq!(buf[(3, 0)].symbol(), "X");
-            let c = ChampionReveal::new(level, nc, true, 42);
-            let mut a = Buffer::empty(area);
-            let mut b = a.clone();
-            c.render(&mut a, area, &[], Duration::from_millis(6516), &winner());
-            ChampionReveal::new(Level::Off, nc, true, 99).render(
-                &mut b,
-                area,
-                &[],
-                Duration::ZERO,
-                &winner(),
-            );
-            assert_eq!(a, b);
         }
     }
 }

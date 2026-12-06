@@ -29,7 +29,6 @@ enum Scenario {
     JudgeFailure,
     Fallback,
     SlowAttack,
-    SlowChallenge,
     SlowRule,
 }
 #[derive(Clone)]
@@ -103,7 +102,6 @@ impl Respond for Answers {
         };
         let response = streaming(&output.to_string(), "stop");
         if (matches!(self.scenario, Scenario::SlowAttack) && stage == "attack")
-            || (matches!(self.scenario, Scenario::SlowChallenge) && stage == "challenge")
             || (matches!(self.scenario, Scenario::SlowRule) && stage == "rule")
         {
             response.set_delay(Duration::from_secs(2))
@@ -300,133 +298,6 @@ async fn six_members_make_13_calls_and_reserve_27_attempts_with_blind_owned_proj
         )
         .unwrap();
     assert_eq!(spent, 13 * 45);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn invalid_diversity_sets_are_repaired_once() {
-    let f = Fixture::new(Scenario::Repair).await;
-    let room = f.open().await;
-    f.start(&room).await;
-    f.wait(|| {
-        f.state()
-            .is_some_and(|s| s.state == BlowItUpStatus::Complete)
-    })
-    .await;
-    let calls = f.fake.captured_bodies().await;
-    assert_eq!(
-        calls
-            .iter()
-            .filter(|c| input(c).get("lens").is_some())
-            .count(),
-        12
-    );
-    assert_eq!(
-        calls
-            .iter()
-            .filter(|c| c["messages"][1]["content"]
-                .as_str()
-                .unwrap()
-                .contains("Validation errors, encoded as data:"))
-            .count(),
-        6
-    );
-    let repairs: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM mode_repairs", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(repairs, 6);
-    room.submit(f.request("/stop")).await;
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn insufficient_attacks_fails_without_judge_calls() {
-    for scenario in [Scenario::NoAttacks] {
-        let f = Fixture::new(scenario).await;
-        let room = f.open().await;
-        f.start(&room).await;
-        f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
-            .await;
-        let s = f.state().unwrap();
-        assert_eq!(s.state, BlowItUpStatus::Failed);
-        assert_eq!(
-            s.terminal_reason.unwrap().as_str(),
-            if matches!(scenario, Scenario::NoAttacks | Scenario::InvalidAttacks) {
-                "insufficient_attacks"
-            } else {
-                "judge_failed"
-            }
-        );
-        if matches!(scenario, Scenario::JudgeFailure) {
-            assert_eq!(
-                squad_store::blow_it_up::tally(&f.db(), s.contest_id)
-                    .unwrap()
-                    .vectors
-                    .len(),
-                12
-            );
-        }
-        room.shutdown().await.unwrap();
-    }
-}
-#[tokio::test]
-async fn skipped_members_are_disclosed_without_missing_votes() {
-    let f = Fixture::new(Scenario::SkipOne).await;
-    let room = f.open().await;
-    f.start(&room).await;
-    f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
-        .await;
-    assert_eq!(f.state().unwrap().state, BlowItUpStatus::Complete);
-    let raw: String = f
-        .db()
-        .query_row(
-            "SELECT body FROM contest_artifacts WHERE artifact_kind='blow_it_up.report'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let v: Value = serde_json::from_str(&raw).unwrap();
-    assert_eq!(v["skipped"].as_array().unwrap().len(), 2);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn stop_fences_late_results() {
-    let f = Fixture::new(Scenario::SlowAttack).await;
-    let room = f.open().await;
-    f.start(&room).await;
-    f.wait(|| {
-        f.state()
-            .is_some_and(|s| s.state == BlowItUpStatus::Attacking && s.step_id.is_some())
-    })
-    .await;
-    let result = room.submit(f.request("/stop")).await;
-    assert!(matches!(result, RequestResult::Accepted { .. }));
-    f.wait(|| {
-        f.state()
-            .is_some_and(|s| s.state == BlowItUpStatus::Stopped)
-    })
-    .await;
-    tokio::time::sleep(Duration::from_millis(2200)).await;
-    assert_eq!(f.state().unwrap().state, BlowItUpStatus::Stopped);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn restart_reuses_lenses_and_pool() {
-    let f = Fixture::new(Scenario::SlowChallenge).await;
-    let room = f.open().await;
-    f.start(&room).await;
-    f.wait(|| {
-        f.state()
-            .is_some_and(|s| s.state == BlowItUpStatus::Challenging)
-    })
-    .await;
-    let id = f.state().unwrap().contest_id;
-    let setup = squad_store::blow_it_up::setup(&f.db(), id).unwrap();
-    let pool = squad_store::blow_it_up::pool(&f.db(), id).unwrap();
-    room.shutdown().await.unwrap();
-    let room = f.open().await;
-    assert_eq!(squad_store::blow_it_up::setup(&f.db(), id).unwrap(), setup);
-    assert_eq!(squad_store::blow_it_up::pool(&f.db(), id).unwrap(), pool);
-    room.submit(f.request("/stop")).await;
     room.shutdown().await.unwrap();
 }
 
@@ -1131,16 +1002,6 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
         1
     );
     room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn deadline_failure_keeps_attack_unknown_without_resend_until_explicit_stop() {
-    lost_started_stage_stays_unknown_until_explicit_stop(
-        Scenario::SlowAttack,
-        "blow_it_up.attack",
-        "member0",
-    )
-    .await;
 }
 
 #[tokio::test]

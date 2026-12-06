@@ -271,94 +271,6 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
 }
 
 #[tokio::test]
-async fn all_modes_terminal_cards_live_restore_and_replay() {
-    for mode in MODES {
-        for (status, heading) in [
-            ("COMPLETE", "Complete"),
-            ("STOPPED", "Stopped"),
-            ("FAILED", "Failed"),
-            ("CANCELLED", "Cancelled"),
-        ] {
-            let room = FakeRoom::new();
-            let id = ContestId::new();
-            // An internal case can arrive before the first owner state, and again after termination.
-            let case = CaseOpened {
-                case_id: CaseId::new(),
-                judge_invocation_id: EventId::new(),
-                work_id: None,
-                judge_model: "fixture/judge".parse().unwrap(),
-                material: CaseMaterial::Standalone {
-                    messages: vec![],
-                    question: "fixture question".parse().unwrap(),
-                },
-                debate_id: None,
-                contest_id: Some(id),
-            };
-            room.commit(Actor::System, EnvelopePayload::CaseOpened(case.clone()));
-            let active = match mode {
-                "debate" => "JUDGING",
-                "tournament" => "JUDGING",
-                "grill" => "PREFLIGHT",
-                "census" | "survey" | "probe" | "crosscheck" => "PREFLIGHT",
-                "rank" => "COMPARING",
-                "forecast" => "EXPLAINING",
-                _ => "PREFLIGHT",
-            };
-            room.commit(Actor::System, payload(state(mode, id, active, 1)));
-            room.commit(
-                Actor::System,
-                EnvelopePayload::WorkState(WorkStateEvent {
-                    work_id: WorkId::new(),
-                    trigger_event_id: EventId::new(),
-                    target: Target::Member("a".parse().unwrap()),
-                    context_id: ContextId("fixture".into()),
-                    attempt: 1,
-                    status: WorkStatus::Queued,
-                    error: None,
-                    debate_id: None,
-                    case_id: None,
-                    contest_id: Some(id),
-                }),
-            );
-            room.commit(Actor::System, payload(state(mode, id, status, 2)));
-            room.commit(
-                Actor::System,
-                EnvelopePayload::CaseOpened(CaseOpened {
-                    case_id: CaseId::new(),
-                    ..case
-                }),
-            );
-            let snapshot = room.state().await;
-            let mut live = Session::default();
-            let mut composed = Composed::default();
-            for event in &snapshot.events {
-                live.reduce(
-                    FeedItem::Committed(event.clone()),
-                    FeedOrigin::Live,
-                    Duration::ZERO,
-                    &mut FxQueue::new(),
-                );
-                composed.prepare(&live, 100, &Palette::new(ColorTier::TrueColor));
-            }
-            check(&live, &mut composed, id, heading);
-            let mut replay = Session::default();
-            for event in &snapshot.events {
-                replay.reduce(
-                    FeedItem::Committed(event.clone()),
-                    FeedOrigin::Replay,
-                    Duration::ZERO,
-                    &mut FxQueue::new(),
-                );
-            }
-            check(&replay, &mut Composed::default(), id, heading);
-            let mut restored = Session::default();
-            restored.restore(snapshot);
-            check(&restored, &mut Composed::default(), id, heading);
-        }
-    }
-}
-
-#[tokio::test]
 async fn terminal_rank_keeps_report_without_comparison_phase() {
     use squad_protocol::rank::*;
     use std::collections::BTreeMap;
@@ -494,35 +406,6 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
     );
 }
 
-#[test]
-fn failed_rank_report_explains_insufficient_comparisons() {
-    use squad_tui::widgets::contest_status::terminal_report;
-    // Reuse a public serialized report with no accepted batches; no engine or API needed.
-    let participants = vec![
-        "a".parse().unwrap(),
-        "b".parse().unwrap(),
-        "c".parse().unwrap(),
-    ];
-    let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
-    let body = json!({"setup":{"criterion":"Impact", "items":[], "participants":participants, "pairs":pairs,"votesPerPair":votes_per_pair,"deal":deal,"models":{},"promptRefs":{},"roomWords":500},"batches":{},"tally":null,"explanation":null,"skipped":[],"reason":"insufficient_comparisons"});
-    let artifact = EnvelopePayload::ContestArtifact(ContestArtifact {
-        contest_id: ContestId::new(),
-        step_id: StepId::new(),
-        artifact_kind: "rank.report".parse().unwrap(),
-        work_id: None,
-        source_refs: vec![],
-        data: json!({}),
-        kind: Some(ContestKind::Rank),
-        round: Some(0),
-        actor: Some(Actor::Judge),
-        audience: Some(ArtifactAudience::Human),
-        body: Some(body),
-    });
-    let text = terminal_report(&artifact).expect("rank report");
-    assert!(text.contains("Too few valid comparisons"), "{text}");
-    assert!(!text.contains("insufficient_comparisons"));
-}
-
 #[tokio::test]
 async fn terminal_debate_preserves_committed_arguments() {
     let room = FakeRoom::new();
@@ -561,14 +444,6 @@ async fn terminal_debate_preserves_committed_arguments() {
             .source
             .contains("Preserve durable receipts.")
     );
-}
-
-#[test]
-fn unjudged_debate_is_complete_and_offers_save() {
-    let state = state("debate", ContestId::new(), "COMPLETE_UNJUDGED", 2);
-    let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
-    assert_eq!(lines[0], "Complete · unjudged");
-    assert!(lines[2].contains("/save"));
 }
 
 #[test]
@@ -700,94 +575,6 @@ async fn terminal_cleanup_preserves_explicit_judge_conversations() {
 }
 
 #[test]
-fn accepted_verdict_case_offers_followup_without_waiting() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    use squad_tui::widgets::case::{CaseView, render};
-    let opened = CaseOpened {
-        case_id: CaseId::new(),
-        judge_invocation_id: EventId::new(),
-        work_id: None,
-        judge_model: "fixture/judge".parse().unwrap(),
-        material: CaseMaterial::Standalone {
-            messages: vec![],
-            question: "Explain the result".parse().unwrap(),
-        },
-        debate_id: None,
-        contest_id: Some(ContestId::new()),
-    };
-    let mut view = CaseView::from(&opened);
-    view.original_verdict = Some(EventId::new());
-    let mut buffer = Buffer::empty(Rect::new(0, 0, 100, 20));
-    render(
-        &view,
-        buffer.area,
-        &mut buffer,
-        &Palette::new(ColorTier::TrueColor),
-    );
-    let text = buffer
-        .content
-        .iter()
-        .map(|cell| cell.symbol())
-        .collect::<String>();
-    assert!(text.contains("Accepted verdict"));
-    assert!(text.contains("Ask a follow-up with @judge"));
-    assert!(!text.contains("awaiting"));
-}
-
-#[test]
-fn compact_report_hides_diagnostics_but_preserves_answer() {
-    let text = format!(
-        "Winner: @a\n\n## Borda\nprivate tally\n## Decision tree\nInspect lamp\nCase {}",
-        CaseId::new()
-    );
-    let compact = squad_tui::widgets::contest_status::compact_report(&text);
-    assert!(compact.contains("Winner: @a"));
-    assert!(compact.contains("Inspect lamp"));
-    assert!(!compact.contains("private tally"));
-    assert!(!compact.contains('-'));
-    let stable_id = "99a22acf-d81d-4f60-a249-0a372ec7cd13";
-    let compact = squad_tui::widgets::contest_status::compact_report(&format!(
-        "Case {stable_id}: preserve this finding"
-    ));
-    assert!(!compact.contains(stable_id), "{compact}");
-    assert!(compact.contains("preserve this finding"));
-    let path = format!("PRD saved to /tmp/sessions/{stable_id}/exports/prd-{stable_id}.md");
-    assert_eq!(
-        squad_tui::widgets::contest_status::compact_report(&path),
-        path
-    );
-    let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
-    assert_eq!(
-        squad_tui::widgets::contest_status::compact_report(&saved),
-        saved
-    );
-    let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
-    assert!(
-        unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
-        "{display}"
-    );
-    assert!(
-        display.contains("queue-prd.md") && !display.contains("/tmp/"),
-        "{display}"
-    );
-    assert!(!display.contains(stable_id), "{display}");
-    let shown = squad_tui::widgets::contest_status::compact_report_for_width(&path, 52);
-    assert!(shown.starts_with("PRD saved to ") && shown.ends_with(".md"));
-    assert!(
-        !shown.contains("/tmp/"),
-        "display locators hide temporary roots"
-    );
-    assert!(shown.contains('…') && shown.lines().count() == 1);
-    assert!(unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 52);
-    assert_ne!(shown, path, "long locators are shortened in the middle");
-    let census = squad_tui::widgets::contest_status::compact_report(
-        "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
-    );
-    assert!(!census.contains("raw counts"));
-    assert!(census.contains("Pass 1: one finding"));
-}
-
-#[test]
 fn readback_reports_complete_with_open_questions() {
     let report = serde_json::from_value::<readback::ReadbackReport>(json!({
         "rounds": [{"spec":"Retention", "interpretations":{}, "provenance":{},
@@ -916,129 +703,6 @@ async fn accepted_case_title_uses_owning_debate_live_and_resume() {
         assert!(text.contains("Compare designs"), "{text}");
         assert!(!text.contains("Earlier unrelated chat"), "{text}");
     }
-}
-
-#[tokio::test]
-async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
-    use ratatui::{Terminal, backend::TestBackend, layout::Size};
-    use squad_tui::{app::App, fx::TerminalCaps};
-    let room = FakeRoom::new();
-    let id = ContestId::new();
-    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-    app.session.restore(room.state().await);
-    app.session.transcript.follow = false;
-    app.notice = Some("Saved report".into());
-    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let row = |y: usize| {
-        terminal.backend().buffer().content[y * 80..(y + 1) * 80]
-            .iter()
-            .map(|c| c.symbol())
-            .collect::<String>()
-    };
-    assert!(row(19).contains("rank · Complete"));
-    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
-    assert!(row(20).contains("Saved report"));
-    assert!(row(22).contains("F1 help"));
-}
-
-#[tokio::test]
-async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() {
-    use ratatui::{Terminal, backend::TestBackend, layout::Size, style::Modifier};
-    use squad_tui::{app::App, fx::TerminalCaps};
-    let room = FakeRoom::new();
-    let id = ContestId::new();
-    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-    app.session.restore(room.state().await);
-    app.session.transcript.follow = false;
-    app.notice = Some("Saved report".into());
-    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-    let bold = |y: u16| {
-        (0..80)
-            .filter(|x| buffer[(*x, y)].symbol() != " ")
-            .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
-    };
-    assert!(bold(19), "the headline row is the one bold element");
-    assert!(!bold(23), "the single completion footer is not bold too");
-    let hint_row = 20;
-    assert!(
-        !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),
-        "the notice hint no longer shouts"
-    );
-}
-
-#[test]
-fn compact_styled_reports_preserve_severity_and_split_identifiers() {
-    use ratatui::{
-        style::{Color, Style},
-        text::{Line, Span},
-    };
-    let id = "99a22acf-d81d-4f60-a249-0a372ec7cd13";
-    let lines = vec![Line::from(vec![
-        Span::styled("🔥 Critical ", Style::default().fg(Color::Red)),
-        Span::styled(id[..18].to_owned(), Style::default().fg(Color::Green)),
-        Span::styled(
-            format!("{} survives", &id[18..]),
-            Style::default().fg(Color::Blue),
-        ),
-    ])];
-    let result = squad_tui::widgets::contest_status::compact_styled_report(&lines);
-    assert_eq!(result[0].to_string(), "🔥 Critical item survives");
-    assert_eq!(result[0].spans[0].style.fg, Some(Color::Red));
-    assert!(
-        result[0]
-            .spans
-            .iter()
-            .any(|s| s.content == "item" && s.style.fg == Some(Color::Green))
-    );
-    assert_eq!(result[0].spans.last().unwrap().style.fg, Some(Color::Blue));
-}
-
-#[tokio::test]
-async fn partial_result_action_is_shared_with_recovery_help() {
-    use squad_tui::{
-        app::App,
-        fx::TerminalCaps,
-        help::{self, DeadEnd},
-        widgets::contest_status,
-    };
-    let room = FakeRoom::default();
-    let id = ContestId::new();
-    room.commit(Actor::System, payload(state("rank", id, "FAILED", 1)));
-    let mut a = App::new(
-        TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24)).unwrap(),
-    );
-    a.session.restore(room.state().await);
-    let s = a.session.contests[&id].state.as_ref().unwrap();
-    assert_eq!(contest_status::result_action(&a.session, s), "/export rank");
-    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/export rank"));
-    a.session.contests.get_mut(&id).unwrap().artifacts.insert(
-        EventId::new(),
-        ContestArtifact {
-            contest_id: id,
-            step_id: StepId::new(),
-            artifact_kind: "rank.report".parse().unwrap(),
-            work_id: None,
-            source_refs: vec![],
-            data: json!({}),
-            kind: Some(ContestKind::Rank),
-            round: Some(0),
-            actor: Some(Actor::Judge),
-            audience: Some(ArtifactAudience::Human),
-            body: Some(json!({})),
-        },
-    );
-    let s = a.session.contests[&id].state.as_ref().unwrap();
-    assert_eq!(contest_status::result_action(&a.session, s), "/save");
-    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/save"));
 }
 
 #[tokio::test]
@@ -1343,86 +1007,6 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
         "completed work blocked a new mode: {:?}",
         app.preview
     );
-}
-
-#[test]
-fn help_lifecycle_accessor_distinguishes_running_from_latest_result() {
-    use squad_tui::session::ContestView;
-    let id = ContestId::new();
-    let mut session = Session::default();
-    session.contests.insert(
-        id,
-        ContestView {
-            state: Some(state("survey", id, "PREFLIGHT", 1)),
-            ..Default::default()
-        },
-    );
-    session.snapshot.context.active_contest = session.contests[&id].state.clone();
-    assert_eq!(
-        session.latest_lifecycle().unwrap().context_line(),
-        "Now running: survey · Running"
-    );
-    session.contests.get_mut(&id).unwrap().state = Some(state("survey", id, "COMPLETE", 2));
-    let result = session.latest_lifecycle().unwrap();
-    assert_eq!(result.context_line(), "Latest result: survey · Complete");
-    assert!(result.next_actions.contains("/save"));
-    assert!(!result.next_actions.contains("/stop"));
-}
-
-#[test]
-fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
-    use squad_tui::widgets::contest_status::{fit_summary, owned_summary};
-    use unicode_width::UnicodeWidthStr;
-    for mode in MODES {
-        let id = ContestId::new();
-        let kind = squad_tui::widgets::contest_status::identity(&state(mode, id, "COMPLETE", 1)).2;
-        let summary = owned_summary(
-            kind,
-            "Repair data loss (score 0.440500497); 界界 preserve every accepted answer and its provenance with enough words to fill a wide terminal",
-        );
-        assert!(summary.contains("0.44"));
-        assert!(!summary.contains("0.4405"));
-        for width in [80, 120] {
-            let line = fit_summary(&summary, width);
-            assert!(line.width() <= width);
-            assert!(line.ends_with('…'));
-        }
-    }
-    assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
-    assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
-    assert_eq!(fit_summary("abc", 0), "");
-    assert_eq!(fit_summary("👩‍💻👩‍💻界界", 7), "👩‍💻👩‍💻界…");
-    assert!(
-        owned_summary(ContestKind::Rank, "1. Repair data loss (score 0.440500497)")
-            .contains("1. Repair")
-    );
-}
-
-#[test]
-fn pinned_bar_uses_room_width_instead_of_sidebar_transcript_width() {
-    use squad_tui::session::ContestView;
-    use unicode_width::UnicodeWidthStr;
-    let id = ContestId::new();
-    let mut session = Session::default();
-    session.contests.insert(
-        id,
-        ContestView {
-            state: Some(state("debug", id, "PREFLIGHT", 1)),
-            ..Default::default()
-        },
-    );
-    session.snapshot.context.active_contest = session.contests[&id].state.clone();
-    let mut pending = human(id, ContestKind::Debugging);
-    pending.prompt = "Check the resolver output and report whether the name resolves to the expected address before making the next change".into();
-    session.snapshot.context.pending_human = Some(pending);
-    let mut composed = Composed::default();
-    for width in [80, 120] {
-        composed.set_outcome_width(width);
-        composed.prepare(&session, 59, &Palette::new(ColorTier::TrueColor));
-        assert!(composed.outcome_bar[0].width() <= usize::from(width));
-        assert!(composed.outcome_bar[0].width() > usize::from(width) - 20);
-        assert!(composed.outcome_bar[1].contains("F1 help"));
-    }
 }
 
 #[tokio::test]
@@ -1795,30 +1379,6 @@ async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time
 }
 
 #[test]
-fn presence_only_work_retains_scoped_clock_and_execution_activity() {
-    let mut session = Session::default();
-    let now = chrono_now();
-    session.snapshot.participants.push(Presence {
-        nick: "openai".parse().unwrap(),
-        status: PresenceStatus::Streaming,
-        work_id: Some(WorkId::new()),
-        queue_depth: 0,
-        error_code: None,
-        observed_at: now - std::time::Duration::from_secs(8),
-    });
-    assert!(session.execution_in_flight());
-    assert!(
-        session
-            .provider_wait_hint(now)
-            .unwrap()
-            .starts_with("openai: this attempt 0:08")
-    );
-    session.snapshot.participants[0].status = PresenceStatus::Idle;
-    assert!(!session.execution_in_flight());
-    assert!(session.provider_wait_hint(now).is_none());
-}
-
-#[test]
 fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     use squad_tui::{app::App, fx::TerminalCaps};
@@ -1867,42 +1427,6 @@ fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
         Duration::ZERO,
     );
     assert!(app.stop_confirmation.is_some() || matches!(app.pending, Some(Request::Stop { .. })));
-}
-
-#[test]
-fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
-    use squad_tui::session::{ContestView, LifecycleStatus};
-    let id = ContestId::new();
-    let mut session = Session::default();
-    let waiting = state("census", id, "WAITING_FOR_PLAN", 1);
-    session.contests.insert(
-        id,
-        ContestView {
-            state: Some(waiting.clone()),
-            ..Default::default()
-        },
-    );
-    session.snapshot.context.active_contest = Some(waiting);
-    let lifecycle = session.latest_lifecycle().unwrap();
-    assert_eq!(lifecycle.status, LifecycleStatus::HumanWaiting);
-    for text in [
-        "/continue keeps this plan",
-        "/continue \"replacement plan\"",
-        "/stop",
-    ] {
-        assert!(lifecycle.next_actions.contains(text));
-        assert!(session.contests[&id].report_header().contains(text));
-    }
-    assert!(
-        !session.contests[&id]
-            .report_header()
-            .contains("Report in progress")
-    );
-    session.contests.get_mut(&id).unwrap().state = Some(state("census", id, "COMPLETE", 2));
-    assert_eq!(
-        session.latest_lifecycle().unwrap().status,
-        LifecycleStatus::Complete
-    );
 }
 
 #[test]

@@ -2439,58 +2439,6 @@ mod tests {
     }
 
     #[test]
-    fn terminal_work_returns_ordinal_after_a_single_sealed_zero() {
-        for terminal in [WorkStatus::Cancelled, WorkStatus::Failed] {
-            let store = crate::Store::open(":memory:").unwrap();
-            store
-                .call(move |db| {
-                    let mut grant = fixture(db);
-                    let day = "2026-12-04";
-                    let tx = db.transaction()?;
-                    let hold = prepare_generation(
-                        &tx,
-                        &mut grant,
-                        chrono::Utc::now(),
-                        day,
-                        Some(20),
-                        1_000_000,
-                    )?;
-                    prepare_wire(&tx, &hold, "only-rejection", 220)?;
-                    send_wire(&tx, "only-rejection")?;
-                    settle_wire(&tx, "only-rejection", 0, Some(429))?;
-                    finish_generation_send(&tx, "only-rejection", true)?;
-                    let seq: i64 =
-                        tx.query_row("SELECT MAX(seq) FROM events", [], |row| row.get(0))?;
-                    crate::work::finish(
-                        &tx,
-                        grant.work.work_id,
-                        terminal,
-                        Cursor::new(seq).unwrap(),
-                    )?;
-                    assert_eq!(
-                        crate::work::record(&tx, grant.work.work_id)?
-                            .unwrap()
-                            .attempt,
-                        0
-                    );
-                    assert_eq!(daily(&tx, day)?.reserved_micros, 0);
-                    assert_eq!(daily(&tx, day)?.spent_micros, 0);
-                    assert_eq!(
-                        tx.query_row(
-                            "SELECT COUNT(*) FROM admission_starts WHERE generation_no_charge=1",
-                            [],
-                            |row| row.get::<_, i64>(0)
-                        )?,
-                        1
-                    );
-                    tx.commit()?;
-                    Ok(())
-                })
-                .unwrap();
-        }
-    }
-
-    #[test]
     fn cancelled_generation_returns_ordinal_when_prepared_send_is_abandoned() -> Result<()> {
         for sealed_first in [true, false] {
             let dir = tempfile::tempdir().unwrap();

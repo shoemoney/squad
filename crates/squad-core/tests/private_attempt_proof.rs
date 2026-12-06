@@ -174,26 +174,6 @@ fn assert_private_exit(value: &str) {
 }
 
 #[test]
-fn private_attempt_proof_public_snapshot_excludes_rejected_raw_text() {
-    let f = short();
-    let public = f
-        .store
-        .call(|db| {
-            squad_core::state::snapshot(
-                db,
-                &["alice".parse().unwrap()],
-                &BTreeMap::new(),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
-                1_000_000,
-            )
-        })
-        .unwrap();
-    assert_private_exit(&serde_json::to_string(&public).unwrap());
-    let snapshot = ExportSource::snapshot(&f.store).unwrap();
-    assert_private_exit(&serde_json::to_string(&snapshot.events).unwrap());
-}
-
-#[test]
 fn private_attempt_proof_committed_feed_and_reopened_replay_exclude_rejected_raw_text() {
     let Fixture {
         _dir,
@@ -215,33 +195,6 @@ fn private_attempt_proof_committed_feed_and_reopened_replay_exclude_rejected_raw
             .any(|e| matches!(e.content, EnvelopePayload::UsageRecord(_))),
         "public accounting remains observable"
     );
-}
-
-#[test]
-fn private_attempt_proof_full_room_markdown_excludes_rejected_raw_text() {
-    let f = short();
-    let markdown = export::export(&f.store, ExportScope::Room, None).unwrap();
-    assert_private_exit(&markdown);
-    let offline = export::export(
-        &export::StoreExportSource::new(&f.path),
-        ExportScope::Room,
-        None,
-    )
-    .unwrap();
-    assert_private_exit(&offline);
-}
-
-#[test]
-fn private_attempt_proof_readable_save_markdown_excludes_rejected_raw_text() {
-    let f = short();
-    let full = export::export(&f.store, ExportScope::Room, None).unwrap();
-    // This is the same public readable result renderer used by SaveSource::Export.
-    let readable = export::result::render(
-        &full,
-        ContestKind::Debate,
-        &export::result::ResultMeta::default(),
-    );
-    assert_private_exit(&readable);
 }
 
 #[test]

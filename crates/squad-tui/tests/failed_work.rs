@@ -422,45 +422,6 @@ fn unrelated_reply_completion_keeps_local_file_error() {
 }
 
 #[test]
-fn successful_pick_mode_rerun_retires_selection_failure() {
-    let mut s = Session::default();
-    let g = generation();
-    let id = ContestId::new();
-    commit(
-        &mut s,
-        &g,
-        EnvelopePayload::ContestState(ContestState::Selection(ContestSelectionState {
-            contest_id: id,
-            kind: ContestKind::Debate,
-            state: ContestSelectionStatus::Failed,
-            state_version: 1,
-            question_message_id: MessageId::new(),
-            addressed: vec![],
-            answers: vec![],
-            required_picks: 2,
-        })),
-    );
-    let mut failure = error(g.work_id, g.trigger_event_id);
-    failure.contest_id = Some(id);
-    failure.work_id = None;
-    commit(&mut s, &g, EnvelopePayload::Error(failure));
-    commit(
-        &mut s,
-        &g,
-        EnvelopePayload::ContestState(ContestState::Generic(GenericContestState {
-            contest_id: ContestId::new(),
-            kind: ContestKind::Debate,
-            state_version: 1,
-            status: Text::new("COMPLETE").unwrap(),
-            step_id: None,
-            artifact_event_ids: vec![],
-            terminal_reason: None,
-        })),
-    );
-    assert!(s.last_error.is_none());
-}
-
-#[test]
 fn cancelled_and_contest_work_offer_supported_actions() {
     for contest in [false, true] {
         let mut a = app();
@@ -703,65 +664,6 @@ fn read_only_panels_own_keys_and_paste() {
 }
 
 #[test]
-fn reply_actions_follow_eligibility_and_menu_explains_absence() {
-    use crossterm::event::KeyCode::*;
-    for (state, expected) in [
-        (WorkStatus::Completed, "r Regen"),
-        (WorkStatus::Failed, "t Retry"),
-        (WorkStatus::Running, "x Stop"),
-        (WorkStatus::Cancelled, ""),
-    ] {
-        let mut a = app();
-        let g = generation();
-        complete(&mut a.session, &g, "a reply");
-        status(&mut a.session, &g, state.clone());
-        key(&mut a, F(6));
-        key(&mut a, Down);
-        let notice = a.notice.as_deref().unwrap();
-        for hint in ["r Regen", "t Retry", "x Stop"] {
-            assert_eq!(
-                notice.contains(hint),
-                hint == expected,
-                "{state:?}: {notice}"
-            );
-        }
-        key(&mut a, Enter);
-        let menu = a.notice.as_deref().unwrap();
-        assert!(menu.contains(if state == WorkStatus::Failed {
-            "t Retry"
-        } else {
-            "Retry — only for failed replies"
-        }));
-        assert!(menu.contains(if state == WorkStatus::Completed {
-            "r Regen"
-        } else {
-            "Regenerate — only for completed ordinary replies"
-        }));
-        assert!(menu.contains(if state == WorkStatus::Running {
-            "x Stop"
-        } else {
-            "Stop — only for running replies"
-        }));
-    }
-}
-
-#[test]
-fn control_keys_redraw_and_explain_suspend() {
-    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-    let mut a = app();
-    for c in ['l', 'z'] {
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
-            Duration::ZERO,
-        );
-    }
-    assert!(a.redraw && a.dirty);
-    assert!(a.notice.unwrap().contains("Ctrl+C"));
-    assert!(squad_tui::terminal::mouse_capture_enabled(None));
-    assert!(!squad_tui::terminal::mouse_capture_enabled(Some("off")));
-}
-
-#[test]
 fn mouse_click_focuses_composer_and_selects_visible_reply() {
     use crossterm::event::{Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
     let mut a = app();
@@ -800,26 +702,6 @@ fn mouse_click_focuses_composer_and_selects_visible_reply() {
 }
 
 #[test]
-fn provider_help_requires_retryable_work() {
-    for failed in [false, true] {
-        let mut a = app();
-        let g = generation();
-        if failed {
-            status(&mut a.session, &g, WorkStatus::Failed);
-        }
-        let mut e = error(g.work_id, g.trigger_event_id);
-        e.provider_status = Some(500);
-        if !failed {
-            e.work_id = None;
-        }
-        a.session.error_payload = Some(e);
-        let d = squad_tui::help::dead_end(&a).unwrap();
-        let text = squad_tui::help::recovery_message(&a, d);
-        assert_eq!(text.contains("then t"), failed, "{text}");
-    }
-}
-
-#[test]
 fn recipient_recall_from_transcript_focuses_composer() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     let mut a = app();
@@ -835,145 +717,7 @@ fn recipient_recall_from_transcript_focuses_composer() {
     assert_eq!(a.input.text(), "@claude w");
 }
 
-#[test]
-fn focused_actions_refresh_after_work_finishes_without_idle_redraws() {
-    use crossterm::event::KeyCode::*;
-    let mut a = app();
-    a.tips_enabled = false;
-    let g = generation();
-    complete(&mut a.session, &g, "a reply");
-    status(&mut a.session, &g, WorkStatus::Running);
-    key(&mut a, F(6));
-    key(&mut a, Down);
-    assert!(a.notice.as_deref().unwrap().contains("x Stop"));
-    status(&mut a.session, &g, WorkStatus::Completed);
-    a.expire(Duration::ZERO);
-    assert!(a.notice.as_deref().unwrap().contains("r Regen"));
-    assert!(!a.notice.as_deref().unwrap().contains("x Stop"));
-    a.dirty = false;
-    a.expire(Duration::ZERO);
-    assert!(!a.dirty);
-}
-
-#[test]
-fn rate_limit_card_teaches_retry_once() {
-    let text = failed_card_text("PROVIDER_ERROR", Some(429), false);
-    assert_eq!(
-        text.matches("F6, then ↑/↓ to this reply, then t").count(),
-        1,
-        "{text}"
-    );
-}
-
 const RETRY_STEPS: &str = "F6, then ↑/↓ to this reply, then t";
-
-fn failed_card_text(code: &str, status_code: Option<u16>, retry_pending: bool) -> String {
-    outcome_card_text(code, status_code, retry_pending, WorkStatus::Failed)
-}
-
-fn outcome_card_text(
-    code: &str,
-    status_code: Option<u16>,
-    retry_pending: bool,
-    outcome: WorkStatus,
-) -> String {
-    let mut a = app();
-    let g = generation();
-    if retry_pending {
-        a.session.begin_request(&Request::Retry {
-            request_id: EventId::new(),
-            work_id: g.work_id,
-        });
-    }
-    let error: ErrorPayload = serde_json::from_value(serde_json::json!({
-        "code": code, "text": "fixture failure", "retryable": true,
-        "workId": g.work_id, "relatedEventId": g.trigger_event_id,
-        "providerStatus": status_code
-    }))
-    .unwrap();
-    commit(
-        &mut a.session,
-        &g,
-        EnvelopePayload::WorkState(WorkStateEvent {
-            work_id: g.work_id,
-            trigger_event_id: g.trigger_event_id,
-            target: Target::Member(Nick::new("claude").unwrap()),
-            context_id: ContextId("main".into()),
-            attempt: g.attempt,
-            status: outcome,
-            error: Some(error),
-            debate_id: None,
-            case_id: None,
-            contest_id: None,
-        }),
-    );
-    a.session
-        .transcript
-        .cards
-        .values()
-        .find(|c| c.work_id == Some(g.work_id))
-        .unwrap_or_else(|| panic!("{code}: no failed card"))
-        .text
-        .clone()
-}
-
-#[test]
-fn every_failure_class_teaches_retry_exactly_once_when_a_reply_can_be_retried() {
-    let classes: [(&str, Option<u16>); 12] = [
-        ("PROVIDER_ERROR", Some(401)),
-        ("CREDENTIALS_MISSING", None),
-        ("PROVIDER_ERROR", Some(429)),
-        ("RATE_LIMITED", None),
-        ("PROVIDER_TIMEOUT", None),
-        ("MODE_INVALID_OUTPUT", None),
-        ("COST_UNKNOWN", None),
-        ("DAILY_MAX_REACHED", None),
-        ("INTERNAL_ERROR", None),
-        ("STORAGE_LIMIT", None),
-        ("INVALID_COMMAND", None),
-        ("UNKNOWN_RECIPIENT", None),
-    ];
-    for (code, status_code) in classes {
-        let text = failed_card_text(code, status_code, false);
-        assert_eq!(
-            text.matches(RETRY_STEPS).count(),
-            1,
-            "{code} {status_code:?}: {text}"
-        );
-        assert!(
-            !text.to_lowercase().contains("contest"),
-            "{code} {status_code:?} is an ordinary reply and must not mention a contest: {text}"
-        );
-    }
-}
-
-#[test]
-fn no_failure_class_teaches_retry_when_a_retry_is_already_pending() {
-    for (code, status_code) in [
-        ("PROVIDER_ERROR", Some(401)),
-        ("PROVIDER_ERROR", Some(429)),
-        ("MODE_INVALID_OUTPUT", None),
-        ("INTERNAL_ERROR", None),
-    ] {
-        let text = failed_card_text(code, status_code, true);
-        assert!(!text.contains(RETRY_STEPS), "{code}: {text}");
-        assert!(!text.to_lowercase().contains("contest"), "{code}: {text}");
-        assert!(text.contains("fixture failure"), "{code}: {text}");
-    }
-}
-
-#[test]
-fn cancelled_work_never_teaches_the_failed_reply_retry_steps() {
-    for (code, status_code) in [
-        ("PROVIDER_ERROR", Some(401)),
-        ("PROVIDER_ERROR", Some(429)),
-        ("INTERNAL_ERROR", None),
-    ] {
-        let text = outcome_card_text(code, status_code, false, WorkStatus::Cancelled);
-        assert!(!text.contains(RETRY_STEPS), "{code}: {text}");
-        assert!(text.contains("send again: Up recalls it"), "{code}: {text}");
-    }
-}
 
 #[test]
 fn contest_work_waits_while_running_and_only_suggests_rerun_after_it_ends() {

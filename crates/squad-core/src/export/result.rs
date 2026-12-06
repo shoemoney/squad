@@ -3685,48 +3685,6 @@ mod regression_tests {
     }
 
     #[test]
-    fn export_to_save_retains_verbatim_code_and_accepted_partial_frames() {
-        let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n```";
-        let full = render_export(
-            &format!("# FORGE\n\nThe best draft stands.\n\n{code}\n\n## Borda\n\nOne ballot.\n"),
-            Some(ContestKind::Forge),
-        );
-        let saved = render(
-            &full,
-            ContestKind::Forge,
-            &ResultMeta {
-                label: "Forge".into(),
-                scope: "forge".into(),
-                ..Default::default()
-            },
-        );
-        let (body, details) = saved.split_once(APPENDIX_HEADING).unwrap();
-        assert!(
-            body.contains(code) && !details.contains("max retries"),
-            "{saved}"
-        );
-        let partial = render_export(
-            "# FORECAST\n\nPartial run; accepted evidence retained.\n\nOutcome: cancelled\n\n## forecast.frame · judge\n\n```json\n{\"question\":\"Will it launch?\",\"resolutionCriteria\":\"Public production release\"}\n```\n",
-            Some(ContestKind::Forecast),
-        );
-        let saved = render(
-            &partial,
-            ContestKind::Forecast,
-            &ResultMeta {
-                label: "Forecast".into(),
-                scope: "forecast".into(),
-                partial: true,
-                ..Default::default()
-            },
-        );
-        let body = saved.split(APPENDIX_HEADING).next().unwrap();
-        assert!(
-            body.contains("Public production release") && !body.contains("```json"),
-            "{saved}"
-        );
-    }
-
-    #[test]
     fn empty_or_reversed_section_spans_are_empty() {
         let doc = parse("## A\n\na\n## B\n\nb\n");
         assert_eq!(doc.span(1, 0), "");

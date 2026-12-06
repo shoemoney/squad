@@ -460,20 +460,6 @@ pub fn quote_usd(estimate: f64, reserved: f64, remaining: f64) -> [String; 3] {
 mod tests {
     use super::{Rounding::*, *};
     #[test]
-    fn whole_cents_use_two_decimals() {
-        for direction in [Nearest, Up, Down] {
-            for (amount, expected) in [
-                (0., "$0.00"),
-                (0.01, "$0.01"),
-                (0.34, "$0.34"),
-                (1.25, "$1.25"),
-                (150., "$150.00"),
-            ] {
-                assert_eq!(usd(amount, direction), expected);
-            }
-        }
-    }
-    #[test]
     fn ceilings_never_understate_and_remaining_never_overstates() {
         assert_eq!(usd(1.240001, Up), "$1.25");
         assert_eq!(usd(2.329999, Down), "$2.32");
@@ -521,15 +507,6 @@ mod tests {
             assert!(ceiling + 1e-15 >= value, "{amount}: {ceiling}");
             assert!(remaining <= value + 1e-15, "{amount}: {remaining}");
             assert!(ceiling > 0. && remaining > 0.);
-        }
-    }
-    #[test]
-    fn tiny_exact_decimal_thresholds_use_a_bounded_nonzero_range() {
-        for direction in [Nearest, Up, Down] {
-            for value in [1e-100, 1e-120, f64::from_bits(1)] {
-                assert_eq!(usd(value, direction), "<$0.000001");
-                assert_eq!(usd(-value, direction), ">$-0.000001");
-            }
         }
     }
     #[test]

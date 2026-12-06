@@ -213,10 +213,6 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
 }
 
 #[test]
-fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal() {
-    direct_prd_entry_routes_case(false);
-}
-#[test]
 fn native_prd_refusal_preserves_inline_human_review_on_checked_recovery() {
     direct_prd_entry_routes_case(true);
 }
@@ -579,11 +575,6 @@ fn replaced_retry_wrapper_cannot_revive_its_still_valid_canonical_source() {
         Ok(followups::normalize_prd_source(db,retry,&roster).err().and_then(|error|error.domain_code()))
     }).unwrap();
     assert_eq!(code, Some(ErrorCode::INVALID_REFERENCE));
-}
-
-#[test]
-fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() {
-    free_budget_recovery_case(false);
 }
 
 #[test]

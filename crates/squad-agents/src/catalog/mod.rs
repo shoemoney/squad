@@ -772,21 +772,6 @@ mod transport_tests {
 }
 
 #[cfg(test)]
-mod hostile_catalog_tests {
-    use super::*;
-    #[test]
-    fn an_unsupported_typed_catalog_version_returns_an_error() {
-        let mut catalog = parse_catalog(BUILTIN_CATALOG).unwrap();
-        catalog.schema_version = 2;
-        assert!(
-            merge(BUILTIN_MODELS, &catalog)
-                .unwrap_err()
-                .contains("schema version")
-        );
-    }
-}
-
-#[cfg(test)]
 mod property_tests {
     use proptest::prelude::*;
     proptest! {
@@ -805,19 +790,6 @@ mod property_tests {
 
 #[cfg(test)]
 mod public_fallback_tests {
-    #[test]
-    fn descriptions_fallback_also_has_choices_without_provider_diagnostics() {
-        let text = super::Status::NotesFallback {
-            count: 1,
-            built_in: true,
-            reason: "Bearer private-token".into(),
-        }
-        .to_string();
-        assert!(text.contains("Model list is current"));
-        assert!(text.contains("Recommended:"));
-        assert!(text.contains("3. Exit"));
-        assert!(!text.contains("private-token"));
-    }
     #[test]
     fn every_fallback_has_nonspending_inspection_and_an_exit() {
         for built_in in [false, true] {

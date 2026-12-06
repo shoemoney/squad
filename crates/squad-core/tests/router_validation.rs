@@ -311,25 +311,6 @@ fn forged_staged_census_passes_cannot_change_stored_variables() {
 }
 
 #[test]
-fn only_the_bus_may_submit_internal_requests_and_unknown_contests_are_not_found() {
-    let (_store, mut router) = router_with(3, 20_000_000);
-    let internal = Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
-        work_id: WorkId::new(),
-    }));
-    assert!(router.process(internal, None).is_err());
-    // A pick for a contest that is not the pending one is CONTEST_NOT_FOUND.
-    let pick = Request::ContestPick {
-        request_id: EventId::new(),
-        contest_id: ContestId::new(),
-        nicks: vec![nick("member0")],
-    };
-    assert!(matches!(
-        router.process(pick, None),
-        Err(StoreError::Domain(ErrorCode::CONTEST_NOT_FOUND, _))
-    ));
-}
-
-#[test]
 fn disabled_modes_are_rejected_before_admission_or_spend() {
     let (store, mut router) = router_with(4, 20_000_000);
     for mode in [

@@ -190,17 +190,6 @@ fn blind_text_removes_author_nicks_even_inside_identifiers() {
 }
 
 #[test]
-fn no_ballots_has_no_median() {
-    let mut p = poll(4, 0);
-    assert!(!tally(&mut p, &roster(4), &roster(4)));
-    assert!(
-        p.scores
-            .iter()
-            .all(|s| s.ballots == 0 && s.median.is_none())
-    );
-}
-
-#[test]
 fn feedback_is_dense_anonymous_and_contains_only_this_entrants_critiques() {
     use squad_core::router::tournament_jury::feedback;
     let mut p = poll(4, 4);

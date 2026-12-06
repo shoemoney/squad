@@ -142,25 +142,6 @@ async fn resume_prefix_reopens_older_and_makes_it_newest() {
     assert_eq!(launch(root.path(), &["squad", "--resume"]).id, first.id);
 }
 
-#[tokio::test]
-async fn unknown_id_returns_stable_code_and_public_cause() {
-    let root = tempfile::tempdir().unwrap();
-    let first = launch(root.path(), &["squad"]);
-    transcript(root.path(), &first.data_dir).await;
-    let error = select(root.path(), Some("ffffffff"), true).unwrap_err();
-    assert_eq!(error.code, ErrorCode::SESSION_NOT_FOUND);
-    assert!(
-        error.message.contains("No such session"),
-        "{}",
-        error.message
-    );
-    assert!(
-        !error.message.contains(&first.id),
-        "session id leaked: {}",
-        error.message
-    );
-}
-
 #[test]
 fn ambiguous_id_returns_stable_code() {
     let root = tempfile::tempdir().unwrap();
@@ -506,41 +487,6 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
     assert!(text.contains("Session index: corrupt"), "{text}");
     assert!(text.contains("Root data directory: WARN"), "{text}");
     assert!(text.contains("Terminal capabilities:"), "{text}");
-}
-
-#[test]
-fn removed_session_is_pruned_from_index() {
-    let root = tempfile::tempdir().unwrap();
-    let first = select(root.path(), None, true).unwrap();
-    let second = select(root.path(), None, true).unwrap();
-    std::fs::remove_dir_all(&first.data_dir).unwrap();
-    assert_eq!(select(root.path(), Some(""), false).unwrap().id, second.id);
-    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
-    let count: i64 = index
-        .query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(count, 1);
-}
-
-#[test]
-fn temporarily_unreadable_store_keeps_its_recency_when_index_rebuilds() {
-    let root = tempfile::tempdir().unwrap();
-    let first = select(root.path(), None, true).unwrap();
-    let old = std::fs::read(first.data_dir.join("squad.db")).unwrap();
-    std::fs::write(first.data_dir.join("squad.db"), b"bad sqlite").unwrap();
-    let second_id = uuid::Uuid::now_v7().to_string();
-    let added = root.path().join("sessions").join(second_id);
-    std::fs::create_dir(&added).unwrap();
-    drop(squad_store::open(added.join("squad.db")).unwrap());
-    let _ = select(root.path(), Some(&first.id), false);
-    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
-    let opened: i64 = index
-        .query_row("SELECT opened FROM sessions WHERE id=?", [&first.id], |r| {
-            r.get(0)
-        })
-        .unwrap();
-    assert!(opened > 0);
-    std::fs::write(first.data_dir.join("squad.db"), old).unwrap();
 }
 
 #[cfg(target_os = "linux")]

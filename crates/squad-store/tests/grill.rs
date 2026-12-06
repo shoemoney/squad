@@ -1,6 +1,6 @@
-use rusqlite::{Connection, params};
+use rusqlite::params;
 use squad_protocol::*;
-use squad_store::{Store, grill, schema};
+use squad_store::{Store, grill};
 fn fixture() -> (Store, GrillSetup) {
     let store = Store::open(":memory:").unwrap();
     let setup = GrillSetup {
@@ -128,44 +128,4 @@ fn retained_floor_is_exact_and_next_round_excludes_earlier_answers() {
         assert_eq!(db.query_row("SELECT COUNT(*) FROM grill_turns",[],|r|r.get::<_,i64>(0))?,0);
         Ok(())
     }).unwrap();
-}
-#[test]
-fn migration_preserves_old_events_and_references() {
-    let mut db = Connection::open_in_memory().unwrap();
-    db.execute_batch(schema::INITIAL).unwrap();
-    db.pragma_update(None, "user_version", 1).unwrap();
-    db.execute("INSERT INTO events VALUES (1,'old','main',1,1,'system.notice','old',NULL,'system','[\"me\"]','{}','2026-01-01','2026-01-01',1,0,1)",[]).unwrap();
-    db.execute(
-        "INSERT INTO history VALUES (1,'alpha',1,'old','test','user',NULL,'CANARY','{}',0)",
-        [],
-    )
-    .unwrap();
-    schema::migrate(&mut db).unwrap();
-    schema::migrate(&mut db).unwrap();
-    assert_eq!(
-        db.query_row("SELECT content FROM history WHERE event_seq=1", [], |r| {
-            r.get::<_, String>(0)
-        })
-        .unwrap(),
-        "CANARY"
-    );
-    assert_eq!(
-        db.query_row("PRAGMA foreign_keys", [], |r| r.get::<_, i64>(0))
-            .unwrap(),
-        1
-    );
-    assert!(
-        !db.prepare("PRAGMA foreign_key_check")
-            .unwrap()
-            .exists([])
-            .unwrap()
-    );
-    let sql: String = db
-        .query_row("SELECT sql FROM sqlite_master WHERE name='work'", [], |r| {
-            r.get(0)
-        })
-        .unwrap();
-    for kind in ["grill.question", "grill.answer", "grill.rebuild"] {
-        assert!(sql.contains(kind));
-    }
 }

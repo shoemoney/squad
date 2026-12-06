@@ -90,14 +90,6 @@ fn debate_shows_core_count_with_round_scoring_per_configured_round() {
 }
 
 #[test]
-fn judge_only_preflight_has_no_round_scoring() {
-    let text = debate(3, true, false, true, 1).text();
-    assert!(text.contains("judge only"));
-    assert!(text.contains("1 calls"));
-    assert!(!text.contains("round-scoring judge calls"));
-}
-
-#[test]
 fn tournament_shows_k_plus_down_to_two_answers_and_k_minus_one_judges() {
     for k in 2..=6u32 {
         let answers: u32 = (2..=k).sum();

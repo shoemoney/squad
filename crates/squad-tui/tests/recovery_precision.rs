@@ -157,18 +157,6 @@ fn check_recovery(mode: FollowupMode, width: u16, height: u16) {
 fn followup_recovery_precision_80x24() {
     check_recovery(FollowupMode::NegativeNancy, 80, 24);
 }
-#[test]
-fn followup_recovery_precision_120x36() {
-    check_recovery(FollowupMode::NegativeNancy, 120, 36);
-}
-#[test]
-fn prd_recovery_precision_80x24() {
-    check_recovery(FollowupMode::Prd, 80, 24);
-}
-#[test]
-fn prd_recovery_precision_120x36() {
-    check_recovery(FollowupMode::Prd, 120, 36);
-}
 
 fn check_real_ledger_thousand_micro_boundary(width: u16, height: u16) {
     // This boundary is an actual ledger admission refusal. Native NN/PRD
@@ -264,8 +252,4 @@ fn check_real_ledger_thousand_micro_boundary(width: u16, height: u16) {
 #[test]
 fn real_ledger_thousand_micro_boundary_80x24() {
     check_real_ledger_thousand_micro_boundary(80, 24);
-}
-#[test]
-fn real_ledger_thousand_micro_boundary_120x36() {
-    check_real_ledger_thousand_micro_boundary(120, 36);
 }

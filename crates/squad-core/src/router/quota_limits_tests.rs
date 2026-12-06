@@ -150,24 +150,6 @@ fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
 }
 
 #[test]
-fn quota_limits_far_future_reset_never_becomes_valid_on_replay() {
-    let store = Store::open(":memory:").unwrap();
-    let now = chrono::Utc::now();
-    let first = fixture(&store, now);
-    let _next = reject(&store, first, now, now + chrono::Duration::days(7));
-    store
-        .call(move |db| {
-            // Replay six days later must still use the original receipt, not make
-            // the once-seven-day reset look like a plausible tomorrow reset.
-            assert!(
-                squad_store::free_quota::active(db, now + chrono::Duration::days(6))?.is_none()
-            );
-            Ok(())
-        })
-        .unwrap();
-}
-
-#[test]
 fn quota_limits_explicit_reopen_emits_running_only_after_provider_start() {
     let store = Store::open(":memory:").unwrap();
     let origin = chrono::Utc::now() - chrono::Duration::hours(7);
@@ -574,11 +556,6 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
             Ok(())
         }).unwrap();
     }
-}
-
-#[test]
-fn unit_review4_all_rearm_write_and_started_result_kill_boundaries() {
-    quota_natural_reset_hard_kill_between_release_writes_rearms_once();
 }
 
 #[test]

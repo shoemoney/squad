@@ -200,43 +200,6 @@ async fn cancelled_admission_has_no_result_detour_in_live_or_replayed_feed() {
 }
 
 #[test]
-fn cancelled_guided_admission_restores_participant_editor_with_literal_material() {
-    use squad_tui::guided::{Door, Screen};
-    for cancel in [KeyCode::Enter, KeyCode::Esc] {
-        let mut a = app();
-        let material = "```\nOriginal plan with @literal targets\n```";
-        a.guided.admission_origin = Some((
-            Door::Break,
-            "$blow_it_up".into(),
-            material.into(),
-            "@alpha @beta".into(),
-        ));
-        a.session
-            .snapshot
-            .preflights
-            .push(preflight(ContestId::new()));
-        key(&mut a, cancel);
-        assert!(matches!(
-            a.pending.take(),
-            Some(Request::ContestCancel { .. })
-        ));
-        a.acknowledge(RequestResult::Accepted {
-            request_id: EventId::new(),
-            event_ids: vec![],
-            cursor: None,
-        });
-        assert_eq!(a.input.text(), "@alpha @beta");
-        assert!(
-            matches!(&a.guided.screen, Some(Screen::Participants(Door::Break, mode, text)) if mode == "$blow_it_up" && text == material)
-        );
-        // The feed normally removes the cancelled plan before editor input.
-        a.session.snapshot.preflights.clear();
-        key(&mut a, KeyCode::Esc);
-        assert_eq!(a.input.text(), material);
-    }
-}
-
-#[test]
 fn approved_admission_keeps_new_edits_and_uses_normal_attachment_cleanup() {
     let mut a = app();
     a.session

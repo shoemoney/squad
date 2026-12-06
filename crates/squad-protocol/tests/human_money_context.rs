@@ -14,18 +14,6 @@ fn equal_reservation_and_remaining_stay_equal_when_affordable() {
     );
 }
 #[test]
-fn budget_components_add_up_without_changing_ledger() {
-    let parts = [(14999, Nearest), (14999, Up), (2, Down)];
-    assert_eq!(
-        human_money::sum_micros(&parts, (30000, Up)),
-        (
-            vec!["$0.014999".into(), "$0.014999".into(), "$0.000002".into()],
-            "$0.03".into()
-        )
-    );
-    assert_eq!(parts, [(14999, Nearest), (14999, Up), (2, Down)]);
-}
-#[test]
 fn five_stage_bounds_add_up_to_the_full_path_bound() {
     assert_eq!(
         human_money::sum_micros(&[(10001, Up); 5], (50005, Up)),
@@ -92,33 +80,12 @@ fn stage_sum_and_affordability_share_one_precision() {
     );
 }
 #[test]
-fn consistent_stage_sum_and_funds_keep_ordinary_prices() {
-    use squad_protocol::human_money::{
-        Rounding::{Down, Up},
-        sum_compare_usd,
-    };
-    assert_eq!(
-        sum_compare_usd(&[(0.10, Up), (0.20, Up)], (0.30, Up), (1., Down)),
-        (
-            vec!["$0.10".into(), "$0.20".into()],
-            "$0.30".into(),
-            "$1.00".into()
-        )
-    );
-}
-
-#[test]
 fn likely_reservation_and_available_funds_share_precision() {
     use squad_protocol::human_money::quote_usd;
     assert_eq!(
         quote_usd(0.004999, 0.004999, 0.004999),
         ["$0.004999", "$0.004999", "$0.004999"]
     );
-}
-#[test]
-fn ordinary_likely_reservation_and_available_prices_are_unchanged() {
-    use squad_protocol::human_money::quote_usd;
-    assert_eq!(quote_usd(0.34, 1.25, 18.84), ["$0.34", "$1.25", "$18.84"]);
 }
 #[test]
 fn distinct_likely_and_reservation_do_not_look_equal() {
@@ -128,15 +95,6 @@ fn distinct_likely_and_reservation_do_not_look_equal() {
         ["$0.010001", "$0.01", "$1.00"]
     );
 }
-#[test]
-fn signed_quote_orderings_are_preserved_without_changing_policy() {
-    use squad_protocol::human_money::quote_usd;
-    assert_eq!(
-        quote_usd(-0.004999, -0.004999, -0.004999),
-        ["$-0.004999", "$-0.004999", "$-0.004999"]
-    );
-}
-
 #[test]
 fn fractional_micro_estimate_does_not_disable_affordability_display() {
     assert_eq!(

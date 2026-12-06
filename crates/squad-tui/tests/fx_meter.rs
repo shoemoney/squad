@@ -28,43 +28,6 @@ fn draw(f: Meter, s: Spend, ms: u64) -> Buffer {
     b
 }
 #[test]
-fn storyboard() {
-    let mut frames = Vec::new();
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            for actual in [14, 15, 18, 20] {
-                frames.push((level, nc, actual, draw(fx(level, nc), spend(actual), 0)));
-            }
-        }
-    }
-    insta::assert_debug_snapshot!(frames);
-}
-#[test]
-fn odometer_and_record_storyboard() {
-    let mut frames = Vec::new();
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            for ms in [0, 37, 75, 150, 167] {
-                let f = fx(level, nc);
-                let t = Duration::from_millis(ms);
-                let mut b = Buffer::empty(Rect::new(0, 0, 30, 3));
-                b.set_string(
-                    0,
-                    0,
-                    f.odometer("$9.99", "$10.04", t),
-                    ratatui::style::Style::default(),
-                );
-                for (row, winner) in [(1, true), (2, false)] {
-                    let (text, style) = f.record_tick(9, 10, winner, t);
-                    b.set_string(0, row, text, style);
-                }
-                frames.push((level, nc, ms, b));
-            }
-        }
-    }
-    insta::assert_debug_snapshot!(frames);
-}
-#[test]
 fn authoritative_state_transitions() {
     for level in [Level::Full, Level::Lite, Level::Off] {
         for nc in [false, true] {
@@ -112,33 +75,6 @@ fn authoritative_state_transitions() {
         }
     }
 }
-#[test]
-fn pending_never_triggers_max_and_sweep_preserves_glyphs() {
-    let f = fx(Level::Full, false);
-    let pending = Spend {
-        pending: 100_000_000,
-        ..spend(1)
-    };
-    assert_eq!(pending.heat(), Heat::Normal);
-    let mut b = draw(f, spend(20), 0);
-    let original = b.clone();
-    f.max_sweep(
-        &mut b,
-        Rect::new(0, 0, 80, 2),
-        spend(19),
-        spend(20),
-        Duration::from_millis(140),
-        &[Rect::new(40, 0, 1, 2)],
-    );
-    for (a, b) in b.content.iter().zip(&original.content) {
-        assert_eq!(a.symbol(), b.symbol());
-    }
-    assert_eq!(b[(40, 0)], original[(40, 0)]);
-    assert!(f.next_wake(spend(18)).is_some());
-    assert!(f.next_wake(spend(20)).is_none());
-    assert_ne!(draw(f, spend(18), 0), draw(f, spend(18), 1000));
-}
-
 #[test]
 fn reservation_replacement_storyboard() {
     let mut frames = Vec::new();

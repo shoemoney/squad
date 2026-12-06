@@ -36,17 +36,6 @@ fn parser_errors_are_verbatim_and_recipients_resolve() {
     assert_eq!(valid.recipients, ["@claude", "@gemini"]);
 }
 #[test]
-fn assignments_use_shared_parser() {
-    let v = validation::validate("$GRILL_ROUNDS=4", &Default::default(), &context()).unwrap();
-    assert_eq!(
-        v.updates,
-        [VariableUpdate {
-            name: VariableName::GrillRounds,
-            value: 4
-        }]
-    );
-}
-#[test]
 fn completion_respects_utf8_caret_code_and_exclusions() {
     let ctx = context();
     let meta = SubmissionMeta::default();

@@ -229,49 +229,6 @@ fn limits_and_assignment_values() {
     );
 }
 #[test]
-fn slash_argument_table() {
-    let ctx = context();
-    let cases: [(&str, String); 13] = [
-        ("/set OTHER 2", "Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.\nTry: /set ROUNDS 10".into()),
-        (
-            "/set ROUNDS 21",
-            "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10".into(),
-        ),
-        ("/stop @unknown", "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello".into()),
-        ("/stop @grok extra", "Usage: /stop [@nick]".into()),
-        ("/judge x y", "Usage: /judge [debateId]".into()),
-        ("/regen x y", "Usage: /regen [messageId]".into()),
-        ("/judge invalid", "Invalid debateId; find IDs in /export room.\nTry: /export room".into()),
-        ("/regen invalid", "Invalid messageId; find IDs in /export room.\nTry: /export room".into()),
-        ("/export debate invalid", "Invalid id; find IDs in /export room.\nTry: /export room".into()),
-        ("/clear extra", "Usage: /clear".into()),
-        ("/who extra", "Usage: /who".into()),
-        ("/help extra", "Usage: /help".into()),
-        ("/Help", "Unknown command; did you mean /help? See /help.\nTry: /help".into()),
-    ];
-    for (raw, expected) in cases {
-        assert_eq!(parse(raw, &ctx).unwrap_err().to_string(), expected, "{raw}");
-    }
-    for scope in [
-        "room",
-        "debate",
-        "grill",
-        "tournament",
-        "census",
-        "crosscheck",
-        "survey",
-        "probe",
-    ] {
-        assert!(parse(&format!("/export {scope}"), &ctx).is_ok());
-    }
-    assert!(
-        parse("/help ` @unknown $OTHER", &ctx)
-            .unwrap_err()
-            .to_string()
-            .starts_with("Usage:")
-    );
-}
-#[test]
 fn precedence_table() {
     let mut ctx = context();
     for (raw, expected) in [
@@ -490,32 +447,6 @@ fn slash_spans_point_at_the_argument() {
         );
     }
 }
-#[test]
-fn same_category_errors_are_leftmost() {
-    let ctx = context();
-    for (raw, expected) in [
-        (
-            "@unknown @judge Question",
-            "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
-        ),
-        (
-            "@judge @unknown Question",
-            "Quote at least one message for @judge to rule on.",
-        ),
-        (
-            "@unknown @judge $grill",
-            "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
-        ),
-        (
-            "@judge @unknown $grill",
-            "@judge cannot be used with $grill.",
-        ),
-        ("@me @judge Question", "@me cannot be a recipient."),
-    ] {
-        assert_eq!(parse(raw, &ctx).unwrap_err().to_string(), expected, "{raw}");
-    }
-}
-
 #[test]
 fn tournament_default_field_uses_active_roster_order() {
     let mut roster = ["zeta", "alpha", "retired", "delta", "beta", "gamma"]

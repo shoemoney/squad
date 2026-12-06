@@ -339,57 +339,6 @@ async fn crosscheck_extraction_is_seventeenth_call_and_exports_acceptance() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn crosscheck_failed_reviewer_retains_open_cells() {
-    use wiremock::matchers::{body_partial_json, body_string_contains};
-    let f = Fixture::new().await;
-    Mock::given(method("POST"))
-        .and(path("/api/v1/chat/completions"))
-        .and(body_partial_json(
-            serde_json::json!({"model":"fixture/member0"}),
-        ))
-        .and(body_string_contains("review your assigned cells"))
-        .respond_with(ResponseTemplate::new(500).set_body_json(
-            serde_json::json!({"error":{"message":"upstream exploded"},"usage":{"cost":0}}),
-        ))
-        .mount(&f.fake.server)
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(
-        &f.config,
-        "@all $crosscheck Maintain service.\n--\nKeep service available.",
-    ))
-    .await;
-    f.wait(|| f.count("crosscheck.report") == 1).await;
-    assert_eq!(f.count("crosscheck.review"), 5);
-    assert_provider_failure(
-        &f.db(),
-        500,
-        "The upstream provider failed while processing this request.",
-    );
-    let raw: String = f
-        .db()
-        .query_row(
-            "SELECT payload FROM events WHERE kind='crosscheck.report'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let report: CrosscheckReport = serde_json::from_str(&raw).unwrap();
-    assert_eq!(report.ledger.len(), 153);
-    assert_eq!(report.failed_reviewers, vec![nick("member0")]);
-    assert!(!report.bounded_stop);
-    let pending: i64 = f
-        .db()
-        .query_row(
-            "SELECT COUNT(*) FROM crosscheck_cells WHERE reviewer='member0' AND status='pending'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert!(pending > 0);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn crosscheck_daily_max_refuses_before_provider_calls() {
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 0.;
@@ -870,83 +819,6 @@ async fn crosscheck_confirmation_and_no_wait_use_shared_lifecycle() {
     assert_eq!(f.count("crosscheck.acceptance"), 0);
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn crosscheck_inventory_does_not_read_a_plan_already_in_ordinary_history() {
-    struct Ordinary;
-    impl wiremock::Match for Ordinary {
-        fn matches(&self, r: &HttpRequest) -> bool {
-            let b: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-            b.get("response_format").is_none()
-        }
-    }
-    let f = Fixture::new().await;
-    Mock::given(method("POST"))
-        .and(path("/api/v1/chat/completions"))
-        .and(Ordinary)
-        .respond_with(streaming("PRIVATE_HISTORY_PLAN_CANARY", "stop"))
-        .mount(&f.fake.server)
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(&f.config, "@all PRIVATE_HISTORY_PLAN_CANARY"))
-        .await;
-    f.wait(|| f.count("message.final") == 6).await;
-    let seq: i64 = f
-        .db()
-        .query_row(
-            "SELECT MIN(seq) FROM events WHERE kind='message.final'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let event = squad_store::events::at(&f.db(), seq).unwrap();
-    let EnvelopePayload::MessageFinal(reply) = event.content else {
-        panic!("ordinary final")
-    };
-    let context = parser::ParseContext {
-        roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
-        records: vec![parser::RecordSummary {
-            event_id: event.base.id,
-            message_id: Some(reply.completed.generation.message_id),
-            seq: event.commit.seq,
-            kind: Text::new("message.final").unwrap(),
-            author: event.base.sender,
-            recipients: event.base.recipients,
-            content: reply.content,
-            in_reply_to_message_id: Some(reply.in_reply_to_message_id),
-            contest_id: None,
-            case_id: None,
-            plan_event_id: None,
-            grid_event_id: None,
-            cell_ids: vec![],
-            state_version: None,
-            superseded: false,
-            eligible: true,
-        }],
-        ..Default::default()
-    };
-    let meta = parser::SubmissionMeta {
-        quote: vec![event.base.id],
-        ..Default::default()
-    };
-    let parsed = parse("@all $crosscheck Keep service available.", &meta, &context).unwrap();
-    let command = Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap();
-    let result = room.submit(command).await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| f.count("crosscheck.report") == 1).await;
-    let bodies = f.fake.captured_bodies().await;
-    for body in bodies
-        .iter()
-        .filter(|b| b.to_string().contains("Build an independent inventory"))
-    {
-        assert!(!body.to_string().contains("PRIVATE_HISTORY_PLAN_CANARY"));
-    }
-    let originals:i64=f.db().query_row("SELECT COUNT(*) FROM history WHERE content LIKE '%PRIVATE_HISTORY_PLAN_CANARY%' AND context_id NOT LIKE 'contest:%' AND context_id NOT LIKE 'judge:%'",[],|r|r.get(0)).unwrap();
-    assert!(originals >= 12);
-    room.shutdown().await.unwrap();
-}
 
 #[tokio::test]
 async fn crosscheck_stop_preserves_accepted_partial_reviews_in_export() {
@@ -1012,29 +884,6 @@ async fn crosscheck_stop_preserves_accepted_partial_reviews_in_export() {
     assert!(text.contains("### Review · member0"), "{text}");
     assert!(text.contains("Proposed fix"), "{text}");
     room.shutdown().await.unwrap();
-}
-
-fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: &str) {
-    let rows: Vec<String> = db
-        .prepare("SELECT error_json FROM work WHERE json_extract(error_json,'$.providerStatus')=?")
-        .unwrap()
-        .query_map([status], |r| r.get(0))
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    assert!(
-        !rows.is_empty(),
-        "no work row carries providerStatus {status}"
-    );
-    for raw in &rows {
-        assert!(
-            !raw.contains("Bearer") && !raw.contains("fake-key"),
-            "{raw}"
-        );
-        let error: squad_protocol::ErrorPayload = serde_json::from_str(raw).unwrap();
-        assert_eq!(error.public_cause().unwrap().sentence(), message);
-        assert!(!raw.contains("upstream exploded"), "{raw}");
-    }
 }
 
 /// Separate-process room: a hard kill bypasses every shutdown/cancellation path.

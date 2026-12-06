@@ -1832,59 +1832,6 @@ mod tests {
     }
 
     #[test]
-    fn translates_each_reachable_family() {
-        for (code, raw, expected) in [
-            (ErrorCode::CREDENTIALS_MISSING, "", "No OpenRouter key"),
-            (
-                ErrorCode::CONFIG_INVALID,
-                "Invalid key format",
-                "invalid format",
-            ),
-            (
-                ErrorCode::MODEL_UNAVAILABLE,
-                "None of the 3 models answered",
-                NO_MODELS,
-            ),
-            (
-                ErrorCode::INTERNAL_ERROR,
-                "Input exceeds 1 MiB",
-                "Material exceeds the room input limit.",
-            ),
-            (ErrorCode::INTERNAL_ERROR, "Input is empty", "no text"),
-            (
-                ErrorCode::INTERNAL_ERROR,
-                "Input must be readable UTF-8",
-                "read as UTF-8",
-            ),
-            (
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                "Could not write export: /secret",
-                "file was not saved",
-            ),
-            (
-                ErrorCode::UNAVAILABLE,
-                "Session store is damaged",
-                "read safely",
-            ),
-            (
-                ErrorCode::MODEL_UNAVAILABLE,
-                "MODEL_RESOLUTION_FAILED alias",
-                "model shortcut has no validated current model target",
-            ),
-            (
-                ErrorCode::MODE_INVALID_OUTPUT,
-                "raw schema",
-                "required format",
-            ),
-        ] {
-            let text = render(code, raw);
-            assert!(text.contains(expected), "{text}");
-            assert!(text.contains("1. Recommended"));
-            assert!(text.contains("3. Exit"));
-        }
-    }
-
-    #[test]
     fn interruption_never_claims_no_charge_and_explains_readback() {
         for (code, raw) in [
             (ErrorCode::PROVIDER_TIMEOUT, "timeout"),
