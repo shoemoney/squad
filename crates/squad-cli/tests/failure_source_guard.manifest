@@ -47,7 +47,7 @@ squad-cli/src/confirmation.rs|8d81447f4c3a0b1a|1
 squad-cli/src/cost.rs|7e3875a580846a6e|1
 squad-cli/src/deferred.rs|e160cbd74f59fe20|1
 squad-cli/src/diagnostics.rs|39c1a99c2dae6c83|1
-squad-cli/src/doctor.rs|825541ce5b9d3d4a|1
+squad-cli/src/doctor.rs|324ec14cbc6d1256|1
 squad-cli/src/explain.rs|e2849254c305919f|1
 squad-cli/src/export.rs|2fbd5d78a9352799|1
 squad-cli/src/failure.rs|a2fe9c0c200c3457|1

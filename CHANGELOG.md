@@ -633,6 +633,7 @@ Changes since v0.9.0-beta.1.
 
 ### Reliability
 
+- **Fixed:** `squad doctor` without a key prints the setup file path, the copy-paste `KEY=` block and the check command again, and shows one line (`Model checks: not run yet; run squad setup`) instead of a failure block with cost text before any model snapshot exists.
 - Resuming a saved plan skips completed stages and reports any unsettled possible charge on them. An approved stage can continue work that was never sent. If an unfinished stage has a sent request with an unknown outcome or unsettled charge, Squad stops before dispatch with exit 8. Squad prints a stage-specific `squad send` command with an explicit cap. An ordinary reply can spend up to that cap and prompts only above your confirmation threshold.
 - A request proven unsent may be retried. A definite no-charge refusal settles at zero. An ambiguous failure after sending reports an unknown outcome and possible charge and blocks automatic resend.
 

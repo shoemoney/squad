@@ -404,10 +404,27 @@ fn setup_status_contract_uses_real_doctor_and_never_defers_other_failures() {
             "{text}"
         );
         if expected == "missing_api_key" {
+            // A headless user without a key still gets the copy-paste instructions.
+            for needed in [
+                "Get a key: https://openrouter.ai/keys",
+                "Setup file: ",
+                "KEY='your-key-here'",
+                "Check: squad doctor",
+            ] {
+                assert!(text.contains(needed), "{needed} missing from:\n{text}");
+            }
+            // No call was ever made, so no failure or cost text about model resolution.
             assert!(
-                text.contains("Get a key: https://openrouter.ai/keys"),
+                text.contains("Model checks: not run yet; run squad setup\n"),
                 "{text}"
             );
+            for noise in [
+                "Cached model resolution",
+                "private diagnostic withheld",
+                "Cost unknown",
+            ] {
+                assert!(!text.contains(noise), "{noise} in:\n{text}");
+            }
         }
     }
     let blocked = temp.path().join("blocked");

@@ -789,7 +789,13 @@ fn saved_location_survives_resume_in_another_directory_and_reports_missing_files
     // Resume uses directory B without changing process-global cwd in parallel tests.
     let resumed: save::SavedResult = serde_json::from_slice(&encoded).unwrap();
     assert_eq!(b.path().join(&resumed.path), path);
-    assert!(resumed.location().contains(&a.path().display().to_string()));
+    // The product writes a home-relative path as `~/...`; compare the same form, so the test does not
+    // depend on whether the temp directory happens to live under $HOME.
+    assert!(
+        resumed
+            .location()
+            .contains(&squad_tui::startup::tidy_path(a.path()))
+    );
     std::fs::remove_file(&path).unwrap();
     assert!(
         resumed

@@ -92,7 +92,13 @@ fn choices_copy_exact_path_and_walkthrough_is_verbatim() {
 }
 #[test]
 fn snapshots_full_wrapped_path_recommended_text_and_rollback() {
-    let store_dir = tempfile::tempdir().unwrap();
+    // The wrapped path is part of the snapshot, so its length and component layout must not depend on
+    // the machine's TMPDIR (long CI paths, macOS /var/folders): root it at /tmp with a fixed-length name.
+    let store_dir = tempfile::Builder::new()
+        .prefix(".tmp")
+        .rand_bytes(6)
+        .tempdir_in("/tmp")
+        .unwrap();
     let store = upgraded(store_dir.path());
     let n = notice(&store).unwrap();
     let first = n.text.split_once("\n").unwrap().1;
@@ -102,7 +108,8 @@ fn snapshots_full_wrapped_path_recommended_text_and_rollback() {
     std::fs::copy(&n.recovery_copy, &actual).unwrap();
     let path = actual.to_str().unwrap().to_owned();
     let normalize = |text: String| {
-        text.replace(store_dir.path().to_str().unwrap(), "/SESSION")
+        // Same length as the real directory, so wrapping and box borders stay aligned in the snapshot.
+        text.replace(store_dir.path().to_str().unwrap(), "/tmp/.tmpXXXXXX")
             .replace(actual.file_name().unwrap().to_str().unwrap(), "RECOVERY.db")
     };
     let n = Notice {
