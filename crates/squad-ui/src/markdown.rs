@@ -195,23 +195,6 @@ impl MarkdownRenderer {
         }
     }
 
-    /// Perform CPU work on Tokio's blocking pool. Spawn this future from the
-    /// presentation worker and publish the returned cache when ready; the input
-    /// loop and drawing can continue using their previous presentation.
-    pub async fn prepare(
-        mut self,
-        attempt_key: String,
-        source: String,
-        complete: bool,
-        width: usize,
-    ) -> Result<Self, tokio::task::JoinError> {
-        tokio::task::spawn_blocking(move || {
-            self.update(&attempt_key, &source, complete, width);
-            self
-        })
-        .await
-    }
-
     /// Sanitized source remains independent of terminal wrapping.
     pub fn source(&self) -> &str {
         &self.source

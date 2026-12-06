@@ -1,11 +1,7 @@
 //! Permanent inline banner entrances. Time and committed identities come from the caller.
 use std::{collections::HashMap, sync::Arc};
 
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    style::{Color, Modifier, Style},
-};
+use ratatui::style::Color;
 use crate::figlet::{self as banner, BannerMode, RenderedBanner};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
