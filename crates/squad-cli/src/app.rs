@@ -1246,7 +1246,7 @@ impl App {
         self.chrome().logo(buf, logo_area, self.clock, &[]);
         let mut y = logo_area.bottom() + 1;
         let tagline = Line::styled(
-            "Six models write a PRD. The Squad Leader combines them.",
+            "Every model on your squad writes a PRD. The Squad Leader combines them.",
             theme.quiet_chrome(),
         )
         .centered();

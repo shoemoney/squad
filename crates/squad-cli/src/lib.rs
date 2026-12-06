@@ -1,4 +1,4 @@
-//! Squad: six models write a PRD for your idea; the Squad Leader combines them.
+//! Squad: every model on the squad writes a PRD for your idea; the Squad Leader combines them.
 pub mod app;
 pub mod cli;
 pub mod config;

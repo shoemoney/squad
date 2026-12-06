@@ -2,7 +2,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad asks \"What do you want to build?\", sends your idea to six models at the same time, \
+const ABOUT: &str = "Squad asks \"What do you want to build?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
 Every PRD is saved under ./squad-prds/<idea>/.";
 
@@ -10,8 +10,8 @@ const AFTER: &str = "\
 How it works:
   1. Run `squad` and type your idea. Enter sends it.
   2. Squad shows the worst-case price and asks before spending anything.
-  3. Six PRDs appear as tabs, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
-  4. When all six have finished or failed (and at least two exist), pick the Combine tab.
+  3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
+  4. When every model has finished or failed (and at least two exist), pick the Combine tab.
   5. Once the Ultimate PRD exists, the 💥 Blow it up tab (price shown first) has every member attack it, then the
      Squad Leader rules on each defect and writes Ultimate v2 (the original is never overwritten).
 
