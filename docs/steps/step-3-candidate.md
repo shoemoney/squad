@@ -11,7 +11,7 @@ Before the combine, score all finished PRDs. The member whose PRD scores highest
 - Transparency: the user sees a scoreboard of all PRDs.
 
 ## Decision (Jeremy, 2026-12-06)
-Scorer: **DeepSeek Flash** (`~deepseek/deepseek-flash-latest`, about $0.01 per run) scores every finished PRD blind. Options that were considered:
+Scorer: **DeepSeek Flash** (`~deepseek/deepseek-flash-latest`, about $0.01 per run) scores every finished PRD blind, using the same retry-and-fallback system as the members: up to 3 tries 5 seconds apart, then **Gemini 3.8 Flash** (`google/gemini-3.8-flash`, $0.825/$4.12 per million, about $0.10 per run) takes over, also 3 tries. Configurable as `SQUAD_SCORER_MODEL` and `SQUAD_SCORER_FALLBACK_MODELS`. The screen shows which model scored. (DeepSeek is heavily used and was rate-limited on 3 of 3 runs on 2026-12-06, hence the fallback.) Options that were considered:
 - Peer review (recommended): each member scores the other PRDs blind, never its own; averages pick the leader. About $0.50-1 per run.
 - One cheap judge (e.g. DeepSeek Flash): about $0.01, noisy (today's 13-judge panel disagreed by up to 1.5 points on one PRD).
 - Small cheap panel (3 fast models): about $0.05.
