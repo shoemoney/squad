@@ -125,7 +125,7 @@ fn damaged_plan(detail: &str) -> PlanFailure {
         ),
         DAMAGED_PLAN_NEXT.0,
         DAMAGED_PLAN_NEXT.1,
-        crate::failure::Charge::NotStarted,
+        crate::failure::Charge::StageNotStarted,
     )
 }
 
@@ -419,6 +419,22 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
         .max(known)
         .max(unsettled.unwrap_or(0) as f64 / 1_000_000.0))
 }
+/// The saved worst-case ceiling in micro-dollars. A missing ceiling is an error,
+/// never $0: only a saved ceiling of exactly $0 may be called a free model.
+fn saved_ceiling_micros(authorized: Option<f64>) -> Result<u64, RoomError> {
+    let saved = authorized.ok_or_else(cost::unknown)?;
+    squad_core::admission::upper_bound_from_usd(saved).map_err(|_| cost::unknown())
+}
+/// Reasoning notes are model-derived text: control characters never reach a terminal.
+fn clean_reasoning_notes(settings: &serde_json::Value) -> Vec<String> {
+    settings["reasoningNotes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|n| n.as_str())
+        .map(squad_tui::markdown::sanitize)
+        .collect()
+}
 async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>, RoomError> {
     let ids = room.gate.owned(&room.room, step.id).await?;
     let Some(held) = room.gate.unsettled_provider_micros(&ids)? else {
@@ -427,11 +443,9 @@ async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>
     if held > 0 {
         return Ok(Some(held));
     }
-    step.authorized
-        .map(squad_core::admission::upper_bound_from_usd)
-        .transpose()
-        .map_err(|_| cost::unknown())
-        .map(|amount| Some(amount.unwrap_or(0)))
+    // No settled hold and no saved ceiling: the amount is unknown, never $0.
+    // Only a saved ceiling of exactly $0 may be reported as a free model.
+    saved_ceiling_micros(step.authorized).map(Some)
 }
 
 fn unknown_charge_message(amount: u64) -> String {
@@ -554,7 +568,7 @@ async fn review_stage(
         return Err(failure(
             ErrorCode::COST_EXCEEDED_APPROVAL,
             &format!(
-                "Confirmation required: stage worst case {exact}. No work started. [1] Review and replay with a bounded cap: {replay}; [2] Run in a terminal to confirm [y/N]; [3] Stop (default)."
+                "Confirmation required: stage worst case {exact}. No new work started for this stage. [1] Review and replay with a bounded cap: {replay}; [2] Run in a terminal to confirm [y/N]; [3] Stop (default)."
             ),
         ));
     }
@@ -568,9 +582,9 @@ fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError
             ErrorCode::DAILY_MAX_REACHED,
             &labelled_text(
                 &format!(
-                    "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started; nothing was sent."
+                    "Stage worst case {exact} exceeds the remaining --max-usd allowance. No new work started for this stage; nothing was sent."
                 ),
-                "Start over with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap>",
+                "Start over with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap> (a new plan runs every stage again, so stages already completed here are re-run and charged again)",
                 "Keep what is saved: squad export room (resuming keeps the lower of the saved and requested cap, so it will not raise this one)",
             ),
         ));
@@ -888,7 +902,7 @@ async fn execute(
                     "There is no plan to resume.",
                     "Start one with a goal: squad run plan '<goal>'",
                     "Read the plan options: squad run plan --help",
-                    crate::failure::Charge::NotStarted,
+                    crate::failure::Charge::StageNotStarted,
                 ));
             }
             Job {
@@ -906,7 +920,7 @@ async fn execute(
                 "Squad could not read the saved plan file (cli-plan.json); file permissions or the disk may be the cause.",
                 "Repair access to the saved-data folder, then run squad run plan again",
                 DAMAGED_PLAN_NEXT.0,
-                crate::failure::Charge::NotStarted,
+                crate::failure::Charge::StageNotStarted,
             ));
         }
     };
@@ -928,7 +942,7 @@ async fn execute(
             "The saved plan's prices, model mapping or settings changed since it was saved. Nothing was sent.",
             "Keep the saved results: squad export room",
             "Start over with the reviewed settings: squad run plan --start-over '<goal>'",
-            crate::failure::Charge::NotStarted,
+            crate::failure::Charge::StageNotStarted,
         ));
     }
     if !args.goal.is_empty() && args.goal != job.goal {
@@ -937,7 +951,7 @@ async fn execute(
             "A different plan is already saved in this session. Nothing was sent.",
             "Resume the saved plan: squad run plan (no goal)",
             "Start over with the new goal: squad run plan --start-over '<new goal>'",
-            crate::failure::Charge::NotStarted,
+            crate::failure::Charge::StageNotStarted,
         ));
     }
     // Inspect every saved cursor before changing the journal or opening the
@@ -1043,7 +1057,7 @@ async fn execute(
                 "Another request in this session has unfinished work. Nothing new was sent.",
                 "Finish or stop it: squad send /stop (add -r <session-id> to pick this session)",
                 "Start a separate plan: squad run plan --start-over '<goal>'",
-                crate::failure::Charge::NotStarted,
+                crate::failure::Charge::StageNotStarted,
             ));
         }
         let index = if let Some(i) = existing {
@@ -1195,28 +1209,31 @@ async fn execute(
             save(&path, &job)?;
         }
         let p = cost::pending(&room.room, id).await;
-        if !output.json
-            && !output.quiet
-            && let Some(PendingPreflight::Contest(preflight)) = &p
-        {
-            writeln!(
-                output.stderr,
-                "Participants: {}",
-                preflight
-                    .participants
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-            .map_err(io_error)?;
-            for note in preflight.settings["reasoningNotes"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|n| n.as_str())
-            {
-                writeln!(output.stderr, "Note: {note}").map_err(io_error)?;
+        if let Some(PendingPreflight::Contest(preflight)) = &p {
+            let notes = clean_reasoning_notes(&preflight.settings);
+            if output.json {
+                for note in &notes {
+                    output
+                        .record(
+                            json!({"type":"plan.reasoning_note","stage":NAMES[stage],"note":note}),
+                        )
+                        .map_err(io_error)?;
+                }
+            } else if !output.quiet {
+                writeln!(
+                    output.stderr,
+                    "Participants: {}",
+                    preflight
+                        .participants
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+                .map_err(io_error)?;
+                for note in &notes {
+                    writeln!(output.stderr, "Note: {note}").map_err(io_error)?;
+                }
             }
         }
         let maximum =
@@ -1235,7 +1252,7 @@ async fn execute(
                 STAGE_TITLES[stage],
                 failure(
                     ErrorCode::COST_EXCEEDED_APPROVAL,
-                    "Patch worst case changed during review. No work started. Review the new quote before continuing.",
+                    "Patch worst case changed during review. No new work started for this stage. Review the new quote before continuing.",
                 ),
             ));
         }
@@ -1327,7 +1344,7 @@ fn stage_failure(stage: &str, error: RoomError) -> PlanFailure {
 }
 /// A stage stopped before any request was sent: nothing can have been charged.
 fn stage_unsent(stage: &str, error: RoomError) -> PlanFailure {
-    stage_failure_charged(stage, error, crate::failure::Charge::NotStarted)
+    stage_failure_charged(stage, error, crate::failure::Charge::StageNotStarted)
 }
 fn stage_failure_charged(
     stage: &str,
@@ -1503,5 +1520,52 @@ mod charge_truth {
             assert!(text.contains("Cost unknown"), "{amount:?}: {text}");
             assert!(!text.contains("Free model"), "{amount:?}: {text}");
         }
+    }
+}
+
+#[cfg(test)]
+mod money_wording_tests {
+    use super::*;
+    #[test]
+    fn a_missing_saved_ceiling_is_unknown_never_free() {
+        assert!(saved_ceiling_micros(None).is_err());
+        assert_eq!(saved_ceiling_micros(Some(0.0)).unwrap(), 0);
+        assert!(saved_ceiling_micros(Some(0.5)).unwrap() > 0);
+        assert!(matches!(
+            ceiling_charge(None),
+            crate::failure::Charge::Unknown
+        ));
+        assert!(matches!(
+            ceiling_charge(Some(0)),
+            crate::failure::Charge::Free
+        ));
+        assert!(matches!(
+            ceiling_charge(Some(7)),
+            crate::failure::Charge::Unknown
+        ));
+    }
+    #[test]
+    fn reasoning_notes_drop_terminal_control_sequences() {
+        let settings = json!({"reasoningNotes": ["@a thinks at low effort\u{1b}[2J\u{7}", 5]});
+        let notes = clean_reasoning_notes(&settings);
+        assert_eq!(notes.len(), 1);
+        assert!(
+            !notes[0].contains('\u{1b}') && !notes[0].contains('\u{7}'),
+            "{notes:?}"
+        );
+        assert!(notes[0].contains("thinks at low effort"));
+    }
+    #[test]
+    fn stage_refusals_never_say_no_work_started_after_earlier_stages() {
+        let text = crate::failure::charge_text(crate::failure::Charge::StageNotStarted);
+        assert!(
+            text.contains("No new work started for this stage"),
+            "{text}"
+        );
+        assert!(!text.contains("No work started"), "{text}");
+        assert!(
+            text.contains("keep their saved results and charges"),
+            "{text}"
+        );
     }
 }

@@ -326,8 +326,8 @@ const EXPECTED: [(&str, f64, f64); 6] = [
     ("tournament", 69.980890, 0.01),
     ("grill", 4.204720, 0.01),
     ("census", 20.302284, 0.01),
-    ("crosscheck", 13.800432, 0.01),
-    ("survey", 16.186566, 0.01),
+    ("crosscheck", 12.535797, 0.01),
+    ("survey", 14.343363, 0.01),
 ];
 #[tokio::test]
 async fn default_roster_contests_reserve_from_step_bounds_not_context_windows() {
@@ -394,12 +394,12 @@ async fn probe_reservations_cover_every_role_split() {
     // All six partitions of the four differently priced participants. Each
     // snapshot is role-specific, so random admission cannot change the limit.
     for (names, expected) in [
-        (["gemini", "grok"], 9.075054),
-        (["gemini", "muse"], 8.690582),
-        (["gemini", "openai"], 10.801538),
-        (["grok", "muse"], 9.075054),
-        (["grok", "openai"], 10.649654),
-        (["muse", "openai"], 10.801538),
+        (["gemini", "grok"], 8.153457),
+        (["gemini", "muse"], 7.768985),
+        (["gemini", "openai"], 9.879941),
+        (["grok", "muse"], 8.153457),
+        (["grok", "openai"], 9.728057),
+        (["muse", "openai"], 9.879941),
     ] {
         plan.setup.explainers = names.iter().map(|n| n.parse().unwrap()).collect();
         plan.setup.checkers = members

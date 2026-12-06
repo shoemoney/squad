@@ -562,18 +562,41 @@ fn round_three_all_judge_failures_and_wrapped_errors_disclose_charge_uncertainty
     }
 }
 #[test]
-fn internal_errors_without_a_provider_status_state_no_new_charge() {
+fn internal_errors_never_claim_no_model_call_was_started() {
+    // A worker fault can follow a request that reached the provider.
     let error = serde_json::from_value(
         json!({"code":ErrorCode::INTERNAL_ERROR,"text":"wrapped dependency: INTERNAL_BODY","retryable":false}),
     )
     .unwrap();
     let text = failure::render_payload(&error);
-    assert!(!text.contains("Cost unknown:"), "{text}");
-    assert!(
-        text.contains("no new provider charge is possible"),
-        "{text}"
-    );
+    assert!(text.contains("Cost unknown:"), "{text}");
+    assert!(!text.contains("No model call was started"), "{text}");
     assert!(!text.contains("INTERNAL_BODY"));
+}
+#[test]
+fn internal_error_after_send_with_unknown_result_shows_the_unknown_charge_line() {
+    // Shape written by executor.rs live_unknown: recovery.details.resultUnknown.
+    for code in [ErrorCode::INTERNAL_ERROR, ErrorCode::PROVIDER_ERROR] {
+        let error = serde_json::from_value(json!({
+            "code": code,
+            "text": "Worker stopped. This request durably started, but no local result was committed.",
+            "retryable": false,
+            "recovery": {"options": [], "details": {"resultUnknown": true, "automaticResubmission": false}}
+        }))
+        .unwrap();
+        let text = failure::render_payload(&error);
+        assert!(text.contains("Cost unknown:"), "{code:?}: {text}");
+        assert!(
+            !text.contains("No model call was started"),
+            "{code:?}: {text}"
+        );
+    }
+}
+#[test]
+fn closed_room_feed_json_error_keeps_the_may_have_run_charge_warning() {
+    let text = failure::render_with_session(ErrorCode::NOT_READY, "", None);
+    assert!(text.contains("Cost unknown:"), "{text}");
+    assert!(!text.contains("No model call was started"), "{text}");
 }
 #[test]
 fn round_three_first_run_and_local_input_state_no_model_charge_for_this_attempt() {

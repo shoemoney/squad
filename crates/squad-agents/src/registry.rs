@@ -172,19 +172,8 @@ impl<'a> Registry<'a> {
             WorkKind::JudgeRound => (TaskKind::RoundJudge, DeadlineClass::RoundJudge),
         };
         let mut request = self.request(member, model, kind)?;
-        // The fixed-effort judges ignore whatever the binding says.
-        request.reasoning_effort = match kind {
-            TaskKind::CensusJudge
-            | TaskKind::CrosscheckJudge
-            | TaskKind::SurveyJudge
-            | TaskKind::ProbeJudge => match limits::NEW_MODE_JUDGE_REASONING_EFFORT {
-                ReasoningEffort::Low => WireEffort::Low,
-                ReasoningEffort::Medium => WireEffort::Medium,
-                ReasoningEffort::High => WireEffort::High,
-            },
-            TaskKind::RoundJudge => WireEffort::Low,
-            _ => grant.binding.effort,
-        };
+        // The effort a call runs with is the one rule the quote and reservation read.
+        request.reasoning_effort = limits::effective_effort(&grant.work.kind, grant.binding.effort);
         request.visible_ceiling = grant
             .work
             .max_output_tokens
@@ -252,11 +241,8 @@ impl<'a> Registry<'a> {
                 }),
             ),
         };
-        let effort = if explicit || !model.supports_reasoning() {
-            effort
-        } else {
-            squad_protocol::constants::fundable_effort(effort, model.output_limit)
-        };
+        // Lowering to what the output limit can fund happens in one place,
+        // `ChatRequest::body`, for every path (members, fail-over, judges).
         let request = ChatRequest {
             model: model.id.clone(),
             messages: Vec::new(),

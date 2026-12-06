@@ -177,6 +177,19 @@ pub struct ChatRequest {
     pub policy: ExecutionPolicy,
 }
 impl ChatRequest {
+    /// Effort this request actually sends and reserves: the requested effort
+    /// lowered by the one `fundable_effort` rule the quote and the store
+    /// reservation also read, so sent, reserved and quoted can never differ.
+    pub fn sent_effort(&self) -> ReasoningEffort {
+        if self.supports_reasoning {
+            squad_protocol::constants::fundable_effort(
+                self.reasoning_effort,
+                self.published_output_limit,
+            )
+        } else {
+            self.reasoning_effort
+        }
+    }
     /// Seal the exact rendered request before quoting or optional-hint repair.
     pub fn prepared(&self) -> Result<PreparedChatRequest, TransportError> {
         Ok(PreparedChatRequest {
@@ -196,7 +209,8 @@ impl ChatRequest {
         if !self.supports_reasoning && self.reasoning_explicit {
             return Err(TransportError::UnsupportedReasoning);
         }
-        let (_, reservation) = self.reasoning_effort.reservation();
+        let effort = self.sent_effort();
+        let (_, reservation) = effort.reservation();
         let reservation = if self.supports_reasoning {
             reservation
         } else {
@@ -232,7 +246,7 @@ impl ChatRequest {
                 // three probe reports, while effort medium finished three of three
                 // on 888 to 1,699 reasoning tokens. They honour effort, which keeps
                 // the reply inside max_tokens.
-                json!({"effort": match self.reasoning_effort {
+                json!({"effort": match effort {
                     ReasoningEffort::Low => "low",
                     ReasoningEffort::Medium => "medium",
                     ReasoningEffort::High => "high",

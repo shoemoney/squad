@@ -272,6 +272,24 @@ fn known_response(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
     Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_extract(scheduling_meta,'$.knownResponseAttempt')=?2) OR EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 AND attempt=?2+1) OR EXISTS(SELECT 1 FROM mode_repairs WHERE work_id=?1 AND attempt=?2+1)",params![work.work_id.to_string(),work.attempt],|r|r.get(0))?)
 }
 
+/// Local-sounding codes (worker fault, feed closed, storage) that arrive after a
+/// request durably started are reported as a provider error: nothing proves no
+/// call was made, so the public text must say the charge is unknown.
+pub(crate) fn unknown_outcome_code(code: ErrorCode) -> ErrorCode {
+    if matches!(
+        code,
+        ErrorCode::INTERNAL_ERROR
+            | ErrorCode::NOT_READY
+            | ErrorCode::UNAVAILABLE
+            | ErrorCode::STORAGE_LIMIT
+            | ErrorCode::DATA_DIR_NOT_WRITABLE
+    ) {
+        ErrorCode::PROVIDER_ERROR
+    } else {
+        code
+    }
+}
+
 fn live_unknown(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
@@ -285,6 +303,10 @@ fn live_unknown(
     failure.debate_id = work.debate_id;
     failure.retryable = false;
     failure.retry_action = None;
+    // The request may have reached the provider, so a local-sounding code
+    // (worker fault, feed closed, storage) must not tell the user nothing was
+    // started or charged. The outcome is unknown: report it as a provider error.
+    failure.code = unknown_outcome_code(failure.code);
     failure.text = Text::diagnostic(format!(
         "{} This request durably started, but no local result was committed. Its result and possible charge are unknown. It will not be submitted again automatically; saved answers and unresolved charges are retained. Waiting can resolve billing, not retrieve an unsaved answer. Stop before reviewing a fresh request and its price.",
         failure.text.as_str()
@@ -1066,4 +1088,25 @@ fn freeze_attempt_price(
         grant.price_ceiling = Some(ceiling);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod unknown_outcome_tests {
+    use super::*;
+    #[test]
+    fn local_codes_after_a_started_request_become_provider_errors() {
+        for code in [
+            ErrorCode::INTERNAL_ERROR,
+            ErrorCode::NOT_READY,
+            ErrorCode::UNAVAILABLE,
+            ErrorCode::STORAGE_LIMIT,
+            ErrorCode::DATA_DIR_NOT_WRITABLE,
+        ] {
+            assert_eq!(unknown_outcome_code(code), ErrorCode::PROVIDER_ERROR);
+        }
+        assert_eq!(
+            unknown_outcome_code(ErrorCode::PROVIDER_TIMEOUT),
+            ErrorCode::PROVIDER_TIMEOUT
+        );
+    }
 }

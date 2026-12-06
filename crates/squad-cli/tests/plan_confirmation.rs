@@ -567,7 +567,7 @@ async fn declined_paid_stage_says_nothing_was_sent_and_keeps_exit_130() {
         "{text}"
     );
     assert!(
-        text.contains("No work started; no new provider charge is possible"),
+        text.contains("No new work started for this stage; no new provider charge is possible"),
         "{text}"
     );
     assert!(!text.contains("Cost unknown"), "{text}");
@@ -622,6 +622,10 @@ async fn allowance_refusal_offers_a_start_over_with_a_higher_cap() {
     let text = rendered(&error);
     assert!(
         text.contains("squad run plan --start-over '<goal>' --yes --max-usd <cap>"),
+        "{text}"
+    );
+    assert!(
+        text.contains("re-run and charged again") && !text.contains("No work started"),
         "{text}"
     );
     assert!(!text.contains("squad --resume"), "{text}");

@@ -122,11 +122,7 @@ pub async fn prepare_attempt(
         published_output_limit,
         supports_reasoning,
         supports_structured_output: false,
-        reasoning_effort: if round {
-            ReasoningEffort::Low
-        } else {
-            grant.binding.effort
-        },
+        reasoning_effort: limits::effective_effort(&work.kind, grant.binding.effort),
         reasoning_explicit: false,
         response_format: None,
         policy: ExecutionPolicy::SingleAttempt(if work.kind == WorkKind::JudgeTournament {

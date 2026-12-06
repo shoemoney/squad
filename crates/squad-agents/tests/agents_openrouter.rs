@@ -169,8 +169,11 @@ async fn finish_reasons_terminal_usage_identity_and_reasoning_exclusion() {
 fn request_reserves_reasoning_clamps_visible_and_rejects_invalid_parameters() {
     let mut req = request();
     req.published_output_limit = 4500;
-    assert_eq!(req.body().unwrap()["max_tokens"], 4500);
-    req.published_output_limit = 4096;
+    // Medium (4,096 reasoning) cannot be funded by 4,500: the body sends and
+    // reserves low (1,024), the same effort the quote and reservation use.
+    assert_eq!(req.body().unwrap()["max_tokens"], 2048 + 1024);
+    assert_eq!(req.body().unwrap()["reasoning"]["max_tokens"], 1024);
+    req.published_output_limit = 1024;
     assert_eq!(req.body().unwrap_err(), TransportError::OutputLimit);
     req.published_output_limit = 16384;
     req.supports_reasoning = false;

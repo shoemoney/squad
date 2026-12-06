@@ -231,7 +231,15 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
         serde_json::to_value(expected_cause).unwrap(),
         "the complete original cause is retained; only the trusted grant supplies identities"
     );
-    assert_eq!(actual.code, error.code);
+    // A request that durably started with no local result is an unknown outcome:
+    // local-sounding codes are reported as PROVIDER_ERROR so no one is told that
+    // nothing was sent. Provider-owned codes are kept.
+    let expected_code = if error.code == squad_protocol::ErrorCode::INTERNAL_ERROR {
+        squad_protocol::ErrorCode::PROVIDER_ERROR
+    } else {
+        error.code
+    };
+    assert_eq!(actual.code, expected_code);
     assert_eq!(
         actual.provider_message, error.provider_message,
         "the public final cause keeps the original diagnostic"
