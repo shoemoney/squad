@@ -15,6 +15,8 @@ pub const DEFAULT_MODELS: [(&str, &str); 6] = [
     ("kimi", "~moonshotai/kimi-pro-latest"),
 ];
 pub const DEFAULT_LEADER: &str = "~anthropic/claude-fable-latest";
+/// Tried in order when a member's own model fails three times.
+pub const DEFAULT_FALLBACK_MODELS: &str = "minimax/minimax-m4,meta/muse-ember";
 pub const DEFAULT_FORMAT_MODEL: &str = "~deepseek/deepseek-flash-latest";
 pub const DEFAULT_BASE_URL: &str = "https://openrouter.ai/api/v1/";
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
@@ -57,6 +59,8 @@ pub struct Config {
     pub members: Vec<Member>,
     pub leader: String,
     pub format_model: String,
+    /// Models a member falls back to, in order, after three failures of its own.
+    pub fallback_models: Vec<String>,
     pub daily_max_usd: f64,
     pub data_dir: PathBuf,
     pub env_file: Option<PathBuf>,
@@ -335,6 +339,23 @@ pub fn from_entries(
     };
     let leader = model_var("SQUAD_JUDGE_MODEL", DEFAULT_LEADER);
     let format_model = model_var("SQUAD_FORMAT_MODEL", DEFAULT_FORMAT_MODEL);
+    let mut fallback_models = Vec::new();
+    // Present but empty means "no fallback"; absent means the default pair.
+    for model in values
+        .get("SQUAD_FALLBACK_MODELS")
+        .map_or(DEFAULT_FALLBACK_MODELS, String::as_str)
+        .split(',')
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+    {
+        if valid_model(model) {
+            fallback_models.push(model.to_owned());
+        } else {
+            errors.push(ConfigError::InvalidModel(
+                "SQUAD_FALLBACK_MODELS".to_owned(),
+            ));
+        }
+    }
     let daily_max_usd = match get("SQUAD_DAILY_MAX_USD") {
         None => DEFAULT_DAILY_MAX_USD,
         Some(v) => match v.parse::<f64>() {
@@ -358,6 +379,7 @@ pub fn from_entries(
         members,
         leader,
         format_model,
+        fallback_models,
         daily_max_usd,
         data_dir: data.unwrap_or_default(),
         env_file,
@@ -442,7 +464,28 @@ mod tests {
         assert_eq!(nicks, ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]);
         assert_eq!(cfg.leader, "~anthropic/claude-fable-latest");
         assert_eq!(cfg.format_model, "~deepseek/deepseek-flash-latest");
+        assert_eq!(
+            cfg.fallback_models,
+            ["minimax/minimax-m4", "meta/muse-ember"]
+        );
         assert_eq!(cfg.daily_max_usd, 150.0);
+    }
+
+    #[test]
+    fn fallback_models_can_be_listed_emptied_or_are_checked() {
+        let key = ("OPENROUTER_API_KEY", "sk-or-abcdefgh");
+        let cfg = from_entries(
+            &[],
+            &env(&[key, ("SQUAD_FALLBACK_MODELS", "a/x, b/y ,")]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.fallback_models, ["a/x", "b/y"]);
+        let cfg = from_entries(&[], &env(&[key, ("SQUAD_FALLBACK_MODELS", "")]), None).unwrap();
+        assert!(cfg.fallback_models.is_empty());
+        let errors =
+            from_entries(&[], &env(&[key, ("SQUAD_FALLBACK_MODELS", "nope")]), None).unwrap_err();
+        assert!(errors.contains(&ConfigError::InvalidModel("SQUAD_FALLBACK_MODELS".into())));
     }
 
     #[test]

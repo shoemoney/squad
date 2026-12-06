@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Step 1 close-out
+
+- **The price title says the real member count** ("Four PRDs written at the same time"), not a fixed "Six".
+- **Free refusals are free.** An HTTP 429 or 404 that arrives before any streamed text (as an HTTP status or as an error object at the start of the stream) is a definite no-charge: counted at $0, never "up to $X, may have been billed".
+- **A failed member call never ends as an empty failed tab.** Any failure is tried again on the same model, up to 3 attempts, with a flat 5 s wait (a provider `Retry-After` only when longer, capped at 60 s) and a visible countdown that shows OpenRouter's real status and message. After 3 failures the member falls back, in order, to `SQUAD_FALLBACK_MODELS` (default `minimax/minimax-m4,meta/muse-ember`), each with 3 tries. The tab shows `deepseek → minimax-m4` and the file is `<idea>-<member>-via-<fallback>.prd.md`. A tab fails only after every attempt, and lists each attempt's error. The format repair call is retried the same way; the Squad Leader is tried 3 times and never falls back.
+- **Retries are priced and capped.** The price screen adds "If a model fails: up to 3 tries, then minimax-m4, then muse-ember — up to $X extra, approved now". Every attempt is held against the daily cap before it is sent and counted at its real cost (worst case when unknown); retrying stops with the reason if the cap would be passed.
+- **Transcripts are clearly this call only.** Every transcript starts with "Sent to <model> at HH:MM for this idea only. No earlier conversation is included." and the idea's first line. The sent prompt sits between `<prompt>` and `</prompt>`, faded, and is folded to one line by default; `p` shows or hides it (shared by every transcript). A call that fails before any answer keeps the idea's first line beside the error.
+
 ### Step 1 revision A: everything visible, a ready-to-read panel, manual retry
 
 - **Everything is visible, live.** A model's view now shows the exact system message and user message that were sent, labelled, followed by the model's own text as it streams in (not a character count). Reasoning that OpenRouter streams appears in a dim "thinking" block, apart from the answer. A format repair shows its own prompt and output under its own label, and a retry its own. The Combine view shows the whole leader prompt (every Plan A...F) and then the Squad Leader's output streaming in. The full text is kept; the saved `.prd.md` files are unchanged (the PRD only).

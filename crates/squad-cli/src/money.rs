@@ -124,14 +124,22 @@ pub struct Quote {
     pub lines: Vec<QuoteLine>,
     /// Extra worst cases that only happen when needed (format repair).
     pub contingent: Vec<QuoteLine>,
+    /// Worst case of retries and fallbacks, approved now but held against the daily cap
+    /// one attempt at a time, only if it happens.
+    pub extra: Option<QuoteLine>,
 }
 impl Quote {
-    pub fn total(&self) -> Micros {
+    /// What is held up front: the calls themselves and their possible repairs.
+    pub fn base_total(&self) -> Micros {
         self.lines
             .iter()
             .chain(&self.contingent)
             .map(|l| l.micros)
             .sum()
+    }
+    /// The whole worst case shown for approval, retries and fallbacks included.
+    pub fn total(&self) -> Micros {
+        self.base_total() + self.extra.as_ref().map_or(0, |l| l.micros)
     }
     pub fn is_free(&self) -> bool {
         self.total() == 0

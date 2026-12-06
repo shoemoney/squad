@@ -61,6 +61,15 @@ pub async fn run(
         line("Squad Leader", None, cfg.leader.clone());
         line("Format repair model", None, cfg.format_model.clone());
         line(
+            "Fallback models",
+            None,
+            if cfg.fallback_models.is_empty() {
+                "none (SQUAD_FALLBACK_MODELS)".to_owned()
+            } else {
+                cfg.fallback_models.join(", ")
+            },
+        );
+        line(
             "Daily cap",
             None,
             format!(
@@ -121,7 +130,8 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
         .chain([
             ("leader", cfg.leader.as_str()),
             ("format", cfg.format_model.as_str()),
-        ]);
+        ])
+        .chain(cfg.fallback_models.iter().map(|m| ("fallback", m.as_str())));
     for (label, model) in wanted {
         match catalog.priced(model) {
             Ok(info) => line(

@@ -21,6 +21,8 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 | Tab / → | Next tab |
 | Shift-Tab / ← | Previous tab |
 | Esc | Go back (or cancel a price) |
+| p | Show or hide the prompt Squad sent (folded to one line by default) |
+| r | Retry a failed member (price first) |
 | n | New idea (when nothing is running) |
 | q, Ctrl-C | Quit |
 
@@ -49,6 +51,7 @@ SQUAD_MODEL_GROK=~x-ai/grok-latest
 SQUAD_MODEL_DEEPSEEK=~deepseek/deepseek-flash-latest
 SQUAD_MODEL_KIMI=~moonshotai/kimi-pro-latest
 SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest
+# SQUAD_FALLBACK_MODELS=minimax/minimax-m4,meta/muse-ember
 # SQUAD_DAILY_MAX_USD=150
 ```
 
@@ -59,7 +62,8 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 - The worst case (every allowed output token at the listed price) is shown, and your approval asked, before the six calls and before the combine.
 - The real cost is shown afterwards. It is usually well under the worst case.
 - `SQUAD_DAILY_MAX_USD` (default 150) is a hard daily cap; Squad refuses to start work that would pass it.
-- A call is sent once. If its outcome is unknown (a dropped connection), Squad never resends it and counts it at its maximum.
+- An attempt whose outcome is unknown (a dropped connection) is counted at its maximum.
+- A failed call is tried again on the same model, up to 3 attempts with a 5 s wait, then on each model in `SQUAD_FALLBACK_MODELS` (default `minimax/minimax-m4,meta/muse-ember`), 3 tries each; the Squad Leader is tried 3 times and never falls back. The price screen shows the worst case of all of it ("up to $X extra, approved now"), every attempt counts against the daily cap at its real cost (worst case when unknown), and retrying stops if the cap would be passed. A fallback's PRD is saved as `<idea>-<member>-via-<fallback>.prd.md`.
 
 ## Other commands
 

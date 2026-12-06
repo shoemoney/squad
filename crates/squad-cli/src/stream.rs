@@ -143,6 +143,10 @@ pub struct Segment {
     pub model: String,
     pub system: Option<StreamText>,
     pub user: StreamText,
+    /// "Sent to <model> at 16:05 for this idea only…" and the idea's first line.
+    pub header: StreamText,
+    /// First line of the idea this call was for ("" when the message has none).
+    pub idea_line: String,
     pub thinking: StreamText,
     pub answer: StreamText,
     /// How the call ended, when it ended badly or with a warning: (is_error, text).
@@ -155,7 +159,26 @@ pub struct Transcript {
 }
 impl Transcript {
     pub fn begin(&mut self, label: &str, model: &str, system: Option<&str>, user: &str) {
+        let idea_line = user
+            .strip_prefix("USER IDEA:\n")
+            .and_then(|rest| rest.lines().find(|l| !l.trim().is_empty()))
+            .map(|l| l.trim().chars().take(100).collect::<String>())
+            .unwrap_or_default();
+        let to = if model.is_empty() {
+            "the model".to_owned()
+        } else {
+            model.to_owned()
+        };
+        let mut header = format!(
+            "Sent to {to} at {} for this idea only. No earlier conversation is included.",
+            chrono::Local::now().format("%H:%M")
+        );
+        if !idea_line.is_empty() {
+            header.push_str(&format!("\nIdea: {idea_line}"));
+        }
         self.segments.push(Segment {
+            header: StreamText::new(&header),
+            idea_line,
             label: label.to_owned(),
             model: model.to_owned(),
             system: system.map(StreamText::new),
@@ -197,6 +220,10 @@ pub struct ViewStyles {
     pub thinking: Style,
     pub error: Style,
     pub warning: Style,
+    /// Faded: what Squad sent, kept visibly apart from the model's answer.
+    pub prompt: Style,
+    /// Open the sent prompt in full; folded it is one line.
+    pub show_prompt: bool,
 }
 
 /// Scroll state of one live view. Following means the newest text stays on screen.
@@ -298,14 +325,31 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
             format!("━━ {} · sent to {} ━━", seg.label, seg.model)
         };
         w.label(&head, styles.label);
-        if let Some(system) = &mut seg.system {
-            w.label("system message, exactly as sent:", styles.label);
-            w.text(system, styles.text);
+        w.text(&mut seg.header, styles.thinking);
+        let sent = seg.system.is_some() || !seg.user.is_empty();
+        if sent && !styles.show_prompt {
+            let lines = seg
+                .system
+                .as_ref()
+                .map_or(0, |t| t.as_str().lines().count())
+                + seg.user.as_str().lines().count();
+            w.label(
+                &format!("<prompt> {lines} lines sent · p to show </prompt>"),
+                styles.prompt.add_modifier(ratatui::style::Modifier::ITALIC),
+            );
             w.blank();
-        }
-        if !seg.user.is_empty() {
-            w.label("user message, exactly as sent:", styles.label);
-            w.text(&mut seg.user, styles.text);
+        } else if sent {
+            w.label("<prompt>", styles.prompt);
+            if let Some(system) = &mut seg.system {
+                w.label("system message, exactly as sent:", styles.prompt);
+                w.text(system, styles.prompt);
+                w.blank();
+            }
+            if !seg.user.is_empty() {
+                w.label("user message, exactly as sent:", styles.prompt);
+                w.text(&mut seg.user, styles.prompt);
+            }
+            w.label("</prompt>", styles.prompt);
             w.blank();
         }
         if !seg.thinking.is_empty() {
@@ -330,6 +374,10 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
             w.blank();
             let style = if *error { styles.error } else { styles.warning };
             w.label(if *error { "× it failed:" } else { "warning:" }, style);
+            if *error && seg.answer.is_empty() && !seg.idea_line.is_empty() {
+                // The call died before any answer: keep the idea beside the error.
+                w.label(&format!("(for the idea: {})", seg.idea_line), styles.label);
+            }
             w.text(note, style);
         }
         w.blank();
@@ -427,6 +475,116 @@ mod tests {
         t.push(" more");
         t.layout(40);
         assert_eq!(t.rows.len(), before, "only the unfinished line moves");
+    }
+
+    fn styles() -> ViewStyles {
+        use ratatui::style::Color;
+        let fg = |c| Style::default().fg(c);
+        ViewStyles {
+            label: fg(Color::Yellow),
+            text: fg(Color::White),
+            thinking: fg(Color::Blue),
+            error: fg(Color::Red),
+            warning: fg(Color::Magenta),
+            prompt: fg(Color::DarkGray),
+            show_prompt: true,
+        }
+    }
+
+    #[test]
+    fn the_prompt_is_faded_and_marked_and_the_answer_is_not() {
+        let mut t = Transcript::default();
+        t.begin(
+            "Writing",
+            "~v/m",
+            Some("SYSTEMTEXT"),
+            "USER IDEA:\nbees\n\nBODY",
+        );
+        t.answer("THE ANSWER");
+        let mut v = ViewState::default();
+        let lines = view(&mut t, &mut v, 80, 60, false, &styles());
+        let flat: Vec<(String, Style)> = lines
+            .iter()
+            .map(|l| {
+                (
+                    l.spans
+                        .iter()
+                        .map(|s| s.content.to_string())
+                        .collect::<String>(),
+                    l.spans.first().map(|s| s.style).unwrap_or_default(),
+                )
+            })
+            .collect();
+        let at = |needle: &str| flat.iter().position(|(t, _)| t.contains(needle)).unwrap();
+        let (open, close, answer) = (at("<prompt>"), at("</prompt>"), at("THE ANSWER"));
+        assert!(
+            at("for this idea only") < open,
+            "header sits above <prompt>"
+        );
+        assert!(open < at("SYSTEMTEXT") && at("BODY") < close && close < answer);
+        for (row, (text, style)) in flat.iter().enumerate().take(close + 1).skip(open) {
+            if !text.is_empty() {
+                assert_eq!(*style, styles().prompt, "row {row}: {text}");
+            }
+        }
+        assert_eq!(flat[answer].1, styles().text);
+    }
+
+    #[test]
+    fn a_folded_prompt_is_one_italic_line() {
+        let mut t = Transcript::default();
+        t.begin(
+            "Writing",
+            "~v/m",
+            Some("SYSTEMTEXT"),
+            "USER IDEA:\nbees\n\nBODY",
+        );
+        t.answer("THE ANSWER");
+        let mut v = ViewState::default();
+        let folded = ViewStyles {
+            show_prompt: false,
+            ..styles()
+        };
+        let lines = view(&mut t, &mut v, 80, 60, false, &folded);
+        let text: Vec<String> = lines
+            .iter()
+            .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
+            .collect();
+        let row = text
+            .iter()
+            .position(|l| l.contains("<prompt> 5 lines sent"))
+            .unwrap();
+        assert!(text[row].contains("p to show </prompt>"));
+        assert!(
+            lines[row].spans[0]
+                .style
+                .add_modifier
+                .contains(ratatui::style::Modifier::ITALIC)
+        );
+        assert!(
+            !text
+                .iter()
+                .any(|l| l.contains("SYSTEMTEXT") || l.contains("BODY"))
+        );
+        assert!(text.iter().any(|l| l.contains("THE ANSWER")));
+    }
+
+    #[test]
+    fn a_failure_before_any_answer_keeps_the_idea_beside_the_error() {
+        let mut t = Transcript::default();
+        t.begin("Writing", "~v/m", Some("S"), "USER IDEA:\nbees\n\nBODY");
+        t.note(true, "HTTP 500 boom");
+        let mut v = ViewState::default();
+        let lines = view(&mut t, &mut v, 80, 4, false, &styles());
+        let text: String = lines
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.to_string()))
+            .collect::<Vec<_>>()
+            .join("|");
+        assert!(
+            text.contains("for the idea: bees") && text.contains("HTTP 500 boom"),
+            "{text}"
+        );
     }
 
     #[test]

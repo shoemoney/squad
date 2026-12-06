@@ -38,6 +38,9 @@ SQUAD_MODEL_KIMI=~moonshotai/kimi-pro-latest
 
 # Cheap fast model used only to repair a PRD that is missing required sections
 SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest
+
+# Models a member falls back to, in order, after 3 failed tries of its own (added in the step 1 close-out)
+SQUAD_FALLBACK_MODELS=minimax/minimax-m4,meta/muse-ember
 ```
 
 All seven `~…-latest` aliases were checked against OpenRouter's model list on 2026-12-06: all exist.

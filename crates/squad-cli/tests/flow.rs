@@ -30,6 +30,10 @@ fn ids() -> Vec<&'static str> {
 }
 
 fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
+    config_n(server, 6, extra)
+}
+
+fn config_n(server: &OfflineServer, members: usize, extra: &[(&str, &str)]) -> Config {
     let mut env: BTreeMap<String, String> = BTreeMap::new();
     env.insert("OPENROUTER_API_KEY".into(), "sk-or-test-key-123456".into());
     env.insert("OPENROUTER_BASE_URL".into(), server.base_url.clone());
@@ -38,6 +42,7 @@ fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
     // The members come from the "file" so their order is the order written.
     let file: Vec<(String, String)> = MODELS
         .iter()
+        .take(members)
         .map(|(nick, model)| {
             (
                 format!("SQUAD_MODEL_{}", nick.to_uppercase()),
@@ -47,6 +52,8 @@ fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
         .collect();
     env.insert("SQUAD_JUDGE_MODEL".into(), LEADER.into());
     env.insert("SQUAD_FORMAT_MODEL".into(), FORMAT.into());
+    // Most tests run without fallbacks; the fallback tests name them.
+    env.insert("SQUAD_FALLBACK_MODELS".into(), String::new());
     for (k, v) in extra {
         env.insert((*k).into(), (*v).into());
     }
@@ -62,7 +69,11 @@ struct Rig {
 fn new_rig(cfg: Config) -> Rig {
     let (cwd, path) = temp_cwd();
     let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::in_memory()));
-    let (cmd, ev) = engine::spawn(cfg, path, ledger.clone()).unwrap();
+    // Retries wait 10 ms here instead of 5 s.
+    let tuning = engine::Tuning {
+        retry_wait: Duration::from_millis(10),
+    };
+    let (cmd, ev) = engine::spawn_tuned(cfg, path, ledger.clone(), tuning).unwrap();
     Rig {
         cmd,
         ev,
@@ -180,8 +191,9 @@ async fn a_failed_member_does_not_block_the_others() {
             .count(),
         5
     );
-    // The refusal was not retried.
-    assert_eq!(server.chat_requests("~x-ai/grok-latest"), 1);
+    // Any failure is tried 3 times in all, with no fallback configured here.
+    assert_eq!(server.chat_requests("~x-ai/grok-latest"), 3);
+    assert!(reason.contains("3 attempts failed"), "{reason}");
 }
 
 #[tokio::test]
@@ -416,7 +428,7 @@ async fn an_unlisted_alias_is_skipped_not_called() {
 }
 
 #[tokio::test]
-async fn a_cut_connection_is_never_resent_and_stays_counted() {
+async fn a_cut_connection_is_tried_three_times_and_every_attempt_stays_counted() {
     let server = OfflineServer::start(&ids()).await;
     server.behave(
         "~google/gemini-neon-latest",
@@ -432,7 +444,16 @@ async fn a_cut_connection_is_never_resent_and_stays_counted() {
     };
     assert!(reason.contains("may have been billed"), "{reason}");
     assert!(cost.unknown && cost.micros > 0, "held at the worst case");
-    assert_eq!(server.chat_requests("~google/gemini-neon-latest"), 1);
+    assert_eq!(server.chat_requests("~google/gemini-neon-latest"), 3);
+    // Three unknown attempts count three worst cases, not one.
+    let one = {
+        let mut rig = new_rig(config(&server, &[]));
+        let Ev::Quote { quote, .. } = rig.quote().await else {
+            panic!()
+        };
+        quote.lines[0].micros
+    };
+    assert!(cost.micros >= one * 3 - 3, "{} vs {}", cost.micros, one * 3);
 }
 
 /// Every event of one member, in order, until it settles.
@@ -695,9 +716,9 @@ async fn a_failed_member_is_retried_only_when_asked_priced_and_approved() {
     rig.quote().await;
     let done = rig.run_members(6).await;
     assert!(matches!(done[&4], MemberEv::Failed { .. }));
-    // Never automatic: the failure is not resent on its own.
+    // After its 3 automatic tries a failed member is not resent on its own.
     tokio::time::sleep(Duration::from_millis(400)).await;
-    assert_eq!(server.chat_requests(deepseek), 1);
+    assert_eq!(server.chat_requests(deepseek), 3);
     // Asking for the price sends nothing and shows that one model's worst case.
     rig.cmd.send(Cmd::PrepareRetry(4)).unwrap();
     let quote = loop {
@@ -715,12 +736,12 @@ async fn a_failed_member_is_retried_only_when_asked_priced_and_approved() {
     assert_eq!(quote.lines[0].label, "deepseek");
     assert_eq!(quote.lines[0].model, deepseek);
     assert!(quote.lines[0].micros > 0);
-    assert_eq!(server.chat_requests(deepseek), 1, "pricing sent nothing");
+    assert_eq!(server.chat_requests(deepseek), 3, "pricing sent nothing");
     // Declining sends nothing, and a stray Approve afterwards sends nothing either.
     rig.cmd.send(Cmd::Decline).unwrap();
     rig.cmd.send(Cmd::Approve).unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(server.chat_requests(deepseek), 1);
+    assert_eq!(server.chat_requests(deepseek), 3);
     // Price again, approve: exactly one more call, and the PRD lands and is saved.
     server.behave(
         deepseek,
@@ -763,7 +784,7 @@ async fn a_failed_member_is_retried_only_when_asked_priced_and_approved() {
         unreachable!()
     };
     assert_eq!(label, "Retry");
-    assert_eq!(server.chat_requests(deepseek), 2);
+    assert_eq!(server.chat_requests(deepseek), 4);
     assert!(rig.cwd.path().join(
         "squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-deepseek.prd.md"
     ).exists());
@@ -804,5 +825,392 @@ async fn a_retry_above_the_daily_cap_is_refused_before_any_request() {
             break;
         }
     }
-    assert_eq!(server.chat_requests(grok), 1);
+    assert_eq!(
+        server.chat_requests(grok),
+        3,
+        "no new request after the cap refusal"
+    );
+}
+
+#[tokio::test]
+async fn the_price_title_counts_the_real_members() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config_n(&server, 4, &[]));
+    let Ev::Quote { quote, .. } = rig.quote().await else {
+        panic!("quote")
+    };
+    assert_eq!(quote.title, "Four PRDs written at the same time");
+    assert_eq!(quote.lines.len(), 4);
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config(&server, &[]));
+    let Ev::Quote { quote, .. } = rig.quote().await else {
+        panic!("quote")
+    };
+    assert_eq!(quote.title, "Six PRDs written at the same time");
+}
+
+const FALLBACKS: &str = "minimax/minimax-m4,meta/muse-ember";
+const FB1: &str = "minimax/minimax-m4";
+const FB2: &str = "meta/muse-ember";
+
+fn ids_fb() -> Vec<&'static str> {
+    ids().into_iter().chain([FB1, FB2]).collect()
+}
+
+fn rate_limit() -> serde_json::Value {
+    serde_json::json!({"code": 429, "message": "slow down", "metadata": {"provider_name": "DeepSeek"}})
+}
+
+/// Approve and keep every event until member `index` settles.
+async fn until_member_settles(rig: &mut Rig, index: usize) -> Vec<MemberEv> {
+    rig.cmd.send(Cmd::Approve).unwrap();
+    let mut events = Vec::new();
+    loop {
+        let ev = rig.next().await;
+        let end = matches!(
+            ev,
+            Ev::Member(i, MemberEv::Done { .. } | MemberEv::Failed { .. }) if i == index
+        );
+        events.push(ev);
+        if end {
+            break;
+        }
+    }
+    member_events(&events, index)
+}
+
+fn notes(events: &[MemberEv]) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            MemberEv::Retrying(n) => Some(n.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_429_is_retried_on_the_same_model_and_the_member_says_so() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let deepseek = "~deepseek/deepseek-flash-latest";
+    server.behave(
+        deepseek,
+        Reply::FailThen(
+            Box::new(Reply::Http(429, rate_limit())),
+            2,
+            Box::new(Reply::Text(full_prd("deepseek", 260))),
+        ),
+        0,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    let member = until_member_settles(&mut rig, 4).await;
+    let notes = notes(&member);
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    for (n, note) in notes.iter().enumerate() {
+        assert!(note.contains("OpenRouter returned HTTP 429"), "{note}");
+        assert!(note.contains("slow down"), "{note}");
+        assert!(note.contains("retrying in"), "{note}");
+        assert!(note.contains(&format!("attempt {} of 3", n + 2)), "{note}");
+        assert!(
+            note.contains("falls back to minimax/minimax-m4 after 3 failures"),
+            "{note}"
+        );
+    }
+    let MemberEv::Done { cost, .. } = member.last().unwrap() else {
+        panic!("{:?}", member.last())
+    };
+    assert!(!cost.unknown);
+    assert_eq!(server.chat_requests(deepseek), 3);
+    assert_eq!(server.chat_requests(FB1), 0, "the fallback was not needed");
+    // Each attempt shows its own prompt segment.
+    let labels: Vec<&str> = member
+        .iter()
+        .filter_map(|e| match e {
+            MemberEv::Prompt { label, .. } => Some(label.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Writing the PRD",
+            "Writing the PRD · attempt 2 of 3",
+            "Writing the PRD · attempt 3 of 3"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_provider_retry_after_longer_than_the_flat_wait_is_honoured() {
+    let server = OfflineServer::start(&ids()).await;
+    let grok = "~x-ai/grok-latest";
+    server.behave(
+        grok,
+        Reply::FailThen(
+            Box::new(Reply::HttpAfter(429, rate_limit(), 1)),
+            1,
+            Box::new(Reply::Text(full_prd("grok", 260))),
+        ),
+        0,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let started = std::time::Instant::now();
+    let done = rig.run_members(6).await;
+    assert!(
+        started.elapsed() >= Duration::from_secs(1),
+        "waited the 1 s asked for"
+    );
+    assert!(matches!(done[&3], MemberEv::Done { .. }));
+    assert_eq!(server.chat_requests(grok), 2);
+}
+
+#[tokio::test]
+async fn any_failure_is_retried_but_every_attempt_is_counted() {
+    let server = OfflineServer::start(&ids()).await;
+    let deepseek = "~deepseek/deepseek-flash-latest";
+    let error = serde_json::json!({"code": 502, "message": "Provider returned error"});
+    server.behave(
+        deepseek,
+        Reply::FailThen(
+            Box::new(Reply::MidError("partial".into(), error)),
+            1,
+            Box::new(Reply::Text(full_prd("deepseek", 260))),
+        ),
+        0,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    let member = until_member_settles(&mut rig, 4).await;
+    let notes = notes(&member);
+    assert_eq!(notes.len(), 1);
+    assert!(
+        notes[0].contains("OpenRouter returned HTTP 502: "),
+        "{}",
+        notes[0]
+    );
+    assert!(notes[0].contains("Provider returned error"), "{}", notes[0]);
+    let MemberEv::Done { cost, .. } = member.last().unwrap() else {
+        panic!()
+    };
+    assert!(
+        cost.unknown,
+        "the cut attempt may have been billed and stays counted"
+    );
+    assert_eq!(server.chat_requests(deepseek), 2);
+}
+
+#[tokio::test]
+async fn after_three_failures_the_fallbacks_are_tried_in_order_and_named() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let grok = "~x-ai/grok-latest";
+    server.behave(grok, Reply::Status(500), 0, None);
+    server.behave(FB1, Reply::Status(503), 0, None);
+    server.behave(FB2, Reply::Text(full_prd("muse", 260)), 0, Some(0.01));
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    let Ev::Quote { quote, .. } = rig.quote().await else {
+        panic!()
+    };
+    let extra = quote
+        .extra
+        .clone()
+        .expect("the price shows the retry and fallback worst case");
+    assert!(
+        extra
+            .label
+            .contains("up to 3 tries, then minimax-m4, then muse-ember"),
+        "{}",
+        extra.label
+    );
+    assert!(extra.micros > 0 && quote.total() == quote.base_total() + extra.micros);
+    let member = until_member_settles(&mut rig, 3).await;
+    assert_eq!(server.chat_requests(grok), 3);
+    assert_eq!(server.chat_requests(FB1), 3);
+    assert_eq!(server.chat_requests(FB2), 1);
+    let fallbacks: Vec<&String> = member
+        .iter()
+        .filter_map(|e| match e {
+            MemberEv::Fallback(m) => Some(m),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(fallbacks, ["minimax-m4", "muse-ember"]);
+    let labels: Vec<&str> = member
+        .iter()
+        .filter_map(|e| match e {
+            MemberEv::Prompt { label, .. } => Some(label.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        labels.contains(&"Fallback 1 of 2: minimax/minimax-m4, attempt 1 of 3"),
+        "{labels:?}"
+    );
+    assert!(
+        labels.contains(&"Fallback 2 of 2: meta/muse-ember, attempt 1 of 3"),
+        "{labels:?}"
+    );
+    assert!(
+        notes(&member)
+            .iter()
+            .any(|n| n.contains("switching to fallback 1 of 2: minimax/minimax-m4"))
+    );
+    assert!(matches!(member.last(), Some(MemberEv::Done { .. })));
+    let dir = rig
+        .cwd
+        .path()
+        .join("squad-prds/a-tiny-habit-tracker-for-night-owls");
+    let name = "a-tiny-habit-tracker-for-night-owls-grok-via-muse-ember.prd.md";
+    assert!(dir.join(name).exists(), "saved as {name}");
+    assert!(
+        !dir.join("a-tiny-habit-tracker-for-night-owls-grok.prd.md")
+            .exists()
+    );
+}
+
+#[tokio::test]
+async fn a_member_fails_only_after_every_attempt_of_every_fallback() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let grok = "~x-ai/grok-latest";
+    server.behave(grok, Reply::Http(429, rate_limit()), 0, None);
+    server.behave(FB1, Reply::Status(500), 0, None);
+    server.behave(FB2, Reply::Status(500), 0, None);
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    let member = until_member_settles(&mut rig, 3).await;
+    let MemberEv::Failed { reason, cost } = member.last().unwrap() else {
+        panic!("{:?}", member.last())
+    };
+    assert!(reason.contains("9 attempts failed"), "{reason}");
+    assert!(
+        reason.contains("HTTP 429") && reason.contains("HTTP 5xx"),
+        "{reason}"
+    );
+    for model in [grok, FB1, FB2] {
+        assert_eq!(server.chat_requests(model), 3, "{model}");
+        assert_eq!(
+            reason.matches(&format!("{model} attempt")).count(),
+            3,
+            "{reason}"
+        );
+    }
+    assert_eq!(cost.micros, 0, "refusals are free");
+    assert!(!cost.unknown);
+}
+
+#[tokio::test]
+async fn retrying_stops_when_the_daily_cap_would_be_passed() {
+    // First find what the up-front hold is, then allow exactly that and nothing more.
+    let server = OfflineServer::start(&ids()).await;
+    let mut probe = new_rig(config(&server, &[]));
+    let Ev::Quote { quote, .. } = probe.quote().await else {
+        panic!()
+    };
+    let base = quote.base_total();
+    let server = OfflineServer::start(&ids()).await;
+    let grok = "~x-ai/grok-latest";
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Cut("partial".into()), 0, None);
+    }
+    let mut cfg = config(&server, &[]);
+    cfg.daily_max_usd = base as f64 / 1e6;
+    let mut rig = new_rig(cfg);
+    rig.quote().await;
+    // Holds freed by one member that gives up let another try again, so the count is a race;
+    // what must hold is that some member was stopped by the cap, and not every try happened.
+    let done = rig.run_members(6).await;
+    let stopped: Vec<&String> = done
+        .values()
+        .filter_map(|e| match e {
+            MemberEv::Failed { reason, .. } if reason.contains("Retrying stopped") => Some(reason),
+            _ => None,
+        })
+        .collect();
+    assert!(!stopped.is_empty(), "{done:?}");
+    assert!(
+        stopped.iter().all(|r| r.contains("daily cap")),
+        "{stopped:?}"
+    );
+    assert!(
+        server.chat_bodies().len() < 18,
+        "not every member got all three tries"
+    );
+    let _ = grok;
+}
+
+#[tokio::test]
+async fn the_leader_is_tried_three_times_on_the_same_model_and_never_falls_back() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Text(full_prd("plan", 130)), 0, Some(0.01));
+    }
+    server.behave(
+        LEADER,
+        Reply::FailThen(
+            Box::new(Reply::Status(500)),
+            2,
+            Box::new(Reply::Text(full_prd("Ultimate", 130))),
+        ),
+        0,
+        Some(0.05),
+    );
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let quote = loop {
+        if let Ev::Quote {
+            quote,
+            kind: Kind::Combine,
+            ..
+        } = rig.next().await
+        {
+            break quote;
+        }
+    };
+    assert!(quote.extra.unwrap().label.contains("Squad Leader"));
+    rig.cmd.send(Cmd::Approve).unwrap();
+    let mut retries = 0;
+    loop {
+        match rig.next().await {
+            Ev::Combine(CombineEv::Retrying(note)) => {
+                assert!(note.contains("OpenRouter returned HTTP 500"), "{note}");
+                retries += 1;
+            }
+            Ev::Combine(CombineEv::Done { .. }) => break,
+            Ev::Combine(CombineEv::Failed { reason, .. }) => panic!("{reason}"),
+            _ => {}
+        }
+    }
+    assert_eq!(retries, 2);
+    assert_eq!(server.chat_requests(LEADER), 3);
+    // A leader that never answers fails after three tries, with no fallback model called.
+    let server = OfflineServer::start(&ids_fb()).await;
+    server.behave(LEADER, Reply::Status(500), 0, None);
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    loop {
+        if let Ev::Quote {
+            kind: Kind::Combine,
+            ..
+        } = rig.next().await
+        {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::Combine(CombineEv::Failed { reason, .. }) = rig.next().await {
+            assert!(reason.contains("3 attempts failed"), "{reason}");
+            break;
+        }
+    }
+    assert_eq!(server.chat_requests(LEADER), 3);
+    assert_eq!(server.chat_requests(FB1) + server.chat_requests(FB2), 0);
 }

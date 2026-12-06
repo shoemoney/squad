@@ -58,6 +58,7 @@ fn quote() -> Quote {
             micros: 1_500_000,
         }],
         contingent: vec![],
+        extra: None,
     }
 }
 fn done(text: &str) -> MemberEv {
@@ -313,6 +314,7 @@ fn live_rows(text: &str) -> Vec<&str> {
 #[test]
 fn the_exact_prompt_is_labelled_and_the_text_streams_in_below_it() {
     let (mut app, mut rx) = app();
+    app.show_prompt = true; // these tests read the prompt itself
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
     prompt(&mut app, 0, "USER IDEA:\nA game about bees");
@@ -342,6 +344,7 @@ fn the_exact_prompt_is_labelled_and_the_text_streams_in_below_it() {
 #[test]
 fn a_repair_and_a_retry_each_add_their_own_prompt_to_the_view() {
     let (mut app, mut rx) = app();
+    app.show_prompt = true; // these tests read the prompt itself
     to_results(&mut app, &mut rx);
     prompt(&mut app, 2, "FIRST USER MESSAGE");
     say(&mut app, 2, "draft text");
@@ -372,6 +375,7 @@ fn a_repair_and_a_retry_each_add_their_own_prompt_to_the_view() {
 #[test]
 fn the_combine_view_shows_the_leader_prompt_then_its_output() {
     let (mut app, mut rx) = app();
+    app.show_prompt = true; // these tests read the prompt itself
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, done("a"))));
     app.update(Msg::Engine(Ev::Member(1, done("b"))));
@@ -481,6 +485,7 @@ fn numbered(n: usize) -> String {
 #[test]
 fn the_view_follows_new_text_and_scrolling_back_does_not_fight_the_stream() {
     let (mut app, mut rx) = app();
+    app.show_prompt = true; // these tests read the prompt itself
     to_results(&mut app, &mut rx);
     prompt(&mut app, 0, "u");
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
@@ -681,4 +686,140 @@ fn the_new_layout_survives_every_terminal_size() {
         app.update(key(KeyCode::PageUp));
         screen(&mut app, w, h);
     }
+}
+
+fn prompt_events(app: &mut App) {
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Prompt {
+            label: "Writing the PRD".into(),
+            model: "~v/gemini-latest".into(),
+            system: Some("SYSTEM-LINE".into()),
+            user: "USER IDEA:\na game about bees\n\nCreate the PRD".into(),
+        },
+    )));
+}
+
+#[test]
+fn the_sent_prompt_is_folded_with_a_header_and_p_opens_and_closes_it() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Text("THE-ANSWER".into()),
+    )));
+    let folded = screen(&mut app, 120, 40);
+    assert!(folded.contains("Sent to ~v/gemini-latest at "), "{folded}");
+    assert!(
+        folded.contains("for this idea only. No earlier conversation is included."),
+        "{folded}"
+    );
+    assert!(folded.contains("Idea: a game about bees"), "{folded}");
+    assert!(
+        folded.contains("<prompt> 5 lines sent · p to show </prompt>"),
+        "{folded}"
+    );
+    assert!(!folded.contains("SYSTEM-LINE"), "{folded}");
+    assert!(folded.contains("THE-ANSWER"));
+    assert!(folded.contains("Show/hide prompt"));
+    app.update(key(KeyCode::Char('p')));
+    let open = screen(&mut app, 120, 40);
+    assert!(
+        open.contains("<prompt>") && open.contains("</prompt>"),
+        "{open}"
+    );
+    assert!(
+        open.contains("SYSTEM-LINE") && open.contains("Create the PRD"),
+        "{open}"
+    );
+    assert!(!open.contains("lines sent"));
+    app.update(key(KeyCode::Char('p')));
+    assert!(screen(&mut app, 120, 40).contains("p to show"));
+}
+
+#[test]
+fn a_failure_before_any_answer_shows_the_idea_next_to_the_error() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(0, fail())));
+    let text = screen(&mut app, 120, 40);
+    assert!(text.contains("for the idea: a game about bees"), "{text}");
+    assert!(text.contains("HTTP 500"), "{text}");
+}
+
+#[test]
+fn a_free_refusal_wait_is_shown_in_the_member_view() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Retrying("rate limited by the provider, retrying in 5 s (retry 1 of 2)".into()),
+    )));
+    let text = screen(&mut app, 120, 40);
+    assert!(
+        text.contains("rate limited by the provider, retrying in 5 s"),
+        "{text}"
+    );
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Text("words".into()))));
+    let text = screen(&mut app, 120, 40);
+    // The wait note stays in the transcript but leaves the header once words arrive.
+    assert!(text.contains("words"));
+}
+
+#[test]
+fn a_fallback_shows_in_the_tab_title_and_the_wait_is_prominent() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Retrying(
+            "OpenRouter returned HTTP 429: slow down — retrying in 5 s — attempt 2 of 3 · falls back to minimax/minimax-m4 after 3 failures".into(),
+        ),
+    )));
+    let text = screen(&mut app, 140, 40);
+    assert!(
+        text.contains("OpenRouter returned HTTP 429: slow down"),
+        "{text}"
+    );
+    assert!(text.contains("retrying in 5 s — attempt 2 of 3"), "{text}");
+    assert!(
+        text.contains("falls back to minimax/minimax-m4 after 3 failures"),
+        "{text}"
+    );
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("minimax-m4".into()),
+    )));
+    let text = screen(&mut app, 140, 40);
+    assert!(text.contains("gemini → minimax-m4"), "{text}");
+}
+
+#[test]
+fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
+    let (mut app, mut rx) = app();
+    type_text(&mut app, "idea");
+    app.update(key(KeyCode::Enter));
+    rx.try_recv().unwrap();
+    let mut q = quote();
+    q.extra = Some(QuoteLine {
+        label: "If a model fails: up to 3 tries, then minimax-m4, then muse-ember".into(),
+        model: String::new(),
+        micros: 2_500_000,
+    });
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: q,
+        skipped: vec![],
+    }));
+    let text = screen(&mut app, 140, 30);
+    assert!(
+        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember — up to $2.50 extra, approved now"),
+        "{text}"
+    );
+    assert!(text.contains("Worst-case total"));
 }

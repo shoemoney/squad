@@ -1,7 +1,7 @@
 //! The step 1 flow: price, ask, write six PRDs at once, repair format if needed, combine.
 //!
 //! The engine runs as one task. The screen sends [`Cmd`]s and receives [`Ev`]s; neither
-//! side shares state. Every provider call is sent once and never resent.
+//! side shares state. A failed call is tried up to 3 times, then on each fallback model (members only).
 use crate::{
     config::{Config, Member},
     files::OutputDir,
@@ -55,6 +55,10 @@ pub enum MemberEv {
     /// Reasoning text that just arrived.
     Think(String),
     Repairing,
+    /// A free refusal (429, 404) is being waited out; the call goes again soon.
+    Retrying(String),
+    /// This member's own model failed three times; this fallback model is being called.
+    Fallback(String),
     Done {
         text: String,
         warning: Option<String>,
@@ -68,6 +72,7 @@ pub enum MemberEv {
 
 #[derive(Clone, Debug)]
 pub enum CombineEv {
+    Retrying(String),
     Running,
     Prompt {
         label: String,
@@ -115,6 +120,53 @@ pub enum Ev {
     Combine(CombineEv),
 }
 
+/// Attempts on each model before moving on.
+const ATTEMPTS: usize = 3;
+
+/// One model a call may be sent to, with its worst-case plan.
+#[derive(Clone)]
+struct Step {
+    model: String,
+    plan: CallPlan,
+}
+struct AttemptInfo {
+    step: usize,
+    attempt: usize,
+    model: String,
+    label: String,
+}
+struct Chain {
+    result: Result<(Completion, usize), String>,
+    cost: Cost,
+}
+impl Chain {
+    fn failed(errors: Vec<String>, cost: Cost) -> Self {
+        let reason = if errors.len() == 1 {
+            errors[0].clone()
+        } else {
+            format!(
+                "{} attempts failed:\n{}",
+                errors.len(),
+                errors
+                    .iter()
+                    .enumerate()
+                    .map(|(i, e)| format!("{}. {e}", i + 1))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )
+        };
+        Self {
+            result: Err(reason),
+            cost,
+        }
+    }
+}
+
+/// `minimax/minimax-m4` is shown as `minimax-m4`.
+pub fn short_model(id: &str) -> &str {
+    id.trim_start_matches('~').rsplit('/').next().unwrap_or(id)
+}
+
 struct PendingMembers {
     idea: String,
     runs: Vec<MemberRun>,
@@ -136,7 +188,23 @@ struct PendingRetry {
     total: Micros,
 }
 
+/// Timing the engine can be told to change, for tests.
+#[derive(Clone, Copy, Debug)]
+pub struct Tuning {
+    /// The flat wait between attempts. A provider's `Retry-After` replaces it only when longer
+    /// (capped at 60 s).
+    pub retry_wait: Duration,
+}
+impl Default for Tuning {
+    fn default() -> Self {
+        Self {
+            retry_wait: Duration::from_secs(5),
+        }
+    }
+}
+
 struct Shared {
+    tuning: Tuning,
     cfg: Config,
     http: reqwest::Client,
     ledger: SharedLedger,
@@ -151,9 +219,19 @@ pub fn spawn(
     cwd: PathBuf,
     ledger: SharedLedger,
 ) -> Result<(UnboundedSender<Cmd>, UnboundedReceiver<Ev>), String> {
+    spawn_tuned(cfg, cwd, ledger, Tuning::default())
+}
+
+pub fn spawn_tuned(
+    cfg: Config,
+    cwd: PathBuf,
+    ledger: SharedLedger,
+    tuning: Tuning,
+) -> Result<(UnboundedSender<Cmd>, UnboundedReceiver<Ev>), String> {
     let (cmd_tx, mut cmd_rx) = unbounded_channel::<Cmd>();
     let (tx, rx) = unbounded_channel::<Ev>();
     let shared = Arc::new(Shared {
+        tuning,
         http: openrouter::http_client()?,
         cfg,
         ledger,
@@ -337,7 +415,10 @@ impl Shared {
         let mut runs = Vec::new();
         let mut skipped = Vec::new();
         let mut quote = Quote {
-            title: "Six PRDs, written at the same time".into(),
+            title: format!(
+                "{} written at the same time",
+                count_phrase(self.cfg.members.len())
+            ),
             ..Quote::default()
         };
         for (index, member) in self.cfg.members.iter().enumerate() {
@@ -384,7 +465,13 @@ impl Shared {
                 skipped.first().map(|(_, r)| r.as_str()).unwrap_or_default()
             ));
         }
-        let total = quote.total();
+        quote.extra = self.extra_line(
+            &catalog,
+            &runs.iter().map(|r| r.plan.clone()).collect::<Vec<_>>(),
+            chars,
+            true,
+        );
+        let total = quote.base_total();
         Ok((
             quote,
             skipped,
@@ -394,6 +481,44 @@ impl Shared {
                 total,
             },
         ))
+    }
+
+    /// The extra worst case approved up front: two more tries of each model and, when
+    /// `fallbacks`, three tries on every fallback model. Each such attempt is still held
+    /// against the daily cap one by one, as it happens.
+    fn extra_line(
+        &self,
+        catalog: &Catalog,
+        plans: &[CallPlan],
+        chars: usize,
+        fallbacks: bool,
+    ) -> Option<QuoteLine> {
+        let mut micros: Micros = plans.iter().map(|p| p.max_micros * 2).sum();
+        let mut names = Vec::new();
+        if fallbacks {
+            for model in &self.cfg.fallback_models {
+                if let Ok(plan) = catalog
+                    .priced(model)
+                    .and_then(|info| money::plan_call(info, chars))
+                {
+                    micros += plan.max_micros * ATTEMPTS as u64 * plans.len() as u64;
+                    names.push(short_model(model).to_owned());
+                }
+            }
+        }
+        let mut label = if fallbacks {
+            format!("If a model fails: up to {ATTEMPTS} tries")
+        } else {
+            format!("If the Squad Leader fails: up to {ATTEMPTS} tries, same model")
+        };
+        for name in &names {
+            label.push_str(&format!(", then {name}"));
+        }
+        (micros > 0).then_some(QuoteLine {
+            label,
+            model: String::new(),
+            micros,
+        })
     }
 
     /// Worst case for a repair: a PRD that fills the whole output allowance, read back in.
@@ -437,6 +562,7 @@ impl Shared {
                 micros: plan.max_micros,
             }],
             contingent: vec![],
+            extra: None,
         };
         if let Some(repair) = &repair {
             quote.contingent.push(QuoteLine {
@@ -445,7 +571,8 @@ impl Shared {
                 micros: repair.max_micros,
             });
         }
-        let total = quote.total();
+        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true);
+        let total = quote.base_total();
         Ok((
             quote,
             PendingRetry {
@@ -537,6 +664,135 @@ impl Shared {
         openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await
     }
 
+    /// The steps a call walks through: its own model, then each fallback that is listed and priced.
+    async fn fallback_steps(&self, chars: usize) -> Vec<Step> {
+        let Ok(catalog) = self.catalog().await else {
+            return Vec::new();
+        };
+        self.cfg
+            .fallback_models
+            .iter()
+            .filter_map(|model| {
+                let plan = catalog
+                    .priced(model)
+                    .and_then(|info| money::plan_call(info, chars))
+                    .ok()?;
+                Some(Step {
+                    model: model.clone(),
+                    plan,
+                })
+            })
+            .collect()
+    }
+
+    /// Walk `steps`: up to 3 attempts on each model, a flat wait between attempts, the next
+    /// model after three failures. Every attempt is held against the daily cap before it is
+    /// sent and settled at its real cost (its worst case when unknown). The first attempt of
+    /// the first step is already held (`prepaid`). Stops, with the reason, if the cap would be passed.
+    #[allow(clippy::too_many_arguments)]
+    async fn run_chain(
+        &self,
+        steps: &[Step],
+        system: Option<String>,
+        user: String,
+        prepaid: bool,
+        base_label: &str,
+        mut on_delta: impl FnMut(Delta),
+        on_attempt: impl Fn(AttemptInfo),
+        on_wait: impl Fn(String),
+    ) -> Chain {
+        let mut cost = Cost::default();
+        let mut errors: Vec<String> = Vec::new();
+        let fallbacks = steps.len().saturating_sub(1);
+        for (si, step) in steps.iter().enumerate() {
+            for attempt in 1..=ATTEMPTS {
+                if !(prepaid && si == 0 && attempt == 1) {
+                    let reserved = self.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                        l.reserve(step.plan.max_micros, self.cap()).map_err(|_| ())
+                    });
+                    if reserved.is_err() {
+                        errors.push(format!(
+                            "Retrying stopped. {}",
+                            self.cap_message(step.plan.max_micros)
+                        ));
+                        return Chain::failed(errors, cost);
+                    }
+                }
+                let label = match (si, attempt) {
+                    (0, 1) => base_label.to_owned(),
+                    (0, n) => format!("{base_label} · attempt {n} of {ATTEMPTS}"),
+                    (k, n) => format!(
+                        "Fallback {k} of {fallbacks}: {}, attempt {n} of {ATTEMPTS}",
+                        step.model
+                    ),
+                };
+                on_attempt(AttemptInfo {
+                    step: si,
+                    attempt,
+                    model: step.model.clone(),
+                    label,
+                });
+                let result = self
+                    .call(&step.plan, system.clone(), user.clone(), &mut on_delta)
+                    .await;
+                let spent = self.settle(step.plan.max_micros, &result);
+                cost.micros += spent.micros;
+                cost.unknown |= spent.unknown;
+                let error = match result {
+                    Ok(completion) => {
+                        return Chain {
+                            result: Ok((completion, si)),
+                            cost,
+                        };
+                    }
+                    Err(error) => error,
+                };
+                let message = self.cfg.api_key.redact(&error.message);
+                errors.push(format!("{} attempt {attempt}: {message}", step.model));
+                let lead = match error.status {
+                    Some(status) => format!("OpenRouter returned HTTP {status}: {message}"),
+                    None => message,
+                };
+                if attempt < ATTEMPTS {
+                    let wait = error
+                        .retry_after
+                        .filter(|r| *r > self.tuning.retry_wait)
+                        .unwrap_or(self.tuning.retry_wait);
+                    let hint = match steps.get(si + 1) {
+                        Some(next) if si == 0 => {
+                            format!(" · falls back to {} after {ATTEMPTS} failures", next.model)
+                        }
+                        Some(next) => {
+                            format!(" · next fallback {} after {ATTEMPTS} failures", next.model)
+                        }
+                        None if si > 0 => " · no fallbacks left after this".to_owned(),
+                        None => String::new(),
+                    };
+                    let deadline = tokio::time::Instant::now() + wait;
+                    loop {
+                        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+                        if left.is_zero() {
+                            break;
+                        }
+                        on_wait(format!(
+                            "{lead} — retrying in {} s — attempt {} of {ATTEMPTS}{hint}",
+                            left.as_secs_f64().ceil() as u64,
+                            attempt + 1
+                        ));
+                        tokio::time::sleep(left.min(Duration::from_secs(1))).await;
+                    }
+                } else if let Some(next) = steps.get(si + 1) {
+                    on_wait(format!(
+                        "{lead} — {ATTEMPTS} attempts failed, switching to fallback {} of {fallbacks}: {}",
+                        si + 1,
+                        next.model
+                    ));
+                }
+            }
+        }
+        Chain::failed(errors, cost)
+    }
+
     async fn run_member(
         self: Arc<Self>,
         run: MemberRun,
@@ -552,31 +808,50 @@ impl Shared {
         };
         send(MemberEv::Running);
         let repair_hold = run.repair.as_ref().map_or(0, |plan| plan.max_micros);
-        send(MemberEv::Prompt {
-            label: label.to_owned(),
+        let chars = system.chars().count() + user.chars().count();
+        let mut steps = vec![Step {
             model: run.member.model.clone(),
-            system: Some(system.clone()),
-            user: user.clone(),
-        });
-        let result = self
-            .call(&run.plan, Some(system), user, |delta| {
-                send_delta(
-                    &delta,
-                    |t| send(MemberEv::Text(t)),
-                    |t| send(MemberEv::Think(t)),
-                );
-            })
+            plan: run.plan.clone(),
+        }];
+        steps.extend(self.fallback_steps(chars).await);
+        let chain = self
+            .run_chain(
+                &steps,
+                Some(system.clone()),
+                user.clone(),
+                true,
+                label,
+                |delta| {
+                    send_delta(
+                        &delta,
+                        |t| send(MemberEv::Text(t)),
+                        |t| send(MemberEv::Think(t)),
+                    );
+                },
+                |info| {
+                    if info.step > 0 && info.attempt == 1 {
+                        send(MemberEv::Fallback(short_model(&info.model).to_owned()));
+                    }
+                    send(MemberEv::Prompt {
+                        label: info.label,
+                        model: info.model,
+                        system: Some(system.clone()),
+                        user: user.clone(),
+                    });
+                },
+                |note| send(MemberEv::Retrying(note)),
+            )
             .await;
-        let mut cost = self.settle(run.plan.max_micros, &result);
-        let completion = match result {
-            Ok(completion) => completion,
-            Err(error) => {
+        let mut cost = chain.cost;
+        let (completion, via) = match chain.result {
+            Ok((completion, step)) => (
+                completion,
+                (step > 0).then(|| short_model(&steps[step].model).to_owned()),
+            ),
+            Err(reason) => {
                 // The repair hold was never needed.
                 self.release(repair_hold);
-                send(MemberEv::Failed {
-                    reason: self.cfg.api_key.redact(&error.message),
-                    cost,
-                });
+                send(MemberEv::Failed { reason, cost });
                 return;
             }
         };
@@ -584,7 +859,7 @@ impl Shared {
         let mut warning = completion
             .truncated()
             .then(|| "The model hit its output limit, so this PRD may be cut off.".to_owned());
-        let path = folder.member_file(&run.member.nick);
+        let path = folder.member_file(&run.member.nick, via.as_deref());
         // The PRD lands now: save it before any repair.
         if folder.save(&path, &text).is_err() {
             warning = Some("Squad could not save this PRD to disk.".into());
@@ -609,26 +884,40 @@ impl Shared {
             (false, Some(plan)) => {
                 send(MemberEv::Repairing);
                 let message = prompts::format_repair_message(&text);
-                send(MemberEv::Prompt {
-                    label: "Format repair".to_owned(),
+                let mut repair_steps = vec![Step {
                     model: self.cfg.format_model.clone(),
-                    system: None,
-                    user: message.clone(),
-                });
-                let result = self
-                    .call(&plan, None, message, |delta| {
-                        send_delta(
-                            &delta,
-                            |t| send(MemberEv::Text(t)),
-                            |t| send(MemberEv::Think(t)),
-                        );
-                    })
+                    plan,
+                }];
+                repair_steps.extend(self.fallback_steps(message.chars().count()).await);
+                let chain = self
+                    .run_chain(
+                        &repair_steps,
+                        None,
+                        message.clone(),
+                        true,
+                        "Format repair",
+                        |delta| {
+                            send_delta(
+                                &delta,
+                                |t| send(MemberEv::Text(t)),
+                                |t| send(MemberEv::Think(t)),
+                            );
+                        },
+                        |info| {
+                            send(MemberEv::Prompt {
+                                label: info.label,
+                                model: info.model,
+                                system: None,
+                                user: message.clone(),
+                            });
+                        },
+                        |note| send(MemberEv::Retrying(note)),
+                    )
                     .await;
-                let repair_cost = self.settle(repair_hold, &result);
-                cost.micros += repair_cost.micros;
-                cost.unknown |= repair_cost.unknown;
-                match result {
-                    Ok(repaired) => {
+                cost.micros += chain.cost.micros;
+                cost.unknown |= chain.cost.unknown;
+                match chain.result {
+                    Ok((repaired, _)) => {
                         let repaired_text = repaired.text.trim().to_owned();
                         if repaired.truncated()
                             || !prompts::repair_keeps_content(&text, &repaired_text)
@@ -660,13 +949,12 @@ impl Shared {
                             }
                         }
                     }
-                    Err(error) => {
+                    Err(reason) => {
                         warning = Some(join_warning(
                             warning,
                             format!(
-                                "Missing sections {}. Format repair failed ({}); the original was kept.",
-                                list(&missing),
-                                self.cfg.api_key.redact(&error.message)
+                                "Missing sections {}. Format repair failed ({reason}); the original was kept.",
+                                list(&missing)
                             ),
                         ));
                     }
@@ -715,7 +1003,10 @@ impl Shared {
                 micros: plan.max_micros,
             }],
             contingent: vec![],
+            extra: None,
         };
+        let mut quote = quote;
+        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), 0, false);
         Ok((quote, PendingCombine { plan, user }))
     }
 
@@ -730,17 +1021,18 @@ impl Shared {
         };
         send(CombineEv::Running);
         let system = prompts::system_message();
-        send(CombineEv::Prompt {
-            label: "Combining into the Ultimate PRD".to_owned(),
+        let step = Step {
             model: self.cfg.leader.clone(),
-            system: Some(system.clone()),
-            user: prepared.user.clone(),
-        });
-        let result = self
-            .call(
-                &prepared.plan,
-                Some(system),
+            plan: prepared.plan.clone(),
+        };
+        // The leader is tried up to three times and has no fallback.
+        let chain = self
+            .run_chain(
+                &[step],
+                Some(system.clone()),
                 prepared.user.clone(),
+                true,
+                "Combining into the Ultimate PRD",
                 |delta| {
                     send_delta(
                         &delta,
@@ -748,11 +1040,20 @@ impl Shared {
                         |t| send(CombineEv::Think(t)),
                     );
                 },
+                |info| {
+                    send(CombineEv::Prompt {
+                        label: info.label,
+                        model: info.model,
+                        system: Some(system.clone()),
+                        user: prepared.user.clone(),
+                    });
+                },
+                |note| send(CombineEv::Retrying(note)),
             )
             .await;
-        let cost = self.settle(prepared.plan.max_micros, &result);
-        match result {
-            Ok(completion) => {
+        let cost = chain.cost;
+        match chain.result {
+            Ok((completion, _)) => {
                 let text = completion.text.trim().to_owned();
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
@@ -771,10 +1072,7 @@ impl Shared {
                     path,
                 });
             }
-            Err(error) => send(CombineEv::Failed {
-                reason: self.cfg.api_key.redact(&error.message),
-                cost,
-            }),
+            Err(reason) => send(CombineEv::Failed { reason, cost }),
         }
     }
 }
@@ -787,6 +1085,18 @@ fn send_delta(delta: &Delta, text: impl FnOnce(String), think: impl FnOnce(Strin
     if !delta.text.is_empty() {
         text(delta.text.clone());
     }
+}
+
+/// "Four PRDs", "Six PRDs", "One PRD": the real member count in words.
+fn count_phrase(n: usize) -> String {
+    const WORDS: [&str; 13] = [
+        "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+        "Eleven", "Twelve",
+    ];
+    let word = WORDS
+        .get(n)
+        .map_or_else(|| n.to_string(), |w| (*w).to_owned());
+    format!("{word} {}", if n == 1 { "PRD" } else { "PRDs" })
 }
 
 fn list(numbers: &[usize]) -> String {

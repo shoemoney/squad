@@ -119,11 +119,15 @@ pub enum State {
 pub struct Pane {
     pub transcript: Transcript,
     pub view: ViewState,
+    /// "rate limited by the provider, retrying in 5 s": shown until the call moves on.
+    pub retry: Option<String>,
 }
 
 #[derive(Clone, Debug)]
 pub struct MemberView {
     pub member: Member,
+    /// The fallback model that is writing this PRD after the member's own model failed.
+    pub via: Option<String>,
     pub state: State,
     pub pane: Pane,
 }
@@ -171,6 +175,8 @@ pub struct App {
     pub folder: Option<PathBuf>,
     pub quote: Option<PendingQuote>,
     pub notice: Option<String>,
+    /// Sent prompts are folded to one line until `p` opens them; shared by every transcript.
+    pub show_prompt: bool,
     reader: Option<Reader>,
     clock: Duration,
     pub quit: bool,
@@ -189,6 +195,7 @@ impl App {
                 .into_iter()
                 .map(|member| MemberView {
                     member,
+                    via: None,
                     state: State::Waiting,
                     pane: Pane::default(),
                 })
@@ -199,6 +206,7 @@ impl App {
             folder: None,
             quote: None,
             notice: None,
+            show_prompt: false,
             reader: None,
             clock: Duration::ZERO,
             quit: false,
@@ -358,7 +366,17 @@ impl App {
                             .begin(&label, &model, system.as_deref(), &user);
                         return;
                     }
+                    MemberEv::Fallback(model) => {
+                        view.via = Some(model);
+                        return;
+                    }
+                    MemberEv::Retrying(note) => {
+                        view.pane.transcript.note(false, &note);
+                        view.pane.retry = Some(note);
+                        return;
+                    }
                     MemberEv::Text(text) => {
+                        view.pane.retry = None;
                         view.pane.transcript.answer(&text);
                         bump_member(&view.state, now, |p| p.chars += text.chars().count())
                     }
@@ -372,6 +390,7 @@ impl App {
                         warning,
                         cost,
                     } => {
+                        view.pane.retry = None;
                         if let Some(w) = &warning {
                             view.pane.transcript.note(false, w);
                         }
@@ -383,6 +402,7 @@ impl App {
                         }
                     }
                     MemberEv::Failed { reason, cost } => {
+                        view.pane.retry = None;
                         if !view.pane.transcript.is_empty() {
                             view.pane.transcript.note(true, &reason);
                         }
@@ -409,7 +429,13 @@ impl App {
                             .begin(&label, &model, system.as_deref(), &user);
                         return;
                     }
+                    CombineEv::Retrying(note) => {
+                        pane.transcript.note(false, &note);
+                        pane.retry = Some(note);
+                        return;
+                    }
                     CombineEv::Text(text) => {
+                        pane.retry = None;
                         pane.transcript.answer(&text);
                         bump_combine(&self.combine, now, |p| p.chars += text.chars().count())
                     }
@@ -423,6 +449,7 @@ impl App {
                         cost,
                         path,
                     } => {
+                        pane.retry = None;
                         if let Some(w) = &warning {
                             pane.transcript.note(false, w);
                         }
@@ -434,6 +461,7 @@ impl App {
                         }
                     }
                     CombineEv::Failed { reason, cost } => {
+                        pane.retry = None;
                         if !pane.transcript.is_empty() {
                             pane.transcript.note(true, &reason);
                         }
@@ -451,6 +479,7 @@ impl App {
     fn reset_members(&mut self) {
         for member in &mut self.members {
             member.state = State::Waiting;
+            member.via = None;
             member.pane = Pane::default();
         }
         self.combine = CombineState::Idle;
@@ -609,6 +638,7 @@ impl App {
             {
                 self.send(Cmd::PrepareRetry(self.tab));
             }
+            KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('n') if !self.busy() => {
                 self.reset_members();
@@ -928,6 +958,19 @@ impl App {
                 ),
             ]));
         }
+        if let Some(extra) = &quote.extra {
+            lines.push(Line::from(vec![
+                Span::styled(extra.label.clone(), theme.accent()),
+                Span::raw(format!(
+                    " — {} extra, approved now",
+                    money_or_free(extra.micros)
+                )),
+            ]));
+            lines.push(Line::styled(
+                "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
+                theme.quiet_chrome(),
+            ));
+        }
         for (nick, reason) in &skipped {
             lines.push(Line::from(vec![
                 Span::styled(format!("{nick:<name_width$}  "), theme.warning()),
@@ -983,7 +1026,11 @@ impl App {
             State::Done { .. } => ("✓", theme.success()),
             State::Failed { .. } => ("×", theme.error()),
         };
-        (format!("{glyph} {}", view.member.nick), style)
+        let name = match &view.via {
+            Some(via) => format!("{} → {via}", view.member.nick),
+            None => view.member.nick.clone(),
+        };
+        (format!("{glyph} {name}"), style)
     }
 
     fn draw_results(&mut self, area: Rect, buf: &mut Buffer) {
@@ -993,6 +1040,7 @@ impl App {
             ("Enter", "Open PRD"),
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
             ("End", "Follow live"),
+            ("p", "Show/hide prompt"),
             ("r", "Retry failed"),
             ("n", "New idea"),
             ("q", "Quit"),
@@ -1219,6 +1267,8 @@ impl App {
             thinking: theme.quiet_chrome(),
             error: theme.error(),
             warning: theme.warning(),
+            prompt: theme.quiet_chrome(),
+            show_prompt: self.show_prompt,
         };
         let text_h = usize::from(inner.height - 1);
         let width = usize::from(inner.width);
@@ -1321,7 +1371,7 @@ impl App {
                             String::new()
                         }),
                     ]),
-                    "Enter: price a new attempt. It is never resent automatically.",
+                    "Enter: price a new attempt (it was already tried 3 times).",
                 ),
             };
             lines.push(status);
@@ -1399,6 +1449,14 @@ impl App {
             };
             lines.push(who(status));
             lines.push(Line::styled(hint, theme.chrome()));
+        }
+        let pane = if self.tab == self.combine_tab() {
+            &self.combine_pane
+        } else {
+            &self.members[self.tab].pane
+        };
+        if let Some(retry) = &pane.retry {
+            last = Some(Line::styled(retry.clone(), theme.warning()));
         }
         if let Some(notice) = &self.notice {
             last = Some(Line::styled(notice.clone(), theme.warning()));
@@ -1479,13 +1537,13 @@ impl App {
                 }
                 CombineState::Failed { reason, cost } => {
                     lines.push(Line::styled("× The combine failed", theme.error()));
-                    lines.push(Line::raw(reason.clone()));
+                    lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
                     if cost.micros > 0 {
                         lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
                     }
                     lines.push(Line::raw(""));
                     lines.push(Line::raw(
-                        "It was not resent automatically. Press Enter to price a new attempt.",
+                        "It was already tried 3 times. Press Enter to price a new attempt.",
                     ));
                 }
             }
@@ -1539,12 +1597,12 @@ impl App {
             }
             State::Failed { reason, cost } => {
                 lines.push(Line::styled("× This member failed", theme.error()));
-                lines.push(Line::raw(reason.clone()));
+                lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
                 if cost.micros > 0 {
                     lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
                 }
                 lines.push(Line::raw(
-                    "The others are not affected. Nothing is resent automatically.",
+                    "The others are not affected. Every attempt and fallback was tried first.",
                 ));
                 lines.push(Line::styled(
                     "r: retry this model. Its worst-case price is shown first and nothing is sent until you approve.",

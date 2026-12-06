@@ -1,7 +1,7 @@
 //! OpenRouter: the model listing with prices, and one streaming chat call.
 //!
-//! A call is sent exactly once. Nothing here retries or resends: when an outcome
-//! is unknown the call may have been billed, and the caller is told so.
+//! One streaming call per function call. Nothing here retries: the engine decides whether to
+//! try again, and an unknown outcome is reported as possibly billed so it can be counted.
 use crate::config::Config;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
@@ -242,6 +242,10 @@ pub struct CallError {
     pub sent: Sent,
     /// Dollars reported before the failure, when OpenRouter said.
     pub usage: Option<Usage>,
+    /// The HTTP status of a refusal, when there was one.
+    pub status: Option<u16>,
+    /// The provider's `Retry-After`, when it gave one.
+    pub retry_after: Option<Duration>,
 }
 impl CallError {
     fn new(message: impl Into<String>, sent: Sent) -> Self {
@@ -249,6 +253,8 @@ impl CallError {
             message: message.into(),
             sent,
             usage: None,
+            status: None,
+            retry_after: None,
         }
     }
     pub fn may_have_billed(&self) -> bool {
@@ -266,6 +272,14 @@ impl Delta {
     pub fn is_empty(&self) -> bool {
         self.text.is_empty() && self.reasoning.is_empty()
     }
+}
+
+/// The numeric `code` of an error object, when it has one.
+fn error_code(error: &Value) -> Option<u16> {
+    error["code"]
+        .as_u64()
+        .or_else(|| error["code"].as_str().and_then(|c| c.parse().ok()))
+        .and_then(|c| u16::try_from(c).ok())
 }
 
 /// What OpenRouter said went wrong, as plainly as it said it: status, message, the
@@ -359,16 +373,24 @@ pub async fn stream_chat(
     };
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
+        let retry_after = response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map(|s| Duration::from_secs(s.min(60)));
         let body = response.text().await.unwrap_or_default();
         let body: String = body.chars().take(4000).collect();
-        return Err(CallError::new(
-            http_failure(status, &body, config),
-            Sent::Refused,
-        ));
+        let mut failure = CallError::new(http_failure(status, &body, config), Sent::Refused);
+        failure.status = Some(status);
+        failure.retry_after = retry_after;
+        return Err(failure);
     }
     let mut completion = Completion::default();
     let mut buffer = Vec::<u8>::new();
     let mut done = false;
+    // True once any answer or reasoning text has streamed; keep-alives do not count.
+    let mut any_output = false;
     let mut stream = response.bytes_stream();
     while !done {
         let remaining = total.saturating_sub(started.elapsed());
@@ -424,10 +446,18 @@ pub async fn stream_chat(
                 if !fresh.is_empty() {
                     on_delta(std::mem::take(&mut fresh));
                 }
+                // A 429 or 404 that arrives before any streamed text is a refusal: free.
+                let code = error_code(error);
+                if !any_output && matches!(code, Some(429 | 404)) {
+                    let mut failure = CallError::new(detail, Sent::Refused);
+                    failure.status = code;
+                    return Err(failure);
+                }
                 let mut failure = CallError::new(
                     format!("{detail} The call may have been billed."),
                     Sent::Unknown,
                 );
+                failure.status = code;
                 failure.usage = completion.usage.clone();
                 return Err(failure);
             }
@@ -436,11 +466,13 @@ pub async fn stream_chat(
             }
             let choice = &value["choices"][0];
             if let Some(text) = choice["delta"]["content"].as_str() {
+                any_output |= !text.is_empty();
                 completion.text.push_str(text);
                 fresh.text.push_str(text);
             }
             for key in ["reasoning", "reasoning_content"] {
                 if let Some(thought) = choice["delta"][key].as_str() {
+                    any_output |= !thought.is_empty();
                     fresh.reasoning.push_str(thought);
                 }
             }

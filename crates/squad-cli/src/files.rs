@@ -28,8 +28,14 @@ impl OutputDir {
             }
         }
     }
-    pub fn member_file(&self, nick: &str) -> PathBuf {
-        self.path.join(format!("{}-{nick}.prd.md", self.name))
+    /// `<idea>-<member>.prd.md`, or `<idea>-<member>-via-<fallback>.prd.md` when a fallback model wrote it.
+    pub fn member_file(&self, nick: &str, via: Option<&str>) -> PathBuf {
+        match via {
+            Some(via) => self
+                .path
+                .join(format!("{}-{nick}-via-{via}.prd.md", self.name)),
+            None => self.path.join(format!("{}-{nick}.prd.md", self.name)),
+        }
     }
     pub fn ultimate_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate.prd.md", self.name))

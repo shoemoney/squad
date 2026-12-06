@@ -6,7 +6,11 @@ Status: spec. Starts only after the step 1 close-out below is merged. One step a
 
 1. Price screen title says the real member count ("Four PRDs…", "Six PRDs…"), never a fixed "Six".
 2. A refusal that arrives as an HTTP error before any streamed byte (429 rate limit, 404 no endpoint) is a definite no-charge: count $0, not "up to $X, may have been billed".
-3. Those definite no-charge refusals are retried automatically, at most twice, after the provider's Retry-After or 5 s then 15 s, and the member view says so ("rate limited by the provider, retrying in 5 s"). Anything that may have been billed is still never resent automatically. Seen live: DeepSeek Flash got HTTP 429 on 2 of 2 runs on 2026-12-06 while the identical single request succeeded.
+3. **A failed member call never ends as an empty failed tab** (Jeremy's decision, 2026-12-06; replaces "never resend a possibly-billed call" for model calls). On any failure (HTTP error, 429, 5xx, dropped stream, timeout, cut-off or empty answer) the same model is tried again, up to 3 attempts in all, with a flat 5 s wait between attempts (a provider `Retry-After` replaces it only when longer, capped at 60 s). The member view shows OpenRouter's real status and error text and a countdown: `OpenRouter returned HTTP 429: <message> — retrying in 5 s — attempt 2 of 3 · falls back to minimax/minimax-m4 after 3 failures`.
+4. After 3 failures the member falls back, in order, to the models in `SQUAD_FALLBACK_MODELS` (default `minimax/minimax-m4,meta/muse-ember`), each also up to 3 attempts with the same messages (`Fallback 1 of 2: minimax/minimax-m4, attempt 1 of 3`). The tab shows `deepseek → minimax-m4`; the file is `<idea>-<member>-via-<fallback>.prd.md`; the PRD is used like any other. The tab ends failed only when every attempt of every fallback failed, and then lists each attempt's error.
+5. The same retry-then-fallback applies to the format repair call and, in step 2, to member attacks. The Squad Leader (combine and the step 2 ruling) is tried up to 3 times on the same model and has no fallback.
+6. Money: every attempt is held against the daily cap before it is sent and counted at its real cost (its worst case when unknown). The price screen adds a line `If a model fails: up to 3 tries, then minimax-m4, then muse-ember — up to $X extra, approved now` (X is the worst case of all retries and fallbacks). Retrying stops, with the reason shown, if the daily cap would be passed.
+7. Every transcript starts with `Sent to <model> at HH:MM for this idea only. No earlier conversation is included.` and the idea's first line; the sent prompt sits between `<prompt>` and `</prompt>`, faded and folded to one line (`p` shows or hides it); a call that fails before any answer keeps the idea beside the error.
 
 ## What step 2 is
 
@@ -72,7 +76,7 @@ Never ask a question.
 
 ## Settings
 
-Same as step 1: up to 64,000 output tokens, medium effort, time limits scale with the allowance, all text visible, prices shown before spending, nothing that may have been billed is resent automatically. Expected cost on the default team: about $2.50-3 per round, about 10 minutes.
+Same as step 1: up to 64,000 output tokens, medium effort, time limits scale with the allowance, all text visible, prices shown before spending, every failed attempt is retried and falls back as in the close-out, each counted against the daily cap. Expected cost on the default team: about $2.50-3 per round, about 10 minutes.
 
 ## Definition of done
 

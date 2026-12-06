@@ -63,12 +63,24 @@ pub enum Reply {
     MidError(String, Value),
     /// Answer with this HTTP status and this error body.
     Http(u16, Value),
+    /// Answer with this HTTP status, error body and a `Retry-After` of this many seconds.
+    HttpAfter(u16, Value, u64),
+    /// The first `n` requests get the first reply, every later one the second.
+    FailThen(Box<Reply>, usize, Box<Reply>),
 }
 
 pub struct Behavior {
     pub reply: Reply,
     pub delay_ms: u64,
     pub cost: Option<f64>,
+    pub hits: usize,
+}
+
+/// An answer chosen by what the prompt says, ahead of the per-model behaviour.
+pub struct Rule {
+    pub model: Option<String>,
+    pub marker: String,
+    pub behavior: Behavior,
 }
 
 #[derive(Default)]
@@ -76,6 +88,7 @@ struct State {
     bodies: Mutex<Vec<Value>>,
     behaviors: Mutex<HashMap<String, Behavior>>,
     repair: Mutex<Option<Reply>>,
+    rules: Mutex<Vec<Rule>>,
     in_flight: AtomicUsize,
     peak: AtomicUsize,
     listing: Mutex<Value>,
@@ -129,8 +142,22 @@ impl OfflineServer {
                 reply,
                 delay_ms,
                 cost,
+                hits: 0,
             },
         );
+    }
+    /// Answer any request (to `model`, or any model) whose user message contains `marker`.
+    pub fn answer_when(&self, model: Option<&str>, marker: &str, reply: Reply, cost: Option<f64>) {
+        self.state.rules.lock().unwrap().push(Rule {
+            model: model.map(str::to_owned),
+            marker: marker.to_owned(),
+            behavior: Behavior {
+                reply,
+                delay_ms: 0,
+                cost,
+                hits: 0,
+            },
+        });
     }
     /// What a format-repair call (to any model) answers.
     pub fn repair_with(&self, reply: Reply) {
@@ -205,7 +232,24 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
     state.bodies.lock().unwrap().push(body);
     let now = state.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
     state.peak.fetch_max(now, Ordering::SeqCst);
-    let (reply, delay, cost) = if user.starts_with("The PRD below must use exactly") {
+    let ruled = {
+        let mut rules = state.rules.lock().unwrap();
+        rules
+            .iter_mut()
+            .find(|r| user.contains(&r.marker) && r.model.as_deref().is_none_or(|m| m == model))
+            .map(|r| {
+                let hit = r.behavior.hits;
+                r.behavior.hits += 1;
+                (
+                    resolve(&r.behavior.reply, hit),
+                    r.behavior.delay_ms,
+                    r.behavior.cost,
+                )
+            })
+    };
+    let (reply, delay, cost) = if let Some(ruled) = ruled {
+        ruled
+    } else if user.starts_with("The PRD below must use exactly") {
         let reply = state
             .repair
             .lock()
@@ -214,8 +258,12 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
             .unwrap_or(Reply::Text(full_prd("Repaired", 130)));
         (reply, 0, Some(0.0001))
     } else {
-        match state.behaviors.lock().unwrap().get(&model) {
-            Some(b) => (b.reply.clone(), b.delay_ms, b.cost),
+        match state.behaviors.lock().unwrap().get_mut(&model) {
+            Some(b) => {
+                let hit = b.hits;
+                b.hits += 1;
+                (resolve(&b.reply, hit), b.delay_ms, b.cost)
+            }
             None => (Reply::Text(full_prd(&model, 260)), 0, Some(0.01)),
         }
     };
@@ -223,11 +271,20 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
         tokio::time::sleep(Duration::from_millis(delay)).await;
     }
     let cut = matches!(reply, Reply::Cut(_));
+    let reply_after = match &reply {
+        Reply::HttpAfter(_, _, secs) => Some(*secs),
+        _ => None,
+    };
     match reply {
-        Reply::Http(code, error) => {
+        Reply::FailThen(..) => unreachable!("resolved above"),
+        Reply::Http(code, error) | Reply::HttpAfter(code, error, _) => {
             let body = json!({ "error": error }).to_string();
+            let after = match &reply_after {
+                Some(secs) => format!("retry-after: {secs}\r\n"),
+                None => String::new(),
+            };
             let reply = format!(
-                "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\n{after}content-length: {}\r\nconnection: close\r\n\r\n{body}",
                 body.len()
             );
             let _ = socket.write_all(reply.as_bytes()).await;
@@ -288,6 +345,12 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
         }
     }
     state.in_flight.fetch_sub(1, Ordering::SeqCst);
+}
+fn resolve(reply: &Reply, hit: usize) -> Reply {
+    match reply {
+        Reply::FailThen(first, n, then) => resolve(if hit < *n { first } else { then }, hit),
+        other => other.clone(),
+    }
 }
 async fn reply_tail(socket: &mut tokio::net::TcpStream, cost: Option<f64>) -> std::io::Result<()> {
     let mut usage = json!({"prompt_tokens": 100, "completion_tokens": 200});
