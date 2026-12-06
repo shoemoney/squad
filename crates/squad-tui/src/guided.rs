@@ -801,9 +801,10 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                 );
                 lines.push("> Enter: choose a roster (recommended) · Esc back".into());
             } else if m == "$tournament" && app.input.text().trim().is_empty() {
+                let available = app.session.snapshot.context.roster.len();
+                let take = available.min(squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE);
                 lines.push(format!(
-                    "> Enter: first {} available (recommended) · type all, numbers or names",
-                    squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE
+                    "> Enter: first {take} available (recommended) · type all, numbers or names",
                 ));
             } else if app.input.text().trim().is_empty() {
                 lines.push(

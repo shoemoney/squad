@@ -350,6 +350,14 @@ pub fn render_scan_consent_with_default(
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::styled(estimate, theme.quiet_chrome()),
+        ratatui::text::Line::styled(
+            if include_paid {
+                "Enter and a spend real money at once, up to the worst case above. f is free."
+            } else {
+                "a spends real money at once, up to the worst case above. f is free and safe."
+            },
+            theme.warning(),
+        ),
         ratatui::text::Line::from(
             "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
         ),

@@ -534,7 +534,7 @@ fn threshold_relation(size: (u16, u16)) {
         .collect();
     let plain = unbordered.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        plain.contains("ceiling $0.010002 is above your $0.010001 confirmation limit"),
+        plain.contains("ceiling $0.010002 is above your $0.010001 contest confirmation limit"),
         "{screen}"
     );
     assert_eq!(app.cost_review(), Some(&frozen));

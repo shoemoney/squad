@@ -404,7 +404,7 @@ squad-store/src/work.rs|07a2308989d5b530|1
 squad-store/src/writer.rs|06571bb037e28432|1
 squad-tui/src/accessibility.rs|96486e179c0c0667|1
 squad-tui/src/actions.rs|d91df45931976ae3|1
-squad-tui/src/app.rs|040280d538d65a6a|1
+squad-tui/src/app.rs|6dfdc3e5468fa1d8|1
 squad-tui/src/app/prd_retirement.rs|dc7080c17909ad72|1
 squad-tui/src/clipboard.rs|a18cb92df276afe1|1
 squad-tui/src/composed.rs|75f4140bfee97901|1
@@ -454,8 +454,8 @@ squad-tui/src/fx/tournament.rs|f20f920fc967c95d|1
 squad-tui/src/fx/trace.rs|6d33a8102b5ff8c1|1
 squad-tui/src/fx/tune.rs|d98a4012efbb25a3|1
 squad-tui/src/fx/verdict.rs|aa1d08fb0f5e191f|1
-squad-tui/src/guided.rs|a674685b072a0d0c|1
-squad-tui/src/guided_chain_review.rs|aa1c247787f74062|1
+squad-tui/src/guided.rs|a679f7e24f9bde3e|1
+squad-tui/src/guided_chain_review.rs|632cb4f0fb1e5ba4|1
 squad-tui/src/help/bindings.rs|44116cf3ec0b9309|1
 squad-tui/src/help/content/errors.rs|b026658b1f9b3943|1
 squad-tui/src/help/content/guided.rs|653989aec8a3c19f|1
@@ -512,7 +512,7 @@ squad-tui/src/theme/picker.rs|9b1219ce267f9205|1
 squad-tui/src/tournament_scrollback.rs|5bc817158d5f5f0e|1
 squad-tui/src/transcript.rs|171fa53fcef04c58|1
 squad-tui/src/typeahead.rs|d398cab6449b3170|1
-squad-tui/src/ui.rs|76ad6de7d97b2013|1
+squad-tui/src/ui.rs|eb4acd4b92a2ede0|1
 squad-tui/src/ui_fx.rs|55f6c5ef8b0f01df|1
 squad-tui/src/upgrade_notice.rs|229125787df75b47|1
 squad-tui/src/upgrade_notice/plain.rs|6cf249397c66cd84|1
@@ -543,7 +543,7 @@ squad-tui/src/widgets/negotiate.rs|5e27d2a5330fbbbc|1
 squad-tui/src/widgets/palette.rs|0314ceb809d9ce5d|1
 squad-tui/src/widgets/participants.rs|d184544fe53eb59d|1
 squad-tui/src/widgets/pick.rs|a36be99c90cf0b27|1
-squad-tui/src/widgets/preflight.rs|40340d65a83a786b|1
+squad-tui/src/widgets/preflight.rs|ebdcf197e899a03e|1
 squad-tui/src/widgets/probe.rs|9537230d9602225c|1
 squad-tui/src/widgets/rank.rs|e037da6ec6eb2d05|1
 squad-tui/src/widgets/readback.rs|3bab4858ebd1d6d1|1
@@ -557,4 +557,4 @@ squad-tui/src/widgets/trace.rs|ba478eac62ba991f|1
 squad-tui/src/widgets/transcript.rs|c3c926e2f922847f|1
 squad-tui/src/widgets/tune.rs|d207f448f9cf65bd|1
 squad-tui/src/widgets/verdict.rs|1f2a961041ff1309|1
-squad-tui/src/wizard.rs|edcbebf7a87bfd44|1
+squad-tui/src/wizard.rs|67ec3953dd1e0ad0|1

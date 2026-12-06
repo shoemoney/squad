@@ -1088,7 +1088,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
         let id = review.disclosure_id();
-        if crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut()) {
+        if crate::guided_chain_review::render(
+            review,
+            &theme,
+            rect,
+            frame.buffer_mut(),
+            app.confirmation_limit_usd,
+        ) {
             app.mark_price_drawn(id);
         }
     }

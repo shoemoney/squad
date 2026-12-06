@@ -7,6 +7,18 @@ use ratatui::{
 };
 use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
+/// Contests (Tournament, Attack, Patch, Nancy, PRD...) and debates are gated by
+/// `SQUAD_DEBATE_CONFIRM_USD`, not by the ordinary-question `SQUAD_CONFIRM_USD`.
+pub const CONTEST_LIMIT_ENV: &str = "SQUAD_DEBATE_CONFIRM_USD";
+
+pub fn limit_display(limit: f64) -> String {
+    if limit.is_finite() && limit > 0.0 {
+        human_usd(limit, MoneyRounding::Up)
+    } else {
+        "not set".into()
+    }
+}
+
 /// The spending ledger belongs to one session store, with a local-day reset.
 pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
 #[derive(Debug, Clone)]
@@ -191,10 +203,12 @@ impl PreflightView {
                 || limit_display != human_usd(limit, MoneyRounding::Up)
             {
                 format!(
-                    "Y approval needed: ceiling {ceiling_display} is above your {limit_display} confirmation limit."
+                    "Y approval needed: ceiling {ceiling_display} is above your {limit_display} contest confirmation limit ({CONTEST_LIMIT_ENV})."
                 )
             } else {
-                format!("Y approval needed: above your {limit_display} confirmation limit.")
+                format!(
+                    "Y approval needed: above your {limit_display} contest confirmation limit ({CONTEST_LIMIT_ENV})."
+                )
             }
         } else if self.tournament() && self.confirmation_required() {
             "This Tournament requires explicit approval. Y approves this exact plan. Enter goes back.".into()

@@ -11,10 +11,10 @@ expression: visible
 │ Paid option only: about $0.10 at most. Session limit: $5.00. Applies to this │
 │ session only; resets each local calendar day. New sessions have separate     │
 │ ledgers.                                                                     │
+│ a spends real money at once, up to the worst case above. f is free and safe. │
 │ Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.            │
 │                                                                              │
 │ No paid model is called unless you choose a.                                 │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

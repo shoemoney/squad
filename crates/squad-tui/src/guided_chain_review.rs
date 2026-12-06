@@ -297,6 +297,7 @@ pub fn render(
     theme: &crate::theme::Theme,
     area: Rect,
     buffer: &mut Buffer,
+    limit_usd: f64,
 ) -> bool {
     let footer = [
         if review.enter_runs {
@@ -347,16 +348,6 @@ pub fn render(
             human_usd(review.forecast.remaining_usd, MoneyRounding::Down),
         ]
     };
-    let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
-        Some(_) => format!(
-            "Session remaining {} · full path at most {}.",
-            full_prices[1], full_prices[0]
-        ),
-        None => format!(
-            "Session remaining {}. This roster cannot quote the full path.",
-            human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
-        ),
-    })];
     let PendingPreflight::Contest(plan) = &review.plan else {
         return false;
     };
@@ -386,48 +377,76 @@ pub fn render(
         .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(worst_case))
         .and_then(|index| linked.as_ref()?.0.get(index))
         .unwrap_or(&prices[1]);
-    lines.insert(
-        0,
-        Line::raw(format!(
-            "Tournament: Likely {}; at most {}",
-            prices[0], ceiling
-        )),
-    );
-    let view = crate::widgets::preflight::PreflightView {
-        plan: review.plan.clone(),
-        pending: false,
-    };
-    let breakdown = view.breakdown();
-    let field = plan.settings["defaultField"].is_object();
-    let compact_field = field && area.height <= 24;
-    let breakdown = if field {
-        // The separate field controls show the default and available
-        // member counts. Keep the call breakdown and fallback allowance.
-        breakdown
-            .split_once(" · default:")
-            .map_or(breakdown.as_str(), |(calls, _)| calls)
-            .replace("Participants judging", "Peer voting")
-            .replace("honorary judge only if needed", "judge fallback")
-            .replace("reserved attempts", "reserved calls")
-    } else {
-        breakdown
-    };
-    lines.insert(1, Line::raw(breakdown));
-    if field {
-        let members = plan
-            .participants
-            .iter()
-            .map(squad_protocol::MemberNick::as_str)
-            .collect::<Vec<_>>()
-            .join(", ");
-        lines.insert(2, Line::raw(format!("Members: {members}")));
-    }
-    lines.push(Line::raw(format!(
-        "Session limit: {}",
-        crate::widgets::preflight::SESSION_LIMIT_SCOPE
-    )));
-    if !review.forecast.affordable {
-        lines.push(Line::styled(
+    let build = |compact: bool| -> Vec<Line<'static>> {
+        let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
+            Some(_) => format!(
+                "Session remaining {} · full path at most {}.",
+                full_prices[1], full_prices[0]
+            ),
+            None => format!(
+                "Session remaining {}. This roster cannot quote the full path.",
+                human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
+            ),
+        })];
+        lines.insert(
+            0,
+            Line::raw(format!(
+                "Tournament: Likely {}; at most {}",
+                prices[0], ceiling
+            )),
+        );
+        let view = crate::widgets::preflight::PreflightView {
+            plan: review.plan.clone(),
+            pending: false,
+        };
+        let breakdown = view.breakdown();
+        let field = plan.settings["defaultField"].is_object();
+        let compact_field = compact;
+        let breakdown = if field {
+            // The separate field controls show the default and available
+            // member counts. Keep the call breakdown and fallback allowance.
+            breakdown
+                .split_once(" · default:")
+                .map_or(breakdown.as_str(), |(calls, _)| calls)
+                .replace("Participants judging", "Peer voting")
+                .replace("honorary judge only if needed", "judge fallback")
+                .replace("reserved attempts", "reserved calls")
+        } else {
+            breakdown
+        };
+        lines.insert(1, Line::raw(breakdown));
+        if field {
+            let members = plan
+                .participants
+                .iter()
+                .map(squad_protocol::MemberNick::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            lines.insert(2, Line::raw(format!("Members: {members}")));
+        }
+        lines.push(Line::raw(if compact {
+            "Session limit: this session only; resets each local day.".to_string()
+        } else {
+            format!(
+                "Session limit: {}",
+                crate::widgets::preflight::SESSION_LIMIT_SCOPE
+            )
+        }));
+        let limit_line = format!(
+            "Contest limit {} (SQUAD_DEBATE_CONFIRM_USD)",
+            crate::widgets::preflight::limit_display(limit_usd)
+        );
+        let with_spend = format!("{limit_line} · 3/t/T spends up to {ceiling}");
+        // The spend note is shown whenever it costs no extra row.
+        lines.push(Line::raw(
+            if compact || with_spend.chars().count() <= usize::from(body.width) {
+                with_spend
+            } else {
+                format!("{limit_line}.")
+            },
+        ));
+        if !review.forecast.affordable {
+            lines.push(Line::styled(
             match review.forecast.reserved_usd {
                 Some(bound) if bound > review.forecast.remaining_usd => format!("Whole path worst case {} exceeds available session funds {}; quote stages separately.",full_prices[0],full_prices[1]),
                 Some(_) => "The full path is not ready for approval; quote stages separately.".into(),
@@ -435,120 +454,156 @@ pub fn render(
             },
             theme.warning(),
         ));
-    }
-    if review
-        .forecast
-        .stages
-        .iter()
-        .any(|stage| stage.source_coverage.is_some())
-    {
-        lines.push(Line::styled(
-            "PRD projection uses partial source coverage; approval is required later.",
-            theme.warning(),
-        ));
-    }
-    if let PendingPreflight::Contest(plan) = &review.plan
-        && let Some(field) = plan.settings.get("defaultField")
-    {
-        lines.push(Line::raw(format!(
-            "{} models (selected) · [a] All {} models · [m] Choose… · [Esc] Back",
-            field["selected"], field["available"]
-        )));
-    }
-    if !review.enter_runs && !compact_field {
-        lines.push(Line::raw(
-            "Explicit paid approval required: Enter goes back; 3/t/T approves this plan.",
-        ));
-    }
-    let labels = [
-        "1/f Free models · $0.00; keep the brief",
-        "2/c Choose cheaper paid models; keep the brief",
-        if review.forecast.affordable {
-            "3/t/T Run the paid tournament"
-        } else {
-            "3/t/T Keep chosen models · Run stage by stage"
-        },
-        "4/q Cancel · keep the brief",
-    ];
-    for (index, label) in labels.iter().enumerate() {
-        lines.push(Line::styled(
-            format!(
-                "{} {label}{}",
-                if review.selected == index { ">" } else { " " },
-                if index == if review.enter_runs { 2 } else { 3 } {
-                    " (recommended)"
-                } else if compact_field && !review.enter_runs && index == 2 {
-                    " (explicit approval)"
-                } else {
-                    ""
-                }
-            ),
-            if review.selected == index {
-                theme.selected()
-            } else {
-                theme.chrome()
-            },
-        ));
-    }
-    lines.push(Line::raw(
-        "Planned full-attempt bounds: upper limits, not charges.",
-    ));
-    for (stage_index, stage) in review.forecast.stages.iter().enumerate() {
-        lines.push(Line::raw(
-            match (stage.first_pass_bound_usd, stage.reserved_usd) {
-                (Some(first), Some(all)) => {
-                    let all_display = linked
-                        .as_ref()
-                        .and_then(|group| group.0.get(stage_index))
-                        .cloned()
-                        .unwrap_or_else(|| human_usd(all, MoneyRounding::Up));
-                    let first_display = if first == all {
-                        all_display.clone()
-                    } else {
-                        squad_protocol::human_money::compare_usd(
-                            (first, MoneyRounding::Up),
-                            (all, MoneyRounding::Up),
-                        )[0]
-                        .clone()
-                    };
-                    format!(
-                        "{}: first-pass bound {}; all attempts {}",
-                        stage.stage, first_display, all_display
-                    )
-                }
-                _ => format!(
-                    "{}: cannot quote with this roster; choose models",
-                    stage.stage
-                ),
-            },
-        ));
-    }
-    if !compact_field {
+        }
         if review
             .forecast
             .stages
             .iter()
-            .any(|stage| stage.context_warning.is_some())
+            .any(|stage| stage.source_coverage.is_some())
         {
-            lines.push(Line::raw(
-                "Later source may need a summary or a different model. F1: details.",
-            ));
-        } else {
-            lines.push(Line::raw(
-                "F1: assumptions and projections; each later stage is quoted again.",
+            lines.push(Line::styled(
+                "PRD projection uses partial source coverage; approval is required later.",
+                theme.warning(),
             ));
         }
-    }
-    if review.changing.is_some() {
-        lines.insert(
-            0,
-            Line::styled(
-                "Cancelling the paid preview before changing models…",
-                theme.chrome(),
-            ),
-        );
-    }
+        if let PendingPreflight::Contest(plan) = &review.plan
+            && let Some(field) = plan.settings.get("defaultField")
+        {
+            lines.push(Line::raw(format!(
+                "{} models (selected) · [a] All {} models · [m] Choose… · [Esc] Back",
+                field["selected"], field["available"]
+            )));
+        }
+        if !review.enter_runs && !compact_field {
+            lines.push(Line::raw(
+                "Explicit paid approval required: Enter goes back; 3/t/T approves this plan.",
+            ));
+        }
+        let labels = [
+            "1/f Free models · $0.00; keep the brief",
+            "2/c Choose cheaper paid models; keep the brief",
+            if review.forecast.affordable {
+                "3/t/T Run the paid tournament"
+            } else {
+                "3/t/T Keep chosen models · Run stage by stage"
+            },
+            "4/q Cancel · keep the brief",
+        ];
+        for (index, label) in labels.iter().enumerate() {
+            lines.push(Line::styled(
+                format!(
+                    "{} {label}{}",
+                    if review.selected == index { ">" } else { " " },
+                    if index == if review.enter_runs { 2 } else { 3 } {
+                        " (recommended)"
+                    } else if compact_field && !review.enter_runs && index == 2 {
+                        " (explicit approval)"
+                    } else {
+                        ""
+                    }
+                ),
+                if review.selected == index {
+                    theme.selected()
+                } else {
+                    theme.chrome()
+                },
+            ));
+        }
+        if compact {
+            let all = review
+                .forecast
+                .stages
+                .iter()
+                .enumerate()
+                .map(|(index, stage)| match stage.reserved_usd {
+                    Some(all) => format!(
+                        "{} {}",
+                        stage.stage,
+                        linked
+                            .as_ref()
+                            .and_then(|group| group.0.get(index))
+                            .cloned()
+                            .unwrap_or_else(|| human_usd(all, MoneyRounding::Up))
+                    ),
+                    None => format!("{} unquoted", stage.stage),
+                })
+                .collect::<Vec<_>>()
+                .join(" · ");
+            lines.push(Line::raw(format!(
+                "Upper limits, not charges (all attempts): {all}. F1: details."
+            )));
+            return lines;
+        }
+        lines.push(Line::raw(
+            "Planned full-attempt bounds: upper limits, not charges.",
+        ));
+        for (stage_index, stage) in review.forecast.stages.iter().enumerate() {
+            lines.push(Line::raw(
+                match (stage.first_pass_bound_usd, stage.reserved_usd) {
+                    (Some(first), Some(all)) => {
+                        let all_display = linked
+                            .as_ref()
+                            .and_then(|group| group.0.get(stage_index))
+                            .cloned()
+                            .unwrap_or_else(|| human_usd(all, MoneyRounding::Up));
+                        let first_display = if first == all {
+                            all_display.clone()
+                        } else {
+                            squad_protocol::human_money::compare_usd(
+                                (first, MoneyRounding::Up),
+                                (all, MoneyRounding::Up),
+                            )[0]
+                            .clone()
+                        };
+                        format!(
+                            "{}: first-pass bound {}; all attempts {}",
+                            stage.stage, first_display, all_display
+                        )
+                    }
+                    _ => format!(
+                        "{}: cannot quote with this roster; choose models",
+                        stage.stage
+                    ),
+                },
+            ));
+        }
+        if !compact_field {
+            if review
+                .forecast
+                .stages
+                .iter()
+                .any(|stage| stage.context_warning.is_some())
+            {
+                lines.push(Line::raw(
+                    "Later source may need a summary or a different model. F1: details.",
+                ));
+            } else {
+                lines.push(Line::raw(
+                    "F1: assumptions and projections; each later stage is quoted again.",
+                ));
+            }
+        }
+        if review.changing.is_some() {
+            lines.insert(
+                0,
+                Line::styled(
+                    "Cancelling the paid preview before changing models…",
+                    theme.chrome(),
+                ),
+            );
+        }
+        lines
+    };
     use unicode_width::UnicodeWidthStr;
+    let mut lines = build(false);
+    if area.height <= 24
+        && Paragraph::new(lines.clone())
+            .wrap(Wrap { trim: false })
+            .line_count(body.width.max(1))
+            > usize::from(body.height)
+    {
+        lines = build(true);
+    }
     let longest = lines
         .iter()
         .map(ToString::to_string)
