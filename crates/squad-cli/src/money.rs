@@ -55,6 +55,11 @@ pub fn input_tokens(chars: usize) -> u64 {
 }
 
 pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, String> {
+    plan_call_capped(info, input_chars, MAX_OUTPUT_TOKENS)
+}
+
+/// [`plan_call`] with a different output ceiling (the leader's combine gets the model's full limit).
+pub fn plan_call_capped(info: &ModelInfo, input_chars: usize, cap: u64) -> Result<CallPlan, String> {
     let input = input_tokens(input_chars);
     let safety = 1024.max(info.context_length / 20);
     let available = info
@@ -67,7 +72,7 @@ pub fn plan_call(info: &ModelInfo, input_chars: usize) -> Result<CallPlan, Strin
                 info.id, info.context_length
             )
         })?;
-    let max_tokens = MAX_OUTPUT_TOKENS
+    let max_tokens = cap
         .min(info.max_completion.unwrap_or(MAX_OUTPUT_TOKENS))
         .min(available);
     if max_tokens < 1024 {

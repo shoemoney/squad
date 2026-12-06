@@ -1,4 +1,4 @@
-//! Message builders, the 13-section check, and names for saved files.
+//! Message builders, the section checks (13 for members, 16 for the master PRD), and names for saved files.
 use crate::prompts_consts::{
     ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, RULING_INTRO,
 };
@@ -21,6 +21,26 @@ pub const SECTIONS: [(&str, &str); 13] = [
     ("Ready-to-code checklist", "checklist"),
 ];
 
+/// The 16 sections of the combined master PRD (the leader's structure).
+pub const MASTER_SECTIONS: [(&str, &str); 16] = [
+    ("Executive summary", "executive"),
+    ("Source map", "source map"),
+    ("Decisions and assumptions", "decision"),
+    ("Scope", "scope"),
+    ("Users, personas and key scenarios", "user"),
+    ("Functional requirements", "functional"),
+    ("Non-functional requirements", "non-functional"),
+    ("Architecture and technical design", "architecture"),
+    ("Phases and milestones", "phase"),
+    ("Definition of done", "definition of done"),
+    ("Testing and QA plan", "test"),
+    ("Release, deployment and operations", "release"),
+    ("Risks and mitigations", "risk"),
+    ("Dependencies and open items", "dependenc"),
+    ("Traceability matrix", "traceability"),
+    ("Ready-to-code checklist", "checklist"),
+];
+
 pub fn system_message() -> String {
     PREPROMPT.trim_end().to_owned()
 }
@@ -31,22 +51,20 @@ pub fn member_user_message(idea: &str) -> String {
 }
 
 pub fn plan_label(index: usize) -> String {
-    // Plan A.. Plan L; at most 12 members.
-    format!("Plan {}", (b'A' + index.min(25) as u8) as char)
+    // plan-a.prd .. plan-l.prd; at most 12 members.
+    format!("plan-{}.prd", (b'a' + index.min(25) as u8) as char)
 }
 
 /// The leader's user message over the finished PRDs, already in presentation order.
 pub fn leader_user_message(idea: &str, plans: &[&str]) -> String {
+    let list: Vec<String> = (0..plans.len()).map(plan_label).collect();
     let intro = LEADER_INTRO
         .replace("{N}", &plans.len().to_string())
-        .replace("{last}", &plan_label(plans.len().saturating_sub(1))[5..]);
+        .replace("{list}", &list.join(", "));
     let mut text = format!("USER IDEA:\n{idea}\n\n{intro}");
     for (index, plan) in plans.iter().enumerate() {
-        if index > 0 {
-            text.push_str("\n\n");
-        }
         text.push_str(&format!(
-            "=== {} ===\n{}",
+            "\n\n=== {} ===\n{}",
             plan_label(index),
             plan.trim_end()
         ));
@@ -139,28 +157,57 @@ fn heading_is(line: &str, name: &str) -> bool {
             .eq_ignore_ascii_case(name)
 }
 
-/// Split the combine answer into the leader's review and the Ultimate PRD. An answer
-/// without a '# Ultimate PRD' heading is taken whole as the PRD, with no review.
-pub fn parse_combine(answer: &str) -> (Option<String>, String) {
-    let lines: Vec<&str> = answer.lines().collect();
-    let Some(u) = lines.iter().position(|l| heading_is(l, "Ultimate PRD")) else {
-        return (None, answer.trim().to_owned());
-    };
-    let start = lines[..u]
-        .iter()
-        .position(|l| heading_is(l, "Review"))
-        .map_or(0, |r| r + 1);
-    let review = lines[start..u].join("\n").trim().to_owned();
-    let mut prd = lines[u + 1..].join("\n").trim().to_owned();
-    if prd.starts_with("```") && prd.ends_with("```") && prd.len() > 6 {
-        let inner = prd.trim_start_matches('`');
+/// The combine answer split into its parts.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CombineParts {
+    pub analysis: Option<String>,
+    pub prd: String,
+    pub audit: Option<String>,
+}
+
+fn unfence(text: &str) -> String {
+    let text = text.trim();
+    if text.starts_with("```") && text.ends_with("```") && text.len() > 6 {
+        let inner = text.trim_start_matches('`');
         let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
-        prd = inner.trim_end().trim_end_matches('`').trim().to_owned();
+        inner.trim_end().trim_end_matches('`').trim().to_owned()
+    } else {
+        text.to_owned()
     }
+}
+
+/// Split the combine answer into `# Analysis`, `# Master PRD` and `# Audit`. An answer
+/// without a '# Master PRD' heading is taken whole as the PRD.
+pub fn parse_combine(answer: &str) -> CombineParts {
+    let whole = || CombineParts {
+        analysis: None,
+        prd: answer.trim().to_owned(),
+        audit: None,
+    };
+    let lines: Vec<&str> = answer.lines().collect();
+    let Some(m) = lines.iter().position(|l| heading_is(l, "Master PRD")) else {
+        return whole();
+    };
+    let start = lines[..m]
+        .iter()
+        .position(|l| heading_is(l, "Analysis"))
+        .map_or(0, |a| a + 1);
+    // The last '# Audit' heading after the PRD, so a PRD subsection named Audit stays in.
+    let end = lines[m + 1..]
+        .iter()
+        .rposition(|l| l.trim_start().starts_with("# ") && heading_is(l, "Audit"))
+        .map(|a| m + 1 + a);
+    let analysis = lines[start..m].join("\n").trim().to_owned();
+    let prd = unfence(&lines[m + 1..end.unwrap_or(lines.len())].join("\n"));
+    let audit = end.map(|e| lines[e + 1..].join("\n").trim().to_owned());
     if prd.is_empty() {
-        return (None, answer.trim().to_owned());
+        return whole();
     }
-    ((!review.is_empty()).then_some(review), prd)
+    CombineParts {
+        analysis: (!analysis.is_empty()).then_some(analysis),
+        prd,
+        audit: audit.filter(|a| !a.is_empty()),
+    }
 }
 
 /// Split the leader's answer into the rulings and the revised PRD.
@@ -195,7 +242,11 @@ pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
 
 /// Why v2 may not replace v1 as the Ultimate PRD: missing sections or under 80% of v1's words.
 pub fn guard_v2(v1: &str, v2: &str) -> Result<(), String> {
-    let missing = missing_sections(v2);
+    let missing = if missing_master_sections(v1).is_empty() {
+        missing_master_sections(v2)
+    } else {
+        missing_sections(v2)
+    };
     if !missing.is_empty() {
         let list: Vec<String> = missing.iter().map(usize::to_string).collect();
         return Err(format!("v2 is missing section(s) {}.", list.join(", ")));
@@ -252,8 +303,17 @@ fn heading_text(line: &str) -> String {
 
 /// Numbers (1-based) of the required sections no heading line announces.
 pub fn missing_sections(prd: &str) -> Vec<usize> {
+    missing_from(prd, &SECTIONS)
+}
+
+/// The same check against the 16-section master PRD structure.
+pub fn missing_master_sections(prd: &str) -> Vec<usize> {
+    missing_from(prd, &MASTER_SECTIONS)
+}
+
+fn missing_from(prd: &str, sections: &[(&str, &str)]) -> Vec<usize> {
     let lines: Vec<String> = prd.lines().map(heading_text).collect();
-    SECTIONS
+    sections
         .iter()
         .enumerate()
         .filter(|(i, (_, key))| {
@@ -381,9 +441,9 @@ mod tests {
         assert!(member_user_message("x").ends_with("its own observable, checkable definition of done."));
         assert!(system_message().starts_with("You are a principal product manager"));
         let leader = leader_user_message("x", &["one", "two", "three"]);
-        assert!(leader.contains("Below are 3 complete PRDs"));
-        assert!(leader.contains("Plan A to Plan C in random order"));
-        assert!(leader.ends_with("=== Plan C ===\nthree"));
+        assert!(leader.contains("The 3 source PRDs"));
+        assert!(leader.contains("as the files plan-a.prd, plan-b.prd, plan-c.prd."));
+        assert!(leader.ends_with("=== plan-c.prd ===\nthree"));
         assert!(format_repair_message("body").contains("1. Product summary; 2. Decisions made"));
     }
 }
@@ -393,23 +453,39 @@ mod combine_tests {
     use super::*;
 
     #[test]
-    fn review_and_prd_are_split() {
-        let (review, prd) = parse_combine("# Review\n## Plan A\nstrong\n# Ultimate PRD\n## 1. Product summary\nbody");
-        assert_eq!(review.as_deref(), Some("## Plan A\nstrong"));
-        assert_eq!(prd, "## 1. Product summary\nbody");
+    fn analysis_prd_and_audit_are_split() {
+        let p = parse_combine("# Analysis\nconflicts\n# Master PRD\n## 1. Executive summary\nbody\n### Audit\nkept\n# Audit\n1. PASS");
+        assert_eq!(p.analysis.as_deref(), Some("conflicts"));
+        assert_eq!(p.prd, "## 1. Executive summary\nbody\n### Audit\nkept");
+        assert_eq!(p.audit.as_deref(), Some("1. PASS"));
     }
 
     #[test]
     fn an_answer_without_the_heading_is_all_prd() {
-        let (review, prd) = parse_combine("## 1. Product summary\nbody\n");
-        assert!(review.is_none());
-        assert_eq!(prd, "## 1. Product summary\nbody");
+        let p = parse_combine("## 1. Product summary\nbody\n");
+        assert_eq!(p.prd, "## 1. Product summary\nbody");
+        assert!(p.analysis.is_none() && p.audit.is_none());
     }
 
     #[test]
-    fn a_fenced_prd_is_unwrapped() {
-        let (_, prd) = parse_combine("# Review\nx\n# Ultimate PRD\n```markdown\n## 1. Product summary\nbody\n```");
-        assert_eq!(prd, "## 1. Product summary\nbody");
+    fn a_fenced_prd_without_an_audit_is_unwrapped() {
+        let p = parse_combine("# Analysis\nx\n# Master PRD\n```markdown\n## 1. Executive summary\nbody\n```");
+        assert_eq!(p.prd, "## 1. Executive summary\nbody");
+        assert!(p.audit.is_none());
+    }
+
+    #[test]
+    fn master_sections_are_checked_and_guard_follows_v1() {
+        let all: String = (1..=16)
+            .map(|n| format!("## {n}. {}\n\nword word word\n\n", MASTER_SECTIONS[n - 1].0))
+            .collect();
+        assert!(missing_master_sections(&all).is_empty());
+        let short: String = (1..=14)
+            .map(|n| format!("## {n}. {}\n\nword word word\n\n", MASTER_SECTIONS[n - 1].0))
+            .collect();
+        assert_eq!(missing_master_sections(&short), vec![15, 16]);
+        assert!(guard_v2(&all, &all).is_ok());
+        assert!(guard_v2(&all, &short).unwrap_err().contains("15, 16"));
     }
 }
 

@@ -2001,7 +2001,7 @@ impl App {
             match &self.combine {
                 CombineState::Idle => {
                     if self.combine_unlocked() {
-                        lines.push(Line::raw("Ready. The Squad Leader reads every finished PRD (labelled Plan A, Plan B, ... in random order, no model names) and writes one Ultimate PRD."));
+                        lines.push(Line::raw("Ready. The Squad Leader reads every finished PRD (as plan-a.prd, plan-b.prd, ... in random order, no model names), writes an analysis, the Ultimate PRD and a self-audit."));
                         lines.push(Line::raw(""));
                         lines.push(Line::from(vec![
                             Span::styled("> [Enter] ", theme.chrome()),

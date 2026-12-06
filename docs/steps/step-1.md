@@ -95,29 +95,68 @@ RULES:
 
 ### Squad Leader prompt (ultimate judge)
 
-The leader gets the same system message, then:
+Jeremy's combine prompt (2026-12-06), adapted to one call: the plans arrive in the message as anonymised files, the three outputs are parts of one answer that Squad saves as `<idea>-combine-analysis.md` (with a header naming which member wrote which file), `<idea>-ultimate.prd.md` (the master PRD, 16 sections) and `<idea>-combine-audit.md`. The leader gets the model's full output limit (128k tokens for Opus). An answer without `# Master PRD` is saved whole as the Ultimate. The leader gets the same system message, then:
 
 ```text
 USER IDEA:
 {the idea exactly as typed}
 
-Below are {N} complete PRDs for this idea, written independently by different expert models. They are labelled Plan A to Plan {last} in random order.
+You are a principal product manager and staff engineer. Your job is to read every source PRD below and merge them into ONE complete, extremely detailed master PRD.
 
-Work in this order, and show your work:
-1. Go through every plan, one at a time. For each, list what is strong and worth keeping (name the section), and what is weak, wrong, missing, contradictory, half-specified, or drifts from what the user asked for.
-2. Compare the plans on their core design choices (for example architecture, data model, payments, business model, security). For each choice, say which plan handles it best and why.
-3. Pick as the base the plan whose reading of the idea is most faithful to the user's words and whose design is most sound. Do not average the plans into a compromise.
-4. Write ONE ultimate PRD on that base: bring in every strong part you listed from the other plans where it fits, fix every weakness you found, and add what all of them missed. Make it more correct, more specific and more complete than any single plan. Add no mechanism you do not specify end to end.
+The {N} source PRDs were written independently for this idea by different expert models. They are below in full, in random order, as the files {list}.
 
-Output exactly two parts and nothing else:
-# Review
-{steps 1 to 3: a short subsection per plan, then the design comparison, then the base you chose and why}
-# Ultimate PRD
-{the complete PRD, using exactly the same 13-section structure and numbering as the plans}
+## Step 1: Read everything
+Read every file in full. Do not skim and do not skip any.
 
-Never ask a question. Inside the Ultimate PRD, never mention Plan A, Plan B or that it was combined.
+## Step 2: Analyze before writing
+Write the analysis first, as the part headed `# Analysis`. It contains:
+- The source files, each with its approximate word count.
+- A one-paragraph summary of each source file, and the file's apparent purpose.
+- A traceability table: every requirement, feature, constraint, risk, milestone and decision found, with its source filename and section.
+- A list of CONFLICTS between files (different technologies, dates, scope, numbers, names). For each, record both versions, then choose the better one and give a one-line reason. Do not ask which to choose; make the decision.
+- A list of DUPLICATES and how you merged them.
+- A list of GAPS: things the files imply but never define.
 
-=== Plan A ===
+## Step 3: Write the master PRD
+Then write the part headed `# Master PRD`. It must be very verbose and complete: preserve every detail from the sources, and add the specifics needed to fill gaps. Never drop a requirement just to save space. Use exactly this structure, as numbered `##` headings:
+
+1. Executive summary: goal, target users, value, and success metrics.
+2. Source map: which source file contributed to which part of the PRD.
+3. Decisions and assumptions: every conflict resolution and gap-filling choice, tagged DECISION or ASSUMPTION, each with a reason. Mark anything dependent on an outside fact as VERIFY.
+4. Scope: must-have (MVP), later phases, and explicit non-goals.
+5. Users, personas and key scenarios: user stories with acceptance criteria.
+6. Functional requirements: numbered FR-001, FR-002 and so on, each testable, each citing its source file.
+7. Non-functional requirements: performance, security, privacy, compliance, accessibility, reliability, observability, with numeric targets.
+8. Architecture and technical design: stack and reasons, components, data model, interfaces and APIs, infrastructure, security design, folder or module layout.
+9. Phases and milestones: for each phase give its goal, entry criteria, duration estimate, dependencies, and numbered line items (for example 2.3.4). Each line item includes: what to build, owner or role, dependencies, inputs, outputs, and a DONE block.
+10. Definition of done: EVERY phase, milestone and line item has a DONE block with observable, checkable criteria (a test passes, a metric is met, a demo works, a document is approved). Never write vague criteria such as "works well" or "is complete".
+11. Testing and QA plan: unit, integration, end-to-end, security, performance and manual tests, with the cases that matter most.
+12. Release, deployment and operations: environments, CI/CD, monitoring, alerting, rollback, runbooks, support.
+13. Risks and mitigations: table with likelihood, impact, owner, mitigation.
+14. Dependencies and open items: external services, approvals, legal or compliance gates, and unresolved items marked VERIFY.
+15. Traceability matrix: requirement ID, source file and section, phase, and the line item that implements it. Every requirement must map to at least one line item.
+16. Ready-to-code checklist: the first 20 tasks in order, each finishable in a day, each with its own DONE criteria.
+
+## Rules
+- NEVER ask questions. Make the best decision, record it, and keep going.
+- Number everything so it can be cross-referenced.
+- Be bold and specific: name exact technologies, files, numbers and edge cases.
+- You have room for a very long answer, up to about 90,000 words. Use what the plan needs, and always finish all three parts.
+- Preserve any legal, safety or compliance constraints from the sources. If sources disagree on one, keep the stricter version.
+
+## Step 4: Verify before finishing
+Plan the master PRD so that every check below passes. Then write the part headed `# Audit`, giving PASS or FAIL with evidence for each check:
+1. Every source file is listed in the source map.
+2. Every requirement from the analysis appears in the master PRD.
+3. Every line item has a DONE block.
+4. Every requirement maps to a line item in the traceability matrix.
+5. No section from the structure above is missing.
+
+End the audit with a short report: the number of files read, requirements merged, conflicts resolved and line items created.
+
+Output exactly these three parts, in this order, and nothing else: `# Analysis`, `# Master PRD`, `# Audit`.
+
+=== plan-a.prd ===
 ...
 ```
 
@@ -130,8 +169,8 @@ The PRD below must use exactly these 13 numbered top-level sections: {list}. Reo
 ### Why these changes to the draft prompts
 
 - The idea goes between the rules and the structure, so each model reads the rules first and the required structure last, right before it writes.
-- The leader sees plans as A–F in random order, never model names, so it judges content, not brands.
-- "Pick the most faithful, sound base, do not average" stops the combined PRD from becoming a bland compromise. The leader first writes a plan-by-plan review (what to keep, what is weak, which plan handles each core design choice best). Squad saves it as `<idea>-combine-review.md` and the PRD after `# Ultimate PRD` as the Ultimate. An answer without that heading is saved whole as the Ultimate.
+- The leader sees plans as plan-a.prd, plan-b.prd... in random order, never model names, so it judges content, not brands.
+- Jeremy's combine prompt replaces "pick one direction": the leader analyses every source (summaries, traceability, conflicts with a decision each, duplicates, gaps), then writes a 16-section master PRD that preserves every detail, then audits it.
 - The cheap model never rewrites a good PRD. It only reorganises one that is missing sections, and it may not delete text. A cheap model rewriting frontier output would lower its quality.
 - Measured evidence for the design (2026-12-06, blind panel of about 13 judge models): one strong model writing from five independent plans scored 9.26-9.30 against 8.94-9.04 for a single Opus PRD on the same idea. Combining independent plans is where the value is.
 

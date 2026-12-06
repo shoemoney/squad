@@ -237,7 +237,12 @@ struct MemberRun {
 struct PendingCombine {
     plan: CallPlan,
     user: String,
+    /// `plan-a.prd = gpt (model)` lines: which member wrote which anonymised source.
+    sources: Vec<String>,
 }
+
+/// Output ceiling for the combine: the leader writes analysis, master PRD and audit in one answer.
+const COMBINE_MAX_OUTPUT_TOKENS: u64 = 128_000;
 struct PendingBlow {
     idea: String,
     ultimate: String,
@@ -473,7 +478,13 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::PrepareCombine => {
-                            let finished: Vec<String> = plans.iter().flatten().cloned().collect();
+                            let finished: Vec<(String, String)> = plans
+                                .iter()
+                                .zip(&shared.cfg.members)
+                                .filter_map(|(plan, m)| {
+                                    plan.clone().map(|text| (format!("{} ({})", m.nick, m.model), text))
+                                })
+                                .collect();
                             if finished.len() < 2 {
                                 let _ = shared.tx.send(Ev::Failed {
                                     kind: Kind::Combine,
@@ -1103,16 +1114,25 @@ impl Shared {
     async fn quote_combine(
         &self,
         idea: &str,
-        finished: Vec<String>,
+        finished: Vec<(String, String)>,
     ) -> Result<(Quote, PendingCombine), String> {
         let catalog = self.catalog().await?;
         let info = catalog.priced(&self.cfg.leader)?;
         let mut order: Vec<usize> = (0..finished.len()).collect();
         order.shuffle(&mut rand::rng());
-        let plans: Vec<&str> = order.iter().map(|i| finished[*i].as_str()).collect();
+        let plans: Vec<&str> = order.iter().map(|i| finished[*i].1.as_str()).collect();
+        let sources = order
+            .iter()
+            .enumerate()
+            .map(|(k, i)| format!("{} = {}", prompts::plan_label(k), finished[*i].0))
+            .collect();
         let user = prompts::leader_user_message(idea, &plans);
         let system = prompts::system_message();
-        let plan = money::plan_call(info, user.chars().count() + system.chars().count())?;
+        let plan = money::plan_call_capped(
+            info,
+            user.chars().count() + system.chars().count(),
+            COMBINE_MAX_OUTPUT_TOKENS,
+        )?;
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
             lines: vec![QuoteLine {
@@ -1125,7 +1145,14 @@ impl Shared {
         };
         let mut quote = quote;
         quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), 0, false);
-        Ok((quote, PendingCombine { plan, user }))
+        Ok((
+            quote,
+            PendingCombine {
+                plan,
+                user,
+                sources,
+            },
+        ))
     }
 
     async fn run_combine(
@@ -1173,16 +1200,37 @@ impl Shared {
         let cost = chain.cost;
         match chain.result {
             Ok((completion, _)) => {
-                let (review, text) = prompts::parse_combine(&completion.text);
+                let parts = prompts::parse_combine(&completion.text);
+                let text = parts.prd;
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
                 });
-                if let Some(review) = review
-                    && folder.save(&folder.combine_review_file(), &review).is_err()
+                if let Some(analysis) = parts.analysis {
+                    let head = format!(
+                        "# Combine analysis\n\nSources (the leader saw only the file names):\n{}\n\n",
+                        prepared
+                            .sources
+                            .iter()
+                            .map(|s| format!("- {s}"))
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    );
+                    if folder
+                        .save(&folder.combine_analysis_file(), &(head + &analysis))
+                        .is_err()
+                    {
+                        warning = Some(join_warning(
+                            warning,
+                            "Squad could not save the leader's analysis.".into(),
+                        ));
+                    }
+                }
+                if let Some(audit) = parts.audit
+                    && folder.save(&folder.combine_audit_file(), &audit).is_err()
                 {
                     warning = Some(join_warning(
                         warning,
-                        "Squad could not save the leader's review.".into(),
+                        "Squad could not save the leader's audit.".into(),
                     ));
                 }
                 let path = folder.ultimate_file();

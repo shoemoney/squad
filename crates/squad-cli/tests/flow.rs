@@ -252,17 +252,18 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
     assert_eq!(leader["messages"][0]["content"], prompts::system_message());
     let user = leader["messages"][1]["content"].as_str().unwrap();
     assert!(user.starts_with(&format!(
-        "USER IDEA:\n{IDEA}\n\nBelow are 6 complete PRDs for this idea"
+        "USER IDEA:\n{IDEA}\n\nYou are a principal product manager"
     )));
-    assert!(user.contains("Plan A to Plan F in random order"));
-    for label in ["Plan A", "Plan B", "Plan C", "Plan D", "Plan E", "Plan F"] {
+    assert!(user.contains("The 6 source PRDs"));
+    assert!(user.contains("plan-a.prd, plan-b.prd, plan-c.prd, plan-d.prd, plan-e.prd, plan-f.prd."));
+    for label in ["plan-a.prd", "plan-b.prd", "plan-c.prd", "plan-d.prd", "plan-e.prd", "plan-f.prd"] {
         assert_eq!(
             user.matches(&format!("=== {label} ===")).count(),
             1,
             "{label}"
         );
     }
-    assert!(!user.contains("Plan G"));
+    assert!(!user.contains("plan-g.prd"));
     for (nick, model) in MODELS {
         assert!(!user.contains(model), "model id leaked: {model}");
         // The PRDs carry a unique marker; each appears once, but the nick as a bare name never.
@@ -272,7 +273,7 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
             1
         );
     }
-    assert!(user.contains("# Review") && user.contains("# Ultimate PRD"));
+    assert!(user.contains("`# Analysis`, `# Master PRD`, `# Audit`"));
 }
 
 #[tokio::test]
@@ -643,7 +644,7 @@ async fn the_combine_shows_the_full_leader_prompt_then_its_output() {
     };
     assert_eq!(model, LEADER);
     assert_eq!(system.as_deref(), Some(prompts::system_message().as_str()));
-    for label in ["Plan A", "Plan B", "Plan C", "Plan D", "Plan E", "Plan F"] {
+    for label in ["plan-a.prd", "plan-b.prd", "plan-c.prd", "plan-d.prd", "plan-e.prd", "plan-f.prd"] {
         assert!(user.contains(&format!("=== {label} ===")), "{label}");
     }
     // The prompt on screen is byte for byte the one the server received.
