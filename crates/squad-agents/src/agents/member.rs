@@ -284,7 +284,15 @@ impl WorkExecutor for MemberExecutor {
                                     patch_reminder = Some(output.content);
                                     let bound = self.retry_input(context, &grant, patch_validation.as_ref(),
                                         patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?;
-                                    grant = crate::worker::start_attempt_sized(context,&grant,2,Some(bound)).await?;
+                                    grant = match crate::worker::start_attempt_sized(context,&grant,2,Some(bound)).await {
+                                        Ok(next) => next,
+                                        // The approved budget has no room for the second try. Say so,
+                                        // instead of reporting an internal fault.
+                                        Err(ReaderError::SubmissionRejected { error }) if error.code == ErrorCode::COST_EXCEEDED_APPROVAL && patch_cut_off => {
+                                            return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some(squad_protocol::public_failure::PATCH_RETRY_UNFUNDED)).await;
+                                        }
+                                        Err(error) => return Err(error),
+                                    };
                                     continue;
                                 }
                                 if patch_cut_off {

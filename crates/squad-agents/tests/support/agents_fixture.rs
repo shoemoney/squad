@@ -11,6 +11,8 @@ struct Fixture {
     reject_progress: bool,
     reject_account_after_start: bool,
     explicit_account_rejection: bool,
+    /// Refuse StartAttempt for this attempt number with a budget refusal.
+    reject_start_budget_at: Option<u32>,
 }
 impl Fixture {
     fn new(nick: &str, text: &str) -> Arc<Self> {
@@ -42,6 +44,7 @@ impl Fixture {
             reject_progress: false,
             reject_account_after_start: false,
             explicit_account_rejection: false,
+            reject_start_budget_at: None,
         })
     }
     fn context(self: &Arc<Self>) -> (AgentContext, tokio::sync::mpsc::Sender<Wakeup>) {
@@ -157,6 +160,14 @@ impl ExecutorSubmit for Fixture {
             match request {
                 ExecutorRequest::Claim { .. } => {
                     RequestResult::Internal(InternalResult::Claimed(grant.clone()))
+                }
+                ExecutorRequest::StartAttempt { attempt, .. }
+                    if self.reject_start_budget_at == Some(attempt) =>
+                {
+                    RequestResult::Rejected {
+                        request_id: EventId::new(),
+                        error: serde_json::from_value(serde_json::json!({"code":"COST_EXCEEDED_APPROVAL","text":"This fallback would exceed the step's previewed maximum.","retryable":false})).unwrap(),
+                    }
                 }
                 ExecutorRequest::StartAttempt { attempt, fence, .. } if fence == grant.fence => {
                     grant.work.attempt = attempt;

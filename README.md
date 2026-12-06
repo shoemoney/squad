@@ -87,7 +87,7 @@ flowchart LR
 |:--|:--|
 | 🏆 **Tournament** | Members draft independent entries blind, rank each other and eliminate down to a champion. Later rounds deliberately share anonymous critiques. |
 | 💣 **Blow it up** | Attack the saved plan, challenge the attacks and rank the surviving findings. |
-| 🩹 **Patch the holes** | Revise the plan against those findings. |
+| 🩹 **Patch the holes** | Revise the plan against those findings. The answer allowance grows with the plan (up to 16,384 tokens) and is part of the quoted worst case. |
 | 💁 **Negative Nancy** | List reasons the plan fails, rewrite it, then attack again. |
 | 📋 **Write the PRD** | Work backward from the finished result into a dependency-ordered document you can save and read. |
 

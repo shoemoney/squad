@@ -78,6 +78,9 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - The PRD stage of `squad run plan` no longer refuses your own plan as `CONTEXT_TOO_LARGE`. Its request bound counted the goal twice, so a 70 KB plan seemed to overflow 256k-token models; it now counts the goal once, as sent. A writer whose context still cannot hold the material is seated out (announced as `plan.prd_fit` / `Note:`), then a summary and smaller stages are tried, and only when nothing fits does it stop, naming the model, the size and the limit with a next step that works mid-chain.
 - A PRD member step is reserved at the price of the member that runs it, not at the dearest member's price for every member (flagship five-member roster: $90.93 worst case before, $24.76 after).
 - Completed plan stages whose attempts are all settled with a final provider cost count only their known charges against `--max-usd`, on a fresh run and on resume. A stage with an unknown, unsettled or in-flight attempt still keeps its whole approved ceiling, and the exit 6 advice and `docs/cli.md` say so.
+- The Patch stage's output allowance follows the plan it rewrites (up to 16,384 visible tokens, bounded by the model's published output limit) instead of a fixed 2,048, so `squad run plan` finishes on long goals. The Patch quote's worst case prices the same allowance that is reserved and sent.
+- A Patch cut off on a fail-over member whose approved budget has no room for the shorter retry now stops with a typed, actionable message (`MODE_INVALID_OUTPUT`) instead of `INTERNAL_ERROR`.
+- A stopped plan stage whose calls all have a final cost reports that known cost, and the "Cost unknown" paragraph appears only when a call has no final cost.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

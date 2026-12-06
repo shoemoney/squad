@@ -118,6 +118,15 @@ pub async fn start_attempt_sized(
         {
             Ok(started)
         }
+        // A budget refusal is a truthful, typed cause. Surface it so the caller
+        // (and the worker) fail the work with it instead of calling it stale.
+        RequestResult::Rejected { error, .. }
+            if error.code == ErrorCode::COST_EXCEEDED_APPROVAL =>
+        {
+            Err(ReaderError::SubmissionRejected {
+                error: Box::new(error),
+            })
+        }
         _ => Err(ReaderError::StaleWork),
     }
 }

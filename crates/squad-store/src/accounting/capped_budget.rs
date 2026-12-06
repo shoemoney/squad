@@ -441,7 +441,7 @@ fn fit_output(
             _ => constants::FINAL_JUDGE_VISIBLE_TOKENS,
         })
         .min(allowed);
-    if visible == 0 || visible > constants::PRD_VISIBLE_TOKENS {
+    if visible == 0 || visible > constants::PATCH_MAX_VISIBLE_TOKENS {
         return Err(invalid("Invalid capped visible output ceiling"));
     }
     // Validate the full dispatch price before any budget-driven resizing.

@@ -55,6 +55,30 @@ pub const REPLY_VISIBLE_TOKENS: u32 = 2_048;
 pub const DEFAULT_TOURNAMENT_FIELD_SIZE: usize = 4;
 pub const TOURNAMENT_ENTRY_VISIBLE_TOKENS: u32 = 8_192;
 
+/// Largest visible answer a Patch may be funded for. A Patch rewrites the whole
+/// winning plan, so it must hold the plan plus a disposition per finding.
+pub const PATCH_MAX_VISIBLE_TOKENS: u32 = 16_384;
+
+/// Room beyond the plan itself for the finding dispositions and framing.
+pub const PATCH_HEADROOM_TOKENS: u32 = 1_536;
+
+/// Visible output allowance for a Patch whose saved material (plan plus
+/// findings) is `material_bytes` long. The estimate is deliberately generous
+/// (3 bytes per token), rounded up to 256, never below an ordinary reply and
+/// never above `PATCH_MAX_VISIBLE_TOKENS`. The quote, the reservation and the
+/// wire `max_tokens` all read this one number.
+pub fn patch_visible_tokens(material_bytes: u64) -> u32 {
+    let wanted = material_bytes
+        .div_ceil(3)
+        .saturating_add(u64::from(PATCH_HEADROOM_TOKENS))
+        .div_ceil(256)
+        .saturating_mul(256)
+        .min(u64::from(PATCH_MAX_VISIBLE_TOKENS));
+    u32::try_from(wanted)
+        .unwrap_or(PATCH_MAX_VISIBLE_TOKENS)
+        .max(REPLY_VISIBLE_TOKENS)
+}
+
 /// Debate turn visible output ceiling.
 pub const DEBATE_TURN_VISIBLE_TOKENS: u32 = 2_048;
 
@@ -341,5 +365,28 @@ mod fundable_effort_tests {
         assert_eq!(fundable_effort(Medium, 8_000), Low);
         assert_eq!(fundable_effort(Low, 65_536), Low);
         assert_eq!(fundable_effort(Low, 100), Low);
+    }
+}
+
+#[cfg(test)]
+mod patch_allowance_tests {
+    use super::*;
+
+    #[test]
+    fn patch_allowance_holds_the_plan_with_headroom_and_stays_bounded() {
+        // A short saved plan keeps the ordinary reply floor.
+        assert_eq!(patch_visible_tokens(0), REPLY_VISIBLE_TOKENS);
+        assert_eq!(patch_visible_tokens(1_000), REPLY_VISIBLE_TOKENS);
+        // A long plan (about 27,000 bytes) needs far more than the old 2,048.
+        let long = patch_visible_tokens(27_000);
+        assert!(long >= 27_000 / 3 + PATCH_HEADROOM_TOKENS && long.is_multiple_of(256));
+        // Monotone, never above the cap, and the cap is reached rather than overflowed.
+        let mut last = 0;
+        for bytes in (0..400_000).step_by(997) {
+            let now = patch_visible_tokens(bytes);
+            assert!(now >= last && now <= PATCH_MAX_VISIBLE_TOKENS);
+            last = now;
+        }
+        assert_eq!(patch_visible_tokens(u64::MAX), PATCH_MAX_VISIBLE_TOKENS);
     }
 }

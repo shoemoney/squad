@@ -4,6 +4,8 @@ use rusqlite::{Connection, OptionalExtension};
 use squad_protocol::followup::*;
 pub struct Resolved {
     pub patch_validation: Option<PatchValidation>,
+    /// Visible output allowance sized to the Patch's saved material.
+    pub patch_visible_tokens: Option<u32>,
     pub input: UserMessageInput,
     pub parsed: Option<ParsedInput>,
     pub grill: Option<GrillSetup>,
@@ -518,6 +520,7 @@ pub fn resolve(
         };
         return Ok(Resolved {
             patch_validation,
+            patch_visible_tokens: None,
             input,
             parsed: None,
             grill: Some(GrillSetup {
@@ -557,6 +560,7 @@ pub fn resolve(
             }
             return Ok(Resolved {
                 patch_validation,
+                patch_visible_tokens: None,
                 input,
                 parsed: Some(parsed),
                 grill: None,
@@ -721,6 +725,7 @@ pub fn resolve(
             }
             return Ok(Resolved {
                 patch_validation,
+                patch_visible_tokens: None,
                 input,
                 parsed: Some(parsed),
                 grill: None,
@@ -763,11 +768,13 @@ pub fn resolve(
             .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
         return Ok(Resolved {
             patch_validation,
+            patch_visible_tokens: None,
             input,
             parsed: Some(parsed),
             grill: None,
         });
     }
+    let mut patch_visible_tokens = None;
     let mut parsed = parse(&command, &Default::default(), &ctx)
         .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
     match &mut parsed {
@@ -797,7 +804,12 @@ pub fn resolve(
                 conversation.variable_updates = updates;
             }
         }
-        ParsedInput::Message { body, .. } => *body = material,
+        ParsedInput::Message { body, .. } => {
+            patch_visible_tokens = patch_validation
+                .is_some()
+                .then(|| constants::patch_visible_tokens(material.len() as u64));
+            *body = material;
+        }
         ParsedInput::Tournament { prompt, .. } => *prompt = content.question,
         ParsedInput::QuestionFirst { question, .. } => *question = content.question,
         _ => {
@@ -809,6 +821,7 @@ pub fn resolve(
     }
     Ok(Resolved {
         patch_validation,
+        patch_visible_tokens,
         input,
         parsed: Some(parsed),
         grill: None,
@@ -869,6 +882,11 @@ pub(super) fn patch_quote(
             "Cannot render the Patch author system prompt; repair the prompt override or go back",
         )
     })?;
+    // The same allowance the Patch work is created with, so the quoted worst case
+    // covers exactly what is reserved and sent.
+    let visible = resolved
+        .patch_visible_tokens
+        .unwrap_or(constants::REPLY_VISIBLE_TOKENS);
     let data = (body.len() as u64)
         .saturating_add(serde_json::to_string(&validation.finding_ids)?.len() as u64)
         .saturating_add(512);
@@ -880,14 +898,12 @@ pub(super) fn patch_quote(
         template,
         schema: 0,
         data,
-        visible: constants::REPLY_VISIBLE_TOKENS,
+        visible,
         calls: 1,
         attempts: u32::from(constants::attempt_limit(&WorkKind::Reply)),
         // A repair resends the bounded previous answer plus the fixed Patch
         // repair instructions. Preserve the existing two-attempt allowance.
-        repair_extra: Some(
-            super::bounds::artifact(constants::REPLY_VISIBLE_TOKENS).saturating_add(1024),
-        ),
+        repair_extra: Some(super::bounds::artifact(visible).saturating_add(1024)),
     }];
     let mut priced = super::bounds::price(db, bindings, &steps)?;
     let likely = super::expected_cost::expected(db, bindings, &steps)?;

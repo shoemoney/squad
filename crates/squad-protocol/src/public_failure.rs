@@ -9,6 +9,8 @@ use serde_json::Value;
 pub const NO_MODEL_CHARGE: &str = "No model call was started for this operation; no new provider charge is possible for it. Earlier work may have charges; inspect its usage separately.";
 
 pub const PATCH_CUT_OFF: &str = "The answer was cut off after its shorter-patch repair allowance.";
+/// The first Patch answer was cut off and the approved budget has no room for the retry.
+pub const PATCH_RETRY_UNFUNDED: &str = "The answer was cut off, and the budget approved for this Patch has no room for a shorter retry. Try another member, review a fresh Patch quote, or leave.";
 pub const PATCH_INVALID: &str = "The patch did not include a usable revised plan and finding dispositions after its repair allowance.";
 pub const RATE_LIMIT_DEADLINE: &str =
     "The provider asked to wait longer than this call's remaining time.";
@@ -620,7 +622,12 @@ pub fn empty_response_cause(kind: u8) -> &'static str {
 }
 
 pub fn recognized_cause(text: &str) -> Option<&'static str> {
-    for known in [PATCH_CUT_OFF, PATCH_INVALID, RATE_LIMIT_DEADLINE] {
+    for known in [
+        PATCH_CUT_OFF,
+        PATCH_RETRY_UNFUNDED,
+        PATCH_INVALID,
+        RATE_LIMIT_DEADLINE,
+    ] {
         if text == known {
             return Some(known);
         }

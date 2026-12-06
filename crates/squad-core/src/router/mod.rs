@@ -889,6 +889,7 @@ impl Router {
             }
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
             let mut patch_validation = None;
+            let mut patch_visible_tokens = None;
             let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
@@ -911,6 +912,7 @@ impl Router {
                         approval_context=Some(stage_approval::context(tx,source,&resolved,&bindings,engine_config.as_ref())?);
                     }
                     patch_validation = resolved.patch_validation;
+                    patch_visible_tokens = resolved.patch_visible_tokens;
                     if let Some(setup)=resolved.grill {
                         let result=grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,true,max);
@@ -1027,6 +1029,10 @@ impl Router {
                     ordinary_message_context(tx,group,id,input,parsed,&roster,&bindings,fresh)?;
                     if let Some(patch) = &patch_validation {
                         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?)) WHERE trigger_event_id=?",params![serde_json::to_string(patch)?,id.to_string()])?;
+                        // Size the rewrite to the plan it must carry; the quote priced this same number.
+                        if let Some(visible)=patch_visible_tokens {
+                            tx.execute("UPDATE work SET max_output_tokens=? WHERE trigger_event_id=?",params![visible,id.to_string()])?;
+                        }
                         group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
                             code:Text::new("PATCH_FINDING_IDS").unwrap(),
                             text:Text::new(format!("Patch checks use the server-issued finding IDs: {}. Unknown finding IDs in plan text are ignored.",patch.finding_ids.join(", "))).map_err(|_|StoreError::Unavailable)?,

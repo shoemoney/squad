@@ -222,7 +222,7 @@ impl ChatRequest {
             .filter(|n| *n > 0)
             .ok_or(TransportError::OutputLimit)?;
         let visible = self.visible_ceiling.min(remaining);
-        if visible == 0 || self.visible_ceiling > limits::PRD_VISIBLE_TOKENS {
+        if visible == 0 || self.visible_ceiling > limits::PATCH_MAX_VISIBLE_TOKENS {
             return Err(TransportError::OutputLimit);
         }
         // Disable account-default web plugins explicitly. No tools, search

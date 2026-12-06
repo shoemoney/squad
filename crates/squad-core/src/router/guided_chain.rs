@@ -128,19 +128,21 @@ pub fn forecast(
         .into_iter()
         .max()
         .unwrap_or(0);
+    // Same sizing rule as the real Patch work: a rewrite of the whole plan.
+    let patch_visible = constants::patch_visible_tokens(patch_material.len() as u64);
     let patch = vec![Step {
-        repair_extra: Some(2048),
+        repair_extra: Some(bounds::artifact(patch_visible).saturating_add(1024)),
         kind: WorkKind::Reply,
         target: leader.to_string(),
         alternatives: entrants.iter().skip(1).map(ToString::to_string).collect(),
         template: system,
         schema: 0,
         data: bounds::json_text(&patch_material),
-        visible: constants::REPLY_VISIBLE_TOKENS,
+        visible: patch_visible,
         calls: 1,
         attempts: 2,
     }];
-    let patched = bounded_source(bounds::artifact(constants::REPLY_VISIBLE_TOKENS))?;
+    let patched = bounded_source(bounds::artifact(patch_visible))?;
     let nancy = super::negative_nancy::steps(
         pack,
         &squad_protocol::negative_nancy::NegativeNancySetup {

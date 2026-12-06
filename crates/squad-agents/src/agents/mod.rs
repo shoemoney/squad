@@ -783,6 +783,8 @@ pub async fn failed_detail(
         )
     {
         squad_protocol::public_failure::PATCH_CUT_OFF.to_owned()
+    } else if detail == Some(squad_protocol::public_failure::PATCH_RETRY_UNFUNDED) {
+        squad_protocol::public_failure::PATCH_RETRY_UNFUNDED.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
     {
@@ -882,6 +884,8 @@ fn non_transport_cause(
         )
     {
         squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_CUT_OFF)
+    } else if detail == Some(squad_protocol::public_failure::PATCH_RETRY_UNFUNDED) {
+        squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_RETRY_UNFUNDED)
     } else if code == ErrorCode::MODE_INVALID_OUTPUT && followup {
         squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_INVALID)
     } else {
