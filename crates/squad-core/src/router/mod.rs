@@ -725,6 +725,28 @@ impl Router {
         | Request::FollowupCeiling { request_id, source } = &request
         {
             let ceiling_only = matches!(request, Request::FollowupCeiling { .. });
+            if source.mode == FollowupMode::FinalWrite {
+                let id = *request_id;
+                let source = source.clone();
+                let roster = self.roster.clone();
+                let bindings = self.bindings.clone();
+                let max = self.daily_max;
+                let estimate = self.store.call(move |db| {
+                    let tx = db.transaction()?;
+                    let estimate =
+                        followups::final_write_quote(&tx, id, source, &roster, &bindings, max)?;
+                    tx.rollback()?;
+                    Ok(estimate)
+                })?;
+                return Ok(CommitOutcome {
+                    result: RequestResult::Internal(InternalResult::FollowupQuote {
+                        estimate,
+                        approval: None,
+                    }),
+                    events: vec![],
+                    duplicate: false,
+                });
+            }
             if source.mode == FollowupMode::Patch {
                 let id = *request_id;
                 let source = source.clone();
@@ -890,12 +912,17 @@ impl Router {
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
             let mut patch_validation = None;
             let mut patch_visible_tokens = None;
+            let mut final_write_visible_tokens = None;
             let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
                     if let Some(result)=tournament_recovery::submit_followup(tx,group,request_id,&source,max,recovery_threshold)? { return Ok(result); }
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
+                    if source.mode==FollowupMode::FinalWrite {
+                        let author=source.leader.clone().or_else(||source.participants.first().cloned()).ok_or(StoreError::Unavailable)?;
+                        bindings=followups::final_write_bindings(&bindings,author.as_str())?;
+                    }
                     if bounded_patch && let Some(options) = options {
                         if options.force_review {
                             return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Bounded Patch requires prior quote approval. [1] Review the Patch quote (recommended); [2] Open squad --resume; [3] Stop."));
@@ -913,6 +940,7 @@ impl Router {
                     }
                     patch_validation = resolved.patch_validation;
                     patch_visible_tokens = resolved.patch_visible_tokens;
+                    final_write_visible_tokens = resolved.final_write_visible_tokens;
                     if let Some(setup)=resolved.grill {
                         let result=grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,true,max);
@@ -1027,6 +1055,12 @@ impl Router {
                         return Ok(group.accepted(id));
                     }
                     ordinary_message_context(tx,group,id,input,parsed,&roster,&bindings,fresh)?;
+                    if let Some(visible)=final_write_visible_tokens {
+                        // Leasing reads the saved scheduling record, so the allowance and the
+                        // final-write effort live there too; the quote priced these same numbers.
+                        let effort=serde_json::to_value(constants::FINAL_WRITE_EFFORT)?;
+                        tx.execute("UPDATE work SET max_output_tokens=?1,scheduling_meta=json_set(scheduling_meta,'$.work.maxOutputTokens',?1,'$.finalWrite',json('true'),'$.binding.effort',?3) WHERE trigger_event_id=?2",params![visible,id.to_string(),effort.as_str().unwrap_or("medium")])?;
+                    }
                     if let Some(patch) = &patch_validation {
                         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?),'$.binding.effort','low') WHERE trigger_event_id=?",params![serde_json::to_string(patch)?,id.to_string()])?;
                         // Size the rewrite to the plan it must carry; the quote priced this same number.

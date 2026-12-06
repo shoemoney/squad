@@ -11,8 +11,37 @@ struct Fixture {
     db: rusqlite::Connection,
     room: squad_cli::deferred::DeferredRoom,
     server: offline::OfflineServer,
+    config: SquadConfig,
 }
 impl Fixture {
+    /// The same data folder and provider, as a fresh process would see them.
+    async fn reopen(self) -> Self {
+        let Self {
+            _root,
+            room,
+            server,
+            config,
+            db,
+        } = self;
+        drop(db);
+        room.room.shutdown().await.ok();
+        drop(room);
+        let room = squad_cli::deferred::DeferredRoom::open_with_client(
+            config.clone(),
+            true,
+            OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+        )
+        .await
+        .unwrap();
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        Self {
+            _root,
+            db,
+            room,
+            server,
+            config,
+        }
+    }
     async fn open(scenario: &str) -> Self {
         let members = 3;
         let root = tempfile::tempdir().unwrap();
@@ -58,6 +87,7 @@ impl Fixture {
             db,
             room,
             server,
+            config,
         }
     }
     async fn maximum(&self) -> u64 {
@@ -624,4 +654,188 @@ async fn allowance_refusal_offers_a_start_over_with_a_higher_cap() {
     );
     assert!(!text.contains("squad --resume"), "{text}");
     assert!(!text.contains("Cost unknown"), "{text}");
+}
+
+// ---- The closing "Final PRD" stage ------------------------------------------
+
+/// A headless chain with `-o`, returning the result, stdout records and stderr.
+async fn run_to_file(
+    f: &Fixture,
+    goal: &str,
+    output: &std::path::Path,
+    yes: bool,
+    cap: Option<f64>,
+) -> (
+    Result<u8, squad_cli::plan::PlanFailure>,
+    Vec<serde_json::Value>,
+    String,
+) {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let plan = squad_cli::args::Plan {
+        goal: goal.into(),
+        output: Some(output.to_path_buf()),
+        yes,
+        max_usd: cap,
+        ..Default::default()
+    };
+    let result = squad_cli::plan::run_until_with_confirmation(
+        &f.room,
+        &plan,
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        None,
+        false,
+        || None,
+        async {
+            tokio::time::sleep(std::time::Duration::from_secs(120)).await;
+            Ok(())
+        },
+    )
+    .await;
+    let records = String::from_utf8(stdout)
+        .unwrap()
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    (result, records, String::from_utf8(stderr).unwrap())
+}
+fn final_write_calls(f: &Fixture) -> Vec<serde_json::Value> {
+    f.server
+        .chat_bodies()
+        .into_iter()
+        .filter(|body| {
+            body["messages"]
+                .to_string()
+                .contains("=== REVIEW FINDINGS ===")
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn the_final_prd_goes_to_the_output_file_and_the_evidence_beside_it() {
+    let f = Fixture::open("happy").await;
+    let out = f._root.path().join("service-prd.md");
+    let (result, records, _) =
+        run_to_file(&f, "Design a bounded queue", &out, true, Some(1000.0)).await;
+    assert!(matches!(result, Ok(0)), "{result:?}");
+    let written = std::fs::read_to_string(&out).unwrap();
+    assert!(written.starts_with("# FINAL_PRD_DOCUMENT"), "{written}");
+    assert!(!written.contains("Source excerpt"), "{written}");
+    let evidence = f._root.path().join("service-prd.evidence.md");
+    let template = std::fs::read_to_string(&evidence).unwrap();
+    assert!(!template.contains("FINAL_PRD_DOCUMENT"), "{template}");
+    assert!(template.len() > 200, "{template}");
+    let saved = records.iter().find(|r| r["type"] == "plan.saved").unwrap();
+    assert_eq!(saved["path"].as_str().unwrap(), out.to_str().unwrap());
+    assert_eq!(
+        saved["evidencePath"].as_str().unwrap(),
+        evidence.to_str().unwrap()
+    );
+    assert_eq!(saved["finalWrite"], true);
+    assert!(
+        records
+            .iter()
+            .any(|r| r["type"] == "plan.stage" && r["key"] == "final_write")
+    );
+    // One closing call, on the judge, carrying the plan and the findings, no markup.
+    let calls = final_write_calls(&f);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    let text = calls[0]["messages"].to_string();
+    assert_eq!(calls[0]["model"], "fixture/judge");
+    assert!(text.contains("=== PLAN ===") && text.contains("Design a bounded queue"));
+    assert!(!text.contains("Source excerpt"), "{text}");
+    // Quote, saved work and wire agree on the funded allowance.
+    let visible: u32 = f.db.query_row(
+        "SELECT max_output_tokens FROM work WHERE json_extract(scheduling_meta,'$.finalWrite')=1",
+        [],
+        |r| r.get(0),
+    ).unwrap();
+    assert!(visible >= constants::FINAL_WRITE_MIN_VISIBLE_TOKENS);
+    assert_eq!(
+        calls[0]["max_tokens"].as_u64().unwrap(),
+        u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium))
+    );
+    let quoted = records
+        .iter()
+        .filter(|r| r["type"] == "cost.quote" || r["type"] == "cost.stage")
+        .count();
+    assert!(quoted > 0, "{records:?}");
+}
+
+#[tokio::test]
+async fn a_failed_or_cut_off_final_write_keeps_the_template_prd() {
+    for (marker, why) in [
+        ("[final-write: error]", "refusal"),
+        ("[final-write: cut]", "cut"),
+    ] {
+        let f = Fixture::open("happy").await;
+        let out = f._root.path().join("prd.md");
+        let goal = format!("Design a bounded queue {marker}");
+        let (result, records, _) = run_to_file(&f, &goal, &out, true, Some(1000.0)).await;
+        assert!(matches!(result, Ok(0)), "{why}: {result:?}");
+        let written = std::fs::read_to_string(&out).unwrap();
+        assert!(!written.contains("FINAL_PRD_DOCUMENT"), "{why}: {written}");
+        assert!(written.len() > 200, "{why}: {written}");
+        assert!(
+            !f._root.path().join("prd.evidence.md").exists(),
+            "{why}: the template is the result, so there is no separate evidence file"
+        );
+        let skipped = records
+            .iter()
+            .find(|r| r["type"] == "plan.final_write_skipped");
+        assert!(skipped.is_some(), "{why}: {records:?}");
+        let saved = records.iter().find(|r| r["type"] == "plan.saved").unwrap();
+        assert_eq!(saved["finalWrite"], false);
+        assert_eq!(saved["path"].as_str().unwrap(), out.to_str().unwrap());
+    }
+}
+
+#[tokio::test]
+async fn a_finished_final_write_is_never_bought_again_and_consent_rules_hold() {
+    let f = Fixture::open("happy").await;
+    let out = f._root.path().join("prd.md");
+    let (result, _, _) = run_to_file(&f, "Design a bounded queue", &out, true, Some(1000.0)).await;
+    assert!(matches!(result, Ok(0)), "{result:?}");
+    let f = f.reopen().await;
+    let calls = f.server.chat_bodies().len();
+    // Resume: nothing is sent again, and the same PRD is written.
+    let again = f._root.path().join("again.md");
+    let (result, records, _) = run_to_file(&f, "", &again, false, None).await;
+    assert!(matches!(result, Ok(0)), "{result:?}");
+    assert_eq!(f.server.chat_bodies().len(), calls, "resume re-bought work");
+    assert!(
+        std::fs::read_to_string(&again)
+            .unwrap()
+            .starts_with("# FINAL_PRD_DOCUMENT")
+    );
+    assert!(records.iter().any(|r| r["type"] == "plan.saved"));
+    // Forget the closing step, as a run that stopped before it would have.
+    let job = f.room.config.data_dir.join("cli-plan.json");
+    let mut saved: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&job).unwrap()).unwrap();
+    saved["steps"].as_array_mut().unwrap().pop();
+    std::fs::write(&job, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let f = f.reopen().await;
+    let before = final_write_calls(&f).len();
+    // Headless without consent: exit 8, nothing sent, the template still reaches -o.
+    let held = f._root.path().join("held.md");
+    let (result, _, _) = run_to_file(&f, "", &held, false, None).await;
+    let error = result.unwrap_err();
+    assert_eq!(squad_cli::explain::exit_code(error.code), 8, "{error}");
+    assert_eq!(final_write_calls(&f).len(), before);
+    let f = f.reopen().await;
+    let template = std::fs::read_to_string(&held).unwrap();
+    assert!(!template.contains("FINAL_PRD_DOCUMENT") && template.len() > 200);
+    // A cap too low for the closing stage: exit 6, nothing sent, the template saved.
+    let low = f._root.path().join("low.md");
+    let (result, _, _) = run_to_file(&f, "", &low, true, Some(0.0001)).await;
+    let error = result.unwrap_err();
+    assert_eq!(squad_cli::explain::exit_code(error.code), 6, "{error}");
+    assert_eq!(final_write_calls(&f).len(), before);
+    assert!(low.is_file());
 }

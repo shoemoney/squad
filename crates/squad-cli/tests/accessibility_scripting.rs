@@ -275,7 +275,13 @@ async fn fixture_main_chain_saves_a_prd() {
     let record: serde_json::Value = completed_plan_record(&out.stdout, "plan.saved");
     assert_eq!(record["type"], "plan.saved");
     assert_eq!(record["schemaVersion"], 1);
-    let saved = std::fs::read_to_string(path).unwrap();
+    // `-o` gets the clean final PRD; the template with all evidence sits beside it.
+    let final_prd = std::fs::read_to_string(&path).unwrap();
+    assert!(final_prd.starts_with("# FINAL_PRD_DOCUMENT"), "{final_prd}");
+    assert_eq!(record["markdown"], final_prd);
+    assert_eq!(record["finalWrite"], true);
+    let saved = std::fs::read_to_string(record["evidencePath"].as_str().unwrap()).unwrap();
+    assert!(path.with_extension("evidence.md").is_file());
     let overview = saved
         .lines()
         .find(|line| line.starts_with("A hosted public page with alerts."))
@@ -291,7 +297,6 @@ async fn fixture_main_chain_saves_a_prd() {
             .chars()
             .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
     );
-    assert_eq!(record["markdown"], saved);
     assert!(server.chat_bodies().len() > 6);
     let exported = command(root.path(), None)
         .args(["export", "room", "--json"])
@@ -769,7 +774,14 @@ fn completed_plan_record(bytes: &[u8], final_type: &str) -> serde_json::Value {
             .iter()
             .map(|record| record["stage"].as_str().unwrap())
             .collect::<Vec<_>>(),
-        ["tournament", "attack", "patch", "negative Nancy", "PRD"]
+        [
+            "tournament",
+            "attack",
+            "patch",
+            "negative Nancy",
+            "PRD",
+            "final PRD"
+        ]
     );
     assert!(stages.iter().all(|record| record["resuming"] == false
         && record["startOver"] == "squad run plan --start-over '<goal>'"));

@@ -80,6 +80,29 @@ pub fn patch_visible_tokens(material_bytes: u64) -> u32 {
         .max(REPLY_VISIBLE_TOKENS)
 }
 
+/// Smallest visible allowance the final PRD write is funded for: a complete PRD
+/// for a large brief runs to tens of thousands of tokens.
+pub const FINAL_WRITE_MIN_VISIBLE_TOKENS: u32 = 32_768;
+
+/// Visible allowance for the closing PRD write over `material_bytes` of plan and
+/// findings: sized like a Patch, never below `FINAL_WRITE_MIN_VISIBLE_TOKENS`,
+/// never above `PATCH_MAX_VISIBLE_TOKENS`. Quote, reservation and wire
+/// `max_tokens` all read this one number, and its generation deadline scales
+/// with it through `entry_generation_timeout_ms`.
+pub fn final_write_visible_tokens(material_bytes: u64) -> u32 {
+    patch_visible_tokens(material_bytes)
+        .clamp(FINAL_WRITE_MIN_VISIBLE_TOKENS, PATCH_MAX_VISIBLE_TOKENS)
+}
+
+/// System message of the closing PRD write: a plain writer, no room persona and
+/// no ordinary-reply word limit. The quote prices these bytes.
+pub const FINAL_WRITE_SYSTEM: &str = "You are a senior product manager and technical writer. Write exactly the document asked for, complete and in Markdown, with no preamble, commentary or closing remarks.";
+
+/// The final write thinks at medium effort on the judge's own model. Quote,
+/// reservation and wire all read the binding this effort is written into.
+pub const FINAL_WRITE_EFFORT: crate::config::ReasoningEffort =
+    crate::config::ReasoningEffort::Medium;
+
 /// Visible allowance for a Negative Nancy revision, which rewrites the whole plan
 /// it was given plus the finding dispositions. Same sizing rule as a Patch, never
 /// below the ordinary tournament entry allowance. Quote, reservation and wire
@@ -392,6 +415,27 @@ mod fundable_effort_tests {
 
 #[cfg(test)]
 mod patch_allowance_tests {
+    #[test]
+    fn the_final_write_allowance_is_sized_funded_and_given_time() {
+        assert_eq!(
+            final_write_visible_tokens(0),
+            FINAL_WRITE_MIN_VISIBLE_TOKENS
+        );
+        assert_eq!(
+            final_write_visible_tokens(u64::MAX),
+            PATCH_MAX_VISIBLE_TOKENS
+        );
+        let mut last = 0;
+        for bytes in (0..200_000).step_by(5_000) {
+            let now = final_write_visible_tokens(bytes);
+            assert!(
+                now >= last
+                    && (FINAL_WRITE_MIN_VISIBLE_TOKENS..=PATCH_MAX_VISIBLE_TOKENS).contains(&now)
+            );
+            last = now;
+        }
+        assert!(entry_generation_timeout_ms(FINAL_WRITE_MIN_VISIBLE_TOKENS) > TOTAL_TIMEOUT_MS);
+    }
     use super::*;
 
     #[test]

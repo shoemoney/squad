@@ -107,7 +107,7 @@ fn called_models(app: &App, source: &SavedFollowup) -> Vec<PriceClass> {
     match source.mode {
         // Core can replace Patch's failed author using Store-only failure
         // history. The TUI cannot prove that binding, so it stays unknown.
-        Patch | RepeatOriginal | DebateRematch => vec![PriceClass::Unknown],
+        Patch | FinalWrite | RepeatOriginal | DebateRematch => vec![PriceClass::Unknown],
         Ask => vec![
             source
                 .leader

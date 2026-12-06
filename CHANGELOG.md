@@ -17,6 +17,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - 🧭 **Guided recovery and member fail-over** (new since 0.8.0): a failing member is replaced during the run, recovery choices are checked before they run, and F1 help keeps your place.
 - 📄 **Readable saved results** (new since 0.8.0): title-first documents, Home/End and g/G navigation, and `d` for technical run details.
 - ⚡ **Faster streaming** of long replies: the first chunk still appears immediately.
+- 📝 **`squad run plan` ends with a Final PRD.** After the PRD stage, one closing call on the judge's model writes the finished PRD from the revised plan and the review findings: clean Markdown with no evidence appendix. `-o <file>` gets that document, and the full template PRD with every source excerpt, run detail and the models line is saved beside it as `<name>.evidence.md`. The stage is quoted, approved and capped like every other stage; if the closing call fails or is cut off, `-o` gets the template PRD and the reason is printed.
 
 ### ⬆️ Upgrading from 0.8.0
 

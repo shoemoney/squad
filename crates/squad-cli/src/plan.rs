@@ -17,8 +17,33 @@ fn failure(code: ErrorCode, message: &str) -> RoomError {
 fn io_error(e: std::io::Error) -> RoomError {
     cost::io_error(e)
 }
-const NAMES: [&str; 5] = ["tournament", "attack", "patch", "negative Nancy", "PRD"];
-const STAGE_TITLES: [&str; 5] = ["Tournament", "Blow it up", "Patch", "Negative Nancy", "PRD"];
+const NAMES: [&str; 6] = [
+    "tournament",
+    "attack",
+    "patch",
+    "negative Nancy",
+    "PRD",
+    "final PRD",
+];
+const STAGE_TITLES: [&str; 6] = [
+    "Tournament",
+    "Blow it up",
+    "Patch",
+    "Negative Nancy",
+    "PRD",
+    "Final PRD",
+];
+/// Machine-readable stage keys, in chain order.
+const STAGE_KEYS: [&str; 6] = [
+    "tournament",
+    "attack",
+    "patch",
+    "negative_nancy",
+    "prd",
+    "final_write",
+];
+/// The closing stage: one call on the judge that writes the clean final PRD.
+const FINAL_STAGE: usize = 5;
 #[derive(Serialize, Deserialize)]
 struct Step {
     stage: usize,
@@ -383,7 +408,11 @@ async fn request(
     )?;
     Ok(follow_request(
         &context.roster,
-        FollowupMode::Prd,
+        if stage == FINAL_STAGE {
+            FollowupMode::FinalWrite
+        } else {
+            FollowupMode::Prd
+        },
         question,
         nancy,
         vec![attack, patch, report],
@@ -392,7 +421,7 @@ async fn request(
 }
 fn forecast(q: &Value) -> Option<Vec<f64>> {
     let stages = q.pointer("/settings/guidedChain/stages")?.as_array()?;
-    if stages.len() != 5 {
+    if !matches!(stages.len(), 5 | 6) {
         return None;
     }
     stages
@@ -1204,14 +1233,12 @@ async fn execute(
         }
     };
     let valid = job.max_usd.is_none_or(|n| n.is_finite() && n >= 0.0)
-        && job
-            .forecast
-            .as_ref()
-            .is_none_or(|v| v.len() == 5 && v.iter().all(|n| n.is_finite() && *n >= 0.0))
-        && job
-            .steps
-            .iter()
-            .all(|s| s.stage < 5 && s.authorized.is_none_or(|n| n.is_finite() && n >= 0.0));
+        && job.forecast.as_ref().is_none_or(|v| {
+            matches!(v.len(), 5 | 6) && v.iter().all(|n| n.is_finite() && *n >= 0.0)
+        })
+        && job.steps.iter().all(|s| {
+            s.stage < NAMES.len() && s.authorized.is_none_or(|n| n.is_finite() && n >= 0.0)
+        });
     if !valid || job.version != 1 {
         return Err(damaged_plan("its stages or prices are invalid"));
     }
@@ -1236,6 +1263,11 @@ async fn execute(
     // Inspect every saved cursor before changing the journal or opening the
     // dispatch gate. This includes predecessors written by older builds.
     for step in &job.steps {
+        // The closing write has its own outcome handling: its unknown outcome
+        // is reported and never resent, and never costs the user the template PRD.
+        if step.stage == FINAL_STAGE {
+            continue;
+        }
         if let Some(amount) = possible_charge(room, step).await? {
             if RoomHandle::progress(&state, step.id) == Progress::Succeeded
                 && !crate::causal::related(&state.events, step.id).is_empty()
@@ -1362,7 +1394,7 @@ async fn execute(
         };
         let id = job.steps[index].id;
         if output.json {
-            output.record(json!({"type":"plan.stage","stage":NAMES[stage],"resuming":existing.is_some(),"startOver":"squad run plan --start-over '<goal>'"})).map_err(io_error)?;
+            output.record(json!({"type":"plan.stage","stage":NAMES[stage],"key":STAGE_KEYS[stage],"resuming":existing.is_some(),"startOver":"squad run plan --start-over '<goal>'"})).map_err(io_error)?;
         } else if !output.quiet {
             writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;
         }
@@ -1647,13 +1679,106 @@ async fn execute(
     let saved = body["path"]
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
-    let markdown = body["markdown"]
+    let template = body["markdown"]
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+    // One closing call on the judge writes the clean final PRD. Whatever happens
+    // to it, the template PRD above is already saved and is never lost.
+    let mut stopped = None;
+    let mut final_text = None;
+    match final_write_stage(room, output, consent, &mut job, &path).await {
+        Ok(FinalWrite::Written(text)) => final_text = Some(text),
+        Ok(FinalWrite::Template(reason)) => note_final_write_skipped(output, &reason)?,
+        Err(error) => {
+            note_final_write_skipped(output, &error.error.message)?;
+            stopped = Some(error);
+        }
+    }
     if output.json {
         usage(room, output, false).await?;
     }
-    let path = if let Some(path) = &args.output {
+    let contest_id = state
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestArtifact(artifact)
+                if artifact.artifact_kind.as_str() == "bass_ackwards_prd.report" =>
+            {
+                Some(artifact.contest_id)
+            }
+            _ => None,
+        });
+    let code = save_prd(
+        output,
+        session,
+        args.output.as_deref(),
+        Path::new(saved),
+        template,
+        final_text.as_deref(),
+        contest_id,
+    )?;
+    match stopped {
+        Some(error) => Err(error),
+        None => Ok(code),
+    }
+}
+
+/// The closing stage's result: the clean PRD, or why the template PRD stands in.
+enum FinalWrite {
+    Written(String),
+    Template(String),
+}
+
+fn note_final_write_skipped(output: &mut Output<'_>, reason: &str) -> Result<(), RoomError> {
+    if output.json {
+        output
+            .record(json!({"type":"plan.final_write_skipped","stage":STAGE_KEYS[FINAL_STAGE],"reason":reason}))
+            .map_err(io_error)
+    } else if !output.quiet {
+        writeln!(
+            output.stderr,
+            "The final PRD was not written, so the PRD template with all its evidence is your result. Why: {}",
+            squad_tui::markdown::sanitize(reason)
+        )
+        .map_err(io_error)
+    } else {
+        Ok(())
+    }
+}
+
+/// `<stem>.evidence.md` beside the requested file.
+fn evidence_path(path: &Path) -> std::path::PathBuf {
+    let stem = path
+        .file_stem()
+        .map_or_else(|| "prd".into(), |stem| stem.to_string_lossy().into_owned());
+    path.with_file_name(format!("{stem}.evidence.md"))
+}
+
+/// Write the user's result: the final PRD (or the template when there is none)
+/// to `-o`, the template with all evidence beside it, and say where both are.
+fn save_prd(
+    output: &mut Output<'_>,
+    session: Option<&str>,
+    destination: Option<&Path>,
+    saved_template: &Path,
+    template: &str,
+    final_text: Option<&str>,
+    contest_id: Option<ContestId>,
+) -> Result<u8, PlanFailure> {
+    // The final PRD is retained in the data folder first, so a failed copy never loses it.
+    let retained = match final_text {
+        Some(text) => {
+            let name = saved_template.with_extension("final.md");
+            crate::export::write_private_with_prompt(&name, text, false)
+                .map_err(io_error)?
+                .unwrap_or(name)
+        }
+        None => saved_template.to_path_buf(),
+    };
+    let markdown = final_text.unwrap_or(template);
+    let mut evidence = final_text.map(|_| saved_template.to_string_lossy().into_owned());
+    let path = if let Some(path) = destination {
         let saved_path = match crate::export::write_private_with_prompt(
             path,
             markdown,
@@ -1665,32 +1790,38 @@ async fn execute(
                 return Ok(0);
             }
             Err(error) => {
-                let contest_id = state
-                    .events
-                    .iter()
-                    .rev()
-                    .find_map(|event| match &event.content {
-                        EnvelopePayload::ContestArtifact(artifact)
-                            if artifact.artifact_kind.as_str() == "bass_ackwards_prd.report" =>
-                        {
-                            Some(artifact.contest_id)
-                        }
-                        _ => None,
-                    })
+                let contest_id = contest_id
                     .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD contest missing"))?;
                 output
-                    .plan_copy_failure(session, Path::new(saved), path, contest_id, &error)
+                    .plan_copy_failure(session, &retained, path, contest_id, &error)
                     .map_err(io_error)?;
                 return Ok(4);
             }
         };
+        if final_text.is_some() {
+            // The template, with every source excerpt, run detail and the models line.
+            match crate::export::write_private_with_prompt(
+                &evidence_path(&saved_path),
+                template,
+                false,
+            ) {
+                Ok(Some(written)) => evidence = Some(written.to_string_lossy().into_owned()),
+                _ => {
+                    let _ = writeln!(
+                        output.stderr,
+                        "The evidence copy could not be written beside the PRD; it is saved at {}.",
+                        saved_template.display()
+                    );
+                }
+            }
+        }
         saved_path.to_string_lossy().into_owned()
     } else {
-        saved.into()
+        retained.to_string_lossy().into_owned()
     };
     if output.json {
         output
-            .record(json!({"type":"plan.saved","path":path,"markdown":squad_store::document::escape_markdown(markdown)}))
+            .record(json!({"type":"plan.saved","path":path,"evidencePath":evidence,"finalWrite":final_text.is_some(),"markdown":squad_store::document::escape_markdown(markdown)}))
             .map_err(io_error)?;
     } else if !output.quiet {
         writeln!(
@@ -1699,8 +1830,165 @@ async fn execute(
             squad_tui::markdown::sanitize(&path)
         )
         .map_err(io_error)?;
+        if let Some(evidence) = &evidence {
+            writeln!(
+                output.stdout,
+                "Evidence (sources, run details, models): {}",
+                squad_tui::markdown::sanitize(evidence)
+            )
+            .map_err(io_error)?;
+        }
     }
     Ok(0)
+}
+
+/// The one closing call: the judge's model writes the final PRD from the plan and
+/// the review findings. It is priced, approved and journaled like every stage, a
+/// finished write is never bought again, and an unknown outcome is never resent.
+async fn final_write_stage(
+    room: &DeferredRoom,
+    output: &mut Output<'_>,
+    consent: &mut PlanConsent<'_>,
+    job: &mut Job,
+    path: &Path,
+) -> Result<FinalWrite, PlanFailure> {
+    let title = STAGE_TITLES[FINAL_STAGE];
+    room.gate.hold();
+    let state = checked_state(&room.room)
+        .await
+        .map_err(|error| stage_unsent(title, error))?;
+    let stage_cap = job.max_usd;
+    if let Some(step) = job.steps.get(FINAL_STAGE) {
+        let progress = RoomHandle::progress(&state, step.id);
+        if progress == Progress::Succeeded
+            && !crate::causal::related(&state.events, step.id).is_empty()
+        {
+            return read_final_write(&state, step.id);
+        }
+        if progress == Progress::Failed {
+            return Ok(FinalWrite::Template(step_failure(&state, step.id).message));
+        }
+        if let Some(amount) = possible_charge(room, step)
+            .await
+            .map_err(|e| stage_unsent(title, e))?
+        {
+            return Ok(FinalWrite::Template(format!(
+                "{} The final write is never resent automatically.",
+                unknown_charge_message(amount)
+            )));
+        }
+    }
+    let existing = job.steps.get(FINAL_STAGE).is_some();
+    if !existing {
+        let unfinished = room.gate.unfinished().map_err(|e| stage_unsent(title, e))?;
+        let mut owned = Vec::new();
+        for step in &job.steps {
+            owned.extend(
+                room.gate
+                    .owned(&room.room, step.id)
+                    .await
+                    .map_err(|e| stage_unsent(title, e))?,
+            );
+        }
+        if unfinished.iter().any(|id| !owned.contains(id)) {
+            return Ok(FinalWrite::Template(
+                "Another request in this session has unfinished work, so nothing new was sent."
+                    .into(),
+            ));
+        }
+        job.steps.push(Step {
+            stage: FINAL_STAGE,
+            id: EventId::new(),
+            authorized: None,
+        });
+        save(path, job).map_err(|e| stage_unsent(title, e))?;
+    }
+    let index = job.steps.len() - 1;
+    let id = job.steps[index].id;
+    if output.json {
+        output.record(json!({"type":"plan.stage","stage":NAMES[FINAL_STAGE],"key":STAGE_KEYS[FINAL_STAGE],"resuming":existing,"startOver":"squad run plan --start-over '<goal>'"})).map_err(io_error)?;
+    } else if !output.quiet {
+        writeln!(output.stderr, "{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.", if existing { "Resuming" } else { "Planning:" }, NAMES[FINAL_STAGE]).map_err(io_error)?;
+    }
+    let remaining = remaining_question_budget(room, job, index, stage_cap)
+        .await
+        .map_err(|e| stage_unsent(title, e))?;
+    let request = request(&room.room, job, FINAL_STAGE, id)
+        .await
+        .map_err(|e| stage_unsent(title, e))?;
+    let Request::FollowupStart { source, .. } = &request else {
+        return Err(stage_unsent(title, cost::unknown()));
+    };
+    let has_events = !crate::causal::related(&state.events, id).is_empty();
+    let usd = quote_followup(room, source)
+        .await
+        .map_err(|e| stage_unsent(title, e))?;
+    let maximum = squad_core::admission::upper_bound_from_usd(usd)
+        .map_err(|_| stage_unsent(title, cost::unknown()))?;
+    let shown = maximum as f64 / 1_000_000.0;
+    cost::show(output, title, shown, shown, stage_cap).map_err(|e| stage_unsent(title, e))?;
+    output.stdout.flush().map_err(io_error)?;
+    review_stage(consent, output, title, remaining, maximum)
+        .await
+        .map_err(|e| stage_unsent(title, e))?;
+    if quote_followup(room, source)
+        .await
+        .map_err(|e| stage_unsent(title, e))?
+        != usd
+    {
+        return Err(stage_unsent(
+            title,
+            failure(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                "The final PRD worst case changed during review. No new work started for this stage. Review the new quote before continuing.",
+            ),
+        ));
+    }
+    job.max_usd = stage_cap;
+    job.steps[index].authorized = Some(usd);
+    save(path, job).map_err(|e| stage_unsent(title, e))?;
+    if !has_events {
+        let accepted = room.room.submit(request).await;
+        if let Err(error) = cost::accepted(&accepted) {
+            return Ok(FinalWrite::Template(error.message));
+        }
+    }
+    let ids = room
+        .gate
+        .owned(&room.room, id)
+        .await
+        .map_err(|e| stage_unsent(title, e))?;
+    room.gate.allow(Some(&ids));
+    if let Err(error) = finish_stage(room, output, &job.steps[index]).await {
+        return Ok(FinalWrite::Template(error.error.message));
+    }
+    let state = checked_state(&room.room)
+        .await
+        .map_err(|e| stage_failure(title, e))?;
+    read_final_write(&state, id)
+}
+
+/// The completed write's text, or a reason it cannot stand as the final PRD.
+fn read_final_write(state: &crate::adapter::State, id: EventId) -> Result<FinalWrite, PlanFailure> {
+    let keep = crate::causal::related(&state.events, id);
+    let reply = state
+        .events
+        .iter()
+        .rev()
+        .filter(|event| keep.contains(&event.base.id))
+        .find_map(|event| match &event.content {
+            EnvelopePayload::MessageFinal(reply) => Some(reply),
+            _ => None,
+        });
+    Ok(match reply {
+        Some(reply) if reply.completed.finish_reason == FinishReason::Length => {
+            FinalWrite::Template("The final PRD was cut off by its output limit.".into())
+        }
+        Some(reply) if !reply.content.as_str().trim().is_empty() => {
+            FinalWrite::Written(reply.content.to_string())
+        }
+        _ => FinalWrite::Template("The final PRD came back empty.".into()),
+    })
 }
 
 /// Fingerprint of everything that prices or routes a saved plan. Only the models

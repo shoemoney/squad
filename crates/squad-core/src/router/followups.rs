@@ -6,6 +6,8 @@ pub struct Resolved {
     pub patch_validation: Option<PatchValidation>,
     /// Visible output allowance sized to the Patch's saved material.
     pub patch_visible_tokens: Option<u32>,
+    /// Visible output allowance of the closing final-PRD write.
+    pub final_write_visible_tokens: Option<u32>,
     pub input: UserMessageInput,
     pub parsed: Option<ParsedInput>,
     pub grill: Option<GrillSetup>,
@@ -471,7 +473,9 @@ pub fn resolve(
         FollowupMode::NegativeNancy => format!("{selectors} $negative_nancy saved-plan --rounds 3"),
         FollowupMode::Forge => format!("{selectors} $forge saved-plan"),
         FollowupMode::Prd => format!("{selectors} $bass_ackwards_prd saved-plan"),
-        FollowupMode::Patch | FollowupMode::Ask => format!("@{leader} saved-plan"),
+        FollowupMode::Patch | FollowupMode::Ask | FollowupMode::FinalWrite => {
+            format!("@{leader} saved-plan")
+        }
         FollowupMode::Grill => String::new(),
         FollowupMode::TournamentRematch => format!(
             "{selectors} {} $tournament saved-question",
@@ -523,6 +527,7 @@ pub fn resolve(
         return Ok(Resolved {
             patch_validation,
             patch_visible_tokens: None,
+            final_write_visible_tokens: None,
             input,
             parsed: None,
             grill: Some(GrillSetup {
@@ -563,6 +568,7 @@ pub fn resolve(
             return Ok(Resolved {
                 patch_validation,
                 patch_visible_tokens: None,
+                final_write_visible_tokens: None,
                 input,
                 parsed: Some(parsed),
                 grill: None,
@@ -728,6 +734,7 @@ pub fn resolve(
             return Ok(Resolved {
                 patch_validation,
                 patch_visible_tokens: None,
+                final_write_visible_tokens: None,
                 input,
                 parsed: Some(parsed),
                 grill: None,
@@ -771,12 +778,14 @@ pub fn resolve(
         return Ok(Resolved {
             patch_validation,
             patch_visible_tokens: None,
+            final_write_visible_tokens: None,
             input,
             parsed: Some(parsed),
             grill: None,
         });
     }
     let mut patch_visible_tokens = None;
+    let mut final_write_visible_tokens = None;
     let mut parsed = parse(&command, &Default::default(), &ctx)
         .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
     match &mut parsed {
@@ -810,6 +819,8 @@ pub fn resolve(
             patch_visible_tokens = patch_validation
                 .is_some()
                 .then(|| constants::patch_visible_tokens(material.len() as u64));
+            final_write_visible_tokens = (source.mode == FollowupMode::FinalWrite)
+                .then(|| constants::final_write_visible_tokens(material.len() as u64));
             *body = material;
         }
         ParsedInput::Tournament { prompt, .. } => *prompt = content.question,
@@ -824,9 +835,83 @@ pub fn resolve(
     Ok(Resolved {
         patch_validation,
         patch_visible_tokens,
+        final_write_visible_tokens,
         input,
         parsed: Some(parsed),
         grill: None,
+    })
+}
+
+/// The closing write runs on the judge's own model at the final-write effort,
+/// seated in the leader's slot so the ordinary reply machinery carries it.
+/// Quote, saved work and wire request all read the bindings this returns.
+pub(super) fn final_write_bindings(
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    author: &str,
+) -> Result<BTreeMap<String, ExecutorBinding>> {
+    let judge = bindings.get("judge").ok_or(StoreError::Domain(
+        ErrorCode::CONFIG_INVALID,
+        "Judge binding is unavailable",
+    ))?;
+    let mut seated = bindings.clone();
+    seated.insert(
+        author.to_owned(),
+        ExecutorBinding {
+            model: judge.model.clone(),
+            effort: constants::FINAL_WRITE_EFFORT,
+        },
+    );
+    Ok(seated)
+}
+
+/// Price the one closing write: the judge's model at the sized allowance, every
+/// permitted attempt at the worst case. Read-only, like `patch_quote`.
+pub(super) fn final_write_quote(
+    db: &rusqlite::Connection,
+    id: EventId,
+    source: SavedFollowup,
+    roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    max: i64,
+) -> Result<DebateEstimate> {
+    let leader = source
+        .leader
+        .clone()
+        .or_else(|| source.participants.first().cloned())
+        .ok_or(StoreError::Unavailable)?;
+    let seated = final_write_bindings(bindings, leader.as_str())?;
+    let resolved = resolve(db, id, source, roster, &seated)?;
+    let visible = resolved
+        .final_write_visible_tokens
+        .ok_or(StoreError::Unavailable)?;
+    let Some(ParsedInput::Message { body, .. }) = &resolved.parsed else {
+        return Err(StoreError::Unavailable);
+    };
+    let steps = [super::bounds::Step {
+        kind: WorkKind::Reply,
+        target: leader.to_string(),
+        alternatives: vec![],
+        template: constants::FINAL_WRITE_SYSTEM.len() as u64,
+        schema: 0,
+        data: (body.len() as u64).saturating_add(512),
+        visible,
+        calls: 1,
+        attempts: u32::from(constants::attempt_limit(&WorkKind::Reply)),
+        repair_extra: None,
+    }];
+    let priced = super::bounds::price(db, &seated, &steps)?;
+    let likely = super::expected_cost::expected(db, &seated, &steps)?;
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let spend = squad_store::accounting::daily(db, &day)?;
+    Ok(DebateEstimate {
+        estimated_usd: likely,
+        reserved_usd: priced.reserved_usd(),
+        remaining_usd: max
+            .saturating_sub(spend.spent_micros)
+            .saturating_sub(spend.reserved_micros)
+            .max(0) as f64
+            / 1e6,
+        model_calls: priced.calls,
     })
 }
 

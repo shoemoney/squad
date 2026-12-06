@@ -175,6 +175,9 @@ pub fn forecast(
         ],
     }
     .material(FollowupMode::Prd, false);
+    // The closing write reads the same revised plan and findings the PRD stage does.
+    let final_len = final_material.len() as u64;
+    let final_data = bounds::json_text(&final_material);
     let human_review: i64 = db.query_row(
         "SELECT value FROM vars WHERE name='PRD_HUMAN_REVIEW'",
         [],
@@ -280,6 +283,23 @@ pub fn forecast(
         }
     }
     stages.push(prd);
+    // One closing call on the judge's model, sized and priced like the real work.
+    let author = entrants.first().ok_or(StoreError::Unavailable)?;
+    let seated = super::followups::final_write_bindings(bindings, author.as_str())?;
+    let closing_visible = constants::final_write_visible_tokens(final_len);
+    let closing = [Step {
+        repair_extra: None,
+        kind: WorkKind::Reply,
+        target: author.to_string(),
+        alternatives: vec![],
+        template: constants::FINAL_WRITE_SYSTEM.len() as u64,
+        schema: 0,
+        data: final_data.saturating_add(4096),
+        visible: closing_visible,
+        calls: 1,
+        attempts: u32::from(constants::attempt_limit(&WorkKind::Reply)),
+    }];
+    stages.push(quote_stage(db, &seated, "final_write", &closing, None)?);
     let reserved_usd = stages
         .iter()
         .map(|stage| stage.reserved_usd)

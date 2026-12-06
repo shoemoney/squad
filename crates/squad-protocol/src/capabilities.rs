@@ -230,6 +230,10 @@ pub trait WorkReader: Send + Sync {
     fn patch_validation(&self, _work_id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
         Box::pin(async { Ok(None) })
     }
+    /// True for the closing final-PRD write: one long answer on the judge's model.
+    fn final_write(&self, _work_id: WorkId) -> ReaderFuture<'_, bool> {
+        Box::pin(async { Ok(false) })
+    }
     /// Frozen, authorized, router-supplied prompt metadata for this work (e.g.
     /// opponent nick, round, total rounds, final-round flag and word limits).
     /// Already filtered by the visibility table; never another member's content.

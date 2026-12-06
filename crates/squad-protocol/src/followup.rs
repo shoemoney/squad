@@ -10,6 +10,8 @@ pub enum FollowupMode {
     Forge,
     Prd,
     Patch,
+    /// One closing call on the judge's model that writes the clean final PRD.
+    FinalWrite,
     Ask,
     TournamentRematch,
     DebateRematch,
@@ -26,7 +28,7 @@ impl FollowupMode {
             Self::Prd => "@all $bass_ackwards_prd ",
             Self::TournamentRematch => "@all $tournament ",
             Self::DebateRematch => "@all $debate ",
-            Self::Patch | Self::Ask | Self::RepeatOriginal => "@all ",
+            Self::Patch | Self::FinalWrite | Self::Ask | Self::RepeatOriginal => "@all ",
         }
     }
 }
@@ -129,7 +131,91 @@ impl FollowupContent {
         let body = clip(&material, byte_budget.saturating_sub(heading.len()));
         format!("{heading}{body}")
     }
+    /// The closing writer's whole prompt, as plain text: the brief, the latest
+    /// revised plan, then the findings split into addressed and still open.
+    /// No evidence markup, run details or model names reach the writer.
+    pub fn final_write_material(&self) -> String {
+        fn plain(value: &serde_json::Value) -> String {
+            match value {
+                serde_json::Value::String(text) => text.trim().to_owned(),
+                serde_json::Value::Null => String::new(),
+                other => other.to_string(),
+            }
+        }
+        let rows: Vec<serde_json::Value> = self
+            .findings
+            .iter()
+            .filter_map(|text| serde_json::from_str(text).ok())
+            .collect();
+        // Negative Nancy's reasons are the review of the final plan; the earlier
+        // attack findings only stand in when Nancy raised none.
+        let nancy = rows.iter().any(|row| !row["detail"]["reasonId"].is_null());
+        let (mut addressed, mut open) = (String::new(), String::new());
+        for row in &rows {
+            if nancy && row["detail"]["reasonId"].is_null() {
+                continue;
+            }
+            let detail = &row["detail"];
+            let title = plain(&detail["title"]);
+            let title = if title.is_empty() {
+                "Saved risk".to_owned()
+            } else {
+                title
+            };
+            let evidence = [
+                &detail["evidence"],
+                &detail["exploit"],
+                &detail["description"],
+            ]
+            .into_iter()
+            .map(plain)
+            .find(|text| !text.is_empty())
+            .unwrap_or_default();
+            let severity = plain(&detail["severity"]);
+            let raised = plain(&detail["raisedBy"]);
+            let status = row["status"].as_str().unwrap_or("surviving");
+            let handling = plain(&row["handling"]);
+            let handling = if status == "surviving" || handling.is_empty() {
+                "Unresolved; verify before release.".to_owned()
+            } else {
+                handling
+            };
+            let mut line = format!("- **{title}**");
+            if !severity.is_empty() {
+                line.push_str(&format!(" ({severity})"));
+            }
+            line.push_str(": ");
+            if !evidence.is_empty() {
+                line.push_str(&evidence);
+                line.push(' ');
+            }
+            if !raised.is_empty() {
+                line.push_str(&format!("Raised by {raised}. "));
+            }
+            line.push_str(&format!("Author's response: {handling}\n"));
+            if status == "surviving" {
+                open.push_str(&line);
+            } else {
+                addressed.push_str(&line);
+            }
+        }
+        let none = "- None recorded.\n";
+        format!(
+            "BRIEF:\n{}\n\nA team of models produced the plan below: independent plans competed in a judged tournament, the winner was attacked by the team and revised. After the plan come the problems reviewers raised (with the author's proposed fix) and the problems still open.\n\n=== PLAN ===\n{}\n\n=== REVIEW FINDINGS ===\n### Risks the author proposes to address\n\n{}\n### Risks still open\n\n{}\n\n{FINAL_WRITE_INSTRUCTION}",
+            self.question.trim(),
+            self.plan.trim(),
+            if addressed.is_empty() {
+                none
+            } else {
+                &addressed
+            },
+            if open.is_empty() { none } else { &open },
+        )
+    }
     pub fn material(&self, mode: FollowupMode, summary: bool) -> String {
+        if mode == FollowupMode::FinalWrite {
+            return self.final_write_material();
+        }
         let plan = if summary {
             extractive_summary(&self.plan)
         } else {
@@ -185,6 +271,8 @@ impl FollowupContent {
         text
     }
 }
+/// The closing instruction of the final-write prompt.
+pub const FINAL_WRITE_INSTRUCTION: &str = "Write the final, complete product requirements document (PRD) in Markdown for the brief. Keep everything that is correct, resolve every listed problem you can, prefer the simplest design that is still correct, and give milestones, phases, line items and a clear, testable definition of done for each. Reply with the entire PRD as your answer and nothing else.";
 /// Plans shorter than this are not coverage-checked.
 pub const PATCH_COVERAGE_MIN_WORDS: u32 = 200;
 /// A complete revision keeps at least this share (percent) of the source words
@@ -722,6 +810,7 @@ pub fn followup_display(
         FollowupMode::Forge => "Forge",
         FollowupMode::Prd => "Write the PRD",
         FollowupMode::Patch => "Patch the holes",
+        FollowupMode::FinalWrite => "Write the final PRD",
         FollowupMode::Ask => "Ask the champion",
         FollowupMode::TournamentRematch | FollowupMode::DebateRematch => "Rematch",
         FollowupMode::RepeatOriginal => "Run it again",

@@ -2045,7 +2045,7 @@ impl App {
             FollowupMode::TournamentRematch => Some(ContestKind::Tournament),
             FollowupMode::DebateRematch => Some(ContestKind::Debate),
             FollowupMode::RepeatOriginal => self.now_what.result.as_ref().map(|result| result.kind),
-            FollowupMode::Patch | FollowupMode::Ask => None,
+            FollowupMode::Patch | FollowupMode::FinalWrite | FollowupMode::Ask => None,
         };
         expected == Some(kind)
     }
