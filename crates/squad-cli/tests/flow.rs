@@ -71,9 +71,9 @@ impl Rig {
     async fn quote(&mut self) -> Ev {
         self.cmd.send(Cmd::Submit(IDEA.into())).unwrap();
         loop {
-            match self.next().await {
-                ev @ (Ev::Quote { .. } | Ev::Failed { .. }) => return ev,
-                _ => {}
+            let ev = self.next().await;
+            if matches!(ev, Ev::Quote { .. } | Ev::Failed { .. }) {
+                return ev;
             }
         }
     }
