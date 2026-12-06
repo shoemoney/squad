@@ -199,7 +199,9 @@ impl AdmissionOwner {
             status,
             cleanup: Some(self.cleanup.clone()),
             native,
-            free_native: native && contract.catalog_priced_free(),
+            // A zero-priced wire cannot be billed, native or not: a complete 429
+            // with provider prose (setup scan seats on free models) is no charge.
+            free_native: contract.catalog_priced_free(),
         };
         Ok((contract, gate, guard))
     }

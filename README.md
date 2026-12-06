@@ -297,7 +297,7 @@ There is no offline demo in the installed app yet. The recordings use developer 
 | `squad doctor` | Check setup |
 | `squad help` | Show command help |
 
-`squad run plan` shows the worst-case cost of each new paid stage and asks `[y/N]` in a terminal (Enter declines). In automation, use `squad run plan 'your goal' --yes --max-usd <cap>`, replacing `<cap>` with your reviewed USD limit. Free stages need neither flag. Each paid stage must fit the remaining cap before it starts. Once a stage has attempts, the plan counts the greatest of its approved ceiling, known charges, and unsettled liability against the cap.
+`squad run plan` shows the worst-case cost of each new paid stage and asks `[y/N]` in a terminal (Enter declines). In automation, use `squad run plan 'your goal' --yes --max-usd <cap>`, replacing `<cap>` with your reviewed USD limit. Free stages need neither flag. Each paid stage must fit the remaining cap before it starts. Once a stage has attempts, the plan counts the greatest of its approved ceiling, known charges, and unsettled liability against the cap. A run refused before dispatch (exit 6 or 8) leaves its pending Tournament in place; replay with `squad -r run plan --yes --max-usd <cap>` to adopt it. SIGTERM pauses the plan like Ctrl+C.
 
 Use `squad -r run plan` in the same data directory to resume. Completed stages are skipped and any unsettled charges on them are shown. An approved stage can continue work that was never sent. Include both paid flags again if a headless resume would dispatch paid work.
 

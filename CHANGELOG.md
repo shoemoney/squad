@@ -52,6 +52,11 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 ### Fixed
 
 - Prevent a saved plan from buying the same stage twice. Unreadable or invalid saved plan state exits 4 before dispatch.
+- A headless `squad run plan` refused before dispatch (exit 6 or 8) no longer wedges the room with `CONTEST_BUSY`. The replay adopts the pending Tournament, and its explicit `--max-usd` replaces a cap saved by a refused run that approved nothing.
+- A saved plan resumes after an unrelated OpenRouter catalog change, and a finished plan reports itself complete (exit 0) instead of `CONFIG_INVALID` (exit 3). Only the models the room can call are pinned.
+- `SIGTERM` pauses a running `squad run plan` exactly like Ctrl+C (exit 130); the resume then exits 8 with the possible charge.
+- Work selected as free never fails over to a paid model, so the PRD stage no longer ends in `INVALID_STATE_TRANSITION` after paid calls; a refusal before any provider call shows `charged: $0.00` instead of `unknown`.
+- Setup-scan calls on zero-priced models that the provider rate-limits (HTTP 429) settle at $0 instead of staying unknown forever.
 
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>

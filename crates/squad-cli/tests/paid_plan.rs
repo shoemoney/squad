@@ -21,6 +21,7 @@ struct CatalogProxy {
     proxy_rejected_posts: Arc<AtomicUsize>,
     hold_first_entrant: Arc<AtomicBool>,
     held_entrant_posts: Arc<AtomicUsize>,
+    add_unrelated_model: Arc<AtomicBool>,
 }
 impl Drop for CatalogProxy {
     fn drop(&mut self) {
@@ -49,6 +50,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let held_entrant_posts = Arc::new(AtomicUsize::new(0));
     let hold_entrant = hold_first_entrant.clone();
     let entrant_posts = held_entrant_posts.clone();
+    let add_unrelated_model = Arc::new(AtomicBool::new(false));
+    let add_model = add_unrelated_model.clone();
     let observed_log = quote_log.clone();
     let observations = quote_seen_before_dispatch.clone();
     let app = Router::new().fallback(any(move |request: Request| {
@@ -59,6 +62,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let reject = reject.clone();
         let reject_draft = reject_draft.clone();
         let hold_entrant = hold_entrant.clone();
+        let add_model = add_model.clone();
         let entrant_posts = entrant_posts.clone();
         let rejected = rejected.clone();
         async move {
@@ -131,6 +135,12 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                         }
                     }
                 }
+                if add_model.load(Ordering::SeqCst) {
+                    // A catalog refresh that adds a model this room never calls.
+                    let mut extra = v["data"][0].clone();
+                    extra["id"] = serde_json::json!("fixture/unrelated-added-later");
+                    v["data"].as_array_mut().unwrap().push(extra);
+                }
                 text = v.to_string();
             }
             if path.ends_with("/key") {
@@ -188,6 +198,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         proxy_rejected_posts,
         hold_first_entrant,
         held_entrant_posts,
+        add_unrelated_model,
     }
 }
 fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
@@ -986,6 +997,25 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
         count,
         "completed chain reran a stage"
     );
+    // A later catalog refresh adds a model this room never calls. A finished
+    // plan still reports itself complete (exit 0), not CONFIG_INVALID (exit 3).
+    proxy.add_unrelated_model.store(true, Ordering::SeqCst);
+    let refreshed = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .env("SQUAD_DAILY_MAX_USD", "50000")
+        .args(["run", "plan", "--json"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        refreshed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&refreshed.stdout)
+    );
+    assert!(String::from_utf8_lossy(&refreshed.stdout).contains("plan.saved"));
+    assert_eq!(server.chat_bodies().len(), count);
+    proxy.add_unrelated_model.store(false, Ordering::SeqCst);
     let path = saved_plan_path(root.path());
     let original = std::fs::read(&path).unwrap();
     let job: serde_json::Value = serde_json::from_slice(&original).unwrap();
@@ -1889,4 +1919,104 @@ async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
         );
         assert_eq!(work_count(root.path()), 0);
     }
+}
+
+#[tokio::test]
+async fn refusal_before_dispatch_is_adopted_by_the_replay_not_contest_busy() {
+    // Exit 8 (no consent) and exit 6 (cap below the ceiling) both stop after
+    // the Tournament preflight exists but before any dispatch.
+    for (refusal, expected) in [(vec![], 8), (vec!["--yes", "--max-usd", "1"], 6)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let refused = command(root.path(), &server)
+            .args(["run", "plan", "Plan a tiny pomodoro timer CLI.", "--json"])
+            .args(&refusal)
+            .output()
+            .await
+            .unwrap();
+        assert_eq!(refused.status.code(), Some(expected), "{refused:?}");
+        assert!(
+            server.chat_bodies().is_empty(),
+            "a refusal must not dispatch"
+        );
+        let replay = command(root.path(), &server)
+            .args(["-r", "run", "plan", "--json", "--yes", "--max-usd", "50000"])
+            .output()
+            .await
+            .unwrap();
+        let text = String::from_utf8_lossy(&replay.stdout);
+        assert!(
+            !text.contains("CONTEST_BUSY") && !text.contains("already running"),
+            "replay after a refusal must adopt the pending Tournament: {text}"
+        );
+        assert_eq!(replay.status.code(), Some(0), "{text}");
+        assert!(!server.chat_bodies().is_empty());
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn sigterm_mid_stage_pauses_like_sigint_and_resume_discloses_the_possible_charge() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    proxy.hold_first_entrant.store(true, Ordering::SeqCst);
+    let run = || {
+        let mut cmd = command(root.path(), &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_DAILY_MAX_USD", "50000")
+            .args([
+                "run",
+                "plan",
+                "Design a durable queue",
+                "--yes",
+                "--max-usd",
+                "50000",
+                "--json",
+            ]);
+        cmd
+    };
+    let mut child = run().spawn().unwrap();
+    tokio::time::timeout(std::time::Duration::from_secs(60), async {
+        while proxy.held_entrant_posts.load(Ordering::SeqCst) == 0 {
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "exited before the call"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the first entrant call is in flight");
+    let pid = child.id().unwrap().to_string();
+    assert!(
+        std::process::Command::new("kill")
+            .args(["-TERM", &pid])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let paused = tokio::time::timeout(std::time::Duration::from_secs(30), child.wait())
+        .await
+        .expect("SIGTERM stops the run")
+        .unwrap();
+    assert_eq!(
+        paused.code(),
+        Some(130),
+        "SIGTERM must pause, not die: {paused:?}"
+    );
+    let posts = server.chat_bodies().len();
+    proxy.hold_first_entrant.store(false, Ordering::SeqCst);
+    let resumed = run().output().await.unwrap();
+    let text = String::from_utf8_lossy(&resumed.stdout);
+    assert_eq!(resumed.status.code(), Some(8), "{text}");
+    assert!(
+        text.contains("outcome unknown") && text.contains("Possible charge up to $"),
+        "{text}"
+    );
+    assert_eq!(server.chat_bodies().len(), posts, "nothing was resent");
 }

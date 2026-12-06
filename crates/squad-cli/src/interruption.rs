@@ -82,6 +82,24 @@ pub async fn stop_and_report<R: RoomApi>(
     Ok(130)
 }
 
+/// Resolves on SIGINT or, on Unix, SIGTERM, so service managers and `kill` pause
+/// durable work exactly as Ctrl+C does instead of leaving it mid-flight.
+pub async fn interrupted() -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        let mut terminate =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+        tokio::select! {
+            result = tokio::signal::ctrl_c() => result,
+            _ = terminate.recv() => Ok(()),
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        tokio::signal::ctrl_c().await
+    }
+}
+
 /// Signal-handler fallback also works while a synchronous syscall blocks Tokio.
 pub(crate) struct ForceExit {
     #[cfg(unix)]

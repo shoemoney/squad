@@ -1621,3 +1621,34 @@ fn failover_inherits_missing_choice_and_exact_accepted_share() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn work_selected_as_free_never_fails_over_to_a_paid_model() {
+    // A free-selected judge that fails over to a paid roster member would be
+    // refused at dispatch with INVALID_STATE_TRANSITION, hiding the real error.
+    for with_free_candidate in [false, true] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let (id, work) = review_work(&tx, &mut group, WorkKind::RankExplain)?;
+            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free','$.fallbackBudgetMicros',1000000000000) WHERE work_id=?",[work.work_id.to_string()])?;
+            let paid = "{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}";
+            tx.execute("INSERT INTO models VALUES ('bob','member',0,'fixture/paid','fixture/paid',1000000,?,?)",params![paid,chrono::Utc::now().to_rfc3339()])?;
+            tx.execute("INSERT INTO catalog VALUES ('fixture/paid',1000000,65536,?,'[]',?)",params![paid,chrono::Utc::now().to_rfc3339()])?;
+            tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
+            if with_free_candidate {
+                review_candidate(&tx,"carol",1,"fixture/free")?;
+            }
+            let mut failure = super::super::error(ErrorCode::PROVIDER_ERROR,"fixture provider error");
+            failure.work_id = Some(work.work_id);
+            let replaced = try_next(&tx,&mut group,id,&work,&failure)?;
+            assert_eq!(replaced, with_free_candidate, "only a free replacement may take free-selected work");
+            if replaced {
+                let model:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE work_id != ?",[work.work_id.to_string()],|r|r.get(0))?;
+                assert_eq!(model,"fixture/free");
+            }
+            Ok(())
+        }).unwrap();
+    }
+}
