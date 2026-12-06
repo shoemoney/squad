@@ -351,7 +351,9 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
         assert_eq!(
             squad_tui::help::topic(context)
                 .summary
-                .matches("Enter runs work inside your limit and never approves work above it")
+                .matches(
+                    "Enter runs only when the worst-case ceiling is within your confirmation limit"
+                )
                 .count(),
             1
         );

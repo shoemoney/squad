@@ -369,7 +369,7 @@ pub(crate) fn words(name: &str) -> String {
 fn phase_answer(name: &str) -> &'static str {
     match name {
         "Preflight" | "Preparing" | "AwaitingConfirmation" => {
-            "Review the participants and cost. Cancel is the default; y approves when confirmation is required."
+            "Review the participants and cost. Enter runs only when the worst-case ceiling is within your confirmation limit and the session's remaining funds. Above it Enter goes back and only Y approves this exact plan."
         }
         "WaitingForParticipants" | "WaitingForDebaters" | "WaitingForEntrants" | "AwaitingPick" => {
             "Choose the eligible member names and press Enter. Use /stop to cancel this selection."

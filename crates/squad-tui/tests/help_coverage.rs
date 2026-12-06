@@ -2044,7 +2044,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::FollowupConfirm {
             assert!(prose.contains("Decide whether to run this follow-up"));
-            assert!(prose.contains("Y explicitly approves"));
+            assert!(prose.contains("only Y approves"));
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));

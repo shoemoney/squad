@@ -182,7 +182,7 @@ pub const BINDINGS: &[Binding] = &[
         KeyCode::Esc,
         M::NONE,
         Escape,
-        "Back one step; press twice to stop a contest"
+        "Back; stops one reply; twice stops a contest"
     ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
     b!(
@@ -600,7 +600,10 @@ pub fn admission_hint() -> String {
 pub fn help_quit_hint() -> String {
     format!("{} help · {} quit", key(Action::Help), key(Action::Quit))
 }
-pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Exit")];
+pub const RECOVERY_KEYS: &[(&str, &str)] = &[
+    ("F1", "Help"),
+    ("Ctrl+C", "Cancel running work; otherwise exit"),
+];
 pub fn parse(key: &str) -> Option<&'static Binding> {
     let key = if key == "Y" { "y" } else { key };
     BINDINGS.iter().find(|b| b.key == key)

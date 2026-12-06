@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to edit the request; Y explicitly approves the selected plan. Enter never changes the price class you picked. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the session limit.",
+    summary: "Enter runs only when the worst-case ceiling is within your confirmation limit and the session's remaining funds. Otherwise Enter goes back to edit the request and only Y approves the selected plan. Enter never changes the price class you picked. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the session limit.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -188,7 +188,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename a session or m to repair a reserved member nickname. Enter saves; Esc cancels. Press d or Delete to delete: Keep is selected first. Conversation deletion removes the internal log and keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Session spending is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. If work is running, Enter cancels it first and keeps this room. Press Enter again to switch. Press r to rename a session or m to repair a reserved member nickname. Enter saves; Esc cancels. Press d or Delete to delete: Keep is selected first. Conversation deletion removes the internal log and keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Session spending is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &[],
@@ -236,7 +236,7 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If the room stops responding, quit and reopen the same session with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled.",
+        "Ctrl+C asks the room to cancel and keeps it open. If it still does not respond, close the terminal, then reopen with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled.",
     ],
     see_also: &[HelpContext::Confirm, HelpContext::Sessions],
 };

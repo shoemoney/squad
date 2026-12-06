@@ -153,7 +153,7 @@ pub static KeyCheck: HelpTopic = HelpTopic {
 pub static CatalogWait: HelpTopic = HelpTopic {
     id: "catalog-wait",
     title: "Reading model information",
-    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Setup returns to key entry or keeps the model picker; no settings are saved.",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C cancels the lookup and returns to key entry. The key is kept and nothing is saved.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Quit),

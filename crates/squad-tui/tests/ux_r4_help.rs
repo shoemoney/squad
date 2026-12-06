@@ -276,9 +276,7 @@ fn f1_plan_confirmation_explains_authorization_before_reference() {
     let h = a.help.as_ref().unwrap();
     assert_eq!(h.context, HelpContext::Confirm);
     let text = frame(h);
-    assert!(
-        text.find("Enter runs work inside").unwrap() < text.find("/help:").unwrap_or(text.len())
-    );
+    assert!(text.find("Enter runs only when").unwrap() < text.find("/help:").unwrap_or(text.len()));
     assert!(text.contains("Expected cost") && text.contains("upper bound"));
     assert_eq!(
         a.session.snapshot.preflights.len(),

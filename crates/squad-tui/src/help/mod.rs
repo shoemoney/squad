@@ -162,7 +162,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Press f to check free models, a to approve paid checks, Esc or q to go back."
         }
         DeadEnd::WizardKey => {
-            "Paste your OpenRouter key and press Enter, open its page with o, or open Quit setup choices with Esc."
+            "Paste your OpenRouter key and press Enter, open its page with Alt+o, or open Quit setup choices with Esc."
         }
         DeadEnd::ModelPicker => {
             "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc and q go back."

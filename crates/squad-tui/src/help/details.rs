@@ -29,8 +29,8 @@ fn build() -> Vec<DetailHelp> {
     group!(contest::QuestionReviewReason, [Confirm, Transcript, Detail], {
         Requested => "This request has a saved price review. Read the upper bound, then press Y to send or Enter or Esc to go back.",
         AboveThreshold => "The upper bound exceeds your confirmation limit. Press Y only if you want to approve this exact quote, or Enter or Esc to go back.",
-        Changed => "The original quote no longer covers the request. Read the replacement price before approving, or go back and keep your draft.",
-        Expired => "This quote expired before dispatch. Return to the draft and submit again for an updated quote.",
+        Changed => "The original quote no longer covers the request. Enter or r refreshes the quote in place; Y approves only that new quote; Esc cancels.",
+        Expired => "This quote expired before dispatch. Enter or r refreshes the quote in place; Y approves only that new quote; Esc cancels.",
         PriceClassChange => "The request would use a different price class. Read the new bound before approving, or go back and choose another model."
     });
     group!(free_quota::FreeQuotaReleaseReason, [Detail, Transcript], {
@@ -118,7 +118,7 @@ pub fn current(app: &crate::app::App, context: HelpContext) -> String {
     };
     let Some(value) = value else {
         return if context == HelpContext::TraceClaim {
-            "The selected claim has no retained evidence. F9 selects another claim when available; /help trace shows how to start a source check. Esc closes help; Ctrl+C exits.".into()
+            "The selected claim has no retained evidence. F9 selects another claim when available; /help trace shows how to start a source check. Esc closes help; Ctrl+C cancels running work first. When idle it exits.".into()
         } else {
             String::new()
         };

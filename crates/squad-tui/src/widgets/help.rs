@@ -246,7 +246,11 @@ impl HelpState {
                 help::topic(help::mode_input_context(mode)).title,
                 choices,
                 if app.input.text().trim().is_empty() {
-                    "Everyone (default)"
+                    if mode == "$tournament" {
+                        "First 4 available (default)"
+                    } else {
+                        "Everyone (default)"
+                    }
                 } else {
                     app.input.text()
                 }
@@ -468,12 +472,6 @@ impl HelpState {
 
         if routed == HelpContext::AdmissionWaiting {
             help.notice = None;
-        }
-        if context == HelpContext::Confirm
-            && app.recovery_review
-            && let Some(notice) = &mut help.notice
-        {
-            *notice = notice.replace("Run (recommended): Enter runs this exact plan inside your allowance. Above it or with no allowance, Back (recommended): Enter / Esc / n / q goes back; Y explicitly approves. Enter never changes the selected price class. The session limit still applies.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
