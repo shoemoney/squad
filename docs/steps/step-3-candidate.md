@@ -10,8 +10,8 @@ Before the combine, score all finished PRDs. The member whose PRD scores highest
 - Quality: the leader is the model that just proved it writes the best plan for this idea.
 - Transparency: the user sees a scoreboard of all PRDs.
 
-## Open decision (ask Jeremy when step 3 starts)
-Who scores:
+## Decision (Jeremy, 2026-12-06)
+Scorer: **DeepSeek Flash** (`~deepseek/deepseek-flash-latest`, about $0.01 per run) scores every finished PRD blind. Options that were considered:
 - Peer review (recommended): each member scores the other PRDs blind, never its own; averages pick the leader. About $0.50-1 per run.
 - One cheap judge (e.g. DeepSeek Flash): about $0.01, noisy (today's 13-judge panel disagreed by up to 1.5 points on one PRD).
 - Small cheap panel (3 fast models): about $0.05.
