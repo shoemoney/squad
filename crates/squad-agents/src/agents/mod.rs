@@ -116,18 +116,35 @@ pub async fn stream_attempt(
     context: &AgentContext,
     grant: &ExecutionGrant,
     client: &OpenRouterClient,
-    mut request: ChatRequest,
+    request: ChatRequest,
     cancel: CancellationToken,
     forward_deltas: bool,
 ) -> Result<StreamOutput, ExecutionError> {
+    let final_write = crate::context::read_final_write(context, grant).await?;
+    stream_attempt_for(
+        context,
+        grant,
+        client,
+        request,
+        cancel,
+        forward_deltas,
+        final_write,
+    )
+    .await
+}
+
+/// `stream_attempt` for a caller that already read whether this is the closing
+/// PRD write, so the flag is read once per attempt and carried through.
+pub async fn stream_attempt_for(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    client: &OpenRouterClient,
+    mut request: ChatRequest,
+    cancel: CancellationToken,
+    forward_deltas: bool,
+    final_write: bool,
+) -> Result<StreamOutput, ExecutionError> {
     // The closing PRD write is one long answer: its deadline scales with its allowance.
-    let final_write = grant.work.kind == WorkKind::Reply
-        && grant.work.round.is_none()
-        && context
-            .work
-            .final_write(grant.work.work_id)
-            .await
-            .unwrap_or(false);
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
         WorkKind::TuneFreeze => DeadlineClass::FinalJudge,

@@ -80,9 +80,16 @@ pub fn patch_visible_tokens(material_bytes: u64) -> u32 {
         .max(REPLY_VISIBLE_TOKENS)
 }
 
-/// Smallest visible allowance the final PRD write is funded for: a complete PRD
-/// for a large brief runs to tens of thousands of tokens.
-pub const FINAL_WRITE_MIN_VISIBLE_TOKENS: u32 = 32_768;
+/// Visible allowance the final PRD write is funded for: always the Patch maximum.
+/// Providers that ignore reasoning budgets (Anthropic honours only effort) spend
+/// tens of thousands of hidden tokens first; a live Haiku write at 32,768 was cut
+/// off at 10 KB of visible text.
+pub const FINAL_WRITE_MIN_VISIBLE_TOKENS: u32 = 64_000;
+
+/// Least visible allowance a model's output limit must still leave, after its
+/// reasoning, for the final write to be worth buying; below this the template
+/// PRD stands and no paid call is made.
+pub const FINAL_WRITE_FLOOR_VISIBLE_TOKENS: u32 = 16_384;
 
 /// Visible allowance for the closing PRD write over `material_bytes` of plan and
 /// findings: sized like a Patch, never below `FINAL_WRITE_MIN_VISIBLE_TOKENS`,
@@ -434,6 +441,9 @@ mod patch_allowance_tests {
             );
             last = now;
         }
+        // Always the Patch maximum, whatever the material, with a smaller floor for refusing.
+        assert_eq!(FINAL_WRITE_MIN_VISIBLE_TOKENS, PATCH_MAX_VISIBLE_TOKENS);
+        const { assert!(FINAL_WRITE_FLOOR_VISIBLE_TOKENS < FINAL_WRITE_MIN_VISIBLE_TOKENS) };
         assert!(entry_generation_timeout_ms(FINAL_WRITE_MIN_VISIBLE_TOKENS) > TOTAL_TIMEOUT_MS);
     }
     use super::*;

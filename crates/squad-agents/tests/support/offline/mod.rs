@@ -468,6 +468,15 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         if task.contains("[final-write: cut]") {
             return streaming("# Cut off PRD", "length");
         }
+        if task.contains("[final-write: filtered]") {
+            return streaming("# Filtered PRD", "content_filter");
+        }
+        if task.contains("[final-write: unknown]") {
+            // The stream dies after some text: no finish reason, no usage, no receipt.
+            return raw_sse(
+                "data: {\"choices\":[{\"delta\":{\"content\":\"# Half a PRD\"}}]}\n\n".into(),
+            );
+        }
         let plan = task
             .split("=== PLAN ===")
             .nth(1)

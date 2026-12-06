@@ -176,3 +176,100 @@ async fn future_history_rows_fail_closed() {
             .is_err()
     );
 }
+
+/// The same history fixture, with a closing-write flag that may fail to read.
+struct Flagged {
+    inner: Fixture,
+    final_write: Result<bool, String>,
+}
+impl HistoryReader for Flagged {
+    fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        self.inner.for_work(id)
+    }
+}
+impl WorkReader for Flagged {
+    fn unfinished(&self) -> ReaderFuture<'_, Vec<WorkRecord>> {
+        self.inner.unfinished()
+    }
+    fn get(&self, id: WorkId) -> ReaderFuture<'_, Option<WorkRecord>> {
+        self.inner.get(id)
+    }
+    fn repair_for_attempt(&self, id: WorkId, n: u32) -> ReaderFuture<'_, Option<JudgeRepairData>> {
+        self.inner.repair_for_attempt(id, n)
+    }
+    fn final_write(&self, _: WorkId) -> ReaderFuture<'_, bool> {
+        let answer = self.final_write.clone();
+        Box::pin(async move { answer.map_err(|message| ReaderError::StoreUnavailable { message }) })
+    }
+}
+impl PromptRenderer for Flagged {
+    fn render(&self, a: &PromptRef, b: &BTreeMap<String, String>) -> Result<String, ReaderError> {
+        self.inner.render(a, b)
+    }
+}
+impl ExecutorSubmit for Flagged {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        self.inner.submit(request)
+    }
+}
+fn flagged_context(flagged: Arc<Flagged>, grant: &ExecutionGrant) -> AgentContext {
+    AgentContext {
+        executor: grant.owner.clone(),
+        mailbox: tokio::sync::mpsc::channel(1).1,
+        history: flagged.clone(),
+        work: flagged.clone(),
+        submit: flagged.clone(),
+        render: flagged,
+        cancel: CancellationToken::new(),
+    }
+}
+
+#[tokio::test]
+async fn an_unreadable_final_write_flag_fails_closed_instead_of_running_an_ordinary_reply() {
+    let history = vec![entry(1, "HUMAN", attributed(serde_json::json!("me")))];
+    let grant = grant("reply", None);
+    for (flag, expect_system) in [(Ok(true), "FINAL"), (Ok(false), "SYSTEM")] {
+        let flagged = Arc::new(Flagged {
+            inner: Fixture {
+                history: Mutex::new(history.clone()),
+            },
+            final_write: flag,
+        });
+        let messages = member_messages(
+            &flagged_context(flagged, &grant),
+            &grant,
+            &prompt(),
+            100_000,
+            2048,
+        )
+        .await
+        .unwrap();
+        let system = &messages[0].content;
+        if expect_system == "FINAL" {
+            assert_eq!(system, squad_protocol::constants::FINAL_WRITE_SYSTEM);
+        } else {
+            assert_eq!(system, "SYSTEM");
+        }
+    }
+    let broken = Arc::new(Flagged {
+        inner: Fixture {
+            history: Mutex::new(history),
+        },
+        final_write: Err("database is locked".into()),
+    });
+    let result = member_messages(
+        &flagged_context(broken, &grant),
+        &grant,
+        &prompt(),
+        100_000,
+        2048,
+    )
+    .await;
+    assert!(
+        matches!(
+            result,
+            Err(ContextError::Reader(ReaderError::StoreUnavailable { .. }))
+        ),
+        "{result:?}"
+    );
+}

@@ -55,11 +55,24 @@ pub(crate) fn write_private_with_prompt(
     markdown: &str,
     prompt: bool,
 ) -> std::io::Result<Option<std::path::PathBuf>> {
+    write_private_choosing(path, markdown, prompt, true)
+}
+
+/// `write_private_with_prompt`, with the export-choices block on stderr only when
+/// `announce` is set: `--json` and `--quiet` runs keep stderr clean.
+pub(crate) fn write_private_choosing(
+    path: &Path,
+    markdown: &str,
+    prompt: bool,
+    announce: bool,
+) -> std::io::Result<Option<std::path::PathBuf>> {
     use squad_store::document::{EXPORT_CHOICES, ExportChoice};
     use std::io::IsTerminal;
     let mut choice = ExportChoice::KeepBoth;
     if std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink()) {
-        eprintln!("{}\nDestination: {}", EXPORT_CHOICES, path.display());
+        if announce {
+            eprintln!("{}\nDestination: {}", EXPORT_CHOICES, path.display());
+        }
         if prompt && std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
             eprintln!("Choose 1, 2 or 3; Enter keeps both:");
             let mut answer = String::new();
@@ -75,7 +88,7 @@ pub(crate) fn write_private_with_prompt(
                     ));
                 }
             };
-        } else {
+        } else if announce {
             eprintln!(
                 "Noninteractive export: keeping both (recommended). To choose replace or cancel, run this export in a terminal."
             );

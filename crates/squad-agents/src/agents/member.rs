@@ -12,6 +12,7 @@ pub struct MemberExecutor {
     pub context_length: u64,
 }
 impl MemberExecutor {
+    #[allow(clippy::too_many_arguments)]
     async fn retry_input(
         &self,
         context: &AgentContext,
@@ -20,6 +21,7 @@ impl MemberExecutor {
         patch_reminder: Option<&str>,
         shorter_entry: bool,
         shorter_feedback: bool,
+        final_write: bool,
     ) -> Result<u64, ReaderError> {
         let mut next = grant.clone();
         next.work.attempt += 1;
@@ -36,6 +38,7 @@ impl MemberExecutor {
                 reservation,
                 visible_tokens(&request),
                 shorter_feedback.then_some(256),
+                final_write,
             )
             .await?;
             append_attempt_instructions(
@@ -177,13 +180,15 @@ impl WorkExecutor for MemberExecutor {
             if self.request.model != grant.binding.model.as_str() {
                 return Err(ReaderError::Forbidden);
             }
-            let final_write = grant.work.kind == WorkKind::Reply
-                && grant.work.round.is_none()
-                && context
-                    .work
-                    .final_write(grant.work.work_id)
-                    .await
-                    .unwrap_or(false);
+            // Read once and carried through. An unreadable flag must not run the
+            // funded write as an ordinary reply: abandon the unsent attempt.
+            let final_write = match crate::context::read_final_write(context, &grant).await {
+                Ok(flag) => flag,
+                Err(error) => {
+                    abandon(context, &grant).await;
+                    return Err(error);
+                }
+            };
             // The closing PRD write gets time in proportion to its funded allowance.
             let ordinary_deadline = tokio::time::Instant::now()
                 + std::time::Duration::from_millis(if final_write {
@@ -220,6 +225,7 @@ impl WorkExecutor for MemberExecutor {
                         reservation,
                         visible_tokens(&request),
                         shorter_feedback.then_some(256),
+                final_write,
                     )
                     .await
                     {
@@ -258,13 +264,14 @@ impl WorkExecutor for MemberExecutor {
                     let input_size = crate::context::estimate_request(&request);
                                         let outcome = {
                         let attempt_cancel = cancel.child_token();
-                        let call = stream_attempt(
+                        let call = super::stream_attempt_for(
                             context,
                             &grant,
                             &self.client,
                             request,
                             attempt_cancel.clone(),
                             true,
+                            final_write,
                         );
                         tokio::pin!(call);
                         if grant.work.kind == WorkKind::Reply && grant.work.round.is_none() {
@@ -299,7 +306,7 @@ impl WorkExecutor for MemberExecutor {
                                 if grant.work.attempt == 1 {
                                     patch_reminder = Some(output.content);
                                     let bound = self.retry_input(context, &grant, patch_validation.as_ref(),
-                                        patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?;
+                                        patch_reminder.as_deref(), shorter_entry, shorter_feedback, final_write).await?;
                                     grant = match crate::worker::start_attempt_sized(context,&grant,2,Some(bound)).await {
                                         Ok(next) => next,
                                         // The approved budget has no room for the second try. Say so,
@@ -318,11 +325,11 @@ impl WorkExecutor for MemberExecutor {
                             }
 
                             if final_write
-                                && (output.finish_reason == FinishReason::Length
+                                && (output.finish_reason != FinishReason::Stop
                                     || output.content.trim().is_empty())
                             {
                                 // A cut-off or empty PRD is never saved as the final document.
-                                return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some("The final PRD was cut off or empty.")).await;
+                                return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some("The final PRD was cut off, filtered or empty.")).await;
                             }
                             let tournament =
                                 grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
@@ -331,7 +338,7 @@ impl WorkExecutor for MemberExecutor {
                             if oversized && grant.work.attempt == 1 {
                                 provider_status(context, &grant, false, format!("{}'s plan exceeded the length allowance. Asking once for a shorter complete plan.", grant.work.target)).await?;
                                 let bound = self.retry_input(context, &grant, patch_validation.as_ref(),
-                                    patch_reminder.as_deref(), true, shorter_feedback).await?;
+                                    patch_reminder.as_deref(), true, shorter_feedback, final_write).await?;
                                 grant = super::tournament::remind_completed_answer(context, &grant, Some(bound)).await?;
                                 shorter_entry = true;
                                 continue;
@@ -401,7 +408,7 @@ impl WorkExecutor for MemberExecutor {
                                 next.work.attempt += 1;
                                 let prepared = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
-                                    visible_tokens(&self.shaped(&next)), Some(256),
+                                    visible_tokens(&self.shaped(&next)), Some(256), final_write,
                                 ).await.and_then(|mut messages| {
                                     append_attempt_instructions(&mut messages, &next,
                                         patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
@@ -450,7 +457,7 @@ impl WorkExecutor for MemberExecutor {
                                 }
                                 tokio::select! { biased; _ = cancel.cancelled() => return Err(ReaderError::StaleWork), _ = tokio::time::sleep_until(wake) => {} }
                                 let input_tokens = Some(self.retry_input(context, &grant, patch_validation.as_ref(),
-                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?);
+                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback, final_write).await?);
                                 grant = start_attempt_sized(
                                     context,
                                     &grant,

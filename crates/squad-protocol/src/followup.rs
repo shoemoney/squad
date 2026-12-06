@@ -343,6 +343,34 @@ pub fn patch_covers_plan(revision: &str, source_words: u32, source_sections: &[S
     present * 100 >= source_sections.len() * PATCH_COVERAGE_PERCENT as usize
 }
 
+/// The final PRD is written afresh, so it may restructure the plan, but it must
+/// still carry at least this share (percent) of the plan's words.
+pub const FINAL_WRITE_COVERAGE_PERCENT: u32 = 50;
+/// ...and at least this share (percent) of its section headings.
+pub const FINAL_WRITE_SECTION_PERCENT: u32 = 20;
+
+/// True when a final PRD keeps the substance of the plan it was written from, so a
+/// refusal, a stub or a truncated summary is never saved as the PRD. Short plans
+/// always pass.
+pub fn final_write_covers_plan(prd: &str, plan: &str) -> bool {
+    let source_words = plan_words(plan);
+    if source_words < PATCH_COVERAGE_MIN_WORDS {
+        return true;
+    }
+    if u64::from(plan_words(prd)) * 100
+        < u64::from(source_words) * u64::from(FINAL_WRITE_COVERAGE_PERCENT)
+    {
+        return false;
+    }
+    let sections = plan_sections(plan);
+    if sections.len() < 3 {
+        return true;
+    }
+    let kept = plan_sections(prd);
+    let present = sections.iter().filter(|s| kept.contains(s)).count();
+    present * 100 >= sections.len() * FINAL_WRITE_SECTION_PERCENT as usize
+}
+
 pub fn extractive_summary(text: &str) -> String {
     let mut words = Vec::new();
     for paragraph in text.split("\n\n") {
@@ -1091,6 +1119,33 @@ mod patch_coverage_tests {
         // Words alone are not enough: the milestones must still be there.
         let flat = "filler ".repeat(words as usize);
         assert!(!patch_covers_plan(&flat, words, &sections));
+    }
+
+    #[test]
+    fn a_final_prd_must_carry_the_plan_but_may_restructure_it() {
+        let plan = plan();
+        // The live E2 PRD was about 1.6 times longer than its plan, reorganised and expanded.
+        let rewritten = format!(
+            "# Product requirements\n## Overview\n{}\n## Milestone 1\n{}\n## Milestone 2\n{}\n",
+            "context and goals ".repeat(300),
+            "work item with a testable done criterion ".repeat(60),
+            "work item with a testable done criterion ".repeat(60)
+        );
+        assert!(final_write_covers_plan(&rewritten, &plan));
+        let summary = "# PRD\nA queue with two milestones.";
+        assert!(!final_write_covers_plan(summary, &plan));
+        let refusal = "I cannot help with that request.";
+        assert!(!final_write_covers_plan(refusal, &plan));
+        // Enough words with none of the plan's sections is a different document.
+        let unrelated = format!("# Poem\n{}", "words ".repeat(plan_words(&plan) as usize));
+        assert!(!final_write_covers_plan(&unrelated, &plan));
+        assert!(final_write_covers_plan("tiny", "short plan"));
+        // Live finals: 5,732 words from a 4,682-word plan, and 7,597 from the same.
+        let big_plan = format!("## A\n## B\n## C\n## D\n{}", "plan word ".repeat(2338));
+        for words in [5_732usize, 7_597] {
+            let prd = format!("# PRD\n## A\n## B\n{}", "prd word ".repeat(words / 2));
+            assert!(final_write_covers_plan(&prd, &big_plan), "{words}");
+        }
     }
 
     #[test]

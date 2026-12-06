@@ -450,6 +450,12 @@ pub(crate) fn try_next(
         if let Some(patch) = meta.get("patchValidation") {
             replacement_meta["patchValidation"] = patch.clone();
         }
+        // The closing write keeps its own system prompt, deadline and cut-off
+        // check on a free-quota replacement; its allowance and effort travel with
+        // the cloned work and binding above.
+        if let Some(final_write) = meta.get("finalWrite") {
+            replacement_meta["finalWrite"] = final_write.clone();
+        }
         tx.execute(
             "UPDATE work SET scheduling_meta=? WHERE work_id=?",
             params![

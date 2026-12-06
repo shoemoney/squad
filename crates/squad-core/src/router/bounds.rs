@@ -132,6 +132,32 @@ pub fn reasoning_budget(effort: ReasoningEffort) -> u32 {
     }
 }
 
+/// The visible allowance a model can really fund: `visible` lowered to the model's
+/// published output limit minus the reasoning it reserves. The same clamp `price`
+/// and the wire request apply, read here so a caller can refuse a call whose
+/// clamped allowance is too small to be worth buying.
+pub fn clamped_visible(
+    db: &Connection,
+    binding: &ExecutorBinding,
+    kind: &WorkKind,
+    visible: u32,
+) -> Result<u32> {
+    let (supported, output_limit): (String, Option<u32>) = db.query_row(
+        "SELECT supported_params_json,max_output FROM catalog WHERE slug=?",
+        [binding.model.as_str()],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let supported: Vec<String> = serde_json::from_str(&supported)?;
+    let reasoning = if supported.iter().any(|p| p == "reasoning") {
+        reasoning_budget(constants::funded_effort(kind, binding.effort, output_limit))
+    } else {
+        0
+    };
+    Ok(output_limit.map_or(visible, |limit| {
+        visible.min(limit.saturating_sub(reasoning))
+    }))
+}
+
 /// `calls` invocations of one planned step with the same bound.
 #[derive(Debug, Clone)]
 pub struct Step {

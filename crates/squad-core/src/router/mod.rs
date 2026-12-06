@@ -913,6 +913,7 @@ impl Router {
             let mut patch_validation = None;
             let mut patch_visible_tokens = None;
             let mut final_write_visible_tokens = None;
+            let mut final_write_author = None;
             let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
@@ -922,6 +923,7 @@ impl Router {
                     if source.mode==FollowupMode::FinalWrite {
                         let author=source.leader.clone().or_else(||source.participants.first().cloned()).ok_or(StoreError::Unavailable)?;
                         bindings=followups::final_write_bindings(&bindings,author.as_str())?;
+                        final_write_author=Some(author);
                     }
                     if bounded_patch && let Some(options) = options {
                         if options.force_review {
@@ -941,6 +943,9 @@ impl Router {
                     patch_validation = resolved.patch_validation;
                     patch_visible_tokens = resolved.patch_visible_tokens;
                     final_write_visible_tokens = resolved.final_write_visible_tokens;
+                    if let (Some(visible),Some(author))=(final_write_visible_tokens,&final_write_author) {
+                        followups::ensure_final_write_funded(tx,&bindings,author.as_str(),visible)?;
+                    }
                     if let Some(setup)=resolved.grill {
                         let result=grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,true,max);

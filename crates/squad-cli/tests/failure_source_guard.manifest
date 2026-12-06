@@ -8,8 +8,8 @@ squad-agents/src/agents/decide.rs|5c3f1c60eefa5016|1
 squad-agents/src/agents/forecast.rs|210b2feeac51fac4|1
 squad-agents/src/agents/forge.rs|e8bf9bdb1832f5b5|1
 squad-agents/src/agents/grill.rs|685a924dcf0d227c|1
-squad-agents/src/agents/member.rs|93dce173e9eb5e49|1
-squad-agents/src/agents/mod.rs|aa99f16b891ae3f8|1
+squad-agents/src/agents/member.rs|8a7471eb2b6cf310|1
+squad-agents/src/agents/mod.rs|f2db0c95c97debda|1
 squad-agents/src/agents/negative_nancy.rs|36ec3cd1b944da6a|1
 squad-agents/src/agents/negotiate.rs|03c4d58b376e8ebc|1
 squad-agents/src/agents/probe.rs|09c1458bec7f08fc|1
@@ -21,7 +21,7 @@ squad-agents/src/agents/trace.rs|bddbcf9988c793c5|1
 squad-agents/src/agents/tune.rs|6305e1b56f64a5e8|1
 squad-agents/src/catalog/mod.rs|8a08b66fd310aeb4|1
 squad-agents/src/catalog/retirement.rs|aba8248c9aa7110d|1
-squad-agents/src/context.rs|48e5e3a05e94da88|1
+squad-agents/src/context.rs|eb0a517a7a5c82cc|1
 squad-agents/src/judge.rs|f528d9cfd163f21e|1
 squad-agents/src/lib.rs|56866d7d0979b6ff|1
 squad-agents/src/openrouter.rs|48b1aa768a5b9631|1
@@ -49,7 +49,7 @@ squad-cli/src/deferred.rs|eb87baa4a23333da|1
 squad-cli/src/diagnostics.rs|39c1a99c2dae6c83|1
 squad-cli/src/doctor.rs|324ec14cbc6d1256|1
 squad-cli/src/explain.rs|32672ac170628e44|1
-squad-cli/src/export.rs|2fbd5d78a9352799|1
+squad-cli/src/export.rs|c3c7def54ca28142|1
 squad-cli/src/failure.rs|c78f14192c2d3478|1
 squad-cli/src/interruption.rs|5e855ac086a73226|1
 squad-cli/src/lib.rs|e7e348390de0ee66|1
@@ -68,7 +68,7 @@ squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
 squad-cli/src/output.rs|8d8445c9a5c70c7d|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
-squad-cli/src/plan.rs|3f843d0a91785fd7|1
+squad-cli/src/plan.rs|a2583e307956c568|1
 squad-cli/src/presentation.rs|6fbea19fa2885146|1
 squad-cli/src/resource_limits.rs|dc62b7505e7afad6|1
 squad-cli/src/room_api.rs|cea4ddbe74b139af|1
@@ -206,7 +206,7 @@ squad-core/src/router/accounting.rs|5bdcee9a7c7165a7|1
 squad-core/src/router/authorization.rs|c58b30509c23eace|1
 squad-core/src/router/bass_ackwards_prd.rs|82cf8ff0733c458f|1
 squad-core/src/router/blow_it_up.rs|523b99d7e510ea1b|1
-squad-core/src/router/bounds.rs|d11e3184f32c8cfd|1
+squad-core/src/router/bounds.rs|1025e05bafd6d909|1
 squad-core/src/router/budget_recovery.rs|3d7f3c33c1da586c|1
 squad-core/src/router/cases.rs|1b9941190533a9a2|1
 squad-core/src/router/census.rs|70523668eaa1e2b8|1
@@ -220,11 +220,11 @@ squad-core/src/router/decide.rs|9901ea3dc9964613|1
 squad-core/src/router/ephemeral.rs|9514909af8d90049|1
 squad-core/src/router/executor.rs|85d0859c571fb39f|1
 squad-core/src/router/expected_cost.rs|50cbeb42504eac19|1
-squad-core/src/router/failover.rs|6ee52140ce521b44|1
+squad-core/src/router/failover.rs|0e2cbfb0f198700a|1
 squad-core/src/router/failover_resume_tests.rs|51a26be2915ec663|1
-squad-core/src/router/failover_tests.rs|458df38088eaad0d|1
+squad-core/src/router/failover_tests.rs|807e5bda8135ffa2|1
 squad-core/src/router/followup_prd_route_tests.rs|38e6bda969100109|1
-squad-core/src/router/followups.rs|d5f636b896c0c6fc|1
+squad-core/src/router/followups.rs|ccb3a48248d92548|1
 squad-core/src/router/forecast.rs|0404b36858bb8b3d|1
 squad-core/src/router/forge.rs|0403fdc13b5388a5|1
 squad-core/src/router/free_quota.rs|cdebdb2050b22de0|1
@@ -236,7 +236,7 @@ squad-core/src/router/held_cancel.rs|968c59c93f8d9ca4|1
 squad-core/src/router/held_cancel_tests.rs|b28e8145d0e7038e|1
 squad-core/src/router/held_quote_tests.rs|161fb90f582f50f0|1
 squad-core/src/router/human.rs|b8f4105ee19a613c|1
-squad-core/src/router/mod.rs|ebfb157ebd1360f2|1
+squad-core/src/router/mod.rs|5bc5a6b482ad4ceb|1
 squad-core/src/router/negative_nancy.rs|694bb4996dd6a129|1
 squad-core/src/router/negotiate.rs|594bacb425139654|1
 squad-core/src/router/observability_tests.rs|e05e48cf54c3d923|1
@@ -297,7 +297,7 @@ squad-protocol/src/blow_it_up.rs|8b8d51704ddce6ab|1
 squad-protocol/src/capabilities.rs|3f62a46522381630|1
 squad-protocol/src/census.rs|ac73f490bc183258|1
 squad-protocol/src/config.rs|18605a1e483c3bf3|1
-squad-protocol/src/constants.rs|5c26c8e52eba67f7|1
+squad-protocol/src/constants.rs|2126fa506e445c6c|1
 squad-protocol/src/contest.rs|53d00c4f333c089d|1
 squad-protocol/src/crosscheck.rs|40106c5ac6c81644|1
 squad-protocol/src/cursor.rs|3a96ee4fdfd03659|1
@@ -307,7 +307,7 @@ squad-protocol/src/decide.rs|914071ffd7b70f4b|1
 squad-protocol/src/envelopes.rs|25ac058f9ba96be0|1
 squad-protocol/src/errors.rs|3e89d6c47b8bd8e8|1
 squad-protocol/src/evidence.rs|ca0b63702e24eeba|1
-squad-protocol/src/followup.rs|d6ee510b54ef04fd|1
+squad-protocol/src/followup.rs|2fb7ab349adec3bc|1
 squad-protocol/src/forecast.rs|92cdd7420a8ae879|1
 squad-protocol/src/forge.rs|d6e9fa583579c0b7|1
 squad-protocol/src/free_quota.rs|34db4e23375e5744|1

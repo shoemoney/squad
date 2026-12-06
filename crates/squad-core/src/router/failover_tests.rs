@@ -892,6 +892,29 @@ fn unsafe_parameter_retry_fails_over_without_changing_the_catalog() {
 }
 
 #[test]
+fn a_free_quota_replacement_keeps_the_final_write_flag() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        // Any admitted work carries the saved flag the same way; the copy is kind-agnostic.
+        let (id, work) = review_work(&tx, &mut group, WorkKind::ForgeRank)?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.finalWrite',json('true')) WHERE work_id=?",[work.work_id.to_string()])?;
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED,"Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        assert!(try_next(&tx,&mut group,id,&work,&failure)?);
+        let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let flag: Option<bool> = tx.query_row("SELECT json_extract(scheduling_meta,'$.finalWrite') FROM work WHERE work_id=?",[next.clone()],|r|r.get(0))?;
+        assert_eq!(flag, Some(true), "the replacement must run as the closing write");
+        let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
+        assert_eq!(replacement.max_output_tokens, work.max_output_tokens);
+        assert_eq!(binding.effort, ReasoningEffort::Low);
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
 fn quota_can_resume_a_debate_turn_without_allocating_a_duplicate_live_slot() {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(|db| {

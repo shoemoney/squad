@@ -864,6 +864,29 @@ pub(super) fn final_write_bindings(
     Ok(seated)
 }
 
+/// A judge whose output limit leaves less than the floor after reasoning cannot
+/// write a complete PRD: refuse before any price or paid call.
+pub(super) fn ensure_final_write_funded(
+    db: &rusqlite::Connection,
+    seated: &BTreeMap<String, ExecutorBinding>,
+    author: &str,
+    visible: u32,
+) -> Result<()> {
+    let judge = seated.get(author).ok_or(StoreError::Unavailable)?;
+    let funded = super::bounds::clamped_visible(db, judge, &WorkKind::Reply, visible)?;
+    if funded < constants::FINAL_WRITE_FLOOR_VISIBLE_TOKENS {
+        return Err(StoreError::DomainOwned(
+            ErrorCode::MODEL_PARAMETER_UNSUPPORTED,
+            format!(
+                "The judge model ({}) can write at most {funded} tokens after its reasoning, less than the {} a complete final PRD needs.",
+                judge.model,
+                constants::FINAL_WRITE_FLOOR_VISIBLE_TOKENS
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// Price the one closing write: the judge's model at the sized allowance, every
 /// permitted attempt at the worst case. Read-only, like `patch_quote`.
 pub(super) fn final_write_quote(
@@ -887,6 +910,7 @@ pub(super) fn final_write_quote(
     let Some(ParsedInput::Message { body, .. }) = &resolved.parsed else {
         return Err(StoreError::Unavailable);
     };
+    ensure_final_write_funded(db, &seated, leader.as_str(), visible)?;
     let steps = [super::bounds::Step {
         kind: WorkKind::Reply,
         target: leader.to_string(),

@@ -1075,12 +1075,20 @@ fn stop_plan(stage: usize, error: RoomError, charge: crate::failure::Charge) -> 
         _ => "@all $bass_ackwards_prd paste the desired end result",
     };
     let hand = shell_word(material);
+    let third = if stage == FINAL_STAGE {
+        "[3] Keep the saved PRD template: it is complete, and the final write is never resent automatically, so there is no single-stage replay for it. Only a new plan buys the final write again."
+            .to_owned()
+    } else {
+        format!(
+            "[3] In a terminal, run only this stage with a fresh quote: squad -r send {hand} --max-usd '<USD cap>'. Use the same data directory and replace the sample material, member and USD cap with your reviewed inputs."
+        )
+    };
     stage_failure_charged(
         STAGE_TITLES[stage],
         failure(
             error.code,
             &format!(
-                "{} [1] Inspect the saved results and charges (recommended): squad -r export room --json. [2] Start a separate plan: squad run plan --start-over '<goal>'. [3] In a terminal, run only this stage with a fresh quote: squad -r send {hand} --max-usd '<USD cap>'. Use the same data directory and replace the sample material, member and USD cap with your reviewed inputs. [4] Stop and keep saved results.",
+                "{} [1] Inspect the saved results and charges (recommended): squad -r export room --json. [2] Start a separate plan: squad run plan --start-over '<goal>'. {third} [4] Stop and keep saved results.",
                 error.message
             ),
         ),
@@ -1769,41 +1777,44 @@ fn save_prd(
     // The final PRD is retained in the data folder first, so a failed copy never loses it.
     let retained = match final_text {
         Some(text) => {
+            // Our own retained copy: a resume rewrites it instead of piling up numbered copies.
             let name = saved_template.with_extension("final.md");
-            crate::export::write_private_with_prompt(&name, text, false)
-                .map_err(io_error)?
-                .unwrap_or(name)
+            squad_store::document::export_markdown(
+                &name,
+                text,
+                squad_store::document::ExportChoice::Replace,
+            )
+            .map_err(io_error)?
         }
         None => saved_template.to_path_buf(),
     };
     let markdown = final_text.unwrap_or(template);
     let mut evidence = final_text.map(|_| saved_template.to_string_lossy().into_owned());
     let path = if let Some(path) = destination {
-        let saved_path = match crate::export::write_private_with_prompt(
-            path,
-            markdown,
-            !output.json && !output.quiet,
-        ) {
-            Ok(Some(saved_path)) => saved_path,
-            Ok(None) => {
-                writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
-                return Ok(0);
-            }
-            Err(error) => {
-                let contest_id = contest_id
-                    .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD contest missing"))?;
-                output
-                    .plan_copy_failure(session, &retained, path, contest_id, &error)
-                    .map_err(io_error)?;
-                return Ok(4);
-            }
-        };
+        let announce = !output.json && !output.quiet;
+        let saved_path =
+            match crate::export::write_private_choosing(path, markdown, announce, announce) {
+                Ok(Some(saved_path)) => saved_path,
+                Ok(None) => {
+                    writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
+                    return Ok(0);
+                }
+                Err(error) => {
+                    let contest_id = contest_id
+                        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD contest missing"))?;
+                    output
+                        .plan_copy_failure(session, &retained, path, contest_id, &error)
+                        .map_err(io_error)?;
+                    return Ok(4);
+                }
+            };
         if final_text.is_some() {
             // The template, with every source excerpt, run detail and the models line.
-            match crate::export::write_private_with_prompt(
+            match crate::export::write_private_choosing(
                 &evidence_path(&saved_path),
                 template,
                 false,
+                announce,
             ) {
                 Ok(Some(written)) => evidence = Some(written.to_string_lossy().into_owned()),
                 _ => {
@@ -1860,22 +1871,26 @@ async fn final_write_stage(
     let stage_cap = job.max_usd;
     if let Some(step) = job.steps.get(FINAL_STAGE) {
         let progress = RoomHandle::progress(&state, step.id);
+        let possible = possible_charge(room, step)
+            .await
+            .map_err(|e| stage_failure(title, e))?;
         if progress == Progress::Succeeded
             && !crate::causal::related(&state.events, step.id).is_empty()
         {
-            return read_final_write(&state, step.id);
+            if let Some(amount) = possible {
+                show_completed_charge(output, step, amount).map_err(|e| stage_failure(title, e))?;
+            }
+            let plan = final_plan_text(room, job, step.id, &state).await;
+            return read_final_write(&state, step.id, plan.as_deref());
+        }
+        // An unknown outcome is never resent and never reported as "nothing could
+        // have been charged": say what may have been charged, keep the template
+        // PRD, and stop with the same code as every other stage.
+        if let Some(amount) = possible {
+            return Err(unknown_final_write(output, amount)?);
         }
         if progress == Progress::Failed {
             return Ok(FinalWrite::Template(step_failure(&state, step.id).message));
-        }
-        if let Some(amount) = possible_charge(room, step)
-            .await
-            .map_err(|e| stage_unsent(title, e))?
-        {
-            return Ok(FinalWrite::Template(format!(
-                "{} The final write is never resent automatically.",
-                unknown_charge_message(amount)
-            )));
         }
     }
     let existing = job.steps.get(FINAL_STAGE).is_some();
@@ -1919,18 +1934,39 @@ async fn final_write_stage(
     let Request::FollowupStart { source, .. } = &request else {
         return Err(stage_unsent(title, cost::unknown()));
     };
+    let plan = plan_text(source, &state);
     let has_events = !crate::causal::related(&state.events, id).is_empty();
-    let usd = quote_followup(room, source)
-        .await
-        .map_err(|e| stage_unsent(title, e))?;
+    let usd = match quote_followup(room, source).await {
+        Ok(usd) => usd,
+        // The judge cannot fund a complete PRD: no paid call, the template stands.
+        Err(error) if error.code == ErrorCode::MODEL_PARAMETER_UNSUPPORTED => {
+            return Ok(FinalWrite::Template(error.message));
+        }
+        Err(error) => return Err(stage_unsent(title, error)),
+    };
     let maximum = squad_core::admission::upper_bound_from_usd(usd)
         .map_err(|_| stage_unsent(title, cost::unknown()))?;
     let shown = maximum as f64 / 1_000_000.0;
     cost::show(output, title, shown, shown, stage_cap).map_err(|e| stage_unsent(title, e))?;
     output.stdout.flush().map_err(io_error)?;
-    review_stage(consent, output, title, remaining, maximum)
-        .await
-        .map_err(|e| stage_unsent(title, e))?;
+    match review_stage(consent, output, title, remaining, maximum).await {
+        Ok(()) => {}
+        // A cap that cannot fund the closing write can never be raised by resuming
+        // (a resume keeps the lower cap), so it must not stop a finished plan: the
+        // template PRD is the result, with the exact way to buy the write.
+        Err(error) if error.code == ErrorCode::DAILY_MAX_REACHED => {
+            return Ok(FinalWrite::Template(format!(
+                "The final write's worst case is ${}.{:06}, more than the {} of the --max-usd allowance left. Nothing was sent. To buy it, start a new plan with a higher cap: squad run plan --start-over '<goal>' --yes --max-usd <cap> (every stage runs and is charged again).",
+                maximum / 1_000_000,
+                maximum % 1_000_000,
+                remaining.map_or_else(
+                    || "none".to_owned(),
+                    |left| format!("${}.{:06}", left / 1_000_000, left % 1_000_000)
+                ),
+            )));
+        }
+        Err(error) => return Err(stage_unsent(title, error)),
+    }
     if quote_followup(room, source)
         .await
         .map_err(|e| stage_unsent(title, e))?
@@ -1960,16 +1996,71 @@ async fn final_write_stage(
         .map_err(|e| stage_unsent(title, e))?;
     room.gate.allow(Some(&ids));
     if let Err(error) = finish_stage(room, output, &job.steps[index]).await {
-        return Ok(FinalWrite::Template(error.error.message));
+        // A failure that may have been charged stops the plan (template saved, same
+        // code as other stages); one known to be unbilled leaves the template PRD.
+        return match possible_charge(room, &job.steps[index]).await {
+            Ok(None) => Ok(FinalWrite::Template(error.error.message)),
+            Ok(Some(amount)) => {
+                show_charge_notice(output, FINAL_STAGE, amount, &unknown_charge_message(amount))
+                    .map_err(|e| stage_failure(title, e))?;
+                Err(error)
+            }
+            Err(_) => Err(error),
+        };
     }
     let state = checked_state(&room.room)
         .await
         .map_err(|e| stage_failure(title, e))?;
-    read_final_write(&state, id)
+    read_final_write(&state, id, plan.as_deref())
+}
+
+/// The unknown-outcome stop of the closing write: report the possible charge, say
+/// it is never resent, and fail with the code every other stage uses.
+fn unknown_final_write(output: &mut Output<'_>, amount: u64) -> Result<PlanFailure, PlanFailure> {
+    let message = format!(
+        "{} The final write is never resent automatically; the PRD template is your result.",
+        unknown_charge_message(amount)
+    );
+    show_charge_notice(output, FINAL_STAGE, amount, &message)
+        .map_err(|e| stage_failure(STAGE_TITLES[FINAL_STAGE], e))?;
+    Ok(stop_plan(
+        FINAL_STAGE,
+        failure(ErrorCode::COST_EXCEEDED_APPROVAL, &message),
+        ceiling_charge(Some(amount)),
+    ))
+}
+
+/// The plan the final write was asked to carry, from the saved material.
+fn plan_text(source: &SavedFollowup, state: &crate::adapter::State) -> Option<String> {
+    squad_protocol::followup::resolve_saved_followup(source, |id| {
+        state
+            .events
+            .iter()
+            .find(|event| event.base.id == id)
+            .map(|event| event.content.clone())
+    })
+    .ok()
+    .map(|content| content.plan)
+}
+
+async fn final_plan_text(
+    room: &DeferredRoom,
+    job: &Job,
+    id: EventId,
+    state: &crate::adapter::State,
+) -> Option<String> {
+    match request(&room.room, job, FINAL_STAGE, id).await.ok()? {
+        Request::FollowupStart { source, .. } => plan_text(&source, state),
+        _ => None,
+    }
 }
 
 /// The completed write's text, or a reason it cannot stand as the final PRD.
-fn read_final_write(state: &crate::adapter::State, id: EventId) -> Result<FinalWrite, PlanFailure> {
+fn read_final_write(
+    state: &crate::adapter::State,
+    id: EventId,
+    plan: Option<&str>,
+) -> Result<FinalWrite, PlanFailure> {
     let keep = crate::causal::related(&state.events, id);
     let reply = state
         .events
@@ -1981,14 +2072,38 @@ fn read_final_write(state: &crate::adapter::State, id: EventId) -> Result<FinalW
             _ => None,
         });
     Ok(match reply {
-        Some(reply) if reply.completed.finish_reason == FinishReason::Length => {
-            FinalWrite::Template("The final PRD was cut off by its output limit.".into())
+        Some(reply) => {
+            judge_final_write(&reply.completed.finish_reason, reply.content.as_str(), plan)
         }
-        Some(reply) if !reply.content.as_str().trim().is_empty() => {
-            FinalWrite::Written(reply.content.to_string())
-        }
-        _ => FinalWrite::Template("The final PRD came back empty.".into()),
+        None => FinalWrite::Template("The final PRD came back empty.".into()),
     })
+}
+
+/// Whether a finished write may stand as the final PRD: it must have stopped on
+/// its own, say something, and still carry the plan. Anything else is a cut-off,
+/// a filter or refusal, or a summary, and the template PRD stands instead.
+fn judge_final_write(finish: &FinishReason, content: &str, plan: Option<&str>) -> FinalWrite {
+    match *finish {
+        FinishReason::Length => {
+            return FinalWrite::Template("The final PRD was cut off by its output limit.".into());
+        }
+        FinishReason::ContentFilter => {
+            return FinalWrite::Template(
+                "The final PRD was stopped by the model's content filter.".into(),
+            );
+        }
+        FinishReason::Stop => {}
+    }
+    if content.trim().is_empty() {
+        return FinalWrite::Template("The final PRD came back empty.".into());
+    }
+    if plan.is_some_and(|plan| !squad_protocol::followup::final_write_covers_plan(content, plan)) {
+        return FinalWrite::Template(
+            "The final PRD came back too short to carry the plan (a refusal or a summary), so it was not used."
+                .into(),
+        );
+    }
+    FinalWrite::Written(content.to_owned())
 }
 
 /// Fingerprint of everything that prices or routes a saved plan. Only the models
@@ -2448,5 +2563,75 @@ mod final_record_resolution {
         );
         assert_eq!(charges[&(done, 1)], Some(0.5));
         assert_eq!(charges.values().filter(|n| n.is_none()).count(), 1);
+    }
+}
+
+#[cfg(test)]
+mod final_write_tests {
+    use super::*;
+
+    fn long_plan() -> String {
+        let mut plan = String::new();
+        for m in 1..=4 {
+            plan.push_str(&format!(
+                "## Milestone {m}\n{}\n",
+                "work item with a testable done criterion ".repeat(30)
+            ));
+        }
+        plan
+    }
+
+    fn template_reason(outcome: FinalWrite) -> String {
+        match outcome {
+            FinalWrite::Template(reason) => reason,
+            FinalWrite::Written(_) => panic!("the write must not stand as the final PRD"),
+        }
+    }
+
+    #[test]
+    fn a_filtered_refused_or_summary_write_falls_back_to_the_template() {
+        let plan = long_plan();
+        let full = format!("# PRD\n{plan}\nWith extra requirements.");
+        assert!(matches!(
+            judge_final_write(&FinishReason::Stop, &full, Some(&plan)),
+            FinalWrite::Written(_)
+        ));
+        assert!(
+            template_reason(judge_final_write(
+                &FinishReason::ContentFilter,
+                &full,
+                Some(&plan)
+            ))
+            .contains("content filter")
+        );
+        assert!(
+            template_reason(judge_final_write(&FinishReason::Length, &full, Some(&plan)))
+                .contains("cut off")
+        );
+        assert!(
+            template_reason(judge_final_write(
+                &FinishReason::Stop,
+                "I can't help with writing that document.",
+                Some(&plan)
+            ))
+            .contains("too short")
+        );
+        assert!(
+            template_reason(judge_final_write(
+                &FinishReason::Stop,
+                "# PRD\n## Milestone 1\nBuild it.\n## Milestone 2\nShip it.",
+                Some(&plan)
+            ))
+            .contains("too short")
+        );
+        assert!(
+            template_reason(judge_final_write(&FinishReason::Stop, "  \n", Some(&plan)))
+                .contains("empty")
+        );
+        // Without the plan to compare against, a complete answer still stands.
+        assert!(matches!(
+            judge_final_write(&FinishReason::Stop, "# PRD", None),
+            FinalWrite::Written(_)
+        ));
     }
 }

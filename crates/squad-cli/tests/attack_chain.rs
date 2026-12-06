@@ -973,7 +973,9 @@ async fn the_final_write_is_one_funded_call_on_the_judge() {
     let sent = body["max_tokens"].as_u64().unwrap();
     assert_eq!(
         sent,
-        u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium)),
+        // The 64,000 allowance plus reasoning is held to the judge model's 65,536 output limit.
+        (u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium)))
+            .min(65_536),
         "{body}"
     );
     let reasoning = &body["reasoning"];

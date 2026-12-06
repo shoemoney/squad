@@ -755,10 +755,12 @@ async fn the_final_prd_goes_to_the_output_file_and_the_evidence_beside_it() {
         [],
         |r| r.get(0),
     ).unwrap();
-    assert!(visible >= constants::FINAL_WRITE_MIN_VISIBLE_TOKENS);
+    assert_eq!(visible, constants::FINAL_WRITE_MIN_VISIBLE_TOKENS);
     assert_eq!(
         calls[0]["max_tokens"].as_u64().unwrap(),
-        u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium))
+        // The 64,000 allowance plus reasoning is held to the judge model's 65,536 output limit.
+        (u64::from(visible) + u64::from(constants::reasoning_budget(ReasoningEffort::Medium)))
+            .min(65_536)
     );
     let quoted = records
         .iter()
@@ -769,9 +771,11 @@ async fn the_final_prd_goes_to_the_output_file_and_the_evidence_beside_it() {
 
 #[tokio::test]
 async fn a_failed_or_cut_off_final_write_keeps_the_template_prd() {
+    // A provider error with no receipt is an unknown outcome, not a failed write: that
+    // stops the plan (see the unknown-outcome test). These are finished, settled calls.
     for (marker, why) in [
-        ("[final-write: error]", "refusal"),
         ("[final-write: cut]", "cut"),
+        ("[final-write: filtered]", "content filter"),
     ] {
         let f = Fixture::open("happy").await;
         let out = f._root.path().join("prd.md");
@@ -831,11 +835,94 @@ async fn a_finished_final_write_is_never_bought_again_and_consent_rules_hold() {
     let f = f.reopen().await;
     let template = std::fs::read_to_string(&held).unwrap();
     assert!(!template.contains("FINAL_PRD_DOCUMENT") && template.len() > 200);
-    // A cap too low for the closing stage: exit 6, nothing sent, the template saved.
+    // A cap too low for the closing stage cannot be fixed by resuming, so it must not
+    // strand a finished plan: nothing sent, the template saved, exit 0, the way to buy it said.
     let low = f._root.path().join("low.md");
-    let (result, _, _) = run_to_file(&f, "", &low, true, Some(0.0001)).await;
-    let error = result.unwrap_err();
-    assert_eq!(squad_cli::explain::exit_code(error.code), 6, "{error}");
+    let (result, records, _) = run_to_file(&f, "", &low, true, Some(0.0001)).await;
+    assert!(matches!(result, Ok(0)), "{result:?}");
     assert_eq!(final_write_calls(&f).len(), before);
     assert!(low.is_file());
+    let skipped = records
+        .iter()
+        .find(|r| r["type"] == "plan.final_write_skipped")
+        .expect("the skipped final write is reported");
+    let reason = skipped["reason"].as_str().unwrap();
+    assert!(
+        reason.contains("squad run plan --start-over '<goal>' --yes --max-usd <cap>")
+            && reason.contains("Nothing was sent"),
+        "{reason}"
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_final_write_reports_the_possible_charge_and_is_never_resent() {
+    let f = Fixture::open("happy").await;
+    let out = f._root.path().join("prd.md");
+    let goal = "Design a bounded queue [final-write: unknown]";
+    let (result, records, _) = run_to_file(&f, goal, &out, true, Some(1000.0)).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL, "{error}");
+    let text = rendered(&error);
+    assert!(text.contains("Possible charge up to $"), "{text}");
+    assert!(!text.contains("nothing could have been charged"), "{text}");
+    assert!(!text.contains("bass_ackwards_prd"), "{text}");
+    assert_eq!(final_write_calls(&f).len(), 1);
+    assert!(
+        records
+            .iter()
+            .any(|r| r["type"] == "plan.possible_charge" && r["stage"] == "final PRD"),
+        "{records:?}"
+    );
+    // The template PRD still reaches -o.
+    assert!(std::fs::read_to_string(&out).unwrap().len() > 200);
+    // Resume: same code, the charge is reported again, and nothing is resent.
+    let f = f.reopen().await;
+    let again = f._root.path().join("again.md");
+    let (result, records, _) = run_to_file(&f, "", &again, true, Some(1000.0)).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL, "{error}");
+    let text = rendered(&error);
+    assert!(text.contains("Possible charge up to $"), "{text}");
+    assert!(!text.contains("nothing could have been charged"), "{text}");
+    assert!(
+        records
+            .iter()
+            .any(|r| r["type"] == "plan.possible_charge" && r["stage"] == "final PRD"),
+        "{records:?}"
+    );
+    assert_eq!(
+        final_write_calls(&f).len(),
+        1,
+        "an unknown write was resent"
+    );
+    assert!(again.is_file());
+}
+
+#[tokio::test]
+async fn a_judge_too_small_for_the_final_write_keeps_the_template_without_a_paid_call() {
+    let f = Fixture::open("happy").await;
+    // Its published output limit minus its reasoning leaves less than the PRD floor.
+    f.db.execute(
+        "UPDATE catalog SET max_output=12000 WHERE slug='fixture/judge'",
+        [],
+    )
+    .unwrap();
+    let out = f._root.path().join("prd.md");
+    let (result, records, _) =
+        run_to_file(&f, "Design a bounded queue", &out, true, Some(1000.0)).await;
+    assert!(matches!(result, Ok(0)), "{result:?}");
+    assert!(final_write_calls(&f).is_empty());
+    let skipped = records
+        .iter()
+        .find(|r| r["type"] == "plan.final_write_skipped")
+        .expect("the skipped final write is reported");
+    assert!(
+        skipped["reason"]
+            .as_str()
+            .unwrap()
+            .contains("can write at most"),
+        "{skipped}"
+    );
+    let saved = records.iter().find(|r| r["type"] == "plan.saved").unwrap();
+    assert_eq!(saved["finalWrite"], false);
 }

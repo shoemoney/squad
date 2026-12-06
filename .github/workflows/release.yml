@@ -109,6 +109,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: artifacts-plan-dist-manifest
+          if-no-files-found: error
           path: plan-dist-manifest.json
 
   # Fail the run if GitHub dropped the plan output (e.g. masked as a possible secret),
@@ -203,6 +204,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: artifacts-build-local-${{ join(matrix.targets, '_') }}
+          if-no-files-found: error
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
             ${{ env.BUILD_MANIFEST_NAME }}
@@ -252,6 +254,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: artifacts-build-global
+          if-no-files-found: error
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
             ${{ env.BUILD_MANIFEST_NAME }}
@@ -333,6 +336,19 @@ jobs:
           pattern: artifacts-*
           path: artifacts
           merge-multiple: true
+      - name: Verify every planned artifact was built
+        shell: bash
+        run: |
+          # A build job that uploaded nothing must stop the release, not publish a
+          # release with binaries missing. The plan manifest names every artifact.
+          missing=0
+          while IFS= read -r name; do
+            if [[ ! -s "artifacts/$name" ]]; then
+              echo "::error::planned artifact is missing or empty: $name"
+              missing=1
+            fi
+          done < <(jq -r '.artifacts | to_entries[] | select(.value.kind != "symbols") | .key' artifacts/plan-dist-manifest.json)
+          if [[ "$missing" -ne 0 ]]; then exit 1; fi
       - name: Cleanup
         run: |
           # Remove the granular manifests

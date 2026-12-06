@@ -417,6 +417,78 @@ async fn encoded_provider_billing_evidence_never_becomes_zero_or_authorizes_retr
         assert_eq!(daily.spent_micros, 0);
     }
 }
+/// A 404 whose body is clipped or not JSON is not proof that nothing was billed.
+#[tokio::test]
+async fn clipped_or_malformed_404_bodies_stay_unknown_and_are_never_resent() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let clipped = format!(
+        "{{\"id\":\"gen-clipped\",\"error\":{{\"code\":404,\"message\":\"No endpoints found that can handle the requested parameters\",\"metadata\":{{\"raw\":\"{}",
+        "x".repeat(20_000)
+    );
+    for body in [
+        clipped,
+        "<html>404 Not Found".to_owned(),
+        "{\"error\":{\"code\":404,\"message\":\"No endpoints found".to_owned(),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(404)
+                    .insert_header("content-type", "application/json")
+                    .set_body_string(body),
+            )
+            .mount(&server)
+            .await;
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("clipped-404.sqlite");
+        let (store, mut db) = initialize(&path);
+        let (plan, bound) = plan(&db, true);
+        fund(&mut db, &plan);
+        let owner = AdmissionOwner::new(store, policy());
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let events = owner
+            .stream_job(
+                plan.funded(&db, RUN).unwrap(),
+                &client,
+                CancellationToken::new(),
+            )
+            .unwrap()
+            .collect::<Vec<_>>()
+            .await;
+        owner.flush_cleanup().unwrap();
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::AttemptFailed { attempt: 1, .. }))
+        );
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            1,
+            "an unreadable 404 body cannot authorize a second POST"
+        );
+        let (state, settled): (String, Option<i64>) = db
+            .query_row(
+                "SELECT state,settled_cost_micros FROM admission_starts",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(state, "unknown");
+        assert_eq!(
+            settled, None,
+            "no synthetic zero receipt from a clipped body"
+        );
+        let daily = squad_store::accounting::daily(
+            &db,
+            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+        )
+        .unwrap();
+        assert_eq!(daily.reserved_micros, bound as i64);
+        assert_eq!(daily.unknown_calls, 1);
+        assert_eq!(daily.spent_micros, 0);
+    }
+}
 struct KillChild(std::process::Child);
 impl Drop for KillChild {
     fn drop(&mut self) {

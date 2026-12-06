@@ -209,6 +209,7 @@ pub async fn member_messages_with_visible_limit(
     output_reservation: u64,
     visible_limit: u64,
 ) -> Result<Vec<ChatMessage>, ContextError> {
+    let final_write = read_final_write(context, grant).await?;
     member_messages_with_feedback_limit(
         context,
         grant,
@@ -217,8 +218,22 @@ pub async fn member_messages_with_visible_limit(
         output_reservation,
         visible_limit,
         None,
+        final_write,
     )
     .await
+}
+
+/// Whether this work is the closing PRD write. A store that cannot answer is an
+/// error, never "no": the write is funded and shaped for its own system prompt,
+/// deadline and cut-off check, so guessing would run it as an ordinary reply.
+pub async fn read_final_write(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+) -> Result<bool, ReaderError> {
+    if grant.work.kind != WorkKind::Reply || grant.work.round.is_some() {
+        return Ok(false);
+    }
+    context.work.final_write(grant.work.work_id).await
 }
 
 /// Late provider-size recovery may shorten feedback only; evidence and question
@@ -232,6 +247,7 @@ pub async fn member_messages_with_feedback_limit(
     output_reservation: u64,
     visible_limit: u64,
     feedback_limit: Option<usize>,
+    final_write: bool,
 ) -> Result<Vec<ChatMessage>, ContextError> {
     let history = read_history(context, grant).await?;
     if grant.work.kind == WorkKind::Reply
@@ -318,13 +334,7 @@ pub async fn member_messages_with_feedback_limit(
         }
         tournament_task = Some(task);
         system
-    } else if grant.work.kind == WorkKind::Reply
-        && context
-            .work
-            .final_write(grant.work.work_id)
-            .await
-            .unwrap_or(false)
-    {
+    } else if grant.work.kind == WorkKind::Reply && final_write {
         // The closing PRD write is a plain writer: no persona, no reply word limit.
         constants::FINAL_WRITE_SYSTEM.to_owned()
     } else {
