@@ -426,14 +426,18 @@ mod tests {
     use super::*;
 
     fn env(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-        let mut map: BTreeMap<String, String> = pairs.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();
+        let mut map: BTreeMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| ((*k).into(), (*v).into()))
+            .collect();
         map.entry("HOME".into()).or_insert("/home/t".into());
         map
     }
 
     #[test]
     fn defaults_are_the_six_latest_aliases() {
-        let cfg = from_entries(&[], &env(&[("OPENROUTER_API_KEY", "sk-or-abcdefgh")]), None).unwrap();
+        let cfg =
+            from_entries(&[], &env(&[("OPENROUTER_API_KEY", "sk-or-abcdefgh")]), None).unwrap();
         let nicks: Vec<_> = cfg.members.iter().map(|m| m.nick.as_str()).collect();
         assert_eq!(nicks, ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]);
         assert_eq!(cfg.leader, "~anthropic/claude-fable-latest");
@@ -448,7 +452,12 @@ mod tests {
             Path::new(".env"),
         )
         .unwrap();
-        let cfg = from_entries(&file, &env(&[("SQUAD_DAILY_MAX_USD", "7"), ("SQUAD_MODEL_MID", "b/m")]), None).unwrap();
+        let cfg = from_entries(
+            &file,
+            &env(&[("SQUAD_DAILY_MAX_USD", "7"), ("SQUAD_MODEL_MID", "b/m")]),
+            None,
+        )
+        .unwrap();
         let nicks: Vec<_> = cfg.members.iter().map(|m| m.nick.as_str()).collect();
         assert_eq!(nicks, ["zed", "alpha", "mid"]);
         assert_eq!(cfg.members[1].model, "~a/a-latest");
@@ -462,13 +471,21 @@ mod tests {
         assert!(errors.contains(&ConfigError::MissingApiKey));
         let errors = from_entries(
             &[],
-            &env(&[("OPENROUTER_API_KEY", "k k"), ("SQUAD_DAILY_MAX_USD", "-1"), ("SQUAD_MODEL_X", "nomodel")]),
+            &env(&[
+                ("OPENROUTER_API_KEY", "k k"),
+                ("SQUAD_DAILY_MAX_USD", "-1"),
+                ("SQUAD_MODEL_X", "nomodel"),
+            ]),
             None,
         )
         .unwrap_err();
         assert!(errors.contains(&ConfigError::InvalidApiKey));
         assert!(errors.contains(&ConfigError::DailyMax));
-        assert!(errors.iter().any(|e| matches!(e, ConfigError::InvalidModel(_))));
+        assert!(
+            errors
+                .iter()
+                .any(|e| matches!(e, ConfigError::InvalidModel(_)))
+        );
         assert!(parse_env("not a line", Path::new("x")).is_err());
     }
 
@@ -476,7 +493,10 @@ mod tests {
     fn the_key_never_prints() {
         let key = ApiKey::new("sk-or-secret-value".into());
         assert!(!format!("{key:?}").contains("secret"));
-        assert_eq!(key.redact("bad sk-or-secret-value here"), "bad [redacted key] here");
+        assert_eq!(
+            key.redact("bad sk-or-secret-value here"),
+            "bad [redacted key] here"
+        );
     }
 
     #[test]
@@ -488,7 +508,10 @@ mod tests {
         assert_eq!(cfg.api_key.expose(), "sk-or-abcdefgh");
         assert!(text.contains("SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest"));
         // A user's own team survives setup.
-        let kept = crate::setup::env_text(&[("SQUAD_MODEL_ONE".into(), "~a/b-latest".into())], "k12345678");
+        let kept = crate::setup::env_text(
+            &[("SQUAD_MODEL_ONE".into(), "~a/b-latest".into())],
+            "k12345678",
+        );
         assert!(kept.contains("SQUAD_MODEL_ONE=~a/b-latest") && !kept.contains("GEMINI"));
     }
 }

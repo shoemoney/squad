@@ -264,7 +264,11 @@ mod tests {
         let plan = plan_call(&info(), 3000).unwrap();
         assert_eq!(plan.max_tokens, 64_000);
         // 1,064 input tokens at $1/M plus 64,000 output tokens at $4/M.
-        assert!((257_064..=257_066).contains(&plan.max_micros), "{}", plan.max_micros);
+        assert!(
+            (257_064..=257_066).contains(&plan.max_micros),
+            "{}",
+            plan.max_micros
+        );
         assert!(!plan.free);
         assert_eq!(plan.max_price.0, 1.0);
         assert_eq!(plan.max_price.1, 4.0);
@@ -301,7 +305,10 @@ mod tests {
     fn the_cap_refuses_and_settling_returns_the_unused_hold() {
         let mut ledger = Ledger::in_memory();
         ledger.reserve(600_000, 1_000_000).unwrap();
-        assert!(matches!(ledger.reserve(500_000, 1_000_000), Err(Refusal::DailyCap { .. })));
+        assert!(matches!(
+            ledger.reserve(500_000, 1_000_000),
+            Err(Refusal::DailyCap { .. })
+        ));
         assert_eq!(ledger.spent(), 600_000);
         ledger.settle(600_000, 100_000);
         assert_eq!(ledger.spent(), 100_000);

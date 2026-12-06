@@ -162,19 +162,29 @@ mod tests {
         assert!(missing_sections(&prd(&all)).is_empty());
         let most: Vec<usize> = (1..=11).collect();
         assert_eq!(missing_sections(&prd(&most)), vec![12, 13]);
-        assert_eq!(missing_sections("no headings at all"), (1..=13).collect::<Vec<_>>());
+        assert_eq!(
+            missing_sections("no headings at all"),
+            (1..=13).collect::<Vec<_>>()
+        );
     }
 
     #[test]
     fn accepts_common_heading_styles() {
         let text = "# PRD\n**1. Vision and concept**\n2) Decisions made\n### Section 3: Scope\n4. Users and key scenarios\n5. Functional requirements\n6. Non-functional requirements\n7. Technical design\n8. Phases and milestones\n9. Definition of done\n10. Testing plan\n11. Release and operations\n12. Risks\n13. Ready-to-code checklist";
-        assert!(missing_sections(text).is_empty(), "{:?}", missing_sections(text));
+        assert!(
+            missing_sections(text).is_empty(),
+            "{:?}",
+            missing_sections(text)
+        );
     }
 
     #[test]
     fn numbered_list_items_do_not_fake_a_heading() {
         // A checklist item "12. write the tests" is not the Risks heading.
-        let text = format!("{}12. write the tests\n13. ship it\n", prd(&(1..=11).collect::<Vec<_>>()));
+        let text = format!(
+            "{}12. write the tests\n13. ship it\n",
+            prd(&(1..=11).collect::<Vec<_>>())
+        );
         assert_eq!(missing_sections(&text), vec![12, 13]);
     }
 
@@ -188,7 +198,10 @@ mod tests {
 
     #[test]
     fn slugs_are_short_lowercase_and_never_empty() {
-        assert_eq!(slug("A tiny habit tracker for night owls"), "a-tiny-habit-tracker-for-night-owls");
+        assert_eq!(
+            slug("A tiny habit tracker for night owls"),
+            "a-tiny-habit-tracker-for-night-owls"
+        );
         assert_eq!(slug("  Wow!!  C++ & Rust??? "), "wow-c-rust");
         assert_eq!(slug("!!!"), "prd");
         assert!(slug(&"word ".repeat(40)).len() <= 40);

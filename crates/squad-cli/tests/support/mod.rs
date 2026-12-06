@@ -101,7 +101,9 @@ impl OfflineServer {
         let shared = state.clone();
         tokio::spawn(async move {
             loop {
-                let Ok((socket, _)) = listener.accept().await else { break };
+                let Ok((socket, _)) = listener.accept().await else {
+                    break;
+                };
                 let state = shared.clone();
                 tokio::spawn(async move { serve(socket, state).await });
             }
@@ -117,7 +119,11 @@ impl OfflineServer {
     pub fn behave(&self, model: &str, reply: Reply, delay_ms: u64, cost: Option<f64>) {
         self.state.behaviors.lock().unwrap().insert(
             model.to_owned(),
-            Behavior { reply, delay_ms, cost },
+            Behavior {
+                reply,
+                delay_ms,
+                cost,
+            },
         );
     }
     /// What a format-repair call (to any model) answers.
@@ -128,7 +134,10 @@ impl OfflineServer {
         self.state.bodies.lock().unwrap().clone()
     }
     pub fn chat_requests(&self, model: &str) -> usize {
-        self.chat_bodies().iter().filter(|b| b["model"] == model).count()
+        self.chat_bodies()
+            .iter()
+            .filter(|b| b["model"] == model)
+            .count()
     }
     pub fn peak_concurrency(&self) -> usize {
         self.state.peak.load(Ordering::SeqCst)
@@ -139,7 +148,9 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
     let mut data = Vec::new();
     let mut chunk = [0u8; 8192];
     let (head_end, length) = loop {
-        let Ok(n) = socket.read(&mut chunk).await else { return };
+        let Ok(n) = socket.read(&mut chunk).await else {
+            return;
+        };
         if n == 0 {
             return;
         }
@@ -148,13 +159,18 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
             let head = String::from_utf8_lossy(&data[..pos]).to_lowercase();
             let length = head
                 .lines()
-                .find_map(|l| l.strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                .find_map(|l| {
+                    l.strip_prefix("content-length:")
+                        .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                })
                 .unwrap_or(0);
             break (pos + 4, length);
         }
     };
     while data.len() < head_end + length {
-        let Ok(n) = socket.read(&mut chunk).await else { return };
+        let Ok(n) = socket.read(&mut chunk).await else {
+            return;
+        };
         if n == 0 {
             break;
         }
@@ -171,7 +187,8 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
         let _ = socket.write_all(reply.as_bytes()).await;
         return;
     }
-    let body: Value = serde_json::from_slice(&data[head_end..head_end + length]).unwrap_or(Value::Null);
+    let body: Value =
+        serde_json::from_slice(&data[head_end..head_end + length]).unwrap_or(Value::Null);
     let model = body["model"].as_str().unwrap_or("").to_owned();
     let user = body["messages"]
         .as_array()
@@ -210,14 +227,22 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
             let _ = socket.write_all(reply.as_bytes()).await;
         }
         Reply::Text(text) | Reply::Cut(text) => {
-            let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            let head =
+                "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
             let _ = socket.write_all(head.as_bytes()).await;
             let event = |v: Value| format!("data: {v}\n\n");
             let mut out = String::from(": OPENROUTER PROCESSING\n\n");
             let mid = text.len() / 2;
-            let mid = (0..=mid).rev().find(|i| text.is_char_boundary(*i)).unwrap_or(0);
-            out.push_str(&event(json!({"model":"vendor/served","choices":[{"delta":{"content":&text[..mid]}}]})));
-            out.push_str(&event(json!({"choices":[{"delta":{"content":&text[mid..]}}]})));
+            let mid = (0..=mid)
+                .rev()
+                .find(|i| text.is_char_boundary(*i))
+                .unwrap_or(0);
+            out.push_str(&event(
+                json!({"model":"vendor/served","choices":[{"delta":{"content":&text[..mid]}}]}),
+            ));
+            out.push_str(&event(
+                json!({"choices":[{"delta":{"content":&text[mid..]}}]}),
+            ));
             let _ = socket.write_all(out.as_bytes()).await;
             if !cut {
                 let _ = reply_tail(&mut socket, cost).await;
