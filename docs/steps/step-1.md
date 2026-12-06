@@ -236,3 +236,8 @@ Members write their PRDs at **low** reasoning effort (also their Blow it up atta
 
 ## Next lineup change, queued (Jeremy, 2026-12-06: "use the glm where you want")
 After the revision B run is scored, GLM 5.4 (`z-ai/glm-5.4`, pinned because `~z-ai/glm-latest` still showed 5.3 pricing; $1.40/$4.40, AA index 42) replaces Grok (index 35, about $6/M output, last in the blind jury). One change, one test. GLM then leaves the judge panel so that no judge scores its own family's plan.
+After that, still one change per run (checked against the Artificial Analysis index Jeremy shared, 2026-12-06):
+1. MiniMax M4 (47, $3.10/M output) replaces DeepSeek Flash (32) as a writer. DeepSeek returned HTTP 429 on every run that day, so MiniMax was already writing that slot. Fallbacks then become Haiku 5.5 and Step 5 (`stepfun/step-5`, 40, $2.70).
+2. Qwen4 Max (`qwen/qwen4-max`, 43, $4.27) is tried as a 6th writer from a sixth company.
+
+Rule kept: one writer per company, and no Anthropic writers while Opus leads.
