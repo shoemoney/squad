@@ -107,6 +107,7 @@ pub const SCENARIOS: &[&str] = &[
     "fail-once-500",
     "soak",
     "large-plans",
+    "patch-length-long",
     "peer-jury",
     "peer-showcase",
     "recording-showcase",
@@ -635,9 +636,15 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
             .collect::<Vec<_>>()
             .join("\n");
+        // A faithful revision carries the whole supplied plan, not a summary of it.
+        let carried = task
+            .split("\n\nFinding ledger")
+            .next()
+            .and_then(|head| head.split_once('\n'))
+            .map_or("", |(_, plan)| plan);
         return streaming(
             &format!(
-                "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n{dispositions}"
+                "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n{carried}\n\n{dispositions}"
             ),
             "stop",
         );
@@ -966,6 +973,23 @@ fn large_plan_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTe
     // 8,192-token entry ceiling, without relying on duplicated raw history.
     words.extend((0..4999).map(|i| if i % 10 < 7 { "secure" } else { "safe" }.to_owned()));
     streaming(&words.join(" "), "stop")
+}
+/// Long tournament plans (so the Patch allowance is sized well above the ordinary
+/// reply floor) and Patch answers cut off at the length limit, to show what the
+/// wire actually carries for the original Patch and its failover replacements.
+fn long_entry_patch_length(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate {
+    let reply = answer(body, contracts, "patch-length");
+    if !(reply.sse && (reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_"))) {
+        return reply;
+    }
+    let words = (0..4999).map(|i| if i % 10 < 7 { "secure" } else { "safe" });
+    streaming(
+        &std::iter::once(format!("LONG_PLAN_{nth}"))
+            .chain(words.map(str::to_owned))
+            .collect::<Vec<_>>()
+            .join(" "),
+        "stop",
+    )
 }
 async fn serve(
     mut socket: tokio::net::TcpStream,
@@ -1450,6 +1474,7 @@ async fn serve(
             "fail-once-500" if rejected => provider_error(500),
             "soak" => soak_answer(body, contracts, nth),
             "large-plans" => large_plan_answer(body, contracts, nth),
+            "patch-length-long" => long_entry_patch_length(body, contracts, nth),
             "auth-401" => provider_error(401),
             "rate-429" => provider_error(429),
             "server-500" => provider_error(500),

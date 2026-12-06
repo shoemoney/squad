@@ -34,6 +34,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 
 - Patch now returns the complete revised plan. The repair request no longer asks for a shorter plan, the first request says never to summarize, and a revision that keeps under 70% of the plan's words or section headings is sent back once for the full plan.
 - Patch output allowance is sized from the plan length with real headroom (2 bytes per token plus 4,096 tokens, up to 64,000), so a long champion is no longer cut off at 16,384 tokens. The quote, the reservation and the wire `max_tokens` still read the same number.
+- The Patch now actually sends the output allowance it was sized and priced for. The allowance was saved on the work row but not in the saved work record the executor reads, so every model got only 2,048 visible tokens and long plans ended cut off; the failover replacement now inherits it too.
 - The PRD body is readable prose: no `Source excerpt N` fragments, no code-quoted titles or milestone names, and later mentions of a long text carry only its opening sentence.
 
 - A refusal before any request (a price that cannot be bounded, a missing saved model snapshot) now says no request was sent, and no longer warns that started calls may remain billable.

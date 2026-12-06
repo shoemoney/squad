@@ -236,7 +236,7 @@ squad-core/src/router/held_cancel.rs|968c59c93f8d9ca4|1
 squad-core/src/router/held_cancel_tests.rs|b28e8145d0e7038e|1
 squad-core/src/router/held_quote_tests.rs|161fb90f582f50f0|1
 squad-core/src/router/human.rs|b8f4105ee19a613c|1
-squad-core/src/router/mod.rs|8a4e07b4ac3b212a|1
+squad-core/src/router/mod.rs|87cfdd84ca596ff1|1
 squad-core/src/router/negative_nancy.rs|1b723e76e5688704|1
 squad-core/src/router/negotiate.rs|594bacb425139654|1
 squad-core/src/router/observability_tests.rs|e05e48cf54c3d923|1

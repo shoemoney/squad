@@ -699,3 +699,82 @@ async fn nancy_critique_cutoffs_exhaust_repair_instead_of_becoming_nonanswers() 
     assert_eq!(completed, 8, "the other four critics finish both phases");
     f.room.shutdown().await.unwrap();
 }
+
+/// Every Patch request on the wire, in order: the exact JSON bodies whose task is the rewrite.
+fn patch_bodies(f: &Fixture) -> Vec<serde_json::Value> {
+    f.server
+        .chat_bodies()
+        .into_iter()
+        .filter(|body| {
+            body["messages"]
+                .to_string()
+                .contains("Rewrite the current best plan against every unresolved finding.")
+        })
+        .collect()
+}
+/// The Patch is sized to the plan it must carry. The original Patch and the
+/// replacement the failover creates must both send that funded visible
+/// allowance plus the reasoning reservation, never the 2,048-token reply floor.
+#[tokio::test]
+async fn a_long_patch_and_its_failover_replacement_send_the_funded_allowance() {
+    let f = Fixture::open("patch-length-long").await;
+    f.command("@all $tournament NO_CONSENSUS Build an authenticated service.")
+        .await;
+    f.finished("tournament", "COMPLETE").await;
+    let question = f.event("user.message", None).base.id;
+    let plan = f.event("tournament.entry", None).base.id;
+    f.follow(FollowupMode::BlowItUp, question, plan, vec![])
+        .await;
+    f.finished("blow_it_up", "COMPLETE").await;
+    let attack = f
+        .event("contest.artifact", Some("blow_it_up.report"))
+        .base
+        .id;
+    f.follow(FollowupMode::Patch, question, plan, vec![attack])
+        .await;
+    // The champion is cut off twice, then a replacement member is asked.
+    f.until("a failover replacement Patch request", || {
+        patch_bodies(&f).len() >= 3
+    })
+    .await;
+    let works: Vec<(String, Option<u32>)> = {
+        let mut statement = f
+            .db
+            .prepare(
+                "SELECT target,max_output_tokens FROM work WHERE context_id LIKE \x27followup:%\x27 AND kind=\x27reply\x27 ORDER BY rowid",
+            )
+            .unwrap();
+        statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    };
+    assert!(works.len() >= 2, "{works:?}");
+    let funded = works[0].1.expect("the original Patch is sized to its plan");
+    assert!(funded > constants::REPLY_VISIBLE_TOKENS, "{works:?}");
+    assert!(
+        works.iter().all(|(_, visible)| *visible == Some(funded)),
+        "the failover replacement keeps the original funded allowance: {works:?}"
+    );
+    let efforts: Vec<u32> = [
+        ReasoningEffort::Low,
+        ReasoningEffort::Medium,
+        ReasoningEffort::High,
+    ]
+    .into_iter()
+    .map(constants::reasoning_budget)
+    .chain([0])
+    .collect();
+    for (nth, body) in patch_bodies(&f).iter().enumerate() {
+        let sent = body["max_tokens"].as_u64().unwrap();
+        let reservation = sent.checked_sub(u64::from(funded)).unwrap_or_else(|| {
+            panic!("Patch request {nth} sent max_tokens {sent}, below the funded visible allowance {funded}")
+        });
+        assert!(
+            efforts.contains(&(reservation as u32)),
+            "Patch request {nth} sent max_tokens {sent}: not the funded {funded} plus a reasoning reservation"
+        );
+    }
+    f.room.shutdown().await.unwrap();
+}
