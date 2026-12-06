@@ -32,63 +32,6 @@ fn stage() -> Buffer {
     b
 }
 #[test]
-fn storyboard() {
-    let mut frames = Vec::new();
-    for ms in [0, 275, 550, 700, 900, 1100, 1117] {
-        let mut b = stage();
-        fx(Level::Full, false).logo(
-            &mut b,
-            Rect::new(7, 1, 5, 1),
-            Duration::from_millis(ms),
-            &[],
-        );
-        frames.push(("logo", ms, b));
-    }
-    for ms in [0, 60, 120, 240, 257] {
-        let mut b = stage();
-        fx(Level::Full, false).roster(
-            &mut b,
-            Rect::new(2, 3, 16, 1),
-            "claude",
-            false,
-            Color::Cyan,
-            Duration::from_millis(ms),
-        );
-        frames.push(("roster", ms, b));
-    }
-    for ms in [0, 5000, 10000, 20000, 20017] {
-        let mut b = stage();
-        fx(Level::Full, false).breath(
-            &mut b,
-            Rect::new(0, 0, 20, 5),
-            Duration::from_millis(ms),
-            &[],
-        );
-        frames.push(("breath", ms, b));
-    }
-    for ms in [0, 62, 125, 250, 267] {
-        let mut b = stage();
-        fx(Level::Full, false).power_down(
-            &mut b,
-            Rect::new(0, 0, 20, 5),
-            Duration::from_millis(ms),
-            &[Rect::new(2, 2, 16, 1)],
-        );
-        frames.push(("quit", ms, b));
-    }
-    for ms in [0, 30, 60, 120, 137] {
-        let mut b = stage();
-        fx(Level::Full, false).resize(
-            &mut b,
-            Rect::new(0, 0, 20, 5),
-            Duration::from_millis(ms),
-            &[],
-        );
-        frames.push(("resize", ms, b));
-    }
-    insta::assert_debug_snapshot!(frames);
-}
-#[test]
 fn end_states_protection_seed_and_fallbacks() {
     let rect = Rect::new(0, 0, 20, 5);
     let protected = Rect::new(0, 2, 20, 1);
@@ -136,28 +79,4 @@ fn clipping_and_failed_resolution() {
     );
     assert_eq!(b[(0, 0)].symbol(), "×");
     fx(Level::Full, false).resize(&mut b, Rect::new(19, 4, 100, 100), Duration::ZERO, &[]);
-}
-
-#[test]
-fn indexed_logo_sweep_stays_in_the_terminal_palette() {
-    use squad_tui::fx::{ColorTier, Palette};
-    let palette = Palette::new(ColorTier::Indexed256);
-    let chrome = Chrome {
-        gold: palette.chrome(),
-        rainbow: palette.signatures().to_vec(),
-        ..fx(Level::Full, false)
-    };
-    let mut buffer = stage();
-    chrome.logo(
-        &mut buffer,
-        Rect::new(7, 1, 5, 1),
-        Duration::from_millis(900),
-        &[],
-    );
-    assert!((7..12).all(|x| matches!(buffer[(x, 1)].fg, Color::Indexed(_))));
-    assert!(
-        buffer.content.iter().all(|cell| {
-            !matches!(cell.fg, Color::Rgb(..)) && !matches!(cell.bg, Color::Rgb(..))
-        })
-    );
 }

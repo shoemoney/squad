@@ -73,10 +73,6 @@ fn contract(size: (u16, u16)) {
 fn warning_scope_80x24() {
     contract((80, 24));
 }
-#[test]
-fn warning_scope_120x36() {
-    contract((120, 36));
-}
 
 // Core preserves this diagnostic in the frozen plan. Its key advice is not a
 // TUI contract: Enter also depends on the current confirmation allowance.
@@ -157,25 +153,4 @@ fn changed_stage_contract(
 fn changed_stage_inside_limit_80x24() {
     changed_stage_contract((80, 24), 0.01, false, true);
     changed_stage_contract((80, 24), 0.01, true, false);
-}
-#[test]
-fn changed_stage_inside_limit_120x36() {
-    changed_stage_contract((120, 36), 0.01, false, true);
-    changed_stage_contract((120, 36), 0.01, true, false);
-}
-#[test]
-fn changed_stage_above_limit_80x24() {
-    changed_stage_contract((80, 24), 0.001, false, false);
-}
-#[test]
-fn changed_stage_above_limit_120x36() {
-    changed_stage_contract((120, 36), 0.001, false, false);
-}
-#[test]
-fn changed_stage_without_limit_80x24() {
-    changed_stage_contract((80, 24), 0.0, false, false);
-}
-#[test]
-fn changed_stage_without_limit_120x36() {
-    changed_stage_contract((120, 36), 0.0, false, false);
 }

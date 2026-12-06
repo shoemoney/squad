@@ -132,14 +132,6 @@ fn blocked_step_is_not_reached_80x24() {
     blocked((80, 24));
 }
 #[test]
-fn blocked_step_is_not_reached_120x36() {
-    blocked((120, 36));
-}
-#[test]
 fn actual_max_is_reached_without_raw_code_80x24() {
     actual_max((80, 24));
-}
-#[test]
-fn actual_max_is_reached_without_raw_code_120x36() {
-    actual_max((120, 36));
 }

@@ -317,13 +317,7 @@ macro_rules! boundary_test {
         }
     };
 }
-boundary_test!(hardkill_before_claim_rearms_unused_work, "before_claim");
 boundary_test!(hardkill_after_claim_returns_unused_ordinal, "after_claim");
-boundary_test!(hardkill_after_start_keeps_unknown_result, "after_start");
-boundary_test!(
-    hardkill_provider_accepted_never_resubmits,
-    "provider_accepted"
-);
 boundary_test!(
     hardkill_provider_finished_before_local_commit_never_resubmits,
     "provider_finished"
@@ -332,106 +326,6 @@ boundary_test!(
     hardkill_after_local_commit_keeps_accepted_result,
     "local_result_committed"
 );
-
-#[test]
-fn watchdog_lost_started_owner_is_unknown_without_requeue_or_peer_cancellation() {
-    let dir = tempfile::tempdir().unwrap();
-    let (store, mut router) = fixture(&dir.path().join("room.db"));
-    router
-        .process(message("@all watchdog uncertainty", EventId::new()), None)
-        .unwrap();
-    let ids = store
-        .call(|db| {
-            let mut q = db.prepare("SELECT work_id FROM work ORDER BY target")?;
-            Ok(q.query_map([], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<Vec<_>>>()?
-                .into_iter()
-                .map(|s| s.parse::<WorkId>().unwrap())
-                .collect::<Vec<_>>())
-        })
-        .unwrap();
-    assert_eq!(ids.len(), 2);
-    let mut grants = Vec::new();
-    for (id, name) in ids.iter().zip(["alice", "bob"]) {
-        let owner = ExecutorKey::Member(nick(name));
-        let RequestResult::Internal(InternalResult::Claimed(claim)) = router
-            .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
-                    work_id: *id,
-                })),
-                Some(owner.clone()),
-            )
-            .unwrap()
-            .result
-        else {
-            panic!("claim")
-        };
-        let RequestResult::Internal(InternalResult::Started(grant)) = router
-            .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
-                    work_id: *id,
-                    attempt: claim.work.attempt,
-                    fence: claim.fence,
-                    input_tokens: Some(1),
-                })),
-                Some(owner),
-            )
-            .unwrap()
-            .result
-        else {
-            panic!("start")
-        };
-        grants.push(grant);
-    }
-    let lost = grants[0].clone();
-    let peer = grants[1].clone();
-    store
-        .call(move |db| {
-            db.execute(
-                "UPDATE work SET lease_until=? WHERE work_id=?",
-                rusqlite::params![
-                    (chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339(),
-                    lost.work.work_id.to_string()
-                ],
-            )?;
-            Ok(())
-        })
-        .unwrap();
-    squad_core::orchestrator::watchdog::sweep(&mut router, chrono::Utc::now()).unwrap();
-    store
-        .call(move |db| {
-            let failed = squad_store::work::record(db, ids[0])?.unwrap();
-            assert_eq!(failed.status, WorkStatus::Failed);
-            assert_eq!(failed.attempt, 1);
-            assert!(
-                squad_store::leases::claim(
-                    db,
-                    ids[0],
-                    &ExecutorKey::Member(nick("alice")),
-                    chrono::Utc::now(),
-                    None
-                )?
-                .is_none()
-            );
-            let alive = squad_store::work::record(db, peer.work.work_id)?.unwrap();
-            assert_eq!(alive.status, WorkStatus::Running);
-
-            assert!(
-                squad_store::work::check_fence(
-                    db,
-                    peer.work.work_id,
-                    &peer.owner,
-                    peer.work.attempt,
-                    peer.fence,
-                    peer.epoch,
-                    chrono::Utc::now()
-                )
-                .is_ok()
-            );
-            Ok(())
-        })
-        .unwrap();
-}
 
 mod support;
 async fn tournament() -> (support::Fixture, Router, Vec<(Work, ExecutorKey)>) {

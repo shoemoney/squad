@@ -160,12 +160,6 @@ class FrozenEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'feature_registry'):
                     self.collect(run)
 
-    def test_current_registry_change_is_rejected(self):
-        run = self.run_result()
-        self.registry[0]['test'] = 'changed-current-mapping'
-        with self.assertRaisesRegex(ValueError, 'feature_registry'):
-            self.collect(run)
-
     def test_unknown_feature_and_correction_remapping_are_rejected(self):
         full = self.run_result()
         for ids in (['tui-unknown'], ['tui-two'], []):

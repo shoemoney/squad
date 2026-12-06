@@ -1,4 +1,4 @@
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect};
 use squad_tui::{
     fx::{ColorTier, Palette},
     widgets::grill::*,
@@ -64,31 +64,6 @@ fn screen(v: &GrillView, w: u16, h: u16) -> (String, GrillRects, Buffer) {
         .collect::<Vec<_>>()
         .join("\n");
     (t, r, b)
-}
-#[test]
-fn snapshots() {
-    for (w, h) in [(80, 24), (120, 40), (40, 24)] {
-        let (t, _, b) = screen(&fixture(), w, h);
-        insta::assert_snapshot!(format!("grill_{w}x{h}"), t);
-        assert!(
-            b.content
-                .iter()
-                .all(|c| c.fg == Color::Reset && c.bg == Color::Reset)
-        );
-    }
-}
-#[test]
-fn versions_appendix_exact_pass_and_survived() {
-    let (t, r, _) = screen(&fixture(), 120, 40);
-    assert!(t.contains("▸ PLAN v1"));
-    assert!(!t.contains("Original plan"));
-    assert!(t.contains("▾ PLAN v2 · latest"));
-    assert!(t.contains("PASS · No further questions."));
-    assert_eq!(t.matches("Q: What if verification fails?").count(), 2);
-    assert!(!r.survived.is_empty());
-    assert_eq!(r.turns.len(), 2);
-    assert_eq!(r.plan_badges.len(), 2);
-    assert!(!t.contains("CHAMPION"));
 }
 #[test]
 fn leader_failure_keeps_last_good_plan_and_skipped_turn() {

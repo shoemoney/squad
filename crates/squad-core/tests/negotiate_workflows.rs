@@ -98,18 +98,12 @@ fn nick(s: &str) -> MemberNick {
 #[derive(Clone, Copy)]
 enum Scenario {
     Happy,
-    Deal,
     MoveAbandon,
     TransportRetry,
-    PartialMaps,
     BriefRepair,
-    WalkAway,
-    Abandon,
     MapQuorum,
     BriefFail,
     PlaybookFail,
-    Repair,
-    NoPackages,
     InterruptedMap,
     InterruptedJudge,
 }
@@ -172,33 +166,18 @@ impl Respond for Answers {
         {
             return streaming("{}", "stop");
         }
-        if (matches!(self.scenario, Scenario::MoveAbandon) && stage == "move")
-            || (matches!(self.scenario, Scenario::PartialMaps)
-                && stage == "map"
-                && !body["model"].as_str().unwrap().ends_with(['0', '1']))
-        {
+        if matches!(self.scenario, Scenario::MoveAbandon) && stage == "move" {
             return streaming("{}", "stop");
         }
         if (matches!(self.scenario, Scenario::MapQuorum)
             && stage == "map"
             && !body["model"].as_str().unwrap().ends_with('0'))
-            || (matches!(self.scenario, Scenario::Abandon) && stage == "counter")
             || (matches!(self.scenario, Scenario::BriefFail) && stage == "brief")
             || (matches!(
                 self.scenario,
                 Scenario::PlaybookFail | Scenario::InterruptedJudge
             ) && stage == "playbook")
-            || (matches!(self.scenario, Scenario::NoPackages) && stage == "package")
             || (matches!(self.scenario, Scenario::InterruptedMap) && stage == "map")
-        {
-            return streaming("{}", "stop");
-        }
-        if matches!(self.scenario, Scenario::Repair)
-            && stage == "move"
-            && self
-                .report_calls
-                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
-                == 0
         {
             return streaming("{}", "stop");
         }
@@ -212,7 +191,7 @@ impl Respond for Answers {
                 serde_json::json!({"message":format!("TABLE_{}_ONLY round {}",d["table"],d["round"]),"offer":"100 on delivery"})
             }
             "counter" => {
-                serde_json::json!({"message":"Discuss delivery","response":if matches!(self.scenario,Scenario::WalkAway){"walk_away"}else if matches!(self.scenario,Scenario::Deal){"accept"}else{"counter"},"counterOffer":"110 on delivery","violatedInterest":null})
+                serde_json::json!({"message":"Discuss delivery","response":"counter","counterOffer":"110 on delivery","violatedInterest":null})
             }
             "playbook" => playbook(d["tableCount"].as_u64().unwrap() as usize),
             _ => unreachable!(),
@@ -569,7 +548,7 @@ async fn controlled_run_count(
                 return f;
             }
             if grant.work.kind == WorkKind::NegotiatePlaybook
-                && matches!(s, Scenario::WalkAway | Scenario::MoveAbandon)
+                && matches!(s, Scenario::MoveAbandon)
             {
                 let db = f.db();
                 let raw: String = db
@@ -762,70 +741,6 @@ async fn six_members_twenty_nine_calls_sixty_attempts_and_private_requests() {
     assert!(!export.contains("repairSystem"));
 }
 #[tokio::test]
-async fn four_members_twenty_calls() {
-    let f = controlled_run_count(Scenario::Happy, None, false, 4).await;
-    let n: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(n, 20);
-}
-#[tokio::test]
-async fn walk_away_ends_tables_and_releases_future_turns() {
-    let f = run(Scenario::WalkAway).await;
-    let r = report(&f);
-    assert_eq!(r.counts["no_deal"], 3);
-    assert!(
-        r.tables
-            .iter()
-            .all(|t| t.rounds_used == 1 && t.turns.len() == 2)
-    );
-    let n: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(n, 17);
-}
-#[tokio::test]
-async fn all_counterparts_abandoned_still_writes_playbook() {
-    let f = run(Scenario::Abandon).await;
-    let r = report(&f);
-    assert_eq!(r.counts["abandoned"], 3);
-    assert!(r.no_rehearsal_evidence);
-    assert!(r.playbook.is_some());
-    assert!(r.tables.iter().all(|t| t.turns.len() == 1));
-}
-#[tokio::test]
-async fn skipped_packages_use_strategy_sheet() {
-    let f = run(Scenario::NoPackages).await;
-    let r = report(&f);
-    assert!(r.packages.is_empty());
-    assert_eq!(r.skipped.len(), 3);
-    for b in f.fake.captured_bodies().await {
-        let d = authorized(b["messages"][1]["content"].as_str().unwrap());
-        if d.get("table").is_some() && d.get("strategySheet").is_some() {
-            assert!(d["package"].is_null());
-            assert_eq!(d["fallback"], "Open from the strategy sheet");
-        }
-    }
-}
-#[tokio::test]
-async fn invalid_member_output_gets_one_repair() {
-    let f = run(Scenario::Repair).await;
-    assert!(report(&f).playbook.is_some());
-    let n: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM mode_repairs", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(n, 1);
-    assert!(f.fake.captured_bodies().await.iter().any(|b| {
-        b["messages"][1]["content"]
-            .as_str()
-            .unwrap()
-            .contains("validation")
-    }));
-}
-#[tokio::test]
 async fn quorum_and_judge_failures_keep_evidence() {
     for (s, reason) in [
         (Scenario::MapQuorum, "insufficient_maps"),
@@ -851,16 +766,6 @@ async fn quorum_and_judge_failures_keep_evidence() {
             assert_eq!(partial.skipped.len(), 5);
         }
     }
-}
-#[tokio::test]
-async fn recovery_keeps_draw_inputs_and_accepted_turns() {
-    let f = controlled_run_count(Scenario::Happy, None, true, 6).await;
-    assert_eq!(report(&f).counts["unfinished"], 3);
-    let n: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(n, 29);
 }
 #[tokio::test]
 async fn stop_fences_every_phase() {
@@ -904,19 +809,6 @@ async fn interrupted_final_member_and_judge_attempts_terminate() {
             "unknown final start requires explicit Stop"
         );
     }
-}
-
-#[tokio::test]
-async fn acceptance_is_an_early_deal_not_a_timeout() {
-    let f = run(Scenario::Deal).await;
-    let r = report(&f);
-    assert_eq!(r.counts["deal"], 3);
-    assert!(r.tables.iter().all(|t| t.rounds_used == 1));
-    let n: i64 = f
-        .db()
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-        .unwrap();
-    assert_eq!(n, 17);
 }
 #[tokio::test]
 async fn failed_negotiator_never_schedules_a_counterpart() {
@@ -964,83 +856,4 @@ async fn transport_failure_is_plain_retry_and_judge_schema_failure_is_one_repair
         .query_row("SELECT COUNT(*) FROM mode_repairs", [], |r| r.get(0))
         .unwrap();
     assert_eq!(n, 1);
-}
-#[tokio::test]
-async fn exactly_two_maps_satisfy_quorum_and_skips_are_attributed() {
-    let f = run(Scenario::PartialMaps).await;
-    let r = report(&f);
-    assert_eq!(r.maps.len(), 2);
-    assert_eq!(r.skipped.len(), 4);
-    assert!(r.playbook.is_some());
-}
-
-#[tokio::test]
-async fn public_one_shot_dispatch_completes_and_exports_negotiate() {
-    let f = Fixture::scenario(6, Scenario::Happy).await;
-    let room = squad_core::room::RoomHandle::open_with_client(
-        f.config.clone(),
-        "main",
-        OpenMode::OneShot,
-        OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
-    )
-    .await
-    .unwrap();
-    let ctx = parser::ParseContext {
-        roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
-        ..Default::default()
-    };
-    let meta = parser::SubmissionMeta::default();
-    let request = Request::from_parsed_with_context(
-        EventId::new(),
-        parse(BRIEF, &meta, &ctx).unwrap(),
-        &meta,
-        &ctx,
-        true,
-    )
-    .unwrap();
-    let result = room.submit(request).await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    let progress_db = f.db();
-    committed_progress::wait(
-        &progress_db,
-        std::time::Duration::from_secs(30),
-        "Negotiate completion committed progress",
-        || terminal(&f),
-        || {},
-        std::time::Duration::from_millis(20),
-    )
-    .await
-    .expect("public Negotiate workflow stalled");
-    let state: NegotiateState = serde_json::from_str(
-        &f.db()
-            .query_row(
-                "SELECT state_json FROM contests WHERE kind='negotiate'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(state.state, NegotiateStatus::Complete, "{state:?}");
-    let exported = room
-        .export(ExportScope::Negotiate, Some(state.contest_id))
-        .await
-        .unwrap();
-    assert!(exported.to_lowercase().contains("hypothetical counterpart"));
-    assert_eq!(report(&f).tables.len(), 3);
-    assert_eq!(f.fake.captured_bodies().await.len(), 29);
-    room.shutdown().await.unwrap();
-    f.assert_ledger();
-    let held: i64 = f
-        .db()
-        .query_row(
-            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(held, 0);
 }

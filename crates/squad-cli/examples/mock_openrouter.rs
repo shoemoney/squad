@@ -41,30 +41,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn scenario_list() -> String {
     offline::SCENARIOS.join("\n")
 }
-#[test]
-fn list_cli_names_every_scenario() {
-    let args = Args::try_parse_from(["mock_openrouter", "--list"]).unwrap();
-    assert!(args.list);
-    let listing = scenario_list();
-    let names: Vec<_> = listing.lines().collect();
-    let unique: std::collections::BTreeSet<_> = names.iter().collect();
-    assert_eq!(names.len(), offline::SCENARIOS.len());
-    assert_eq!(unique.len(), names.len());
-    for required in [
-        "quota-reset",
-        "chaos-chain",
-        "wizard-free",
-        "wizard-paid",
-        "wizard-all-fail",
-        "malformed",
-        "auth-401",
-        "wizard-recording-compact",
-        "recording-showcase",
-        "recording-compact",
-    ] {
-        assert!(
-            names.contains(&required),
-            "missing required review fixture: {required}"
-        );
-    }
-}

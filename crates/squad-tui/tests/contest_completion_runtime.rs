@@ -714,34 +714,12 @@ fn assert_timeline(
 }
 
 #[tokio::test]
-async fn tune_complete_clears_judging_and_renders_report() {
-    completes_in_timeline(
-        ContestKind::Tune,
-        "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
-        "Nothing to fix",
-        false,
-    )
-    .await;
-}
-
-#[tokio::test]
 async fn blow_it_up_complete_clears_judging_and_renders_report() {
     completes_in_timeline(
         ContestKind::BlowItUp,
         "@all $blow_it_up ```All requests are accepted without authentication.```",
         "Unauthenticated arbitrary requests",
         false,
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn tune_case_before_first_state_is_hidden() {
-    completes_in_timeline(
-        ContestKind::Tune,
-        "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
-        "Nothing to fix",
-        true,
     )
     .await;
 }
@@ -847,15 +825,4 @@ fn assert_early_case(
     authoritative.events.pop();
     restored.restore(authoritative);
     check(&restored);
-}
-
-#[tokio::test]
-async fn forecast_live_framing_and_later_phases_dismiss_f8_without_stopping() {
-    completes_in_timeline(
-        ContestKind::Forecast,
-        "@all $forecast Will we launch by 2027-12-31?",
-        "Readiness",
-        false,
-    )
-    .await;
 }

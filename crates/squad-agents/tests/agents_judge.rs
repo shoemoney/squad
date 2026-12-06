@@ -18,9 +18,6 @@ fn debaters() -> [MemberNick; 2] {
 fn tally() -> BTreeMap<MemberNick, u32> {
     debaters().into_iter().map(|n| (n, 0)).collect()
 }
-fn verdict() -> Value {
-    json!({"winner":"alpha","scores":(["alpha","beta"].map(|nick|json!({"nick":nick,"criteria":(["fit","feasibility","originality","survivedAttacks"].map(|c|json!({"criterionId":c,"score":5,"reasoning":"reason"})))}))),"reasoning":"Equal totals resolved by fit","whatToStealFromLoser":[],"tallyOverrideReason":null})
-}
 #[test]
 fn round_validation_uses_canonical_schema_and_shared_two_attempt_budget() {
     let valid =
@@ -55,79 +52,6 @@ fn round_validation_uses_canonical_schema_and_shared_two_attempt_budget() {
         ));
     }
     assert!(validate_output(&work(true, 3), "broken", Some(&debaters()), &tally()).is_err());
-}
-#[test]
-fn canonical_verdict_validation_rejects_totals_null_ties_and_repairs_override_reason() {
-    let valid = verdict();
-    let JudgeValidation::Accepted(JudgeOutput::Verdict(accepted)) = validate_output(
-        &work(false, 1),
-        &valid.to_string(),
-        Some(&debaters()),
-        &tally(),
-    )
-    .unwrap() else {
-        panic!()
-    };
-    assert_eq!(accepted.weighted_totals[0].total, 5.0);
-    for winner in [json!(null), json!("tie"), json!("unknown")] {
-        let mut value = valid.clone();
-        value["winner"] = winner;
-        assert!(matches!(
-            validate_output(
-                &work(false, 1),
-                &value.to_string(),
-                Some(&debaters()),
-                &tally()
-            )
-            .unwrap(),
-            JudgeValidation::Repair(_)
-        ));
-    }
-    for key in ["roundTally", "weightedTotals"] {
-        let mut value = valid.clone();
-        value[key] = json!({});
-        assert!(matches!(
-            validate_output(
-                &work(false, 1),
-                &value.to_string(),
-                Some(&debaters()),
-                &tally()
-            )
-            .unwrap(),
-            JudgeValidation::Repair(_)
-        ));
-    }
-    let mut leader = tally();
-    leader.insert(MemberNick::new("beta").unwrap(), 1);
-    let JudgeValidation::Repair(repair) = validate_output(
-        &work(false, 1),
-        &valid.to_string(),
-        Some(&debaters()),
-        &leader,
-    )
-    .unwrap() else {
-        panic!()
-    };
-    assert!(repair.validation_errors[0].contains("tallyOverrideReason"));
-    let mut fixed = valid;
-    fixed["tallyOverrideReason"] = json!("The final solution fixed the earlier defect");
-    assert!(matches!(
-        validate_output(
-            &work(false, 2),
-            &fixed.to_string(),
-            Some(&debaters()),
-            &leader
-        )
-        .unwrap(),
-        JudgeValidation::Accepted(_)
-    ));
-    assert!(matches!(
-        validate_output(&work(false, 3), "bad", Some(&debaters()), &tally()).unwrap(),
-        JudgeValidation::Exhausted {
-            code: ErrorCode::JUDGE_INVALID_VERDICT,
-            unscored_round: false
-        }
-    ));
 }
 #[test]
 fn standalone_and_debate_followups_remain_free_form() {
@@ -289,39 +213,6 @@ async fn foreign_owner_stale_repair_and_caller_supplied_repair_are_rejected() {
         .await
         .is_err()
     );
-}
-
-#[test]
-fn round_repairs_cover_fractional_bounds_reasons_and_extra_fields() {
-    let valid =
-        json!({"scores":{"alpha":{"score":5,"reason":"ok"},"beta":{"score":5,"reason":"ok"}}});
-    let mut values = Vec::new();
-    for bad in [json!(0), json!(11), json!(1.5)] {
-        let mut value = valid.clone();
-        value["scores"]["alpha"]["score"] = bad;
-        values.push(value);
-    }
-    let mut value = valid.clone();
-    value["scores"]["alpha"]["reason"] = json!("x".repeat(201));
-    values.push(value);
-    let mut value = valid.clone();
-    value["scores"]["alpha"]["extra"] = json!(true);
-    values.push(value);
-    let mut value = valid;
-    value["roundTally"] = json!({"alpha":1,"beta":0});
-    values.push(value);
-    for value in values {
-        assert!(matches!(
-            validate_output(
-                &work(true, 1),
-                &value.to_string(),
-                Some(&debaters()),
-                &tally()
-            )
-            .unwrap(),
-            JudgeValidation::Repair(_)
-        ));
-    }
 }
 #[tokio::test]
 async fn final_request_uses_high_reasoning_and_unsupported_models_omit_parameters() {

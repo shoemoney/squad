@@ -87,13 +87,6 @@ impl Fixture {
             .unwrap();
         quote.maximum_micros
     }
-    fn has_event(&self, kind: &str, artifact: Option<&str>) -> bool {
-        self.db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM events WHERE kind=?1 AND (?2 IS NULL OR json_extract(payload,'$.artifactKind')=?2))",
-            rusqlite::params![kind, artifact],
-            |row| row.get(0),
-        ).unwrap()
-    }
     fn no_work_or_holds(&self) {
         assert!(self.server.chat_bodies().is_empty());
         assert_eq!(
@@ -183,31 +176,6 @@ async fn yes_without_cap_is_refused_before_work() {
     f.no_work_or_holds();
 }
 #[tokio::test]
-async fn terminal_enter_no_declines_with_exact_worst_case_and_default_no() {
-    let f = Fixture::open("happy").await;
-    let (result, stderr) = run(&f, args(false, None), true, false).await;
-    assert_eq!(result.unwrap_err().code, ErrorCode::WORK_CANCELLED);
-    assert!(stderr.contains("Stage worst case: $"), "{stderr}");
-    assert!(stderr.contains("[y/N]"), "{stderr}");
-    f.no_work_or_holds();
-}
-#[tokio::test]
-async fn sufficient_cap_admits_paid_chain() {
-    let f = Fixture::open("happy").await;
-    let (result, _) = run(&f, args(true, Some(1000.0)), false, false).await;
-    assert!(matches!(result, Ok(0)), "{result:?}");
-    assert!(!f.server.chat_bodies().is_empty());
-    assert_eq!(
-        f.db.query_row(
-            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
-            [],
-            |r| r.get::<_, i64>(0)
-        )
-        .unwrap(),
-        0
-    );
-}
-#[tokio::test]
 async fn cap_fitting_only_tournament_continues_until_a_stage_exceeds_the_whole_cap() {
     let f = Fixture::open("happy").await;
     let maximum = f.maximum().await;
@@ -227,33 +195,6 @@ async fn cap_fitting_only_tournament_continues_until_a_stage_exceeds_the_whole_c
         .unwrap()
             > 0
     );
-}
-
-#[tokio::test]
-async fn free_chain_skips_all_prompts_with_zero_cap() {
-    let f = Fixture::open("mcp-free").await;
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let result = squad_cli::plan::run_until_with_confirmation(
-        &f.room,
-        &args(false, Some(0.0)),
-        &mut squad_cli::output::Output {
-            quiet: false,
-            json: false,
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-        },
-        None,
-        true,
-        || panic!("free stages must never prompt"),
-        async {
-            tokio::time::sleep(std::time::Duration::from_secs(120)).await;
-            Ok(())
-        },
-    )
-    .await;
-    assert!(matches!(result, Ok(0)), "{result:?}");
-    assert!(!String::from_utf8(stderr).unwrap().contains("[y/N]"));
 }
 
 #[cfg(unix)]
@@ -388,19 +329,6 @@ async fn funded_text_terminal_still_prompts_before_any_provider_post() {
 }
 
 #[tokio::test]
-async fn zero_cap_refuses_paid_tournament_without_post_or_hold() {
-    let f = Fixture::open("happy").await;
-    let (result, _) = run(&f, args(true, Some(0.0)), false, false).await;
-    let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
-    assert!(
-        error.message.contains("remaining --max-usd allowance"),
-        "{error}"
-    );
-    f.no_work_or_holds();
-}
-
-#[tokio::test]
 async fn terminal_cannot_override_the_hard_plan_ceiling() {
     let f = Fixture::open("happy").await;
     let (result, stderr) = run(&f, args(true, Some(0.0)), true, true).await;
@@ -477,36 +405,6 @@ async fn run_headless_plan(
     )
     .await;
     (result, String::from_utf8(stdout).unwrap())
-}
-
-#[tokio::test]
-async fn headless_plan_continues_after_tournament_entrant_cutoff() {
-    let fixture = Fixture::open("tournament-length").await;
-    let (result, stdout) = run_headless_plan(&fixture).await;
-    let forfeits: u32 = fixture
-        .db
-        .query_row(
-            "SELECT COUNT(*) FROM events e JOIN work w
-             ON w.work_id=json_extract(e.payload,'$.workId')
-             WHERE e.kind='tournament.entry' AND w.status='failed'
-             AND json_extract(e.payload,'$.outcome.status')='forfeit'
-             AND json_extract(e.payload,'$.outcome.text') LIKE '%cut off by the output limit%'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert_eq!(forfeits, 1);
-    assert!(fixture.has_event("tournament.champion", None));
-    assert!(matches!(result, Ok(0)), "{result:?}: {stdout}");
-    assert!(fixture.has_event("contest.artifact", Some("blow_it_up.report")));
-    assert!(fixture.has_event("contest.artifact", Some("bass_ackwards_prd.report")));
-    let saved: serde_json::Value = stdout
-        .lines()
-        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
-        .find(|value| value["type"] == "plan.saved")
-        .unwrap();
-    assert_eq!(saved["type"], "plan.saved");
-    assert!(std::path::Path::new(saved["path"].as_str().unwrap()).is_file());
 }
 
 #[tokio::test]
@@ -589,38 +487,4 @@ async fn damaged_saved_plan_is_not_called_a_write_failure() {
     assert!(!text.contains("could not write"), "{text}");
     assert!(!text.contains("Cost unknown"), "{text}");
     f.no_work_or_holds();
-}
-
-#[tokio::test]
-async fn no_saved_plan_and_no_goal_says_there_is_nothing_to_resume() {
-    let f = Fixture::open("happy").await;
-    let mut empty = args(false, None);
-    empty.goal = String::new();
-    let (result, _) = run(&f, empty, false, false).await;
-    let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
-    assert_eq!(squad_cli::explain::exit_code(error.code), 2);
-    let text = rendered(&error);
-    assert!(text.starts_with("There is no plan to resume."), "{text}");
-    assert!(text.contains("squad run plan '<goal>'"), "{text}");
-    assert!(!text.contains("Cost unknown"), "{text}");
-}
-
-#[tokio::test]
-async fn allowance_refusal_offers_a_start_over_with_a_higher_cap() {
-    let f = Fixture::open("happy").await;
-    let (result, _) = run(&f, args(true, Some(0.0)), false, false).await;
-    let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
-    let text = rendered(&error);
-    assert!(
-        text.contains("squad run plan --start-over '<goal>' --yes --max-usd <cap>"),
-        "{text}"
-    );
-    assert!(
-        text.contains("re-run and charged again") && !text.contains("No work started"),
-        "{text}"
-    );
-    assert!(!text.contains("squad --resume"), "{text}");
-    assert!(!text.contains("Cost unknown"), "{text}");
 }

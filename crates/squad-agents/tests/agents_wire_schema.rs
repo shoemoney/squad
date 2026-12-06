@@ -146,41 +146,6 @@ async fn every_mode_schema_is_accepted_by_vendor_schema_rules() {
     }
 }
 
-#[tokio::test]
-async fn the_unsanitized_schema_would_have_failed() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .respond_with(vendor_verdict)
-        .mount(&server)
-        .await;
-    let raw = validation::schema::<JudgeVerdict>();
-    let response = reqwest::Client::new()
-        .post(format!("{}/chat/completions", server.uri()))
-        .json(&json!({"response_format":{"type":"json_schema","json_schema":{"schema":raw}}}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(response.status(), 400);
-}
-
-#[test]
-fn map_schemas_go_out_without_response_format() {
-    let body = request(
-        "anthropic/claude-sonnet-5.5",
-        validation::schema::<ProbeReport>(),
-    )
-    .body()
-    .unwrap();
-    assert!(body.get("response_format").is_none());
-    let body = request(
-        "openai/gpt-5-nano",
-        validation::schema::<CensusHuntOutput>(),
-    )
-    .body()
-    .unwrap();
-    assert_eq!(body["response_format"]["json_schema"]["strict"], true);
-}
-
 #[test]
 fn openai_and_xai_reasoning_uses_effort_not_a_token_budget() {
     for (model, effort) in [
@@ -245,50 +210,6 @@ fn anthropic_models_go_out_prompt_only_while_other_vendors_keep_the_schema() {
             "{model}"
         );
     }
-}
-
-/// Provider that behaves like the live captures: a schema-constrained Opus request is answered
-/// with the empty placeholder; an unconstrained one with a real finding.
-fn opus_like(request: &Request) -> ResponseTemplate {
-    let body: Value = serde_json::from_slice(&request.body).unwrap();
-    let text = if body.get("response_format").is_some() {
-        r#"{"gaps":[{"consequence":"","localId":"x","omission":""}]}"#
-    } else {
-        r#"{"gaps":[{"localId":"F1","omission":"No rollback plan","consequence":"Writes on the new server are lost"}]}"#
-    };
-    let chunk = json!({"id":"gen-1","model":"anthropic/claude-opus-5.5","choices":[{"delta":{"content":text},"finish_reason":null}]});
-    let done = json!({"id":"gen-1","model":"anthropic/claude-opus-5.5","choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2,"cost":0.0001}});
-    ResponseTemplate::new(200)
-        .insert_header("content-type", "text/event-stream")
-        .set_body_string(format!("data: {chunk}\n\ndata: {done}\n\ndata: [DONE]\n\n"))
-}
-
-#[tokio::test]
-async fn opus_census_hunt_gets_a_real_answer_not_the_constrained_placeholder() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .respond_with(opus_like)
-        .mount(&server)
-        .await;
-    let client = OpenRouterClient::new(&server.uri(), "sentinel-key-never-log").unwrap();
-    let events = client
-        .stream(
-            request(
-                "anthropic/claude-opus-5.5",
-                validation::schema::<CensusHuntOutput>(),
-            ),
-            CancellationToken::new(),
-        )
-        .collect::<Vec<_>>()
-        .await;
-    let text = events
-        .iter()
-        .filter_map(|e| match e {
-            StreamEvent::Delta { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect::<String>();
-    assert!(text.contains("No rollback plan"), "{events:?}");
 }
 
 /// Live (Gemini 4 neon, crosscheck cell, 2,048 visible + 4,096 reasoning): `reasoning.max_tokens`

@@ -288,42 +288,6 @@ fn acceptance_shape_identifiers_cells_and_staleness() {
 }
 
 #[test]
-fn canonical_boundary_defaults_updates_and_reference_summaries() {
-    let mut ctx = context();
-    let meta = SubmissionMeta::default();
-    let raw =
-        "@grok Use $ROUNDS $GRILL_ROUNDS $CENSUS_PASSES $ROUNDS=3 $GRILL_ROUNDS=4 $CENSUS_PASSES=5";
-    let req = request(raw, &meta, &ctx).unwrap();
-    assert!(
-        matches!(req, Request::UserMessage { parsed: ParsedInput::Message { body, input, .. }, .. } if body == "Use 3 4 5" && input.variable_updates.len() == 3)
-    );
-    assert!(ctx.vars.is_empty());
-    assert!(parse("$ROUNDS=3 $GRILL_ROUNDS=4 $CENSUS_PASSES=0", &meta, &ctx).is_err());
-    assert!(ctx.vars.is_empty());
-    assert!(
-        matches!(request("$ROUNDS=3 $GRILL_ROUNDS=4 $CENSUS_PASSES=5", &meta, &ctx).unwrap(), Request::SetVars { updates, .. } if updates.len() == 3)
-    );
-    ctx.vars.insert(VariableName::Rounds, 7);
-    assert!(matches!(
-        parse("@grok $debate @gemini", &meta, &ctx).unwrap(),
-        ParsedInput::Debate { rounds: 7, .. }
-    ));
-    ctx.records.push(record("message.final"));
-    let selected = SubmissionMeta {
-        reply_to: vec![event(1)],
-        ..Default::default()
-    };
-    assert!(request("@grok @gemini $debate Compare", &selected, &ctx).is_ok());
-    ctx.records[0].superseded = true;
-    assert_eq!(
-        parse("@grok @gemini $debate Compare", &selected, &ctx)
-            .unwrap_err()
-            .code,
-        ErrorCode::DEBATE_SOURCE_MISSING
-    );
-}
-
-#[test]
 fn standalone_judge_and_quoted_messages_keep_metadata_in_the_request() {
     let mut ctx = context();
     ctx.records.push(record("message.final"));

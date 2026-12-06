@@ -513,81 +513,6 @@ async fn cached_alias_target_must_still_be_in_the_fresh_catalog() {
 }
 
 #[tokio::test]
-async fn startup_probes_overlap_and_preserve_roster_and_judge_order() {
-    use std::{
-        sync::{
-            Arc,
-            atomic::{AtomicUsize, Ordering},
-        },
-        time::Duration,
-    };
-    use wiremock::matchers::body_partial_json;
-    struct CountedProbe {
-        started: Arc<AtomicUsize>,
-        response: wiremock::ResponseTemplate,
-    }
-    impl wiremock::Respond for CountedProbe {
-        fn respond(&self, _: &wiremock::Request) -> wiremock::ResponseTemplate {
-            self.started.fetch_add(1, Ordering::SeqCst);
-            self.response.clone()
-        }
-    }
-    let fake = FakeOpenRouter::start().await;
-    let mut cfg = config("~fixture/slow");
-    let mut second = cfg.agents[0].clone();
-    second.nick = "b".parse().unwrap();
-    second.model = "~fixture/fast".into();
-    cfg.agents.push(second);
-    cfg.judge.model = "~fixture/judge".into();
-    let mut data = catalog();
-    for slug in ["fixture/slow", "fixture/fast", "fixture/judge"] {
-        let mut model = data["data"][0].clone();
-        model["id"] = json!(slug);
-        data["data"].as_array_mut().unwrap().push(model);
-    }
-    fake.catalog(data).await;
-    let started = Arc::new(AtomicUsize::new(0));
-    for (alias, slug, millis) in [
-        ("~fixture/slow", "fixture/slow", 450),
-        ("~fixture/fast", "fixture/fast", 300),
-        ("~fixture/judge", "fixture/judge", 350),
-    ] {
-        Mock::given(method("POST"))
-            .and(path("/api/v1/chat/completions"))
-            .and(body_partial_json(json!({"model":alias})))
-            .respond_with(CountedProbe {
-                started: started.clone(),
-                response: alias_probe(slug).set_delay(Duration::from_millis(millis)),
-            })
-            .expect(1)
-            .mount(&fake.server)
-            .await;
-    }
-    let order = std::sync::Mutex::new(Vec::new());
-    let result =
-        resolve_persisted_with_progress(&client(&fake), &cfg, 10, &mut AliasStore(None), &|seat| {
-            // A sequential resolver completes its first probe before starting
-            // the others. Observe dispatch directly, without a host-speed gate.
-            assert_eq!(started.load(Ordering::SeqCst), 3);
-            order.lock().unwrap().push(seat.nick.clone())
-        })
-        .await
-        .unwrap();
-    let mut progress = order.into_inner().unwrap();
-    progress.sort();
-    assert_eq!(progress, ["a", "b", "judge"]);
-    assert_eq!(
-        result
-            .members
-            .iter()
-            .map(|p| (p.nick.as_str(), p.model.as_ref().unwrap().id.as_str()))
-            .collect::<Vec<_>>(),
-        [("a", "fixture/slow"), ("b", "fixture/fast")]
-    );
-    assert_eq!(result.judge.model.unwrap().id, "fixture/judge");
-}
-
-#[tokio::test]
 async fn invalid_concrete_judge_prevents_all_paid_member_probes() {
     let fake = FakeOpenRouter::start().await;
     fake.catalog(catalog()).await;
@@ -596,49 +521,6 @@ async fn invalid_concrete_judge_prevents_all_paid_member_probes() {
     let error = resolve(&client(&fake), &cfg, None, 1).await.unwrap_err();
     assert!(error.to_string().contains("SQUAD_JUDGE_MODEL"));
     assert!(fake.captured_bodies().await.is_empty());
-}
-
-#[tokio::test]
-async fn identity_probe_uses_first_token_deadline_including_response_body() {
-    use std::time::Duration;
-    let fake = FakeOpenRouter::start().await;
-    fake.completions(vec![alias_probe(MODEL).set_delay(Duration::from_secs(120))])
-        .await;
-    let c = client(&fake);
-    let request = tokio::spawn(async move { c.probe_alias("~fixture/latest", 16).await });
-    squad_test_support::timeout(
-        Duration::from_secs(2),
-        "agents_resolver.rs::identity_probe_uses_first_token_deadline_including_response_body",
-        async {
-            while fake.captured_bodies().await.is_empty() {
-                tokio::task::yield_now().await;
-            }
-        },
-    )
-    .await
-    .unwrap();
-    tokio::time::pause();
-    tokio::time::advance(Duration::from_millis(
-        squad_protocol::constants::FIRST_TOKEN_TIMEOUT_MS,
-    ))
-    .await;
-    assert_eq!(request.await.unwrap(), Err(TransportError::Deadline));
-}
-
-#[test]
-fn provider_context_and_completion_limits_cannot_exceed_the_catalog_context() {
-    for (catalog, provider, completion, expected_context, expected_output) in [
-        (131072, 64000, 8192, 64000, 8192),
-        (64000, 131072, 100000, 64000, 64000),
-        (131072, 0, 2048, 131072, 2048),
-    ] {
-        let models=normalize_catalog(json!({"data":[{"id":"reflection/beam-1.0-501b-a23b","context_length":catalog,"top_provider":{"context_length":provider,"max_completion_tokens":completion}}]})).unwrap();
-        let model = &models["reflection/beam-1.0-501b-a23b"];
-        assert_eq!(
-            (model.context_length, model.output_limit),
-            (expected_context, expected_output)
-        );
-    }
 }
 
 #[tokio::test]

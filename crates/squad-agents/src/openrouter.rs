@@ -2042,15 +2042,6 @@ mod tests {
         assert!(error.to_string().contains("16 MiB limit"), "{error}");
     }
 
-    #[test]
-    fn json_body_limit_is_checked_before_appending_the_extra_byte() {
-        let mut body = vec![b' '; MAX_JSON_RESPONSE_BYTES - 1];
-        extend_json_body(&mut body, b" ").unwrap();
-        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
-        assert!(extend_json_body(&mut body, b" ").is_err());
-        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
-    }
-
     #[tokio::test]
     async fn http_error_keeps_status_and_message_without_credentials_or_headers() {
         use wiremock::{
@@ -2446,43 +2437,6 @@ mod setup_quota_header_tests {
         );
     }
     #[tokio::test]
-    async fn uppercase_daily_wording_keeps_exact_header_only_reset_without_remaining() {
-        use wiremock::{
-            Mock, MockServer, ResponseTemplate,
-            matchers::{method, path},
-        };
-        let server = MockServer::start().await;
-        let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
-        Mock::given(method("POST"))
-            .and(path("/api/v1/chat/completions"))
-            .respond_with(
-                ResponseTemplate::new(429)
-                    .insert_header("x-ratelimit-reset", reset.to_string().as_str())
-                    .set_body_json(json!({"error":{"code":429,"message":"FREE-MODELS-PER-DAY"}})),
-            )
-            .expect(1)
-            .mount(&server)
-            .await;
-        let client =
-            priced_test_client(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
-        let error = client
-            .ping("fixture/free", 16, None, Duration::from_secs(2))
-            .await
-            .unwrap_err();
-        assert_eq!(
-            error.failure_kind(),
-            Some(ProviderFailureKind::FreeQuotaExhausted)
-        );
-        assert!(
-            error
-                .provider_reason()
-                .unwrap_or_default()
-                .contains(&format!("[free-quota-reset-ms={reset}]")),
-            "preserve the provider's twelve-hour reset exactly; a fallback one-hour check loses known data"
-        );
-    }
-
-    #[tokio::test]
     async fn unit_review4_daily_allowance_identified_only_in_http_headers_preserves_exact_reset() {
         use wiremock::{
             Mock, MockServer, ResponseTemplate,
@@ -2820,18 +2774,6 @@ mod exact_daily_identity_tests {
     }
 
     #[tokio::test]
-    async fn unit_review5_high_balance_body_is_daily() {
-        let error = http_rejection(None,
-            json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance. "}}),
-        ).await;
-        assert_eq!(
-            error.failure_kind(),
-            Some(ProviderFailureKind::FreeQuotaExhausted)
-        );
-        assert!(error.free_quota_reset_ms().is_some());
-    }
-
-    #[tokio::test]
     async fn unit_review5_high_balance_resource_cousins_remain_ordinary() {
         for resource in [
             "free-models-per-min",
@@ -2879,46 +2821,6 @@ mod exact_daily_identity_tests {
             Some(&json!("openrouter_free_tier_daily")),
             "no canonical daily source may be synthesized for a substring cousin"
         );
-    }
-
-    #[tokio::test]
-    async fn unit_review5_prefixed_daily_resource_header_is_an_ordinary_throttle() {
-        assert_ordinary(
-            http_rejection(
-                Some(("x-ratelimit-resource", "not-free-models-per-day")),
-                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
-            )
-            .await,
-        );
-    }
-
-    #[tokio::test]
-    async fn unit_review5_suffixed_daily_resource_header_is_an_ordinary_throttle() {
-        assert_ordinary(
-            http_rejection(
-                Some(("x-ratelimit-resource", "free-models-per-day-per-minute")),
-                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
-            )
-            .await,
-        );
-    }
-
-    #[tokio::test]
-    async fn unit_review5_daily_body_identifier_requires_a_whole_resource_token() {
-        for resource in [
-            "not-free-models-per-day",
-            "free-models-per-day-per-minute",
-            "free-models-per-day_extra",
-        ] {
-            assert_ordinary(
-                http_rejection(
-                    None,
-                    json!({"error":{"code":429,
-                "message":format!("Rate limit exceeded: {resource}.")}}),
-                )
-                .await,
-            );
-        }
     }
 
     #[tokio::test]

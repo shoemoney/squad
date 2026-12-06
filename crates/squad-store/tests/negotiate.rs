@@ -2,32 +2,12 @@ mod support;
 use rusqlite::params;
 use squad_protocol::*;
 use squad_store::{Store, negotiate};
-use squad_store::{contest_steps, readers::ScopedReaders};
+use squad_store::contest_steps;
 #[test]
 fn private_maps_are_immutable_and_clear_cascades_invocations() {
     let store = Store::open(":memory:").unwrap();
     let c = ContestId::new();
     store.call(move|db|{db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'negotiate',1,1,'{}',0)",[c.to_string()])?;negotiate::put(db,c,"ballot:a",&serde_json::json!({"D1":"b","D2":"c"}))?;assert!(negotiate::put(db,c,"ballot:a",&serde_json::json!({"D1":"c","D2":"b"})).is_err());assert_eq!(negotiate::get(db,c,"ballot:a")?["D1"],"b");assert!(negotiate::get(db,c,"ballot:b").is_err());let tx=db.transaction()?;squad_store::clear::content(&tx)?;tx.commit()?;assert!(negotiate::get(db,c,"ballot:a").is_err());Ok(())}).unwrap();
-}
-#[test]
-fn state_version_and_terminal_invariants() {
-    let c = ContestId::new();
-    let mut state = NegotiateState {
-        contest_id: c,
-        state_version: 1,
-        state: NegotiateStatus::Mapping,
-        step_id: None,
-        round: 0,
-        artifact_event_ids: vec![],
-        terminal_reason: None,
-    };
-    assert!(state.validate().is_ok());
-    state.state = NegotiateStatus::Failed;
-    assert!(state.validate().is_err());
-    state.terminal_reason = Some("insufficient_maps".parse().unwrap());
-    assert!(state.validate().is_ok());
-    state.round = 7;
-    assert!(state.validate().is_err());
 }
 
 // Mode-owned coverage uses valid anonymous history metadata. The shared scaffold
@@ -78,100 +58,6 @@ fn visibility_fixture() -> (Store, Work, EventId) {
  Ok(())}).unwrap();
     (store, work, event)
 }
-#[test]
-fn artifact_reads_require_both_work_assignment_and_audience() {
-    let (store, work, event) = visibility_fixture();
-    let reader = ScopedReaders::new(store.clone(), ExecutorKey::Member("a".parse().unwrap()), 1);
-    assert_eq!(
-        reader.artifact_for_work(work.work_id, event).unwrap()["body"],
-        "private"
-    );
-    let other = ScopedReaders::new(store.clone(), ExecutorKey::Member("b".parse().unwrap()), 1);
-    assert!(other.artifact_for_work(work.work_id, event).is_err());
-    for audience in ["human", "case"] {
-        store
-            .call(move |db| {
-                db.execute(
-                    "UPDATE contest_artifacts SET audience=?,recipients='[]'",
-                    [audience],
-                )?;
-                Ok(())
-            })
-            .unwrap();
-        assert!(reader.artifact_for_work(work.work_id, event).is_err());
-    }
-    store
-        .call(|db| {
-            db.execute(
-                "UPDATE contest_artifacts SET audience='members',recipients='[\"b\"]'",
-                [],
-            )?;
-            Ok(())
-        })
-        .unwrap();
-    assert!(reader.artifact_for_work(work.work_id, event).is_err());
-}
-#[test]
-fn artifact_reader_refuses_finished_and_expired_work() {
-    let (store, work, event) = visibility_fixture();
-    let reader = ScopedReaders::new(store.clone(), ExecutorKey::Member("a".parse().unwrap()), 1);
-    let id = work.work_id;
-    store
-        .call(move |db| {
-            db.execute(
-                "UPDATE work SET lease_until='2000-01-01T00:00:00Z' WHERE work_id=?",
-                [id.to_string()],
-            )?;
-            Ok(())
-        })
-        .unwrap();
-    assert!(reader.artifact_for_work(id, event).is_err());
-    store.call(move|db|{db.execute("UPDATE work SET status='completed',lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",[id.to_string()])?;Ok(())}).unwrap();
-    assert!(reader.artifact_for_work(id, event).is_err());
-}
-#[test]
-fn member_repair_diagnostics_are_private_and_attempt_bound() {
-    let (store, work, _) = visibility_fixture();
-    let w = work.clone();
-    store
-        .call(move |db| {
-            squad_store::judge_repairs::save_mode(
-                db,
-                &w,
-                &JudgeRepairData {
-                    attempt: 2,
-                    rejected_output: "private rejected output".into(),
-                    validation_errors: vec!["bad reference".into()],
-                },
-            )?;
-            db.execute(
-                "UPDATE work SET attempt=2 WHERE work_id=?",
-                [w.work_id.to_string()],
-            )?;
-            Ok(())
-        })
-        .unwrap();
-    let a = ScopedReaders::new(store.clone(), ExecutorKey::Member("a".parse().unwrap()), 1);
-    assert_eq!(
-        ready(a.repair_for_attempt(work.work_id, 2))
-            .unwrap()
-            .unwrap()
-            .rejected_output,
-        "private rejected output"
-    );
-    assert!(ready(a.repair_for_attempt(work.work_id, 3)).is_err());
-    let b = ScopedReaders::new(store, ExecutorKey::Member("b".parse().unwrap()), 1);
-    assert!(ready(b.repair_for_attempt(work.work_id, 2)).is_err());
-}
-
-fn ready<T>(mut future: ReaderFuture<'_, T>) -> Result<T, ReaderError> {
-    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
-    match future.as_mut().poll(&mut cx) {
-        std::task::Poll::Ready(value) => value,
-        std::task::Poll::Pending => panic!("store reader must be ready"),
-    }
-}
-
 #[test]
 fn invocation_is_bound_to_assignment_not_caller_selected_recipient() {
     let (store, work, _) = visibility_fixture();

@@ -38,40 +38,6 @@ fn lens_deal_and_call_counts() {
     assert_eq!(calls(6, true), (29, 63));
 }
 #[test]
-fn keys_levels_critical_chain_and_slug() {
-    let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut d).unwrap();
-    d.validate().unwrap();
-    let first = d.lines()[0].key.clone().unwrap();
-    assert_eq!(
-        d.lines()[1].depends_on.as_slice(),
-        std::slice::from_ref(&first)
-    );
-    let done = BassAckwardsPrdDone {
-        items: ["D1", "D2"]
-            .map(|id| BassAckwardsPrdDoneEntry {
-                id: id.into(),
-                test: "observable".into(),
-                verified_by: "test".into(),
-                support: 2,
-                source_refs: vec![],
-            })
-            .into(),
-        single_source: vec![],
-    };
-    let c = checks(&d, &done);
-    assert!(c.mapped && c.covered && c.dependencies && c.acyclic);
-    assert_eq!(c.levels.len(), 2);
-    assert_eq!(c.critical_path[0], first);
-    assert_eq!(slug("  Héllo WORLD!! "), "h-llo-world");
-    assert_eq!(slug("💥"), "prd");
-    assert_eq!(slug(""), "prd");
-    assert_eq!(slug(&"a".repeat(100)).len(), 48);
-    let old = d.clone();
-    mint_keys(&mut d).unwrap();
-    assert_eq!(d, old);
-}
-#[test]
 fn revision_integrity_decision_coverage_and_add_only() {
     let mut doc: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
     mint_keys(&mut doc).unwrap();

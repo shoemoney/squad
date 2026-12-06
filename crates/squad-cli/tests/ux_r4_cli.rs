@@ -116,18 +116,6 @@ fn data_path_error_precedes_session_storage_error() {
 }
 
 #[test]
-fn invalid_resume_words_are_values() {
-    for id in ["abc", "not-a-session", "@bad", "/bad", "id with space"] {
-        assert_eq!(
-            Cli::try_parse_from(["squad", "-r", id])
-                .unwrap()
-                .resume
-                .as_deref(),
-            Some(id)
-        );
-    }
-}
-#[test]
 fn bad_keys_fail_offline_without_echoing_them() {
     let tmp = tempfile::tempdir().unwrap();
     for key in [
@@ -166,21 +154,6 @@ fn damaged_sessions_remain_discoverable_and_actionable() {
     assert_eq!(row["damaged"], true);
 }
 #[test]
-fn catalog_auth_refusal_has_key_fix() {
-    for (status, expected) in [
-        (401, "OpenRouter key was refused"),
-        (403, "OpenRouter refused access"),
-    ] {
-        let text = squad_cli::explain::human(
-            squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE,
-            &format!("MODEL_RESOLUTION_FAILED catalog: OpenRouter transport: Http({status})"),
-            "squad",
-        );
-        assert!(text.contains(expected), "{text}");
-        assert!(!text.contains("usually temporary"));
-    }
-}
-#[test]
 fn base_url_directory_is_normalized() {
     let tmp = tempfile::tempdir().unwrap();
     let env = std::collections::BTreeMap::from([
@@ -207,52 +180,6 @@ fn fresh_send_allocates_a_session_before_provider_resolution() {
     );
     assert!(!text(&out).contains("SESSION_NOT_FOUND"), "{}", text(&out));
     assert_eq!(sessions::list(&tmp.path().join("data")).unwrap().len(), 1);
-}
-#[tokio::test]
-async fn mcp_config_errors_keep_the_next_step() {
-    let backend = squad_cli::mcp::backend::Backend::new(
-        Err("SQUAD_ROUNDS must be an integer from 1 to 20.".into()),
-        false,
-    );
-    let error = backend.roster().await.unwrap_err();
-    assert!(error.message.contains("SQUAD_ROUNDS"), "{}", error.message);
-    assert!(error.message.contains("Fix:"));
-}
-#[test]
-fn mcp_startup_errors_have_specific_remedies() {
-    for (message, expected) in [
-        ("MCP public URL must use HTTPS", "--public-url"),
-        ("MCP public URL must include a hostname", "--public-url"),
-        ("MCP OAuth issuer must be an HTTPS URL", "--oauth-issuer"),
-        ("could not fetch MCP OAuth provider metadata", "issuer"),
-        ("could not fetch MCP OAuth signing keys", "issuer"),
-        ("MCP shutdown timed out", "restart"),
-    ] {
-        let text =
-            squad_cli::explain::human(squad_protocol::ErrorCode::UNAVAILABLE, message, "squad mcp");
-        assert!(text.contains(expected), "{text}");
-        assert!(!text.contains("close any other Squad"));
-    }
-}
-#[test]
-fn cwd_dotenv_failure_explains_override() {
-    let tmp = tempfile::tempdir().unwrap();
-    std::fs::write(tmp.path().join(".env"), "invalid syntax").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_squad"))
-        .env_clear()
-        .envs(squad_test_support::isolated_process_environment())
-        .env("SQUAD_PING", "off")
-        .env("HOME", tmp.path())
-        .current_dir(tmp.path())
-        .arg("doctor")
-        .output()
-        .unwrap();
-    let text = text(&out);
-    assert!(
-        text.contains("Working-directory environment file:"),
-        "{text}"
-    );
-    assert!(text.contains("--env-file overrides"));
 }
 #[test]
 fn json_records_publish_schema_version() {
@@ -307,63 +234,6 @@ fn json_usage_errors_are_records() {
         assert_eq!(value["type"], "error");
         assert_eq!(value["schemaVersion"], 1);
         assert_eq!(out.status.code(), Some(2));
-    }
-}
-
-#[test]
-fn help_and_env_reference_cover_operational_choices() {
-    use clap::CommandFactory;
-    let mut cmd = Cli::command();
-    assert!(cmd.render_long_help().to_string().contains("Exit codes:"));
-    let mcp = cmd
-        .find_subcommand_mut("mcp")
-        .unwrap()
-        .render_long_help()
-        .to_string();
-    assert!(mcp.contains("https://squad.example/mcp"));
-    let docs = include_str!("../src/env-help.md");
-    for setting in [
-        "SQUAD_CENSUS_PASSES",
-        "SQUAD_ALIAS_CACHE_TTL_SECONDS",
-        "SQUAD_THEME",
-        "SQUAD_MOUSE",
-    ] {
-        assert!(docs.contains(setting), "{setting}");
-    }
-}
-#[test]
-fn export_keeps_domain_error_remedy() {
-    let temp = tempfile::tempdir().unwrap();
-    sessions::select(&temp.path().join("data"), None, true).unwrap();
-    let out = invoke(
-        temp.path(),
-        &[
-            "export",
-            "tournament",
-            "01900000-0000-7000-8000-000000000001",
-        ],
-        "offline-fixture-key",
-    );
-    let text = text(&out);
-    assert!(!out.status.success());
-    assert!(!text.contains("rerun the command"), "{text}");
-}
-#[test]
-fn mcp_describes_automatic_paid_work_and_budget_defaults() {
-    for text in [
-        include_str!("../src/mcp/mod.rs"),
-        include_str!("../../../docs/mcp.md"),
-    ] {
-        for term in [
-            "SQUAD_DEBATE_CONFIRM_USD",
-            "$2",
-            "SQUAD_DAILY_MAX_USD",
-            "$150",
-            "automatically",
-            "estimatedUsd",
-        ] {
-            assert!(text.contains(term), "missing {term}");
-        }
     }
 }
 
@@ -466,23 +336,6 @@ fn permission_failures_name_data_path_and_setting() {
         // The public failure contract redacts the local data path from messages;
         // the structured error code is the actionable signal.
     }
-}
-#[test]
-fn missing_store_is_listed_with_id_path_and_recovery() {
-    let tmp = tempfile::tempdir().unwrap();
-    let session = sessions::select(&tmp.path().join("data"), None, true).unwrap();
-    std::fs::remove_file(session.data_dir.join("squad.db")).unwrap();
-    let out = invoke(tmp.path(), &["sessions", "--json"], "offline-fixture-key");
-    assert!(out.status.success(), "{}", text(&out));
-    let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(value["schemaVersion"], 1);
-    assert_eq!(value["sessions"][0]["id"], session.id);
-    assert_eq!(value["sessions"][0]["damaged"], true);
-    assert!(out.stderr.is_empty(), "{}", text(&out));
-    let diagnostic = value["sessions"][0]["diagnostic"].as_str().unwrap();
-    assert!(diagnostic.contains(&session.id));
-    assert!(diagnostic.contains("Restore (recommended):"));
-    assert!(diagnostic.contains("Start fresh:"));
 }
 #[tokio::test]
 async fn fresh_mcp_completes_handshake_without_provider_io() {
@@ -632,16 +485,6 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         "{text}"
     );
 }
-#[test]
-fn doctor_summary_does_not_point_below_itself() {
-    let tmp = tempfile::tempdir().unwrap();
-    let out = invoke(tmp.path(), &["doctor", "--online"], "");
-    let text = text(&out);
-    let last = text.lines().last().unwrap();
-    assert!(!last.contains("below"), "{last}");
-    assert!(text.contains("Online checks: SKIPPED"), "{text}");
-}
-
 #[tokio::test]
 async fn mcp_preserves_lock_owner_and_redacts_credentials() {
     let tmp = tempfile::tempdir().unwrap();

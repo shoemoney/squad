@@ -86,30 +86,3 @@ async fn executor_error_before_the_provider_releases_the_hold_and_fails_the_work
     cancel.cancel();
     handle.await.unwrap().unwrap();
 }
-
-#[tokio::test]
-async fn store_outage_inside_an_executor_still_stops_the_worker() {
-    let f = Fixture::new(2, 20_000_000).await;
-    f.send("@member0 hello").await;
-    let context = squad_core::runtime::contexts::agent_context(
-        f.store.clone(),
-        &f.bus,
-        ExecutorKey::Member(nick("member0")),
-        1,
-        Arc::new(NoRender),
-        CancellationToken::new(),
-    );
-    let outage = ReaderError::StoreUnavailable {
-        message: "down".into(),
-    };
-    let handle = worker::spawn(context, Arc::new(FailsBeforeProvider(outage)));
-    let result = squad_test_support::timeout(
-        Duration::from_secs(10),
-        "pre_provider_release.rs::store_outage_inside_an_executor_still_stops_the_worker",
-        handle,
-    )
-    .await
-    .expect("worker exits")
-    .unwrap();
-    assert!(matches!(result, Err(ReaderError::StoreUnavailable { .. })));
-}

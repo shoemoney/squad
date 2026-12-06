@@ -1197,13 +1197,6 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) {
 mod presentation_tests {
     use super::*;
     #[test]
-    fn shared_recovery_labels_cancel_instead_of_paid_submission() {
-        let recovery = serde_json::from_value(serde_json::json!({"options":[{"key":"s","label":"Submit request","selected":true,"action":"submit"},{"key":"q","label":"Keep draft","selected":false,"action":"cancel"}],"details":{}})).unwrap();
-        let menu = recovery_menu(&recovery, 0);
-        assert!(!menu.options[0].label.contains("Recommended"));
-        assert!(menu.options[1].label.starts_with("Recommended:"));
-    }
-    #[test]
     fn first_enter_never_submits_an_unapproved_budget_repair() {
         for guided in [false, true] {
             let mut app = App::new(

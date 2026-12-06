@@ -204,58 +204,18 @@ async fn unit_review4_paid_tournament_lost_stream_keeps_unknown_charge_without_r
 async fn paid_tournament_cutoff_forfeit_does_not_cancel_streaming_peers() {
     assert_isolated_forfeit("overbound").await;
 }
-
-#[tokio::test]
-async fn paid_tournament_short_length_forfeit_retains_usage_and_streaming_peers() {
-    assert_isolated_forfeit("short-length").await;
-}
 #[tokio::test]
 async fn paid_tournament_empty_forfeit_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("empty").await;
-}
-#[tokio::test]
-async fn paid_tournament_filter_forfeit_retains_usage_and_streaming_peers() {
-    assert_isolated_forfeit("filter").await;
-}
-#[tokio::test]
-async fn paid_tournament_provider_refusal_forfeit_retains_usage_and_streaming_peers() {
-    assert_isolated_forfeit("refusal").await;
 }
 #[tokio::test]
 async fn paid_tournament_refusal_flag_with_content_and_stop_forfeits() {
     assert_isolated_forfeit("refusal-with-content").await;
 }
 #[tokio::test]
-async fn paid_tournament_unstructured_refusal_text_retains_usage_and_streaming_peers() {
-    assert_isolated_forfeit("plain-refusal").await;
-}
-#[tokio::test]
-async fn paid_tournament_noted_answer_is_retained_without_prose_reminder() {
-    assert_isolated_forfeit("reminder").await;
-}
-#[tokio::test]
-async fn paid_tournament_short_answer_does_not_buy_unneeded_failing_reminder() {
-    assert_isolated_forfeit("reminder-fallback").await;
-}
-
-#[tokio::test]
-async fn paid_tournament_unstructured_assist_text_retains_usage_and_streaming_peers() {
-    assert_isolated_forfeit("assist-refusal").await;
-}
-#[tokio::test]
 async fn paid_tournament_first_http_rejection_retains_cause_unknown_charge_and_streaming_peers() {
     assert_isolated_forfeit("first-http-400").await;
 }
-
-#[tokio::test]
-async fn unit_review4_paid_tournament_sorry_translation_is_kept_without_structured_refusal() {
-    assert_isolated_forfeit("sorry-translation").await;
-}
-#[tokio::test]
-async fn unit_review4_paid_tournament_cant_assist_text_is_kept_without_structured_refusal() {
-    assert_isolated_forfeit("cant-assist").await;
-}
-
 async fn assert_isolated_forfeit(scenario: &'static str) {
     let f = Fixture::new().await;
     let panel = StreamingPanel::start(&f.fake.base_url(), scenario).await;

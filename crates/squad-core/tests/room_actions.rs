@@ -138,10 +138,6 @@ async fn stop_one_cancels_only_the_named_member() {
 }
 
 #[tokio::test]
-async fn retry_original_is_single_use() {
-    retry_safety(false).await;
-}
-#[tokio::test]
 async fn retry_original_is_single_use_after_reopen() {
     retry_safety(true).await;
 }

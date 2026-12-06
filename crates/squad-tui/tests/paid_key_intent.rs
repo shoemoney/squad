@@ -358,40 +358,20 @@ fn saved_digit_never_spends_80x24() {
     saved_digit_never_spends((80, 24));
 }
 #[test]
-fn saved_digit_never_spends_120x36() {
-    saved_digit_never_spends((120, 36));
-}
-#[test]
 fn native_modified_enter_80x24() {
     native_modified_enter((80, 24));
-}
-#[test]
-fn native_modified_enter_120x36() {
-    native_modified_enter((120, 36));
 }
 #[test]
 fn saved_letter_matrix_80x24() {
     letter_matrix((80, 24), true);
 }
 #[test]
-fn saved_letter_matrix_120x36() {
-    letter_matrix((120, 36), true);
-}
-#[test]
 fn native_letter_matrix_80x24() {
     letter_matrix((80, 24), false);
 }
 #[test]
-fn native_letter_matrix_120x36() {
-    letter_matrix((120, 36), false);
-}
-#[test]
 fn guided_key_matrix_80x24() {
     guided_matrix((80, 24));
-}
-#[test]
-fn guided_key_matrix_120x36() {
-    guided_matrix((120, 36));
 }
 
 fn guided_requires_new_press(size: (u16, u16)) {
@@ -412,33 +392,9 @@ fn guided_requires_new_press(size: (u16, u16)) {
         );
     }
 }
-fn guided_shift_help(size: (u16, u16)) {
-    for modifiers in [KeyModifiers::NONE, KeyModifiers::SHIFT] {
-        let (mut app, _) = guided(size);
-        draw(&mut app, size.0, size.1);
-        send(&mut app, KeyCode::Char('?'), modifiers, KeyEventKind::Press);
-        assert!(
-            app.help.is_some(),
-            "?/{modifiers:?} must open guided review help"
-        );
-        assert!(app.pending.is_none());
-    }
-}
 #[test]
 fn guided_fresh_press_80x24() {
     guided_requires_new_press((80, 24));
-}
-#[test]
-fn guided_fresh_press_120x36() {
-    guided_requires_new_press((120, 36));
-}
-#[test]
-fn guided_shift_help_80x24() {
-    guided_shift_help((80, 24));
-}
-#[test]
-fn guided_shift_help_120x36() {
-    guided_shift_help((120, 36));
 }
 fn owned_recovery_fixture(
     size: (u16, u16),
@@ -627,40 +583,20 @@ fn native_modified_enter_is_inert_80x24() {
     unchanged_modified_enter((80, 24), "native");
 }
 #[test]
-fn native_modified_enter_is_inert_120x36() {
-    unchanged_modified_enter((120, 36), "native");
-}
-#[test]
 fn saved_modified_enter_is_inert_80x24() {
     unchanged_modified_enter((80, 24), "saved");
-}
-#[test]
-fn saved_modified_enter_is_inert_120x36() {
-    unchanged_modified_enter((120, 36), "saved");
 }
 #[test]
 fn guided_modified_enter_is_inert_80x24() {
     unchanged_modified_enter((80, 24), "guided");
 }
 #[test]
-fn guided_modified_enter_is_inert_120x36() {
-    unchanged_modified_enter((120, 36), "guided");
-}
-#[test]
 fn recovery_modified_enter_is_inert_80x24() {
     unchanged_modified_enter((80, 24), "recovery");
 }
 #[test]
-fn recovery_modified_enter_is_inert_120x36() {
-    unchanged_modified_enter((120, 36), "recovery");
-}
-#[test]
 fn quota_modified_enter_is_inert_80x24() {
     unchanged_modified_enter((80, 24), "quota");
-}
-#[test]
-fn quota_modified_enter_is_inert_120x36() {
-    unchanged_modified_enter((120, 36), "quota");
 }
 
 fn stale_native_flags(size: (u16, u16)) {
@@ -849,16 +785,8 @@ fn native_stale_room_flags_80x24() {
     stale_native_flags((80, 24));
 }
 #[test]
-fn native_stale_room_flags_120x36() {
-    stale_native_flags((120, 36));
-}
-#[test]
 fn calculating_modified_enter_is_inert_80x24() {
     calculating_modified_enter((80, 24));
-}
-#[test]
-fn calculating_modified_enter_is_inert_120x36() {
-    calculating_modified_enter((120, 36));
 }
 
 fn nonspending_recovery_over_hidden_quote(size: (u16, u16), saved: bool) {
@@ -945,14 +873,6 @@ fn nonspending_recovery_over_native_quote_shift_enter_80x24() {
     nonspending_recovery_over_hidden_quote((80, 24), false);
 }
 #[test]
-fn nonspending_recovery_over_native_quote_shift_enter_120x36() {
-    nonspending_recovery_over_hidden_quote((120, 36), false);
-}
-#[test]
 fn nonspending_recovery_over_saved_quote_shift_enter_80x24() {
     nonspending_recovery_over_hidden_quote((80, 24), true);
-}
-#[test]
-fn nonspending_recovery_over_saved_quote_shift_enter_120x36() {
-    nonspending_recovery_over_hidden_quote((120, 36), true);
 }

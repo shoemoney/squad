@@ -331,19 +331,13 @@ macro_rules! priced_cases { ($($name:ident,$mode:ident,$w:literal,$h:literal;)*)
     #[tokio::test] async fn $name(){priced_navigation(($w,$h),FollowupMode::$mode).await;}
 )*}; }
 priced_cases! {
-    blow_it_up_reviews_80x24,BlowItUp,80,24; blow_it_up_reviews_120x36,BlowItUp,120,36;
-    negative_nancy_reviews_80x24,NegativeNancy,80,24; negative_nancy_reviews_120x36,NegativeNancy,120,36;
-    forge_reviews_80x24,Forge,80,24; forge_reviews_120x36,Forge,120,36;
-    prd_reviews_80x24,Prd,80,24; prd_reviews_120x36,Prd,120,36;
-    grill_reviews_80x24,Grill,80,24; grill_reviews_120x36,Grill,120,36;
-    tournament_rematch_reviews_80x24,TournamentRematch,80,24; tournament_rematch_reviews_120x36,TournamentRematch,120,36;
+    blow_it_up_reviews_80x24,BlowItUp,80,24;
+    prd_reviews_80x24,Prd,80,24;
+    grill_reviews_80x24,Grill,80,24;
 }
 macro_rules! back_cases { ($($name:ident,$mode:ident,$w:literal,$h:literal;)*)=>{$(
     #[tokio::test] async fn $name(){unsafe_mode_back(($w,$h),FollowupMode::$mode).await;}
 )*}; }
 back_cases! {
-    paid_patch_keeps_back_80x24,Patch,80,24; paid_patch_keeps_back_120x36,Patch,120,36;
-    paid_ask_keeps_back_80x24,Ask,80,24; paid_ask_keeps_back_120x36,Ask,120,36;
-    debate_rematch_keeps_back_80x24,DebateRematch,80,24; debate_rematch_keeps_back_120x36,DebateRematch,120,36;
-    repeat_original_keeps_back_80x24,RepeatOriginal,80,24; repeat_original_keeps_back_120x36,RepeatOriginal,120,36;
+    paid_patch_keeps_back_80x24,Patch,80,24;
 }

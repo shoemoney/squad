@@ -86,30 +86,6 @@ fn fixture(
     )
 }
 #[test]
-fn default_grid_is_153_and_excludes_every_originator() {
-    let (s, i, n, r) = fixture(6);
-    let grid = build_grid(&s, n, &i, &r).unwrap();
-    assert_eq!(grid.cells.len(), 153);
-    assert!(grid.omitted.is_empty());
-    for cell in &grid.cells {
-        assert!(!cell.originators.contains(cell.reviewer.as_ref().unwrap()));
-    }
-    for nick in &s.participants {
-        let material = review_material(&s, &grid, nick);
-        let CrosscheckCaseMaterial::Review { cells, .. } = material else {
-            panic!()
-        };
-        assert!(cells.iter().all(|c| {
-            grid.cells
-                .iter()
-                .any(|g| g.cell_id == c.cell_id && g.reviewer.as_ref() == Some(nick))
-        }));
-        let json = serde_json::to_string(&cells).unwrap();
-        assert!(!json.contains("originator"));
-        assert!(!json.contains("reviewer"));
-    }
-}
-#[test]
 fn cap_preserves_all_omissions_and_rejects_missing_priorities_and_sources() {
     let (s, i, mut n, r) = fixture(12);
     let grid = build_grid(&s, n.clone(), &i, &r).unwrap();

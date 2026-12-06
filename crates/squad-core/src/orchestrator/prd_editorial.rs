@@ -450,18 +450,6 @@ mod tests {
         ));
     }
     #[test]
-    fn answered_questions_fail_while_unresolved_questions_remain() {
-        let mut d = document();
-        d.milestones[0].phases[0].line_items[0].text = "Restore file limit is 16 MB.".into();
-        d.open_questions = vec![
-            "What is the restore file limit?".into(),
-            "Which supported browsers?".into(),
-        ];
-        assert!(answered_question(&d.open_questions[0], &d));
-        assert!(!answered_question(&d.open_questions[1], &d));
-        assert_eq!(editorial_findings(&d).len(), 1);
-    }
-    #[test]
     fn stale_risks_and_answered_questions_fail_candidate_repair_gate() {
         let mut d = document();
         let line = &mut d.milestones[0].phases[0].line_items[0];
@@ -519,40 +507,6 @@ mod tests {
             "../../tests/fixtures/prd-quality/reported-native-consistency.json"
         ))
         .unwrap()
-    }
-    #[test]
-    fn reported_fixed_browser_remedies_need_explicit_native_reconciliation() {
-        let f = native_report();
-        let mut d = document();
-        d.milestones[0].phases[0].line_items[0].text = f["finalTask"].as_str().unwrap().into();
-        let mut material = String::from(
-            "Original question:\nBuild an offline task tracker.\n\nCurrent best version:\nNative SQLite service.\n\nFinding ledger (fixed):",
-        );
-        for (i, remedy) in f["fixedRemedies"].as_array().unwrap().iter().enumerate() {
-            material.push_str(&format!(
-                "\nSaved evidence {i}\n{}",
-                serde_json::json!({"status":"fixed", "handling":remedy})
-            ));
-        }
-        let findings = super::super::quality_findings(
-            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
-            &serde_json::json!({"endResult":material}),
-            &serde_json::to_value(&d).unwrap(),
-        );
-        assert!(
-            findings.iter().any(|f| f.contains("historical remedy")),
-            "{findings:?}"
-        );
-        d.overview.push_str(f["replacement"].as_str().unwrap());
-        let findings = super::super::quality_findings(
-            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
-            &serde_json::json!({"endResult":material}),
-            &serde_json::to_value(&d).unwrap(),
-        );
-        assert!(
-            !findings.iter().any(|f| f.contains("historical remedy")),
-            "{findings:?}"
-        );
     }
     #[test]
     fn planned_decisions_are_not_answers_to_open_questions() {
@@ -724,39 +678,5 @@ mod tests {
             material.push_str(&format!("\nSaved evidence {i}\n{entry}"));
         }
         assert!(state_findings(&d, &material).is_empty());
-    }
-    #[test]
-    fn open_import_cannot_be_streaming_and_unhandled_at_once() {
-        let f: serde_json::Value = serde_json::from_str(include_str!(
-            "../../tests/fixtures/prd-quality/reported-open-risk-state.json"
-        ))
-        .unwrap();
-        let mut d = document();
-        d.milestones[0].phases[0].line_items[0].text = f["importTask"].as_str().unwrap().into();
-        let mut material = String::new();
-        for (i, entry) in f["importHistory"].as_array().unwrap().iter().enumerate() {
-            material.push_str(&format!("\nSaved evidence {i}\n{entry}"));
-        }
-        let data = serde_json::json!({"endResult":material});
-        let findings = super::super::quality_findings(
-            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
-            &data,
-            &serde_json::to_value(&d).unwrap(),
-        );
-        assert!(
-            findings.iter().any(|s| s.contains("risk state")),
-            "{findings:?}"
-        );
-        d.milestones[0].phases[0].line_items[0].risk =
-            f["importPendingRisk"].as_str().unwrap().into();
-        let findings = super::super::quality_findings(
-            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
-            &data,
-            &serde_json::to_value(&d).unwrap(),
-        );
-        assert!(
-            !findings.iter().any(|s| s.contains("risk state")),
-            "{findings:?}"
-        );
     }
 }

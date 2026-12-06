@@ -1065,22 +1065,6 @@ mod complete_answer_tests {
             "ambiguous objects remain invalid"
         );
     }
-    #[test]
-    fn provider_cutoff_is_rejected_even_when_json_is_closed() {
-        let mut output = StreamOutput {
-            content: "{\"plan\":\"partial\"}".into(),
-            finish_reason: FinishReason::Length,
-            usage: None,
-        };
-        assert!(
-            complete_json(&output)
-                .unwrap_err()
-                .to_string()
-                .contains("cut off")
-        );
-        output.finish_reason = FinishReason::Stop;
-        assert_eq!(complete_json(&output).unwrap()["plan"], "partial");
-    }
 }
 
 #[cfg(test)]

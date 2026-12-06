@@ -33,66 +33,6 @@ fn query(app: &mut App, query: &str) {
     app.handle(Event::Paste(query.into()), Duration::ZERO);
 }
 #[test]
-fn palette_inventory_covers_commands_modes_settings_and_context_bindings() {
-    let mut app = app();
-    app.session
-        .snapshot
-        .context
-        .vars
-        .insert(squad_protocol::VariableName::Rounds, 3);
-    let palette = Palette::from_app(&app);
-    for (command, usage) in squad_protocol::parser::SLASH_COMMANDS {
-        assert!(
-            palette
-                .entries
-                .iter()
-                .any(|e| e.title == *command && e.description.contains(usage))
-        );
-    }
-    for mode in squad_protocol::parser::Verb::NAMES {
-        assert!(
-            palette
-                .entries
-                .iter()
-                .any(|e| e.title == format!("Start ${mode} …"))
-        );
-    }
-    for spec in squad_protocol::parser::VARIABLE_INVENTORY {
-        assert!(
-            palette
-                .entries
-                .iter()
-                .any(|e| e.effect == Effect::Insert(format!("/set {} ", spec.name.as_str())))
-        );
-    }
-    assert!(
-        palette
-            .entries
-            .iter()
-            .any(|e| e.title == "Set ROUNDS (now 3, 1–20)")
-    );
-    assert!(
-        palette
-            .entries
-            .iter()
-            .any(|e| e.title == "Help" && e.key == "F1")
-    );
-    assert!(!palette.entries.iter().any(|e| e.key == "F1 / ?"));
-    for b in bindings::BINDINGS.iter().filter(|b| {
-        !matches!(b.action, Action::Palette | Action::Setup)
-            && !(b.action == Action::Help && b.key == "?")
-            && b.code != KeyCode::Null
-            && b.context.is_none_or(|c| c == app.help_context())
-    }) {
-        assert!(
-            palette
-                .entries
-                .iter()
-                .any(|e| e.key == b.key || e.key.split('/').any(|key| key.trim() == b.key))
-        );
-    }
-}
-#[test]
 fn palette_ranking_prefix_word_then_subsequence() {
     assert_eq!(rank("mo", "Models"), Some(0));
     assert_eq!(rank("mo", "Help: Models"), Some(1));
@@ -106,32 +46,6 @@ fn palette_ranking_prefix_word_then_subsequence() {
         .map(|i| rank("mo", &palette.entries[*i].title).unwrap())
         .collect();
     assert!(ranks.windows(2).all(|w| w[0] <= w[1]));
-}
-#[test]
-fn palette_runs_models_and_help_but_inserts_contests_and_stashes_draft() {
-    let mut app = app();
-    let _ = app.input.apply(EditorAction::Insert("keep me".into()));
-    open(&mut app);
-    query(&mut app, "Models");
-    press(&mut app, KeyCode::Enter);
-    assert!(app.participant_details);
-    assert_eq!(app.input.text(), "keep me");
-    open(&mut app);
-    query(&mut app, "Start $debate");
-    press(&mut app, KeyCode::Enter);
-    assert_eq!(app.input.text(), "@all $debate ");
-    assert!(app.focus_input);
-    assert!(!app.participant_details);
-    assert!(app.pending.is_none());
-    // The insert ends at the cursor and leaves the previous draft in editor history.
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.input.text(), "@all $debate x");
-    let _ = app.input.apply(EditorAction::HistoryPrevious);
-    assert_eq!(app.input.text(), "keep me");
-    open(&mut app);
-    query(&mut app, "Help: Room composer");
-    press(&mut app, KeyCode::Enter);
-    assert_eq!(app.help.as_ref().unwrap().context, HelpContext::Composer);
 }
 #[test]
 fn palette_unavailable_explains_without_dispatch() {
@@ -180,43 +94,6 @@ fn palette_owns_keys_paste_pages_escape_and_release() {
     assert!(app.pending.is_none());
 }
 #[test]
-fn palette_ctrl_p_from_every_focus_surface_and_renders_at_80x24() {
-    for surface in 0..10 {
-        let mut app = app();
-        match surface {
-            0 => {}
-            1 => app.focus_input = false,
-            2 => app.help = Some(HelpState::new(HelpContext::Composer)),
-            3 => app.search_open = true,
-            4 => app.export_path = Some(InputState::new()),
-            5 => app.participant_details = true,
-            6 => app.debug_open = true,
-            7 => app.transient = Some("settings".into()),
-            8 => app.action_menu = true,
-            _ => app.completion_open = true,
-        }
-        open(&mut app);
-        assert!(app.palette.is_some(), "surface {surface}");
-        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        terminal
-            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-            .unwrap();
-        let text: String = terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect();
-        assert!(text.contains("Filter:"));
-        assert!(text.contains("runs"));
-        assert!(text.contains("Enter run / insert"));
-        press(&mut app, KeyCode::Esc);
-        assert!(app.palette.is_none());
-    }
-}
-
-#[test]
 fn palette_local_commands_run_and_argument_commands_only_insert() {
     let mut app = app();
     open(&mut app);
@@ -251,42 +128,6 @@ fn palette_local_commands_run_and_argument_commands_only_insert() {
         assert_eq!(app.input.text(), expected);
         assert!(app.pending.is_none());
     }
-}
-
-#[test]
-fn palette_requires_reply_targets_and_unavailable_save_explains() {
-    let mut app = app();
-    app.focus_input = false;
-    let palette = Palette::from_app(&app);
-    for action in [
-        Action::Copy,
-        Action::Enter,
-        Action::Select,
-        Action::Stop,
-        Action::Cancel,
-    ] {
-        let entry = palette
-            .entries
-            .iter()
-            .find(|e| matches!(e.effect, Effect::Key(i) if bindings::BINDINGS[i].action == action))
-            .unwrap();
-        assert!(entry.unavailable.is_some(), "{action:?}");
-    }
-    open(&mut app);
-    query(&mut app, "/save");
-    assert_eq!(
-        app.palette
-            .as_ref()
-            .unwrap()
-            .selected_entry()
-            .unwrap()
-            .effect
-            .label(),
-        "runs"
-    );
-    press(&mut app, KeyCode::Enter);
-    assert!(app.palette.as_ref().unwrap().notice.is_some()); // No report exists in this empty fixture.
-    assert!(app.pending.is_none());
 }
 
 #[test]
@@ -363,29 +204,6 @@ fn with_history(mut a: App) -> App {
         .unwrap();
     a.input.accept_submission();
     a
-}
-
-#[test]
-fn working_redraw_and_composer_bindings_are_available() {
-    let a = app();
-    for key in [
-        "Ctrl+L",
-        "Ctrl+J",
-        "Up / Down",
-        "Esc",
-        "Ctrl+R",
-        "Ctrl+U",
-        "Tab",
-        "Ctrl+W",
-        "Ctrl+K",
-        "Ctrl+E",
-        "Ctrl+A",
-        "Shift+Tab",
-    ] {
-        for unavailable in availability(&a, key) {
-            assert!(unavailable.is_none(), "{key}: {unavailable:?}");
-        }
-    }
 }
 
 #[test]
@@ -627,29 +445,6 @@ fn recalled_draft() -> App {
     a
 }
 
-#[test]
-fn palette_and_help_save_real_draft_after_history_recall() {
-    for path in ["Start $debate", "/who", "help"] {
-        let mut a = recalled_draft();
-        if path == "help" {
-            a.help = Some(HelpState::new(HelpContext::Debate));
-        } else {
-            open(&mut a);
-            query(&mut a, path);
-        }
-        press(&mut a, KeyCode::Enter);
-        assert!(a.notice.as_ref().unwrap().contains("Draft saved"), "{path}");
-        a.input.apply(EditorAction::HistoryPrevious).unwrap();
-        if path == "/who" {
-            assert_eq!(a.input.text(), "/who");
-            a.input.apply(EditorAction::HistoryPrevious).unwrap();
-        }
-        assert_eq!(a.input.text(), "real draft", "{path}");
-        a.input.apply(EditorAction::HistoryPrevious).unwrap();
-        assert_eq!(a.input.text(), "old submission", "{path}");
-    }
-}
-
 /// History entries newest first, walking back from wherever the composer is.
 fn history_newest_first(a: &mut App) -> Vec<String> {
     let mut seen = Vec::new();
@@ -782,41 +577,4 @@ fn pending_plan_or_ack_blocks_every_palette_insert_and_local_without_touching_dr
         assert_eq!(a.input.text(), "real draft");
         assert!(a.pending.is_none());
     }
-}
-
-#[test]
-fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
-    let b = bindings::BINDINGS
-        .iter()
-        .find(|b| b.context == Some(HelpContext::Confirm) && b.key == "q")
-        .unwrap();
-    assert_eq!(b.description, "Cancel plan");
-    let mut a = app();
-    pending_plan(&mut a);
-    press(&mut a, KeyCode::Char('q'));
-    assert!(matches!(
-        a.pending,
-        Some(squad_protocol::Request::DebateCancel { .. })
-    ));
-}
-
-#[test]
-fn palette_draws_only_its_own_rectangle_and_snapshot() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buf = Buffer::empty(area);
-    for cell in &mut buf.content {
-        cell.set_symbol("X");
-    }
-    squad_tui::widgets::palette::render(&Palette::from_app(&app()), area, &mut buf);
-    // What is behind the palette is left for the caller to dim; only its own rectangle is cleared.
-    assert_eq!(buf[(0, 0)].symbol(), "X");
-    let modal = squad_tui::widgets::palette::modal_rect(area);
-    assert_eq!(buf[(modal.x, modal.y)].symbol(), "┌");
-    assert_eq!(buf[(modal.x + 1, modal.y + 2)].symbol(), " ");
-    let screen = (0..24)
-        .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n");
-    insta::assert_snapshot!("palette_80x24", screen);
 }

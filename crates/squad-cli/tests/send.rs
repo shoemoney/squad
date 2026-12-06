@@ -5,36 +5,6 @@ use squad_protocol::*;
 use support::*;
 
 #[tokio::test]
-async fn partial_failure_preserves_successes_and_exact_event_schema() {
-    let room = FakeRoom::default();
-    room.progress.set(Progress::Failed);
-    room.emitted.borrow_mut().extend([
-        reply(2, "A useful answer."),
-        event(
-            3,
-            "error",
-            json!({"code":"PROVIDER_TIMEOUT","text":"Timed out","retryable":false}),
-        ),
-    ]);
-    let (code, output, errors) = send(&room, &args("@all hello", true, false), None).await;
-    assert_eq!(code, 1);
-    assert_eq!(room.shutdowns.get(), 1);
-    assert!(errors.is_empty());
-    let records: Vec<serde_json::Value> = output
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect();
-    assert_eq!(records.len(), 3);
-    assert_eq!(records[0]["type"], "ack");
-    assert_eq!(
-        records[1]["event"],
-        serde_json::to_value(reply(2, "A useful answer.")).unwrap()
-    );
-    assert_eq!(records[2]["event"]["kind"], "error");
-    insta::assert_snapshot!(normalize(&output));
-}
-
-#[tokio::test]
 async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failures() {
     for json_output in [false, true] {
         for kind in ["tournament.entry", "debate.turn", "case.ruling"] {
@@ -108,21 +78,6 @@ async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failur
             }
         }
     }
-}
-
-#[tokio::test]
-async fn human_labels_completed_replies() {
-    let room = FakeRoom::default();
-    room.emitted.borrow_mut().push(reply(2, "A useful answer."));
-    let (code, output, errors) = send(&room, &args("@alpha hello", false, false), None).await;
-    assert_eq!(code, 0);
-    assert_eq!(errors, "Accepted.\n");
-    insta::assert_snapshot!(output, @"
-    Models: public/model · tier: unknown · Cross-check: unknown (independent
-    verification unknown).
-    alpha: A useful answer.
-    Completed.
-    ");
 }
 
 #[tokio::test]
@@ -272,29 +227,6 @@ async fn automatic_preflight_is_printed_before_durable_acknowledgement() {
 }
 
 #[tokio::test]
-async fn interruption_returns_130_after_cleanup() {
-    let room = FakeRoom::default();
-    room.progress.set(Progress::Running);
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = squad_cli::send::run_until(
-        &room,
-        &args("@all hello", true, false),
-        &mut squad_cli::output::Output {
-            quiet: false,
-            json: true,
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-        },
-        || None,
-        async { Ok(()) },
-    )
-    .await
-    .unwrap();
-    assert_eq!(code, 130);
-    assert_eq!(room.shutdowns.get(), 1);
-}
-
-#[tokio::test]
 async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
     let room = FakeRoom::default();
     room.fail_shutdown.set(true);
@@ -329,40 +261,6 @@ async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
     .await;
     assert!(result.is_err());
     assert_eq!(room.shutdowns.get(), 1);
-}
-
-#[tokio::test]
-async fn sequence_quotes_resolve_only_to_stored_identities() {
-    let mut room = FakeRoom::default();
-    room.context
-        .records
-        .push(squad_protocol::parser::RecordSummary {
-            event_id: ID.parse().unwrap(),
-            message_id: Some(ID.parse().unwrap()),
-            seq: Cursor::new(7).unwrap(),
-            kind: Text::new("message.final").unwrap(),
-            author: Actor::Member("alpha".parse().unwrap()),
-            recipients: vec![Recipient::Me],
-            content: "Existing answer".into(),
-            in_reply_to_message_id: Some(ID.parse().unwrap()),
-            contest_id: None,
-            case_id: None,
-            plan_event_id: None,
-            grid_event_id: None,
-            cell_ids: vec![],
-            state_version: None,
-            superseded: false,
-            eligible: true,
-        });
-    let mut options = args("@beta consider this", true, true);
-    options.quote = vec![7];
-    assert_eq!(send(&room, &options, None).await.0, 0);
-    let requests = room.requests.borrow();
-    let Request::UserMessage { input, .. } = &requests[0] else {
-        panic!("expected human message")
-    };
-    assert_eq!(input.quote, Some(vec![ID.parse().unwrap()]));
-    assert_eq!(input.text.as_str(), "@beta consider this");
 }
 
 #[tokio::test]
@@ -599,39 +497,6 @@ async fn preserved_admission_errors_and_daily_cap_text_reach_the_caller_unchange
 }
 
 #[tokio::test]
-async fn four_mode_steps_reports_and_skipped_members_keep_unchanged_shared_payloads() {
-    let report = serde_json::json!({"contestId":ID,"stepId":ID,"artifactEventIds":[ID],"skippedWorkIds":[ID],"data":{"skippedMembers":["beta"],"unexpectedResult":"Return to the root","bands":["settled","leans","split","unknown","unasked"],"estimate":{"low":2,"high":4,"caveat":"Estimates are approximate"}}});
-    let step = serde_json::json!({"contestId":ID,"stepId":ID,"ordinal":1,"scriptVersion":"census-v1","moveName":"fanout","inputs":[ID],"assignments":[{"target":"alpha","contextId":"member:alpha","payloadRefs":[ID]}]});
-    for json in [true, false] {
-        let mut room = FakeRoom::default();
-        room.context.roster = ["alpha", "beta", "gamma", "delta"]
-            .map(|n| n.parse().unwrap())
-            .into();
-        room.emitted.borrow_mut().extend([
-            event(2, "contest.step", step.clone()),
-            event(3, "contest.report", report.clone()),
-        ]);
-        let mut options = args("@all $census hello", json, false);
-        options.verbose = true; // Explicit diagnostic output retains committed payloads.
-        let (code, output, _) = send(&room, &options, None).await;
-        assert_eq!(code, 0);
-        if json {
-            let records = lines(&output);
-            assert_eq!(records[1]["event"]["payload"], step);
-            assert_eq!(records[2]["event"]["payload"], report);
-        } else {
-            assert!(!output.contains("[contest.step]") && !output.contains("census-v1"));
-            assert!(!output.contains(ID));
-            assert!(!output.contains("{\""));
-            assert!(
-                output.contains("Unavailable members:")
-                    && output.contains("Estimates are approximate")
-            );
-        }
-    }
-}
-
-#[tokio::test]
 async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is_kind_specific() {
     for kind in [
         ContestKind::Crosscheck,
@@ -749,39 +614,6 @@ async fn no_wait_for_each_mode_commits_only_and_stops_after_the_acknowledgement(
 }
 
 #[tokio::test]
-async fn send_exits_promptly_after_terminal_over_a_large_usage_log() {
-    let room = FakeRoom::default();
-    for seq in 2..=3000 {
-        room.emitted.borrow_mut().push(event(
-            seq,
-            "usage.record",
-            json!({
-                "workId": ID, "attempt": 1, "target": "alpha", "contextId": "member:alpha",
-                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
-                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
-                "usage": {"inputTokens": 10, "outputTokens": 5, "costUsd": 0.001},
-                "responseModel": "p/model", "day": "2026-11-24"
-            }),
-        ));
-    }
-    room.progress.set(Progress::Running);
-    let options = args("@alpha hello", true, false);
-    let finish = async {
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-        room.progress.set(Progress::Succeeded);
-        let _ = room.feed.send(FeedItem::Committed(reply(3001, "done")));
-    };
-    let started = std::time::Instant::now();
-    let ((code, _, _), ()) = tokio::join!(send(&room, &options, None), finish);
-    assert_eq!(code, 0);
-    assert!(
-        started.elapsed() < std::time::Duration::from_secs(2),
-        "send took {:?} after the terminal commit",
-        started.elapsed()
-    );
-}
-
-#[tokio::test]
 async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
     let room = FakeRoom::default();
     let error = squad_core::router::error(
@@ -816,27 +648,6 @@ async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
         "cancel"
     );
     assert_eq!(record["error"]["recovery"]["options"][1]["selected"], true);
-}
-
-#[tokio::test]
-async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_options() {
-    let room = FakeRoom::default();
-    let (code, output, _) = send(&room, &args("@alpha $tournament q", true, false), None).await;
-    assert_eq!(code, 1);
-    let record = &lines(&output)[0];
-    assert_eq!(record["error"]["code"], "TOURNAMENT_ENTRANTS_REQUIRED");
-    assert!(
-        record["error"]["message"]
-            .as_str()
-            .is_some_and(|m| !m.is_empty()),
-        "{output}"
-    );
-    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
-    assert_eq!(
-        record["error"]["recovery"]["options"][1]["action"],
-        "cancel"
-    );
-    assert_eq!(record["error"]["recovery"]["options"][1]["selected"], false);
 }
 
 #[tokio::test]

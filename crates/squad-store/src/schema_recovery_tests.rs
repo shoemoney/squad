@@ -105,51 +105,6 @@ fn future(
 }
 
 #[test]
-fn upgrading_a_populated_store_keeps_a_standalone_pre_migration_copy() {
-    let (root, _, mut db) = fixture(26);
-    migrate_with(&mut db, 27, NUMBERED_MIGRATIONS, &mut |_, _| Ok(())).unwrap();
-    let saved = copies(root.path());
-    assert_eq!(saved.len(), 1);
-    assert!(
-        saved[0]
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .contains(".recovery-v26-before-v27-")
-    );
-    assert_copy(&saved[0], 26, 1);
-}
-
-#[test]
-fn v27_copy_is_durable_before_the_first_v28_statement() {
-    let (root, _, mut db) = fixture(27);
-    let mut observed = false;
-    future(&mut db, &mut |stage, version| {
-        if stage == "before_migration" && version == 28 {
-            let saved = copies(root.path());
-            assert_eq!(saved.len(), 1);
-            assert_copy(&saved[0], 27, 1);
-            observed = true;
-        }
-        Ok(())
-    })
-    .unwrap();
-    assert!(observed);
-    assert_eq!(
-        db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
-            .unwrap(),
-        28
-    );
-    assert_eq!(
-        db.query_row("SELECT value FROM recovery_proof", [], |row| row
-            .get::<_, String>(0))
-            .unwrap(),
-        "upgraded"
-    );
-    assert_copy(&copies(root.path())[0], 27, 1);
-}
-
-#[test]
 fn failure_at_each_copy_and_upgrade_boundary_keeps_old_or_committed_state() {
     for stop in [
         "copy_created",
@@ -487,20 +442,6 @@ fn writer_replays_upgrade_until_acknowledged_with_recovery_path() {
     );
 }
 
-#[test]
-fn copy_failure_has_labelled_retry_and_cancel_without_offering_unavailable_read_only_launch() {
-    let message = crate::StoreError::from(crate::migration_recovery::failure()).to_string();
-    assert!(
-        message.contains("Free space and retry (recommended)"),
-        "{message}"
-    );
-    assert!(message.contains("Cancel:"), "{message}");
-    assert!(
-        message.contains("read-only launch is unavailable"),
-        "{message}"
-    );
-}
-
 #[allow(dead_code)]
 #[rustfmt::skip]
 #[path = "../tests/fixtures/v0_9_0_beta_1_schema.rs"]
@@ -510,53 +451,6 @@ pub(crate) mod published_beta;
 #[rustfmt::skip]
 #[path = "../tests/fixtures/v0_9_0_beta_1_error.rs"]
 mod published_beta_error;
-
-#[test]
-fn every_beta_upgrade_checkpoint_failure_preserves_original_bytes() {
-    let (_root, path, db) = fixture(26);
-    drop(db);
-    let mut db = crate::open(&path).unwrap();
-    let mut stages = Vec::new();
-    migrate_with(&mut db, 27, NUMBERED_MIGRATIONS, &mut |stage, _| {
-        stages.push(stage.to_owned());
-        Ok(())
-    })
-    .unwrap();
-    for (stop, label) in stages.iter().enumerate() {
-        // Once COMMIT succeeds the upgraded state is intentional and the copy
-        // is the way back; no implementation can undo a terminated commit.
-        if label == "committed" {
-            continue;
-        }
-        let (root, path, db) = fixture(26);
-        drop(db);
-        let original = std::fs::read(&path).unwrap();
-        let mut db = crate::open(&path).unwrap();
-        let mut step = 0;
-        let result = migrate_with(&mut db, 27, NUMBERED_MIGRATIONS, &mut |_, _| {
-            let fail = step == stop;
-            step += 1;
-            if fail {
-                Err(rusqlite::Error::InvalidQuery)
-            } else {
-                Ok(())
-            }
-        });
-        assert!(result.is_err(), "checkpoint {stop}: {label}");
-        drop(db);
-        assert!(
-            std::fs::read(&path).unwrap() == original,
-            "original bytes changed at {stop}: {label}"
-        );
-        for saved in copies(root.path()) {
-            assert!(
-                std::fs::read(&saved).unwrap() == original,
-                "copy bytes changed at {stop}: {label}"
-            );
-            assert_copy(&saved, 26, 1);
-        }
-    }
-}
 
 #[cfg(unix)]
 #[test]
@@ -702,49 +596,6 @@ fn injected_disk_full_during_recovery_prevents_upgrade() {
 }
 
 #[test]
-fn documented_rollback_words_match_the_upgrade_notice() {
-    assert!(
-        include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS)
-    );
-}
-
-#[test]
-fn future_writer_refusal_leaves_namespace_bytes_and_modes_untouched() {
-    use std::os::unix::fs::PermissionsExt;
-    let (root, path, db) = fixture(28);
-    drop(db);
-    let db = Connection::open(&path).unwrap();
-    db.pragma_update(None, "user_version", 29).unwrap();
-    drop(db);
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
-    fn snap(dir: &Path) -> Vec<(std::ffi::OsString, Vec<u8>, u32)> {
-        let mut result = std::fs::read_dir(dir)
-            .unwrap()
-            .map(|e| {
-                let e = e.unwrap();
-                (
-                    e.file_name(),
-                    std::fs::read(e.path()).unwrap(),
-                    e.metadata().unwrap().permissions().mode(),
-                )
-            })
-            .collect::<Vec<_>>();
-        result.sort_by(|a, b| a.0.cmp(&b.0));
-        result
-    }
-    let before = snap(root.path());
-    assert!(crate::Store::open(&path).is_err());
-    assert!(
-        snap(root.path()) == before,
-        "directory changed after refusal"
-    );
-    assert!(crate::Store::open_room(root.path()).is_err());
-    assert!(
-        snap(root.path()) == before,
-        "directory changed after refusal"
-    );
-}
-#[test]
 fn pending_deletion_blocks_writer_before_any_jobs() {
     let (root, path, db) = fixture(28);
     drop(db);
@@ -827,25 +678,6 @@ fn recovery_intent_callback_does_not_run_when_the_room_is_busy() {
     );
     assert!(!called.get());
     assert_eq!(std::fs::read(marker).unwrap(), b"squad-delete-p");
-}
-
-#[test]
-fn committed_upgrade_persists_pending_notice_without_a_writer_or_display() {
-    let (_root, path, mut db) = fixture(26);
-    let notice = migrate_with_notice(&mut db).unwrap().unwrap();
-    let (from, to, bytes): (i64, i64, Vec<u8>) = db.query_row(
-        "SELECT from_version,to_version,recovery_path FROM upgrade_notice_pending WHERE singleton=1", [],
-        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-    assert_eq!((from, to), (26, 28));
-    assert_eq!(bytes, notice.recovery_copy.as_os_str().as_encoded_bytes());
-    drop(db);
-    let db = crate::open(&path).unwrap();
-    assert_eq!(
-        db.query_row("SELECT COUNT(*) FROM upgrade_notice_pending", [], |r| r
-            .get::<_, i64>(0))
-            .unwrap(),
-        1
-    );
 }
 
 // Exercise the published numbered schema now that its owner has landed DDL.

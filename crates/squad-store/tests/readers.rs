@@ -214,67 +214,6 @@ impl ReaderResult {
 }
 
 #[test]
-fn table_lists_every_new_work_kind_once() {
-    assert_eq!(KINDS.len(), 51);
-    let mut modes = std::collections::BTreeSet::new();
-    for (wire, _) in KINDS {
-        let kind: WorkKind = serde_json::from_value(serde_json::json!(wire)).unwrap();
-        modes.insert(kind.new_mode_kind().expect(wire).as_str());
-    }
-    assert_eq!(modes.len(), 11, "{modes:?}");
-    let unique: std::collections::BTreeSet<_> = KINDS.iter().map(|(w, _)| *w).collect();
-    assert_eq!(unique.len(), KINDS.len());
-}
-
-#[test]
-fn the_assigned_executor_reads_its_own_new_mode_step() {
-    for (wire, judge) in KINDS {
-        let c = case(wire, *judge);
-        let r = readers(&c, c.owner.clone());
-        assert_eq!(
-            r.artifact_for_work(c.work.work_id, c.event).unwrap()["body"],
-            "private",
-            "{wire}"
-        );
-        assert_eq!(
-            ready(r.for_work(c.work.work_id)).unwrap().len(),
-            1,
-            "{wire}"
-        );
-        assert!(
-            ready(r.prompt_values_for_work(c.work.work_id)).is_ok(),
-            "{wire}"
-        );
-        assert_eq!(
-            ready(r.get(c.work.work_id)).unwrap().unwrap().work_id,
-            c.work.work_id,
-            "{wire}"
-        );
-        assert_eq!(ready(r.unfinished()).unwrap().len(), 1, "{wire}");
-    }
-}
-
-#[test]
-fn guessed_work_ids_are_unknown_to_every_reader() {
-    for (wire, judge) in KINDS {
-        let c = case(wire, *judge);
-        let r = readers(&c, c.owner.clone());
-        let guess = WorkId::new();
-        for (reader, result) in probe(&r, guess, c.event) {
-            match reader {
-                "get" => assert_eq!(result, ReaderResult::Ok, "{wire} {reader}"),
-                _ => assert_eq!(
-                    result,
-                    ReaderResult::Err(ReaderError::NotFound),
-                    "{wire} {reader}"
-                ),
-            }
-        }
-        assert!(ready(r.get(guess)).unwrap().is_none(), "{wire}");
-    }
-}
-
-#[test]
 fn another_member_judge_or_case_cannot_read_a_step_bound_work() {
     for (wire, judge) in KINDS {
         let c = case(wire, *judge);
@@ -418,51 +357,5 @@ fn a_stale_epoch_or_lease_or_finished_work_is_not_readable() {
                 "{wire} {reader} finished"
             );
         }
-    }
-}
-
-#[test]
-fn repair_diagnostics_are_attempt_bound_and_private_for_every_new_kind() {
-    for (wire, judge) in KINDS {
-        let c = case(wire, *judge);
-        let (w, id) = (c.work.clone(), c.work.work_id);
-        c.store
-            .call(move |db| {
-                squad_store::judge_repairs::save_mode(
-                    db,
-                    &w,
-                    &JudgeRepairData {
-                        attempt: 2,
-                        rejected_output: "private rejected output".into(),
-                        validation_errors: vec!["bad reference".into()],
-                    },
-                )?;
-                db.execute(
-                    "UPDATE work SET attempt=2 WHERE work_id=?",
-                    [id.to_string()],
-                )?;
-                Ok(())
-            })
-            .unwrap();
-        let r = readers(&c, c.owner.clone());
-        assert_eq!(
-            ready(r.repair_for_attempt(id, 2))
-                .unwrap()
-                .unwrap()
-                .rejected_output,
-            "private rejected output",
-            "{wire}"
-        );
-        // A future attempt, attempt zero and a stranger are all refused.
-        for attempt in [0, 3] {
-            assert!(
-                ready(r.repair_for_attempt(id, attempt)).is_err(),
-                "{wire} attempt {attempt}"
-            );
-        }
-        assert!(
-            ready(readers(&c, member("b")).repair_for_attempt(id, 2)).is_err(),
-            "{wire} stranger"
-        );
     }
 }

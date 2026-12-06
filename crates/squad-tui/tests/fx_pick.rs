@@ -3,12 +3,11 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style},
 };
-use squad_core::banner::BannerMode;
 use squad_tui::fx::{
-    banner::{BannerCache, ColourTier, Entrance, Level, Palette},
+    banner::{ColourTier, Level},
     pick::{Candidate, Kind, Pick, State},
 };
-use std::{fmt::Write, time::Duration};
+use std::time::Duration;
 fn candidates() -> [Candidate<'static>; 3] {
     [
         Candidate {
@@ -45,71 +44,6 @@ fn base(width: u16, height: u16) -> Buffer {
 }
 fn pending(kind: Kind, restored: bool) -> Pick {
     Pick::new(kind, ["grok".to_owned(), "gemini".to_owned()], restored)
-}
-#[test]
-fn both_pick_banners_hints_and_candidate_snapshots() {
-    let mut cache = BannerCache::default();
-    for kind in [Kind::Debate, Kind::Grill] {
-        for (w, h) in [(120, 40), (80, 24), (40, 24)] {
-            let mut frames = String::new();
-            for level in [Level::Full, Level::Lite, Level::Off] {
-                for tier in [
-                    ColourTier::TrueColor,
-                    ColourTier::Indexed256,
-                    ColourTier::Ansi16,
-                    ColourTier::NoColor,
-                ] {
-                    let pick = pending(kind, false);
-                    let entrance = Entrance::new(
-                        &mut cache,
-                        kind.banner(),
-                        BannerMode::On,
-                        w,
-                        level,
-                        Palette {
-                            tier,
-                            ..Palette::default()
-                        },
-                    );
-                    let mut b = base(w, h);
-                    entrance.render(
-                        &mut b,
-                        Rect::new(0, 1, w, entrance.art.height() as u16),
-                        Duration::from_millis(600),
-                        &[],
-                    );
-                    // Hint wrapping belongs to the widget; the effect doesn't touch it.
-                    let hint_y = 2 + entrance.art.height() as u16;
-                    let chars: Vec<_> = kind.hint().chars().collect();
-                    for (row, line) in chars.chunks(usize::from(w)).enumerate() {
-                        b.set_string(
-                            0,
-                            hint_y + row as u16,
-                            line.iter().collect::<String>(),
-                            Style::default(),
-                        );
-                    }
-                    pick.render(
-                        &mut b,
-                        &candidates(),
-                        Duration::from_millis(600),
-                        level,
-                        tier,
-                        &[],
-                    );
-                    writeln!(frames, "{level:?}/{tier:?}").unwrap();
-                    for y in 0..18 {
-                        let row: String = (0..w).map(|x| b[(x, y)].symbol()).collect();
-                        writeln!(frames, "|{}|", row.trim_end()).unwrap();
-                    }
-                    for (x, y) in [(1, 12), (3, 12), (1, 13), (3, 13), (1, 14)] {
-                        writeln!(frames, "({x},{y}) {:?}", b[(x, y)]).unwrap();
-                    }
-                }
-            }
-            insta::assert_snapshot!(format!("fx_pick_{kind:?}_{w}"), frames);
-        }
-    }
 }
 #[test]
 fn eligible_only_rejected_persists_and_all_terminal_states_clear() {

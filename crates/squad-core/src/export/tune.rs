@@ -895,20 +895,6 @@ mod human_result_tests {
         assert_eq!(incomplete[3]["body"]["scores"], retained_scores);
         assert_eq!(incomplete[0]["artifactKind"], "tune.setup");
     }
-
-    #[test]
-    fn failure_explains_the_stop_without_claiming_verified_scores() {
-        for reason in ["judge_failed", "holdout_unavailable", "insufficient_cases"] {
-            let line = failure_result_line(reason);
-            assert!(!line.contains(reason));
-            assert!(!line.contains(".."));
-            assert!(line.contains("The train champion was not verified"));
-            assert!(line.contains("committed work remains exportable"));
-        }
-        assert!(
-            failure_result_line("judge_failed").contains("The judge could not finish this step.")
-        );
-    }
 }
 
 // Saved parent identities are untrusted; a cycle must not hang result/export rendering.

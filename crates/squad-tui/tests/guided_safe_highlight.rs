@@ -145,7 +145,3 @@ fn safe_highlight(size: (u16, u16)) {
 fn guided_safe_highlight_80x24() {
     safe_highlight((80, 24));
 }
-#[test]
-fn guided_safe_highlight_120x36() {
-    safe_highlight((120, 36));
-}

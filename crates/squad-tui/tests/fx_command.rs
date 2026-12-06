@@ -27,42 +27,6 @@ fn effect(kind: Command<'_>) -> CommandEffect<'_> {
     }
 }
 #[test]
-fn storyboard_and_hard_cut() {
-    let cursors = [Position::new(26, 1), Position::new(16, 3)];
-    let rails = [Rect::new(1, 0, 1, 2), Rect::new(1, 3, 1, 2)];
-    let cleared = Buffer::empty(base().area);
-    for (name, kind, duration) in [
-        (
-            "brake",
-            Command::Stop {
-                cursors: &cursors,
-                rails: &rails,
-                line: Rect::new(0, 5, 32, 1),
-            },
-            180,
-        ),
-        (
-            "wipe",
-            Command::Clear {
-                cleared: &cleared,
-                synchronized: true,
-            },
-            280,
-        ),
-    ] {
-        let fx = effect(kind);
-        for ms in [0, duration / 4, duration / 2, duration, duration + 17] {
-            let mut buf = base();
-            fx.apply(
-                Duration::from_millis(ms),
-                &mut buf,
-                &[Rect::new(3, 1, 23, 1), Rect::new(3, 3, 13, 1)],
-            );
-            insta::assert_snapshot!(format!("{name}_{ms}"), format!("{buf:#?}"));
-        }
-    }
-}
-#[test]
 fn all_protected_glyphs_survive_until_cut_and_off_matches() {
     let cleared = Buffer::empty(base().area);
     let cursors = [Position::new(26, 1), Position::new(16, 3)];

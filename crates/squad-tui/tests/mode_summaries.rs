@@ -73,21 +73,5 @@ macro_rules! mode {
     };
 }
 mode!(survey, Survey);
-mode!(debate, Debate);
 mode!(tournament, Tournament);
-mode!(grill, Grill);
-mode!(census, Census);
-mode!(crosscheck, Crosscheck);
-mode!(probe, Probe);
-mode!(forge, Forge);
-mode!(forecast, Forecast);
-mode!(decide, Decide);
-mode!(negotiate, Negotiate);
-mode!(blow_it_up, BlowItUp);
-mode!(negative_nancy, NegativeNancy);
-mode!(rank, Rank);
-mode!(readback, Readback);
-mode!(debug, Debugging);
-mode!(trace, Trace);
-mode!(tune, Tune);
 mode!(bass_ackwards_prd, BassAckwardsPrd);

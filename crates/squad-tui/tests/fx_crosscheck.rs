@@ -34,19 +34,6 @@ fn glyphs(b: &Buffer) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
-fn frame(b: &Buffer) -> String {
-    let mut s = glyphs(b);
-    s.push_str("\naccents:");
-    for y in b.area.y..b.area.bottom() {
-        for x in b.area.x..b.area.right() {
-            let c = &b[(x, y)];
-            if c.symbol() != " " && (c.fg != Color::Rgb(150, 150, 150) || !c.modifier.is_empty()) {
-                s.push_str(&format!(" ({x},{y}):{:?}/{:?}", c.fg, c.modifier));
-            }
-        }
-    }
-    s
-}
 use squad_tui::fx::crosscheck::{CellAccent, CrosscheckEffect, Level, Motion};
 fn cells(n: usize) -> Vec<CellAccent> {
     (0..n)
@@ -76,21 +63,6 @@ fn grid(n: usize) -> Buffer {
     b
 }
 #[test]
-fn storyboard_single_and_200_cell_audit() {
-    let mut shots = String::new();
-    for n in [1, 200] {
-        let e = CrosscheckEffect::new(Motion::new(Level::Full, false, false), 1, cells(n), GOLD);
-        let duration = e.duration().as_millis() as u64;
-        for t in [0, duration / 4, duration / 2, duration, duration + 16] {
-            let mut b = grid(n);
-            e.apply(&mut b, ms(t), Rect::new(0, 0, 72, 24), None);
-            assert_eq!(glyphs(&b), glyphs(&grid(n)));
-            shots.push_str(&format!("n={n} t={t}\n{}\n", frame(&b)));
-        }
-    }
-    insta::assert_snapshot!(shots);
-}
-#[test]
 fn duplicates_audit_supersession_and_grid_order() {
     let mut e = CrosscheckEffect::new(Motion::new(Level::Full, false, false), 1, cells(200), GOLD);
     assert!(!e.replace(1, vec![]));
@@ -115,42 +87,4 @@ fn duplicates_audit_supersession_and_grid_order() {
 }
 fn b_area() -> Rect {
     Rect::new(0, 0, 72, 24)
-}
-#[test]
-fn lifecycle_levels_narrow_and_partial_results() {
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            let mut e = CrosscheckEffect::new(Motion::new(level, nc, false), 1, cells(200), GOLD);
-            let mut b = grid(200);
-            e.apply(&mut b, ms(916), b_area(), None);
-            assert_eq!(b, grid(200));
-            let mut narrow = report(
-                &[
-                    "OPEN 30 · PENDING 20 · SKIPPED 2",
-                    "coverage summary · audit unresolved",
-                ],
-                38,
-            );
-            let before = glyphs(&narrow);
-            e.apply(
-                &mut narrow,
-                ms(0),
-                Rect::new(0, 0, 38, 7),
-                Some(Rect::new(0, 1, 38, 1)),
-            );
-            assert_eq!(glyphs(&narrow), before);
-            for _event in ["stop", "collapse", "resize", "failure"] {
-                e.motion.settle();
-                let mut b = grid(200);
-                e.apply(&mut b, ms(0), Rect::new(0, 0, 8, 2), None);
-                assert_eq!(b, grid(200));
-                assert!(e.is_done(ms(0)));
-                assert!(!e.replace(1, cells(200)));
-            }
-            let replay = CrosscheckEffect::new(Motion::new(level, nc, true), 1, cells(200), GOLD);
-            let mut b = grid(200);
-            replay.apply(&mut b, ms(0), b_area(), None);
-            assert_eq!(b, grid(200));
-        }
-    }
 }

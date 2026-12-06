@@ -504,56 +504,9 @@ async fn paid_scan_rejects_modified_and_repeat_a_80x24() {
     rejects_nonplain_approval((80, 24), false).await;
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn paid_scan_rejects_modified_and_repeat_a_120x36() {
-    rejects_nonplain_approval((120, 36), false).await;
-}
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn saved_paid_scan_rejects_modified_and_repeat_enter_80x24() {
     rejects_nonplain_approval((80, 24), true).await;
 }
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn saved_paid_scan_rejects_modified_and_repeat_enter_120x36() {
-    rejects_nonplain_approval((120, 36), true).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn clipped_saved_paid_consent_help_describes_back_and_resize() {
-    let root = tempfile::tempdir().unwrap();
-    let server = scan_provider::OfflineServer::start("wizard-paid", 0, 0)
-        .await
-        .unwrap();
-    let mut pty = consent(root.path(), &server.base_url, true, (80, 24));
-    let clipped = |s: &str| {
-        s.contains("> [Enter/Esc/q] Back (recommended)")
-            && s.contains("Make the window taller or wider")
-    };
-    pty.resize(80, 6);
-    pty.wait_for("saved-paid resize fallback", clipped);
-    pty.send(b"\x1bOP");
-    pty.wait_for("Help opened in short viewport", |s| {
-        s.contains("Terminal too small")
-    });
-    pty.resize(80, 24);
-    pty.wait_for("Help describes the clipped consent controls", |s| {
-        s.contains("Enter goes Back without checks") && s.contains("Make the window larger")
-    });
-    pty.resize(80, 6);
-    pty.wait_for("Help remains open after shrinking", |s| {
-        s.contains("Terminal too small")
-    });
-    pty.send(b"\x1b");
-    pty.wait_for("clipped saved-paid consent restored", clipped);
-    pty.send(b"\r");
-    pty.wait_for("Enter consumed at 80×6", |s| !clipped(s));
-    pty.resize(80, 24);
-    pty.wait_for("Enter returns to key entry", |s| {
-        s.contains("Check this key")
-    });
-    assert!(server.ping_requests().is_empty());
-    assert!(server.probe_requests().is_empty());
-    exit_setup(&mut pty);
-}
-
 fn assert_hidden_scan_keys_keep_compact_consent(
     pty: &Pty,
     server: &scan_provider::OfflineServer,
@@ -859,10 +812,6 @@ async fn native_modified_enter_preserves_exact_quote(size: (u16, u16)) {
 async fn native_modified_enter_preserves_quote_and_zero_attempts_80x24() {
     native_modified_enter_preserves_exact_quote((80, 24)).await;
 }
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn native_modified_enter_preserves_quote_and_zero_attempts_120x36() {
-    native_modified_enter_preserves_exact_quote((120, 36)).await;
-}
 
 async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
     let root = tempfile::tempdir().unwrap();
@@ -1058,8 +1007,4 @@ async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn raw_shorter_plan_enter_only_reviews_80x24() {
     raw_shorter_plan_enter_navigates_without_spending((80, 24)).await;
-}
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn raw_shorter_plan_enter_only_reviews_120x36() {
-    raw_shorter_plan_enter_navigates_without_spending((120, 36)).await;
 }

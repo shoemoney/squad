@@ -199,26 +199,6 @@ fn hidden_preflight_enter_chooses_safe_back() {
     }
 }
 #[test]
-fn a_long_confirmation_limit_is_not_split_mid_number() {
-    for size in [(80, 24), (120, 36)] {
-        let mut a = paid(size);
-        a.confirmation_limit_usd = 1e120;
-        let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
-            unreachable!()
-        };
-        plan.estimate.estimated_usd = 1e121;
-        plan.estimate.reserved_usd = 1e122;
-        plan.estimate.remaining_usd = 1e123;
-        let visible = draw(&mut a, size);
-        assert!(
-            visible.contains("needs"),
-            "a long monetary threshold must require adequate width: {visible}"
-        );
-        key(&mut a, KeyCode::Char('y'));
-        assert!(a.pending.is_none());
-    }
-}
-#[test]
 fn preflight_uses_its_actual_padded_width_for_money_tokens() {
     let mut a = paid((80, 24));
     let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {

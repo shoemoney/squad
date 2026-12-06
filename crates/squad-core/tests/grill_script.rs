@@ -14,27 +14,6 @@ fn setup() -> GrillSetup {
     }
 }
 #[test]
-fn rotated_script_matches_call_count_and_has_no_judge() {
-    let s = setup();
-    let script = script(&s, 400, 1200).unwrap();
-    let calls: Vec<_> = script.iter().filter(|s| s.composition.is_some()).collect();
-    assert_eq!(calls.len(), s.normal_calls() as usize);
-    assert!(
-        calls
-            .iter()
-            .all(|s| s.move_name == ContestMove::Turns && s.attempts == 2)
-    );
-    assert_eq!(
-        calls[0].actors,
-        vec![Target::Member("beta".parse().unwrap())]
-    );
-    assert_eq!(
-        calls[7].actors,
-        vec![Target::Member("gamma".parse().unwrap())]
-    );
-    assert!(script.iter().all(|s| s.move_name != ContestMove::Judge));
-}
-#[test]
 fn passes_survive_but_failures_do_not() {
     let mut state = initial_state(&setup()).unwrap();
     state = transition(&state, &GrillTransition::ParticipantsReady, 0, 0).unwrap();

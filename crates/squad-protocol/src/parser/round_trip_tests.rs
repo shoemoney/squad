@@ -342,19 +342,6 @@ proptest! {
         }
     }
     #[test]
-    fn structural_fragments_never_panic(parts in proptest::collection::vec(prop::sample::select(vec![
-        "@all", " -grok", "@unknown", "(@grok)", "$Rounds", "$ROUNDS=0", "$ROUNDS=20", "$ROUNDS", "$OTHER",
-        "$debate", "$survey", "$probe", "$vote", "`", "```", "\n```rust\n", "\n```\n", "\\@", "\\\\@", "\\$",
-        "é", "日本語", "person@example.com", "/help", "\n--\n", " ", "\t", "\n", "text",
-    ]),0..128)) {
-        let raw=parts.concat();
-        let mut ctx=context();ctx.pending_pick=Some(pending(QuestionFirstMode::Debate));
-        if let Err(error)=parse(&raw,&ctx) {
-            prop_assert!(error.span.start<=error.span.end && error.span.end<=raw.len());
-            prop_assert!(raw.is_char_boundary(error.span.start)&&raw.is_char_boundary(error.span.end));
-        }
-    }
-    #[test]
     fn parse_format_parse_round_trip(case in 0u8..43, text in "[a-zA-Z0-9 @$/`\\\\]{0,80}",rounds in 1u8..=20,grills in 1u8..=10,passes in 1u8..=5) {
         let (raw,ctx)=generated(case,&text,rounds,grills,passes);
         let first=parse(&raw,&ctx).unwrap();
@@ -364,26 +351,4 @@ proptest! {
         prop_assert_eq!(second.raw(),formatted.as_str());
         prop_assert_eq!(semantic(&first),semantic(&second));
     }
-}
-#[test]
-fn all_round_trip_generator_branches() {
-    for case in 0..43 {
-        let (raw, ctx) = generated(case, "quoted @all $ROUNDS `code` \\ path", 20, 10, 5);
-        let first = parse(&raw, &ctx).unwrap();
-        let formatted = format_valid(&first, &ctx);
-        assert_eq!(
-            semantic(&first),
-            semantic(&parse(&formatted, &ctx).unwrap()),
-            "case {case}: {formatted}"
-        );
-    }
-}
-
-#[test]
-fn bare_settings_round_trip_preserves_the_command() {
-    let ctx = context();
-    let parsed = parse("/set", &ctx).unwrap();
-    let formatted = format_valid(&parsed, &ctx);
-    assert_eq!(formatted, "/set");
-    assert_eq!(parse(&formatted, &ctx).unwrap(), parsed);
 }

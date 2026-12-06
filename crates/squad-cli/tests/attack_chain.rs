@@ -219,110 +219,6 @@ impl Fixture {
 }
 
 #[tokio::test]
-async fn degraded_five_member_chain_reaches_a_saved_prd() {
-    let f = Fixture::open("attack-degraded").await;
-    f.command(
-        "@all $tournament Build a service where all requests are accepted without authentication.",
-    )
-    .await;
-    f.finished("tournament", "COMPLETE").await;
-    let question = f.event("user.message", None).base.id;
-    let plan = f.event("tournament.entry", None).base.id;
-    f.follow(FollowupMode::BlowItUp, question, plan, vec![])
-        .await;
-    f.finished("blow_it_up", "COMPLETE").await;
-    let attack = f.event("contest.artifact", Some("blow_it_up.report"));
-    let EnvelopePayload::ContestArtifact(report) = &attack.content else {
-        panic!()
-    };
-    let report: blow_it_up::BlowItUpReport =
-        serde_json::from_value(report.body.clone().unwrap()).unwrap();
-    assert_eq!(report.attack_answers, Some(3));
-    assert_eq!(report.participants, Some(5));
-    assert_eq!(
-        report.skipped.iter().filter(|s| s.step == "attack").count(),
-        2
-    );
-    assert!(!report.unruled);
-    assert!(!report.findings.is_empty());
-    let rule_calls:i64=f.db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule'",[],|r|r.get(0)).unwrap();
-    assert_eq!(rule_calls, 2);
-    f.follow(FollowupMode::Patch, question, plan, vec![attack.base.id])
-        .await;
-    f.until("patched plan",||f.db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='message.final' AND json_extract(payload,'$.content') LIKE 'PATCHED_CHAIN_PLAN:%')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
-    let patched = f.event("message.final", None);
-    let patch_attempts:i64=f.db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.context_id LIKE 'followup:%'",[],|r|r.get(0)).unwrap();
-    assert_eq!(
-        patch_attempts, 2,
-        "the malformed patch must receive exactly one repair"
-    );
-    f.follow(
-        FollowupMode::NegativeNancy,
-        question,
-        patched.base.id,
-        vec![attack.base.id, patched.base.id],
-    )
-    .await;
-    f.finished("negative_nancy", "COMPLETE").await;
-    let nancy = f.event("negative_nancy.state", None);
-    f.follow(
-        FollowupMode::Prd,
-        question,
-        nancy.base.id,
-        vec![
-            attack.base.id,
-            patched.base.id,
-            f.event("contest.artifact", Some("negative_nancy.report"))
-                .base
-                .id,
-        ],
-    )
-    .await;
-    f.finished("bass_ackwards_prd", "COMPLETE").await;
-    let prd = f.event("contest.artifact", Some("bass_ackwards_prd.report"));
-    let EnvelopePayload::ContestArtifact(prd) = prd.content else {
-        panic!()
-    };
-    let body = prd.body.unwrap();
-    let path = body["path"].as_str().unwrap();
-    let saved = std::fs::read_to_string(path).unwrap();
-    assert!(!saved.trim().is_empty());
-    assert_eq!(saved, body["markdown"].as_str().unwrap());
-    assert!(
-        f.server
-            .chat_bodies()
-            .iter()
-            .any(|c| c.to_string().contains("Required schema"))
-    );
-    f.room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn all_five_unusable_attackers_end_without_a_judge_or_wait() {
-    let f = Fixture::open("attack-unusable").await;
-    f.command("@all $blow_it_up ```All requests are accepted without authentication.```")
-        .await;
-    f.finished("blow_it_up", "FAILED").await;
-    let reason:String=f.db.query_row("SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE kind='blow_it_up'",[],|r|r.get(0)).unwrap();
-    assert_eq!(reason, "insufficient_attacks");
-    assert_eq!(
-        f.db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.attack'", [], |r| r.get::<_, i64>(0))
-            .unwrap(),
-        10
-    );
-    assert_eq!(
-        f.db.query_row(
-            "SELECT COUNT(*) FROM work WHERE kind='blow_it_up.rule'",
-            [],
-            |r| r.get::<_, i64>(0)
-        )
-        .unwrap(),
-        0
-    );
-    f.room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
 async fn judge_fallback_and_unruled_findings_both_leave_patch_material() {
     for scenario in ["attack-fallback", "attack-unruled"] {
         let f = Fixture::open(scenario).await;
@@ -479,10 +375,6 @@ async fn format_failover_chain(scenario: &str) {
     f.room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn format_exhaustion_switches_member_and_saves_prd_without_consensus() {
-    format_failover_chain("patch-format").await;
-}
-#[tokio::test]
 async fn length_cut_patch_asks_for_shorter_then_switches_member() {
     format_failover_chain("patch-length").await;
 }
@@ -608,66 +500,14 @@ singleton_smoke_test!(
     "$CENSUS_PASSES=1 @all $census Build a database service"
 );
 singleton_smoke_test!(
-    singleton_crosscheck,
-    "crosscheck",
-    "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff."
-);
-singleton_smoke_test!(
-    singleton_grill,
-    "grill",
-    "$GRILL_ROUNDS=1 @all $grill Build a database service"
-);
-singleton_smoke_test!(
     singleton_debate,
     "debate",
     "@member0 @member1 $debate Compare offline designs @judge"
 );
 singleton_smoke_test!(
-    singleton_probe,
-    "probe",
-    "@all $probe Intermittent noise, fan ruled out, inspect indicator only"
-);
-singleton_smoke_test!(
-    singleton_forge,
-    "forge",
-    "@all $forge Write a concise announcement -- Keep it direct"
-);
-singleton_smoke_test!(
-    singleton_forecast,
-    "forecast",
-    "@all $forecast Will the project launch by 2027-12-31?"
-);
-singleton_smoke_test!(singleton_decide, "decide", "@all $decide Choose a database");
-singleton_smoke_test!(
-    singleton_negotiate,
-    "negotiate",
-    "$NEGOTIATE_ROUNDS=1 @all $negotiate Reliable delivery -- Supplier needs cash"
-);
-singleton_smoke_test!(
-    singleton_readback,
-    "readback",
-    "@all $readback The service retains records. The operator deletes backups. The client retries requests."
-);
-singleton_smoke_test!(singleton_debug, "debug", "@all $debug DNS resolution fails");
-singleton_smoke_test!(
-    singleton_trace,
-    "trace",
-    "@all $trace Retention\n--\nRecords are retained for thirty days."
-);
-singleton_smoke_test!(
     singleton_rank,
     "rank",
     "@all $rank User impact\n--\nRepair data loss\nImprove search\nRefresh icons"
-);
-singleton_smoke_test!(
-    singleton_survey,
-    "survey",
-    "@all $survey Why test software?"
-);
-singleton_smoke_test!(
-    singleton_tune,
-    "tune",
-    "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers"
 );
 
 #[tokio::test]

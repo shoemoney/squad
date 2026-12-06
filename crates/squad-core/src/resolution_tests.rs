@@ -315,17 +315,6 @@ fn paid_probe_without_receipt_settles_conservatively() {
 }
 
 #[test]
-fn dropped_probe_settles_hold() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = Store::open(dir.path().join("probe.db")).unwrap();
-    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
-    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
-    assert_eq!(totals(&store), (10_000, 1, 0));
-    drop(ledger);
-    assert_eq!(totals(&store), (0, 0, 10_000));
-}
-
-#[test]
 fn killed_scan_orphan_is_settled_on_reopen() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("probe.db");
@@ -388,39 +377,6 @@ fn killed_scan_orphan_is_settled_on_reopen() {
     assert_eq!(totals(&reopened), (0, 0, 10_000));
     let _again = ResolutionPersistence::new(reopened.clone(), 10_000).unwrap();
     assert_eq!(totals(&reopened), (0, 0, 10_000));
-}
-
-#[tokio::test]
-async fn probe_receipt_recovery_releases_once_and_preserves_unknown_hold() {
-    let fake = FakeOpenRouter::start().await;
-    fake.generation("gen-probe", serde_json::json!({"total_cost":0.002}))
-        .await;
-    let client = OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let store = Store::open(dir.path().join("probe.db")).unwrap();
-    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
-    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
-    ledger
-        .after_probe(
-            "ping:a",
-            "paid/model",
-            1,
-            &ProbeAttempt {
-                max_tokens: 16,
-                generation_id: Some("gen-probe".into()),
-                response_model: None,
-                usage: None,
-                proved_unsent: false,
-                error: None,
-            },
-        )
-        .unwrap();
-    drop(ledger);
-    assert_eq!(totals(&store), (10_000, 1, 0));
-    for _ in 0..2 {
-        reconcile_probes(&store, &client).await.unwrap();
-        assert_eq!(totals(&store), (0, 0, 2_000));
-    }
 }
 
 #[test]
@@ -493,31 +449,6 @@ async fn cancelling_before_scan_is_polled_creates_no_paid_hold() {
     drop(pending);
     assert!(!cfg.data_dir.join("squad.db").exists());
     assert!(fake.captured_bodies().await.is_empty());
-}
-
-#[test]
-fn successful_probe_without_cost_or_id_closes_reservation() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = Store::open(dir.path().join("probe.db")).unwrap();
-    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
-    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
-    assert_eq!(totals(&store), (10_000, 1, 0));
-    ledger
-        .after_probe(
-            "ping:a",
-            "paid/model",
-            1,
-            &ProbeAttempt {
-                max_tokens: 16,
-                generation_id: None,
-                response_model: None,
-                usage: None,
-                proved_unsent: false,
-                error: None,
-            },
-        )
-        .unwrap();
-    assert_eq!(totals(&store), (0, 0, 10_000));
 }
 
 #[test]

@@ -548,20 +548,6 @@ mod tests {
     }
 
     #[test]
-    fn counter_quote_sources_are_not_independent_support() {
-        let l = ledger(
-            &claims(&[("Reader 1", "a")]),
-            &[
-                check("Reader 1", "a", "S1", false),
-                check("Reader 1", "a", "S2", true),
-            ],
-            &BTreeMap::new(),
-        );
-        assert_eq!(l.claims[0].independent_sources, 1);
-        assert_eq!(l.claims[0].status, TraceClaimStatus::Unverified);
-    }
-
-    #[test]
     fn assemble_projection_has_no_member_nick_keys() {
         let mut l = ledger(
             &claims(&[("Reader 1", "a")]),

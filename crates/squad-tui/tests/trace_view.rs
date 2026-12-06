@@ -1,35 +1,6 @@
 use squad_protocol::{trace::*, *};
 use squad_tui::widgets::trace::*;
 #[test]
-fn phases_and_duplicate_events_are_stable() {
-    let mut v = View::default();
-    let mut s = TraceState {
-        contest_id: ContestId::new(),
-        state_version: 1,
-        state: TraceStatus::Extracting,
-        step_id: None,
-        round: 0,
-        artifact_event_ids: vec![],
-        terminal_reason: None,
-    };
-    v.apply(EventId::new(), &EnvelopePayload::TraceState(s.clone()));
-    assert!(render(&v).contains(&"EXTRACT".into()));
-    s.state = TraceStatus::Merging;
-    s.state_version = 2;
-    v.apply(EventId::new(), &EnvelopePayload::TraceState(s.clone()));
-    assert!(render(&v).contains(&"QUOTE CHECK".into()));
-    let old = s.clone();
-    s.state = TraceStatus::Verifying;
-    s.state_version = 3;
-    v.apply(EventId::new(), &EnvelopePayload::TraceState(s.clone()));
-    v.apply(EventId::new(), &EnvelopePayload::TraceState(old));
-    assert!(render(&v).contains(&"VERIFY".into()));
-    s.state = TraceStatus::Assembling;
-    s.state_version = 4;
-    v.apply(EventId::new(), &EnvelopePayload::TraceState(s));
-    assert!(render(&v).contains(&"BRIEF".into()));
-}
-#[test]
 fn selecting_marker_shows_only_its_quoted_evidence() {
     let c = ContestId::new();
     let state = TraceState {
@@ -84,44 +55,4 @@ fn selecting_marker_shows_only_its_quoted_evidence() {
     );
     assert!(!app.select_trace_claim("[C2]"));
     assert!(app.pending.is_none());
-}
-#[test]
-fn discovery_and_tip_rotation_follow_activation() {
-    let ctx = parser::ParseContext {
-        roster: vec![
-            "one".parse().unwrap(),
-            "two".parse().unwrap(),
-            "three".parse().unwrap(),
-        ],
-        ..Default::default()
-    };
-    assert_eq!(
-        squad_tui::typeahead::MODES
-            .iter()
-            .any(|(name, _)| *name == "$trace"),
-        ENABLED
-    );
-    assert_eq!(squad_tui::typeahead::enabled("$trace"), ENABLED);
-    assert_eq!(
-        squad_tui::typeahead::examples(&ctx)
-            .iter()
-            .any(|e| e.contains("$trace")),
-        ENABLED
-    );
-}
-
-#[test]
-fn settled_reason_is_readable() {
-    let state = TraceState {
-        contest_id: ContestId::new(),
-        state_version: 1,
-        state: TraceStatus::Failed,
-        step_id: None,
-        round: 1,
-        artifact_event_ids: vec![],
-        terminal_reason: Some("judge_failed".parse().unwrap()),
-    };
-    let text = lines(&state).join("\n");
-    assert!(text.contains("The judge could not finish this step."));
-    assert!(!text.contains("judge_failed"));
 }

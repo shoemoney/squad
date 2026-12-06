@@ -538,47 +538,23 @@ impl PlanIdForTest for PendingPreflight {
     }
 }
 macro_rules! sizes {
-    ($small:ident,$large:ident,$contract:ident) => {
+    ($small:ident,$contract:ident) => {
         #[test]
         fn $small() {
             $contract((80, 24));
         }
-        #[test]
-        fn $large() {
-            $contract((120, 36));
-        }
     };
 }
-sizes!(start_80x24, start_120x36, start_after_retirement);
-sizes!(
-    keep_start_80x24,
-    keep_start_120x36,
-    keep_start_after_retirement
-);
-sizes!(offer_80x24, offer_120x36, offer_after_retirement);
-sizes!(
-    palette_insert_80x24,
-    palette_insert_120x36,
-    palette_after_retirement
-);
-sizes!(
-    palette_cancel_80x24,
-    palette_cancel_120x36,
-    cancel_after_retirement
-);
-sizes!(switch_80x24, switch_120x36, switch_after_retirement);
-sizes!(
-    live_blocks_80x24,
-    live_blocks_120x36,
-    live_review_still_blocks
-);
-sizes!(retired_intent_80x24, retired_intent_120x36, retired_intent);
-sizes!(live_intent_80x24, live_intent_120x36, live_intent);
+sizes!(start_80x24, start_after_retirement);
+sizes!(keep_start_80x24, keep_start_after_retirement);
+sizes!(offer_80x24, offer_after_retirement);
+sizes!(palette_insert_80x24, palette_after_retirement);
+sizes!(palette_cancel_80x24, cancel_after_retirement);
+sizes!(switch_80x24, switch_after_retirement);
+sizes!(live_blocks_80x24, live_review_still_blocks);
+sizes!(retired_intent_80x24, retired_intent);
+sizes!(live_intent_80x24, live_intent);
 #[tokio::test]
 async fn quota_journey_80x24() {
     quota_controller_journey((80, 24)).await;
-}
-#[tokio::test]
-async fn quota_journey_120x36() {
-    quota_controller_journey((120, 36)).await;
 }

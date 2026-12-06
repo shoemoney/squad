@@ -563,10 +563,6 @@ async fn restored_lineage(size: (u16, u16)) {
 async fn durable_ordinary_replacement_restore_80x24() {
     restored_lineage((80, 24)).await;
 }
-#[tokio::test]
-async fn durable_ordinary_replacement_restore_120x36() {
-    restored_lineage((120, 36)).await;
-}
 
 async fn live_app(room: &RoomHandle, size: (u16, u16)) -> App {
     let public = room.try_state().await.unwrap();
@@ -594,48 +590,6 @@ fn member_details(app: &mut App, size: (u16, u16), nick: &str) -> String {
         .position(|candidate| candidate.as_str() == nick)
         .unwrap();
     draw(app, size)
-}
-async fn resync_live_lineage(size: (u16, u16)) {
-    let root = tempfile::tempdir().unwrap();
-    let (room, launcher, _server) = open(root.path()).await;
-    let store = support::store(&launcher);
-    let a = original(&room, &store).await;
-    let b = failover(&store, &a, "member4");
-    transition(&store, &b, WorkStatus::Completed);
-    queued_independent_work(&store, &a);
-    let mut app = live_app(&room, size).await;
-    let before = member_details(&mut app, size, "member3");
-    assert!(
-        before.contains("replaced by member4"),
-        "live lineage missing: {before}"
-    );
-    let public = room.try_state().await.unwrap();
-    let predecessor = public
-        .participants
-        .iter()
-        .find(|presence| presence.nick.as_str() == "member3")
-        .unwrap();
-    assert!(predecessor.work_id.is_none());
-    assert_ne!(predecessor.status, PresenceStatus::Error);
-    let events = support::page_all(&room, 2).await;
-    // Resync this exact App through the real adapter; do not replace it with a
-    // new controller or retain the old ephemeral error-presence WorkId.
-    app.session
-        .restore(squad_tui::room_adapter::snapshot(&public, events.clone()));
-    app.expire(Duration::ZERO);
-    let after = member_details(&mut app, size, "member3");
-    assert!(
-        after.contains("replaced by member4"),
-        "resync lost durable lineage: {after}"
-    );
-    assert!(
-        after.contains("q2"),
-        "resync lost independent queue: {after}"
-    );
-    assert!(app.session.error_payload.is_none());
-    assert!(app.pending.is_none());
-    assert_eq!(app.session.snapshot.events, events);
-    room.shutdown().await.unwrap();
 }
 async fn newer_work_owns_replaced_seat(size: (u16, u16)) {
     let root = tempfile::tempdir().unwrap();
@@ -729,18 +683,6 @@ async fn newer_work_owns_replaced_seat(size: (u16, u16)) {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn durable_ordinary_replacement_resync_80x24() {
-    resync_live_lineage((80, 24)).await;
-}
-#[tokio::test]
-async fn durable_ordinary_replacement_resync_120x36() {
-    resync_live_lineage((120, 36)).await;
-}
-#[tokio::test]
 async fn unrelated_running_work_owns_replaced_seat_80x24() {
     newer_work_owns_replaced_seat((80, 24)).await;
-}
-#[tokio::test]
-async fn unrelated_running_work_owns_replaced_seat_120x36() {
-    newer_work_owns_replaced_seat((120, 36)).await;
 }

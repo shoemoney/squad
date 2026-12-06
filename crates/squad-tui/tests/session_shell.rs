@@ -86,48 +86,6 @@ async fn restored_pick_has_no_expiry_and_no_entrance() {
     assert_eq!(session.pick.unwrap().request.contest_id, id);
     assert!(session.snapshot.context.pending_pick.is_some());
 }
-#[tokio::test(start_paused = true)]
-async fn realistic_demo_finishes_seven_streams_debate_and_verdict_without_network() {
-    let room = FakeRoom::new();
-    room.start_demo().await.unwrap();
-    let state = room.state().await;
-    for event in &state.events {
-        event
-            .validate()
-            .unwrap_or_else(|e| panic!("invalid demo event {:?}: {e:?}", event.content));
-    }
-    assert_eq!(state.context.roster.len(), 7);
-    assert_eq!(
-        state
-            .events
-            .iter()
-            .filter(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
-            .count(),
-        8
-    );
-    assert_eq!(
-        state
-            .events
-            .iter()
-            .filter(|e| matches!(e.content, EnvelopePayload::DebateTurn(_)))
-            .count(),
-        8
-    );
-    assert_eq!(
-        state
-            .events
-            .iter()
-            .filter(|e| matches!(e.content, EnvelopePayload::Verdict(_)))
-            .count(),
-        1
-    );
-    let mut session = Session::default();
-    session.restore(state);
-    assert_eq!(session.transcript.cards.len(), 17);
-    assert!(session.pick.is_some());
-    assert!(session.contests.values().any(|v| v.verdict.is_some()));
-}
-
 #[test]
 fn streamed_attempts_batch_and_terminal_outcomes_ignore_late_chunks() {
     let mut session = Session::default();

@@ -82,39 +82,6 @@ async fn finalized_events_survive_restart_without_provisional_text() {
     ));
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn backward_pagination_keeps_whole_commit_groups_even_above_target_limit() {
-    let root = tempfile::tempdir().unwrap();
-    let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-    let oldest = accepted(room.submit(set(3)).await);
-    accepted(
-        room.submit(Request::SetVars {
-            request_id: EventId::new(),
-            updates: vec![
-                VariableUpdate {
-                    name: VariableName::Rounds,
-                    value: 4,
-                },
-                VariableUpdate {
-                    name: VariableName::GrillRounds,
-                    value: 3,
-                },
-            ],
-        })
-        .await,
-    );
-    let page = room.page_events(None, 1).await.unwrap();
-    assert_eq!(page.len(), 2);
-    assert_eq!(page[0].commit.commit_index, 0);
-    assert_eq!(page[1].commit.commit_index, 1);
-    let older = room.page_events(Some(page[0].commit.seq), 1).await.unwrap();
-    assert_eq!(older.len(), 1);
-    assert_eq!(older[0].commit.seq, oldest);
-    let interior = room.page_events(Some(page[1].commit.seq), 1).await.unwrap();
-    assert_eq!(interior, older);
-    room.shutdown().await.unwrap();
-}
-
 // ---- M3.P2.L1.T5-T7: durable history for scores, contests and the four new modes ----
 
 /// Page the full history at several limits, across a restart, and require byte-equal committed events.

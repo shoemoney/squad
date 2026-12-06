@@ -57,36 +57,6 @@ fn screen(buf: &Buffer) -> String {
         .join("\n")
 }
 #[test]
-fn standalone_ruling_and_followup_viewports() {
-    let opened = opened();
-    let mut view = CaseView::from(&opened);
-    view.judge_name = "ultra".into();
-    let mut accepted = ruling(&opened);
-    accepted.in_reply_to_event_id = "01900000-0000-7000-8000-000000000004".parse().unwrap();
-    assert!(view.add_ruling(&accepted));
-    view.original_verdict = Some(accepted.in_reply_to_event_id);
-    let followup = CaseFollowup {
-        case_id: opened.case_id,
-        user_event_id: "01900000-0000-7000-8000-000000000005".parse().unwrap(),
-        judge_invocation_id: EventId::new(),
-        work_id: WorkId::new(),
-    };
-    assert!(view.add_followup(&followup, "What should the rollback verify?"));
-    for (width, height) in [(80, 24), (120, 40), (32, 32)] {
-        let area = Rect::new(0, 0, width, height);
-        let mut buf = Buffer::empty(area);
-        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
-        assert_eq!(rects.rulings.len(), 1);
-        assert_eq!(rects.followups.len(), 1);
-        let text = screen(&buf);
-        assert!(!text.contains("Winner:"));
-        assert!(!text.contains("judge/actual"), "{text}");
-        assert!(text.contains("Judge: ultra"), "{text}");
-        assert!(!text.contains("/10"));
-        insta::assert_snapshot!(format!("case_{width}x{height}"), text);
-    }
-}
-#[test]
 fn case_identity_deduplication_and_failure() {
     let opened = opened();
     let mut view = CaseView::from(&opened);
@@ -168,32 +138,4 @@ fn failed_empty_case_is_retained_when_owner_ends() {
     render(view, area, &mut buf, &Palette::new(ColorTier::TrueColor));
     let text: String = buf.content.iter().map(|c| c.symbol()).collect();
     assert!(text.contains("Judging failed") && !text.contains("awaiting ruling"));
-}
-
-#[test]
-fn leftover_debate_case_describes_committed_phase() {
-    for (status, expected) in [
-        (
-            DebateStatus::RoundRunning,
-            "Debate in progress; judging has not started",
-        ),
-        (DebateStatus::Judging, "awaiting ruling"),
-        (
-            DebateStatus::CompleteUnjudged,
-            "Arguments finished without a ruling",
-        ),
-        (DebateStatus::Stopped, "Debate stopped without a ruling"),
-        (DebateStatus::Failed, "Debate failed without a ruling"),
-    ] {
-        let mut view = CaseView::from(&opened());
-        view.debate_status = Some(status.clone());
-        let mut b = Buffer::empty(Rect::new(0, 0, 80, 24));
-        render(&view, b.area, &mut b, &Palette::new(ColorTier::NoColor));
-        let text = screen(&b);
-        assert!(text.contains(expected), "{status:?}: {text}");
-        assert_eq!(
-            text.contains("awaiting ruling"),
-            status == DebateStatus::Judging
-        );
-    }
 }

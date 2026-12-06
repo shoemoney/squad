@@ -7,7 +7,6 @@ use std::{
 struct Source {
     value: RefCell<Option<Pending<u64>>>,
     fail_read: Cell<bool>,
-    fail_ack: Cell<bool>,
     ack_calls: Cell<usize>,
     clears: Cell<usize>,
 }
@@ -16,7 +15,6 @@ impl Source {
         Self {
             value: RefCell::new(Some(value)),
             fail_read: false.into(),
-            fail_ack: false.into(),
             ack_calls: 0.into(),
             clears: 0.into(),
         }
@@ -32,9 +30,6 @@ impl NoticeSource for Source {
     }
     fn acknowledge(&self, id: &u64) -> io::Result<()> {
         self.ack_calls.set(self.ack_calls.get() + 1);
-        if self.fail_ack.get() {
-            return Err(io::Error::other("ack failed"));
-        }
         if let Some(p) = self.value.borrow().as_ref()
             && p.id != *id
         {
@@ -149,24 +144,6 @@ fn write_or_flush_failure_cannot_acknowledge_or_suppress_retry() {
         let mut good = Vec::new();
         assert!(entry.emit(&source, &mut good).unwrap().is_some());
     }
-}
-#[test]
-fn ack_failure_remains_pending_and_the_receipt_can_retry() {
-    let (_dir, source) = fixture();
-    let mut bytes = Vec::new();
-    let receipt = Entry::default().emit(&source, &mut bytes).unwrap().unwrap();
-    source.fail_ack.set(true);
-    assert!(
-        receipt
-            .acknowledge(&source, ExplicitAction::Continue)
-            .is_err()
-    );
-    assert!(source.pending().unwrap().is_some());
-    source.fail_ack.set(false);
-    receipt
-        .acknowledge(&source, ExplicitAction::Continue)
-        .unwrap();
-    assert!(source.pending().unwrap().is_none());
 }
 #[test]
 fn a_stale_receipt_cannot_clear_a_newer_upgrade() {

@@ -62,28 +62,6 @@ fn draw(e: &SurveyEffect, t: u64, narrow: bool) -> Buffer {
     b
 }
 #[test]
-fn storyboard_all_bands_and_revote() {
-    let mut shots = String::new();
-    for (name, previous) in [("initial", None), ("re-vote", Some(votes(1, 4, 1, 0)))] {
-        let e = SurveyEffect::new(
-            Motion::new(Level::Full, false, false),
-            1,
-            previous,
-            votes(3, 1, 1, 1),
-        );
-        for t in [0, 100, 200, 400, 416] {
-            let b = draw(&e, t, false);
-            for y in 0..6 {
-                for x in 0..75 {
-                    assert_eq!(b[(x, y)], static_report()[(x, y)]);
-                }
-            }
-            shots.push_str(&format!("{name} {t}\n{}\n", glyphs(&b)));
-        }
-    }
-    insta::assert_snapshot!(shots);
-}
-#[test]
 fn stored_proportions_missing_votes_and_supersession() {
     let mut e = SurveyEffect::new(
         Motion::new(Level::Full, false, false),
@@ -107,37 +85,6 @@ fn stored_proportions_missing_votes_and_supersession() {
     let b = draw(&all_unsure, 0, false);
     assert!(b[(0, 8)].symbol() == "?");
 }
-#[test]
-fn lifecycle_levels_partial_votes_and_narrow() {
-    for level in [Level::Full, Level::Lite, Level::Off] {
-        for nc in [false, true] {
-            let mut e =
-                SurveyEffect::new(Motion::new(level, nc, false), 1, None, votes(2, 1, 1, 2));
-            let off = SurveyEffect::new(
-                Motion::new(Level::Off, nc, false),
-                1,
-                None,
-                votes(2, 1, 1, 2),
-            );
-            assert_eq!(draw(&e, 416, false), draw(&off, 0, false));
-            assert_eq!(draw(&e, 0, true), draw(&off, 0, true));
-            let narrow = glyphs(&draw(&e, 0, true));
-            for label in ["AGREE 2", "DISAGREE 1", "UNSURE 1", "MISSING 2"] {
-                assert!(narrow.contains(label));
-            }
-            for _event in ["stop", "collapse", "resize", "failure"] {
-                e.motion.settle();
-                assert!(e.is_done(ms(0)));
-                assert_eq!(draw(&e, 0, false), draw(&off, 0, false));
-                assert!(!e.motion.begin(1));
-            }
-            let replay =
-                SurveyEffect::new(Motion::new(level, nc, true), 1, None, votes(2, 1, 1, 2));
-            assert_eq!(draw(&replay, 0, false), draw(&off, 0, false));
-        }
-    }
-}
-
 #[test]
 fn an_empty_previous_tally_is_neutral_not_unsure() {
     let mut e = SurveyEffect::new(

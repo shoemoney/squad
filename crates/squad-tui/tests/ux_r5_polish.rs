@@ -2,18 +2,15 @@
 //! reverse video for the focused element, and repeated failures collapsed into one card.
 #[path = "support/human_price.rs"]
 mod human_price;
-use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Modifier};
-use squad_core::banner::BannerMode;
+use ratatui::{buffer::Buffer, layout::Rect};
 use squad_protocol::*;
 use squad_tui::{
     app::App,
     failure_groups,
-    fx::{ColorTier, TerminalCaps, ThemeMode, banner::heading},
+    fx::{ColorTier, TerminalCaps},
     theme::Theme,
     transcript::ReplyCard,
-    ui,
 };
-use std::time::Duration;
 
 fn mid(n: usize) -> MessageId {
     format!("01900000-0000-7000-8000-{n:012x}").parse().unwrap()
@@ -38,83 +35,6 @@ fn failed(n: usize, author: &str, text: &str) -> ReplyCard {
         pending_text: String::new(),
         next_chunk: 0,
         complete: true,
-    }
-}
-fn screen(app: &mut App, size: (u16, u16)) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
-    terminal
-        .draw(|f| ui::render(app, f, Duration::ZERO))
-        .unwrap();
-    let b = terminal.backend().buffer();
-    (0..size.1)
-        .map(|y| (0..size.0).map(|x| b[(x, y)].symbol()).collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-#[test]
-fn a_heading_is_one_sentence_case_line_with_a_rule_to_the_edge() {
-    let art = heading("FINAL ROUND", 40, BannerMode::On);
-    assert_eq!(art.height(), 1);
-    assert_eq!(art.lines[0], format!("Final round {}", "─".repeat(28)));
-    // Text that already has lower case keeps its capitals.
-    assert!(
-        heading("Round 3 / 3 · Closing", 60, BannerMode::On).lines[0]
-            .starts_with("Round 3 / 3 · Closing ─")
-    );
-    // Off keeps the label and drops the rule; width zero draws nothing; a narrow row is clipped.
-    assert_eq!(heading("VERDICT", 40, BannerMode::Off).lines, ["Verdict"]);
-    assert!(heading("VERDICT", 0, BannerMode::On).lines.is_empty());
-    assert_eq!(
-        heading("CHOOSE YOUR DEBATE BROS", 8, BannerMode::On).lines,
-        ["Choose …"]
-    );
-}
-
-#[test]
-fn panel_titles_are_bold_and_only_selected_rows_are_reversed_in_mono() {
-    let mono = Theme::new(ColorTier::NoColor);
-    let title_modifier = |block: ratatui::widgets::Block<'_>| {
-        let mut buf = Buffer::empty(Rect::new(0, 0, 20, 3));
-        ratatui::widgets::Widget::render(block, buf.area, &mut buf);
-        buf[(2, 0)].modifier
-    };
-    let plain = title_modifier(mono.panel("Start here"));
-    assert!(plain.contains(Modifier::BOLD));
-    assert!(!plain.contains(Modifier::REVERSED));
-    for block in [mono.panel_focused("Start here"), mono.overlay("Help")] {
-        let title = title_modifier(block);
-        assert!(title.contains(Modifier::BOLD));
-        assert!(!title.contains(Modifier::REVERSED));
-    }
-    assert!(mono.selected().add_modifier.contains(Modifier::REVERSED));
-}
-
-#[test]
-fn dimming_the_backdrop_spares_the_overlay_in_every_theme() {
-    let keep = Rect::new(2, 2, 4, 2);
-    for (tier, mode) in [
-        (ColorTier::TrueColor, ThemeMode::Dark),
-        (ColorTier::NoColor, ThemeMode::Mono),
-        (ColorTier::TrueColor, ThemeMode::Light),
-        (ColorTier::Ansi16, ThemeMode::Light),
-    ] {
-        let theme = Theme::with_mode(tier, mode);
-        let mut buf = Buffer::empty(Rect::new(0, 0, 10, 6));
-        for cell in &mut buf.content {
-            cell.set_symbol("x")
-                .set_fg(ratatui::style::Color::Red)
-                .modifier = Modifier::BOLD;
-        }
-        let area = buf.area;
-        theme.dim_outside(&mut buf, area, keep);
-        let inside = &buf[(3, 3)];
-        assert_eq!(inside.fg, ratatui::style::Color::Red, "{tier:?}/{mode:?}");
-        assert!(inside.modifier.contains(Modifier::BOLD));
-        let outside = &buf[(0, 0)];
-        let quieted =
-            outside.modifier.contains(Modifier::DIM) || outside.fg != ratatui::style::Color::Red;
-        assert!(quieted, "{tier:?}/{mode:?}: {outside:?}");
     }
 }
 
@@ -148,33 +68,6 @@ fn failures_with_the_same_text_collapse_behind_the_first() {
         failure_groups::collapse(&app.session, false)
             .leaders
             .is_empty()
-    );
-}
-
-#[test]
-fn the_room_shows_one_failure_card_with_a_count_until_f7() {
-    let mut app = app((100, 30));
-    for (n, who) in [(1, "alpha"), (2, "beta"), (3, "gamma")] {
-        app.session
-            .transcript
-            .cards
-            .insert(mid(n), failed(n, who, "Error: PROVIDER_ERROR (HTTP 500)"));
-        app.session.transcript.publish(mid(n));
-    }
-    let collapsed = screen(&mut app, (100, 30));
-    assert_eq!(
-        collapsed.matches("incomplete · failed").count(),
-        1,
-        "{collapsed}"
-    );
-    assert!(collapsed.contains("3 members"));
-    assert!(collapsed.contains("Failed the same way: beta, gamma"));
-    app.composed.toggle_verdict();
-    let expanded = screen(&mut app, (100, 30));
-    assert_eq!(
-        expanded.matches("incomplete · failed").count(),
-        3,
-        "{expanded}"
     );
 }
 

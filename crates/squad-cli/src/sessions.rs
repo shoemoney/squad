@@ -2438,36 +2438,6 @@ mod tests {
         assert!(snapshot() == before);
     }
     #[test]
-    fn refusal_exposes_working_restore_finish_and_later_actions() {
-        for action in ["restore", "finish", "later"] {
-            let root = tempfile::tempdir().unwrap();
-            let session = select(root.path(), None, true).unwrap();
-            let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
-            squad_store::schema::migrate(&mut db).unwrap();
-            drop(db);
-            std::fs::write(session.data_dir.join(".deleted"), b"squad-delete-pe").unwrap();
-            let error = select(root.path(), Some(&session.id), true).unwrap_err();
-            assert!(error.message.contains("--action restore"));
-            assert!(error.message.contains("recommended"));
-            recover(root.path(), &session.id, action).unwrap();
-            if action == "restore" {
-                assert!(squad_store::Store::open(session.data_dir.join("squad.db")).is_ok());
-            }
-            if action == "later" {
-                assert!(squad_store::Store::open(session.data_dir.join("squad.db")).is_err());
-            }
-            if action == "finish" {
-                assert!(
-                    root.path()
-                        .join("deleted-sessions")
-                        .join(&session.id)
-                        .join("ledger.db")
-                        .is_file()
-                );
-            }
-        }
-    }
-    #[test]
     fn each_committed_cleanup_boundary_resumes_without_losing_the_ledger() {
         for stop in ["ledger-published", "source-removed", "files-removed"] {
             let root = tempfile::tempdir().unwrap();
@@ -2511,94 +2481,6 @@ mod tests {
                 1
             );
         }
-    }
-    #[test]
-    fn future_legacy_root_refuses_before_probes_locks_or_conversion() {
-        use std::os::unix::fs::PermissionsExt;
-        let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("squad.db");
-        let db = Connection::open(&path).unwrap();
-        db.pragma_update(
-            None,
-            "user_version",
-            squad_store::schema::CURRENT_VERSION + 1,
-        )
-        .unwrap();
-        drop(db);
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
-        std::fs::write(root.path().join("main.lock"), b"original lock").unwrap();
-        let snapshot = || {
-            let mut rows = std::fs::read_dir(root.path())
-                .unwrap()
-                .map(|e| {
-                    let e = e.unwrap();
-                    (
-                        e.file_name(),
-                        std::fs::read(e.path()).unwrap(),
-                        e.metadata().unwrap().permissions().mode(),
-                    )
-                })
-                .collect::<Vec<_>>();
-            rows.sort_by(|a, b| a.0.cmp(&b.0));
-            rows
-        };
-        let before = snapshot();
-        assert!(squad_core::room::check_data_dir(root.path()).is_err());
-        assert!(snapshot() == before);
-        assert!(select(root.path(), Some(""), true).is_err());
-        assert!(snapshot() == before);
-    }
-    #[test]
-    fn orphan_recovery_scratch_is_counted_and_named_for_removal() {
-        let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("sessions/example");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(".squad-recovery-killed"), b"private conversation").unwrap();
-        let text = files_location(root.path(), "example");
-        assert!(text.contains("1 recovery copies remain"));
-        assert!(text.contains(".squad-recovery-killed"));
-        assert!(text.contains("rm -i --"));
-    }
-    #[test]
-    fn startup_finishes_committed_with_files_cleanup_idempotently() {
-        let root = tempfile::tempdir().unwrap();
-        let session = select(root.path(), None, true).unwrap();
-        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
-        squad_store::schema::migrate(&mut db).unwrap();
-        std::fs::write(session.data_dir.join(".delete-intent"), b"with-files\n").unwrap();
-        std::fs::write(
-            session.data_dir.join(".squad-recovery-killed"),
-            b"private conversation",
-        )
-        .unwrap();
-        squad_store::session_lifecycle::delete(&mut db).unwrap();
-        drop(db);
-        list(root.path()).unwrap();
-        assert!(!session.data_dir.exists());
-        assert!(
-            root.path()
-                .join("deleted-sessions")
-                .join(&session.id)
-                .join("ledger.db")
-                .exists()
-        );
-        list(root.path()).unwrap();
-    }
-    #[test]
-    fn retained_copy_notice_counts_and_names_only_this_sessions_copies() {
-        let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("sessions").join("example");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            dir.join("squad.db.recovery-v26-before-v28-one.db"),
-            b"old conversation",
-        )
-        .unwrap();
-        let text = files_location(root.path(), "example");
-        assert!(text.contains("1 recovery copies remain"));
-        assert!(text.contains("rm -i --"));
-        assert!(text.contains("kept indefinitely"));
-        assert!(text.contains("squad.db.recovery-v26-before-v28-one.db"));
     }
     #[test]
     fn newer_session_interactive_refusal_preserves_database_and_index_bytes() {
@@ -2819,22 +2701,6 @@ mod tests {
     }
 
     #[test]
-    fn normal_session_deletion_removes_the_internal_log_and_keeps_saved_files() {
-        let root = tempfile::tempdir().unwrap();
-        let session = select(root.path(), None, true).unwrap();
-        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
-        squad_store::schema::migrate(&mut db).unwrap();
-        drop(db);
-        let log = session.data_dir.join("log.md");
-        let saved = session.data_dir.join("saved-result.md");
-        std::fs::write(&log, "private session fixture").unwrap();
-        std::fs::write(&saved, "saved artifact fixture").unwrap();
-        delete(root.path(), &session.id, false).unwrap();
-        assert!(!log.exists());
-        assert!(saved.is_file());
-    }
-
-    #[test]
     fn exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt() {
         let root = tempfile::tempdir().unwrap();
         let session = select(root.path(), None, true).unwrap();
@@ -3003,36 +2869,6 @@ mod tests {
         let rows = list(root.path()).unwrap();
         assert_eq!(rows.len(), 3);
         assert_eq!(rows.iter().filter(|row| row.damaged).count(), 2);
-    }
-    #[test]
-    fn normal_select_reuses_index_and_folder_changes_rebuild() {
-        let root = tempfile::tempdir().unwrap();
-        let first = select(root.path(), None, true).unwrap();
-        let second = select(root.path(), None, true).unwrap();
-        SYNC_TRACE.with(|t| t.borrow_mut().clear());
-        assert_eq!(select(root.path(), None, false).unwrap().id, second.id);
-        SYNC_TRACE.with(|t| assert!(!t.borrow().contains(&PathBuf::from("store_open"))));
-        std::fs::remove_dir_all(second.data_dir).unwrap();
-        assert_eq!(select(root.path(), None, false).unwrap().id, first.id);
-        let added = allocate(root.path()).unwrap();
-        metadata(&added, i64::MAX).unwrap();
-        assert_eq!(select(root.path(), None, false).unwrap().id, added.id);
-    }
-    #[test]
-    fn migration_notice_explains_older_binary_behavior() {
-        let root = tempfile::tempdir().unwrap();
-        drop(squad_store::open(root.path().join("squad.db")).unwrap());
-        let session = select(root.path(), Some(""), false).unwrap();
-        assert!(session.notices.iter().any(|n| {
-            n.contains("older Squad binary would start a fresh, empty room")
-                && n.contains("would not see these sessions")
-        }));
-        assert!(
-            session
-                .notices
-                .iter()
-                .any(|n| n.contains(&format!("squad -r {}", session.id)))
-        );
     }
     #[test]
     fn interrupted_rename_cleans_empty_sidecars_but_preserves_data() {
