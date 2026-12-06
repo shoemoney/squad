@@ -1871,7 +1871,7 @@
   },
   {
     "area": "tui",
-    "feature": "None: Esc — Back one step; press twice to stop a contest",
+    "feature": "None: Esc — Back; stops one reply; twice stops a contest",
     "id": "tui.key.None.Escape.Esc"
   },
   {

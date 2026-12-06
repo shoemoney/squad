@@ -61,7 +61,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-global-down-down | Down: Next | crates/squad-tui/src/help/bindings.rs:212 | themes |
 | tui-binding-global-end-end | End: Return live | crates/squad-tui/src/help/bindings.rs:201 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-global-enter-enter | Enter: Open / submit | crates/squad-tui/src/help/bindings.rs:213 | mode:tournament |
-| tui-binding-global-esc-escape | Esc: Back one step; press twice to stop a contest | crates/squad-tui/src/help/bindings.rs:180 | mode:tournament |
+| tui-binding-global-esc-escape | Esc: Back; stops one reply; twice stops a contest | crates/squad-tui/src/help/bindings.rs:180 | mode:tournament |
 | tui-binding-global-f1-help | F1: Help | crates/squad-tui/src/help/bindings.rs:178 | mode:tournament |
 | tui-binding-global-f12-debug | F12: Diagnostics | crates/squad-tui/src/help/bindings.rs:198 | slice-c:room-help |
 | tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:196 | slice-c:grid-collapse |
@@ -158,7 +158,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-guided-start | Help topic guided-start opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:8 | mode:tournament |
 | tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:human-step |
 | tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:138 | slice-c:setup-key-check |
-| tui-help-key-reference-unique | Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions | crates/squad-tui/src/widgets/help.rs:994 | slice-d:key-reference-unique |
+| tui-help-key-reference-unique | Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions | crates/squad-tui/src/widgets/help.rs:992 | slice-d:key-reference-unique |
 | tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | slice-d:reference-help |
 | tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:123 | slice-c:setup-scan-free |
 | tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:69 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |

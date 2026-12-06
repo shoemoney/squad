@@ -2502,7 +2502,7 @@ impl App {
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
-                    "The daily spending limit still applies.".into(),
+                    "The session limit still applies.".into(),
                 ],
                 vec![
                     row(
@@ -2541,7 +2541,7 @@ impl App {
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
                 menu.title.push(format!(
-                    "Remaining today: {}.",
+                    "Session remaining: {}.",
                     squad_protocol::human_money::usd(
                         remaining.max(0.0),
                         squad_protocol::human_money::Rounding::Down

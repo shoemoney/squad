@@ -628,9 +628,9 @@ impl Picker {
             let default = [
                 "use the ready models",
                 "include shaky models",
-                "return to the key",
+                "go back to add paid models",
             ][self.low_ready_default()];
-            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
+            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a goes back to add paid models; e opens the expert picker. Esc or q goes back."));
         } else if let Some(result) = self.results.get(self.selected) {
             lines.push(format!(
                 "Highlighted member {}: {}",

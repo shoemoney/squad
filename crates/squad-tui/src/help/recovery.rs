@@ -214,7 +214,7 @@ pub fn terminal_repair(reason: &str) -> Option<&'static str> {
             "Findings were retained without a ruling. Read the unruled evidence before patching or relying on the report."
         }
         "daily_max_reached" => {
-            "The daily budget stopped this run. Keep partial evidence; wait for the next reset or change the configured limit before starting again."
+            "The session limit stopped this run. Keep partial evidence; wait for the next local day's reset, or change the configured limit before starting again."
         }
         "cancelled" | "stopped" => {
             "Work was stopped. Keep useful partial evidence and start again when ready."
@@ -294,7 +294,7 @@ pub fn terminal_explanation(reason: &str) -> String {
     }
     let cause = crate::markdown::sanitize(reason).replace('_', " ");
     format!(
-        "Why this run ended: {cause}\nReview retained evidence before starting again. Use /save when a result is available, or /export room to keep the transcript. Ctrl+C exits."
+        "Why this run ended: {cause}\nReview retained evidence before starting again. Use /save when a result is available, or /export room to keep the transcript. Ctrl+C cancels running work first. When idle it exits."
     )
 }
 

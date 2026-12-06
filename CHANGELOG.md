@@ -42,6 +42,7 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 
 - Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
 - On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
+- Correct in-app help for approval keys, Ctrl+C, setup navigation and defaults.
 - Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
 
 ### Headless/CLI
