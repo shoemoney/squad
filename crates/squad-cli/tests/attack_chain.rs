@@ -775,6 +775,18 @@ async fn a_long_patch_and_its_failover_replacement_send_the_funded_allowance() {
             efforts.contains(&(reservation as u32)),
             "Patch request {nth} sent max_tokens {sent}: not the funded {funded} plus a reasoning reservation"
         );
+        // A Patch is a faithful rewrite of a reviewed plan: Low effort on the wire,
+        // and the reservation is exactly the Low allowance.
+        assert_eq!(
+            reservation as u32,
+            constants::reasoning_budget(ReasoningEffort::Low),
+            "Patch request {nth}: {body}"
+        );
+        let reasoning = &body["reasoning"];
+        assert!(
+            reasoning["effort"] == "low" || reasoning["max_tokens"] == 1024,
+            "Patch request {nth} must think at low effort: {body}"
+        );
     }
     f.room.shutdown().await.unwrap();
 }

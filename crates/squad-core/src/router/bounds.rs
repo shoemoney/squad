@@ -103,6 +103,26 @@ pub fn template(pack: &PromptPack, composition: &str) -> Result<u64> {
         .map_err(|_| invalid("Unknown contest composition"))?;
     Ok((system.len() as u64).saturating_add(user.len() as u64))
 }
+/// A Patch faithfully rewrites a plan the attack, challenge and rule stages already
+/// analysed, so it thinks at Low effort. Quote, reservation and wire all read the
+/// bindings this returns (the saved Patch work carries the same Low binding).
+pub fn patch_bindings(
+    bindings: &BTreeMap<String, ExecutorBinding>,
+) -> BTreeMap<String, ExecutorBinding> {
+    bindings
+        .iter()
+        .map(|(nick, binding)| {
+            (
+                nick.clone(),
+                ExecutorBinding {
+                    effort: ReasoningEffort::Low,
+                    ..binding.clone()
+                },
+            )
+        })
+        .collect()
+}
+
 /// Reasoning budget of a binding's own effort.
 pub fn reasoning_budget(effort: ReasoningEffort) -> u32 {
     match effort {
