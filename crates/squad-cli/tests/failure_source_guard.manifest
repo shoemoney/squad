@@ -222,7 +222,7 @@ squad-core/src/router/executor.rs|85d0859c571fb39f|1
 squad-core/src/router/expected_cost.rs|50cbeb42504eac19|1
 squad-core/src/router/failover.rs|0e2cbfb0f198700a|1
 squad-core/src/router/failover_resume_tests.rs|51a26be2915ec663|1
-squad-core/src/router/failover_tests.rs|807e5bda8135ffa2|1
+squad-core/src/router/failover_tests.rs|3f6e768b101e273a|1
 squad-core/src/router/followup_prd_route_tests.rs|38e6bda969100109|1
 squad-core/src/router/followups.rs|ccb3a48248d92548|1
 squad-core/src/router/forecast.rs|0404b36858bb8b3d|1
