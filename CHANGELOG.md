@@ -85,6 +85,8 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 - A Patch cut off on a fail-over member whose approved budget has no room for the shorter retry now stops with a typed, actionable message (`MODE_INVALID_OUTPUT`) instead of `INTERNAL_ERROR`.
 - A stopped plan stage whose calls all have a final cost reports that known cost, and the "Cost unknown" paragraph appears only when a call has no final cost.
 
+- 🔁 **A stage whose fail-over member completes now counts as done.** When the first Patch member failed and Squad switched to another member that finished the patch, `squad run plan` still stopped with the first member's error. A stage now follows its fail-over replacement and fails only if the replacement fails too; the failed attempts stay recorded and charged.
+
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>
 

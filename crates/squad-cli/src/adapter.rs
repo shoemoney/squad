@@ -180,6 +180,9 @@ impl RoomApi for RoomHandle {
         let mut scripted = BTreeMap::new();
         let mut addressed = BTreeSet::new();
         let mut terminal = BTreeSet::new();
+        // Work that Squad failed over to another member: its replacement is
+        // tracked as its own work id, so the original failure is not the outcome.
+        let mut superseded = BTreeSet::new();
         let mut failed = false;
         let unscored_cases: BTreeSet<_> = state
             .events
@@ -202,6 +205,9 @@ impl RoomApi for RoomHandle {
                     if m.case_id.is_some() {
                         addressed.insert("judge".into());
                     }
+                }
+                EnvelopePayload::SystemNotice(n) if n.code.as_str() == "MODEL_FAILOVER" => {
+                    superseded.extend(n.work_id);
                 }
                 EnvelopePayload::MessageSuperseded(s) => {
                     work.entry(s.replacement_work_id)
@@ -487,9 +493,9 @@ impl RoomApi for RoomHandle {
             || crosschecks
                 .values()
                 .any(|s| matches!(s, CrosscheckStatus::Failed | CrosscheckStatus::Stopped))
-            || work
-                .values()
-                .any(|s| matches!(s, WorkStatus::Failed | WorkStatus::Cancelled))
+            || work.iter().any(|(id, s)| {
+                matches!(s, WorkStatus::Failed | WorkStatus::Cancelled) && !superseded.contains(id)
+            })
             || debates.values().any(|s| {
                 matches!(
                     s,
@@ -1233,6 +1239,76 @@ mod tests {
             .events
             .push(event(3, old, EnvelopePayload::WorkState(completed)));
         assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
+    }
+    fn failed_over(request: EventId, code: ErrorCode, replacement: WorkStatus) -> State {
+        fn with_id(
+            request: EventId,
+            nick: &str,
+            id: WorkId,
+            status: WorkStatus,
+            code: Option<ErrorCode>,
+        ) -> EnvelopePayload {
+            match work(request, nick, status) {
+                EnvelopePayload::WorkState(mut w) => {
+                    w.work_id = id;
+                    w.error = code.map(|code| {
+                        serde_json::from_value(
+                            serde_json::json!({"code": code, "text": "failed", "retryable": false}),
+                        )
+                        .unwrap()
+                    });
+                    EnvelopePayload::WorkState(w)
+                }
+                _ => unreachable!(),
+            }
+        }
+        let (first, second) = (WorkId::new(), WorkId::new());
+        let mut state = state();
+        state.events.push(event(
+            1,
+            request,
+            with_id(request, "a", first, WorkStatus::Failed, Some(code)),
+        ));
+        state.events.push(event(
+            2,
+            request,
+            with_id(request, "b", second, WorkStatus::Queued, None),
+        ));
+        state.events.push(event(
+            3,
+            request,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("MODEL_FAILOVER").unwrap(),
+                text: Text::new("a could not answer. b is patching instead.").unwrap(),
+                work_id: Some(first),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        state.events.push(event(
+            4,
+            request,
+            with_id(request, "b", second, replacement, None),
+        ));
+        state
+    }
+    #[test]
+    fn a_stage_whose_failover_member_completes_has_succeeded() {
+        for code in [ErrorCode::PROVIDER_ERROR, ErrorCode::MODE_INVALID_OUTPUT] {
+            let request = EventId::new();
+            let state = failed_over(request, code, WorkStatus::Completed);
+            assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
+        }
+    }
+    #[test]
+    fn a_stage_whose_failover_member_also_fails_has_failed() {
+        for code in [ErrorCode::PROVIDER_ERROR, ErrorCode::MODE_INVALID_OUTPUT] {
+            let request = EventId::new();
+            let state = failed_over(request, code, WorkStatus::Failed);
+            assert_eq!(RoomHandle::progress(&state, request), Progress::Failed);
+        }
     }
     #[test]
     fn crosscheck_waits_for_script_terminal_even_between_model_steps() {
