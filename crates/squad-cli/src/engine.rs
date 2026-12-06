@@ -142,7 +142,6 @@ pub fn spawn(
         let mut combine: Option<PendingCombine> = None;
         let mut dir: Option<OutputDir> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
-        let mut running = false;
         // PRDs finish on their own tasks; this channel carries them back for combining.
         let (done_tx, mut done_rx) = unbounded_channel::<(usize, String)>();
         loop {
@@ -158,9 +157,6 @@ pub fn spawn(
                     let Some(cmd) = cmd else { break };
                     match cmd {
                         Cmd::Submit(text) => {
-                            if running {
-                                continue;
-                            }
                             idea = text;
                             pending = None;
                             let _ = shared.tx.send(Ev::Pricing(Kind::Members));
@@ -178,7 +174,6 @@ pub fn spawn(
                             if let Some(prepared) = pending.take() {
                                 match shared.start_members(prepared, &mut dir, done_tx.clone()) {
                                     Ok(()) => {
-                                        running = true;
                                         plans = vec![None; shared.cfg.members.len()];
                                     }
                                     Err(message) => {

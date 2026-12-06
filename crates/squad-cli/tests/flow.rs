@@ -245,7 +245,7 @@ async fn format_repair_runs_only_for_missing_sections_and_never_shrinks() {
 }
 
 #[tokio::test]
-async fn a_rig_run_in_the_same_folder_gets_a_numbered_idea_folder() {
+async fn a_second_run_in_the_same_folder_gets_a_numbered_idea_folder() {
     let server = OfflineServer::start(&ids()).await;
     let mut rig = new_rig(config(&server, &[]));
     for _ in 0..2 {
@@ -301,8 +301,8 @@ async fn an_unlisted_alias_is_skipped_not_called() {
     assert_eq!(skipped.len(), 1);
     assert_eq!(skipped[0].0, "grok");
     assert!(skipped[0].1.contains("price is unknown"));
-    let done = rig.run_members(6).await;
-    assert!(matches!(done[&3], MemberEv::Failed { .. }));
+    let done = rig.run_members(5).await;
+    assert!(!done.contains_key(&3), "the skipped member was never started");
     assert_eq!(server.chat_requests("~x-ai/grok-latest"), 0);
     assert_eq!(server.chat_bodies().len(), 5);
 }

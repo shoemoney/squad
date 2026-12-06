@@ -428,10 +428,8 @@ impl App {
             Screen::Consent(kind) => match key.code {
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => {
                     self.send(Cmd::Approve);
-                    if kind == Kind::Members {
-                        self.reset_members();
-                        // Results appear as soon as the engine confirms the folder.
-                    } else {
+                    // Members: results appear as soon as the engine confirms the folder.
+                    if kind == Kind::Combine {
                         self.screen = Screen::Results;
                     }
                     self.quote = None;
