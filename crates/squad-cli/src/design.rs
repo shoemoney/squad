@@ -433,6 +433,16 @@ fn shoot(
             "Chrome could not load {url} ({code}). Options: (1) check the address, and that the site or your dev server is running (recommended); (2) try a different address; (3) cancel. Nothing was sent."
         ));
     }
+    // Headless Chrome writes no screenshot at all when the page itself fails to load.
+    if let Some(code) = log_text.lines().find_map(|l| {
+        l.split_once("Page load failed:")
+            .map(|(_, rest)| rest.trim())
+    }) {
+        let code = code.split_whitespace().next().unwrap_or("a network error");
+        return Err(format!(
+            "Chrome could not load {url} ({code}). Options: (1) check the address, and that the site or your dev server is running (recommended); (2) try a different address; (3) cancel. Nothing was sent."
+        ));
+    }
     let bytes = std::fs::read(&out).unwrap_or_default();
     if bytes.len() < 32 || !bytes.starts_with(PNG_MAGIC) {
         let tail: Vec<&str> = log_text.lines().rev().take(2).collect();
@@ -722,6 +732,16 @@ echo "[1:2:INFO:CONSOLE(7)] \"Uncaught TypeError: x\", source: $0" >&2"#;
         );
         assert!(
             err.contains("(1)") && err.contains("Nothing was sent"),
+            "{err}"
+        );
+        // Real headless Chrome: no screenshot, and a "Page load failed" line.
+        let refused = fake_chrome(
+            dir.path(),
+            "echo '[1:2:ERROR:headless_command_handler.cc:403] Page load failed: net::ERR_NAME_NOT_RESOLVED' >&2",
+        );
+        let err = capture(&refused, "https://nowhere.invalid").unwrap_err();
+        assert!(
+            err.contains("could not load") && err.contains("ERR_NAME_NOT_RESOLVED"),
             "{err}"
         );
         // A browser that dies without a picture.
