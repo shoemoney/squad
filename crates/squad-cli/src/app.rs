@@ -8,7 +8,7 @@ use crate::{
     files::SavedRun,
     handoff,
     money::{Cost, Micros, Quote, fmt_usd},
-    start,
+    plain, start,
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -239,6 +239,30 @@ struct Handoff {
     status: Option<Result<String, String>>,
 }
 
+/// One entry of the "Next" list: what it says, what it does, and whether it is the
+/// preselected, recommended one (always the first).
+#[derive(Clone, Debug)]
+struct NextOpt {
+    label: String,
+    act: NextAct,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NextAct {
+    WatchOther,
+    WatchRunning,
+    ReadPrd,
+    Combine,
+    Blow,
+    Handoff(Doc),
+    Read(Doc),
+    NewPlan,
+    Quit,
+    Retry(usize),
+    Without(usize),
+    RetryCombine,
+}
+
 struct Reader {
     doc: Doc,
     scroll: usize,
@@ -269,6 +293,10 @@ pub struct App {
     pub notice: Option<String>,
     /// Sent prompts are folded to one line until `p` opens them; shared by every transcript.
     pub show_prompt: bool,
+    /// Provider errors are one plain line; `d` shows the provider's own reply.
+    pub show_details: bool,
+    /// What each member's retry was quoted at, by nick, for the "Retry it" option.
+    prices: Vec<(String, Micros)>,
     reader: Option<Reader>,
     handoff: Option<Handoff>,
     /// A plan just landed: the hand-off panel follows the reader.
@@ -317,6 +345,8 @@ impl App {
             quote: None,
             notice: None,
             show_prompt: false,
+            show_details: false,
+            prices: Vec::new(),
             reader: None,
             handoff: None,
             handoff_next: None,
@@ -539,6 +569,13 @@ impl App {
                 quote,
                 skipped,
             } => {
+                if kind == Kind::Members {
+                    self.prices = quote
+                        .lines
+                        .iter()
+                        .map(|l| (l.label.clone(), l.micros))
+                        .collect();
+                }
                 self.quote = Some((kind, quote, skipped));
                 self.screen = Screen::Consent(kind);
             }
@@ -1159,7 +1196,22 @@ impl App {
             KeyCode::Right => self.tab = (self.tab + 1) % count,
             KeyCode::BackTab | KeyCode::Tab => self.tab = (self.tab + count - 1) % count,
             KeyCode::Left => self.tab = (self.tab + count - 1) % count,
-            KeyCode::Enter => self.enter_tab(),
+            KeyCode::Enter => {
+                // The focused tab's own action first (open its PRD, price the combine);
+                // otherwise Enter takes the recommended step of the Next list.
+                if !self.enter_tab()
+                    && let Some(first) = self.next_options().first().map(|o| o.act)
+                {
+                    self.run_next(first);
+                }
+            }
+            KeyCode::Char(d @ '1'..='9') => {
+                let n = usize::from(d as u8 - b'1');
+                if let Some(act) = self.next_options().get(n).map(|o| o.act) {
+                    self.run_next(act);
+                }
+            }
+            KeyCode::Char('d') => self.show_details = !self.show_details,
             KeyCode::Up => self.pane_mut().view.up(1),
             KeyCode::Down => self.pane_mut().view.down(1),
             KeyCode::PageUp => {
@@ -1224,7 +1276,9 @@ impl App {
         }
     }
 
-    fn enter_tab(&mut self) {
+    /// What Enter does on the focused tab; false only for a member tab with no PRD to open,
+    /// where Enter takes the recommended step of the Next list instead.
+    fn enter_tab(&mut self) -> bool {
         if self.tab == self.blow_tab() {
             match &self.blow {
                 BlowState::Done { .. } => {
@@ -1234,6 +1288,7 @@ impl App {
                         Doc::Findings
                     };
                     self.open_reader(doc);
+                    true
                 }
                 BlowState::Idle | BlowState::Failed { .. } => {
                     if self.blow_unlocked() {
@@ -1242,24 +1297,218 @@ impl App {
                         self.notice =
                             Some("Blow it up unlocks when the Ultimate PRD exists.".into());
                     }
+                    true
                 }
-                _ => {}
+                _ => true,
             }
         } else if self.tab == self.combine_tab() {
             match &self.combine {
-                CombineState::Done { .. } => self.open_reader(Doc::Ultimate),
+                CombineState::Done { .. } => {
+                    self.open_reader(Doc::Ultimate);
+                    true
+                }
                 CombineState::Idle | CombineState::Failed { .. } => {
                     if self.combine_unlocked() {
                         self.send(Cmd::PrepareCombine);
                     }
+                    true
                 }
-                CombineState::Pricing | CombineState::Running { .. } => {}
+                CombineState::Pricing | CombineState::Running { .. } => true,
             }
         } else if matches!(
             self.members.get(self.tab).map(|m| &m.state),
             Some(State::Done { .. })
         ) {
             self.open_reader(Doc::Member(self.tab));
+            true
+        } else {
+            false
+        }
+    }
+
+    fn first_done(&self) -> Option<usize> {
+        let focused = matches!(
+            self.members.get(self.tab).map(|m| &m.state),
+            Some(State::Done { .. })
+        );
+        if focused {
+            return Some(self.tab);
+        }
+        self.members
+            .iter()
+            .position(|m| matches!(m.state, State::Done { .. }))
+    }
+
+    /// The "Next" list for what is on screen. The first entry is the recommended one.
+    fn next_options(&self) -> Vec<NextOpt> {
+        let opt = |label: &str, act| NextOpt {
+            label: label.to_owned(),
+            act,
+        };
+        let blow_glyph = if self.look.no_color { "*" } else { "💥" };
+        let combine_glyph = if self.look.no_color { "*" } else { "★" };
+        let any_done = self.first_done().is_some();
+        let failed_here = match self.members.get(self.tab) {
+            Some(MemberView {
+                state: State::Failed { .. },
+                ..
+            }) if matches!(self.combine, CombineState::Idle) && !self.blow_busy() => Some(self.tab),
+            _ => None,
+        };
+        if let Some(i) = failed_here {
+            let nick = &self.members[i].member.nick;
+            let price = self
+                .prices
+                .iter()
+                .find(|(l, _)| l == nick)
+                .map(|(_, m)| format!("up to {}", fmt_usd(*m)))
+                .unwrap_or_else(|| "price shown first".to_owned());
+            let alive = self
+                .members
+                .iter()
+                .filter(|m| {
+                    matches!(
+                        m.state,
+                        State::Done { .. } | State::Running { .. } | State::Repairing
+                    )
+                })
+                .count();
+            let retry = opt(&format!("Retry {nick} ({price})"), NextAct::Retry(i));
+            let without = opt(&format!("Continue without {nick}"), NextAct::Without(i));
+            let quit = opt("Quit", NextAct::Quit);
+            return if alive >= 2 {
+                vec![without, retry, quit]
+            } else {
+                vec![retry, opt("Start a new plan", NextAct::NewPlan), quit]
+            };
+        }
+        if let BlowState::Done { .. } = self.blow {
+            let build = |doc| opt("Build it with your coding agent", NextAct::Handoff(doc));
+            return if self.v2.is_some() {
+                let mut v = vec![build(Doc::V2), opt("Read v2", NextAct::Read(Doc::V2))];
+                if self.findings.is_some() {
+                    v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
+                }
+                v.push(opt("New plan", NextAct::NewPlan));
+                v
+            } else {
+                let mut v = vec![build(Doc::Ultimate)];
+                if self.findings.is_some() {
+                    v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
+                }
+                v.push(opt("New plan", NextAct::NewPlan));
+                v
+            };
+        }
+        let running = self.blow_busy()
+            || matches!(
+                self.combine,
+                CombineState::Pricing | CombineState::Running { .. }
+            );
+        if running {
+            let mut v = vec![opt("Watch", NextAct::WatchRunning)];
+            if any_done {
+                v.push(opt("Read a PRD", NextAct::ReadPrd));
+            }
+            v.push(opt("Quit", NextAct::Quit));
+            return v;
+        }
+        if matches!(self.combine, CombineState::Done { .. }) {
+            return vec![
+                opt(
+                    "Build it with your coding agent",
+                    NextAct::Handoff(Doc::Ultimate),
+                ),
+                opt(
+                    &format!("{blow_glyph} Blow it up (price shown first)"),
+                    NextAct::Blow,
+                ),
+                opt("Read the Ultimate", NextAct::Read(Doc::Ultimate)),
+                opt("New plan", NextAct::NewPlan),
+            ];
+        }
+        if matches!(self.combine, CombineState::Failed { .. }) {
+            let mut v = vec![opt(
+                "Try the combine again (price shown first)",
+                NextAct::RetryCombine,
+            )];
+            if any_done {
+                v.push(opt("Read a PRD", NextAct::ReadPrd));
+            }
+            v.push(opt("Quit", NextAct::Quit));
+            return v;
+        }
+        if self.combine_unlocked() {
+            let mut v = vec![opt(
+                &format!("{combine_glyph} Combine into the Ultimate PRD (price shown first)"),
+                NextAct::Combine,
+            )];
+            v.push(opt("Read a PRD", NextAct::ReadPrd));
+            v.push(opt("Quit", NextAct::Quit));
+            return v;
+        }
+        let mut v = vec![opt("Watch another writer", NextAct::WatchOther)];
+        if any_done {
+            v.push(opt("Open a finished PRD", NextAct::ReadPrd));
+        }
+        v.push(opt("Stop and quit", NextAct::Quit));
+        v
+    }
+
+    fn run_next(&mut self, act: NextAct) {
+        match act {
+            NextAct::WatchOther => {
+                let n = self.members.len();
+                let next = (1..=n)
+                    .map(|k| (self.tab + k) % n)
+                    .find(|&i| {
+                        i != self.tab
+                            && matches!(
+                                self.members[i].state,
+                                State::Running { .. } | State::Repairing | State::Waiting
+                            )
+                    })
+                    .or_else(|| (n > 1).then(|| (self.tab + 1) % n));
+                if let Some(i) = next {
+                    self.tab = i;
+                }
+            }
+            NextAct::WatchRunning => {
+                self.tab = if self.blow_busy() {
+                    self.blow_tab()
+                } else {
+                    self.combine_tab()
+                };
+            }
+            NextAct::ReadPrd => match self.first_done() {
+                Some(i) => self.open_reader(Doc::Member(i)),
+                None => self.notice = Some("No PRD has finished yet.".into()),
+            },
+            NextAct::Combine | NextAct::RetryCombine => self.send(Cmd::PrepareCombine),
+            NextAct::Blow => self.send(Cmd::PrepareBlow),
+            NextAct::Handoff(doc) => self.open_handoff(doc),
+            NextAct::Read(doc) => self.open_reader(doc),
+            NextAct::NewPlan => {
+                if !self.busy() {
+                    self.reset_members();
+                    self.idea.clear();
+                    self.cursor = 0;
+                    self.screen = Screen::Idea;
+                }
+            }
+            NextAct::Quit => self.quit = true,
+            NextAct::Retry(i) => self.send(Cmd::PrepareRetry(i)),
+            NextAct::Without(i) => {
+                if self.combine_unlocked() {
+                    self.send(Cmd::PrepareCombine);
+                } else {
+                    let nick = self.members[i].member.nick.clone();
+                    self.notice = Some(format!(
+                        "Carrying on without {nick}. Combine unlocks when the others finish."
+                    ));
+                    self.run_next(NextAct::WatchOther);
+                }
+            }
         }
     }
 
@@ -1710,153 +1959,302 @@ impl App {
             State::Failed { .. } => ("×", theme.error()),
         };
         let name = match &view.via {
-            Some(via) => format!("{} → {via}", view.member.nick),
+            Some(via) => format!(
+                "{} ↪ {} (fallback)",
+                view.member.nick,
+                plain::friendly_model(via).to_lowercase()
+            ),
             None => view.member.nick.clone(),
         };
         (format!("{glyph} {name}"), style)
     }
 
-    fn draw_results(&mut self, area: Rect, buf: &mut Buffer) {
-        let theme = self.look.theme.clone();
-        let footer: Vec<(&str, &str)> = vec![
+    /// Footer keys for what applies right now; the short set when the full one would
+    /// take more than two lines.
+    fn footer_pairs(&self, width: usize) -> Vec<(&'static str, &'static str)> {
+        let theme = &self.look.theme;
+        let failed = self
+            .members
+            .iter()
+            .any(|m| matches!(m.state, State::Failed { .. }));
+        let agent = self.blow_unlocked();
+        let details = self.pane_has_details();
+        let paused = !self.pane_follow();
+        let mut full = vec![
             ("Tab/←/→", "Choose model"),
             ("Enter", "Open PRD"),
+            ("1-9", "Next step"),
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
-            ("End", "Follow live"),
-            ("p", "Show/hide prompt"),
-            ("a", "Agent prompt"),
-            ("r", "Retry failed"),
-            ("n", "New idea"),
-            ("q", "Quit"),
         ];
-        let title = format!("Squad · {}", short(&self.submitted, 48));
-        let body = frame(&theme, area, buf, &title, &footer);
-        if body.height < 3 {
-            return;
+        let mut short = vec![
+            ("Tab", "Model"),
+            ("Enter", "Open"),
+            ("1-9", "Next"),
+            ("↑/↓", "Scroll"),
+        ];
+        if paused {
+            full.push(("End", "Follow live"));
+            short.push(("End", "Live"));
         }
-        let ready = self.ready_chips();
-        let rows = flow(
-            &ready
-                .iter()
-                .map(|(_, label, _)| text::display_width(label) + 3)
-                .collect::<Vec<_>>(),
-            usize::from(body.width.saturating_sub(2)),
-        );
-        let extra = u16::from(ready.iter().all(|(i, _, _)| *i >= self.combine_tab()));
-        let wanted = 3 + rows.len() as u16 + extra;
-        let panel_h = if body.height >= 14 {
-            wanted.min(body.height / 3).max(4)
+        full.push(("p", "Show/hide prompt"));
+        short.push(("p", "Prompt"));
+        if details {
+            full.push(("d", "Show/hide provider details"));
+            short.push(("d", "Details"));
+        }
+        if agent {
+            full.push(("a", "Agent prompt"));
+            short.push(("a", "Agent"));
+        }
+        if failed {
+            full.push(("r", "Retry failed"));
+            short.push(("r", "Retry"));
+        }
+        if !self.busy() {
+            full.push(("n", "New idea"));
+            short.push(("n", "New"));
+        }
+        full.push(("q", "Quit"));
+        short.push(("q", "Quit"));
+        for set in [full, short.clone()] {
+            if frame::hint_lines(theme, &set, width).len() <= 2 {
+                return set;
+            }
+        }
+        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "1-9" | "q"));
+        short
+    }
+
+    fn pane_ref(&self) -> &Pane {
+        if self.tab == self.blow_tab() {
+            &self.rule_pane
+        } else if self.tab == self.combine_tab() {
+            &self.combine_pane
         } else {
-            0
-        };
-        let [panel, tabs, head, live, foot] = Layout::vertical([
-            Constraint::Length(panel_h),
-            Constraint::Length(1),
-            Constraint::Length(3),
-            Constraint::Min(0),
-            Constraint::Length(1),
-        ])
-        .areas(body);
-        if panel_h > 0 {
-            self.draw_ready_panel(panel, buf, &ready, &rows, extra > 0);
+            &self.members[self.tab].pane
         }
-        self.draw_tabs(tabs, buf);
-        self.draw_live(head, live, buf);
-        // Footer line: folder and cost.
-        let mut line = Vec::new();
-        if let Some(folder) = &self.folder {
-            line.push(Span::styled("Saved in ", theme.quiet_chrome()));
-            line.push(Span::styled(display_path(folder), theme.accent()));
-        }
-        let spent = self.spent();
-        if spent > 0 {
-            line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
-            line.push(Span::raw(fmt_usd(spent)));
-        }
-        Paragraph::new(Line::from(line)).render(foot, buf);
     }
 
-    /// What goes in the "Ready to read" panel: finished and failed members, then Combine.
-    fn ready_chips(&self) -> Vec<(usize, String, Style)> {
-        let mut chips = Vec::new();
-        for (i, view) in self.members.iter().enumerate() {
-            if matches!(view.state, State::Done { .. } | State::Failed { .. }) {
-                let (mut label, style) = self.tab_label(i);
-                if matches!(view.state, State::Failed { .. }) {
-                    label.push_str(" (failed)");
+    fn pane_follow(&self) -> bool {
+        self.pane_ref().view.follow
+    }
+
+    /// The focused transcript holds a provider error that `d` can unfold.
+    fn pane_has_details(&self) -> bool {
+        self.pane_ref().transcript.segments.iter().any(|seg| {
+            seg.note
+                .as_ref()
+                .is_some_and(|(_, n)| plain::summarize(n.as_str()).is_some())
+        })
+    }
+
+    /// The heading over the strip: the real phase, and how long it usually takes.
+    fn phase_heading(&self) -> String {
+        let total = self.members.len();
+        let done = self
+            .members
+            .iter()
+            .filter(|m| matches!(m.state, State::Done { .. }))
+            .count();
+        let failed = self
+            .members
+            .iter()
+            .filter(|m| matches!(m.state, State::Failed { .. }))
+            .count();
+        let failed_note = if failed > 0 {
+            format!(", {failed} failed")
+        } else {
+            String::new()
+        };
+        if let BlowState::Done { .. } = self.blow {
+            return if self.v2.is_some() {
+                "v2 ready".to_owned()
+            } else {
+                "Blow it up finished, v1 stays the plan".to_owned()
+            };
+        }
+        if self.blow_busy() {
+            return "Blowing it up… usually 5-10 min".to_owned();
+        }
+        match self.combine {
+            CombineState::Pricing | CombineState::Running { .. } => {
+                "Combining… usually 3-10 min".to_owned()
+            }
+            CombineState::Done { .. } => "Ultimate ready".to_owned(),
+            CombineState::Failed { .. } => "The combine failed".to_owned(),
+            CombineState::Idle if self.combine_unlocked() => {
+                format!("Drafts ready · {done} PRDs written{failed_note}")
+            }
+            CombineState::Idle => {
+                let settled = self
+                    .members
+                    .iter()
+                    .all(|m| matches!(m.state, State::Done { .. } | State::Failed { .. }));
+                if settled {
+                    format!("Writing stopped · only {done} of {total} PRDs ready{failed_note}")
+                } else {
+                    format!("Writing… {done} of {total} ready{failed_note} · usually 1-4 min")
                 }
-                chips.push((i, label, style));
             }
         }
-        let c = self.combine_tab();
-        let (mut label, style) = self.tab_label(c);
-        if matches!(self.combine, CombineState::Idle) && !self.combine_unlocked() {
-            label.push_str(" (locked until ready)");
-        }
-        chips.push((c, label, style));
-        let b = self.blow_tab();
-        let (mut label, style) = self.tab_label(b);
-        if matches!(self.blow, BlowState::Idle) && !self.blow_unlocked() {
-            label.push_str(" (locked until the Ultimate PRD exists)");
-        }
-        chips.push((b, label, style));
-        chips
     }
 
-    fn draw_ready_panel(
-        &self,
-        area: Rect,
-        buf: &mut Buffer,
-        chips: &[(usize, String, Style)],
-        rows: &[Vec<usize>],
-        none_yet: bool,
-    ) {
+    /// The one strip: the phase heading, then every model and step; Tab walks along it.
+    fn draw_nav(&self, area: Rect, buf: &mut Buffer) {
         let theme = &self.look.theme;
-        // The surface colour makes this a distinct band in every theme.
-        let block = theme.panel("Ready to read");
-        let inner = block.inner(area);
-        block.render(area, buf);
-        if inner.height == 0 {
+        if area.height == 0 {
             return;
         }
-        Paragraph::new(Line::from(vec![
-            Span::styled(
-                "Select a model's PRD to read while the others come in",
-                theme.chrome(),
-            ),
-            Span::styled(
-                "   (Tab or ←/→ to select, Enter to open, Esc to come back)",
-                theme.quiet_chrome(),
-            ),
-        ]))
-        .render(Rect::new(inner.x, inner.y, inner.width, 1), buf);
-        let mut y = inner.y + 1;
-        if none_yet && y < inner.bottom() {
-            Paragraph::new(Line::styled(
-                "No PRD has finished yet. The first one to land appears here.",
-                theme.quiet_chrome(),
-            ))
-            .render(Rect::new(inner.x, y, inner.width, 1), buf);
-            y += 1;
+        let width = usize::from(area.width);
+        let labels: Vec<(String, Style)> =
+            (0..self.tab_count()).map(|i| self.tab_label(i)).collect();
+        let widths: Vec<usize> = labels
+            .iter()
+            .map(|(l, _)| text::display_width(l) + 3)
+            .collect();
+        let rows = flow(&widths, width);
+        let heading = plain::ellipsize(&self.phase_heading(), width);
+        let mut spans = vec![Span::styled(heading.clone(), theme.chrome())];
+        let hint = "   Tab or ←/→ to switch";
+        if text::display_width(&heading) + text::display_width(hint) <= width {
+            spans.push(Span::styled(hint, theme.quiet_chrome()));
         }
-        for row in rows {
-            if y >= inner.bottom() {
-                break;
-            }
+        Paragraph::new(Line::from(spans)).render(Rect::new(area.x, area.y, area.width, 1), buf);
+        if area.height < 2 {
+            return;
+        }
+        let chips = Rect::new(area.x, area.y + 1, area.width, area.height - 1);
+        if rows.len() > usize::from(chips.height) {
+            self.draw_tabs(chips, buf);
+            return;
+        }
+        for (y, row) in rows.iter().enumerate() {
             let mut spans = Vec::new();
             for &n in row {
-                let (tab, label, style) = &chips[n];
+                let (label, style) = &labels[n];
                 let chip = format!(" {label} ");
-                spans.push(if *tab == self.tab {
+                spans.push(if n == self.tab {
                     Span::styled(chip, theme.selected())
                 } else {
                     Span::styled(chip, *style)
                 });
                 spans.push(Span::raw(" "));
             }
-            Paragraph::new(Line::from(spans)).render(Rect::new(inner.x, y, inner.width, 1), buf);
+            Paragraph::new(Line::from(spans))
+                .render(Rect::new(chips.x, chips.y + y as u16, chips.width, 1), buf);
+        }
+    }
+
+    /// Chips needed for the strip, capped at two rows.
+    fn nav_height(&self, width: u16, body_h: u16) -> u16 {
+        if body_h < 12 {
+            return 1;
+        }
+        let widths: Vec<usize> = (0..self.tab_count())
+            .map(|i| text::display_width(&self.tab_label(i).0) + 3)
+            .collect();
+        let rows = flow(&widths, usize::from(width)).len().min(2) as u16;
+        1 + rows
+    }
+
+    fn draw_next(&self, area: Rect, buf: &mut Buffer, options: &[NextOpt]) {
+        let theme = &self.look.theme;
+        let width = usize::from(area.width);
+        let mut y = area.y;
+        if area.height > options.len() as u16 {
+            let title = if options.len() > 1 {
+                format!("Next · press 1-{} (Enter takes the first)", options.len())
+            } else {
+                "Next".to_owned()
+            };
+            Paragraph::new(Line::styled(
+                plain::ellipsize(&title, width),
+                theme.chrome(),
+            ))
+            .render(Rect::new(area.x, y, area.width, 1), buf);
             y += 1;
         }
+        for (i, option) in options.iter().enumerate() {
+            if y >= area.bottom() {
+                break;
+            }
+            let recommended = i == 0;
+            let mark = if recommended { "▸" } else { " " };
+            let tail = if recommended { " (recommended)" } else { "" };
+            let lead = format!("{mark} {}  ", i + 1);
+            let room = width.saturating_sub(text::display_width(&lead) + tail.len());
+            let line = format!("{lead}{}{tail}", plain::ellipsize(&option.label, room));
+            let style = if recommended {
+                theme.selected()
+            } else {
+                theme.body()
+            };
+            Paragraph::new(Line::styled(line, style))
+                .render(Rect::new(area.x, y, area.width, 1), buf);
+            y += 1;
+        }
+    }
+
+    fn draw_results(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let inner_w = if area.width >= 30 && area.height >= 10 {
+            usize::from(area.width.saturating_sub(2))
+        } else {
+            usize::from(area.width)
+        };
+        let footer = self.footer_pairs(inner_w);
+        let title = format!("Squad · {}", short(&self.submitted, 48));
+        let body = frame(&theme, area, buf, &title, &footer);
+        if body.height < 3 {
+            return;
+        }
+        let nav_h = self.nav_height(body.width, body.height);
+        let options = self.next_options();
+        let fixed = nav_h + 3 + 1;
+        let spare = body.height.saturating_sub(fixed);
+        let n = options.len() as u16;
+        let next_h = if spare > 6 + n {
+            n + 1
+        } else if spare >= 6 + n {
+            n
+        } else {
+            0
+        };
+        let [nav, head, live, next, foot] = Layout::vertical([
+            Constraint::Length(nav_h),
+            Constraint::Length(3),
+            Constraint::Min(0),
+            Constraint::Length(next_h),
+            Constraint::Length(1),
+        ])
+        .areas(body);
+        self.draw_nav(nav, buf);
+        self.draw_live(head, live, buf);
+        if next_h > 0 {
+            self.draw_next(next, buf, &options);
+        }
+        // Footer line: folder and cost.
+        let mut line = Vec::new();
+        let spent = self.spent();
+        let spent_text = if spent > 0 {
+            format!("   Spent this run {}", fmt_usd(spent))
+        } else {
+            String::new()
+        };
+        if let Some(folder) = &self.folder {
+            let room = usize::from(foot.width)
+                .saturating_sub("Saved in ".len() + text::display_width(&spent_text));
+            line.push(Span::styled("Saved in ", theme.quiet_chrome()));
+            line.push(Span::styled(
+                plain::ellipsize_middle(&display_path(folder), room.max(8)),
+                theme.accent(),
+            ));
+        }
+        if spent > 0 {
+            line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
+            line.push(Span::raw(fmt_usd(spent)));
+        }
+        Paragraph::new(Line::from(line)).render(foot, buf);
     }
 
     /// Every model, finished or not, in one line: this is what Tab walks along.
@@ -1934,14 +2332,14 @@ impl App {
             let mut lines = self.detail_lines();
             if let Some(notice) = &self.notice {
                 lines.push(Line::raw(""));
-                lines.push(Line::styled(notice.clone(), theme.warning()));
+                lines.push(Line::styled(notice.clone(), self.notice_style(notice)));
             }
             Paragraph::new(lines)
                 .wrap(Wrap { trim: false })
                 .render(whole, buf);
             return;
         }
-        Paragraph::new(self.focus_header()).render(head, buf);
+        Paragraph::new(self.focus_header(usize::from(head.width))).render(head, buf);
         if live.height < 3 {
             return;
         }
@@ -1969,6 +2367,7 @@ impl App {
             warning: theme.warning(),
             prompt: theme.quiet_chrome(),
             show_prompt: self.show_prompt,
+            show_details: self.show_details,
         };
         let text_h = usize::from(inner.height - 1);
         let width = usize::from(inner.width);
@@ -2015,7 +2414,7 @@ impl App {
 
     /// Three lines above the live view: who and how it is going, what Enter will do, and
     /// the latest notice or warning.
-    fn focus_header(&self) -> Vec<Line<'static>> {
+    fn focus_header(&self, width: usize) -> Vec<Line<'static>> {
         let theme = &self.look.theme;
         let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
         let mut lines = Vec::new();
@@ -2062,7 +2461,10 @@ impl App {
                             Span::raw(format!(
                                 " · cost {} · saved {}",
                                 cost.label(),
-                                display_path(path)
+                                plain::ellipsize_middle(
+                                    &display_path(path),
+                                    width.saturating_sub(40).max(12)
+                                )
                             )),
                         ]),
                         "Enter: open the Ultimate PRD in the reader (Esc comes back here).",
@@ -2087,7 +2489,15 @@ impl App {
             let who = |text: Line<'static>| {
                 let mut spans = vec![
                     Span::styled(view.member.nick.clone(), theme.chrome()),
-                    Span::styled(format!("  {}  ", view.member.model), theme.quiet_chrome()),
+                    Span::styled(
+                        match &view.via {
+                            Some(via) => {
+                                format!("  {via} (fallback for {})  ", view.member.model)
+                            }
+                            None => format!("  {}  ", view.member.model),
+                        },
+                        theme.quiet_chrome(),
+                    ),
                 ];
                 spans.extend(text.spans);
                 Line::from(spans)
@@ -2127,7 +2537,15 @@ impl App {
                     }
                     let saved = path
                         .as_ref()
-                        .map(|p| format!(" · saved {}", display_path(p)))
+                        .map(|p| {
+                            format!(
+                                " · saved {}",
+                                plain::ellipsize_middle(
+                                    &display_path(p),
+                                    width.saturating_sub(60).max(12)
+                                )
+                            )
+                        })
                         .unwrap_or_default();
                     (
                         Line::from(vec![
@@ -2141,16 +2559,23 @@ impl App {
                         "Enter: open this PRD in the reader (Esc comes back here).",
                     )
                 }
-                State::Failed { cost, .. } => (
+                State::Failed { cost, reason } => (
                     Line::from(vec![
-                        Span::styled("× failed", theme.error()),
+                        Span::styled("× failed for good", theme.error()),
                         Span::raw(if cost.micros > 0 {
                             format!(" · counted cost {}", cost.label())
                         } else {
                             String::new()
                         }),
+                        Span::raw(match plain::summarize(reason) {
+                            Some(line) => format!(
+                                " · {}",
+                                plain::ellipsize(&line, width.saturating_sub(40).max(10))
+                            ),
+                            None => String::new(),
+                        }),
                     ]),
-                    "r: retry this model (price shown first; nothing is sent until you approve).",
+                    "Pick an option below (r also retries; d shows the provider's own reply).",
                 ),
             };
             let attack_spinner = self
@@ -2205,13 +2630,41 @@ impl App {
             &self.members[self.tab].pane
         };
         if let Some(retry) = &pane.retry {
-            last = Some(Line::styled(retry.clone(), theme.warning()));
+            let nick = if self.tab < self.members.len() {
+                format!("{}: ", self.members[self.tab].member.nick)
+            } else {
+                String::new()
+            };
+            let text = if self.show_details {
+                retry.clone()
+            } else {
+                plain::summarize(retry).unwrap_or_else(|| retry.clone())
+            };
+            let text = format!("{nick}{text}");
+            let text = if self.show_details {
+                text
+            } else {
+                plain::ellipsize(&text, width)
+            };
+            last = Some(Line::styled(text, theme.warning()));
         }
         if let Some(notice) = &self.notice {
-            last = Some(Line::styled(notice.clone(), theme.warning()));
+            last = Some(Line::styled(
+                plain::ellipsize(notice, width.max(10)),
+                self.notice_style(notice),
+            ));
         }
         lines.push(last.unwrap_or_default());
         lines
+    }
+
+    /// Notices about what just happened are information; only a refusal reads as a warning.
+    fn notice_style(&self, notice: &str) -> Style {
+        if notice.starts_with("Opened from disk") || notice.starts_with("Carrying on") {
+            self.look.theme.accent()
+        } else {
+            self.look.theme.warning()
+        }
     }
 
     fn detail_lines(&self) -> Vec<Line<'static>> {

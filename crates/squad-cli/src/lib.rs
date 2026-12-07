@@ -8,6 +8,7 @@ pub mod files;
 pub mod handoff;
 pub mod money;
 pub mod openrouter;
+pub mod plain;
 pub mod prompts;
 mod prompts_consts;
 pub mod setup;

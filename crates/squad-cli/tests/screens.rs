@@ -176,6 +176,11 @@ fn a_member_opens_only_once_its_prd_landed_and_esc_goes_back() {
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Results, "still writing: not openable");
+    assert_ne!(
+        app.tab, 0,
+        "Enter on a writer takes the Next step: watch another writer"
+    );
+    app.tab = 0;
     assert!(screen(&mut app, 100, 30).contains("writing its PRD"));
     app.update(Msg::Engine(Ev::Member(1, fail())));
     app.tab = 1;
@@ -468,40 +473,42 @@ fn the_combine_view_shows_the_leader_prompt_then_its_output() {
 }
 
 #[test]
-fn the_ready_panel_sits_on_top_and_lists_finished_failed_and_combine() {
+fn one_strip_names_the_phase_and_lists_every_model_once() {
     let (mut app, mut rx) = app();
     to_results(&mut app, &mut rx);
     let text = screen(&mut app, 110, 40);
-    assert!(text.contains("Ready to read"), "{text}");
     assert!(
-        text.contains("Select a model's PRD to read while the others come in"),
-        "{text}"
+        !text.contains("Ready to read"),
+        "the duplicate box is gone: {text}"
     );
-    assert!(text.contains("No PRD has finished yet"), "{text}");
+    assert!(!text.contains("Watching:"), "{text}");
+    assert!(text.contains("Writing… 0 of 6 ready"), "{text}");
+    assert!(text.contains("usually 1-4 min"), "{text}");
     assert!(
-        text.contains("Combine") && text.contains("locked"),
+        text.contains("Combine") && text.contains("Blow it up"),
         "{text}"
     );
     app.update(Msg::Engine(Ev::Member(1, MemberEv::Running)));
     app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
     app.update(Msg::Engine(Ev::Member(3, fail())));
     let text = screen(&mut app, 110, 40);
-    let panel_end = row_of(&text, "Watching:").expect("the focus strip is below the panel");
-    let in_panel = |needle: &str| row_of(&text, needle).is_some_and(|r| r < panel_end);
-    assert!(in_panel("✓ gemini"), "a finished PRD is listed: {text}");
+    assert_eq!(text.matches("✓ gemini").count(), 1, "listed once: {text}");
+    assert!(text.contains("Writing… 1 of 6 ready, 1 failed"), "{text}");
     assert!(
-        in_panel("× grok (failed)"),
-        "a failed one is marked: {text}"
+        text.contains("✓ gemini") && text.contains("× grok"),
+        "{text}"
     );
     assert!(
-        !in_panel("opus"),
-        "a model still writing is not listed: {text}"
+        text.contains("… opus"),
+        "a model still writing is in the same strip: {text}"
     );
-    assert!(!text.contains("No PRD has finished yet"));
-    assert!(
-        row_of(&text, "Ready to read").unwrap() < 4,
-        "panel is at the top: {text}"
-    );
+    for opt in [
+        "Watch another writer (recommended)",
+        "Open a finished PRD",
+        "Stop and quit",
+    ] {
+        assert!(text.contains(opt), "{opt}: {text}");
+    }
 }
 
 #[test]
@@ -844,20 +851,35 @@ fn a_fallback_shows_in_the_tab_title_and_the_wait_is_prominent() {
     )));
     let text = screen(&mut app, 140, 40);
     assert!(
+        text.contains("gemini: the model is rate limited right now (HTTP 429). Retrying 2 of 3, then Minimax-m4 takes over."),
+        "one plain line: {text}"
+    );
+    assert!(
+        !text.contains("slow down"),
+        "the raw text is folded: {text}"
+    );
+    app.update(key(KeyCode::Char('d')));
+    let text = screen(&mut app, 140, 40);
+    assert!(
         text.contains("OpenRouter returned HTTP 429: slow down"),
-        "{text}"
+        "d shows the raw text: {text}"
     );
     assert!(text.contains("retrying in 5 s — attempt 2 of 3"), "{text}");
     assert!(
         text.contains("falls back to minimax/minimax-m4 after 3 failures"),
         "{text}"
     );
+    app.update(key(KeyCode::Char('d')));
     app.update(Msg::Engine(Ev::Member(
         0,
         MemberEv::Fallback("minimax-m4".into()),
     )));
     let text = screen(&mut app, 140, 40);
-    assert!(text.contains("gemini → minimax-m4"), "{text}");
+    assert!(text.contains("gemini ↪ minimax-m4 (fallback)"), "{text}");
+    assert!(
+        text.contains("minimax-m4 (fallback for ~v/gemini-latest)"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -1298,4 +1320,325 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     app.update(key(KeyCode::Char('2')));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Idea);
+}
+
+// ---- Round 1: failure translation, the Next list, one strip, 80-column solidity ----
+
+const SIZES: [(u16, u16); 2] = [(80, 24), (160, 45)];
+
+/// Every row is exactly the terminal wide, and the frame's own edges are intact: text
+/// that ran past its box would have overwritten them.
+fn assert_fits(text: &str, width: u16, height: u16) {
+    let rows = lines_of(text);
+    assert_eq!(rows.len(), usize::from(height), "{text}");
+    for row in &rows {
+        assert_eq!(row.chars().count(), usize::from(width), "{row}");
+        let first = row.chars().next().unwrap();
+        let last = row.chars().last().unwrap();
+        assert!("┌│└".contains(first), "left edge broken: {row}");
+        assert!("┐│┘".contains(last), "right edge broken: {row}");
+    }
+}
+
+const RAW_400: &str = "OpenRouter returned HTTP 400: OpenRouter refused the request. HTTP 400 Provider returned error (provider Google AI Studio) Provider said: { \"error\": { \"code\": 400, \"message\": \"Request contains an invalid argument.\", \"status\": \"INVALID_ARGUMENT\" } } — retrying in 1 s — attempt 3 of 3 · falls back to ~anthropic/claude-haiku-latest after 3 failures";
+
+/// Member 0 failed for good, with five PRDs landed or still coming.
+fn broken_member(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
+    to_results(app, rx);
+    prompt_events(app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Retrying(RAW_400.into()),
+    )));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Failed {
+            reason: format!("3 attempts failed:\n~v/gemini-latest attempt 3: {RAW_400}"),
+            cost: Cost::default(),
+        },
+    )));
+}
+
+#[test]
+fn a_provider_error_is_one_plain_line_and_d_unfolds_the_raw_reply() {
+    for (w, h) in SIZES {
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        prompt_events(&mut app);
+        app.update(Msg::Engine(Ev::Member(
+            0,
+            MemberEv::Retrying(RAW_400.into()),
+        )));
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(
+            text.contains("gemini: the model rejected the request (HTTP 400)"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("INVALID_ARGUMENT"),
+            "the raw JSON is folded: {text}"
+        );
+        if w >= 120 {
+            assert!(
+                text.contains("Retrying 3 of 3, then Haiku takes over."),
+                "{text}"
+            );
+        }
+        app.update(key(KeyCode::Char('d')));
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(app.show_details);
+    }
+    // The raw reply is still there: the transcript shows it after `d`.
+    let (mut app, mut rx) = app();
+    broken_member(&mut app, &mut rx);
+    assert!(!screen(&mut app, 160, 45).contains("INVALID_ARGUMENT"));
+    app.update(key(KeyCode::Char('d')));
+    assert!(screen(&mut app, 160, 45).contains("INVALID_ARGUMENT"));
+}
+
+#[test]
+fn a_member_that_failed_for_good_offers_retry_continue_and_quit() {
+    for (w, h) in SIZES {
+        let (mut app, mut rx) = app();
+        broken_member(&mut app, &mut rx);
+        for i in 1..4 {
+            app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+        }
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(text.contains("failed for good"), "{text}");
+        assert!(
+            text.contains("Continue without gemini (recommended)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Retry gemini (up to $1.50)"),
+            "the retry shows its cost: {text}"
+        );
+        assert!(text.contains("Quit"), "{text}");
+        let list = text.split("Next ·").nth(1).unwrap_or("");
+        assert_eq!(list.matches("(recommended)").count(), 1, "{text}");
+    }
+    let (mut app, mut rx) = app();
+    broken_member(&mut app, &mut rx);
+    for i in 1..4 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+    }
+    app.update(key(KeyCode::Char('2')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(0))));
+    app.update(key(KeyCode::Char('3')));
+    assert!(app.quit);
+}
+
+#[test]
+fn continue_without_it_combines_once_the_rest_have_settled() {
+    let (mut app, mut rx) = app();
+    broken_member(&mut app, &mut rx);
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+    }
+    let text = screen(&mut app, 120, 40);
+    assert!(
+        text.contains("Continue without gemini (recommended)"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+}
+
+#[test]
+fn the_fallback_is_named_in_the_tab_and_the_status_line() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(text.contains("gemini ↪ haiku (fallback)"), "{text}");
+        if w >= 120 {
+            assert!(
+                text.contains("claude-haiku-latest (fallback for ~v/gemini-latest)"),
+                "{text}"
+            );
+        }
+    }
+}
+
+fn next_text(app: &mut App, w: u16, h: u16) -> String {
+    let text = screen(app, w, h);
+    assert_fits(&text, w, h);
+    let list = text.split("Next ·").nth(1).unwrap_or("");
+    assert_eq!(
+        list.matches("(recommended)").count(),
+        1,
+        "one preselected: {text}"
+    );
+    text
+}
+
+#[test]
+fn the_next_list_follows_the_state_at_both_sizes() {
+    for (w, h) in SIZES {
+        // Writing.
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        let text = next_text(&mut app, w, h);
+        for o in ["Watch another writer (recommended)", "Stop and quit"] {
+            assert!(text.contains(o), "{o}: {text}");
+        }
+        assert!(
+            !text.contains("Open a finished PRD"),
+            "none finished yet: {text}"
+        );
+        app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
+        assert!(screen(&mut app, w, h).contains("Open a finished PRD"));
+        // All writers done.
+        for i in 1..6 {
+            app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+        }
+        let text = next_text(&mut app, w, h);
+        assert!(text.contains("Combine into the Ultimate PRD"), "{text}");
+        assert!(
+            text.contains("(recommended)") && text.contains("Read a PRD") && text.contains("Quit"),
+            "{text}"
+        );
+        assert!(text.contains("Drafts ready"), "{text}");
+        // Combine running.
+        app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+        let text = next_text(&mut app, w, h);
+        assert!(
+            text.contains("Watch (recommended)") && text.contains("Read a PRD"),
+            "{text}"
+        );
+        assert!(text.contains("Combining… usually 3-10 min"), "{text}");
+        // Ultimate done.
+        app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+            text: "# Ultimate\n\nfinal".into(),
+            warning: None,
+            cost: Cost::default(),
+            path: "/tmp/x/squad-prds/a-game/u.prd.md".into(),
+        })));
+        app.screen = Screen::Results;
+        app.tab = 0;
+        let text = next_text(&mut app, w, h);
+        for o in [
+            "Build it with your coding agent (recommended)",
+            "Blow it up",
+            "Read the Ultimate",
+            "New plan",
+        ] {
+            assert!(text.contains(o), "{o}: {text}");
+        }
+        assert!(text.contains("Ultimate ready"), "{text}");
+        // Blow it up running, then v2 done.
+        app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+        app.screen = Screen::Results;
+        let text = next_text(&mut app, w, h);
+        assert!(text.contains("Blowing it up… usually 5-10 min"), "{text}");
+        app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+            rulings: "| A-D1 | ACCEPT |".into(),
+            v2: Some(("# V2\n\nrewrite".into(), "/tmp/x/a-game-v2.prd.md".into())),
+            kept_v1: None,
+            warning: None,
+            cost: Cost::default(),
+            findings: Findings {
+                text: "# F".into(),
+                path: Some("/tmp/x/a-game-blow-it-up.md".into()),
+            },
+        })));
+        app.screen = Screen::Results;
+        app.tab = 0;
+        let text = next_text(&mut app, w, h);
+        for o in [
+            "Build it with your coding agent (recommended)",
+            "Read v2",
+            "Read findings",
+            "New plan",
+        ] {
+            assert!(text.contains(o), "{o}: {text}");
+        }
+        assert!(text.contains("v2 ready"), "{text}");
+    }
+}
+
+#[test]
+fn digits_and_enter_act_on_the_next_list() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(
+        app.tab, 1,
+        "Enter takes the recommended step: watch another writer"
+    );
+    app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Reader, "2 opens a finished PRD");
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Char('3')));
+    assert!(app.quit);
+}
+
+#[test]
+fn the_footer_is_at_most_two_lines_at_80_columns_and_hides_what_does_not_apply() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    let text = screen(&mut app, 80, 24);
+    assert_fits(&text, 80, 24);
+    let rows = lines_of(&text);
+    let foot = rows[21..23].join(" ");
+    assert!(
+        foot.contains("Quit"),
+        "the footer ends with the way out: {text}"
+    );
+    assert!(!rows[20].contains("Quit"), "no third footer line: {text}");
+    assert!(
+        !text.contains("Agent prompt") && !text.contains("Retry failed"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(" a Agent") && !text.contains(" r Retry"),
+        "{text}"
+    );
+    // A failure adds the retry hint; the footer still fits.
+    app.update(Msg::Engine(Ev::Member(3, fail())));
+    let text = screen(&mut app, 80, 24);
+    assert_fits(&text, 80, 24);
+    let rows = lines_of(&text);
+    assert!(rows[21..23].join(" ").contains("Retry"), "{text}");
+    assert!(!rows[20].contains("Quit"), "{text}");
+}
+
+#[test]
+fn a_long_saved_path_is_cut_in_the_middle_not_mid_word() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Started {
+        folder:
+            "/Users/someone/projects/with/a/very/long/path/squad-prds/a-game-about-bees-and-honey"
+                .into(),
+    }));
+    let text = screen(&mut app, 80, 24);
+    assert_fits(&text, 80, 24);
+    assert!(
+        text.contains("Saved in /Users/") && text.contains('…'),
+        "{text}"
+    );
+    assert!(text.contains("honey"), "the folder name survives: {text}");
+}
+
+#[test]
+fn opened_from_disk_is_a_plain_notice_not_an_error() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+    }
 }

@@ -224,6 +224,8 @@ pub struct ViewStyles {
     pub prompt: Style,
     /// Open the sent prompt in full; folded it is one line.
     pub show_prompt: bool,
+    /// Show a provider error as the provider sent it; folded it is one plain line.
+    pub show_details: bool,
 }
 
 /// Scroll state of one live view. Following means the newest text stays on screen.
@@ -378,7 +380,21 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
                 // The call died before any answer: keep the idea beside the error.
                 w.label(&format!("(for the idea: {})", seg.idea_line), styles.label);
             }
-            w.text(note, style);
+            let plain = if styles.show_details {
+                None
+            } else {
+                crate::plain::summarize(note.as_str())
+            };
+            match plain {
+                Some(line) => {
+                    w.text(&mut StreamText::new(&line), style);
+                    w.label(
+                        "<details> the provider's own reply is folded · d to show </details>",
+                        styles.prompt.add_modifier(ratatui::style::Modifier::ITALIC),
+                    );
+                }
+                None => w.text(note, style),
+            }
         }
         w.blank();
     }
@@ -488,6 +504,7 @@ mod tests {
             warning: fg(Color::Magenta),
             prompt: fg(Color::DarkGray),
             show_prompt: true,
+            show_details: true,
         }
     }
 
@@ -543,6 +560,7 @@ mod tests {
         let mut v = ViewState::default();
         let folded = ViewStyles {
             show_prompt: false,
+            show_details: true,
             ..styles()
         };
         let lines = view(&mut t, &mut v, 80, 60, false, &folded);

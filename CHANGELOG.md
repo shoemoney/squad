@@ -5,6 +5,13 @@ All notable changes to Squad will be documented in this file, following
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Results screen, round 1 (failure, next steps, 80 columns)
+- **Failures in plain words.** A provider error is now one line, for example "broken: the model rejected the request (HTTP 400). Retrying 2 of 3, then Haiku takes over." The providers own reply is folded in that members transcript; `d` shows or hides it. Nothing is removed.
+- The status line names the model that is really writing, "(fallback for <original>)", and the tab reads `broken ↪ haiku (fallback)`.
+- A member that failed for good gets an option list: Continue without it (recommended when two or more PRDs exist) / Retry it (with its quoted cost) / Quit.
+- **Next list.** The results screen has a compact, state-aware Next list with one recommended entry, for writing, all writers done, combine or Blow it up running, Ultimate done and v2 done. Digit keys pick an entry; Enter takes the first when the focused tab has nothing of its own to open.
+- **One strip.** The "Ready to read" box and the "Watching:" row are merged into one row under a phase heading (Writing…, Drafts ready, Combining…, Ultimate ready, Blowing it up…, v2 ready) with usual durations.
+- Footer hints show only what applies, fit on at most two lines at 80 columns, and fall back to a shorter set when narrow. Saved paths are cut in the middle, error lines are shortened to the width, and "Opened from disk" is no longer drawn as a warning.
 
 ### Start menu
 
