@@ -122,6 +122,7 @@ fn to_prompt(app: &mut App) {
     app.update(key(KeyCode::Enter));
     app.update(key(KeyCode::Enter));
     assert_eq!(phase(app), Phase::Prompt);
+    println!("PICKS {:?}", app.debate().unwrap().picks);
 }
 
 fn quote() -> Quote {
