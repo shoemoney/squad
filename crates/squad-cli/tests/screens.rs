@@ -193,7 +193,7 @@ fn a_member_opens_only_once_its_prd_landed_and_esc_goes_back() {
     assert_eq!(app.screen, Screen::Results);
     app.update(Msg::Engine(Ev::Member(0, done("# Title\n\nHello reader"))));
     app.tab = 0;
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 100, 30).contains("Hello reader"));
     app.update(key(KeyCode::Esc));
@@ -206,7 +206,7 @@ fn the_reader_scrolls_a_long_prd() {
     to_results(&mut app, &mut rx);
     let long: String = (1..=200).map(|i| format!("line number {i}\n\n")).collect();
     app.update(Msg::Engine(Ev::Member(0, done(&long))));
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     let top = screen(&mut app, 100, 30);
     assert!(top.contains("line number 1") && !top.contains("line number 150"));
     for _ in 0..4 {
@@ -236,8 +236,8 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
         app.update(Msg::Engine(Ev::Member(i, fail())));
     }
     assert!(!app.combine_unlocked(), "one member is still unsettled");
-    app.update(key(KeyCode::Enter));
-    assert!(rx.try_recv().is_err(), "locked: Enter sends nothing");
+    app.update(key(KeyCode::Char('o')));
+    assert!(rx.try_recv().is_err(), "locked: nothing to open, nothing sent");
     assert!(screen(&mut app, 100, 30).contains("Locked"));
     app.update(Msg::Engine(Ev::Member(5, fail())));
     assert!(app.combine_unlocked());
@@ -534,10 +534,10 @@ fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
     // Focus starts on the first model, which is the finished one: Enter reads it.
     let text = screen(&mut app, 110, 40);
     assert!(
-        text.contains("Enter: open this PRD"),
-        "what Enter does is stated: {text}"
+        text.contains("o opens this PRD") && text.contains("Enter: the recommended step below"),
+        "what o and Enter do is stated: {text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
     // The others keep coming in behind the reader.
     say(&mut app, 1, " and more");
@@ -547,10 +547,10 @@ fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
     let text = screen(&mut app, 110, 40);
     assert!(text.contains("still streaming and more"), "{text}");
     assert!(
-        text.contains("Still writing") && text.contains("Enter opens this one when it lands"),
+        text.contains("Still writing") && text.contains("o opens this PRD when it lands"),
         "{text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Results, "not finished: nothing to open");
 }
 
@@ -961,9 +961,9 @@ fn the_blow_tab_is_locked_until_the_ultimate_prd_exists() {
         text.contains("Blow it up") && text.contains("Locked until the Ultimate PRD exists"),
         "{text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert!(rx.try_recv().is_err(), "a locked item sends nothing");
-    assert!(screen(&mut app, 130, 40).contains("unlocks when the Ultimate PRD exists"));
+    assert!(screen(&mut app, 130, 40).contains("Nothing to open on this tab yet"));
 }
 
 #[test]
@@ -1177,7 +1177,7 @@ fn an_earlier_round_in_the_folder_is_loaded_with_its_v2_and_findings() {
     assert_eq!(
         app.screen,
         Screen::Finale,
-        "Enter takes the recommended Save"
+        "Enter takes the recommended Build"
     );
     app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
@@ -1546,7 +1546,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         for o in [
             "Blow it up",
             "(recommended)",
-            "Save and build it with your coding agent",
+            "Build it with your coding agent",
             "Read the Ultimate",
             "Exit (the plan is saved)",
         ] {
@@ -1573,7 +1573,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         app.tab = 0;
         let text = next_text(&mut app, w, h);
         for o in [
-            "Save and build it with your coding agent (recommended)",
+            "Build it with your coding agent (recommended)",
             "Read v2",
             "Read findings",
             "Exit (the plans are saved)",
@@ -1718,17 +1718,17 @@ fn recommended_row(text: &str) -> String {
 }
 
 #[test]
-fn the_ultimate_lands_on_save_blow_it_up_exit_with_blow_it_up_recommended() {
+fn the_ultimate_lands_on_blow_it_up_build_read_exit_with_blow_it_up_recommended() {
     let (mut app, mut rx) = app();
     to_decide(&mut app, &mut rx);
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
         for needle in [
-            "Save",
             "Blow it up",
+            "Build it with your coding agent",
+            "Read",
             "Exit",
-            "Read the Ultimate PRD",
             "Saved at /tmp/u.prd.md",
             "already saved",
         ] {
@@ -1737,6 +1737,10 @@ fn the_ultimate_lands_on_save_blow_it_up_exit_with_blow_it_up_recommended() {
         assert!(
             recommended_row(&text).contains("Blow it up"),
             "{w}x{h}:\n{text}"
+        );
+        assert!(
+            !text.contains("Save"),
+            "the plan is already saved, so nothing is called Save: {text}"
         );
     }
 }
@@ -1748,19 +1752,22 @@ fn decision_keys_after_the_ultimate() {
     to_decide(&mut app, &mut rx);
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
-    // 1 saves: the hand-off panel opens, and Esc comes back to the decision.
+    // 2 builds: the hand-off panel opens, and Esc comes back to the decision.
     let (mut app, mut rx) = app_decide();
-    app.update(key(KeyCode::Char('1')));
+    app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Finale);
     assert!(screen(&mut app, 100, 30).contains("/tmp/u.prd.md"));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Decide);
-    // 2 blows it up.
-    app.update(key(KeyCode::Char('2')));
+    // 1 blows it up.
+    app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
-    // 3 exits.
+    // 3 reads, 4 exits.
     let (mut app, _rx) = app_decide();
     app.update(key(KeyCode::Char('3')));
+    assert_eq!(app.screen, Screen::Reader);
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('4')));
     assert!(app.quit);
     // First letters.
     let (mut app, _rx) = app_decide();
@@ -1774,9 +1781,9 @@ fn decision_keys_after_the_ultimate() {
     assert!(app.quit);
     // Arrows move the selection; Enter takes it.
     let (mut app, _rx) = app_decide();
-    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Up));
     app.update(key(KeyCode::Enter));
-    assert!(app.quit, "Down from Blow it up lands on Exit");
+    assert!(app.quit, "Up from Blow it up wraps to Exit");
     // r reads the Ultimate and Esc returns to the decision; Esc again goes to the results.
     let (mut app, _rx) = app_decide();
     app.update(key(KeyCode::Char('r')));
@@ -1794,9 +1801,9 @@ fn app_decide() -> (App, UnboundedReceiver<Cmd>) {
 }
 
 #[test]
-fn v2_lands_on_save_read_exit_with_save_recommended() {
+fn v2_lands_on_build_read_exit_with_build_recommended() {
     let (mut app, mut rx) = app_decide();
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
     app.update(Msg::Engine(Ev::Quote {
         kind: Kind::Blow,
@@ -1812,17 +1819,20 @@ fn v2_lands_on_save_read_exit_with_save_recommended() {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
         for needle in [
-            "Save",
-            "Read v2",
+            "Build it with your coding agent",
+            "Read v2 / findings",
             "Exit",
             "/tmp/x/a-game-ultimate-v2.prd.md",
         ] {
             assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
         }
-        assert!(recommended_row(&text).contains("Save"), "{w}x{h}:\n{text}");
+        assert!(
+            recommended_row(&text).contains("Build it"),
+            "{w}x{h}:\n{text}"
+        );
     }
     app.update(key(KeyCode::Enter));
-    assert_eq!(app.screen, Screen::Finale, "Enter takes Save");
+    assert_eq!(app.screen, Screen::Finale, "Enter takes the recommended Build");
     app.update(key(KeyCode::Esc));
     app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Reader);
