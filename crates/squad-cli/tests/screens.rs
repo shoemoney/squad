@@ -1355,7 +1355,7 @@ fn opening_a_run_uses_its_saved_idea_and_esc_goes_back() {
     app.update(key(KeyCode::Char('7')));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Menu);
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Results);
     assert_eq!(app.submitted, "Idea for bee-game");
@@ -1382,7 +1382,7 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     app.update(key(KeyCode::Down));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Menu);
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Idea);
 }

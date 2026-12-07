@@ -3618,8 +3618,8 @@ impl App {
         // The list needs the room; the logo stays on the menu and the empty state.
         let list = saved && !self.picker.is_empty();
         let y = if !list && body.height >= 14 {
-            // The menu has seven options, so the big logo needs 13 rows under it.
-            self.draw_logo_with(body, buf, 13) + 2
+            // The menu has eight options, so the big logo needs 14 rows under it.
+            self.draw_logo_with(body, buf, 14) + 2
         } else {
             body.y + 1
         };
