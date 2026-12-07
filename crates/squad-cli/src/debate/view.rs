@@ -538,6 +538,7 @@ fn styles(theme: &Theme, d: &Debate) -> ViewStyles {
 }
 
 /// One framed text with a status row under it.
+#[allow(clippy::too_many_arguments)]
 fn pane_panel(
     theme: &Theme,
     st: &ViewStyles,
@@ -677,7 +678,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
         let mut style = theme.accent().add_modifier(Modifier::BOLD);
         if motion != Motion::Still
             && age < Duration::from_millis(1500)
-            && (age.as_millis() / 150) % 2 == 0
+            && (age.as_millis() / 150).is_multiple_of(2)
         {
             style = style.add_modifier(Modifier::REVERSED);
         }
@@ -761,7 +762,7 @@ fn side_title(live: &Live, side: Side, speaking: bool) -> String {
 }
 
 fn draw_overlay(theme: &Theme, overlay: &super::Overlay, body: Rect, buf: &mut Buffer) {
-    let width = body.width.saturating_sub(4).min(64).max(20);
+    let width = body.width.saturating_sub(4).clamp(20, 64);
     let note_rows = (overlay.note.chars().count() as u16 / width.saturating_sub(4).max(1)) + 1;
     let height = (overlay.labels().count() as u16 + note_rows + 4).min(body.height);
     let rect = Rect::new(
