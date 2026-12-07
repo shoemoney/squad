@@ -573,6 +573,7 @@ impl Frame<'_> {
                     self.sweep(buf, chip, c.success);
                     self.pop(buf, chip, c.success);
                 }
+                self.title(buf, free, milestone, c.success);
                 self.pulse(buf, c.success);
                 self.banner(buf, milestone, c.success);
             }
@@ -584,6 +585,7 @@ impl Frame<'_> {
             }
             Milestone::CombineStart => {
                 self.gather(buf);
+                self.title(buf, free, milestone, c.accent);
                 self.pulse(buf, c.accent);
                 self.banner(buf, milestone, c.accent);
             }
