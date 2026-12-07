@@ -1770,7 +1770,10 @@ fn round_four_clarity_items_hold_at_both_sizes() {
     for (w, h) in [(80, 24), (160, 45)] {
         let t = text(&mut app, w, h);
         assert!(!t.contains("approved now"), "{t}");
-        assert!(t.contains("the prompt plus every allowed output token"), "{t}");
+        assert!(
+            t.contains("the prompt plus every allowed output token"),
+            "{t}"
+        );
     }
     app.update(key(KeyCode::Enter));
     for i in 0..6 {
