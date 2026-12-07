@@ -489,6 +489,8 @@ impl Backend {
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
                 let url = design::validate_url(&a.url)
                     .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                design::refuse_metadata_host(&url)
+                    .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
                 let repo = match a.repo_path.as_deref().map(str::trim) {
                     Some(path) if !path.is_empty() => Some(self.confine(path)?),
                     _ => None,

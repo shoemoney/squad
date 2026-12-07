@@ -46,7 +46,7 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 `squad_design_review` drives an installed Chrome or Chromium on the server (`SQUAD_CHROME` sets the path) to
 capture the page, so the server needs a browser; without one the quote fails with the options. It has the same
 money gates as `squad_code_review`; the screenshots' prices are part of the worst case. `repo_path` is confined to
-`--allow-path` like the other tools. The quote visits the page (it writes nothing to the run folders).
+`--allow-path` like the other tools. The quote visits the page (it writes nothing to the run folders), so `squad_quote` is not annotated read-only. The MCP server allows localhost and LAN pages but refuses link-local (`169.254.0.0/16`) and cloud-metadata addresses (`fd00:ec2::254`, `metadata.google.internal`).
 
 ### What a run does
 

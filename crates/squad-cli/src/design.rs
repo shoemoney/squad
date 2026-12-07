@@ -3,7 +3,9 @@
 //! the evidence is stills: desktop and narrow first screens and a tall desktop shot. Squad says so
 //! in the pack, and anything a still cannot show is NOT IN EVIDENCE.
 use crate::codepack::Pack;
+use sha2::{Digest, Sha256};
 use std::{
+    io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{Duration, Instant},
@@ -13,8 +15,12 @@ use std::{
 pub const EVIDENCE_DIR: &str = "design-evidence";
 /// How long one Chrome run may take before it is stopped.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(60);
-/// A screenshot bigger than this is refused (it would not fit a request).
-const MAX_SHOT_BYTES: usize = 12 * 1024 * 1024;
+/// One screenshot bigger than this is retaken at half size (Anthropic refuses an image over 5 MB).
+const MAX_SHOT_BYTES: usize = 3_500_000;
+/// All screenshots together stay under this, far below a request's size limit once base64'd.
+const MAX_TOTAL_BYTES: usize = 9_000_000;
+/// The file in `design-evidence/` that holds each screenshot's SHA-256.
+const HASH_FILE: &str = "shots.sha256";
 /// Console lines kept in the index.
 const MAX_CONSOLE: usize = 20;
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -119,6 +125,29 @@ pub fn validate_url(raw: &str) -> Result<String, String> {
     Ok(format!("{scheme}://{rest}"))
 }
 
+/// For the MCP server: refuse link-local (169.254.0.0/16) and cloud-metadata hosts. localhost and
+/// LAN addresses stay allowed. `url` is already checked by `validate_url`.
+pub fn refuse_metadata_host(url: &str) -> Result<(), String> {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or("").to_owned(),
+        None => authority.rsplit_once(':').map_or(authority, |(h, _)| h).to_owned(),
+    }
+    .to_ascii_lowercase();
+    let metadata = host.starts_with("169.254.")
+        || host == "fd00:ec2::254"
+        || host.contains("fe80:")
+        || host == "metadata.google.internal"
+        || host == "metadata";
+    if metadata {
+        return Err(format!(
+            "`{host}` is a link-local or cloud-metadata address, which the MCP server will not capture. Use localhost, a LAN address or a public site."
+        ));
+    }
+    Ok(())
+}
+
 /// The page's host (and port) as a short folder-name word: `example-com`, `localhost-3000`.
 pub fn site_name(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
@@ -217,6 +246,17 @@ pub struct Shot {
     pub file: String,
     pub caption: String,
     pub bytes: Vec<u8>,
+    /// Retaken at half size to fit the image size limit.
+    pub scaled: bool,
+}
+
+const SCALED_NOTE: &str = " (retaken at half scale to fit the image size limit)";
+
+fn sha_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// Everything captured about a page.
@@ -271,26 +311,63 @@ impl Evidence {
     pub fn save(&self, folder: &Path) -> std::io::Result<()> {
         let dir = folder.join(EVIDENCE_DIR);
         std::fs::create_dir_all(&dir)?;
+        let mut hashes = String::new();
         for shot in &self.shots {
             std::fs::write(dir.join(&shot.file), &shot.bytes)?;
+            hashes.push_str(&format!(
+                "{}  {}  {}\n",
+                sha_hex(&shot.bytes),
+                shot.file,
+                if shot.scaled { "scaled" } else { "full" }
+            ));
         }
+        std::fs::write(dir.join(HASH_FILE), hashes)?;
         std::fs::write(dir.join("index.md"), format!("{}\n", self.index_text()))
     }
 
-    /// The screenshots a saved run kept (a reopened run reads the same pictures it did).
+    /// The screenshots a saved run kept (a reopened run reads the same pictures it did). All three
+    /// must be there and match the SHA-256 saved with them, else a plain error.
     pub fn load(folder: &Path) -> Option<Self> {
+        Self::load_checked(folder).ok()
+    }
+
+    /// `load`, with the plain reason it failed.
+    pub fn load_checked(folder: &Path) -> Result<Self, String> {
         let dir = folder.join(EVIDENCE_DIR);
-        let shots: Vec<Shot> = SHOTS
-            .iter()
-            .filter_map(|spec| {
-                Some(Shot {
-                    file: spec.file.to_owned(),
-                    caption: spec.caption.to_owned(),
-                    bytes: std::fs::read(dir.join(spec.file)).ok()?,
-                })
-            })
-            .collect();
-        (!shots.is_empty()).then(|| Self {
+        let hashes = std::fs::read_to_string(dir.join(HASH_FILE)).map_err(|_| {
+            format!(
+                "This saved run's screenshots cannot be checked: {EVIDENCE_DIR}/{HASH_FILE} is missing. Take the review again."
+            )
+        })?;
+        let mut shots = Vec::new();
+        for spec in &SHOTS {
+            let bytes = std::fs::read(dir.join(spec.file)).map_err(|_| {
+                format!("The saved screenshot {} is missing. Take the review again.", spec.file)
+            })?;
+            let line = hashes
+                .lines()
+                .find(|l| l.split("  ").nth(1) == Some(spec.file))
+                .ok_or_else(|| format!("No checksum was saved for {}. Take the review again.", spec.file))?;
+            let mut parts = line.split("  ");
+            if parts.next() != Some(sha_hex(&bytes).as_str()) {
+                return Err(format!(
+                    "The saved screenshot {} has changed since the review. Take the review again.",
+                    spec.file
+                ));
+            }
+            let scaled = parts.nth(1) == Some("scaled");
+            shots.push(Shot {
+                file: spec.file.to_owned(),
+                caption: if scaled {
+                    format!("{}{SCALED_NOTE}", spec.caption)
+                } else {
+                    spec.caption.to_owned()
+                },
+                bytes,
+                scaled,
+            });
+        }
+        Ok(Self {
             shots,
             ..Self::default()
         })
@@ -311,15 +388,31 @@ pub fn pack_text(evidence: &Evidence, repo: Option<&Pack>) -> String {
 
 /// Take the screenshots of `url` with the browser at `chrome`.
 pub fn capture(chrome: &Path, url: &str) -> Result<Evidence, String> {
-    let scratch = std::env::temp_dir().join(format!(
-        "squad-design-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos())
-    ));
-    std::fs::create_dir_all(&scratch).map_err(|e| {
-        format!("Squad cannot make a scratch folder for the screenshots ({e}). Nothing was sent.")
+    let base = std::env::temp_dir();
+    let mut scratch = None;
+    for n in 0..20u32 {
+        let candidate = base.join(format!(
+            "squad-design-{}-{}-{n}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        match std::fs::create_dir(&candidate) {
+            Ok(()) => {
+                scratch = Some(candidate);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => {
+                return Err(format!(
+                    "Squad cannot make a scratch folder for the screenshots ({e}). Nothing was sent."
+                ));
+            }
+        }
+    }
+    let scratch = scratch.ok_or_else(|| {
+        "Squad cannot make a scratch folder for the screenshots. Nothing was sent.".to_owned()
     })?;
     let result = take_all(chrome, url, &scratch);
     let _ = std::fs::remove_dir_all(&scratch);
@@ -332,35 +425,85 @@ fn take_all(chrome: &Path, url: &str, scratch: &Path) -> Result<Evidence, String
         ..Evidence::default()
     };
     for (i, spec) in SHOTS.iter().enumerate() {
-        let (bytes, console) = shoot(chrome, url, spec, scratch)?;
+        let (mut bytes, mut console) = shoot(chrome, url, spec, scratch, false)?;
+        let scaled = bytes.len() > MAX_SHOT_BYTES;
+        if scaled {
+            (bytes, console) = shoot(chrome, url, spec, scratch, true)?;
+        }
+        if bytes.len() > MAX_SHOT_BYTES {
+            return Err(format!(
+                "The {} screenshot of {url} is {:.1} MB even at half size; the limit is {:.1} MB. Options: (1) try a lighter page or section (recommended); (2) cancel. Nothing was sent.",
+                spec.file.trim_end_matches(".png"),
+                bytes.len() as f64 / 1e6,
+                MAX_SHOT_BYTES as f64 / 1e6
+            ));
+        }
         if i == 0 {
             evidence.console = console;
         }
         evidence.shots.push(Shot {
             file: spec.file.to_owned(),
-            caption: spec.caption.to_owned(),
+            caption: if scaled {
+                format!("{}{SCALED_NOTE}", spec.caption)
+            } else {
+                spec.caption.to_owned()
+            },
             bytes,
+            scaled,
         });
+    }
+    let total: usize = evidence.shots.iter().map(|s| s.bytes.len()).sum();
+    if total > MAX_TOTAL_BYTES {
+        return Err(format!(
+            "The three screenshots of {url} add up to {:.1} MB; the limit is {:.1} MB. Options: (1) try a lighter page (recommended); (2) cancel. Nothing was sent.",
+            total as f64 / 1e6,
+            MAX_TOTAL_BYTES as f64 / 1e6
+        ));
     }
     Ok(evidence)
 }
 
-/// Net errors that mean the page itself did not load (Chrome still writes a screenshot of its
-/// error page, so the log is how we know).
-const LOAD_FAILURES: [&str; 6] = [
-    "ERR_NAME_NOT_RESOLVED",
-    "ERR_CONNECTION_REFUSED",
-    "ERR_CONNECTION_TIMED_OUT",
-    "ERR_ADDRESS_UNREACHABLE",
-    "ERR_CONNECTION_RESET",
-    "ERR_CERT_",
-];
+/// The error code on Chrome's own "Page load failed:" line, which is the only sign that the page
+/// itself (not a sub-resource such as an API or a CDN) did not load. Console lines are ignored.
+fn load_failure(log: &str) -> Option<String> {
+    log.lines()
+        .filter(|l| !l.contains("CONSOLE"))
+        .find_map(|l| l.split_once("Page load failed:").map(|(_, rest)| rest.trim()))
+        .map(|code| {
+            code.split_whitespace()
+                .next()
+                .unwrap_or("a network error")
+                .to_owned()
+        })
+}
+
+/// At most about 1 MB of Chrome's log, as lossy UTF-8.
+fn read_log(path: &Path) -> String {
+    let mut buf = Vec::new();
+    if let Ok(file) = std::fs::File::open(path) {
+        let _ = file.take(1_000_000).read_to_end(&mut buf);
+    }
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+/// Stop Chrome and everything it started (its own process group on unix).
+fn kill_chrome(child: &mut std::process::Child) {
+    #[cfg(unix)]
+    let _ = Command::new("kill")
+        .args(["-KILL", "--", &format!("-{}", child.id())])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    let _ = child.kill();
+    let _ = child.wait();
+}
 
 fn shoot(
     chrome: &Path,
     url: &str,
     spec: &ShotSpec,
     scratch: &Path,
+    half: bool,
 ) -> Result<(Vec<u8>, Vec<String>), String> {
     let out = scratch.join(spec.file);
     let log_path = scratch.join(format!("{}.log", spec.file));
@@ -384,6 +527,14 @@ fn shoot(
         ))
         .arg(format!("--window-size={},{}", spec.width, spec.height))
         .arg(format!("--screenshot={}", out.display()));
+    if half {
+        command.arg("--force-device-scale-factor=0.5");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     if spec.mobile {
         command.arg(format!("--user-agent={MOBILE_AGENT}"));
     }
@@ -406,39 +557,18 @@ fn shoot(
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) if started.elapsed() > CAPTURE_TIMEOUT => {
-                let _ = child.kill();
-                let _ = child.wait();
+                kill_chrome(&mut child);
                 break None;
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(80)),
-            Err(_) => break None,
+            Err(_) => {
+                kill_chrome(&mut child);
+                break None;
+            }
         }
     };
-    let log_text = std::fs::read_to_string(&log_path).unwrap_or_default();
-    let host = url
-        .split_once("://")
-        .map_or(url, |(_, r)| r)
-        .split(['/', '?', '#', ':'])
-        .next()
-        .unwrap_or("");
-    if let Some(line) = log_text.lines().find(|l| {
-        LOAD_FAILURES.iter().any(|e| l.contains(e)) && (host.is_empty() || l.contains(host))
-    }) {
-        let code = LOAD_FAILURES
-            .iter()
-            .find(|e| line.contains(**e))
-            .copied()
-            .unwrap_or("a network error");
-        return Err(format!(
-            "Chrome could not load {url} ({code}). Options: (1) check the address, and that the site or your dev server is running (recommended); (2) try a different address; (3) cancel. Nothing was sent."
-        ));
-    }
-    // Headless Chrome writes no screenshot at all when the page itself fails to load.
-    if let Some(code) = log_text.lines().find_map(|l| {
-        l.split_once("Page load failed:")
-            .map(|(_, rest)| rest.trim())
-    }) {
-        let code = code.split_whitespace().next().unwrap_or("a network error");
+    let log_text = read_log(&log_path);
+    if let Some(code) = load_failure(&log_text) {
         return Err(format!(
             "Chrome could not load {url} ({code}). Options: (1) check the address, and that the site or your dev server is running (recommended); (2) try a different address; (3) cancel. Nothing was sent."
         ));
@@ -468,13 +598,6 @@ fn shoot(
                         .trim()
                 )
             }
-        ));
-    }
-    if bytes.len() > MAX_SHOT_BYTES {
-        return Err(format!(
-            "The {} screenshot of {url} is {} MB, too big to send. Nothing was sent.",
-            spec.file.trim_end_matches(".png"),
-            bytes.len() / (1024 * 1024)
         ));
     }
     Ok((bytes, console_lines(&log_text)))
@@ -717,12 +840,82 @@ echo "[1:2:INFO:CONSOLE(7)] \"Uncaught TypeError: x\", source: $0" >&2"#;
 
     #[cfg(unix)]
     #[test]
+    fn saved_evidence_needs_all_three_shots_and_matching_hashes() {
+        let dir = tempfile::tempdir().unwrap();
+        let chrome = fake_chrome(dir.path(), WRITES_PNG);
+        let evidence = capture(&chrome, "http://localhost:3000/").unwrap();
+        let run = tempfile::tempdir().unwrap();
+        evidence.save(run.path()).unwrap();
+        let shots = run.path().join(EVIDENCE_DIR);
+        std::fs::write(shots.join("desktop-tall.png"), b"changed").unwrap();
+        let err = Evidence::load_checked(run.path()).unwrap_err();
+        assert!(err.contains("changed"), "{err}");
+        std::fs::remove_file(shots.join("desktop-tall.png")).unwrap();
+        let err = Evidence::load_checked(run.path()).unwrap_err();
+        assert!(err.contains("missing"), "{err}");
+        assert!(Evidence::load(run.path()).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_oversize_shot_is_retaken_at_half_scale_and_a_huge_one_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        // Big unless Chrome is told to scale down.
+        let big = fake_chrome(
+            dir.path(),
+            r#"for a in "$@"; do case "$a" in --screenshot=*) f="${a#--screenshot=}";; --force-device-scale-factor=0.5) half=1;; esac; done
+printf '\x89PNG\r\n\x1a\n' > "$f"
+if [ -n "$half" ]; then head -c 1000 /dev/zero >> "$f"; else head -c 4000000 /dev/zero >> "$f"; fi"#,
+        );
+        let evidence = capture(&big, "http://localhost:3000/").unwrap();
+        assert!(evidence.shots.iter().all(|s| s.scaled && s.bytes.len() < MAX_SHOT_BYTES));
+        assert!(evidence.index_text().contains("half scale"));
+        let huge = fake_chrome(
+            dir.path(),
+            r#"for a in "$@"; do case "$a" in --screenshot=*) f="${a#--screenshot=}";; esac; done
+printf '\x89PNG\r\n\x1a\n' > "$f"; head -c 4000000 /dev/zero >> "$f""#,
+        );
+        let err = capture(&huge, "http://localhost:3000/").unwrap_err();
+        assert!(err.contains("even at half size") && err.contains("Nothing was sent"), "{err}");
+    }
+
+    #[test]
+    fn only_the_page_load_line_fails_a_capture() {
+        let sub = "[1:2:INFO:CONSOLE(1)] \"Failed to load https://localhost:3000/api net::ERR_CONNECTION_REFUSED\"\n[1:2:ERROR:net] ERR_CERT_AUTHORITY_INVALID cdn localhost";
+        assert_eq!(load_failure(sub), None);
+        let main = "[1:2:ERROR:headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED";
+        assert_eq!(load_failure(main).as_deref(), Some("net::ERR_CONNECTION_REFUSED"));
+        assert_eq!(load_failure("[CONSOLE] Page load failed: x"), None);
+    }
+
+    #[test]
+    fn mcp_refuses_metadata_hosts_but_allows_localhost_and_lan() {
+        for bad in [
+            "http://169.254.169.254/latest",
+            "http://[fd00:ec2::254]/",
+            "http://metadata.google.internal/",
+        ] {
+            assert!(refuse_metadata_host(bad).is_err(), "{bad}");
+        }
+        for ok in ["http://localhost:3000", "http://192.168.1.5/", "https://example.com"] {
+            assert!(refuse_metadata_host(ok).is_ok(), "{ok}");
+        }
+    }
+
+    #[test]
+    fn ports_above_65535_are_refused() {
+        assert!(validate_url("localhost:70000").is_err());
+        assert!(validate_url("localhost:8080").is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn a_page_that_fails_to_load_is_a_clear_error() {
         let dir = tempfile::tempdir().unwrap();
         let down = fake_chrome(
             dir.path(),
             &format!(
-                "{WRITES_PNG}\necho '[1:2:ERROR:net] net::ERR_CONNECTION_REFUSED on localhost' >&2"
+                "{WRITES_PNG}\necho '[1:2:ERROR:headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED' >&2"
             ),
         );
         let err = capture(&down, "http://localhost:3000/").unwrap_err();

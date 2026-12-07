@@ -513,6 +513,8 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
                 "{} {}",
                 if row.mode == crate::modes::Mode::Review {
                     "🔍"
+                } else if row.mode == crate::modes::Mode::Design {
+                    "🎨"
                 } else {
                     "🧩"
                 },

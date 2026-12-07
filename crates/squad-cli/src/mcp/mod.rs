@@ -246,7 +246,7 @@ impl SquadMcp {
 
     #[tool(
         description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
-        annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = true)
+        annotations(read_only_hint = false, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
         reply(self.backend.quote(args).await)
