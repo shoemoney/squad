@@ -1856,7 +1856,9 @@ impl App {
             start::Act::None => {}
             start::Act::Plan => self.screen = Screen::Idea,
             start::Act::Debate => {
-                self.debate = Some(Debate::open(self.cmd.clone(), self.base.clone(), self.yolo));
+                let mut debate = Debate::open(self.cmd.clone(), self.base.clone(), self.yolo);
+                debate.still = Debate::motion(&self.look) == Motion::Still;
+                self.debate = Some(debate);
                 self.screen = Screen::Debate;
             }
             start::Act::Saved => {

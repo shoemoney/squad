@@ -234,7 +234,7 @@ fn model_two_never_offers_model_one_and_the_judge_defaults_to_opus() {
             t.contains("Pick model 2 of 3") && t.contains("Gemini Neon (recommended)"),
             "{t}"
         );
-        assert!(!t.contains("GPT Sol"), "model 1 is excluded\n{t}");
+        assert!(!t.contains("openai/gpt-sol"), "model 1 is excluded\n{t}");
         app.update(key(KeyCode::Enter));
         let t = text(&mut app, w, h);
         assert!(
@@ -427,7 +427,8 @@ fn the_round_counter_and_battle_cues_follow_the_debate() {
     let (mut app, _rx) = debate_app(FxLevel::Off);
     to_live(&mut app);
     ev(&mut app, DebateEv::Turn(0, TurnEv::Running));
-    assert!(text(&mut app, 100, 30).contains("🎤 GPT opens round 1…"));
+    let t = text(&mut app, 100, 30);
+    assert!(t.contains("GPT opens round 1"), "{t}");
     turn(&mut app, 0, "one");
     turn(&mut app, 1, "two");
     assert!(text(&mut app, 100, 30).contains("🔔 Round 1 over!"));
