@@ -912,7 +912,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     }));
     let text = screen(&mut app, 140, 30);
     assert!(
-        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember: up to $2.50 extra, approved now"),
+        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember: up to $2.50 extra, included in this price"),
         "{text}"
     );
     assert!(text.contains("Worst-case total"));

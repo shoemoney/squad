@@ -6,6 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Debate round 4
+- The live cue ("fires back", "opens round N") now sits over the speaking side's pane, in that side's colour; the header agrees ("is up, waiting for the first words" or thinking, then "is speaking").
+- The ruling footer says "Enter Save, start fresh or exit".
+- The 80x24 question box keeps "Shift+Enter New line" by shortening the Enter wording.
+- Price screens say "included in this price" and state that the worst case covers the prompt plus every allowed output token.
+- The end-screen hint reads "r Read the ruling again".
+
 ### Model Debate: Debate round 3
 
 - **Small fixes.** A one-word question that is a Windows reserved name (con, nul, com1...) gets a `-q` suffix so its folder can be created everywhere; the saved-debate reader's status line is shortened to fit narrow screens.
