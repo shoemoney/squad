@@ -169,7 +169,8 @@ fn missing_everything_names_all_four_in_one_refusal() {
 #[test]
 fn each_item_missing_alone_is_named_alone() {
     let files = Files::new();
-    let cases: [(&str, fn(&mut WebOptions)); 4] = [
+    type Strip = fn(&mut WebOptions);
+    let cases: [(&str, Strip); 4] = [
         ("--tls-cert", |o| o.cert = None),
         ("--tls-key", |o| o.key = None),
         ("--public-origin", |o| o.origin = None),
