@@ -289,10 +289,13 @@ fn the_prompt_box_shows_a_faded_hint_that_rotates_while_empty() {
         assert_ne!(first, second);
         assert!(t.contains(second) && !t.contains(first), "{second}\n{t}");
         // Typing replaces the hint; Enter sends the question for pricing.
-        type_text(&mut app, "Tabs or spaces?");
+        type_text(&mut app, "Cats or dogs at the office?");
         let t = text(&mut app, w, h);
-        assert!(t.contains("Tabs or spaces?") && !t.contains(second), "{t}");
-        assert!(!app.animating() || app.debate().is_some());
+        assert!(
+            t.contains("Cats or dogs at the office?") && !t.contains(second),
+            "{t}"
+        );
+        assert!(!app.animating(), "a typed question stops the rotation");
     }
 }
 
