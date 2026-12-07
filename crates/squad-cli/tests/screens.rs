@@ -1085,6 +1085,9 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
         "{text}"
     );
     app.update(key(KeyCode::Esc));
+    // The first Esc after v2 landed continues to the agent hand-off panel; Esc again is back.
+    assert_eq!(app.screen, Screen::Handoff);
+    app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Results);
     // The three are reachable from the results screen by key.
     for (code, needle) in [
