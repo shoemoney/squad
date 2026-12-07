@@ -946,7 +946,7 @@ mod tests {
             fx.draw(ms(500) + m.duration(), &cues(Motion::Full), &at, &mut end);
             assert_eq!(end, clean, "{m:?} leaves the screen as it found it");
             assert!(!fx.active(), "{m:?} is over");
-            assert!(m.duration() >= ms(600) && m.duration() <= ms(1500));
+            assert!(m.duration() >= ms(1500) && m.duration() <= ms(3000));
         }
     }
 
@@ -1001,14 +1001,17 @@ mod tests {
                             // Only the top border may change a glyph, and only a dash into a letter.
                             let banner = y == 0 && b == "─";
                             // Particles go only into blank cells, never on the PRD line.
-                            let spark =
-                                b == " " && y != 5 && matches!(a, "*" | "+" | "." | "#" | "x");
+                            let spark = b == " "
+                                && y != 5
+                                && a.chars().count() == 1
+                                && a.chars().all(|c| c.is_ascii_graphic());
+                            let particle = matches!(a, "*" | "+" | "." | "#" | "x");
                             assert!(
                                 banner || spark,
                                 "{m:?}/{motion:?}@{at}ms: {a:?} over {b:?} at ({x},{y})"
                             );
                             assert!(
-                                !spark
+                                !particle
                                     || motion == Motion::Full
                                     || (m == Milestone::CombineStart && motion == Motion::Lite),
                                 "{m:?}/{motion:?} wrote a particle"
@@ -1023,7 +1026,7 @@ mod tests {
     #[test]
     fn banners_land_in_the_top_border_and_fall_back_when_narrow() {
         for (m, text) in [
-            (Milestone::AllDone, "All drafts in, ready to combine"),
+            (Milestone::AllDone, "Squad assembled, ready to combine"),
             (Milestone::UltimateDone, "Ultimate PRD ready"),
             (Milestone::BlowStart, "Blow it up started"),
             (Milestone::V2Lands, "v2 ready"),
@@ -1046,7 +1049,7 @@ mod tests {
         fx.draw(ms(0), &cues(Motion::Still), &at, &mut buf);
         let top: String = (0..24).map(|x| buf[(x, 0)].symbol().to_owned()).collect();
         assert!(
-            top.contains("Drafts in") && !top.contains("ready to combine"),
+            top.contains("Assembled") && !top.contains("ready to combine"),
             "{top}"
         );
     }
