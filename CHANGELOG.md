@@ -5,6 +5,10 @@ All notable changes to Squad will be documented in this file, following
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Milestone effects
+
+- Six short, non-blocking cues mark real events: a writer lands (its tab sweeps and the check pops), all drafts in (border pulse and "All drafts in, ready to combine"), Combine starts (plans converge on the star tab), Ultimate ready (star sweep, spark burst, "Ultimate PRD ready"), Blow it up starts (burst around its tab, "Blow it up started"), and v2 ready ("v2 ready"). They run 0.8 to 1.5 s on the app clock, touch only tab chips, the frame border and blank cells, and never cover text. Reduced motion, `SQUAD_FX=off` and mono get a static cue instead. Opening a saved run starts none.
 ### Results screen, round 1 (failure, next steps, 80 columns)
 - **Failures in plain words.** A provider error is now one line, for example "broken: the model rejected the request (HTTP 400). Retrying 2 of 3, then Haiku takes over." The providers own reply is folded in that members transcript; `d` shows or hides it. Nothing is removed.
 - The status line names the model that is really writing, "(fallback for <original>)", and the tab reads `broken ↪ haiku (fallback)`.

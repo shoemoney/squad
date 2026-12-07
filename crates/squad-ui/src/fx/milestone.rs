@@ -422,7 +422,7 @@ impl Frame<'_> {
             }
             return;
         }
-        let head = (self.t * f32::from(chip.width + 3)) as i32 - 3;
+        let head = (self.t * f32::from(chip.width + 3)) as i32 - 2;
         for x in chip.x..chip.right() {
             let at = i32::from(x - chip.x);
             if at >= head && at < head + 3 {
