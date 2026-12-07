@@ -245,3 +245,30 @@ After that, still one change per run (checked against the Artificial Analysis in
 2. A sixth company's writer is tried only if the five-writer runs leave room on time and cost.
 
 Rule kept: one writer per company, and no Anthropic writers while Opus leads.
+
+## Result: revision B with Jeremy's combine prompt (SHOE idea, 2026-12-06)
+Setup:
+- 5 writers on low effort: Gemini, GPT, Grok, Kimi, and the DeepSeek slot (written by MiniMax after HTTP 429).
+- Opus combines on low effort with Jeremy's prompt.
+- Cost: writers $0.84, combine $1.85, total $2.69. The old run cost $4.68.
+- Time: combine 9 minutes. The DeepSeek slot took 27 minutes because MiniMax ignores low effort.
+
+Judging:
+- The judge prompt is neutral: brief, PRD, "score it" or "which is better". No criteria.
+- A full round robin of all 6 PRDs, every pair in both orders, 413 judge votes.
+- Position bias: A was chosen 57% of the time.
+
+| PRD | Head-to-head win rate | 0-10 score |
+|---|---|---|
+| **Ultimate** | **97%** (133/137) | 9.22 |
+| GPT | 64% | 9.36 |
+| DeepSeek slot (MiniMax) | 60% | 9.11 |
+| Kimi | 58% | 9.20 |
+| Grok | 13% | 8.71 |
+| Gemini | 8% | 8.59 |
+
+Ultimate vs GPT, the best writer: 23 to 3, and it won from both positions.
+
+The control was GPT's PRD cut to sections 1-6 (1,755 of 6,300 words, with no phases, milestones or done criteria). Judges still scored it 8.09. The 0-10 scale is compressed and cannot rank good against great, so **head-to-heads are the scoreboard from now on.**
+
+Step 1 is met on this idea. Before calling it proven, the next idea gets the same treatment. Grok and Gemini (at low effort) are clearly the weakest writers, which backs the queued GLM 5.4 swap.
