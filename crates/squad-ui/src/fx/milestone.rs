@@ -1001,8 +1001,11 @@ mod tests {
                             // Only the top border may change a glyph, and only a dash into a letter.
                             let banner = y == 0 && b == "─";
                             // Particles go only into blank cells, never on the PRD line.
+                            // Open space only: two blank cells of margin from any text.
+                            let margin = (x.saturating_sub(2)..=(x + 2).min(69))
+                                .all(|k| clean[(k, y)].symbol() == " ");
                             let spark = b == " "
-                                && y != 5
+                                && (margin || y == 0)
                                 && a.chars().count() == 1
                                 && a.chars().all(|c| c.is_ascii_graphic());
                             let particle = matches!(a, "*" | "+" | "." | "#" | "x");
