@@ -1259,7 +1259,11 @@ struct Reviewer {
     letter: char,
     nick: String,
     model: String,
+    /// The findings whose quote is in the PRD: all the leader sees.
     text: String,
+    kept_count: usize,
+    /// (ID, title, reason) of the findings thrown away.
+    dropped: Vec<(String, String, String)>,
 }
 
 impl Shared {
@@ -1272,7 +1276,7 @@ impl Shared {
         let catalog = self.catalog().await?;
         let system = prompts::system_message();
         let user = prompts::attack_user_message(idea, ultimate);
-        let chars = system.chars().count() + user.chars().count();
+        let chars = prompts::reviewer_system().chars().count() + user.chars().count();
         let mut quote = Quote {
             title: "Blow it up: the members attack the Ultimate PRD, then the leader rules and rewrites"
                 .into(),
@@ -1421,10 +1425,11 @@ impl Shared {
         } = prepared;
         let system = prompts::system_message();
         let user = prompts::attack_user_message(&idea, &ultimate);
+        let reviewer_system = prompts::reviewer_system();
         let handles: Vec<_> = attackers
             .into_iter()
             .map(|run| {
-                let (s, system, user) = (self.clone(), system.clone(), user.clone());
+                let (s, system, user) = (self.clone(), reviewer_system.clone(), user.clone());
                 tokio::spawn(async move { s.run_attack(run, system, user).await })
             })
             .collect();
@@ -1443,18 +1448,27 @@ impl Shared {
         let reviewers: Vec<Reviewer> = answered
             .into_iter()
             .enumerate()
-            .map(|(i, (nick, model, text))| Reviewer {
-                letter: prompts::reviewer_letter(i),
-                nick,
-                model,
-                text,
+            .map(|(i, (nick, model, text))| {
+                let letter = prompts::reviewer_letter(i);
+                let checked = prompts::check_findings(letter, &text, &ultimate);
+                Reviewer {
+                    letter,
+                    nick,
+                    model,
+                    text: checked.kept,
+                    kept_count: checked.kept_count,
+                    dropped: checked.dropped,
+                }
             })
             .collect();
         let send = |ev: RuleEv| {
             let _ = self.tx.send(Ev::Rule(ev));
         };
-        let save_findings = |outcome: &str, rulings: Option<&str>, raw: Option<&str>| {
-            let text = findings_text(&idea, &reviewers, &unanswered, outcome, rulings, raw);
+        let save_findings = |outcome: &str,
+                             rulings: Option<&str>,
+                             raw: Option<&str>,
+                             patched: &str| {
+            let text = findings_text(&idea, &reviewers, &unanswered, outcome, rulings, raw, patched);
             let path = folder.blow_file();
             let saved = folder.save(&path, &text).is_ok();
             Findings {
@@ -1468,7 +1482,18 @@ impl Shared {
                 "Only {} member(s) answered the attack; the leader needs at least 2. The ruling was not sent.",
                 reviewers.len()
             );
-            let findings = save_findings(&reason, None, None);
+            let findings = save_findings(&reason, None, None, "");
+            send(RuleEv::Failed {
+                reason,
+                cost: Cost::default(),
+                findings: Some(findings),
+            });
+            return;
+        }
+        if reviewers.iter().all(|r| r.kept_count == 0) {
+            self.release(leader.max_micros);
+            let reason = "No finding quoted the PRD's own text, so all were dropped. The ruling was not sent.".to_owned();
+            let findings = save_findings(&reason, None, None, "");
             send(RuleEv::Failed {
                 reason,
                 cost: Cost::default(),
@@ -1519,6 +1544,7 @@ impl Shared {
                     &format!("The leader's call failed ({reason}). Ultimate v1 stays."),
                     None,
                     None,
+                    "",
                 );
                 send(RuleEv::Failed {
                     reason,
@@ -1533,9 +1559,10 @@ impl Shared {
         let mut rulings_text = String::new();
         let mut v2: Option<(String, PathBuf)> = None;
         let mut kept_v1: Option<String> = None;
+        let mut patched = String::new();
         match prompts::parse_ruling(&answer) {
             Err(why) => kept_v1 = Some(why),
-            Ok((rulings, revised)) => {
+            Ok((rulings, changed)) => {
                 let ids: Vec<String> = reviewers
                     .iter()
                     .flat_map(|r| prompts::defect_ids(r.letter, &r.text))
@@ -1553,14 +1580,20 @@ impl Shared {
                 if completion.truncated() {
                     kept_v1 =
                         Some("The leader hit its output limit, so v2 may be cut off.".to_owned());
-                } else if let Err(why) = prompts::guard_v2(&ultimate, &revised) {
-                    kept_v1 = Some(why);
                 } else {
-                    let path = folder.ultimate_v2_file();
-                    if folder.save(&path, &revised).is_ok() {
-                        v2 = Some((revised, path));
+                    let spliced = prompts::splice_sections(&ultimate, &changed);
+                    patched = patch_report(&spliced);
+                    if spliced.replaced.is_empty() {
+                        kept_v1 = Some("No changed section could be applied to v1.".to_owned());
+                    } else if let Err(why) = prompts::guard_v2(&ultimate, &spliced.text) {
+                        kept_v1 = Some(why);
                     } else {
-                        kept_v1 = Some("Squad could not save v2 to disk.".to_owned());
+                        let path = folder.ultimate_v2_file();
+                        if folder.save(&path, &spliced.text).is_ok() {
+                            v2 = Some((spliced.text, path));
+                        } else {
+                            kept_v1 = Some("Squad could not save v2 to disk.".to_owned());
+                        }
                     }
                 }
             }
@@ -1577,6 +1610,7 @@ impl Shared {
             &outcome,
             (!rulings_text.is_empty()).then_some(rulings_text.as_str()),
             rulings_text.is_empty().then_some(answer.as_str()),
+            &patched,
         );
         send(RuleEv::Done {
             rulings: rulings_text,
@@ -1589,6 +1623,19 @@ impl Shared {
     }
 }
 
+fn patch_report(spliced: &prompts::Spliced) -> String {
+    let mut text = String::new();
+    for (n, before, after) in &spliced.replaced {
+        text.push_str(&format!(
+            "- Section {n} replaced: {before} words before, {after} after.\n"
+        ));
+    }
+    for why in &spliced.skipped {
+        text.push_str(&format!("- {why}\n"));
+    }
+    text
+}
+
 /// `<idea>-blow-it-up.md`: every reviewer's defects, then the leader's rulings.
 fn findings_text(
     idea: &str,
@@ -1597,16 +1644,17 @@ fn findings_text(
     outcome: &str,
     rulings: Option<&str>,
     raw: Option<&str>,
+    patched: &str,
 ) -> String {
     let first = idea
         .lines()
         .find(|l| !l.trim().is_empty())
         .unwrap_or("")
         .trim();
-    let mut text = format!("# Blow it up: {first}\n\n{outcome}\n\n## Defects found, by reviewer\n");
+    let mut text = format!("# Blow it up: {first}\n\n{outcome}\n\n## Findings that quote the PRD, by reviewer\n");
     for r in reviewers {
         text.push_str(&format!(
-            "\n### Reviewer {} ({}, {})\n\nDefect IDs are {}-D1, {}-D2, and so on.\n\n{}\n",
+            "\n### Reviewer {} ({}, {})\n\nFinding IDs are {}-D1, {}-D2, and so on.\n\n{}\n",
             r.letter,
             r.nick,
             r.model,
@@ -1614,6 +1662,16 @@ fn findings_text(
             r.letter,
             r.text.trim()
         ));
+    }
+    text.push_str("\n## Dropped: quote not found in the PRD\n");
+    for r in reviewers {
+        text.push_str(&format!("\n### Reviewer {} ({})\n\n", r.letter, r.nick));
+        if r.dropped.is_empty() {
+            text.push_str("Nothing dropped.\n");
+        }
+        for (id, title, reason) in &r.dropped {
+            text.push_str(&format!("- {id} {title}: {reason}\n"));
+        }
     }
     for (nick, reason) in unanswered {
         text.push_str(&format!("\n### {nick}: did not answer\n\n{reason}\n"));
@@ -1623,9 +1681,12 @@ fn findings_text(
             "\n## The leader's rulings\n\n{}\n",
             rulings.trim()
         ));
+        if !patched.is_empty() {
+            text.push_str(&format!("\n## Sections replaced in v1\n\n{patched}"));
+        }
     } else if let Some(raw) = raw {
         text.push_str(&format!(
-            "\n## The leader's answer (could not be read as rulings plus a revised PRD)\n\n{}\n",
+            "\n## The leader's answer (could not be read as rulings plus changed sections)\n\n{}\n",
             raw.trim()
         ));
     }

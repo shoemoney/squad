@@ -1,6 +1,6 @@
 //! Message builders, the section checks (13 for members, 16 for the master PRD), and names for saved files.
 use crate::prompts_consts::{
-    ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, RULING_INTRO,
+    ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, REVIEWER_SYSTEM, RULING_INTRO,
 };
 
 /// The 13 required PRD sections: number, name shown to the repair model, and a
@@ -43,6 +43,11 @@ pub const MASTER_SECTIONS: [(&str, &str); 16] = [
 
 pub fn system_message() -> String {
     PREPROMPT.trim_end().to_owned()
+}
+
+/// System message for the Blow it up attack calls.
+pub fn reviewer_system() -> String {
+    REVIEWER_SYSTEM.trim_end().to_owned()
 }
 
 /// `USER IDEA:` + the idea exactly as typed + the postprompt.
@@ -119,31 +124,142 @@ pub fn cap_defects(text: &str) -> String {
     )
 }
 
+/// The number `n` of a `### D{n}. title` heading line.
+fn defect_heading_number(line: &str) -> Option<String> {
+    let t = line.trim_start();
+    if !t.starts_with('#') {
+        return None;
+    }
+    let t = t
+        .trim_start_matches('#')
+        .trim_start()
+        .trim_start_matches(['*', '_']);
+    let digits: String = t
+        .strip_prefix('D')?
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    (!digits.is_empty()).then_some(digits)
+}
+
 /// Defect IDs (`B-D3`) announced by `### D3. title` headings in one reviewer's answer.
 pub fn defect_ids(letter: char, answer: &str) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
-    for line in answer.lines() {
-        let t = line.trim_start();
-        if !t.starts_with('#') {
-            continue;
-        }
-        let t = t
-            .trim_start_matches('#')
-            .trim_start()
-            .trim_start_matches(['*', '_']);
-        let Some(rest) = t.strip_prefix('D') else {
-            continue;
-        };
-        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-        if digits.is_empty() {
-            continue;
-        }
+    for digits in answer.lines().filter_map(defect_heading_number) {
         let id = format!("{letter}-D{digits}");
         if !ids.contains(&id) && ids.len() < 10 {
             ids.push(id);
         }
     }
     ids
+}
+
+/// One reviewer's findings after the quote check.
+#[derive(Debug, Default, PartialEq)]
+pub struct Checked {
+    /// The surviving findings, as the reviewer wrote them, headings included.
+    pub kept: String,
+    pub kept_count: usize,
+    /// (ID, title, reason) of each finding thrown away.
+    pub dropped: Vec<(String, String, String)>,
+}
+
+/// Lowercase, no markdown emphasis characters, curly quotes straightened, whitespace collapsed.
+fn normalize(text: &str) -> String {
+    let plain: String = text
+        .chars()
+        .filter(|c| !matches!(c, '*' | '_' | '`'))
+        .map(|c| match c {
+            '\u{2018}' | '\u{2019}' => '\'',
+            '\u{201c}' | '\u{201d}' => '"',
+            c => c,
+        })
+        .collect();
+    plain
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// True when every `...` / `…` separated fragment of `quote` is in `prd_norm`, in order.
+fn quote_in(prd_norm: &str, quote: &str) -> bool {
+    let quote = quote.trim().trim_matches(['"', '\u{201c}', '\u{201d}']);
+    let mut at = 0;
+    let mut any = false;
+    for fragment in quote.replace('\u{2026}', "...").split("...") {
+        let fragment = normalize(fragment);
+        if fragment.is_empty() {
+            continue;
+        }
+        any = true;
+        match prd_norm[at..].find(&fragment) {
+            Some(i) => at += i + fragment.len(),
+            None => return false,
+        }
+    }
+    any
+}
+
+/// The text of the `- Quote:` field of one finding block (it may run over several lines).
+fn quote_of(block: &str) -> Option<String> {
+    let mut quote: Option<String> = None;
+    for line in block.lines().skip(1) {
+        let t = line.trim().trim_start_matches(['-', '*']).trim_start();
+        let t = t.trim_start_matches(['*', '_']);
+        let label = t.split(':').next().unwrap_or("").trim_end_matches(['*', '_']);
+        let is_field = matches!(label, "Type" | "Section" | "Quote" | "Problem" | "Fix");
+        match (&mut quote, is_field && label == "Quote") {
+            (None, true) => {
+                let rest = t.split_once(':').map_or("", |(_, r)| r);
+                quote = Some(rest.trim_start_matches(['*', '_']).trim().to_owned());
+            }
+            (Some(_), false) if is_field => break,
+            (Some(q), _) => {
+                q.push(' ');
+                q.push_str(line.trim());
+            }
+            _ => {}
+        }
+    }
+    quote
+}
+
+/// Keep only the findings whose quote is in the PRD. IDs and the cap of 10 follow [`defect_ids`].
+pub fn check_findings(letter: char, answer: &str, prd: &str) -> Checked {
+    let prd_norm = normalize(prd);
+    let lines: Vec<&str> = answer.lines().collect();
+    let starts: Vec<usize> = (0..lines.len())
+        .filter(|&i| defect_heading_number(lines[i]).is_some())
+        .collect();
+    let mut out = Checked::default();
+    let mut seen: Vec<String> = Vec::new();
+    for (k, &start) in starts.iter().enumerate() {
+        let end = starts.get(k + 1).copied().unwrap_or(lines.len());
+        let digits = defect_heading_number(lines[start]).unwrap_or_default();
+        let id = format!("{letter}-D{digits}");
+        if seen.contains(&id) || seen.len() >= 10 {
+            continue;
+        }
+        seen.push(id.clone());
+        let block = lines[start..end].join("\n");
+        let title = lines[start].trim_start_matches('#').trim().to_owned();
+        match quote_of(&block) {
+            None => out
+                .dropped
+                .push((id, title, "no Quote field".to_owned())),
+            Some(q) if quote_in(&prd_norm, &q) => {
+                out.kept.push_str(block.trim_end());
+                out.kept.push_str("\n\n");
+                out.kept_count += 1;
+            }
+            Some(q) => out
+                .dropped
+                .push((id, title, format!("quote not found in the PRD: \"{}\"", q.trim()))),
+        }
+    }
+    out.kept = out.kept.trim_end().to_owned();
+    out
 }
 
 fn heading_is(line: &str, name: &str) -> bool {
@@ -210,33 +326,134 @@ pub fn parse_combine(answer: &str) -> CombineParts {
     }
 }
 
-/// Split the leader's answer into the rulings and the revised PRD.
+/// Split the leader's answer into the rulings table and the changed sections (may be empty).
 pub fn parse_ruling(answer: &str) -> Result<(String, String), String> {
     let lines: Vec<&str> = answer.lines().collect();
     let rulings = lines.iter().position(|l| heading_is(l, "Rulings"));
-    let revised = lines
+    let changed = lines
         .iter()
         .enumerate()
-        .position(|(i, l)| heading_is(l, "Revised PRD") && rulings.is_some_and(|r| i > r));
-    match (rulings, revised) {
+        .position(|(i, l)| heading_is(l, "Changed sections") && rulings.is_some_and(|r| i > r));
+    match (rulings, changed) {
         (Some(r), Some(v)) => {
             let table = lines[r + 1..v].join("\n").trim().to_owned();
-            let mut prd = lines[v + 1..].join("\n").trim().to_owned();
-            if prd.starts_with("```") && prd.ends_with("```") && prd.len() > 6 {
-                let inner = prd.trim_start_matches('`');
+            let mut body = lines[v + 1..].join("\n").trim().to_owned();
+            if body.starts_with("```") && body.ends_with("```") && body.len() > 6 {
+                let inner = body.trim_start_matches('`');
                 let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
-                prd = inner.trim_end().trim_end_matches('`').trim().to_owned();
+                body = inner.trim_end().trim_end_matches('`').trim().to_owned();
             }
-            if table.is_empty() || prd.is_empty() {
-                Err("The leader's '# Rulings' or '# Revised PRD' part was empty.".into())
+            if table.is_empty() {
+                Err("The leader's '# Rulings' part was empty.".into())
             } else {
-                Ok((table, prd))
+                Ok((table, body))
             }
         }
         (None, _) => Err("The leader's answer had no '# Rulings' part.".into()),
         (_, None) => {
-            Err("The leader's answer had no '# Revised PRD' part after the rulings.".into())
+            Err("The leader's answer had no '# Changed sections' part after the rulings.".into())
         }
+    }
+}
+
+/// v1 with some sections replaced.
+#[derive(Debug, PartialEq)]
+pub struct Spliced {
+    pub text: String,
+    /// (section number, words before, words after)
+    pub replaced: Vec<(usize, usize, usize)>,
+    /// Patches that could not be applied, each with the reason.
+    pub skipped: Vec<String>,
+}
+
+/// The section number a v1 heading line announces, by the same test as `missing_from`.
+fn section_number(line: &str, sections: &[(&str, &str)]) -> Option<usize> {
+    let text = heading_text(line);
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    let n: usize = digits.parse().ok()?;
+    let (_, key) = sections.get(n.checked_sub(1)?)?;
+    let rest = &text[digits.len()..];
+    (rest.starts_with(['.', ')', ':', ' ', '-']) && rest.len() < 200 && rest.to_lowercase().contains(key))
+        .then_some(n)
+}
+
+/// Headings of the leader's patches: `#` lines at the first heading's level, `N.` after the marks.
+fn patch_heading(line: &str, level: Option<usize>) -> Option<(usize, usize)> {
+    let t = line.trim_start();
+    let marks = t.chars().take_while(|&c| c == '#').count();
+    if marks == 0 || level.is_some_and(|l| l != marks) {
+        return None;
+    }
+    let text = heading_text(line);
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    let rest = &text[digits.len()..];
+    let separated = rest.starts_with(['.', ')', ':', ' ', '-'])
+        && !rest.strip_prefix('.').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+    (separated && !digits.is_empty()).then(|| (marks, digits.parse().unwrap_or(0)))
+}
+
+/// Replace whole top-level sections of `v1` with the leader's `changed` text. Everything
+/// outside the replaced sections stays byte for byte.
+pub fn splice_sections(v1: &str, changed: &str) -> Spliced {
+    let sections: &[(&str, &str)] = if missing_master_sections(v1).is_empty() {
+        &MASTER_SECTIONS
+    } else {
+        &SECTIONS
+    };
+    let mut skipped = Vec::new();
+    // The patches: (number, text), split at headings of one level.
+    let mut patches: Vec<(usize, String)> = Vec::new();
+    let mut level = None;
+    for line in changed.lines() {
+        if let Some((marks, n)) = patch_heading(line, level) {
+            level = Some(marks);
+            patches.push((n, String::new()));
+        }
+        if let Some((_, text)) = patches.last_mut() {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    // Where each top-level section of v1 starts, in order.
+    let lines: Vec<&str> = v1.split_inclusive('\n').collect();
+    let mut starts: Vec<(usize, usize)> = Vec::new(); // (line index, section number)
+    for (i, line) in lines.iter().enumerate() {
+        if let Some(n) = section_number(line, sections)
+            && starts.last().is_none_or(|&(_, last)| n > last)
+        {
+            starts.push((i, n));
+        }
+    }
+    let mut chosen: Vec<(usize, &str)> = Vec::new(); // (start index into `starts`, patch text)
+    for (n, text) in &patches {
+        match starts.iter().position(|&(_, sn)| sn == *n) {
+            None => skipped.push(format!("Section {n} is not a section of v1; skipped.")),
+            Some(k) if chosen.iter().any(|&(c, _)| c == k) => {
+                skipped.push(format!("Section {n} came twice; the second was skipped."));
+            }
+            Some(k) => chosen.push((k, text)),
+        }
+    }
+    chosen.sort_by_key(|&(k, _)| k);
+    let mut out = String::new();
+    let mut replaced = Vec::new();
+    let mut at = 0;
+    for (k, text) in chosen {
+        let from = starts[k].0;
+        let to = starts.get(k + 1).map_or(lines.len(), |&(i, _)| i);
+        out.push_str(&lines[at..from].concat());
+        let old = lines[from..to].concat();
+        let tail = &old[old.trim_end().len()..];
+        out.push_str(text.trim());
+        out.push_str(if tail.is_empty() && to < lines.len() { "\n" } else { tail });
+        replaced.push((starts[k].1, word_count(&old), word_count(text)));
+        at = to;
+    }
+    out.push_str(&lines[at..].concat());
+    Spliced {
+        text: out,
+        replaced,
+        skipped,
     }
 }
 
@@ -494,17 +711,101 @@ mod blow_tests {
     use super::*;
 
     #[test]
-    fn rulings_and_the_revised_prd_are_split_even_with_chatter_and_a_fence() {
-        let answer = "Here you go.\n\n# Rulings\n| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n\n# Revised PRD\n```markdown\n## 1. Vision\nbody\n```\n";
-        let (rulings, prd) = parse_ruling(answer).unwrap();
+    fn rulings_and_the_changed_sections_are_split_even_with_chatter_and_a_fence() {
+        let answer = "Here you go.\n\n# Rulings\n| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n\n# Changed sections\n```markdown\n## 1. Vision\nbody\n```\n";
+        let (rulings, changed) = parse_ruling(answer).unwrap();
         assert!(rulings.starts_with("| ID |") && rulings.contains("A-D1"));
-        assert_eq!(prd, "## 1. Vision\nbody");
-        assert!(parse_ruling("# Revised PRD\nx\n# Rulings\n| a |").is_err());
+        assert_eq!(changed, "## 1. Vision\nbody");
+        assert!(parse_ruling("# Changed sections\nx\n# Rulings\n| a |").is_err());
         assert!(
             parse_ruling("# Rulings\n| a |")
                 .unwrap_err()
-                .contains("Revised PRD")
+                .contains("Changed sections")
         );
+        let (_, none) = parse_ruling("# Rulings\n| a |\n# Changed sections\n").unwrap();
+        assert!(none.is_empty());
+        assert!(parse_ruling("# Rulings\n\n# Changed sections\nx").is_err());
+    }
+
+    fn master_doc() -> String {
+        let mut text = String::from("# Title\n\npreamble  with  odd   spacing\n\n");
+        for (i, (name, _)) in MASTER_SECTIONS.iter().enumerate() {
+            text.push_str(&format!("## {}. {name}\n\nold body {}\n- a list\n\n", i + 1, i + 1));
+        }
+        text
+    }
+
+    #[test]
+    fn splice_replaces_only_the_named_sections_of_a_master_prd() {
+        let v1 = master_doc();
+        let changed = "## 3. Decisions and assumptions\nnew three\n\n### 3.1 Sub\nmore\n\n## 8. Architecture and technical design\nnew eight\n";
+        let out = splice_sections(&v1, changed);
+        assert!(out.skipped.is_empty(), "{:?}", out.skipped);
+        assert_eq!(out.replaced.iter().map(|r| r.0).collect::<Vec<_>>(), [3, 8]);
+        let cut = |text: &str, n: usize| {
+            let from = text.find(&format!("## {n}. ")).unwrap();
+            let to = text[from + 1..].find("\n## ").map_or(text.len(), |i| from + 1 + i + 1);
+            (text[..from].to_owned(), text[to..].to_owned())
+        };
+        // Outside sections 3 and 8, every byte matches v1.
+        let (head_v1, rest_v1) = cut(&v1, 3);
+        let (head_v2, rest_v2) = cut(&out.text, 3);
+        assert_eq!(head_v1, head_v2);
+        assert!(out.text.contains("new three\n\n### 3.1 Sub\nmore\n\n## 4. "));
+        assert!(!out.text.contains("old body 3\n") && !out.text.contains("old body 8\n"));
+        let (mid_v1, tail_v1) = cut(&rest_v1, 8);
+        let (mid_v2, tail_v2) = cut(&rest_v2, 8);
+        assert_eq!(mid_v1, mid_v2);
+        assert_eq!(tail_v1, tail_v2);
+        assert!(out.text.contains("new eight\n\n## 9. "));
+        assert!(out.text.contains("preamble  with  odd   spacing"));
+    }
+
+    #[test]
+    fn splice_skips_unknown_sections_and_works_on_the_member_structure() {
+        let v1 = prd(&(1..=13).collect::<Vec<_>>());
+        let changed = "## 5. Functional requirements\nfive\n\n## 17. Extra\njunk\n";
+        let out = splice_sections(&v1, changed);
+        assert_eq!(out.replaced.len(), 1);
+        assert_eq!(out.replaced[0].0, 5);
+        assert_eq!(out.skipped.len(), 1);
+        assert!(out.skipped[0].contains("17"));
+        assert!(!out.text.contains("junk"));
+        assert_eq!(out.text.matches("text\n").count(), 12);
+        assert!(missing_sections(&out.text).is_empty());
+        // Nothing usable: v1 comes back unchanged.
+        let none = splice_sections(&v1, "## 20. Nope\nx");
+        assert!(none.replaced.is_empty());
+        assert_eq!(none.text, v1);
+    }
+
+    #[test]
+    fn the_quote_check_normalises_and_allows_ellipses() {
+        let prd = "## 8. Design\n\nThe  server **MUST** reject\nrequests over `1 MB` and log the `client_id` for audit.\n";
+        let finding = |quote: &str| {
+            format!("### D1. t\n- Type: WRONG\n- Section: 8\n- Quote: \"{quote}\"\n- Problem: p\n- Fix: f\n")
+        };
+        for ok in [
+            "The server MUST reject",
+            "the SERVER must   reject requests over 1 MB",
+            "The server ... log the client_id",
+            "requests over \u{2026} for audit.",
+        ] {
+            let c = check_findings('A', &finding(ok), prd);
+            assert_eq!(c.kept_count, 1, "{ok}: {c:?}");
+        }
+        for bad in ["log the client_id ... The server", "The server accepts anything", "..."] {
+            let c = check_findings('A', &finding(bad), prd);
+            assert_eq!(c.kept_count, 0, "{bad}");
+            assert_eq!(c.dropped[0].0, "A-D1");
+        }
+        let mixed = format!("{}\n### D2. u\n- Quote: \"made up\"\n- Fix: f\n\n### D3. v\n- Problem: no quote\n", finding("must reject"));
+        let c = check_findings('B', &mixed, prd);
+        assert_eq!(c.kept_count, 1);
+        assert!(c.kept.starts_with("### D1. t") && !c.kept.contains("D2"));
+        assert_eq!(c.dropped.len(), 2);
+        assert!(c.dropped[0].2.contains("not found"));
+        assert!(c.dropped[1].2.contains("no Quote"));
     }
 
     #[test]

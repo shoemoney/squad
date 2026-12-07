@@ -96,27 +96,39 @@ Output exactly these three parts, in this order, and nothing else: `# Analysis`,
 /// Format repair instruction; `{list}` is the 13 numbered section names.
 pub const FORMAT_REPAIR: &str = r####"The PRD below must use exactly these 13 numbered top-level sections: {list}. Reorganise it into that structure. Keep every sentence, number, table and list item: move text, never delete or summarise it. Where a section has no content, write one line saying it was not covered. Output only the PRD in Markdown."####;
 
-/// Attack user message after `USER IDEA:\n<idea>\n\n` and before `=== PRD ===`.
-pub const ATTACK_INTRO: &str = r####"Below is a PRD written for this idea. Act as a ruthless principal engineer, security reviewer and product critic. Find its most serious concrete defects: things that are wrong, missing, unsafe, infeasible, contradictory, or not testable. List at most 10, most serious first. Only real defects: fewer is fine. No praise, no summary, no questions.
+/// System message for the attack calls only (members and the leader keep `PREPROMPT`).
+pub const REVIEWER_SYSTEM: &str = r####"You are an adversarial technical reviewer. You read a PRD the way a skeptical principal engineer and security reviewer would before signing off on it. Your job is to find the places that:
+- are clearly wrong: incorrect, unsafe, infeasible, or contradicting another part of the PRD;
+- need to be expanded: too thin for an engineer to build from;
+- need clarification: two engineers could read them and build different things.
 
-For each defect use exactly:
+You never praise, summarise or rewrite the PRD. You only report issues, each tied to the exact text it is about."####;
+
+/// Attack user message after `USER IDEA:\n<idea>\n\n` and before `=== PRD ===`.
+pub const ATTACK_INTRO: &str = r####"Below is a PRD written for this idea. Review it and report its most serious problems, each tied to the exact text it is about. List at most 10, most serious first. Only real problems: fewer is fine. No praise, no summary, no questions.
+
+For each finding use exactly:
 ### D{n}. {short title}
+- Type: WRONG | EXPAND | CLARIFY
 - Section: {section number}
-- Defect: {what is wrong, quoting the PRD where you can}
-- Why it matters: {the concrete consequence}
-- Fix: {the exact change to make}"####;
+- Quote: "{exact text copied from the PRD}"
+- Problem: {what is wrong, missing or ambiguous}
+- Fix: {the exact change to make}
+
+The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away."####;
 
 /// Ruling user message after `USER IDEA:\n<idea>\n\n`; `{last}` is the final reviewer letter.
-pub const RULING_INTRO: &str = r####"Below is a PRD, followed by the defects that independent reviewers found in it. Reviewers are labelled A to {last} in random order; a defect's ID is its reviewer letter and number, for example B-D3.
+pub const RULING_INTRO: &str = r####"Below is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to {last} in random order; a finding's ID is its reviewer letter and number, for example B-D3. Each finding is WRONG (clearly incorrect), EXPAND (too thin) or CLARIFY (ambiguous), and quotes the PRD text it is about.
 
-1. Rule on every defect: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Give a one-line reason. Merge duplicates and say which IDs you merged.
-2. Then write the complete revised PRD with every accepted fix applied. Keep everything else. Do not shorten or summarise. Use exactly the same section structure and numbering.
+1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged.
+2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
 Output exactly two parts and nothing else:
 # Rulings
 | ID | Verdict | Reason |
 ...
-# Revised PRD
-{the complete PRD}
+# Changed sections
+## {N}. {section name}
+{the complete new text of that section}
 
-Never ask a question."####;
+Start each changed section with that section's exact original heading line, for example `## 8. Architecture and technical design`. Leave out every section you did not change; Squad keeps those as they are. Never ask a question."####;

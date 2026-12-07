@@ -1228,17 +1228,31 @@ const SLUG: &str = "a-tiny-habit-tracker-for-night-owls";
 
 fn defects_of(nick: &str) -> String {
     format!(
-        "### D1. First problem from {nick}\n- Section: 5\n- Defect: vague\n- Why it matters: untestable\n- Fix: make it testable\n\n### D2. Second problem from {nick}\n- Section: 9\n- Defect: no metric\n- Why it matters: cannot be checked\n- Fix: add a metric\n"
+        "### D1. First problem from {nick}\n- Type: CLARIFY\n- Section: 5\n- Quote: \"Ultimate v1 section 5 body\"\n- Problem: vague\n- Fix: make it testable\n\n### D2. Second problem from {nick}\n- Type: EXPAND\n- Section: 9\n- Quote: \"**Ultimate v1**   section 9 body\"\n- Problem: no metric\n- Fix: add a metric\n\n### D3. Invented problem from {nick}\n- Type: WRONG\n- Section: 4\n- Quote: \"this sentence is nowhere in the PRD\"\n- Problem: bogus\n- Fix: none\n"
     )
 }
 
-/// What the leader answers when it rules on every ID and writes `revised`.
-fn ruling(ids: &[String], revised: &str) -> String {
+/// Two changed sections, as the leader writes them under `# Changed sections`.
+fn patch(words: usize) -> String {
+    [3, 8]
+        .iter()
+        .map(|n| {
+            format!(
+                "## {n}. {}\n\nPatched section {n} body. {}\n\n",
+                support::NAMES[n - 1],
+                "fresh ".repeat(words)
+            )
+        })
+        .collect()
+}
+
+/// What the leader answers when it rules on every ID and writes `changed`.
+fn ruling(ids: &[String], changed: &str) -> String {
     let rows: String = ids
         .iter()
         .map(|id| format!("| {id} | ACCEPT | real and material |\n"))
         .collect();
-    format!("# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Revised PRD\n{revised}")
+    format!("# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}")
 }
 
 fn all_ids() -> Vec<String> {
@@ -1353,7 +1367,7 @@ async fn the_round_is_priced_first_and_declining_sends_nothing() {
 #[tokio::test]
 async fn every_member_attacks_at_once_with_the_exact_prompt_and_it_streams() {
     let server = OfflineServer::start(&ids()).await;
-    blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 1300)));
+    blow_server_all_answer(&server, ruling(&all_ids(), &patch(100)));
     let mut rig = new_rig(config(&server, &[]));
     let v1 = restore(&mut rig, true);
     rig.blow_quote().await;
@@ -1369,12 +1383,19 @@ async fn every_member_attacks_at_once_with_the_exact_prompt_and_it_streams() {
     for body in &attacks {
         assert_eq!(body["max_tokens"], 64000);
         assert_eq!(body["reasoning"]["effort"], "low");
-        assert_eq!(body["messages"][0]["content"], prompts::system_message());
+        assert_eq!(body["messages"][0]["content"], prompts::reviewer_system());
+        assert!(
+            body["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .starts_with("You are an adversarial technical reviewer.")
+        );
         let user = body["messages"][1]["content"].as_str().unwrap();
         assert_eq!(user, prompts::attack_user_message(IDEA, &v1));
-        assert!(user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow are")) || user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow is a PRD written for this idea. Act as a ruthless principal engineer, security reviewer and product critic.")));
-        assert!(user.contains("List at most 10, most serious first. Only real defects: fewer is fine. No praise, no summary, no questions."));
-        assert!(user.contains("### D{n}. {short title}\n- Section: {section number}\n- Defect: {what is wrong, quoting the PRD where you can}\n- Why it matters: {the concrete consequence}\n- Fix: {the exact change to make}\n\n=== PRD ===\n"));
+        assert!(user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow is a PRD written for this idea. Review it")));
+        assert!(user.contains("List at most 10, most serious first. Only real problems: fewer is fine. No praise, no summary, no questions."));
+        assert!(user.contains("### D{n}. {short title}\n- Type: WRONG | EXPAND | CLARIFY\n- Section: {section number}\n- Quote: \"{exact text copied from the PRD}\"\n- Problem: {what is wrong, missing or ambiguous}\n- Fix: {the exact change to make}\n\n"));
+        assert!(user.contains("\n\n=== PRD ===\n"));
         assert!(user.ends_with(v1.trim_end()));
     }
     // Streamed and visible: every member shows its prompt, then its text.
@@ -1410,7 +1431,7 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
     let mut orders = std::collections::BTreeSet::new();
     for _ in 0..6 {
         let server = OfflineServer::start(&ids()).await;
-        blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 1300)));
+        blow_server_all_answer(&server, ruling(&all_ids(), &patch(100)));
         let mut rig = new_rig(config(&server, &[]));
         let v1 = restore(&mut rig, true);
         rig.blow_quote().await;
@@ -1421,9 +1442,11 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         assert_eq!(leader["messages"][0]["content"], prompts::system_message());
         let user = leader["messages"][1]["content"].as_str().unwrap();
         assert!(user.starts_with(&format!(
-            "USER IDEA:\n{IDEA}\n\nBelow is a PRD, followed by the defects that independent reviewers found in it. Reviewers are labelled A to F in random order; a defect's ID is its reviewer letter and number, for example B-D3."
+            "USER IDEA:\n{IDEA}\n\nBelow is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to F in random order; a defect's ID is its reviewer letter and number, for example B-D3."
         )));
-        assert!(user.contains("Output exactly two parts and nothing else:\n# Rulings\n| ID | Verdict | Reason |\n...\n# Revised PRD\n{the complete PRD}\n\nNever ask a question.\n\n=== PRD ===\n"));
+        assert!(user.contains("Output exactly two parts and nothing else:\n# Rulings\n| ID | Verdict | Reason |\n...\n# Changed sections\n## {N}. {section name}\n{the complete new text of that section}\n\n"));
+        assert!(user.contains("\n\n=== PRD ===\n"));
+        assert!(!user.contains("bogus") && !user.contains("Invented problem"), "dropped findings never reach the leader");
         assert!(user.contains(&format!(
             "=== PRD ===\n{}\n\n=== DEFECTS ===\n--- Reviewer A ---\n",
             v1.trim_end()
@@ -1460,8 +1483,7 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
 #[tokio::test]
 async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     let server = OfflineServer::start(&ids()).await;
-    let v2 = full_prd("Ultimate v2", 1400);
-    blow_server_all_answer(&server, ruling(&all_ids(), &v2));
+    blow_server_all_answer(&server, ruling(&all_ids(), &patch(100)));
     let mut rig = new_rig(config(&server, &[]));
     let v1 = restore(&mut rig, true);
     rig.blow_quote().await;
@@ -1486,8 +1508,17 @@ async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     let dir = rig.cwd.path().join("squad-prds").join(SLUG);
     let (text, path) = saved.as_ref().unwrap();
     assert_eq!(path, &dir.join(format!("{SLUG}-ultimate-v2.prd.md")));
-    assert_eq!(std::fs::read_to_string(path).unwrap().trim(), v2.trim());
-    assert!(text.contains("Ultimate v2 section 1 body"));
+    assert_eq!(&std::fs::read_to_string(path).unwrap(), text);
+    // v2 is v1 with sections 3 and 8 patched, and every other byte unchanged.
+    assert_eq!(text, &prompts::splice_sections(&v1, &patch(100)).text);
+    assert!(text.contains("Patched section 3 body.") && text.contains("Patched section 8 body."));
+    assert!(!text.contains("Ultimate v1 section 3 body") && !text.contains("Ultimate v1 section 8 body"));
+    let head = &v1[..v1.find("## 3.").unwrap()];
+    assert!(text.starts_with(head));
+    let between = &v1[v1.find("## 4.").unwrap()..v1.find("## 8.").unwrap()];
+    assert!(text.contains(between));
+    let after = &v1[v1.find("## 9.").unwrap()..];
+    assert!(text.ends_with(after));
     // v1 is exactly as it was.
     let v1_now = std::fs::read_to_string(dir.join(format!("{SLUG}-ultimate.prd.md"))).unwrap();
     assert_eq!(v1_now.trim(), v1.trim());
@@ -1508,6 +1539,10 @@ async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     assert!(file.find("### Reviewer A").unwrap() < file.find("## The leader's rulings").unwrap());
     assert!(file.contains("| F-D2 | ACCEPT |"));
     assert!(file.contains("Ultimate v2 saved as"));
+    assert!(file.contains("## Dropped: quote not found in the PRD"));
+    assert_eq!(file.matches("quote not found in the PRD: \"this sentence is nowhere in the PRD\"").count(), 6);
+    assert!(file.contains("## Sections replaced in v1"));
+    assert!(file.contains("- Section 3 replaced:") && file.contains("- Section 8 replaced:"));
 }
 
 #[tokio::test]
@@ -1517,7 +1552,7 @@ async fn a_failed_member_never_blocks_the_round_and_is_left_out_of_the_letters()
         .chars()
         .flat_map(|l| [format!("{l}-D1"), format!("{l}-D2")])
         .collect();
-    blow_server_all_answer(&server, ruling(&ids5, &full_prd("Ultimate v2", 1300)));
+    blow_server_all_answer(&server, ruling(&ids5, &patch(100)));
     server.behave("~x-ai/grok-latest", Reply::Status(500), 0, None);
     let mut rig = new_rig(config(&server, &[]));
     restore(&mut rig, true);
@@ -1586,9 +1621,9 @@ async fn malformed_leader_output_keeps_v1_and_says_why() {
         ),
         (
             "# Rulings\n| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n".to_owned(),
-            "no '# Revised PRD'",
+            "no '# Changed sections'",
         ),
-        ("# Rulings\n\n# Revised PRD\n".to_owned(), "empty"),
+        ("# Rulings\n\n# Changed sections\n".to_owned(), "empty"),
     ] {
         let server = OfflineServer::start(&ids()).await;
         blow_server_all_answer(&server, answer.clone());
@@ -1613,35 +1648,33 @@ async fn malformed_leader_output_keeps_v1_and_says_why() {
         assert!(
             findings
                 .text
-                .contains("could not be read as rulings plus a revised PRD")
+                .contains("could not be read as rulings plus changed sections")
                 || answer.starts_with("# Rulings")
         );
     }
 }
 
 #[tokio::test]
-async fn the_guard_keeps_v1_for_missing_sections_or_under_eighty_percent() {
-    // Missing sections 12 and 13.
+async fn the_guard_keeps_v1_when_nothing_applies_or_under_eighty_percent() {
+    // A section number v1 does not have: nothing to splice.
     let server = OfflineServer::start(&ids()).await;
-    blow_server_all_answer(&server, ruling(&all_ids(), &short_prd("Ultimate v2", 1300)));
+    blow_server_all_answer(&server, ruling(&all_ids(), "## 17. Extra\n\njunk\n"));
     let mut rig = new_rig(config(&server, &[]));
     let v1 = restore(&mut rig, true);
     rig.blow_quote().await;
     let events = rig.blow_round().await;
-    let RuleEv::Done { v2, kept_v1, .. } = rule_end(&events) else {
+    let RuleEv::Done { v2, kept_v1, findings, .. } = rule_end(&events) else {
         panic!()
     };
     assert!(v2.is_none());
     assert!(
-        kept_v1
-            .as_deref()
-            .unwrap()
-            .contains("missing section(s) 12, 13"),
+        kept_v1.as_deref().unwrap().contains("No changed section"),
         "{kept_v1:?}"
     );
+    assert!(findings.text.contains("Section 17 is not a section of v1"));
     // All 13 sections but far fewer words.
     let server = OfflineServer::start(&ids()).await;
-    blow_server_all_answer(&server, ruling(&all_ids(), &full_prd("Ultimate v2", 650)));
+    blow_server_all_answer(&server, ruling(&all_ids(), &(1..=13).map(|n| format!("## {n}. {}\n\ntiny\n\n", NAMES[n - 1])).collect::<String>()));
     let mut rig = new_rig(config(&server, &[]));
     restore(&mut rig, true);
     rig.blow_quote().await;
@@ -1671,7 +1704,7 @@ async fn rulings_that_skip_a_defect_id_are_flagged() {
     let server = OfflineServer::start(&ids()).await;
     let mut ids = all_ids();
     ids.retain(|i| i != "C-D2");
-    blow_server_all_answer(&server, ruling(&ids, &full_prd("Ultimate v2", 1300)));
+    blow_server_all_answer(&server, ruling(&ids, &patch(100)));
     let mut rig = new_rig(config(&server, &[]));
     restore(&mut rig, true);
     rig.blow_quote().await;
