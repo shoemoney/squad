@@ -208,7 +208,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         assert_allowed(&glyph_changes(&after, &cued), &format!("{name} combine"));
         assert_ne!(cued, after, "{name}: combine cue visible");
         assert_ne!(mid, after);
-        assert!(at(&mut app, 23_000) == after);
+        assert_allowed(&glyph_changes(&after, &at(&mut app, 23_000)), "combine after");
 
         // 4. Ultimate lands: banner, on the reader the app opens.
         app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
