@@ -74,6 +74,10 @@ pub enum DebateCmd {
     Decide(Decision),
     /// Abort whatever is running.
     Stop,
+    /// Bound the Squad Leader's summary of a debate that has not been argued yet, from turns of
+    /// the longest allowed length. Answers `DebateEv::Quote { summary: true }` stamped with the
+    /// id; leaves a pending quote alone. For the MCP server.
+    EstimateSummary(Setup, u64),
 }
 
 /// A model that can be picked.
@@ -218,6 +222,32 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                                 },
                             );
                         }
+                        Err(e) => emit_id(&shared, id, DebateEv::Failed(e)),
+                    }
+                }
+                DebateCmd::EstimateSummary(setup, id) => {
+                    let turn = "x".repeat(TURN_CHARS);
+                    let job = SummaryJob {
+                        prompt: setup.prompt.clone(),
+                        rounds: setup.rounds,
+                        transcript: (0..setup.rounds * 2)
+                            .map(|t| Turn {
+                                round: rules::round_of(t),
+                                side: rules::speaker(t),
+                                text: turn.clone(),
+                            })
+                            .collect(),
+                        ruling: "x".repeat(rules::JUDGE_TOKENS as usize * 3),
+                    };
+                    match quote_summary(&shared, &job).await {
+                        Ok((quote, ..)) => emit_id(
+                            &shared,
+                            id,
+                            DebateEv::Quote {
+                                quote,
+                                summary: true,
+                            },
+                        ),
                         Err(e) => emit_id(&shared, id, DebateEv::Failed(e)),
                     }
                 }

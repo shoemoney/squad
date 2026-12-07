@@ -338,6 +338,7 @@ mod tests {
             supports_reasoning: true,
             cache_read: None,
             cache_write: None,
+            vision: false,
         }
     }
 

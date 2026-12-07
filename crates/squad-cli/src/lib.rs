@@ -9,6 +9,7 @@ pub mod doctor;
 pub mod engine;
 pub mod files;
 pub mod handoff;
+pub mod mcp;
 pub mod modes;
 pub mod money;
 pub mod openrouter;

@@ -1305,6 +1305,8 @@ impl App {
             }
             Ev::QuoteNote(lines) => self.pending_notes = lines,
             Ev::Fit(report) => self.fit_asked(report),
+            // Only the MCP server asks for an estimate.
+            Ev::Estimate { .. } => {}
             Ev::Quote {
                 kind,
                 quote,
