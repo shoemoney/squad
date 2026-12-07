@@ -389,3 +389,154 @@ fn effects_only_use_blank_cells_and_reduced_motion_has_no_flashes_or_fire() {
         }
     }
 }
+
+/// Cells an effect may light: blank in the plain twin, with no text in the three rows around
+/// them within three columns. Sparks never sit on, between or against lines of text.
+fn assert_sparks_stay_clear(full: &Buffer, lite: &Buffer, label: &str) {
+    let (w, h) = (lite.area.width, lite.area.height);
+    for y in 0..h {
+        for x in 0..w {
+            if full[(x, y)].symbol() == lite[(x, y)].symbol() {
+                continue;
+            }
+            assert_eq!(lite[(x, y)].symbol(), " ", "{label}: ({x},{y}) was text");
+            for yy in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+                for xx in x.saturating_sub(3)..=(x + 3).min(w - 1) {
+                    assert_eq!(
+                        lite[(xx, yy)].symbol(),
+                        " ",
+                        "{label}: spark at ({x},{y}) sits against text at ({xx},{yy})"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn sparks_never_sit_on_or_between_the_live_text_during_and_after_the_battle() {
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut full, _a) = arena(FxLevel::Full, false);
+        let (mut lite, _b) = arena(FxLevel::Lite, false);
+        let mut sparks = 0;
+        for app in [&mut full, &mut lite] {
+            app.set_clock(Duration::from_millis(100));
+            for i in 0..NICKS.len() {
+                atk(app, i, MemberEv::Running);
+            }
+            for i in 0..NICKS.len() {
+                atk(app, i, done(defects(&[GOOD, GOOD, BAD])));
+            }
+            app.set_clock(Duration::from_millis(900));
+            app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+            app.update(Msg::Engine(Ev::Rule(RuleEv::Prompt {
+                label: "ruling".into(),
+                model: "anthropic/claude-opus-5-5".into(),
+                system: None,
+                user: "rule".into(),
+            })));
+            let thought = "I am weighing the first finding. ".repeat(30);
+            app.update(Msg::Engine(Ev::Rule(RuleEv::Think(format!(
+                "{thought}\n\n{thought}"
+            )))));
+            app.tab = app.blow_tab();
+        }
+        for ms in (1000..4000).step_by(40) {
+            let a = render(&mut full, ms, w, h);
+            let b = render(&mut lite, ms, w, h);
+            sparks += (0..h)
+                .flat_map(|y| (0..w).map(move |x| (x, y)))
+                .filter(|&(x, y)| a[(x, y)].symbol() != b[(x, y)].symbol())
+                .count();
+            assert_sparks_stay_clear(&a, &b, &format!("{w}x{h} ruling at {ms}"));
+        }
+        let _ = sparks;
+        // The ruling lands: v2, the K.O., then fireworks for about 3.2 s.
+        for app in [&mut full, &mut lite] {
+            app.set_clock(Duration::from_millis(4000));
+            app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+                rulings: "| A-D1 | ACCEPT | ok |".into(),
+                v2: Some(("# V2\n\nrewrite".into(), "/tmp/x/a-game-v2.prd.md".into())),
+                kept_v1: None,
+                warning: None,
+                cost: Cost::default(),
+                findings: Findings {
+                    text: "# F".into(),
+                    path: None,
+                },
+            })));
+            app.tab = app.blow_tab();
+        }
+        for ms in (4040..7200).step_by(40) {
+            if full.screen != Screen::Results {
+                break;
+            }
+            let a = render(&mut full, ms, w, h);
+            let b = render(&mut lite, ms, w, h);
+            if lite.screen != Screen::Results {
+                break;
+            }
+            assert_sparks_stay_clear(&a, &b, &format!("{w}x{h} victory at {ms}"));
+        }
+    }
+}
+
+#[test]
+fn the_terminal_is_repainted_once_when_the_fireworks_end_and_after_yolo() {
+    let (mut app, _rx) = arena(FxLevel::Full, false);
+    let _ = fight(&mut app, 120, 40);
+    // The victory is still burning at 4.1 s and over by 7.5 s.
+    let _ = render(&mut app, 4100, 120, 40);
+    let _ = render(&mut app, 7500, 120, 40);
+    assert!(app.take_repaint(), "the last frame with sparks is wiped");
+    assert!(!app.take_repaint(), "asked for once");
+}
+
+#[test]
+fn reduced_motion_still_gets_the_tally_and_the_ko_as_plain_text() {
+    let (mut app, _rx) = arena(FxLevel::Off, true);
+    app.set_clock(Duration::from_millis(100));
+    for i in 0..NICKS.len() {
+        atk(&mut app, i, MemberEv::Running);
+        atk(&mut app, i, done(defects(&[GOOD])));
+    }
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: "| ID | Verdict | Reason |\n|---|---|---|\n| A-D1 | ACCEPT | ok |\n| B-D1 | ACCEPT | ok |\n| C-D1 | REJECT | no |".into(),
+        v2: Some(("# V2\n\nrewrite".into(), "/tmp/x/a-game-v2.prd.md".into())),
+        kept_v1: None,
+        warning: None,
+        cost: Cost::default(),
+        findings: Findings {
+            text: "# F".into(),
+            path: None,
+        },
+    })));
+    for (w, h) in [(80, 24), (160, 45)] {
+        let t = text(&render(&mut app, 200, w, h));
+        assert_eq!(app.screen, Screen::Decide, "reduced motion opens at once");
+        assert!(
+            t.contains("2 accepted · 1 rejected") && t.contains("K.O."),
+            "{w}x{h}: the tally and the K.O. are static text on the decision panel\n{t}"
+        );
+    }
+}
+
+#[test]
+fn during_the_battle_the_chips_show_the_attack_not_the_writers_checkmarks() {
+    let (mut app, _rx) = arena(FxLevel::Lite, true);
+    app.set_clock(Duration::from_millis(100));
+    atk(&mut app, 0, MemberEv::Running);
+    atk(&mut app, 1, MemberEv::Running);
+    atk(&mut app, 1, done(defects(&[GOOD])));
+    let t = text(&render(&mut app, 200, 120, 40));
+    let chips = t.lines().nth(2).unwrap_or_default().to_owned();
+    assert!(
+        chips.contains("~ Gemini") && chips.contains("· GPT"),
+        "attack state on the chips: {chips}"
+    );
+    assert!(
+        !chips.contains("✓ GPT") && !chips.contains("✓ Gemini"),
+        "writers are not shown as done during the attack: {chips}"
+    );
+}

@@ -395,6 +395,9 @@ pub struct App {
     rule_stats: Option<RuleStats>,
     pub yolo_run: bool,
     yolo_combine_sent: bool,
+    yolo_blow_sent: bool,
+    /// YOLO was paused with `x` and waits for Shift+Y.
+    yolo_paused: bool,
     yolo_file: Option<PathBuf>,
     yolo_cap: f64,
     /// Shown on the final hand-off panel after a YOLO run.
@@ -470,6 +473,8 @@ impl App {
             rule_stats: None,
             yolo_run: false,
             yolo_combine_sent: false,
+            yolo_blow_sent: false,
+            yolo_paused: false,
             yolo_file: None,
             yolo_cap: 0.0,
             yolo_total: None,
@@ -588,7 +593,10 @@ impl App {
                 }
             }
             Msg::Key(key) => self.with_fx(|app| app.key(key)),
-            Msg::Engine(ev) => self.with_fx(|app| app.engine(ev)),
+            Msg::Engine(ev) => self.with_fx(|app| {
+                app.engine(ev);
+                app.yolo_advance();
+            }),
         }
     }
 
@@ -609,6 +617,7 @@ impl App {
             self.repaint = true;
         }
         self.fx_was_on = fx_on;
+        self.yolo_advance();
         if self.battle_live() {
             self.battle.full = self.battle_motion() == Motion::Full;
             let active = self.battle_active();
@@ -1155,6 +1164,7 @@ impl App {
                 if self.yolo_run {
                     match &self.combine {
                         CombineState::Done { .. } => {
+                            self.yolo_blow_sent = true;
                             self.send(Cmd::PrepareBlow);
                             return;
                         }
@@ -1678,13 +1688,15 @@ impl App {
                 }
                 _ => {}
             },
+            Screen::Results if key.code == KeyCode::Char('Y') && self.yolo_paused => {
+                self.resume_yolo()
+            }
             Screen::Results if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
-            Screen::Results if key.code == KeyCode::Esc && self.yolo_run => {
+            // Esc never pauses YOLO (it only goes back); pausing has its own key.
+            Screen::Results if key.code == KeyCode::Char('x') && self.yolo_run => {
                 self.yolo_run = false;
-                self.notice = Some(
-                    "YOLO paused. Nothing saved is lost; pick the next step from the list below."
-                        .into(),
-                );
+                self.yolo_paused = true;
+                self.notice = None;
             }
             Screen::Results => self.key_results(key),
             Screen::Reader => self.key_reader(key),
@@ -1714,6 +1726,8 @@ impl App {
                 self.notice = None;
                 self.yolo_run = self.yolo;
                 self.yolo_combine_sent = false;
+                self.yolo_blow_sent = false;
+                self.yolo_paused = false;
                 self.run_started = self.clock;
                 self.rule_stats = None;
                 self.yolo_total = None;
@@ -1821,8 +1835,36 @@ impl App {
     }
 
     /// Roll on after the writers settle: combine when two or more finished, otherwise stop.
+    /// Shift+Y after a pause: roll on from wherever the run stands, at once.
+    fn resume_yolo(&mut self) {
+        self.yolo_paused = false;
+        self.yolo_run = true;
+        self.notice = None;
+        self.yolo_advance();
+    }
+
     fn yolo_advance(&mut self) {
-        if !self.yolo_run || self.yolo_combine_sent || self.busy() {
+        if !self.yolo_run || self.busy() {
+            return;
+        }
+        // The Ultimate exists: Blow it up is next, whatever screen is open.
+        if matches!(self.combine, CombineState::Done { .. }) {
+            match self.blow {
+                BlowState::Idle if !self.yolo_blow_sent => {
+                    self.yolo_blow_sent = true;
+                    self.send(Cmd::PrepareBlow);
+                }
+                BlowState::Done { .. } => {
+                    self.yolo_run = false;
+                    self.yolo_total = Some(self.spent());
+                    let doc = if self.v2.is_some() { Doc::V2 } else { Doc::Ultimate };
+                    self.open_finale(doc);
+                }
+                _ => {}
+            }
+            return;
+        }
+        if self.yolo_combine_sent {
             return;
         }
         let settled = self
@@ -2865,6 +2907,13 @@ impl App {
             full.push(("r", "Retry failed"));
             short.push(("r", "Retry"));
         }
+        if self.yolo_run {
+            full.push(("x", "Pause YOLO"));
+            short.push(("x", "Pause"));
+        } else if self.yolo_paused {
+            full.push(("Shift+Y", "Resume YOLO"));
+            short.push(("Shift+Y", "Resume"));
+        }
         if !self.busy() {
             full.push(("n", "New idea"));
             short.push(("n", "New"));
@@ -2876,7 +2925,7 @@ impl App {
                 return set;
             }
         }
-        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q" | "o") || k.starts_with('1'));
+        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1'));
         short
     }
 
@@ -3063,7 +3112,13 @@ impl App {
             usize::from(area.width)
         };
         let footer = self.footer_pairs(inner_w);
-        let yolo = if self.yolo_run {
+        let yolo = if self.yolo_paused {
+            if self.look.no_color {
+                "YOLO paused (Shift+Y resumes) · "
+            } else {
+                "🎲 YOLO paused (Shift+Y resumes) · "
+            }
+        } else if self.yolo_run {
             if self.look.no_color {
                 "YOLO · "
             } else {
@@ -3082,8 +3137,7 @@ impl App {
         let fixed = nav_h + 3 + 1;
         let spare = body.height.saturating_sub(fixed);
         let n = options.len() as u16;
-        let header = !self.battle_visible();
-        let next_h = if spare > 6 + n && header {
+        let next_h = if spare > 6 + n {
             n + 1
         } else if spare >= 6 + n {
             n
@@ -3539,6 +3593,13 @@ impl App {
             last = Some(Line::styled(
                 plain::ellipsize(notice, width.max(10)),
                 self.notice_style(notice),
+            ));
+        }
+        if self.yolo_paused {
+            let dice = if self.look.no_color { "" } else { "🎲 " };
+            last = Some(Line::styled(
+                format!("{dice}YOLO paused · Shift+Y to resume"),
+                theme.warning().add_modifier(Modifier::BOLD),
             ));
         }
         lines.push(last.unwrap_or_default());
