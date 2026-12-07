@@ -111,6 +111,8 @@ pub const TINY_FOLDER_FILES: usize = 5;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RepoChoice {
     Read,
+    /// Shown so the numbers stay put, but there is nothing to read.
+    Unavailable,
     Change,
     Back,
 }
@@ -240,11 +242,18 @@ impl RepoView {
                     back,
                 ]
             }
+            // Still reading: the same three rows, so the number keys never shift.
             Err(m) if m.is_empty() => vec![
+                (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
                 (RepoChoice::Change, "Change folder".to_owned()),
                 back,
             ],
+            // Nothing to read: the first row is shown but cannot be chosen.
             Err(_) => vec![
+                (
+                    RepoChoice::Unavailable,
+                    "Read this repo (nothing to read here)".to_owned(),
+                ),
                 (RepoChoice::Change, "Change folder (recommended)".to_owned()),
                 back,
             ],
@@ -261,7 +270,8 @@ impl RepoView {
 
     fn choose(&mut self, index: usize) -> RepoAct {
         match self.items().get(index).map(|i| i.0) {
-            Some(RepoChoice::Read) => RepoAct::Read,
+            Some(RepoChoice::Read) if self.scan.is_ok() => RepoAct::Read,
+            Some(RepoChoice::Read) => RepoAct::None,
             Some(RepoChoice::Change) => {
                 self.before_edit = self.path.clone();
                 self.focus = Focus::Path;
@@ -269,7 +279,7 @@ impl RepoView {
                 RepoAct::None
             }
             Some(RepoChoice::Back) => RepoAct::Back,
-            None => RepoAct::None,
+            Some(RepoChoice::Unavailable) | None => RepoAct::None,
         }
     }
 

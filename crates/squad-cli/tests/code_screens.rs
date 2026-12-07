@@ -887,14 +887,15 @@ fn a_folder_that_is_not_a_git_repository_says_so_and_does_not_recommend_reading_
     settle(&mut app);
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
+        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
         for want in [
             "scratch is not a git repository",
             "read every text file under it (2 files)",
             "Read this folder anyway",
-            "▸ 2  Change folder (recommended)",
+            "▸ 2 Change folder (recommended)",
             "Back",
         ] {
-            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+            assert!(flat.contains(want), "{w}x{h} missing {want}\n{text}");
         }
         assert!(!text.contains("Repository  scratch"), "{text}");
         assert!(!text.contains("Read this repo"), "{text}");
@@ -930,8 +931,9 @@ fn an_empty_repository_cannot_be_read_and_recommends_changing_folder() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert!(text.contains("no text files to read"), "{w}x{h}\n{text}");
-        assert!(text.contains("▸ 1  Change folder (recommended)"), "{w}x{h}\n{text}");
-        assert!(!text.contains("Read this repo"), "{w}x{h}\n{text}");
+        assert!(text.contains("▸ 2  Change folder (recommended)"), "{w}x{h}\n{text}");
+        assert!(!text.contains("Read this repo (recommended)"), "{w}x{h}\n{text}");
+        assert!(text.contains("Read this repo (nothing to read here)"), "{w}x{h}\n{text}");
         assert!(text.contains("Back"), "{text}");
         clean(&text, "empty repo screen");
     }
@@ -1049,13 +1051,14 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
     }));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        assert!(!text.contains("Three PRDs"), "{w}x{h}\n{text}");
+        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(!flat.contains("Three PRDs"), "{w}x{h}\n{text}");
         assert!(
-            text.contains("Two PRDs written at the same time"),
+            flat.contains("Two PRDs written at the same time"),
             "{w}x{h}\n{text}"
         );
         assert!(
-            text.contains("broken skipped: not in OpenRouter's model list"),
+            flat.contains("broken skipped: not in OpenRouter's model list"),
             "{w}x{h}\n{text}"
         );
     }
