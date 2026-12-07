@@ -3958,33 +3958,7 @@ impl App {
             title,
             &[("Enter", "Approve and start"), ("Esc", "Cancel")],
         );
-        let title = match (kind, skipped.is_empty()) {
-            (Kind::Members, false) => {
-                let running = quote.lines.len();
-                let words: [&str; 13] = [
-                    "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-                    "Ten", "Eleven", "Twelve",
-                ];
-                let count = words
-                    .get(running)
-                    .map_or_else(|| running.to_string(), |w| (*w).to_owned());
-                let who: Vec<&str> = skipped.iter().map(|(n, _)| n.as_str()).collect();
-                let why = if skipped
-                    .iter()
-                    .all(|(_, r)| r.contains("not in OpenRouter's model list"))
-                {
-                    "not in OpenRouter's model list"
-                } else {
-                    "see below"
-                };
-                format!(
-                    "{count} PRD{} written at the same time · {} skipped: {why}",
-                    if running == 1 { "" } else { "s" },
-                    who.join(", ")
-                )
-            }
-            _ => quote.title.clone(),
-        };
+        let title = quote.title.clone();
         let mut lines: Vec<Line> = vec![
             Line::styled(title, theme.chrome()),
             Line::styled(
@@ -4050,15 +4024,7 @@ impl App {
             ]));
         }
         for note in &self.quote_notes {
-            let note = note.replace(
-                "tokens (worst case for the price)",
-                if matches!(self.mode, Mode::Review | Mode::Feature) {
-                    "tokens at most (the repo screen shows the likely size, which is smaller; the price uses this upper bound)"
-                } else {
-                    "tokens at most (the likely size is smaller; the price uses this upper bound)"
-                },
-            );
-            lines.push(Line::styled(note, theme.quiet_chrome()));
+            lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
         }
         let total = quote.total();
         // The total and the choices are fixed at the bottom; the detail above them gives way.

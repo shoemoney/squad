@@ -1047,3 +1047,63 @@ async fn pricing_a_retry_runs_the_fit_check_and_sends_nothing() {
         "nothing was sent again"
     );
 }
+
+#[tokio::test]
+async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_ambiguous_ones_stay() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    let cited = |tag: &str| format!("{}See storage.py:12 and util.py:3.\n", review_prd(tag));
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(cited(nick)), 0, Some(0.01));
+    }
+    server.answer_when(
+        None,
+        "ONE complete, extremely detailed ultimate code review",
+        Reply::Text(combined(&cited("Ultimate"))),
+        Some(0.05),
+    );
+    let (tmp, root) = repo(0, 0);
+    let _keep = tmp;
+    for path in ["pkg/storage.py", "pkg/util.py", "other/util.py"] {
+        let full = root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, "def f():\n    return 1\n").unwrap();
+    }
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    let folder = rig.writers(6).await;
+    let ultimate = rig.combine().await;
+    assert!(
+        ultimate.contains("pkg/storage.py:12") && ultimate.contains(" util.py:3"),
+        "{ultimate}"
+    );
+    assert!(!ultimate.contains("pkg/util.py:3") && !ultimate.contains("other/util.py:3"));
+    let mut writers = 0;
+    for entry in std::fs::read_dir(&folder).unwrap().flatten() {
+        let name = entry.path().file_name().unwrap().to_string_lossy().into_owned();
+        if name.ends_with(".prd.md") && MODELS.iter().any(|m| name.ends_with(&format!("-{}.prd.md", m.0))) {
+            let text = std::fs::read_to_string(entry.path()).unwrap();
+            assert!(text.contains("pkg/storage.py:12"), "{name}: {text}");
+            assert!(text.contains(" util.py:3"), "{name}");
+            writers += 1;
+        }
+    }
+    assert!(writers == 6, "{writers} writer files checked");
+    let audit = std::fs::read_dir(&folder)
+        .unwrap()
+        .flatten()
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().into_owned();
+            n.ends_with("-combine-audit.md")
+        })
+        .map(|e| std::fs::read_to_string(e.path()).unwrap())
+        .next()
+        .expect("an audit file");
+    assert!(
+        audit.contains("## Citation fixer")
+            && audit.contains("Ultimate PRD: 1 citation(s) given a full path, 1 ambiguous")
+            && audit.contains("util.py"),
+        "{audit}"
+    );
+}

@@ -1019,7 +1019,7 @@ fn the_price_screen_keeps_its_total_and_options_on_a_small_terminal_and_explains
     let (mut app, _rx) = app_in(&root, Look::plain());
     to_price(&mut app);
     app.update(Msg::Engine(Ev::QuoteNote(vec![
-        "Code pack: 24 files, 754 lines, about 15.6k tokens (worst case for the price); read by 3 calls in this step, sent first so it can be cached.".into(),
+        "Code pack: 24 files, 754 lines, about 15.6k tokens at most (the repo screen shows the likely size, which is smaller; the price uses this upper bound); read by 3 calls in this step, sent first so it can be cached.".into(),
         "With caching, likely the same: none of these calls is expected to re-read a cached pack at a listed cache price.".into(),
     ])));
     app.update(price_quote(
@@ -1055,7 +1055,7 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
     app.update(Msg::Engine(Ev::Quote {
         kind: Kind::Members,
         quote: Quote {
-            title: "Three PRDs written at the same time".into(),
+            title: "Two PRDs written at the same time · broken skipped: not in OpenRouter's model list".into(),
             lines: vec![
                 QuoteLine { label: "dsflash".into(), model: "~d/flash".into(), micros: 13_200 },
                 QuoteLine { label: "lyria".into(), model: "g/lyria".into(), micros: 0 },

@@ -475,6 +475,8 @@ pub(crate) struct Shared {
     swaps: Mutex<std::collections::HashMap<String, String>>,
     /// The swaps the last fit report proposed, applied when the screen says so.
     proposed: Mutex<Vec<(String, String)>>,
+    /// One line per code-mode PRD the citation fixer touched or left alone, for the run notes.
+    citations: Mutex<Vec<String>>,
     /// When each model last answered a call that carried the pack (its cache is likely warm).
     warm: Mutex<std::collections::HashMap<String, std::time::Instant>>,
     /// Why a reopened code run cannot go on (its saved pack is missing or changed).
@@ -514,6 +516,7 @@ pub fn spawn_tuned(
         code: Mutex::new(None),
         swaps: Mutex::new(Default::default()),
         proposed: Mutex::new(Vec::new()),
+        citations: Mutex::new(Vec::new()),
         warm: Mutex::new(Default::default()),
         unusable: Mutex::new(None),
         overflowed: Mutex::new(std::collections::HashMap::new()),
@@ -1071,6 +1074,35 @@ impl Shared {
     pub(crate) fn ctx(&self) -> Option<Arc<CodeCtx>> {
         self.code.lock().ok().and_then(|c| c.clone())
     }
+    /// In code modes, write each bare `file.ext:line` citation with its full path when the pack has
+    /// exactly one such file. Counts go to the run notes under `who`.
+    pub(crate) fn qualify(&self, who: &str, text: String) -> String {
+        let Some(ctx) = self.ctx() else {
+            return text;
+        };
+        let q = ctx.pack.qualify_citations(&text);
+        if let Ok(mut notes) = self.citations.lock() {
+            notes.push(format!(
+                "- {who}: {} citation(s) given a full path, {} ambiguous left as written{}",
+                q.rewritten,
+                q.ambiguous.len(),
+                if q.ambiguous.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", q.ambiguous.join(", "))
+                }
+            ));
+        }
+        q.text
+    }
+    fn citation_notes(&self) -> String {
+        let notes = self.citations.lock().map(|n| n.join("\n")).unwrap_or_default();
+        if notes.is_empty() {
+            String::new()
+        } else {
+            format!("## Citation fixer\n\n{notes}\n")
+        }
+    }
     pub(crate) fn mode(&self) -> Mode {
         self.ctx().map_or(Mode::Plan, |c| c.job.mode)
     }
@@ -1327,7 +1359,7 @@ impl Shared {
             return Vec::new();
         };
         let mut notes = vec![format!(
-            "{}: {} files, {} lines, about {} tokens (worst case for the price); read by {} call{} in this step, sent first so it can be cached.",
+            "{}: {} files, {} lines, about {} tokens at most ({}); read by {} call{} in this step, sent first so it can be cached.",
             if ctx.job.mode == Mode::Design {
                 "Evidence pack"
             } else {
@@ -1336,6 +1368,11 @@ impl Shared {
             ctx.pack.files.len(),
             ctx.pack.lines(),
             codepack::fmt_tokens(ctx.pack.tokens),
+            if matches!(ctx.job.mode, Mode::Review | Mode::Feature) {
+                "the repo screen shows the likely size, which is smaller; the price uses this upper bound"
+            } else {
+                "the likely size is smaller; the price uses this upper bound"
+            },
             calls.len(),
             if calls.len() == 1 { "" } else { "s" },
         )];
@@ -1485,6 +1522,22 @@ impl Shared {
                 skipped.first().map(|(_, r)| r.as_str()).unwrap_or_default()
             )
             .into());
+        }
+        if !skipped.is_empty() {
+            let why = if skipped
+                .iter()
+                .all(|(_, r)| r.contains("not in OpenRouter's model list"))
+            {
+                "not in OpenRouter's model list"
+            } else {
+                "see below"
+            };
+            let who: Vec<&str> = skipped.iter().map(|(n, _)| n.as_str()).collect();
+            quote.title = format!(
+                "{} written at the same time · {} skipped: {why}",
+                count_phrase(runs.len()),
+                who.join(", ")
+            );
         }
         quote.extra = self.extra_line(
             &catalog,
@@ -2120,7 +2173,7 @@ impl Shared {
                 return;
             }
         };
-        let mut text = completion.text.trim().to_owned();
+        let mut text = self.qualify(&run.member.nick, completion.text.trim().to_owned());
         let mut warning = completion
             .truncated()
             .then(|| "The model hit its output limit, so this PRD may be cut off.".to_owned());
@@ -2185,7 +2238,8 @@ impl Shared {
                 cost.unknown |= chain.cost.unknown;
                 match chain.result {
                     Ok((repaired, _)) => {
-                        let repaired_text = repaired.text.trim().to_owned();
+                        let repaired_text =
+                            self.qualify(&run.member.nick, repaired.text.trim().to_owned());
                         if repaired.truncated()
                             || !prompts::repair_keeps_content(&text, &repaired_text)
                         {
@@ -2534,11 +2588,17 @@ impl Shared {
         match chain.result {
             Ok((completion, _)) => {
                 let parts = prompts::parse_combine(&completion.text);
-                let text = parts.prd;
+                let text = self.qualify("Ultimate PRD", parts.prd);
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
                 });
+                let cites = self.citation_notes();
+                let mut cites_left = (!cites.is_empty()).then_some(cites);
                 if let Some(analysis) = parts.analysis {
+                    let analysis = match cites_left.take() {
+                        Some(c) => format!("{analysis}\n\n{c}"),
+                        None => analysis,
+                    };
                     let head = format!(
                         "# Combine analysis\n\nSources (the leader saw only the file names):\n{}\n\n",
                         prepared
@@ -2558,7 +2618,12 @@ impl Shared {
                         ));
                     }
                 }
-                if let Some(audit) = parts.audit
+                let audit = match (parts.audit, cites_left.take()) {
+                    (Some(a), Some(c)) => Some(format!("{a}\n\n{c}")),
+                    (None, Some(c)) => Some(c),
+                    (a, None) => a,
+                };
+                if let Some(audit) = audit
                     && folder.save(&folder.combine_audit_file(), &audit).is_err()
                 {
                     warning = Some(join_warning(
@@ -3018,8 +3083,16 @@ impl Shared {
                     kept_v1 =
                         Some("The leader hit its output limit, so v2 may be cut off.".to_owned());
                 } else {
-                    let spliced = prompts::splice_sections_for(mode, &ultimate, &changed);
+                    let mut spliced = prompts::splice_sections_for(mode, &ultimate, &changed);
                     patched = patch_report(&spliced);
+                    if mode.is_code() {
+                        spliced.text = self.qualify("Ultimate v2", spliced.text);
+                        if let Ok(n) = self.citations.lock()
+                            && let Some(last) = n.last()
+                        {
+                            patched.push_str(&format!("{last}\n"));
+                        }
+                    }
                     if spliced.replaced.is_empty() {
                         kept_v1 = Some("No changed section could be applied to v1.".to_owned());
                     } else if let Err(why) = prompts::guard_v2_for(mode, &ultimate, &spliced.text) {

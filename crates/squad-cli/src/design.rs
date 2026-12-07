@@ -794,13 +794,33 @@ mod tests {
         }
     }
 
+    /// A fake browser in its own file under `dir` (a new name each call, so two scripts never share a path).
     #[cfg(unix)]
     fn fake_chrome(dir: &Path, body: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
-        let path = dir.join("fake-chrome");
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = dir.join(format!("fake-chrome-{n}"));
         std::fs::write(&path, format!("#!/bin/bash\n{body}\n")).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
+    }
+
+    /// `capture`, retried while another test thread's fork still holds this script's write handle
+    /// (Linux answers "Text file busy" to the exec; it clears in microseconds).
+    #[cfg(unix)]
+    fn capture(chrome: &Path, url: &str) -> Result<Evidence, String> {
+        let mut last = super::capture(chrome, url);
+        for _ in 0..50 {
+            match &last {
+                Err(e) if e.contains("Text file busy") => {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                    last = super::capture(chrome, url);
+                }
+                _ => break,
+            }
+        }
+        last
     }
 
     /// A browser that writes a PNG-looking file where `--screenshot=` says.
