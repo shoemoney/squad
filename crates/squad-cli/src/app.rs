@@ -406,6 +406,8 @@ pub struct App {
     finale_skipped: bool,
     /// The results came from a folder on disk: no cost was saved with them.
     from_disk: bool,
+    /// What a reopened plan had already cost before this session, so it never reads as a new charge.
+    earlier: Micros,
     /// Money spent that no stage shows any more: earlier Blow it up rounds, a retried writer's
     /// failed call, a redone combine, and whatever a reopened run's `run.json` held that the
     /// loaded stages do not carry. Only ever grows, so `run.json` never shows less than was spent.
@@ -499,6 +501,7 @@ impl App {
             finale_since: Duration::ZERO,
             finale_skipped: false,
             from_disk: false,
+            earlier: 0,
             carried: 0,
             repaint: false,
             fx_was_on: false,
@@ -601,6 +604,24 @@ impl App {
             fmt_usd(self.spent().saturating_sub(run.base)),
             fmt_usd(run.ceiling)
         ))
+    }
+
+    /// The cost line of the footer: one run's total, or a reopened plan's earlier and new money.
+    fn spent_label(&self) -> Option<String> {
+        let spent = self.spent();
+        if self.earlier > 0 {
+            return Some(format!(
+                "Spent on this plan earlier {} · this session {}",
+                fmt_usd(self.earlier),
+                fmt_usd(spent.saturating_sub(self.earlier))
+            ));
+        }
+        (spent > 0).then(|| format!("Spent this run {}", fmt_usd(spent)))
+    }
+
+    /// A reopened plan with nothing called yet in this session.
+    fn untouched_since_open(&self) -> bool {
+        self.earlier > 0 && self.spent() <= self.earlier
     }
 
     /// Money counted for this run so far.
@@ -739,6 +760,10 @@ impl App {
         step(self);
         let now = self.reached();
         for milestone in self.seen.crossed(&now) {
+            // The writers are all in: the main view becomes the "Squad assembled" summary.
+            if milestone == Milestone::AllDone && self.screen == Screen::Results {
+                self.tab = self.combine_tab();
+            }
             self.fx.trigger(milestone);
         }
         self.seen = now;
@@ -979,7 +1004,12 @@ impl App {
         if live.height < 9 {
             return (Rect::new(live.x, live.y, live.width, 0), Some(live));
         }
-        let h = (live.height * 5 / 11).clamp(5, 9);
+        // While attacks run the Battle panel owns most of the screen; otherwise the old share.
+        let h = if matches!(self.blow, BlowState::Attacking { .. }) {
+            (live.height * 3 / 5).clamp(5, live.height - 4)
+        } else {
+            (live.height * 5 / 11).clamp(5, 9)
+        };
         let top = live.height - h;
         (
             Rect::new(live.x, live.y, live.width, top),
@@ -1793,6 +1823,7 @@ impl App {
             .costs
             .as_ref()
             .map_or(0, |c| c.total_micros.saturating_sub(self.spent()));
+        self.earlier = self.spent();
         self.notice = Some(if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
         } else {
@@ -1825,6 +1856,7 @@ impl App {
         self.folder = None;
         self.from_disk = false;
         self.carried = 0;
+        self.earlier = 0;
     }
 
     // ---- keys ----
@@ -2585,7 +2617,7 @@ impl App {
                     ));
                 }
                 v.push(opt(
-                    &format!("{exit_glyph} Exit (the plans are saved)"),
+                    &format!("{exit_glyph} Quit (the plans are saved)"),
                     NextAct::Quit,
                 ));
                 v
@@ -2610,15 +2642,7 @@ impl App {
         {
             return vec![
                 opt(
-                    &if self.fallback_allowance > 0 {
-                        format!(
-                            "Keep waiting for the fallback, {model} · this writer: up to {} more · whole squad: up to {} extra, both inside the price you approved",
-                            fmt_usd(self.writer_fallback_worst.min(self.fallback_allowance)),
-                            fmt_usd(self.fallback_allowance)
-                        )
-                    } else {
-                        format!("Keep waiting for the fallback, {model}")
-                    },
+                    &format!("Keep waiting for the fallback, {model} (recommended)"),
                     NextAct::Stay,
                 ),
                 opt(
@@ -2642,6 +2666,12 @@ impl App {
             if any_done {
                 v.push(opt("Read a PRD", NextAct::ReadPrd));
             }
+            if self.blow_unlocked() {
+                v.push(opt(
+                    &format!("{build_glyph} Build it with your coding agent"),
+                    NextAct::Handoff(Doc::Ultimate),
+                ));
+            }
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
@@ -2660,7 +2690,7 @@ impl App {
                     NextAct::Read(Doc::Ultimate),
                 ),
                 opt(
-                    &format!("{exit_glyph} Exit (the plan is saved)"),
+                    &format!("{exit_glyph} Quit (the plan is saved)"),
                     NextAct::Quit,
                 ),
             ];
@@ -2689,8 +2719,35 @@ impl App {
         if any_done {
             v.push(opt("Open a finished PRD", NextAct::ReadPrd));
         }
-        v.push(opt("Stop and quit", NextAct::Quit));
+        v.push(opt("Quit", NextAct::Quit));
         v
+    }
+
+    /// Plain-words notes under the Next list: why a fallback helps and what it can cost.
+    fn next_notes(&self, width: usize) -> Vec<String> {
+        let Some(MemberView {
+            state: State::Running { .. } | State::Repairing,
+            via: Some(_),
+            ..
+        }) = self.members.get(self.tab)
+        else {
+            return Vec::new();
+        };
+        let mut notes = vec![
+            "The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."
+                .to_owned(),
+        ];
+        if self.fallback_allowance > 0 {
+            notes.push(format!(
+                "This writer: up to {} more · whole squad: up to {} extra, both inside the price you approved.",
+                fmt_usd(self.writer_fallback_worst.min(self.fallback_allowance)),
+                fmt_usd(self.fallback_allowance)
+            ));
+        }
+        notes
+            .iter()
+            .flat_map(|n| wrap_words(n, width.max(10)))
+            .collect()
     }
 
     fn run_next(&mut self, act: NextAct) {
@@ -3055,7 +3112,26 @@ impl App {
             body
         };
         self.draw_yolo_line(yolo_body, buf, "Tab");
-        if hint_fits {
+        let list_y = hint_y.saturating_sub(1);
+        if hint_fits && list_y > input.bottom() + 1 {
+            start::draw_keyed_options(
+                &theme,
+                body,
+                buf,
+                list_y,
+                &[
+                    (
+                        "Enter",
+                        if self.yolo {
+                            "Start the writers now: spends money, no price screen (recommended)"
+                        } else {
+                            "Get the price first, nothing is spent yet (recommended)"
+                        },
+                    ),
+                    ("Esc", "← Back to the menu"),
+                ],
+            );
+        } else if hint_fits {
             Paragraph::new(
                 Line::styled(
                     plain::ellipsize(
@@ -3374,7 +3450,10 @@ impl App {
             .members
             .iter()
             .any(|m| matches!(m.state, State::Failed { .. }));
-        let agent = self.blow_unlocked();
+        let options = self.next_options();
+        // The footer never advertises what the Next list lacks, and never repeats it: the coding
+        // agent is a Next option wherever `a` works, and `n` shows where the list offers a new plan.
+        let new_idea = options.iter().any(|o| matches!(o.act, NextAct::NewPlan));
         let details = self.pane_has_details();
         let paused = !self.pane_follow();
         let range = match self.next_options().len() {
@@ -3411,10 +3490,6 @@ impl App {
             full.push(("d", "Show/hide provider details"));
             short.push(("d", "Details"));
         }
-        if agent {
-            full.push(("a", "Agent prompt"));
-            short.push(("a", "Agent"));
-        }
         if failed {
             full.push(("r", "Retry failed"));
             short.push(("r", "Retry"));
@@ -3426,7 +3501,7 @@ impl App {
             full.push(("Shift+Y", "Resume YOLO"));
             short.push(("Shift+Y", "Resume"));
         }
-        if !self.busy() {
+        if !self.busy() && new_idea {
             full.push(("n", "New idea"));
             short.push(("n", "New"));
         }
@@ -3633,7 +3708,18 @@ impl App {
         } else {
             ""
         };
-        let title = format!("Squad · {yolo}{}", short(&self.submitted, 48));
+        let title = if self.untouched_since_open() {
+            // The idea gives way so the plain-words status always fits the top border.
+            let tail = " · nothing called yet this session";
+            let room = usize::from(area.width).saturating_sub(12 + yolo.chars().count() + tail.len());
+            if room >= 8 {
+                format!("Squad · {yolo}{}{tail}", short(&self.submitted, room.min(48)))
+            } else {
+                format!("Squad · {yolo}nothing called yet")
+            }
+        } else {
+            format!("Squad · {yolo}{}", short(&self.submitted, 48))
+        };
         let body = frame(&theme, area, buf, &title, &footer);
         if body.height < 3 {
             return;
@@ -3641,12 +3727,11 @@ impl App {
         let nav_h = self.nav_height(body.width, body.height);
         let options = self.next_options();
         // The footer: the saved path wraps when it does not fit beside the cost.
-        let spent = self.spent();
         let live_text = self.live_status();
         let spent_text = if let Some(text) = &live_text {
             format!("   {text}")
-        } else if spent > 0 {
-            format!("   Spent this run {}", fmt_usd(spent))
+        } else if let Some(label) = self.spent_label() {
+            format!("   {label}")
         } else {
             String::new()
         };
@@ -3665,7 +3750,11 @@ impl App {
         let fixed = nav_h + 3 + foot_h;
         let spare = body.height.saturating_sub(fixed);
         let n = options.len() as u16;
-        let next_h = if spare > 6 + n {
+        let notes = self.next_notes(usize::from(body.width));
+        let notes_h = notes.len() as u16;
+        let next_h = if spare > 6 + n + notes_h {
+            n + 1 + notes_h
+        } else if spare > 6 + n {
             n + 1
         } else if spare >= 6 + n {
             n
@@ -3684,11 +3773,25 @@ impl App {
         self.fire_region = None;
         let (live, strip) = self.split_battle(live);
         self.draw_live(head, live, buf);
+        if strip.is_some() && matches!(self.blow, BlowState::Attacking { .. }) {
+            // The transcript steps back while attackers strike: the Battle panel is the focus.
+            if !self.look.no_color {
+                buf.set_style(live, Style::default().add_modifier(Modifier::DIM));
+            }
+        }
         if let Some(strip) = strip {
             self.draw_battle(strip, buf);
         }
         if next_h > 0 {
             self.draw_next(next, buf, &options);
+            let used = options.len() as u16 + u16::from(next.height > options.len() as u16);
+            for (i, note) in notes.iter().enumerate() {
+                let y = next.y + used + i as u16;
+                if y < next.bottom() {
+                    Paragraph::new(Line::styled(note.clone(), theme.quiet_chrome()))
+                        .render(Rect::new(next.x, y, next.width, 1), buf);
+                }
+            }
         }
         if let Some(rows) = path_rows {
             // The cost line comes first: a long path may lose its tail rows, never the money.
@@ -3719,9 +3822,9 @@ impl App {
             if let Some(text) = live_text {
                 line.push(Span::styled("   ", theme.quiet_chrome()));
                 line.push(Span::styled(text, theme.accent()));
-            } else if spent > 0 {
-                line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
-                line.push(Span::raw(fmt_usd(spent)));
+            } else if let Some(label) = self.spent_label() {
+                line.push(Span::styled("   ", theme.quiet_chrome()));
+                line.push(Span::styled(label, theme.quiet_chrome()));
             }
             Paragraph::new(Line::from(line)).render(foot, buf);
         }
@@ -4005,19 +4108,21 @@ impl App {
             lines.push(Line::styled(hint, theme.chrome()));
         } else {
             let view = &self.members[self.tab];
+            // Narrow: name, state, elapsed and cost come first; the model name goes before them.
+            let narrow = width < 100;
             let who = |text: Line<'static>| {
-                let mut spans = vec![
-                    Span::styled(view.member.nick.clone(), theme.chrome()),
-                    Span::styled(
-                        match &view.via {
-                            Some(via) => {
-                                format!("  {via} (fallback for {})  ", view.member.model)
-                            }
-                            None => format!("  {}  ", view.member.model),
-                        },
-                        theme.quiet_chrome(),
-                    ),
-                ];
+                let mut spans = vec![Span::styled(view.member.nick.clone(), theme.chrome())];
+                spans.push(Span::styled(
+                    match (&view.via, narrow) {
+                        (Some(via), false) => {
+                            format!("  {via} (fallback for {})  ", view.member.model)
+                        }
+                        (Some(_), true) => " (fallback)  ".to_owned(),
+                        (None, false) => format!("  {}  ", view.member.model),
+                        (None, true) => "  ".to_owned(),
+                    },
+                    theme.quiet_chrome(),
+                ));
                 spans.extend(text.spans);
                 Line::from(spans)
             };
@@ -4033,7 +4138,11 @@ impl App {
                         Span::raw(format!(
                             " writing its PRD · {} · {}",
                             elapsed(*since),
-                            short_progress(progress)
+                            if narrow {
+                                compact_progress(progress)
+                            } else {
+                                short_progress(progress)
+                            }
                         )),
                     ]),
                     "Still writing · Tab: another model · o opens this PRD when it lands",
@@ -4197,6 +4306,57 @@ impl App {
         }
     }
 
+    /// The "Squad assembled" summary: every writer's result, the combine price hint and the
+    /// next step. Short on purpose, so the milestone effects have blank space to play in.
+    fn assembled_lines(&self, width: usize) -> Vec<Line<'static>> {
+        let theme = &self.look.theme;
+        let mono = self.look.no_color;
+        let mut lines = vec![
+            Line::styled(
+                if mono {
+                    "Squad assembled"
+                } else {
+                    "★ Squad assembled"
+                },
+                theme.success().add_modifier(Modifier::BOLD),
+            ),
+            Line::raw(""),
+        ];
+        for view in &self.members {
+            let nick = display_nick(&view.member.nick);
+            lines.push(match &view.state {
+                State::Done { text, cost, .. } => Line::from(vec![
+                    Span::styled("✓ ", theme.success()),
+                    Span::styled(format!("{nick:<10}"), theme.chrome()),
+                    Span::raw(format!(
+                        " {} words · cost {}",
+                        crate::prompts::word_count(text),
+                        cost_text(cost)
+                    )),
+                ]),
+                State::Failed { cost, .. } => Line::from(vec![
+                    Span::styled("✗ ", theme.error()),
+                    Span::styled(format!("{nick:<10}"), theme.chrome()),
+                    Span::raw(format!(" failed · counted cost {}", cost_text(cost))),
+                ]),
+                _ => continue,
+            });
+        }
+        lines.push(Line::raw(""));
+        lines.push(Line::raw(
+            if matches!(self.combine, CombineState::Pricing) {
+                "Pricing the combine…"
+            } else {
+                "Combine price: shown first, nothing is sent until you approve it."
+            },
+        ));
+        lines.push(Line::from(vec![
+            Span::styled("Next: ", theme.chrome()),
+            Span::raw("Enter combines into the Ultimate PRD (recommended) · Tab reads any writer's draft"),
+        ]));
+        lines.into_iter().map(|l| clip_line(l, width)).collect()
+    }
+
     fn detail_lines(&self, width: usize) -> Vec<Line<'static>> {
         let theme = &self.look.theme;
         let mut lines = Vec::new();
@@ -4205,18 +4365,16 @@ impl App {
             return self.blow_detail(width);
         }
         if self.tab == self.combine_tab() {
+            if self.combine_unlocked()
+                && matches!(self.combine, CombineState::Idle | CombineState::Pricing)
+            {
+                return self.assembled_lines(width);
+            }
             lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
             lines.push(Line::raw(""));
             match &self.combine {
                 CombineState::Idle => {
-                    if self.combine_unlocked() {
-                        lines.push(Line::raw("Ready. The Squad Leader reads every finished PRD (as plan-a.prd, plan-b.prd, ... in random order, no model names), writes an analysis, the Ultimate PRD and a self-audit."));
-                        lines.push(Line::raw(""));
-                        lines.push(Line::from(vec![
-                            Span::styled("> [Enter] ", theme.chrome()),
-                            Span::raw("Price it and combine (recommended)"),
-                        ]));
-                    } else {
+                    {
                         let waiting = self
                             .members
                             .iter()
@@ -5516,6 +5674,14 @@ fn short_progress(p: &Progress) -> String {
         (c, t) => format!("{c} characters, {t} of thinking"),
     }
 }
+/// The progress in as few cells as it takes, for narrow headers.
+fn compact_progress(p: &Progress) -> String {
+    match (p.chars, p.thinking_chars) {
+        (0, 0) => "waiting".to_owned(),
+        (0, t) => format!("thinking {t}"),
+        (c, _) => format!("{c} chars"),
+    }
+}
 fn progress_text(p: &Progress) -> String {
     if p.chars > 0 {
         format!(
@@ -5545,4 +5711,19 @@ mod review_tests {
             assert!(row.width() <= 24, "row too wide: {}", row.width());
         }
     }
+}
+
+/// Break a sentence at spaces so no line is wider than `width` cells.
+fn wrap_words(text: &str, width: usize) -> Vec<String> {
+    let mut rows: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match rows.last_mut() {
+            Some(row) if text::display_width(row) + 1 + text::display_width(word) <= width => {
+                row.push(' ');
+                row.push_str(word);
+            }
+            _ => rows.push(word.to_owned()),
+        }
+    }
+    rows
 }

@@ -516,7 +516,7 @@ fn one_strip_names_the_phase_and_lists_every_model_once() {
     for opt in [
         "Watch another writer (recommended)",
         "Open a finished PRD",
-        "Stop and quit",
+        "Quit",
     ] {
         assert!(text.contains(opt), "{opt}: {text}");
     }
@@ -1522,7 +1522,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         let (mut app, mut rx) = app();
         to_results(&mut app, &mut rx);
         let text = next_text(&mut app, w, h);
-        for o in ["Watch another writer (recommended)", "Stop and quit"] {
+        for o in ["Watch another writer (recommended)", "Quit"] {
             assert!(text.contains(o), "{o}: {text}");
         }
         assert!(
@@ -1565,7 +1565,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
             "(recommended)",
             "Build it with your coding agent",
             "Read the Ultimate",
-            "Exit (the plan is saved)",
+            "Quit (the plan is saved)",
         ] {
             assert!(text.contains(o), "{o}: {text}");
         }
@@ -1593,7 +1593,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
             "Build it with your coding agent (recommended)",
             "Read v2",
             "Read findings",
-            "Exit (the plans are saved)",
+            "Quit (the plans are saved)",
         ] {
             assert!(text.contains(o), "{o}: {text}");
         }

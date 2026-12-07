@@ -282,6 +282,48 @@ fn option_line(theme: &Theme, chosen: bool, number: usize, label: &str) -> Line<
     Line::from(Span::styled(format!(" {marker} {number}  {label} "), style))
 }
 
+/// A labelled list keyed by the key that does it, one marked recommended, centred from row `y`.
+/// Used where numbers cannot pick (typing screens): the way out is always the last row.
+pub(crate) fn draw_keyed_options(
+    theme: &Theme,
+    body: Rect,
+    buf: &mut Buffer,
+    y: u16,
+    rows: &[(&str, &str)],
+) {
+    let key_w = rows.iter().map(|(k, _)| display_width(k)).max().unwrap_or(0);
+    let width = (rows
+        .iter()
+        .map(|(_, l)| display_width(l))
+        .max()
+        .unwrap_or(0)
+        + key_w
+        + 8)
+    .min(usize::from(body.width)) as u16;
+    let x = body.x + body.width.saturating_sub(width) / 2;
+    for (i, (key, label)) in rows.iter().enumerate() {
+        let row = y + i as u16;
+        if row >= body.bottom() {
+            break;
+        }
+        let first = i == 0;
+        let style = if first {
+            theme
+                .chrome()
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            theme.body()
+        };
+        let text = format!(
+            " {} {key:<key_w$}  {label} ",
+            if first { "▸" } else { " " }
+        );
+        let text: String = text.chars().take(usize::from(width)).collect();
+        Paragraph::new(Line::from(Span::styled(text, style)))
+            .render(Rect::new(x, row, width, 1), buf);
+    }
+}
+
 /// A short centred list of numbered options starting at row `y`; returns the row after it.
 pub(crate) fn draw_options(
     theme: &Theme,
@@ -401,7 +443,21 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         );
         return;
     }
-    let room = usize::from(body.bottom().saturating_sub(y)).max(1);
+    // The two-row labelled list sits at the bottom when the screen is tall enough for both.
+    let list_rows = if body.bottom().saturating_sub(y) >= 8 { 3 } else { 0 };
+    if list_rows > 0 {
+        draw_keyed_options(
+            theme,
+            body,
+            buf,
+            body.bottom() - 2,
+            &[
+                ("Enter", "Open the highlighted one (recommended)"),
+                ("Esc", "← Back to the menu"),
+            ],
+        );
+    }
+    let room = usize::from(body.bottom().saturating_sub(y + list_rows)).max(1);
     let first = (picker.selected + 1).saturating_sub(room);
     let width = body.width.saturating_sub(2);
     for (i, row) in shown.iter().enumerate().skip(first).take(room) {

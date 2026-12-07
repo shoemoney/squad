@@ -53,6 +53,8 @@ impl Milestone {
     pub fn title(self) -> Option<&'static str> {
         match self {
             Self::AllDone => Some("SQUAD ASSEMBLED"),
+            Self::WriterLands(_) => Some("WRITER IN"),
+            Self::CombineStart => Some("COMBINING"),
             Self::UltimateDone => Some("ULTIMATE PRD READY"),
             Self::V2Lands => Some("V2 READY"),
             _ => None,
@@ -683,6 +685,20 @@ impl Frame<'_> {
             for x in [x0 - 1, x0 + len].into_iter().filter(|&x| inside(x)) {
                 buf[(x, y)].set_char(' ').set_style(style);
             }
+            // A three-row card: the rows above and below join it where they are blank.
+            for row in [y - 1, y + 1] {
+                let span = x0 - 1..=x0 + len;
+                if inside(x0 - 1)
+                    && inside(x0 + len)
+                    && row > a.y
+                    && row + 1 < a.bottom()
+                    && span.clone().all(|x| blank(buf[(x, row)].symbol()))
+                {
+                    for x in span {
+                        buf[(x, row)].set_char(' ').set_style(style);
+                    }
+                }
+            }
             if self.cues.motion == Motion::Full {
                 let star = |k: u64| ['*', '+', '.', '+'][(self.tick + k) as usize % 4];
                 for k in 0..4u16 {
@@ -794,7 +810,8 @@ impl Frame<'_> {
             return;
         }
         let mut x = last + 1 - width;
-        let style = self.paint(color, Modifier::BOLD);
+        // A solid chip on the top border, so the cue reads from across the room.
+        let style = self.paint(color, Modifier::BOLD | Modifier::REVERSED);
         buf[(x, y)].set_char(' ').set_style(style);
         x += 1;
         for (i, ch) in text.chars().enumerate() {

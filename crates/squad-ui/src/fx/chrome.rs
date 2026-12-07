@@ -50,11 +50,10 @@ impl Chrome {
                     .wrapping_add((ms / 50) * 31);
                 cell.set_symbol(["░", "▒", "▓", "#", "/", "\\"][(hash % 6) as usize]);
                 cell.set_fg(self.gold).modifier.insert(Modifier::DIM);
-            } else if ms >= 700 && !self.rainbow.is_empty() {
-                let offset =
-                    usize::from(x - rect.x) + ((ms - 700) * u64::from(rect.width) / 400) as usize;
-                cell.set_fg(self.rainbow[offset % self.rainbow.len()]);
             }
+            // Past the sweep the logo keeps the chrome blue it settles on everywhere else; a
+            // rainbow wash here made a screen captured in the first second look different.
+
         });
     }
     pub fn roster_duration(nick: &str) -> Duration {

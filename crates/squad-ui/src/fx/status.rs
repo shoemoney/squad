@@ -41,7 +41,7 @@ impl StatusStyle {
             self.level != Level::Off && !self.no_color,
         );
         if !self.no_color {
-            out.style = out.style.add_modifier(Modifier::DIM);
+            out.style = out.style.add_modifier(Modifier::BOLD);
         }
         out
     }
