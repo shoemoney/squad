@@ -18,7 +18,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Code runs now give every bare `file.ext:line` citation its full repository path when the pack has exactly one such file: each writer's PRD (and its format repair), the Ultimate PRD and Ultimate v2. Counts of rewritten and ambiguous citations go to the combine audit file and the Blow it up findings.
+- Code runs now give every bare `file.ext:line` citation its full repository path when the pack has exactly one such file: each writer's PRD (and its format repair), the Ultimate PRD and Ultimate v2. Counts of rewritten and ambiguous citations go to the combine analysis file (or the audit when there is no analysis) and the Blow it up findings.
 - The price screen's "skipped writer" heading and its "at most" token explanation now come from the engine instead of being rewritten at render time.
 - Two flaky design tests (saved evidence, oversize screenshots) no longer share a fake-browser script path and retry a "Text file busy" exec.
 

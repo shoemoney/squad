@@ -1105,11 +1105,11 @@ async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_
         .flatten()
         .filter(|e| {
             let n = e.file_name().to_string_lossy().into_owned();
-            n.ends_with("-combine-audit.md")
+            n.ends_with("-combine-analysis.md")
         })
         .map(|e| std::fs::read_to_string(e.path()).unwrap())
         .next()
-        .expect("an audit file");
+        .expect("an analysis file");
     assert!(
         audit.contains("## Citation fixer")
             && audit.contains("Ultimate PRD: 1 citation(s) given a full path, 1 ambiguous")
