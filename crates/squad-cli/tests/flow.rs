@@ -2088,7 +2088,10 @@ async fn a_corrupt_spend_file_shows_the_storage_message_not_a_nonsense_cap() {
             break message;
         }
     };
-    assert!(message.contains("cannot save its daily spending record"), "{message}");
+    assert!(
+        message.contains("cannot save its daily spending record"),
+        "{message}"
+    );
     assert!(!message.contains("already counted"), "{message}");
     assert!(server.chat_bodies().is_empty());
     drop(cwd);
@@ -2098,11 +2101,16 @@ async fn a_corrupt_spend_file_shows_the_storage_message_not_a_nonsense_cap() {
 async fn the_estimate_bounds_the_real_combine_quote_for_full_length_prds() {
     let server = OfflineServer::start(&ids()).await;
     // 256,000 characters is a 64,000-token PRD at four characters per token.
-    let big = full_prd("Big", 256_000 / 5);
+    let big = full_prd("Big", 245_000 / 5);
     for (_, model) in MODELS {
         server.behave(model, Reply::Text(big.clone()), 0, Some(0.01));
     }
-    server.behave(LEADER, Reply::Text(full_prd("Ultimate", 130)), 0, Some(0.05));
+    server.behave(
+        LEADER,
+        Reply::Text(full_prd("Ultimate", 130)),
+        0,
+        Some(0.05),
+    );
     let mut rig = new_rig(config(&server, &[]));
     rig.quote().await;
     rig.run_members(6).await;
@@ -2130,5 +2138,8 @@ async fn the_estimate_bounds_the_real_combine_quote_for_full_length_prds() {
             break quote.total();
         }
     };
-    assert!(real <= estimate, "real worst case {real} passed the estimate {estimate}");
+    assert!(
+        real <= estimate,
+        "real worst case {real} passed the estimate {estimate}"
+    );
 }

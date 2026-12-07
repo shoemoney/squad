@@ -1589,9 +1589,11 @@ impl Shared {
         for (si, step) in steps.iter().enumerate() {
             for attempt in 1..=ATTEMPTS {
                 if !(prepaid && si == 0 && attempt == 1) {
-                    let reserved = self.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
-                        l.reserve(step.plan.max_micros, self.cap())
-                    });
+                    let reserved = self
+                        .ledger
+                        .lock()
+                        .map_err(|_| money::Refusal::Storage)
+                        .and_then(|mut l| l.reserve(step.plan.max_micros, self.cap()));
                     if let Err(refusal) = reserved {
                         errors.push(format!("Retrying stopped. {refusal}"));
                         return Chain::failed(errors, cost);

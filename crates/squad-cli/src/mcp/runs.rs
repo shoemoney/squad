@@ -419,7 +419,12 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
 
 /// After a cancel the engine is still settling calls that were already out. Read its events until
 /// it has been quiet for a few seconds, so what those calls cost is counted before the run ends.
-async fn drain_after_cancel(run: &RunHandle, s: &mut Session, plan: &PrdDrive, found: &mut Found) -> bool {
+async fn drain_after_cancel(
+    run: &RunHandle,
+    s: &mut Session,
+    plan: &PrdDrive,
+    found: &mut Found,
+) -> bool {
     let n = plan.cfg.members.len();
     let end = tokio::time::Instant::now() + Duration::from_secs(60);
     while tokio::time::Instant::now() < end {
