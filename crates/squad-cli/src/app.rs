@@ -408,6 +408,8 @@ pub struct App {
     from_disk: bool,
     /// What a reopened plan had already cost before this session, so it never reads as a new charge.
     earlier: Micros,
+    /// A call was approved since the plan opened (even one that has cost nothing so far).
+    approved_since_open: bool,
     /// Money spent that no stage shows any more: earlier Blow it up rounds, a retried writer's
     /// failed call, a redone combine, and whatever a reopened run's `run.json` held that the
     /// loaded stages do not carry. Only ever grows, so `run.json` never shows less than was spent.
@@ -502,6 +504,7 @@ impl App {
             finale_skipped: false,
             from_disk: false,
             earlier: 0,
+            approved_since_open: false,
             carried: 0,
             repaint: false,
             fx_was_on: false,
@@ -624,7 +627,15 @@ impl App {
 
     /// A reopened plan with nothing called yet in this session.
     fn untouched_since_open(&self) -> bool {
-        self.earlier > 0 && self.spent() <= self.earlier
+        self.earlier > 0
+            && !self.approved_since_open
+            && !self.busy()
+            && self.spent() <= self.earlier
+    }
+
+    /// Money spent in this session only: a reopened plan's earlier money is left out.
+    fn session_spent(&self) -> Micros {
+        self.spent().saturating_sub(self.earlier)
     }
 
     /// Money counted for this run so far.
@@ -764,7 +775,11 @@ impl App {
         let now = self.reached();
         for milestone in self.seen.crossed(&now) {
             // The writers are all in: the main view becomes the "Squad assembled" summary.
-            if milestone == Milestone::AllDone && self.screen == Screen::Results {
+            let on_failed = matches!(
+                self.members.get(self.tab).map(|m| &m.state),
+                Some(State::Failed { .. })
+            );
+            if milestone == Milestone::AllDone && self.screen == Screen::Results && !on_failed {
                 self.tab = self.combine_tab();
             }
             self.fx.trigger(milestone);
@@ -1827,6 +1842,7 @@ impl App {
             .as_ref()
             .map_or(0, |c| c.total_micros.saturating_sub(self.spent()));
         self.earlier = self.spent();
+        self.approved_since_open = false;
         self.notice = Some(if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
         } else {
@@ -1860,6 +1876,7 @@ impl App {
         self.from_disk = false;
         self.carried = 0;
         self.earlier = 0;
+        self.approved_since_open = false;
     }
 
     // ---- keys ----
@@ -2168,7 +2185,12 @@ impl App {
         } else {
             self.look.theme.quiet_chrome()
         };
-        let rect = Rect::new(body.x, body.bottom() - 2, body.width, 2);
+        self.paint_yolo_line(body, body.bottom(), buf, key, style);
+    }
+
+    /// The YOLO line in the two rows above `bottom`.
+    fn paint_yolo_line(&self, body: Rect, bottom: u16, buf: &mut Buffer, key: &str, style: Style) {
+        let rect = Rect::new(body.x, bottom - 2, body.width, 2);
         Paragraph::new(Line::styled(self.yolo_line(key), style).centered())
             .wrap(Wrap { trim: true })
             .render(rect, buf);
@@ -2234,6 +2256,7 @@ impl App {
     /// Approve a quote the user agreed to, or that YOLO agrees to for them.
     fn approve(&mut self, kind: Kind) {
         self.send(Cmd::Approve);
+        self.approved_since_open = true;
         // New files are about to be written: a reopened folder is a live run again.
         self.from_disk = false;
         if let Some((_, quote, _)) = &self.quote {
@@ -2464,13 +2487,22 @@ impl App {
             }
             KeyCode::Home => self.pane_mut().view.home(),
             KeyCode::End => self.pane_mut().view.end(),
-            KeyCode::Char('r')
-                if matches!(
+            KeyCode::Char('r') => {
+                // On a failed writer's tab it retries that writer; elsewhere, the first failed one.
+                let here = matches!(
                     self.members.get(self.tab).map(|m| &m.state),
                     Some(State::Failed { .. })
-                ) =>
-            {
-                self.send(Cmd::PrepareRetry(self.tab));
+                );
+                let target = if here {
+                    Some(self.tab)
+                } else {
+                    self.members
+                        .iter()
+                        .position(|m| matches!(m.state, State::Failed { .. }))
+                };
+                if let Some(i) = target {
+                    self.send(Cmd::PrepareRetry(i));
+                }
             }
             KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
             KeyCode::Char('f') if self.tab == self.blow_tab() && self.findings.is_some() => {
@@ -2714,16 +2746,13 @@ impl App {
                 &format!("{combine_glyph} Combine into the Ultimate PRD (price shown first)"),
                 NextAct::Combine,
             )];
-            if let Some(i) = self
-                .members
-                .iter()
-                .position(|m| matches!(m.state, State::Failed { .. }))
-            {
-                let nick = &self.members[i].member.nick;
-                v.push(opt(
-                    &format!("Retry {nick} first (price shown first)"),
-                    NextAct::Retry(i),
-                ));
+            for (i, m) in self.members.iter().enumerate() {
+                if matches!(m.state, State::Failed { .. }) {
+                    v.push(opt(
+                        &format!("Retry {} first (price shown first)", m.member.nick),
+                        NextAct::Retry(i),
+                    ));
+                }
             }
             v.push(opt("Read a PRD", NextAct::ReadPrd));
             v.push(opt("Quit", NextAct::Quit));
@@ -2747,10 +2776,7 @@ impl App {
         else {
             return Vec::new();
         };
-        let mut notes = vec![
-            "The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."
-                .to_owned(),
-        ];
+        let mut notes = Vec::new();
         if self.fallback_allowance > 0 {
             notes.push(format!(
                 "This writer: up to {} more · whole squad: up to {} extra, both inside the price you approved.",
@@ -2758,6 +2784,10 @@ impl App {
                 fmt_usd(self.fallback_allowance)
             ));
         }
+        notes.push(
+            "The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."
+                .to_owned(),
+        );
         notes
             .iter()
             .flat_map(|n| wrap_words(n, width.max(10)))
@@ -3125,9 +3155,22 @@ impl App {
         } else {
             body
         };
-        self.draw_yolo_line(yolo_body, buf, "Tab");
         let list_y = hint_y.saturating_sub(1);
-        if hint_fits && list_y > input.bottom() + 1 {
+        // The Enter/Esc list never covers the YOLO line: it draws only with room for both.
+        let list_fits = hint_fits && list_y >= input.bottom() + 3;
+        if list_fits {
+            if body.height >= 12 {
+                let style = if self.yolo {
+                    self.look.theme.warning()
+                } else {
+                    self.look.theme.quiet_chrome()
+                };
+                self.paint_yolo_line(body, list_y, buf, "Tab", style);
+            }
+        } else {
+            self.draw_yolo_line(yolo_body, buf, "Tab");
+        }
+        if list_fits {
             start::draw_keyed_options(
                 &theme,
                 body,
@@ -3476,7 +3519,10 @@ impl App {
             3 => "1-3",
             4 => "1-4",
             5 => "1-5",
-            _ => "1-6",
+            6 => "1-6",
+            7 => "1-7",
+            8 => "1-8",
+            _ => "1-9",
         };
         let mut full = vec![
             ("Tab/←/→", "Choose model"),
@@ -3770,14 +3816,16 @@ impl App {
         let n = options.len() as u16;
         let notes = self.next_notes(usize::from(body.width));
         let notes_h = notes.len() as u16;
-        let next_h = if spare > 6 + n + notes_h {
-            n + 1 + notes_h
-        } else if spare > 6 + n {
-            n + 1
-        } else if spare >= 6 + n {
-            n
-        } else {
+        // The money note is the first note, so a short screen drops the why-note, never the money.
+        let room = spare.saturating_sub(6 + n);
+        let next_h = if spare < 6 + n {
             0
+        } else if notes_h == 0 {
+            n + u16::from(room >= 1)
+        } else if room > notes_h {
+            n + 1 + notes_h
+        } else {
+            n + room
         };
         let [nav, head, live, next, foot] = Layout::vertical([
             Constraint::Length(nav_h),
@@ -3802,7 +3850,8 @@ impl App {
         }
         if next_h > 0 {
             self.draw_next(next, buf, &options);
-            let used = options.len() as u16 + u16::from(next.height > options.len() as u16);
+            let spare_rows = next.height.saturating_sub(options.len() as u16);
+            let used = options.len() as u16 + u16::from(spare_rows > notes_h);
             for (i, note) in notes.iter().enumerate() {
                 let y = next.y + used + i as u16;
                 if y < next.bottom() {
@@ -4361,16 +4410,21 @@ impl App {
             });
         }
         lines.push(Line::raw(""));
-        lines.push(Line::raw(
-            if matches!(self.combine, CombineState::Pricing) {
-                "Pricing the combine…"
-            } else {
-                "Combine price: shown first, nothing is sent until you approve it."
-            },
-        ));
+        let pricing = matches!(self.combine, CombineState::Pricing);
+        lines.push(Line::raw(if pricing {
+            "Getting the combine price…"
+        } else if self.yolo_run {
+            "YOLO: combining now, no price screen."
+        } else {
+            "Combine price: shown first, nothing is sent until you approve it."
+        }));
         lines.push(Line::from(vec![
             Span::styled("Next: ", theme.chrome()),
-            Span::raw("Enter combines (recommended) · Tab reads any draft"),
+            Span::raw(if pricing || self.yolo_run {
+                "Enter watches · Tab reads any draft"
+            } else {
+                "Enter combines (recommended) · Tab reads any draft"
+            }),
         ]));
         lines.into_iter().map(|l| clip_line(l, width)).collect()
     }
@@ -4906,7 +4960,15 @@ impl App {
             facts.push(if self.from_disk && self.spent() == 0 {
                 "The cost of this run was not recorded.".to_owned()
             } else {
-                format!("The run took {ran} and cost {cost}.")
+                if self.earlier > 0 {
+                    let fresh = fmt_usd((self.session_spent() as f64 * ease) as Micros);
+                    format!(
+                        "This session took {ran} and cost {fresh}, plus {} earlier.",
+                        fmt_usd(self.earlier)
+                    )
+                } else {
+                    format!("The run took {ran} and cost {cost}.")
+                }
             });
             if compact {
                 for f in &facts {
@@ -5313,6 +5375,7 @@ impl App {
     fn draw_handoff(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
         let total = self.yolo_total.map(|_| self.spent());
+        let earlier = self.earlier;
         let Some(h) = &mut self.handoff else {
             return;
         };
@@ -5389,7 +5452,15 @@ impl App {
                 if total == 0 && self.from_disk {
                     "Cost not recorded for a run opened from disk.".to_owned()
                 } else {
-                    format!("Total spent this run {}", fmt_usd(total))
+                    if earlier > 0 {
+                        format!(
+                            "Spent this session {} · earlier {}",
+                            fmt_usd(total.saturating_sub(earlier)),
+                            fmt_usd(earlier)
+                        )
+                    } else {
+                        format!("Total spent this run {}", fmt_usd(total))
+                    }
                 },
                 theme.success(),
             ));

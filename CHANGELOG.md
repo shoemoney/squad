@@ -19,6 +19,14 @@ All notable changes to Squad will be documented in this file, following
 - **Footer matches the Next list**: no `a Agent prompt` line (the coding agent is a Next option wherever `a` works), `n New idea` only where the list offers it, and one word for leaving: Quit.
 - **The SQUAD logo is never rainbow**: the entrance sweep ended in a rainbow wash, so a screen captured in the first second looked different; it now settles to the chrome blue.
 - A combine-ready list also offers "Retry <writer> first" when a writer failed.
+- **Review fixes**:
+  - "Nothing called yet this session" now clears the moment any call is approved, stays cleared while a retry streams and after it fails with no cost, and returns only when a plan is reopened again.
+  - `r Retry failed` works on the summary and every other tab (it retries the first failed writer); the combine-ready list has a "Retry <writer> first" line per failed writer, and the summary no longer pulls you off a failed writer's tab.
+  - The idea form's Enter/Esc list never covers the YOLO line: it draws only with room for both.
+  - The fallback money note comes first and survives short screens; the why-note is the one dropped.
+  - The summary wording follows the state: "Getting the combine price..." while pricing, "YOLO: combining now, no price screen." under YOLO.
+  - The hand-off "Spent this session X · earlier Y" and the finale's "cost" count only this session's money on a reopened plan.
+  - Tests keep the attack transcript at 8 or more rows at 130x50 and 160x45 during the battle.
 
 ### Plan My Idea: Round 6
 

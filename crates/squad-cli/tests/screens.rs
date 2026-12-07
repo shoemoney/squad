@@ -667,8 +667,9 @@ fn r_on_a_failed_member_asks_the_price_and_only_approval_sends() {
             cost: Cost::default(),
         },
     )));
-    // r on a member that did not fail does nothing.
+    // r from another tab retries the first failed writer, exactly as "Retry X first" does.
     app.update(key(KeyCode::Char('r')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
     assert!(rx.try_recv().is_err());
     app.tab = 1;
     let text = screen(&mut app, 110, 40);
@@ -1050,8 +1051,27 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
         MemberEv::Text("### D1. Too vague".into()),
     )));
     app.tab = 0;
+    // The attack text stays readable at ordinary heights: the battle panel never eats it.
+    for (w, h) in [(130, 50), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("attacking the Ultimate PRD"),
+            "{w}x{h}\n{text}"
+        );
+        assert!(text.contains("### D1. Too vague"), "{w}x{h}\n{text}");
+        let rows: Vec<&str> = text.lines().collect();
+        let live = rows.iter().position(|l| l.contains("Live")).expect("live");
+        let battle = rows
+            .iter()
+            .position(|l| l.contains("Battle"))
+            .expect("battle");
+        assert!(
+            battle - live > 8,
+            "only {} transcript rows at {w}x{h}\n{text}",
+            battle - live - 1
+        );
+    }
     let text = screen(&mut app, 130, 90);
-    assert!(text.contains("attacking the Ultimate PRD"), "{text}");
     assert!(
         text.contains("Attack on the Ultimate PRD") && text.contains("### D1. Too vague"),
         "{text}"

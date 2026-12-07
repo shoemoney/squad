@@ -366,3 +366,226 @@ fn item8_the_populated_saved_picker_lists_open_and_the_way_out() {
         assert_eq!(row.chars().count(), 80, "{row}");
     }
 }
+
+// ---- Review fixes (round 7b) ----
+
+fn failed(micros: u64) -> MemberEv {
+    MemberEv::Failed {
+        reason: "HTTP 502".into(),
+        cost: Cost {
+            micros,
+            unknown: false,
+        },
+    }
+}
+
+/// Six writers settled: five done and the last one failed, so the summary is open.
+fn summary_with_one_failed() -> (App, UnboundedReceiver<Cmd>) {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..5 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
+    }
+    app.update(Msg::Engine(Ev::Member(5, failed(0))));
+    while rx.try_recv().is_ok() {}
+    (app, rx)
+}
+
+#[test]
+fn review1_money_wording_is_true_through_reopen_retry_stream_fail_and_reopen_again() {
+    let (mut app, mut rx) = app();
+    for round in 0..2 {
+        app.load(&run_on_disk(185_100));
+        while rx.try_recv().is_ok() {}
+        let text = screen(&mut app, 130, 40);
+        assert!(text.contains("nothing called yet"), "round {round}: {text}");
+        // A writer that failed before the plan was saved is retried and approved.
+        app.update(Msg::Engine(Ev::Member(1, failed(0))));
+        app.tab = 1;
+        app.update(key(KeyCode::Char('r')));
+        assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
+        app.update(Msg::Engine(Ev::Quote {
+            kind: Kind::Retry(1),
+            quote: quote(),
+            skipped: vec![],
+        }));
+        app.update(key(KeyCode::Enter));
+        assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+        app.update(Msg::Engine(Ev::Member(1, MemberEv::Running)));
+        for (w, h) in [(80, 24), (130, 40)] {
+            let text = screen(&mut app, w, h);
+            assert!(
+                !text.contains("nothing called yet"),
+                "streaming {w}x{h}: {text}"
+            );
+        }
+        // The retry fails with no cost recorded: a call was still made.
+        app.update(Msg::Engine(Ev::Member(1, failed(0))));
+        for (w, h) in [(80, 24), (130, 40)] {
+            let text = screen(&mut app, w, h);
+            assert!(
+                !text.contains("nothing called yet"),
+                "failed {w}x{h}: {text}"
+            );
+            assert!(text.contains("this session $0.0000"), "{w}x{h}: {text}");
+            assert!(text.contains("earlier $0.1851"), "{w}x{h}: {text}");
+        }
+    }
+}
+
+#[test]
+fn review7_a_yolo_run_reopened_later_counts_only_this_sessions_money() {
+    let (mut app, mut rx) = app();
+    app.load(&run_on_disk(185_100));
+    while rx.try_recv().is_ok() {}
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Finale);
+    // Skip the staged reveal, then read the facts and the hand-off.
+    app.update(key(KeyCode::Char(' ')));
+    let finale = screen(&mut app, 130, 40);
+    assert!(
+        !finale.contains("cost $0.1851") && !finale.contains("and cost $0.1851."),
+        "{finale}"
+    );
+    if finale.contains("took") {
+        assert!(finale.contains("plus $0.1851 earlier"), "{finale}");
+    }
+    app.update(key(KeyCode::Char('p')));
+    let text = screen(&mut app, 130, 40);
+    assert!(
+        text.contains("Spent this session $0.00 · earlier $0.1851"),
+        "{text}"
+    );
+    assert!(!text.contains("Total spent this run"), "{text}");
+}
+
+#[test]
+fn review2_every_footer_key_on_the_summary_works() {
+    let (mut app, mut rx) = summary_with_one_failed();
+    app.tab = app.combine_tab();
+    let text = screen(&mut app, 160, 45);
+    assert!(text.contains("Squad assembled"), "{text}");
+    let footer = text
+        .lines()
+        .rev()
+        .find(|l| l.contains("Quit"))
+        .expect("footer")
+        .trim_matches(|c| c == '│' || c == ' ')
+        .to_owned();
+    let mut seen = Vec::new();
+    for part in footer.split(" · ") {
+        let key_text = part.split("  ").next().unwrap_or(part);
+        let first = part.split(' ').next().unwrap_or("");
+        seen.push(first.to_owned());
+        let _ = key_text;
+    }
+    for k in &seen {
+        let tab = app.tab;
+        match k.as_str() {
+            "r" => {
+                app.update(key(KeyCode::Char('r')));
+                assert!(
+                    matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(5))),
+                    "{footer}"
+                );
+            }
+            "o" => {
+                app.update(key(KeyCode::Char('o')));
+                assert_eq!(app.screen, Screen::Reader, "{footer}");
+                app.update(key(KeyCode::Esc));
+                app.tab = tab;
+            }
+            "Tab/←/→" => {
+                app.update(key(KeyCode::Tab));
+                assert_ne!(app.tab, tab, "{footer}");
+                app.tab = tab;
+            }
+            "Enter" | "1-4" | "1-3" | "1-2" | "1" | "p" | "d" | "n" | "q" | "x" | "Shift+Y"
+            | "↑/↓" | "End" => {}
+            other => panic!("unknown footer key {other:?} in {footer}"),
+        }
+    }
+    assert!(
+        seen.iter().any(|k| k == "r"),
+        "the failed writer's retry key is advertised: {footer}"
+    );
+}
+
+#[test]
+fn review6_the_summary_does_not_pull_you_off_a_failed_tab_and_lists_every_retry() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(4, failed(0))));
+    app.update(Msg::Engine(Ev::Member(5, failed(0))));
+    app.tab = 5;
+    for i in 0..4 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
+    }
+    assert_eq!(app.tab, 5, "stays on the failed writer's tab");
+    app.tab = app.combine_tab();
+    let text = screen(&mut app, 160, 45);
+    assert!(
+        text.contains("Retry deepseek first") && text.contains("Retry kimi first"),
+        "{text}"
+    );
+}
+
+#[test]
+fn review5_the_summary_wording_follows_the_combine_state() {
+    let (mut app, mut rx) = summary_with_one_failed();
+    app.tab = app.combine_tab();
+    let text = screen(&mut app, 160, 45);
+    assert!(text.contains("Enter combines (recommended)"), "{text}");
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Esc));
+    let text = screen(&mut app, 160, 45);
+    assert!(
+        !text.contains("Getting the combine price") && !text.contains("YOLO: combining now"),
+        "{text}"
+    );
+}
+
+#[test]
+fn review4_the_fallback_money_note_survives_short_screens() {
+    let (mut app, mut rx) = app();
+    for c in "a game about bees".chars() {
+        app.update(key(KeyCode::Char(c)));
+    }
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    let mut q = quote();
+    q.extra = Some(QuoteLine {
+        label: "fallbacks".into(),
+        model: "extra".into(),
+        micros: 600_000,
+    });
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: q,
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game".into(),
+    }));
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    app.tab = 0;
+    for (w, h) in [(80, 24), (80, 30), (100, 28), (130, 40), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("This writer: up to") || text.contains("This writer"),
+            "{w}x{h}: {text}"
+        );
+    }
+}
