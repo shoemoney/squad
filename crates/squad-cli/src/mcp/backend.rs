@@ -188,6 +188,7 @@ struct Priced {
     worst: Micros,
     expected: usize,
     cfg: Config,
+    pack: Option<PackInfo>,
 }
 
 pub struct Backend {
@@ -650,6 +651,7 @@ impl Backend {
             worst,
             expected,
             cfg,
+            pack,
         }))
     }
 
@@ -698,6 +700,7 @@ impl Backend {
             worst,
             expected: 0,
             cfg,
+            pack: None,
         })
     }
 
@@ -967,6 +970,7 @@ impl Backend {
                     blow: req.blow(),
                     fit: req.fit(),
                     expected: priced.expected,
+                    pack: priced.pack.clone(),
                 };
                 tokio::spawn(runs::drive_prd(handle.clone(), priced.session, plan));
             }

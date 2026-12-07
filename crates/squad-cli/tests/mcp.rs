@@ -455,9 +455,8 @@ async fn allow_path_adds_a_root_and_a_pack_never_reads_a_secret_or_a_link() {
     let extra_for_opts = outer.path().to_path_buf();
     let rig = rig_with(&[], move |o| o.allow_paths = vec![extra_for_opts]).await;
     let q = rig.quote("squad_code_review", json!({"repo_path": extra})).await;
-    assert!(q["pack"]["files"].as_u64().unwrap() >= 3);
-    let skipped = q["pack"]["skippedFiles"].as_u64().unwrap();
-    assert!(skipped >= 2, "the .env and the symlink are left out: {q}");
+    assert_eq!(q["pack"]["files"], 4, "README, manifest, source and test only: {q}");
+    assert!(q["pack"]["skippedFiles"].as_u64().unwrap() >= 1, "the .env is left out: {q}");
     // The working folder is no longer allowed on its own.
     let own = repo(rig.cwd.path(), "mine", 0);
     let e = rig
@@ -812,7 +811,7 @@ struct Stdio_ {
 }
 impl Stdio_ {
     async fn start(dir: &Path, env_file: &Path) -> Self {
-        let mut child = squad(dir, env_file, &[]).spawn().unwrap();
+        let mut child = squad(dir, env_file, &["--allow-self-confirm"]).spawn().unwrap();
         let stdin = child.stdin.take().unwrap();
         let lines = BufReader::new(child.stdout.take().unwrap()).lines();
         Self { child, lines, stdin, progress: Vec::new() }
@@ -1092,12 +1091,19 @@ async fn http_refuses_a_group_readable_token_file_and_a_public_listener() {
     let server = OfflineServer::start(&ids()).await;
     let dir = tempfile::tempdir().unwrap();
     let env_file = write_env(dir.path(), &server);
-    let (mut child, _, _) = http_server(dir.path(), &env_file, 0o644).await;
-    let status = tokio::time::timeout(Duration::from_secs(20), child.wait()).await.expect("exits").unwrap();
-    assert!(!status.success());
-    let mut text = String::new();
-    tokio::io::AsyncReadExt::read_to_string(&mut child.stderr.take().unwrap(), &mut text).await.ok();
+    let loose = dir.path().join("loose");
+    std::fs::write(&loose, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
+    std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let out = squad(dir.path(), &env_file, &["--http", "127.0.0.1:0", "--token-file", loose.to_str().unwrap()]).output().await.unwrap();
+    assert!(!out.status.success());
+    let text = String::from_utf8_lossy(&out.stderr);
     assert!(text.contains("chmod 600"), "{text}");
+    // A symbolic link is refused as well.
+    let link = dir.path().join("link");
+    std::os::unix::fs::symlink(&loose, &link).unwrap();
+    std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let out = squad(dir.path(), &env_file, &["--http", "127.0.0.1:0", "--token-file", link.to_str().unwrap()]).output().await.unwrap();
+    assert!(String::from_utf8_lossy(&out.stderr).contains("symbolic link"), "{}", String::from_utf8_lossy(&out.stderr));
     // A non-loopback listener needs --allow-remote (and then HTTPS).
     let token = dir.path().join("t2");
     std::fs::write(&token, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();

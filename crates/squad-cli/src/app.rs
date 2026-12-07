@@ -327,6 +327,19 @@ fn rule_stats(rulings: &str, v1: Option<&str>, v2: Option<&str>) -> RuleStats {
     stats
 }
 
+/// Blow it up's tally as `run.json` keeps it, counted from the rulings and the two plans.
+pub fn blow_tally(rulings: &str, v1: Option<&str>, v2: Option<&str>) -> crate::files::BlowTally {
+    let st = rule_stats(rulings, v1, v2);
+    crate::files::BlowTally {
+        found: st.found,
+        accepted: st.accepted,
+        rejected: st.rejected,
+        merged: st.merged,
+        other: st.other,
+        patched: st.patched,
+    }
+}
+
 /// What a decision-panel choice does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DecideAct {

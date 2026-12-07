@@ -7,10 +7,10 @@ use crate::{
         rules::{self, Side, Turn},
         runner::{Decision, DebateCmd, DebateEv, SummaryJob, TurnEv},
     },
-    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
+    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv},
     files,
     modes::Mode,
-    money::{self, Micros, SharedLedger},
+    money::{self, Cost, Micros, SharedLedger},
 };
 use serde_json::{Value, json};
 use std::{
@@ -320,6 +320,8 @@ pub struct PrdDrive {
     pub fit: FitChoice,
     /// Writers that were priced and will be called.
     pub expected: usize,
+    /// The code pack of a repository run (saved in `run.json` so the TUI can reopen it).
+    pub pack: Option<PackInfo>,
 }
 
 struct RunLock {
@@ -353,8 +355,15 @@ impl Drop for RunLock {
 
 #[derive(Default)]
 struct Found {
+    attack_cost: Vec<Option<Cost>>,
+    combine_cost: Option<Cost>,
+    combine_text: Option<String>,
+    blow_cost: Option<Cost>,
+    tally: Option<files::BlowTally>,
     member_paths: Vec<Option<PathBuf>>,
     member_cost: Vec<Micros>,
+    member_unknown: Vec<bool>,
+    member_ended: Vec<bool>,
     member_failed: Vec<Option<String>>,
     ultimate: Option<PathBuf>,
     v2: Option<PathBuf>,
@@ -366,6 +375,9 @@ struct Found {
 /// Drive a plan, feature or review run from the approved writers quote to the end.
 pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
     let mut found = Found {
+        attack_cost: vec![None; plan.cfg.members.len()],
+        member_unknown: vec![false; plan.cfg.members.len()],
+        member_ended: vec![false; plan.cfg.members.len()],
         member_paths: vec![None; plan.cfg.members.len()],
         member_cost: vec![0; plan.cfg.members.len()],
         member_failed: vec![None; plan.cfg.members.len()],
@@ -384,6 +396,7 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
         }
         Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
     };
+    save_costs(&run, &plan, &found);
     let result = prd_result(&run, &plan, &found, status);
     run.finish(status, result, error);
     drop(lock);
@@ -476,6 +489,8 @@ async fn prd_phases(
                             done += 1;
                             ended += 1;
                             found.member_cost[i] = cost.micros;
+                            found.member_unknown[i] = cost.unknown;
+                            found.member_ended[i] = true;
                             run.add_spent(cost.micros);
                             run.lane(false, i, "done");
                             if let Some(w) = warning {
@@ -490,6 +505,8 @@ async fn prd_phases(
                             failed += 1;
                             ended += 1;
                             found.member_cost[i] = cost.micros;
+                            found.member_unknown[i] = cost.unknown;
+                            found.member_ended[i] = true;
                             found.member_failed[i] = Some(reason.clone());
                             run.add_spent(cost.micros);
                             run.lane(false, i, "failed");
@@ -503,6 +520,7 @@ async fn prd_phases(
             },
         }
     }
+    save_costs(run, plan, found);
     if done < 2 {
         return Err(Stop::Failed(format!(
             "Only {done} of {} writers finished ({failed} failed); combining needs at least two.",
@@ -524,21 +542,26 @@ async fn prd_phases(
             Wait::Got(Ev::Combine(ev)) => match ev {
                 CombineEv::Retrying(why) => run.note("combine", format!("Combine retrying ({why})")),
                 CombineEv::Done {
+                    text,
                     warning,
                     cost,
                     path,
-                    ..
                 } => {
                     run.add_spent(cost.micros);
+                    found.combine_cost = Some(cost);
+                    found.combine_text = Some(text);
                     found.ultimate = Some(path);
                     if let Some(w) = warning {
                         run.warn(format!("combine: {w}"));
                     }
+                    save_costs(run, plan, found);
                     run.note("combine", "The Ultimate PRD is written.");
                     break;
                 }
                 CombineEv::Failed { reason, cost } => {
                     run.add_spent(cost.micros);
+                    found.combine_cost = Some(cost);
+                    save_costs(run, plan, found);
                     return Err(Stop::Failed(format!("The combine failed: {}", first_line(&reason))));
                 }
                 _ => {}
@@ -580,11 +603,13 @@ async fn prd_phases(
                     MemberEv::Running => run.lane(true, i, "attacking"),
                     MemberEv::Done { cost, .. } => {
                         run.add_spent(cost.micros);
+                        found.attack_cost[i] = Some(cost);
                         run.lane(true, i, "done");
                         run.note("blow-it-up", format!("Attacker finished: {nick}."));
                     }
                     MemberEv::Failed { reason, cost } => {
                         run.add_spent(cost.micros);
+                        found.attack_cost[i] = Some(cost);
                         run.lane(true, i, "failed");
                         run.warn(format!("{nick}'s attack failed: {}", first_line(&reason)));
                     }
@@ -603,6 +628,12 @@ async fn prd_phases(
                     findings,
                 } => {
                     run.add_spent(cost.micros);
+                    found.blow_cost = Some(cost);
+                    found.tally = Some(crate::app::blow_tally(
+                        &rulings,
+                        found.combine_text.as_deref(),
+                        v2.as_ref().map(|(t, _)| t.as_str()),
+                    ));
                     found.rulings = Some(rulings);
                     found.v2 = v2.map(|(_, p)| p);
                     found.kept_v1 = kept_v1;
@@ -610,6 +641,7 @@ async fn prd_phases(
                     if let Some(w) = warning {
                         run.warn(format!("ruling: {w}"));
                     }
+                    save_costs(run, plan, found);
                     run.note("ruling", "The ruling is done.");
                     return Ok(());
                 }
@@ -619,6 +651,8 @@ async fn prd_phases(
                     findings,
                 } => {
                     run.add_spent(cost.micros);
+                    found.blow_cost = Some(cost);
+                    save_costs(run, plan, found);
                     found.findings = findings.and_then(|f| f.path);
                     return Err(Stop::Failed(format!("The ruling failed: {}", first_line(&reason))));
                 }
@@ -628,6 +662,54 @@ async fn prd_phases(
             Wait::Got(_) => {}
         }
     }
+}
+
+/// Write `run.json` as the TUI does, so the folder opens there with its real costs.
+fn save_costs(run: &RunHandle, plan: &PrdDrive, found: &Found) {
+    let Some(folder) = run.with(|i| i.folder.clone()) else {
+        return;
+    };
+    let mut stages = Vec::new();
+    let mut add = |stage: String, micros: Micros, unknown: bool| {
+        stages.push(files::StageCost {
+            stage,
+            micros,
+            unknown,
+            secs: None,
+        });
+    };
+    for (i, m) in plan.cfg.members.iter().enumerate() {
+        if found.member_ended.get(i).copied().unwrap_or(false) {
+            add(format!("writer:{}", m.nick), found.member_cost[i], found.member_unknown[i]);
+        }
+        if let Some(Some(cost)) = found.attack_cost.get(i) {
+            add(format!("attack:{}", m.nick), cost.micros, cost.unknown);
+        }
+    }
+    if let Some(c) = found.combine_cost {
+        add("combine".into(), c.micros, c.unknown);
+    }
+    if let Some(c) = found.blow_cost {
+        add("blow".into(), c.micros, c.unknown);
+    }
+    let code = plan.pack.as_ref().map(|p| files::CodeInfo {
+        mode: p.mode.key().to_owned(),
+        repo: p.repo.display().to_string(),
+        name: p.name.clone(),
+        pack_sha256: p.hash.clone(),
+        files: p.files,
+        skipped: p.skipped,
+        tokens: p.tokens,
+    });
+    files::write_costs(
+        &folder,
+        &files::RunCosts {
+            stages,
+            total_micros: run.spent(),
+            blow: found.tally,
+            code,
+        },
+    );
 }
 
 fn first_line(text: &str) -> String {
