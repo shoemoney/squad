@@ -61,3 +61,13 @@ the hand-off), Model Debate, saved plans and debates, YOLO, price screens and th
   phases, milestones and numbered line items, each with a checkable definition of done.
 
 Option for writing it: run the plan through Squad itself (Plan My Idea, then Blow it up) and review the result.
+
+**Required start flags (owner, 2026-12-07):** "Add a flag to starting in yolo mode -y enabling web -w and
+specifying local host or on all". The plan must include:
+
+- `-y` / `--yolo`: start this session in YOLO mode, with no price screens; the daily cap still applies. (This one
+  does not need the web front end and is being built into the terminal app now.)
+- `-w` / `--web`: start the web front end. By default it listens on localhost only.
+- A way to choose localhost or all interfaces, for example `-w local` (default) and `-w all`. Listening on all
+  interfaces must require the access token and print the address and the token on start.
+- The flags combine: `squad -y -w all` starts the web front end on all interfaces in YOLO mode.
