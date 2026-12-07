@@ -86,6 +86,15 @@ impl Look {
 }
 
 /// A price shown for approval: what it covers, the lines, and members that cannot be priced.
+/// One approved phase of the run, for the live status line.
+#[derive(Clone, Copy, Debug)]
+struct PhaseRun {
+    kind: Kind,
+    since: Duration,
+    ceiling: Micros,
+    base: Micros,
+}
+
 pub type PendingQuote = (Kind, Quote, Vec<(String, String)>);
 
 #[derive(Debug)]
@@ -366,6 +375,12 @@ pub struct App {
     pub tab: usize,
     pub folder: Option<PathBuf>,
     pub quote: Option<PendingQuote>,
+    /// The approved phase in flight: when it started, its ceiling, and what was spent before it.
+    phase_run: Option<PhaseRun>,
+    /// The full key list is open over the results screen (`?`).
+    keys_open: bool,
+    /// The worst-case extra for retries and fallbacks approved with the writers' price.
+    fallback_allowance: Micros,
     pub notice: Option<String>,
     /// Sent prompts are folded to one line until `p` opens them; shared by every transcript.
     pub show_prompt: bool,
@@ -456,6 +471,9 @@ impl App {
             tab: 0,
             folder: None,
             quote: None,
+            phase_run: None,
+            keys_open: false,
+            fallback_allowance: 0,
             notice: None,
             show_prompt: false,
             show_details: false,
@@ -541,6 +559,34 @@ impl App {
             self.blow,
             BlowState::Pricing | BlowState::Attacking { .. } | BlowState::Ruling { .. }
         )
+    }
+
+    /// "⏱ 1m 12s · spent $0.031 of up to $0.42" while an approved phase is running; the same
+    /// line on writers, combine and Blow it up.
+    fn live_status(&self) -> Option<String> {
+        let run = self.phase_run?;
+        let live = match run.kind {
+            Kind::Members | Kind::Retry(_) => self
+                .members
+                .iter()
+                .any(|m| matches!(m.state, State::Running { .. } | State::Repairing)),
+            Kind::Combine => matches!(self.combine, CombineState::Running { .. }),
+            Kind::Blow => matches!(
+                self.blow,
+                BlowState::Attacking { .. } | BlowState::Ruling { .. }
+            ),
+        };
+        if !live {
+            return None;
+        }
+        let secs = self.clock.saturating_sub(run.since).as_secs();
+        Some(format!(
+            "⏱ {}m {:02}s · spent {} of up to {}",
+            secs / 60,
+            secs % 60,
+            fmt_usd(self.spent().saturating_sub(run.base)),
+            fmt_usd(run.ceiling)
+        ))
     }
 
     /// Money counted for this run so far.
@@ -2017,6 +2063,17 @@ impl App {
     /// Approve a quote the user agreed to, or that YOLO agrees to for them.
     fn approve(&mut self, kind: Kind) {
         self.send(Cmd::Approve);
+        if let Some((_, quote, _)) = &self.quote {
+            self.phase_run = Some(PhaseRun {
+                kind,
+                since: self.clock,
+                ceiling: quote.total(),
+                base: self.spent(),
+            });
+            if matches!(kind, Kind::Members | Kind::Blow) {
+                self.fallback_allowance = quote.extra.as_ref().map_or(0, |l| l.micros);
+            }
+        }
         // YOLO approves from wherever you are; a reader or decision you have open stays open.
         if kind != Kind::Members && matches!(self.screen, Screen::Consent(_) | Screen::Pricing(_)) {
             self.screen = Screen::Results;
@@ -2135,6 +2192,16 @@ impl App {
 
     fn key_results(&mut self, key: KeyEvent) {
         let count = self.tab_count();
+        if self.keys_open {
+            // Any key closes the list; Esc and ? only close it.
+            self.keys_open = false;
+            if matches!(key.code, KeyCode::Esc | KeyCode::Char('?')) {
+                return;
+            }
+        } else if key.code == KeyCode::Char('?') {
+            self.keys_open = true;
+            return;
+        }
         if self.battle_live() {
             match key.code {
                 // The viewer takes the camera for good until `c` gives it back.
@@ -2373,9 +2440,14 @@ impl App {
         {
             return vec![
                 opt(
-                    &format!(
-                        "Keep going with {model} · its worst case is already in the price you approved"
-                    ),
+                    &if self.fallback_allowance > 0 {
+                        format!(
+                            "Keep waiting for the fallback, {model} · up to {} extra for fallbacks is inside the price you approved",
+                            fmt_usd(self.fallback_allowance)
+                        )
+                    } else {
+                        format!("Keep waiting for the fallback, {model}")
+                    },
                     NextAct::Stay,
                 ),
                 opt(
@@ -3083,6 +3155,36 @@ impl App {
     /// take more than two lines.
     fn footer_pairs(&self, width: usize) -> Vec<(&'static str, &'static str)> {
         let theme = &self.look.theme;
+        let (full, short) = self.key_sets();
+        if width >= 100 {
+            for set in [full, short.clone()] {
+                if frame::hint_lines(theme, &set, width).len() <= 2 {
+                    return set;
+                }
+            }
+        }
+        // Narrow: the few keys that matter, then a pointer to the rest.
+        let mut keys: Vec<_> = short
+            .into_iter()
+            .filter(|(k, _)| {
+                matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1')
+            })
+            .take(5)
+            .collect();
+        keys.retain(|(k, _)| *k != "q");
+        keys.push(("?", "More keys"));
+        keys.push(("q", "Quit"));
+        keys
+    }
+
+    /// Every key of the results screen: the long labels and the short ones.
+    #[allow(clippy::type_complexity)]
+    fn key_sets(
+        &self,
+    ) -> (
+        Vec<(&'static str, &'static str)>,
+        Vec<(&'static str, &'static str)>,
+    ) {
         let failed = self
             .members
             .iter()
@@ -3145,15 +3247,7 @@ impl App {
         }
         full.push(("q", "Quit"));
         short.push(("q", "Quit"));
-        for set in [full, short.clone()] {
-            if frame::hint_lines(theme, &set, width).len() <= 2 {
-                return set;
-            }
-        }
-        short.retain(|(k, _)| {
-            matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1')
-        });
-        short
+        (full, short)
     }
 
     fn pane_ref(&self) -> &Pane {
@@ -3392,7 +3486,10 @@ impl App {
         // Footer line: folder and cost.
         let mut line = Vec::new();
         let spent = self.spent();
-        let spent_text = if spent > 0 {
+        let live = self.live_status();
+        let spent_text = if let Some(text) = &live {
+            format!("   {text}")
+        } else if spent > 0 {
             format!("   Spent this run {}", fmt_usd(spent))
         } else {
             String::new()
@@ -3406,11 +3503,49 @@ impl App {
                 theme.accent(),
             ));
         }
-        if spent > 0 {
+        if let Some(text) = live {
+            line.push(Span::styled("   ", theme.quiet_chrome()));
+            line.push(Span::styled(text, theme.accent()));
+        } else if spent > 0 {
             line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
             line.push(Span::raw(fmt_usd(spent)));
         }
         Paragraph::new(Line::from(line)).render(foot, buf);
+        if self.keys_open {
+            self.draw_keys(area, buf);
+        }
+    }
+
+    /// The full key list over the results screen; any key closes it.
+    fn draw_keys(&self, area: Rect, buf: &mut Buffer) {
+        let theme = &self.look.theme;
+        let (full, _) = self.key_sets();
+        let h = (full.len() as u16 + 4).min(area.height);
+        let w = 52.min(area.width);
+        let rect = Rect::new(
+            area.x + (area.width - w) / 2,
+            area.y + (area.height - h) / 2,
+            w,
+            h,
+        );
+        ratatui::widgets::Clear.render(rect, buf);
+        let block = theme.panel_focused("Keys");
+        let inner = block.inner(rect);
+        block.render(rect, buf);
+        let mut lines: Vec<Line<'static>> = full
+            .iter()
+            .map(|(k, d)| {
+                Line::from(vec![
+                    Span::styled(format!("{k:<20}"), theme.chrome()),
+                    Span::raw((*d).to_owned()),
+                ])
+            })
+            .collect();
+        lines.push(Line::styled(
+            "Any key closes this list",
+            theme.quiet_chrome(),
+        ));
+        Paragraph::new(lines).render(inner, buf);
     }
 
     /// Every model, finished or not, in one line: this is what Tab walks along.
@@ -3491,7 +3626,7 @@ impl App {
         }
         if !has_stream {
             let whole = Rect::new(head.x, head.y, head.width, head.height + live.height);
-            let mut lines = self.detail_lines();
+            let mut lines = self.detail_lines(usize::from(whole.width));
             if let Some(notice) = &self.notice {
                 lines.push(Line::raw(""));
                 lines.push(Line::styled(notice.clone(), self.notice_style(notice)));
@@ -3848,12 +3983,12 @@ impl App {
         }
     }
 
-    fn detail_lines(&self) -> Vec<Line<'static>> {
+    fn detail_lines(&self, width: usize) -> Vec<Line<'static>> {
         let theme = &self.look.theme;
         let mut lines = Vec::new();
         let elapsed = |since: Duration| fmt_elapsed(self.clock.saturating_sub(since));
         if self.tab == self.blow_tab() {
-            return self.blow_detail();
+            return self.blow_detail(width);
         }
         if self.tab == self.combine_tab() {
             lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
@@ -3911,7 +4046,7 @@ impl App {
                 } => {
                     lines.push(Line::styled("✓ Ultimate PRD written", theme.success()));
                     lines.push(Line::raw(format!("Cost: {}", cost_text(cost))));
-                    lines.push(Line::raw(format!("Saved: {}", display_path(path))));
+                    lines.extend(path_lines("Saved: ", &display_path(path), width));
                     if let Some(w) = warning {
                         lines.push(Line::styled(format!("Warning: {w}"), theme.warning()));
                     }
@@ -3970,7 +4105,7 @@ impl App {
                     cost_text(cost)
                 )));
                 if let Some(path) = path {
-                    lines.push(Line::raw(format!("Saved: {}", display_path(path))));
+                    lines.extend(path_lines("Saved: ", &display_path(path), width));
                 }
                 if let Some(w) = warning {
                     lines.push(Line::styled(format!("Warning: {w}"), theme.warning()));
@@ -4089,7 +4224,7 @@ impl App {
     }
 
     /// The Blow it up tab before the leader's text is streaming.
-    fn blow_detail(&self) -> Vec<Line<'static>> {
+    fn blow_detail(&self, width: usize) -> Vec<Line<'static>> {
         let theme = &self.look.theme;
         let mut lines = vec![Line::styled("💥 Blow it up", theme.chrome()), Line::raw("")];
         let mut last = None;
@@ -4113,20 +4248,16 @@ impl App {
                 if let Some(v2) = &self.v2
                     && let Some(path) = &v2.path
                 {
-                    lines.push(Line::raw(format!("v2 saved: {}", display_path(path))));
+                    lines.extend(path_lines("v2 saved: ", &display_path(path), width));
                 }
                 if let Some(f) = &self.findings
                     && let Some(path) = &f.path
                 {
-                    lines.push(Line::raw(format!("Findings saved: {}", display_path(path))));
+                    lines.extend(path_lines("Findings saved: ", &display_path(path), width));
                 }
                 lines.push(Line::raw(""));
-                lines.push(Line::from(vec![
-                    Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw("Build it with your coding agent (recommended)"),
-                ]));
                 lines.push(Line::raw(
-                    "  [o] read v2   [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
+                    "[o] read v2   [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
                 ));
             }
             _ => {}
@@ -4810,6 +4941,7 @@ impl App {
             buf,
             &format!("Squad · {}", handoff::TITLE),
             &[
+                ("Enter", "Do it (copy)"),
                 ("c", "Copy"),
                 ("s", "Save"),
                 ("o", "Open folder"),
@@ -4824,7 +4956,7 @@ impl App {
             Line::from(vec![
                 Span::styled(" c ", theme.selected()),
                 Span::raw(" Copy the prompt to the clipboard "),
-                Span::styled("(recommended)", theme.success()),
+                Span::styled("(recommended · Enter does this)", theme.success()),
             ]),
             Line::from(vec![
                 Span::styled(" s ", theme.chrome()),
@@ -5091,6 +5223,44 @@ fn display_path(path: &std::path::Path) -> String {
             .map(|p| format!("./{}", p.display()))
     })
     .unwrap_or_else(|| path.display().to_string())
+}
+/// A label and a path, wrapped after a `/` so no filename is cut; continuation rows are
+/// indented under the path start.
+fn path_lines(label: &str, path: &str, width: usize) -> Vec<Line<'static>> {
+    let indent = label.chars().count();
+    let width = width.max(indent + 8);
+    let mut parts: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for seg in path.split_inclusive('/') {
+        cur.push_str(seg);
+        if cur.ends_with('/') {
+            parts.push(std::mem::take(&mut cur));
+        }
+    }
+    if !cur.is_empty() {
+        parts.push(cur);
+    }
+    let mut rows: Vec<String> = vec![String::new()];
+    for part in parts {
+        let row = rows.last_mut().expect("one row");
+        let used = indent + row.chars().count();
+        if !row.is_empty() && used + part.chars().count() > width {
+            rows.push(part);
+        } else {
+            row.push_str(&part);
+        }
+    }
+    rows.into_iter()
+        .enumerate()
+        .map(|(i, row)| {
+            let lead = if i == 0 {
+                label.to_owned()
+            } else {
+                " ".repeat(indent)
+            };
+            Line::raw(format!("{lead}{row}"))
+        })
+        .collect()
 }
 fn fmt_elapsed(d: Duration) -> String {
     let s = d.as_secs();

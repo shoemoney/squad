@@ -38,9 +38,9 @@ impl Milestone {
     /// How long the cue stays on screen.
     pub fn duration(self) -> Duration {
         Duration::from_millis(match self {
-            Self::WriterLands(_) => 800,
+            Self::WriterLands(_) => 1200,
             Self::AllDone => 1400,
-            Self::CombineStart => 1000,
+            Self::CombineStart => 1400,
             Self::UltimateDone | Self::V2Lands => 1500,
             Self::BlowStart => 1000,
         })
@@ -52,7 +52,8 @@ impl Milestone {
             Self::UltimateDone => Some(("Ultimate PRD ready", "PRD ready")),
             Self::BlowStart => Some(("Blow it up started", "Blowing up")),
             Self::V2Lands => Some(("v2 ready", "v2")),
-            Self::WriterLands(_) | Self::CombineStart => None,
+            Self::WriterLands(_) => Some(("A writer finished", "Writer in")),
+            Self::CombineStart => Some(("Combine started", "Combining")),
         }
     }
 }
@@ -378,12 +379,21 @@ impl Frame<'_> {
                     self.sweep(buf, chip, c.success);
                     self.pop(buf, chip, c.success);
                 }
+                self.pulse(buf, c.success);
+                self.banner(buf, milestone, c.success);
             }
             Milestone::AllDone => {
                 self.pulse(buf, c.success);
                 self.banner(buf, milestone, c.success);
             }
-            Milestone::CombineStart => self.gather(buf, free),
+            Milestone::CombineStart => {
+                self.gather(buf, free);
+                if let Some(star) = self.at.star() {
+                    self.sweep(buf, star, c.accent);
+                }
+                self.pulse(buf, c.accent);
+                self.banner(buf, milestone, c.accent);
+            }
             Milestone::UltimateDone => {
                 if let Some(chip) = self.at.star() {
                     self.sweep(buf, chip, c.gold);
