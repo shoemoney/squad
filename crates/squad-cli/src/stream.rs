@@ -207,6 +207,10 @@ impl Transcript {
     pub fn is_empty(&self) -> bool {
         self.segments.is_empty()
     }
+    /// The reasoning of the latest segment, whole.
+    pub fn latest_thinking(&self) -> &str {
+        self.segments.last().map_or("", |s| s.thinking.as_str())
+    }
     /// The answer of the latest segment, whole.
     pub fn latest_answer(&self) -> &str {
         self.segments.last().map_or("", |s| s.answer.as_str())

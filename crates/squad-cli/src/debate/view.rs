@@ -366,8 +366,19 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     let inner_width = usize::from(area.width.saturating_sub(2));
     let mut with_newline = footer.clone();
     with_newline.insert(1, ("Shift+Enter", "New line"));
+    // Shift+Enter outranks the long Enter wording: shorten that first on a narrow screen.
+    let short = if d.missing.is_empty() && !d.yolo {
+        Some("Price, then start")
+    } else {
+        None
+    };
     if squad_ui::frame::hint_line(theme, &with_newline).width() <= inner_width {
         footer = with_newline;
+    } else if let Some(short) = short {
+        with_newline[0].1 = short;
+        if squad_ui::frame::hint_line(theme, &with_newline).width() <= inner_width {
+            footer = with_newline;
+        }
     }
     let body = frame(theme, area, buf, &title(d, TITLE), &footer);
     let mut y = body.y + 1;
@@ -588,7 +599,7 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
     let mut lines: Vec<Line> = vec![
         Line::styled(quote.title.clone(), theme.chrome()),
         Line::styled(
-            "Worst case: every allowed output token billed at the listed price. You are usually charged far less.",
+            "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.",
             theme.quiet_chrome(),
         ),
         Line::raw(""),
@@ -611,7 +622,7 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         lines.push(Line::from(vec![
             Span::styled(extra.label.clone(), theme.accent()),
             Span::raw(format!(
-                ": {} extra, approved now",
+                ": {} extra, included in this price",
                 money_or_free(extra.micros)
             )),
         ]));
@@ -836,7 +847,17 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     let status = match (live.stage, live.speaker()) {
         (Stage::Judging, _) => "🔨 the judge is ruling".to_owned(),
         (Stage::Over, _) => "the debate is over".to_owned(),
-        (_, Some(side)) => format!("{} is speaking", live.names[side.index()]),
+        (_, Some(side)) => {
+            let pane = &live.panes[side.index()].transcript;
+            let name = &live.names[side.index()];
+            if !pane.latest_answer().is_empty() {
+                format!("{name} is speaking")
+            } else if !pane.latest_thinking().is_empty() {
+                format!("{name} is up · 💭 thinking")
+            } else {
+                format!("{name} is up · waiting for the first words")
+            }
+        }
         _ => "waiting for the next turn".to_owned(),
     };
     Paragraph::new(Line::from(vec![
@@ -864,11 +885,28 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
         {
             style = style.add_modifier(Modifier::REVERSED);
         }
+        // Two columns: the cue sits over the speaking side's pane, in that side's colour.
+        let side = live.speaker().unwrap_or(Side::from_index(live.focus));
+        let (x, width) = if wide {
+            let half = body.width / 2;
+            if side == Side::A {
+                (body.x, half)
+            } else {
+                (body.x + half, body.width - half)
+            }
+        } else {
+            (body.x, body.width)
+        };
+        style = style.patch(if side == Side::A {
+            theme.accent()
+        } else {
+            theme.success()
+        });
         Paragraph::new(Line::styled(
-            plain::ellipsize(text, usize::from(body.width)),
+            plain::ellipsize(text, usize::from(width)),
             style,
         ))
-        .render(Rect::new(body.x, body.y + 2, body.width, 1), buf);
+        .render(Rect::new(x, body.y + 2, width, 1), buf);
     }
     let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
     if live.stage == Stage::Judging {
@@ -1093,14 +1131,14 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             ("p", "Prompt"),
             ("t", "Back to the ruling"),
             ("↑/↓", "Scroll"),
-            ("Enter", "Continue"),
+            ("Enter", "Save, start fresh or exit"),
         ]
     } else {
         vec![
             (
                 "Enter",
                 if revealed_all {
-                    "Continue"
+                    "Save, start fresh or exit"
                 } else {
                     "Skip the reveal"
                 },
@@ -1373,7 +1411,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
                 buf,
                 body,
                 y,
-                "r reads the ruling again",
+                "r Read the ruling again",
                 theme.quiet_chrome(),
             );
         }

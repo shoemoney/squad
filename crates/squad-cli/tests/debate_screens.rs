@@ -1725,3 +1725,74 @@ fn a_ruling_that_runs_past_the_screen_says_more_is_below_and_scrolls() {
     let t = text(&mut app, 80, 24);
     assert!(!t.contains("↓ more below"), "{t}");
 }
+
+#[test]
+fn round_four_clarity_items_hold_at_both_sizes() {
+    // Cue over the speaking pane, and a header that agrees with the pane.
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    turn(&mut app, 0, "Tabs are accessible to everyone.");
+    ev(&mut app, DebateEv::Turn(1, TurnEv::Running));
+    let wide = text(&mut app, 160, 45);
+    let cue = wide.lines().find(|l| l.contains("fires back")).unwrap();
+    let col = cue.find("fires back").unwrap();
+    assert!(col > 80, "the cue belongs over B's pane: {cue}");
+    assert!(
+        wide.contains("is up · waiting for the first words") && !wide.contains("is speaking"),
+        "{wide}"
+    );
+    let small = text(&mut app, 80, 24);
+    assert!(small.contains("fires back"), "{small}");
+    ev(
+        &mut app,
+        DebateEv::Turn(1, TurnEv::Text("Spaces never drift.".into())),
+    );
+    assert!(text(&mut app, 160, 45).contains("Gemini Neon is speaking"));
+    // Cue for A sits in the left half.
+    turn(&mut app, 1, "done");
+    ev(&mut app, DebateEv::Turn(2, TurnEv::Running));
+    let wide = text(&mut app, 160, 45);
+    let cue = wide.lines().find(|l| l.contains("opens round 2")).unwrap();
+    assert!(cue.find("opens round 2").unwrap() < 80, "{cue}");
+
+    // Price screen wording, ruling footer, end hint, question-box footer.
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_prompt(&mut app);
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    for (w, h) in [(80, 24), (160, 45)] {
+        let t = text(&mut app, w, h);
+        assert!(!t.contains("approved now"), "{t}");
+        assert!(t.contains("the prompt plus every allowed output token"), "{t}");
+    }
+    app.update(key(KeyCode::Enter));
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let t = text(&mut app, w, h);
+        assert!(t.contains("Save, start fresh or exit"), "{t}");
+    }
+    app.update(key(KeyCode::Enter));
+    for (w, h) in [(80, 24), (160, 45)] {
+        let t = text(&mut app, w, h);
+        assert!(t.contains("r Read the ruling again"), "{t}");
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    type_text(&mut app, "Tabs or spaces?");
+    for (w, h) in [(80, 24), (160, 45)] {
+        assert!(text(&mut app, w, h).contains("Shift+Enter New line"));
+    }
+}

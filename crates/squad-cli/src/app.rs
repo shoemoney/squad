@@ -3021,7 +3021,7 @@ impl App {
         let mut lines: Vec<Line> = vec![
             Line::styled(quote.title.clone(), theme.chrome()),
             Line::styled(
-                "Worst case: every allowed output token billed at the listed price. You are usually charged far less.",
+                "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.",
                 theme.quiet_chrome(),
             ),
             Line::raw(""),
@@ -3055,7 +3055,7 @@ impl App {
             lines.push(Line::from(vec![
                 Span::styled(extra.label.clone(), theme.accent()),
                 Span::raw(format!(
-                    ": {} extra, approved now",
+                    ": {} extra, included in this price",
                     money_or_free(extra.micros)
                 )),
             ]));
