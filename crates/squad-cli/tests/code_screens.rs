@@ -373,6 +373,14 @@ fn the_feature_box_hint_rotates_and_holds_still_when_motion_is_off() {
     still.set_clock(std::time::Duration::from_millis(6000));
     let b = screen(&mut still, 120, 32);
     assert_eq!(hint(&a), hint(&b));
+    // The repo read ticks while it runs; once it is done nothing animates.
+    for _ in 0..400 {
+        if !still.animating() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        still.set_clock(std::time::Duration::from_millis(6000));
+    }
     assert!(!still.animating());
 }
 

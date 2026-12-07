@@ -387,8 +387,24 @@ mod tests {
         assert!(pack_tokens(10, 10) >= 10 * 4);
         // The bound is what a call is priced and fitted with.
         let dear = info();
-        let with = plan_call_packed(&dear, 0, pack_tokens(chars, lines), pack_tokens(chars, lines), 1024, "low").unwrap();
-        let old = plan_call_packed(&dear, 0, input_tokens(chars), input_tokens(chars), 1024, "low").unwrap();
+        let with = plan_call_packed(
+            &dear,
+            0,
+            pack_tokens(chars, lines),
+            pack_tokens(chars, lines),
+            1024,
+            "low",
+        )
+        .unwrap();
+        let old = plan_call_packed(
+            &dear,
+            0,
+            input_tokens(chars),
+            input_tokens(chars),
+            1024,
+            "low",
+        )
+        .unwrap();
         assert!(with.max_micros > old.max_micros);
     }
 
@@ -467,11 +483,11 @@ mod tests {
 
     #[test]
     fn a_big_repo_fits_a_million_token_window_by_the_estimate_but_is_priced_at_the_bound() {
-        // The Squad repo: about 1.7 MB and 50,588 lines.
-        let (chars, lines) = (1_700_000, 50_588);
+        // The Squad repo: about 1.7 MB of source, 2.05M characters once numbered, in 50,588 lines.
+        let (chars, lines) = (2_050_000, 50_588);
         let (strict, est) = (pack_tokens(chars, lines), pack_tokens_est(chars, lines));
         assert!(strict > 1_000_000, "the strict bound is over 1M: {strict}");
-        assert!((530_000..545_000).contains(&est), "{est}");
+        assert!((630_000..640_000).contains(&est), "{est}");
         let plan = plan_call_packed(&info(), 0, strict, est, 64_000, "low").unwrap();
         assert!(plan.max_tokens >= 1024 && plan.max_tokens <= 64_000);
         // Input is billed at the strict bound, not the estimate.
