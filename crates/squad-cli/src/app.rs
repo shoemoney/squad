@@ -942,7 +942,7 @@ impl App {
                     let fits = want
                         .iter()
                         .enumerate()
-                        .all(|(k, g)| cells.get(s + k).is_some_and(|(_, sym)| sym == g.as_str()));
+                        .all(|(k, g)| cells.get(s + k).is_some_and(|(_, sym)| *sym == g.as_str()));
                     if fits && (s == 0 || cells[s - 1].1 == " ") {
                         let x = cells[s].0.saturating_sub(3).max(area.x);
                         hit = Some(Rect::new(x, y, cells[s].0 + len as u16 + 1 - x, 1));
@@ -6032,7 +6032,7 @@ mod review_tests {
                 .rev()
                 .find(|x| buf[(*x, chip.y)].symbol() != " ")
                 .unwrap();
-            assert!(chip.right() >= last + 1, "{name}: {chip:?}");
+            assert!(chip.right() > last, "{name}: {chip:?}");
             assert!(chip.width >= w + 1, "{name}: {chip:?} width {w}");
         }
     }
