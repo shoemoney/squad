@@ -857,7 +857,7 @@ fn a_fallback_shows_in_the_tab_title_and_the_wait_is_prominent() {
     app.update(Msg::Engine(Ev::Member(
         0,
         MemberEv::Retrying(
-            "OpenRouter returned HTTP 429: slow down — retrying in 5 s — attempt 2 of 3 · falls back to minimax/minimax-m4 after 3 failures".into(),
+            "OpenRouter returned HTTP 429: slow down: retrying in 5 s, attempt 2 of 3 · falls back to minimax/minimax-m4 after 3 failures".into(),
         ),
     )));
     let text = screen(&mut app, 140, 40);
@@ -875,7 +875,7 @@ fn a_fallback_shows_in_the_tab_title_and_the_wait_is_prominent() {
         text.contains("OpenRouter returned HTTP 429: slow down"),
         "d shows the raw text: {text}"
     );
-    assert!(text.contains("retrying in 5 s — attempt 2 of 3"), "{text}");
+    assert!(text.contains("retrying in 5 s, attempt 2 of 3"), "{text}");
     assert!(
         text.contains("falls back to minimax/minimax-m4 after 3 failures"),
         "{text}"
@@ -912,7 +912,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     }));
     let text = screen(&mut app, 140, 30);
     assert!(
-        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember — up to $2.50 extra, approved now"),
+        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember: up to $2.50 extra, approved now"),
         "{text}"
     );
     assert!(text.contains("Worst-case total"));
@@ -1363,7 +1363,7 @@ fn assert_fits(text: &str, width: u16, height: u16) {
     }
 }
 
-const RAW_400: &str = "OpenRouter returned HTTP 400: OpenRouter refused the request. HTTP 400 Provider returned error (provider Google AI Studio) Provider said: { \"error\": { \"code\": 400, \"message\": \"Request contains an invalid argument.\", \"status\": \"INVALID_ARGUMENT\" } } — retrying in 1 s — attempt 3 of 3 · falls back to ~anthropic/claude-haiku-latest after 3 failures";
+const RAW_400: &str = "OpenRouter returned HTTP 400: OpenRouter refused the request. HTTP 400 Provider returned error (provider Google AI Studio) Provider said: { \"error\": { \"code\": 400, \"message\": \"Request contains an invalid argument.\", \"status\": \"INVALID_ARGUMENT\" } } : retrying in 1 s, attempt 3 of 3 · falls back to ~anthropic/claude-haiku-latest after 3 failures";
 
 /// Member 0 failed for good, with five PRDs landed or still coming.
 fn broken_member(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {

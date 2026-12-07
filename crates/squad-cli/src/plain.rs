@@ -57,7 +57,7 @@ fn after<'a>(raw: &'a str, marker: &str) -> Option<&'a str> {
 pub fn summarize(raw: &str) -> Option<String> {
     let status = last_status(raw);
     let retry =
-        raw.contains("— retrying in") || raw.contains("attempts failed") || status.is_some();
+        raw.contains("retrying in") || raw.contains("attempts failed") || status.is_some();
     if !retry {
         return None;
     }
@@ -140,7 +140,7 @@ pub fn ellipsize_middle(text: &str, max: usize) -> String {
 mod tests {
     use super::*;
 
-    const RAW: &str = "OpenRouter returned HTTP 400: refused — retrying in 1 s — attempt 3 of 3 · falls back to ~anthropic/claude-haiku-latest after 3 failures";
+    const RAW: &str = "OpenRouter returned HTTP 400: refused: retrying in 1 s, attempt 3 of 3 · falls back to ~anthropic/claude-haiku-latest after 3 failures";
 
     #[test]
     fn retry_note_becomes_one_plain_line() {
@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn switching_note_names_the_fallback() {
-        let raw = "OpenRouter returned HTTP 404: x — 3 attempts failed, switching to fallback 1 of 1: ~anthropic/claude-haiku-latest";
+        let raw = "OpenRouter returned HTTP 404: x: 3 attempts failed, switching to fallback 1 of 1: ~anthropic/claude-haiku-latest";
         assert!(summarize(raw).unwrap().contains("Haiku is taking over"));
     }
 

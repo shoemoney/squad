@@ -49,18 +49,13 @@ impl Side {
     }
 }
 
-/// Turn `t` (0-based) of the debate. A round is two turns; the opener alternates by round
-/// (A in round 1, B in round 2, ...) to limit position bias.
+/// Turn `t` (0-based) of the debate. A round is two turns and A always opens it, so no side
+/// ever speaks twice in a row.
 pub fn speaker(turn: usize) -> Side {
-    let opener = if (turn / 2).is_multiple_of(2) {
+    if turn.is_multiple_of(2) {
         Side::A
     } else {
         Side::B
-    };
-    if turn.is_multiple_of(2) {
-        opener
-    } else {
-        opener.other()
     }
 }
 pub fn round_of(turn: usize) -> usize {
@@ -191,6 +186,7 @@ pub fn debater_system(side: Side, positions: &Positions, question: &str) -> Stri
          - Be concrete: specific facts, numbers, examples and trade-offs. No filler, no flattery, no preamble.\n\
          - Write at most {TURN_WORDS} words in a turn. Anything longer is cut off, and the judge marks padding down.\n\
          - Answer your opponent's last argument directly when there is one, then press your strongest new point.\n\
+         - Do not repeat points already made, by you or by your opponent. Answer the opponent's latest turn and advance the argument with something new.\n\
          - Plain text with at most light markdown. No headings.\n\
          - Do not say which AI model you or your opponent is.",
         me = side.letter(),
@@ -230,7 +226,7 @@ pub fn debater_user(question: &str, turn: usize, rounds: usize, transcript: &[Tu
         )
     } else {
         format!(
-            "Rebut Debater {}'s last argument, then press your strongest new point.",
+            "Rebut Debater {}'s last argument, then press your strongest new point. Do not repeat anything already said.",
             side.other().letter()
         )
     };
@@ -252,7 +248,7 @@ pub fn debater_user(question: &str, turn: usize, rounds: usize, transcript: &[Tu
 /// The judge sees only "Debater A" and "Debater B".
 pub fn judge_system() -> String {
     "You are the neutral judge of a two-sided debate. You see the debaters only as Debater A and Debater B; you do not know who they are and must not guess. \
-     Judge only the quality of the argument: evidence, reasoning, direct answers to the other side's points and honesty about trade-offs. Ignore style, length and tone, and do not favour the side you would personally pick.\n\
+     Judge only the quality of the argument: evidence, reasoning, direct answers to the other side's points and honesty about trade-offs. Weigh factual accuracy: a confident claim that is factually wrong counts against the side that made it. Ignore style, length and tone, and do not favour the side you would personally pick.\n\
      \n\
      Answer in exactly this format, one item per line, with nothing before or after it:\n\
      WINNER: A or B or TIE\n\
@@ -261,7 +257,7 @@ pub fn judge_system() -> String {
      STRONGEST_A: the best argument Debater A made, in one or two sentences\n\
      STRONGEST_B: the best argument Debater B made, in one or two sentences\n\
      WOULD_CHANGE: what evidence or argument would change the outcome, in one or two sentences\n\
-     REASON: why the winner won, in two to four sentences"
+     REASON: why the winner won, in two to four sentences; name any claim from either side that is factually wrong"
         .to_owned()
 }
 
@@ -667,18 +663,10 @@ pub fn vendor(id: &str) -> String {
         .to_owned()
 }
 
-/// What the screen calls the two debaters: the family name, or the full label if both match.
+/// What the screen and the log call the two debaters: the full display names, such as
+/// `GPT Sol` and `Gemini Neon`.
 pub fn names(a: &str, b: &str) -> [String; 2] {
-    let short = |id: &str| {
-        let n = squad_ui::fx::battle::model_name(id);
-        if n == "The Squad Leader" {
-            label(id)
-        } else {
-            n
-        }
-    };
-    let (x, y) = (short(a), short(b));
-    if x == y { [label(a), label(b)] } else { [x, y] }
+    [label(a), label(b)]
 }
 
 pub const HINTS: [&str; 20] = [
@@ -834,9 +822,9 @@ mod tests {
     }
 
     #[test]
-    fn the_opener_alternates_each_round() {
+    fn a_always_opens_so_no_side_speaks_twice_running() {
         let order: Vec<char> = (0..6).map(|t| speaker(t).letter()).collect();
-        assert_eq!(order, ['A', 'B', 'B', 'A', 'A', 'B']);
+        assert_eq!(order, ['A', 'B', 'A', 'B', 'A', 'B']);
         assert_eq!(
             (round_of(0), round_of(1), round_of(2), round_of(5)),
             (1, 1, 2, 3)
@@ -943,7 +931,7 @@ mod tests {
         assert_eq!(vendor(MODEL_A), "openai");
         assert_eq!(
             names(MODEL_A, MODEL_B),
-            ["GPT".to_owned(), "Gemini".to_owned()]
+            ["GPT Sol".to_owned(), "Gemini Neon".to_owned()]
         );
         assert_eq!(
             names("~openai/gpt-sol-latest", "~openai/gpt-luna-latest"),

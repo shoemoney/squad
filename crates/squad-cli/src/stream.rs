@@ -214,6 +214,7 @@ impl Transcript {
 }
 
 /// Styles the view needs, handed in so this module knows nothing of themes.
+#[derive(Clone)]
 pub struct ViewStyles {
     pub label: Style,
     pub text: Style,
@@ -226,6 +227,10 @@ pub struct ViewStyles {
     pub show_prompt: bool,
     /// Show a provider error as the provider sent it; folded it is one plain line.
     pub show_details: bool,
+    /// Show the model's reasoning; folded it is one "thinking…" line.
+    pub show_thinking: bool,
+    /// Whole seconds the call has been running, for the folded line.
+    pub thinking_secs: Option<u64>,
 }
 
 /// Scroll state of one live view. Following means the newest text stays on screen.
@@ -354,7 +359,16 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
             w.label("</prompt>", styles.prompt);
             w.blank();
         }
-        if !seg.thinking.is_empty() {
+        if !seg.thinking.is_empty() && !styles.show_thinking {
+            let line = match styles.thinking_secs {
+                Some(s) if seg.answer.is_empty() => {
+                    format!("💭 thinking… {s} s · t shows the reasoning")
+                }
+                _ => "💭 reasoning folded · t shows it".to_owned(),
+            };
+            w.label(&line, styles.thinking.add_modifier(ratatui::style::Modifier::ITALIC));
+            w.blank();
+        } else if !seg.thinking.is_empty() {
             w.label(
                 "thinking (the model's reasoning, not the answer):",
                 styles.thinking,
@@ -505,6 +519,8 @@ mod tests {
             prompt: fg(Color::DarkGray),
             show_prompt: true,
             show_details: true,
+            show_thinking: true,
+            thinking_secs: None,
         }
     }
 

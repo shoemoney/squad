@@ -1,6 +1,6 @@
 //! Drawing for every Model Debate step. Pure functions of the state and the clock.
 use super::{
-    BEAT_NAMES, BEAT_WINNER, Debate, END_LABELS, Live, Pane, Phase, Stage, TurnState, outcome_line,
+    BEAT_NAMES, BEAT_WINNER, Debate, Live, Pane, Phase, Stage, TurnState, outcome_line,
     rules::{self, Outcome, Side},
     runner::ModelRow,
 };
@@ -581,7 +581,7 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         lines.push(Line::from(vec![
             Span::styled(extra.label.clone(), theme.accent()),
             Span::raw(format!(
-                " — {} extra, approved now",
+                ": {} extra, approved now",
                 money_or_free(extra.micros)
             )),
         ]));
@@ -633,6 +633,8 @@ fn styles(theme: &Theme, d: &Debate) -> ViewStyles {
         prompt: theme.quiet_chrome(),
         show_prompt: d.show_prompt,
         show_details: d.show_details,
+        show_thinking: d.show_thinking,
+        thinking_secs: None,
     }
 }
 
@@ -659,6 +661,12 @@ fn pane_panel(
         return;
     }
     let text_h = usize::from(inner.height - 1);
+    let st = &ViewStyles {
+        thinking_secs: pane
+            .since
+            .map(|at| pane.now.saturating_sub(at).as_secs()),
+        ..st.clone()
+    };
     let lines = stream::view(
         &mut pane.transcript,
         &mut pane.view,
@@ -722,10 +730,16 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     let theme = look.theme.clone();
     let wide = area.width >= WIDE + 2;
     let hints: Vec<(&str, &str)> = if wide {
-        vec![("p", "Prompts"), ("↑/↓", "Scroll"), ("Esc", "Stop…")]
+        vec![
+            ("p", "Prompts"),
+            ("t", "Reasoning"),
+            ("↑/↓", "Scroll"),
+            ("Esc", "Stop…"),
+        ]
     } else {
         vec![
             ("p", "Prompts"),
+            ("t", "Reasoning"),
             ("Tab", "Other side"),
             ("↑/↓", "Scroll"),
             ("Esc", "Stop…"),
@@ -735,6 +749,9 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     let st = styles(&theme, d);
     let clock = d.clock;
     let Some(live) = d.live.as_mut() else { return };
+    for pane in live.panes.iter_mut().chain([&mut live.judge_pane]) {
+        pane.now = clock;
+    }
     if body.height < 6 {
         Paragraph::new("Debate in progress").render(body, buf);
         return;
@@ -790,7 +807,17 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
     if live.stage == Stage::Judging {
         let title = format!(" 🔨 The judge · {} ", rules::label(&live.judge));
-        pane_panel(
+        if live.judge_pane.transcript.latest_answer().is_empty()
+            && live
+                .judge_pane
+                .transcript
+                .segments
+                .last()
+                .is_none_or(|s| s.note.is_none())
+        {
+            weighing(&theme, live, panels, buf, &title);
+        } else {
+            pane_panel(
             &theme,
             &st,
             &mut live.judge_pane,
@@ -800,6 +827,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
             true,
             true,
         );
+        }
     } else if wide {
         let half = panels.width / 2;
         for side in [Side::A, Side::B] {
@@ -848,6 +876,67 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     if let Some(overlay) = &live.overlay {
         draw_overlay(&theme, overlay, body, buf);
     }
+}
+
+/// What the judge is weighing, shown until its first words arrive. No scores: none exist yet.
+fn weighing(theme: &Theme, live: &Live, rect: Rect, buf: &mut Buffer, title: &str) {
+    let block = theme.panel_focused(title);
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    let secs = live
+        .judge_pane
+        .since
+        .map(|at| live.judge_pane.now.saturating_sub(at).as_secs());
+    let turns = |side: Side| live.transcript.iter().filter(|t| t.side == side).count();
+    let mut lines: Vec<Line> = vec![
+        Line::styled(
+            format!(
+                "🔨 The judge is weighing the whole debate{}",
+                secs.map_or(String::new(), |s| format!(" · {s} s"))
+            ),
+            theme.chrome().add_modifier(Modifier::BOLD),
+        ),
+        Line::raw(""),
+        Line::from(vec![
+            Span::styled("Question  ", theme.accent()),
+            Span::raw(live.question.clone()),
+        ]),
+        Line::from(vec![
+            Span::styled("Debater A defended  ", theme.accent()),
+            Span::raw(live.positions.of(Side::A).to_string()),
+        ]),
+        Line::from(vec![
+            Span::styled("Debater B defended  ", theme.accent()),
+            Span::raw(live.positions.of(Side::B).to_string()),
+        ]),
+        Line::from(vec![
+            Span::styled("Heard  ", theme.accent()),
+            Span::raw(format!(
+                "{} turn{} from A, {} from B, over {} round{}",
+                turns(Side::A),
+                if turns(Side::A) == 1 { "" } else { "s" },
+                turns(Side::B),
+                live.rounds,
+                if live.rounds == 1 { "" } else { "s" }
+            )),
+        ]),
+        Line::raw(""),
+        Line::styled(
+            "It scores every round, picks the strongest argument per side, and names any claim that is factually wrong.",
+            theme.body(),
+        ),
+        Line::styled(
+            "The judge sees only Debater A and Debater B. Who was who is revealed after the ruling.",
+            theme.quiet_chrome(),
+        ),
+    ];
+    if live.judge_pane.transcript.segments.last().is_some_and(|s| !s.thinking.is_empty()) {
+        lines.push(Line::raw(""));
+        lines.push(Line::styled("💭 thinking…", theme.quiet_chrome()));
+    }
+    Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .render(inner, buf);
 }
 
 fn side_title(live: &Live, side: Side, speaking: bool) -> String {
@@ -1077,6 +1166,8 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             ("↑/↓", "Move"),
             ("Enter", "Choose"),
             ("1-4", "Jump"),
+            ("r", "Read the ruling"),
+            ("Shift+Y", "YOLO"),
             ("Esc", "Start fresh"),
         ],
     );
@@ -1094,7 +1185,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             buf,
             body,
             y,
-            &format!("{} spent on this debate", live.cost.label()),
+            &d.cost_line(),
             theme.quiet_chrome(),
         );
         y += 1;
@@ -1109,7 +1200,9 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         }
     }
     y += 2;
-    let after = start::draw_options(theme, body, buf, y, &END_LABELS, d.end_sel);
+    let labels = d.end_labels();
+    let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let after = start::draw_options(theme, body, buf, y, &label_refs, d.end_sel);
     if let Some(notice) = &d.notice
         && after + 1 < body.bottom()
     {

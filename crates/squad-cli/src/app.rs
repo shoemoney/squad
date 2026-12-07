@@ -2957,7 +2957,7 @@ impl App {
             lines.push(Line::from(vec![
                 Span::styled(extra.label.clone(), theme.accent()),
                 Span::raw(format!(
-                    " — {} extra, approved now",
+                    ": {} extra, approved now",
                     money_or_free(extra.micros)
                 )),
             ]));
@@ -3530,6 +3530,8 @@ impl App {
             prompt: theme.quiet_chrome(),
             show_prompt: self.show_prompt,
             show_details: self.show_details,
+            show_thinking: true,
+            thinking_secs: None,
         };
         let text_h = usize::from(inner.height - 1);
         let width = usize::from(inner.width);

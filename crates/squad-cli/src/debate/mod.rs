@@ -70,6 +70,9 @@ pub struct Pane {
     pub view: ViewState,
     /// "rate limited, retrying in 5 s": shown until the call moves on.
     pub retry: Option<String>,
+    /// When the call that is streaming here started, and the clock at the last draw.
+    pub since: Option<Duration>,
+    pub now: Duration,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -175,6 +178,13 @@ pub struct Debate {
     pub saved: Vec<PathBuf>,
     pub show_prompt: bool,
     pub show_details: bool,
+    /// Show the models' reasoning in the live panes (folded to "thinking…" by default).
+    pub show_thinking: bool,
+    /// What the end screen has already done, so it can mark it and move the recommendation on.
+    pub log_saved: bool,
+    pub summary_saved: bool,
+    /// The summary's own cost; the debate's is in `live.cost`.
+    pub summary_cost: Cost,
     /// The judge's own call, shown instead of the ruling.
     pub ruling_call: bool,
     pub ruling_scroll: u16,
@@ -187,13 +197,51 @@ pub struct Debate {
     pub clock: Duration,
 }
 
-/// The two ends of the choice lists.
-pub const END_LABELS: [&str; 4] = [
-    "🔄 Start Fresh",
-    "💾 Save Log",
-    "📝 Summarize and Save Log (recommended)",
-    "🚪 Exit",
-];
+/// The end screen's list as it stands: what is saved is marked, and the recommendation moves on
+/// to the next step (Summarize, then Start Fresh).
+impl Debate {
+    pub fn end_recommended(&self) -> usize {
+        if self.summary_saved { 0 } else { 2 }
+    }
+
+    pub fn end_labels(&self) -> [String; 4] {
+        let rec = self.end_recommended();
+        let mark = |i: usize, base: &str, saved: bool| {
+            let mut s = base.to_owned();
+            if rec == i {
+                s.push_str(" (recommended)");
+            }
+            if saved {
+                s.push_str(" ✓ saved");
+            }
+            s
+        };
+        [
+            mark(0, "🔄 Start Fresh", false),
+            mark(1, "💾 Save Log", self.log_saved),
+            mark(2, "📝 Summarize and Save Log", self.summary_saved),
+            mark(3, "🚪 Exit", false),
+        ]
+    }
+
+    /// `Debate $x · Summary $y · Total $z` once a summary has cost something.
+    pub fn cost_line(&self) -> String {
+        let debate = self.live.as_ref().map(|l| l.cost).unwrap_or_default();
+        if self.summary_cost == Cost::default() {
+            return format!("{} spent on this debate", debate.label());
+        }
+        let total = Cost {
+            micros: debate.micros + self.summary_cost.micros,
+            unknown: debate.unknown || self.summary_cost.unknown,
+        };
+        format!(
+            "Debate {} · Summary {} · Total {}",
+            debate.label(),
+            self.summary_cost.label(),
+            total.label()
+        )
+    }
+}
 
 /// Where the winner reveal begins to build, and when each beat lands.
 pub const BEAT_WINNER: Duration = Duration::from_millis(900);
@@ -240,6 +288,10 @@ impl Debate {
             saved: Vec::new(),
             show_prompt: false,
             show_details: false,
+            show_thinking: false,
+            log_saved: false,
+            summary_saved: false,
+            summary_cost: Cost::default(),
             ruling_call: false,
             ruling_scroll: 0,
             reveal_at: Duration::ZERO,
@@ -501,6 +553,7 @@ impl Debate {
                     *s = TurnState::Running;
                 }
                 live.focus = side.index();
+                live.panes[side.index()].since = Some(clock);
                 cue = Some(if i.is_multiple_of(2) {
                     format!("🎤 {name} opens round {}…", rules::round_of(i))
                 } else {
@@ -584,6 +637,7 @@ impl Debate {
         match &ev {
             TurnEv::Running => {
                 live.stage = Stage::Judging;
+                live.judge_pane.since = Some(clock);
                 live.overlay = None;
                 live.current = None;
                 live.cue = Some(("🔨 The judge is deliberating…".into(), clock));
@@ -656,10 +710,8 @@ impl Debate {
                 warning,
                 ..
             } => {
-                if let Some(live) = &mut self.live {
-                    live.cost.micros += cost.micros;
-                    live.cost.unknown |= cost.unknown;
-                }
+                self.summary_cost.micros += cost.micros;
+                self.summary_cost.unknown |= cost.unknown;
                 if let Some(w) = warning {
                     self.summary_pane.transcript.note(false, w);
                 }
@@ -670,6 +722,9 @@ impl Debate {
                 }
                 match self.save_all(text) {
                     Ok(paths) => {
+                        self.log_saved = true;
+                        self.summary_saved = true;
+                        self.end_sel = 0;
                         self.notice = Some(format!(
                             "Saved the summary and the log:\n{}",
                             paths
@@ -684,10 +739,8 @@ impl Debate {
                 self.phase = Phase::End;
             }
             TurnEv::Failed { reason, cost, .. } => {
-                if let Some(live) = &mut self.live {
-                    live.cost.micros += cost.micros;
-                    live.cost.unknown |= cost.unknown;
-                }
+                self.summary_cost.micros += cost.micros;
+                self.summary_cost.unknown |= cost.unknown;
                 self.summary_pane.transcript.note(true, reason);
                 self.notice = Some(format!(
                     "The summary could not be written: {}",
@@ -715,6 +768,7 @@ impl Debate {
         match Self::write(&path, &body) {
             Ok(()) => {
                 view.set_summary(body);
+                self.summary_saved = true;
                 self.notice = Some(format!("Saved the summary:\n{}", path.display()));
             }
             Err(e) => self.notice = Some(e),
@@ -773,6 +827,9 @@ impl Debate {
         self.setup = Some(setup.clone());
         self.out_dir = None;
         self.saved.clear();
+        self.log_saved = false;
+        self.summary_saved = false;
+        self.summary_cost = Cost::default();
         self.id = runner::next_id();
         self.send(DebateCmd::Prepare(setup, self.id));
         self.phase = Phase::Pricing { summary: false };
@@ -1108,6 +1165,7 @@ impl Debate {
         match key.code {
             KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
             KeyCode::Char('d') => self.show_details = !self.show_details,
+            KeyCode::Char('t') => self.show_thinking = !self.show_thinking,
             KeyCode::Tab | KeyCode::Left | KeyCode::Right if focus.is_some() => {
                 live.focus = 1 - live.focus;
             }
@@ -1236,7 +1294,13 @@ impl Debate {
             0 => return Out::Menu,
             1 => {
                 self.notice = Some(match self.save_log() {
-                    Ok(path) => format!("Saved the log:\n{}", path.display()),
+                    Ok(path) => {
+                        self.log_saved = true;
+                        if !self.summary_saved {
+                            self.end_sel = 2;
+                        }
+                        format!("Saved the log:\n{}", path.display())
+                    }
                     Err(e) => e,
                 });
             }

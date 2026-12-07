@@ -995,7 +995,7 @@ impl Shared {
                             break;
                         }
                         on_wait(format!(
-                            "{lead} — retrying in {} s — attempt {} of {ATTEMPTS}{hint}",
+                            "{lead}: retrying in {} s, attempt {} of {ATTEMPTS}{hint}",
                             left.as_secs_f64().ceil() as u64,
                             attempt + 1
                         ));
@@ -1013,7 +1013,7 @@ impl Shared {
                     }
                 } else if let Some(next) = steps.get(si + 1) {
                     on_wait(format!(
-                        "{lead} — {ATTEMPTS} attempts failed, switching to fallback {} of {fallbacks}: {}",
+                        "{lead}: {ATTEMPTS} attempts failed, switching to fallback {} of {fallbacks}: {}",
                         si + 1,
                         next.model
                     ));
