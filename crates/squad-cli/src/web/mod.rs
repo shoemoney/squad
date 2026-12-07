@@ -106,6 +106,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
 
     let cap_usd = p.config.daily_max_usd;
     let members = p.config.members.clone();
+    let env_file = p.config.env_file.clone();
     let (cmd, events) = engine::spawn_tuned(p.config, cwd.clone(), p.ledger.clone(), p.tuning)?;
     let local = web.bind == WebBind::Local;
     let hub = state::WebHub::start(
@@ -114,6 +115,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
             base: cwd.clone(),
             cap_usd,
             yolo_file: p.yolo_file,
+            env_file,
             allow: allow.clone(),
         },
         cmd,

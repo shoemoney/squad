@@ -400,6 +400,8 @@ pub struct HubConfig {
     pub cap_usd: f64,
     /// Where the YOLO toggle is remembered (local mode only).
     pub yolo_file: Option<PathBuf>,
+    /// The env file Squad read (`--env-file`), so debate defaults come from the same file.
+    pub env_file: Option<PathBuf>,
     /// Folders the browser may name as a repository.
     pub allow: Vec<PathBuf>,
 }
@@ -895,7 +897,7 @@ impl WebHub {
                 if prompt.is_empty() {
                     return Err(HubError::Bad("Type the question first.".into()));
                 }
-                let defaults = rules::Defaults::from_env(&self.cfg.base);
+                let defaults = rules::Defaults::from_env(&self.cfg.base, self.cfg.env_file.as_deref());
                 let setup = Setup {
                     prompt,
                     a: a.unwrap_or_else(|| defaults.ids[0].clone()),
