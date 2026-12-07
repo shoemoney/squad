@@ -808,11 +808,10 @@ impl Shared {
     async fn begin_design(&self, job: CodeJob) -> Result<String, String> {
         let url = design::validate_url(&job.feature)?;
         let (shoot, chrome) = (url.clone(), self.cfg.chrome.clone());
-        let evidence = tokio::task::spawn_blocking(move || {
-            design::evidence_for(&shoot, chrome.as_deref())
-        })
-            .await
-            .map_err(|_| "Squad could not take the screenshots.".to_owned())??;
+        let evidence =
+            tokio::task::spawn_blocking(move || design::evidence_for(&shoot, chrome.as_deref()))
+                .await
+                .map_err(|_| "Squad could not take the screenshots.".to_owned())??;
         let code = if job.repo.as_os_str().is_empty() {
             None
         } else {
@@ -1176,7 +1175,7 @@ impl Shared {
         self.cfg
             .fallback_models
             .iter()
-            .find(|m| catalog.priced(m).is_ok_and(&usable))
+            .find(|m| catalog.priced(m).is_ok_and(usable))
             .cloned()
             .or_else(|| {
                 catalog
