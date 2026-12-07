@@ -38,17 +38,26 @@ impl Milestone {
     /// How long the cue stays on screen.
     pub fn duration(self) -> Duration {
         Duration::from_millis(match self {
-            Self::WriterLands(_) => 1200,
-            Self::AllDone => 1400,
-            Self::CombineStart => 1400,
-            Self::UltimateDone | Self::V2Lands => 1500,
-            Self::BlowStart => 1000,
+            Self::WriterLands(_) => 1500,
+            Self::AllDone => 2200,
+            Self::CombineStart => 2200,
+            Self::UltimateDone | Self::V2Lands => 2800,
+            Self::BlowStart => 1500,
         })
     }
     /// The banner, long form then a short form for narrow terminals.
+    /// The title card written across a blank row of the screen, when there is one.
+    pub fn title(self) -> Option<&'static str> {
+        match self {
+            Self::AllDone => Some("SQUAD ASSEMBLED"),
+            Self::UltimateDone => Some("ULTIMATE PRD READY"),
+            Self::V2Lands => Some("V2 READY"),
+            _ => None,
+        }
+    }
     pub fn banner(self) -> Option<(&'static str, &'static str)> {
         match self {
-            Self::AllDone => Some(("All drafts in, ready to combine", "Drafts in")),
+            Self::AllDone => Some(("Squad assembled, ready to combine", "Assembled")),
             Self::UltimateDone => Some(("Ultimate PRD ready", "PRD ready")),
             Self::BlowStart => Some(("Blow it up started", "Blowing up")),
             Self::V2Lands => Some(("v2 ready", "v2")),
@@ -156,6 +165,8 @@ impl Progress {
 struct Running {
     milestone: Milestone,
     start: Duration,
+    /// Timed bursts already fired.
+    waves: u8,
 }
 
 /// The queue of live cues plus the shared particle pool.
@@ -214,6 +225,9 @@ impl MilestoneFx {
             self.last += STEP;
         }
         let free = Free::new(buf, at);
+        if cues.motion == Motion::Full {
+            self.fire_waves(now, cues, at, &free);
+        }
         // One banner at a time: the biggest milestone wins, the first of equals.
         let weight = |m: Milestone| match m {
             Milestone::WriterLands(_) | Milestone::CombineStart => 1,
@@ -233,6 +247,7 @@ impl MilestoneFx {
                 t: t.clamp(0.0, 1.0),
                 still: cues.motion == Motion::Still,
                 banner: owner == Some(i),
+                tick: now.as_millis() as u64 / 120,
             };
             ctx.draw(run.milestone, &free, buf);
         }
@@ -250,6 +265,96 @@ impl MilestoneFx {
         }
     }
 
+    fn burst(&mut self, at: (f32, f32), speed: f32, count: usize, colors: &[Color], glyphs: &[char]) {
+        self.pool.spawn(Burst {
+            count,
+            origin: Point { x: at.0, y: at.1 },
+            velocity: Point { x: 0.0, y: 0.0 },
+            spread: Point {
+                x: speed,
+                y: speed / 2.0,
+            },
+            colors,
+            glyphs,
+            lifetime: (Duration::from_millis(500), Duration::from_millis(1100)),
+        });
+    }
+
+    /// Timed bursts: each writer tab in turn, plates flowing to Combine, fireworks for the big ones.
+    fn fire_waves(&mut self, now: Duration, cues: &Cues, at: &Targets, free: &Free) {
+        const G: [char; 3] = ['*', '+', '.'];
+        let center = |r: Rect| (f32::from(r.x) + f32::from(r.width) / 2.0, f32::from(r.y));
+        let mut running = std::mem::take(&mut self.running);
+        for run in &mut running {
+            let t = (now.saturating_sub(run.start).as_secs_f32()
+                / run.milestone.duration().as_secs_f32())
+            .clamp(0.0, 1.0);
+            match run.milestone {
+                Milestone::WriterLands(i) => {
+                    if let Some(chip) = at.chip(i) {
+                        for (n, at_t) in [0.2f32, 0.4].into_iter().enumerate() {
+                            if usize::from(run.waves) == n && t >= at_t {
+                                self.burst(center(chip), 7.0, 10, &[cues.gold, cues.accent], &G);
+                                run.waves += 1;
+                            }
+                        }
+                    }
+                }
+                Milestone::AllDone => {
+                    let n = at.writers.max(1);
+                    while usize::from(run.waves) < n
+                        && t >= all_done_at(usize::from(run.waves), n)
+                    {
+                        if let Some(chip) = at.chip(usize::from(run.waves)) {
+                            self.burst(center(chip), 8.0, 12, &[cues.success, cues.gold], &G);
+                        }
+                        run.waves += 1;
+                    }
+                    if usize::from(run.waves) == n && t >= 0.8 {
+                        run.waves += 1;
+                        let (cx, cy) = free.centre();
+                        self.burst((cx, cy), 16.0, 36, &[cues.success, cues.gold, cues.accent], &G);
+                    }
+                }
+                Milestone::CombineStart => {
+                    // The forge: when the flow reaches the Combine tab, it throws sparks.
+                    if run.waves == 0 && t >= FLOW_END
+                        && let Some(star) = at.star()
+                    {
+                        run.waves = 1;
+                        self.burst(center(star), 14.0, 30, &[cues.gold, cues.accent, cues.warning], &['*', '+', '#', '.']);
+                    }
+                }
+                Milestone::UltimateDone | Milestone::V2Lands => {
+                    // Fireworks around the title card, one after another.
+                    let (cx, cy) = free.centre();
+                    let shots = [
+                        (0.05, -18.0, -2.0),
+                        (0.22, 18.0, -3.0),
+                        (0.4, -9.0, 3.0),
+                        (0.58, 10.0, 2.0),
+                        (0.75, 0.0, -4.0),
+                    ];
+                    while let Some(&(when, dx, dy)) = shots.get(usize::from(run.waves)) {
+                        if t < when {
+                            break;
+                        }
+                        run.waves += 1;
+                        self.burst(
+                            (cx + dx, cy + dy),
+                            12.0,
+                            26,
+                            &[cues.success, cues.gold, cues.accent, cues.warning],
+                            &G,
+                        );
+                    }
+                }
+                Milestone::BlowStart => {}
+            }
+        }
+        self.running = running;
+    }
+
     fn start(&mut self, milestone: Milestone, now: Duration, cues: &Cues, at: &Targets) {
         if self.running.is_empty() {
             self.pool.clear();
@@ -258,6 +363,7 @@ impl MilestoneFx {
         self.running.push(Running {
             milestone,
             start: now,
+            waves: 0,
         });
         if cues.motion != Motion::Full {
             return;
@@ -267,14 +373,14 @@ impl MilestoneFx {
                 Milestone::WriterLands(i) => (
                     at.chip(i),
                     vec![cues.success, cues.gold],
-                    6,
+                    16,
                     &['*', '+', '.'],
                     4.0,
                 ),
                 Milestone::UltimateDone => (
                     at.star(),
                     vec![cues.success, cues.gold, cues.accent],
-                    16,
+                    24,
                     &['*', '+', '.'],
                     9.0,
                 ),
@@ -292,6 +398,7 @@ impl MilestoneFx {
                     &['*', '+', '.'],
                     8.0,
                 ),
+                // Timed waves in `waves` carry these.
                 Milestone::AllDone | Milestone::CombineStart => return,
             };
         let Some(chip) = chip else { return };
@@ -314,6 +421,13 @@ impl MilestoneFx {
     }
 }
 
+/// When the sweep reaches writer `k` of `n` in the all-done cue.
+fn all_done_at(k: usize, n: usize) -> f32 {
+    0.05 + 0.65 * k as f32 / n as f32
+}
+/// When the flow along the tab strip reaches the Combine tab.
+const FLOW_END: f32 = 0.7;
+
 /// Where a cue may write a glyph: blank cells of rows with no text, plus tab-row gaps.
 struct Free {
     area: Rect,
@@ -321,6 +435,10 @@ struct Free {
     tab_row: Option<u16>,
     chips: Vec<Rect>,
     first_chip: u16,
+    /// Blank cells with blank neighbours (open space), computed before any cue draws.
+    open: Vec<bool>,
+    /// The fully blank interior row nearest the middle of the screen, for title cards.
+    title_row: Option<u16>,
 }
 impl Free {
     fn new(buf: &Buffer, at: &Targets) -> Self {
@@ -333,7 +451,26 @@ impl Free {
             })
             .collect();
         let chips: Vec<Rect> = at.chips.iter().flatten().copied().collect();
+        let w = usize::from(area.width);
+        let mut open = vec![false; w * usize::from(area.height)];
+        for y in area.y..area.bottom() {
+            for x in area.x + 1..area.right().saturating_sub(1) {
+                let lo = x.saturating_sub(2).max(area.x + 1);
+                let hi = (x + 2).min(area.right().saturating_sub(2));
+                open[usize::from(y - area.y) * w + usize::from(x - area.x)] =
+                    (lo..=hi).all(|k| blank(buf[(k, y)].symbol()));
+            }
+        }
+        let mid = area.y + area.height / 2;
+        let title_row = (area.y + 1..area.bottom().saturating_sub(1))
+            .filter(|&y| {
+                area.width > 2
+                    && (area.x + 1..area.right() - 1).all(|x| blank(buf[(x, y)].symbol()))
+            })
+            .min_by_key(|y| y.abs_diff(mid));
         Self {
+            open,
+            title_row,
             area,
             rows,
             tab_row: at.tab_row,
@@ -350,9 +487,17 @@ impl Free {
             return false;
         }
         self.rows[usize::from(y - a.y)]
+            || self.open[usize::from(y - a.y) * usize::from(a.width) + usize::from(x - a.x)]
             || (self.tab_row == Some(y)
                 && x > self.first_chip
                 && !self.chips.iter().any(|c| x >= c.x && x < c.right()))
+    }
+}
+impl Free {
+    /// Middle of the open space, where fireworks go.
+    fn centre(&self) -> (f32, f32) {
+        let y = self.title_row.unwrap_or(self.area.y + self.area.height / 2);
+        (f32::from(self.area.x) + f32::from(self.area.width) / 2.0, f32::from(y))
     }
 }
 fn blank(symbol: &str) -> bool {
@@ -365,6 +510,7 @@ fn is_border(symbol: &str) -> bool {
             .all(|c| ('\u{2500}'..='\u{257f}').contains(&c))
 }
 
+#[derive(Clone, Copy)]
 struct Frame<'a> {
     cues: &'a Cues,
     at: &'a Targets,
@@ -373,6 +519,8 @@ struct Frame<'a> {
     still: bool,
     /// This cue owns the top-border banner this frame.
     banner: bool,
+    /// Coarse clock for twinkles.
+    tick: u64,
 }
 impl Frame<'_> {
     fn paint(&self, color: Color, extra: Modifier) -> Style {
@@ -396,14 +544,13 @@ impl Frame<'_> {
                 self.banner(buf, milestone, c.success);
             }
             Milestone::AllDone => {
+                self.sweep_all(buf);
+                self.title(buf, free, milestone, c.success);
                 self.pulse(buf, c.success);
                 self.banner(buf, milestone, c.success);
             }
             Milestone::CombineStart => {
-                self.gather(buf, free);
-                if let Some(star) = self.at.star() {
-                    self.sweep(buf, star, c.accent);
-                }
+                self.gather(buf);
                 self.pulse(buf, c.accent);
                 self.banner(buf, milestone, c.accent);
             }
@@ -412,6 +559,8 @@ impl Frame<'_> {
                     self.sweep(buf, chip, c.gold);
                     self.pop(buf, chip, c.success);
                 }
+                self.title(buf, free, milestone, c.success);
+                self.pulse(buf, c.gold);
                 self.banner(buf, milestone, c.success);
             }
             Milestone::BlowStart => {
@@ -425,7 +574,73 @@ impl Frame<'_> {
                     self.sweep(buf, chip, c.gold);
                     self.pop(buf, chip, c.success);
                 }
+                self.title(buf, free, milestone, c.success);
+                self.pulse(buf, c.gold);
                 self.banner(buf, milestone, c.success);
+            }
+        }
+    }
+
+    /// The writer tabs light one after another, left to right; still: all of them at once.
+    fn sweep_all(&self, buf: &mut Buffer) {
+        let c = self.cues;
+        let n = self.at.writers.max(1);
+        for k in 0..self.at.writers {
+            let Some(chip) = self.at.chip(k) else { continue };
+            if self.still {
+                self.sweep_whole(buf, chip, c.success);
+                continue;
+            }
+            let start = all_done_at(k, n);
+            if self.t >= start {
+                let local = Frame {
+                    t: ((self.t - start) / 0.25).min(1.0),
+                    ..*self
+                };
+                // The chip stays lit once passed, dimmer: the checkmarks stay popped.
+                if self.t - start < 0.25 {
+                    local.sweep(buf, chip, c.success);
+                } else {
+                    Self::restyle(buf, chip.x + 1, chip.y, self.paint(c.success, Modifier::BOLD));
+                }
+            }
+        }
+    }
+
+    /// A centred title on the blank row nearest the middle; it types out from the centre,
+    /// holds, and flanks itself with twinkling stars. No blank row: the top banner carries it.
+    fn title(&self, buf: &mut Buffer, free: &Free, milestone: Milestone, color: Color) {
+        let (Some(text), Some(y)) = (milestone.title(), free.title_row) else {
+            return;
+        };
+        let a = free.area;
+        let len = text.chars().count() as u16;
+        if a.width < len + 12 {
+            return;
+        }
+        let reveal = if self.still { 1.0 } else { (self.t / 0.15).min(1.0) };
+        let x0 = a.x + (a.width - len) / 2;
+        let shown = ((f32::from(len) * reveal).ceil() as u16).min(len);
+        let lo = x0 + (len - shown) / 2;
+        let style = self.paint(color, Modifier::BOLD | Modifier::REVERSED);
+        for (i, ch) in text.chars().enumerate() {
+            let x = x0 + i as u16;
+            if x >= lo && x < lo + shown {
+                buf[(x, y)].set_char(ch).set_style(style);
+            }
+        }
+        if shown == len {
+            // Padding either side keeps the reverse bar one cell wider than the words.
+            for x in [x0 - 1, x0 + len] {
+                buf[(x, y)].set_char(' ').set_style(style);
+            }
+            if !self.still {
+                let star = |k: u64| ['*', '+', '.', '+'][(self.tick + k) as usize % 4];
+                for k in 0..4u16 {
+                    let st = self.paint(if k % 2 == 0 { self.cues.gold } else { color }, Modifier::BOLD);
+                    buf[(x0 - 3 - k * 2, y)].set_char(star(u64::from(k))).set_style(st);
+                    buf[(x0 + len + 2 + k * 2, y)].set_char(star(u64::from(k) + 2)).set_style(st);
+                }
             }
         }
     }
@@ -536,29 +751,39 @@ impl Frame<'_> {
         }
     }
 
-    /// Plans converge on the ★ tab; the star flashes as they arrive. Still: the star flashes.
-    fn gather(&self, buf: &mut Buffer, free: &Free) {
+    /// A comet runs along the tab strip from the first writer to the Combine tab, leaving `>`
+    /// arrows in the blank gaps; the Combine tab flashes when it arrives. Still: the flash only.
+    fn gather(&self, buf: &mut Buffer) {
         let Some(star) = self.at.star() else { return };
         let c = self.cues;
-        if self.still || self.t > 0.6 {
+        if self.still || self.t >= FLOW_END {
             self.sweep_whole(buf, star, c.gold);
         }
-        if self.still || c.motion == Motion::Still {
+        if self.still {
             return;
         }
-        let Some(row) = self.at.tab_row else { return };
-        let travel = (self.t / 0.7).min(1.0);
-        let target = f32::from(star.x) + f32::from(star.width) / 2.0;
-        for chip in self.at.chips.iter().take(self.at.writers).flatten() {
-            let from = f32::from(chip.x) + f32::from(chip.width) / 2.0;
-            let x = (from + (target - from) * travel).round() as u16;
-            for y in [row.saturating_sub(1), row] {
-                if free.allows(buf, x, y) {
-                    buf[(x, y)]
-                        .set_char('.')
-                        .set_style(self.paint(c.accent, Modifier::BOLD));
-                    break;
-                }
+        let row = star.y;
+        let chips: Vec<Rect> = self
+            .at
+            .chips
+            .iter()
+            .take(self.at.writers)
+            .flatten()
+            .filter(|r| r.y == row)
+            .copied()
+            .collect();
+        let Some(first) = chips.first() else { return };
+        let (from, to) = (f32::from(first.x), f32::from(star.x));
+        let head = from + (to - from) * (self.t / FLOW_END).min(1.0);
+        let on = self.paint(c.accent, Modifier::BOLD | Modifier::REVERSED);
+        let arrow = self.paint(c.accent, Modifier::BOLD);
+        for x in first.x..star.x {
+            let inside = chips.iter().any(|r| x >= r.x && x < r.right());
+            let behind = f32::from(x) <= head;
+            if inside && behind && head - f32::from(x) < 5.0 {
+                Self::restyle(buf, x, row, on);
+            } else if !inside && behind && blank(buf[(x, row)].symbol()) {
+                buf[(x, row)].set_char('>').set_style(arrow);
             }
         }
     }

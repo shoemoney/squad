@@ -960,7 +960,9 @@ impl Battle {
         let frame = (now.as_millis() / 90) as u64;
         let heat = self.heat(now);
         // Fire: three rows along the bottom; idle is a low ember flicker.
-        for k in 0..if self.fought() {
+        // No idle embers: a lone row of dots in empty space reads as artifacting. The fire only
+        // burns while a strike is hot, and then it is a full flame.
+        for k in 0..if self.fought() && heat > 0.25 {
             3u16.min(region.height)
         } else {
             0
