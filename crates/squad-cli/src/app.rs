@@ -337,7 +337,6 @@ struct NextOpt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum NextAct {
     WatchOther,
-    WatchRunning,
     ReadPrd,
     Combine,
     Blow,
@@ -2729,8 +2728,90 @@ impl App {
             .position(|m| matches!(m.state, State::Done { .. }))
     }
 
+    /// While a step merely runs there is nothing to decide, so the Next list gives way to one
+    /// plain line. The variants run from longest to shortest, for the width at hand.
+    fn compact_variants(&self) -> Option<Vec<String>> {
+        let tails = |lead: &str, keys: &[&str]| -> Vec<String> {
+            let all = keys.join(" · ");
+            let short: Vec<&str> = keys.iter().take(1).chain(keys.last()).copied().collect();
+            let mut v = vec![format!("{lead}{all}"), all];
+            if keys.len() > 2 {
+                v.push(short.join(" · "));
+            }
+            v
+        };
+        let end = matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. })
+            || matches!(self.combine, CombineState::Failed { .. });
+        if self.yolo_run && !end {
+            return Some(tails(
+                "",
+                &["YOLO: rolling on its own", "x pause", "q quit"],
+            ));
+        }
+        let failed_here = matches!(
+            self.members.get(self.tab).map(|m| &m.state),
+            Some(State::Failed { .. })
+        ) && matches!(self.combine, CombineState::Idle)
+            && !self.blow_busy();
+        let fallback_here = matches!(
+            self.members.get(self.tab),
+            Some(MemberView {
+                state: State::Running { .. } | State::Repairing,
+                via: Some(_),
+                ..
+            })
+        );
+        if failed_here
+            || fallback_here
+            || matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. })
+        {
+            return None;
+        }
+        let wait = "While you wait: ";
+        if matches!(self.combine, CombineState::Pricing) || matches!(self.blow, BlowState::Pricing)
+        {
+            return Some(vec![
+                "Getting the price… q quit".to_owned(),
+                "Getting the price…".to_owned(),
+            ]);
+        }
+        if self.blow_busy() {
+            return Some(if self.battle_live() {
+                tails(
+                    wait,
+                    &["Tab follow another attacker", "c auto-camera", "q quit"],
+                )
+            } else {
+                tails(wait, &["Tab read a draft", "q quit"])
+            });
+        }
+        if matches!(self.combine, CombineState::Running { .. }) {
+            return Some(tails(wait, &["Tab read a draft", "q quit"]));
+        }
+        let writing = matches!(self.combine, CombineState::Idle)
+            && !self.combine_unlocked()
+            && self.members.iter().any(|m| {
+                matches!(
+                    m.state,
+                    State::Running { .. } | State::Repairing | State::Waiting
+                )
+            });
+        if writing {
+            return Some(if self.focused_doc().is_some() {
+                tails(wait, &["Tab another model", "o read a draft", "q quit"])
+            } else {
+                tails(wait, &["Tab another model", "q quit"])
+            });
+        }
+        None
+    }
+
     /// The "Next" list for what is on screen. The first entry is the recommended one.
     fn next_options(&self) -> Vec<NextOpt> {
+        // While nothing needs deciding the screen shows one plain line instead (`compact_line`).
+        if self.compact_variants().is_some() {
+            return Vec::new();
+        }
         let opt = |label: &str, act| NextOpt {
             label: label.to_owned(),
             act,
@@ -2828,7 +2909,7 @@ impl App {
                     NextAct::Without(self.tab),
                 ),
                 opt(
-                    &format!("Watch another writer while {} finishes", member.nick),
+                    &format!("Look at another writer while {} finishes", member.nick),
                     NextAct::WatchOther,
                 ),
                 opt("Quit", NextAct::Quit),
@@ -2840,21 +2921,8 @@ impl App {
                 CombineState::Pricing | CombineState::Running { .. }
             );
         if running {
-            let mut v = vec![opt("Watch", NextAct::WatchRunning)];
-            if any_done {
-                v.push(opt("Read a PRD", NextAct::ReadPrd));
-            }
-            if self.blow_unlocked() {
-                // While Blow it up runs, say which version the hand-off carries.
-                let label = if self.blow_busy() {
-                    format!("{build_glyph} Build from the Ultimate (v1) now")
-                } else {
-                    format!("{build_glyph} Build it with your coding agent (Ultimate)")
-                };
-                v.push(opt(&label, NextAct::Handoff(Doc::Ultimate)));
-            }
-            v.push(opt("Quit", NextAct::Quit));
-            return v;
+            // Unreachable while `compact_variants` answers first; kept as a safe fallback.
+            return vec![opt("Quit", NextAct::Quit)];
         }
         if matches!(self.combine, CombineState::Done { .. }) {
             return vec![
@@ -2904,7 +2972,7 @@ impl App {
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
-        let mut v = vec![opt("Watch another writer", NextAct::WatchOther)];
+        let mut v = vec![opt("Look at another writer", NextAct::WatchOther)];
         if any_done {
             v.push(opt("Open a finished PRD", NextAct::ReadPrd));
         }
@@ -2957,13 +3025,6 @@ impl App {
                 if let Some(i) = next {
                     self.tab = i;
                 }
-            }
-            NextAct::WatchRunning => {
-                self.tab = if self.blow_busy() {
-                    self.blow_tab()
-                } else {
-                    self.combine_tab()
-                };
             }
             NextAct::ReadPrd => match self.first_done() {
                 Some(i) => self.open_reader(Doc::Member(i)),
@@ -3674,18 +3735,16 @@ impl App {
             8 => "1-8",
             _ => "1-9",
         };
-        let mut full = vec![
-            ("Tab/←/→", "Choose model"),
-            ("Enter", "Next step"),
-            (range, "Pick a step"),
-            ("↑/↓ PgUp/PgDn Home", "Scroll"),
-        ];
-        let mut short = vec![
-            ("Tab", "Model"),
-            ("Enter", "Next"),
-            (range, "Pick"),
-            ("↑/↓", "Scroll"),
-        ];
+        let mut full = vec![("Tab/←/→", "Choose model")];
+        let mut short = vec![("Tab", "Model")];
+        if !options.is_empty() {
+            full.push(("Enter", "Next step"));
+            full.push((range, "Pick a step"));
+            short.push(("Enter", "Next"));
+            short.push((range, "Pick"));
+        }
+        full.push(("↑/↓ PgUp/PgDn Home", "Scroll"));
+        short.push(("↑/↓", "Scroll"));
         if self.focused_doc().is_some() {
             full.push(("o", "Open"));
             short.push(("o", "Open"));
@@ -3967,8 +4026,11 @@ impl App {
         let notes = self.next_notes(usize::from(body.width));
         let notes_h = notes.len() as u16;
         // The money note is the first note, so a short screen drops the why-note, never the money.
+        let compact = self.compact_variants();
         let room = spare.saturating_sub(6 + n);
-        let next_h = if spare < 6 + n {
+        let next_h = if compact.is_some() {
+            u16::from(spare >= 1)
+        } else if spare < 6 + n {
             0
         } else if notes_h == 0 {
             n + u16::from(room >= 1)
@@ -4005,7 +4067,16 @@ impl App {
         if let Some(strip) = strip {
             self.draw_battle(strip, buf);
         }
-        if next_h > 0 {
+        if let (Some(variants), true) = (&compact, next_h > 0) {
+            let w = usize::from(next.width);
+            let line = variants
+                .iter()
+                .find(|v| text::display_width(v) <= w)
+                .cloned()
+                .unwrap_or_else(|| plain::ellipsize(variants.last().map_or("", |v| v), w));
+            Paragraph::new(Line::styled(line, theme.chrome()))
+                .render(Rect::new(next.x, next.y, next.width, 1), buf);
+        } else if next_h > 0 {
             self.draw_next(next, buf, &options);
             let spare_rows = next.height.saturating_sub(options.len() as u16);
             let used = options.len() as u16 + u16::from(spare_rows > notes_h);
