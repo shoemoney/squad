@@ -15,6 +15,8 @@ pub const MAX_FILES: usize = 20_000;
 
 /// Files larger than this are left out (a generated file, a dump, a bundle).
 pub const MAX_FILE_BYTES: u64 = 200 * 1024;
+/// Source and test files may be larger: a code review must read the biggest files, which are often the core.
+pub const MAX_SOURCE_BYTES: u64 = 1024 * 1024;
 
 /// What goes into the pack beyond the default.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -322,6 +324,19 @@ fn classify(path: &str) -> Class {
     }
 }
 
+/// Real code (not docs or data): these may be up to `MAX_SOURCE_BYTES`, because the biggest code file is
+/// often the core of the app and a review that skips it is not a review.
+fn is_code(path: &str) -> bool {
+    const CODE: &[&str] = &[
+        "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "go", "java", "kt", "kts", "swift", "c", "h",
+        "cc", "cpp", "hpp", "cs", "rb", "php", "vue", "svelte", "scala", "sh", "bash", "zsh", "sql", "css",
+        "scss", "html", "lua", "zig", "ex", "exs", "dart", "m", "mm", "hs", "ml", "clj", "erl", "gd",
+    ];
+    path.rsplit_once('.')
+        .map(|(_, ext)| CODE.contains(&ext.to_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
 /// Why this path is left out before its content is read, if it is.
 fn path_reason(path: &str) -> Option<String> {
     let mut parts = path.split('/').peekable();
@@ -625,8 +640,13 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             skipped.push(skip("not a regular file".to_owned()));
             continue;
         }
-        if meta.len() > MAX_FILE_BYTES {
-            skipped.push(skip(format!("over 200 KB ({})", fmt_bytes(meta.len()))));
+        let (limit, label) = if matches!(class, Class::Source | Class::Test) && is_code(&path) {
+            (MAX_SOURCE_BYTES, "over 1 MB")
+        } else {
+            (MAX_FILE_BYTES, "over 200 KB")
+        };
+        if meta.len() > limit {
+            skipped.push(skip(format!("{label} ({})", fmt_bytes(meta.len()))));
             continue;
         }
         let Ok(bytes) = std::fs::read(&full) else {
@@ -835,6 +855,7 @@ mod tests {
         write(r, "node_modules/x/index.js", "module.exports = 1;\n");
         write(r, "app.min.js", "var a=1;\n");
         write(r, "big.txt", &"x".repeat(210 * 1024));
+        write(r, "big.rs", &"// x\n".repeat(60 * 1024));
         std::fs::write(r.join("blob.dat"), [0u8, 1, 2]).unwrap();
         std::fs::write(r.join("nul.txt"), [b'a', 0, b'b']).unwrap();
         write(r, "empty.txt", "");
@@ -859,6 +880,8 @@ mod tests {
         assert!(why(&pack, "node_modules/").contains("vendored or build directory"));
         assert!(why(&pack, "app.min.js").starts_with("minified"));
         assert!(why(&pack, "big.txt").starts_with("over 200 KB"));
+        // A big code file is still read: the core of an app is often its largest file.
+        assert!(pack.files.iter().any(|f| f.path == "big.rs"), "big.rs must be read");
         assert!(why(&pack, "blob.dat").starts_with("binary"));
         assert!(why(&pack, "nul.txt").contains("NUL"));
         assert!(why(&pack, "empty.txt").contains("empty"));

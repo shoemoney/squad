@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- **Code packs read big code files.** Source and test files up to 1 MB are read (docs and data stay capped at 200 KB), so a review never skips the app's largest file, which is often its core.
+
 ### Code Review and Plan a New Feature
 
 - **Two new modes on the start menu**: 🧩 Plan a New Feature (2) and 🔍 Code Review (3). The menu is now seven options: Plan My Idea, Plan a New Feature, Code Review, Start Debate (4), Custom debate (5), Open a saved plan or debate (6), Quit (7). The hint reads `1-7`, `--help` and the README are updated, and every test that named a menu number follows.
