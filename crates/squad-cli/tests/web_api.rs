@@ -964,6 +964,9 @@ async fn yolo_is_per_run_and_turning_it_on_mid_run_does_not_approve_anything() {
 async fn yolo_off_revokes_auto_approval_and_pause_stops_the_roll() {
     let web = boot_with(&[], true, Vec::new()).await;
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
+    // YOLO approves the writers' price by itself; pause once they are under way.
+    web.wait("writers started", |s| s["members"][0]["writer"]["status"] != "idle")
+        .await;
     web.ok(json!({"type": "yolo_pause"})).await;
     let state = web
         .wait("writers", |s| {
@@ -1295,12 +1298,13 @@ async fn markdown_is_rendered_on_the_server_with_script_shown_as_text() {
         doc["markdown"].as_str().unwrap().contains("<script>"),
         "the raw text is still there"
     );
+    // A missing file and a forbidden one look the same: no way to probe what exists.
     let missing = web
         .get("/api/doc?path=squad-prds/x/none.md")
         .send()
         .await
         .unwrap();
-    assert_eq!(missing.status(), 404);
+    assert_eq!(missing.status(), 403);
     web.stop().await;
 }
 

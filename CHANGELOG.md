@@ -6,6 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **Web front end (preview), Phases 1 and 2.** `squad -w` (or `squad web`) serves Squad to a browser instead of the terminal. `-w local` (the default for a bare `-w`) listens on 127.0.0.1 and prints `Squad web: http://127.0.0.1:PORT/#token=...`; the token works once and trades for an `HttpOnly; SameSite=Strict` cookie. `-w all` listens on every interface over native TLS (rustls) and refuses to start, exit code 2, unless `--tls-cert`, `--tls-key`, `--public-origin` (https only) and a token of 32 or more characters (`--web-token-file`, a private 0600 file, or `SQUAD_WEB_TOKEN`) are all given, naming every item that is missing or wrong. `-y/--yolo` combines with both (`squad -y -w all`); `--port`, `--no-open`, `--web-allow-path` and the `SQUAD_WEB_*` variables work with either. Host, Origin and CSRF checks, a 20-failures-a-minute lockout, and path confinement to the launch folder (and its git root) plus `--web-allow-path` folders.
+- **The engine over HTTP and server-sent events.** `GET /api/state`, `GET /api/events` (monotonic ids, `Last-Event-ID` replay from a 2,048-event / 4 MiB ring, a fresh snapshot when the cursor is too old, 50 ms text coalescing, 15 s heartbeats), `POST /api/cmd`, `/api/saved`, `/api/repo/*`, `/api/doc` (Markdown rendered on the server with raw HTML shown as text), `/api/handoff`, `/api/themes`. Every price carries a `QuoteKey`: a stale tab or a double click gets a 409 and sends nothing to any model. YOLO, the quote-first rule and the daily cap behave exactly as in the terminal app; `run.json` is written the same way.
+- The browser page is a placeholder that proves the event stream; the real interface is Phase 3.
+- New `src/auth_token.rs`: the private token-file code the MCP HTTP server used, now shared with the web front end (no behaviour change for MCP).
+
 ### Money fixes
 
 - Long-prompt price tiers: the catalogue's `pricing.overrides` (prompt, completion, cache read and write rates that apply from `min_prompt_tokens`) are now read, and every worst case and "with caching, likely" figure uses the tier for the call's input size, so a 700k-token pack is no longer quoted at the base rates. The one-hour pack write uses the listed `input_cache_write_1h` (2x input only when none is listed), and a cache write of 0 never lowers the bound below the plain prompt price.

@@ -88,6 +88,26 @@ The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) fro
 
 Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A debate with YOLO on also skips its price screens: Shift+Y toggles it on every debate screen (Ctrl+Y or Tab on the pickers and the question box, where a capital Y is text), the header shows "🎲 YOLO on", and turning it off means the next paid step, the summary, shows its price. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
+## Web front end (preview)
+
+`squad -w` serves Squad to your browser instead of the terminal (same as `squad web`). This is the engine, the
+sign-in and the event stream; the full browser interface is still being built, so the page you get today only
+shows the live event stream.
+
+| Command | What it does |
+|---|---|
+| `squad -w` or `squad -w local` | Listens on this computer only (`127.0.0.1:8787`). Prints a link with a one-use token and opens it. |
+| `squad -w all` | Listens on every network interface (port 8443). Refuses to start unless TLS and a login token are set up, and tells you exactly what is missing. |
+| `squad -y -w local`, `squad -y -w all` | The same, with YOLO on for the session (`-y` is never written to `.env`; the daily cap still applies). |
+
+For `-w all` you need all four of: `--tls-cert FILE` and `--tls-key FILE` (PEM), `--public-origin https://your.host`,
+and a token of 32 or more characters in a private (`chmod 600`) file given as `--web-token-file FILE`
+(or `SQUAD_WEB_TOKEN`). The token is never printed. Also: `--port N` (0 picks a free port), `--no-open`, and
+`--web-allow-path DIR` (repeatable; the browser may only read repositories under the launch folder and these).
+Each option has an environment variable: `SQUAD_WEB_PORT`, `SQUAD_WEB_CERT`, `SQUAD_WEB_KEY`, `SQUAD_WEB_ORIGIN`,
+`SQUAD_WEB_TOKEN_FILE`. Prices still come first: every price screen has a key, so a stale tab or a double click
+cannot approve the wrong step.
+
 ## Blow it up
 
 Once the Ultimate PRD exists, the **💥 Blow it up** tab becomes available. Enter shows the worst-case price and asks. Then every member reads the Ultimate PRD and lists its worst defects at the same time, and the Squad Leader rules ACCEPT or REJECT on each (reviewers are labelled A, B, C in random order, never by model) and writes **Ultimate v2** with the accepted fixes. If v2 lost a section or under 80% of v1's words, v1 stays and the screen says why; v1 is never overwritten.
