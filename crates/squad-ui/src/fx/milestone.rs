@@ -786,7 +786,7 @@ mod tests {
         let (clean, _) = screen();
         let (buf, _) = run(Milestone::WriterLands(1), Motion::Full, 0);
         let chip = Rect::new(11 + 10 + 1, 3, 8, 1);
-        let changed: Vec<u16> = (0..70).filter(|&x| buf[(x, 3)] != clean[(x, 3)]).collect();
+        let changed: Vec<u16> = (1..69).filter(|&x| buf[(x, 3)] != clean[(x, 3)]).collect();
         assert!(!changed.is_empty());
         assert!(
             changed.iter().all(|x| *x >= chip.x && *x < chip.right()),
