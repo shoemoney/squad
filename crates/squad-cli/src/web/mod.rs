@@ -177,14 +177,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
             )
         }
     };
-    let auth = auth::AuthState::new(
-        web.bind,
-        tls_config.is_some(),
-        port,
-        hosts,
-        origins,
-        secret,
-    );
+    let auth = auth::AuthState::new(web.bind, tls_config.is_some(), port, hosts, origins, secret);
     let router = routes::router(Arc::new(routes::RouteState {
         hub: hub.clone(),
         auth,
@@ -426,7 +419,10 @@ fn open_browser(url: &str) {
 
 fn redirect_file(url: &str) -> Option<PathBuf> {
     use std::io::Write;
-    let path = std::env::temp_dir().join(format!("squad-open-{}.html", &crate::auth_token::generate()[..16]));
+    let path = std::env::temp_dir().join(format!(
+        "squad-open-{}.html",
+        &crate::auth_token::generate()[..16]
+    ));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

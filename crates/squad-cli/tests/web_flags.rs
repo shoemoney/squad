@@ -651,13 +651,12 @@ async fn check_all(extra: &[&str], yolo: bool) {
         "{cookie}"
     );
     assert!(cookie.starts_with("__Host-squad_session_"), "{cookie}");
-    assert!(!cookie.contains("Domain") && cookie.contains("Path=/"), "{cookie}");
+    assert!(
+        !cookie.contains("Domain") && cookie.contains("Path=/"),
+        "{cookie}"
+    );
     let session = cookie.split(';').next().unwrap().to_owned();
-    let hsts = https
-        .get(format!("{origin}/healthz"))
-        .send()
-        .await
-        .unwrap();
+    let hsts = https.get(format!("{origin}/healthz")).send().await.unwrap();
     assert_eq!(
         hsts.headers()["strict-transport-security"],
         "max-age=31536000"
@@ -699,7 +698,13 @@ fn binary_reads_squad_web_lines_from_the_env_file_and_the_process_env_wins() {
     let env_file = dir.path().join("web.env");
     std::fs::write(&env_file, format!("SQUAD_WEB_PORT={file_port}\n")).unwrap();
     let from_file = spawn(
-        &["-w", "local", "--no-open", "--env-file", env_file.to_str().unwrap()],
+        &[
+            "-w",
+            "local",
+            "--no-open",
+            "--env-file",
+            env_file.to_str().unwrap(),
+        ],
         &[],
     );
     let said = from_file.until(|l| l.contains("YOLO mode")).join("\n");
@@ -710,7 +715,13 @@ fn binary_reads_squad_web_lines_from_the_env_file_and_the_process_env_wins() {
     drop(from_file);
     let env_port = free_port();
     let process = spawn(
-        &["-w", "local", "--no-open", "--env-file", env_file.to_str().unwrap()],
+        &[
+            "-w",
+            "local",
+            "--no-open",
+            "--env-file",
+            env_file.to_str().unwrap(),
+        ],
         &[("SQUAD_WEB_PORT", &env_port.to_string())],
     );
     let said = process.until(|l| l.contains("YOLO mode")).join("\n");

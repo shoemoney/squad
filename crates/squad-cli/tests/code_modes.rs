@@ -1049,7 +1049,8 @@ async fn pricing_a_retry_runs_the_fit_check_and_sends_nothing() {
 }
 
 #[tokio::test]
-async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_ambiguous_ones_stay() {
+async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_ambiguous_ones_stay()
+ {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server, |_, _| {});
     let cited = |tag: &str| format!("{}See storage.py:12 and util.py:3.\n", review_prd(tag));
@@ -1081,8 +1082,17 @@ async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_
     assert!(!ultimate.contains("pkg/util.py:3") && !ultimate.contains("other/util.py:3"));
     let mut writers = 0;
     for entry in std::fs::read_dir(&folder).unwrap().flatten() {
-        let name = entry.path().file_name().unwrap().to_string_lossy().into_owned();
-        if name.ends_with(".prd.md") && MODELS.iter().any(|m| name.ends_with(&format!("-{}.prd.md", m.0))) {
+        let name = entry
+            .path()
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        if name.ends_with(".prd.md")
+            && MODELS
+                .iter()
+                .any(|m| name.ends_with(&format!("-{}.prd.md", m.0)))
+        {
             let text = std::fs::read_to_string(entry.path()).unwrap();
             assert!(text.contains("pkg/storage.py:12"), "{name}: {text}");
             assert!(text.contains(" util.py:3"), "{name}");

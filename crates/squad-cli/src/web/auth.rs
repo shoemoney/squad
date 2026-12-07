@@ -165,9 +165,7 @@ impl AuthState {
         if failures.len() >= MAX_TRACKED_ADDRESSES {
             // Forget addresses whose failures all expired, then the quietest one if still full.
             let cutoff = now.checked_sub(Duration::from_secs(60));
-            failures.retain(|_, list| {
-                cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c))
-            });
+            failures.retain(|_, list| cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c)));
             if failures.len() >= MAX_TRACKED_ADDRESSES
                 && let Some(oldest) = failures
                     .iter()
@@ -177,10 +175,7 @@ impl AuthState {
                 failures.remove(&oldest);
             }
         }
-        failures
-            .entry(rate_key(ip))
-            .or_default()
-            .push_back(now);
+        failures.entry(rate_key(ip)).or_default().push_back(now);
     }
 
     #[cfg(test)]
@@ -396,8 +391,9 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         let csrf = cookie_value(request.headers(), &auth.cookie_name)
             .and_then(|id| auth.session_csrf(&id));
         let mut response = match csrf {
-            Some(csrf) => Json(json!({"ok": true, "csrf": csrf, "mode": auth.mode_name()}))
-                .into_response(),
+            Some(csrf) => {
+                Json(json!({"ok": true, "csrf": csrf, "mode": auth.mode_name()})).into_response()
+            }
             None => error(StatusCode::UNAUTHORIZED, "Sign in first."),
         };
         response
@@ -479,7 +475,10 @@ mod tests {
         assert!(!local.cookie("x").contains("Secure"));
         let all = state(WebBind::All, Limits::default());
         let cookie = all.cookie("x");
-        assert!(cookie.starts_with("__Host-squad_session_4242=x;"), "{cookie}");
+        assert!(
+            cookie.starts_with("__Host-squad_session_4242=x;"),
+            "{cookie}"
+        );
         assert!(cookie.contains("; Secure") && cookie.contains("Path=/"));
         assert!(!cookie.contains("Domain"));
     }
@@ -529,7 +528,11 @@ mod tests {
             std::thread::sleep(Duration::from_millis(50));
             let _ = absolute.session_csrf(&id);
         }
-        assert_eq!(absolute.session_csrf(&id), None, "touching does not extend it");
+        assert_eq!(
+            absolute.session_csrf(&id),
+            None,
+            "touching does not extend it"
+        );
     }
 
     #[test]

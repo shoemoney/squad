@@ -1580,7 +1580,8 @@ async fn a_reloaded_page_gets_the_csrf_value_back_from_its_cookie() {
 async fn the_session_cookie_is_named_for_the_port() {
     let web = boot().await;
     assert!(
-        web.cookie.starts_with(&format!("squad_session_{}=", web.port)),
+        web.cookie
+            .starts_with(&format!("squad_session_{}=", web.port)),
         "{}",
         web.cookie
     );
@@ -1622,7 +1623,10 @@ async fn yolo_resume_does_nothing_for_a_run_that_was_not_paused() {
     web.ok(json!({"type": "yolo_resume"})).await;
     tokio::time::sleep(Duration::from_millis(400)).await;
     let state = web.state().await;
-    assert!(!state["quote"].is_null(), "the price still waits for a person");
+    assert!(
+        !state["quote"].is_null(),
+        "the price still waits for a person"
+    );
     assert_eq!(state["yolo"]["run"], false);
     assert_eq!(web.chats(), 0);
     web.stop().await;
@@ -1687,6 +1691,11 @@ async fn local_plain_http_sends_no_hsts() {
     // HSTS is only for TLS mode; local plain HTTP must not send it.
     let web = boot().await;
     let response = web.get("/api/state").send().await.unwrap();
-    assert!(response.headers().get("strict-transport-security").is_none());
+    assert!(
+        response
+            .headers()
+            .get("strict-transport-security")
+            .is_none()
+    );
     web.stop().await;
 }

@@ -1096,7 +1096,11 @@ impl Shared {
         q.text
     }
     fn citation_notes(&self) -> String {
-        let notes = self.citations.lock().map(|n| n.join("\n")).unwrap_or_default();
+        let notes = self
+            .citations
+            .lock()
+            .map(|n| n.join("\n"))
+            .unwrap_or_default();
         if notes.is_empty() {
             String::new()
         } else {
