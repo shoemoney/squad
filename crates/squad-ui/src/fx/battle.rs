@@ -210,6 +210,10 @@ pub enum Cut {
     Fallback,
     /// The leader took the bench.
     Bench,
+    /// Blow it up began: the opening blast.
+    Blast,
+    /// v2 landed: the knockout.
+    Victory,
 }
 impl Cut {
     /// How long the camera holds the shot.
@@ -220,6 +224,7 @@ impl Cut {
             Self::Miss | Self::Fallback => 3000,
             Self::Strike => 4000,
             Self::Bench => 3_600_000,
+            Self::Blast | Self::Victory => 1000,
         })
     }
     /// How long the cut itself flashes.
@@ -228,6 +233,8 @@ impl Cut {
             Self::Strike => 800,
             Self::Miss | Self::Fallback => 600,
             Self::Bench => 500,
+            Self::Blast => 900,
+            Self::Victory => 1000,
             Self::Start | Self::Stream => 300,
         })
     }
@@ -283,11 +290,16 @@ pub struct Battle {
     all_in_done: bool,
     rule_step: usize,
     bench_line: Option<usize>,
+    /// Real defect count per attacker, once its strike landed.
+    pub hits_by: Vec<Option<usize>>,
+    victory_at: Option<Duration>,
     last_strike: Option<Duration>,
     /// The clock when the whole battle ended, for the short lingering view.
     pub ended: Option<Duration>,
 }
 
+/// How long the fireworks run.
+pub const VICTORY: Duration = Duration::from_millis(3200);
 const LOG_CAP: usize = 200;
 const BEAT: usize = 1500;
 
@@ -300,6 +312,32 @@ impl Battle {
     /// True once any attacker has acted: fire and flashes wait for a real event.
     pub fn fought(&self) -> bool {
         self.log.len() > 1
+    }
+    /// True while any flash, blast or victory may still be on screen.
+    pub fn drawable(&self) -> bool {
+        self.fought() || !self.flashes.is_empty()
+    }
+    /// The opening blast of Blow it up on tab `subject`.
+    pub fn blast(&mut self, now: Duration, subject: usize) {
+        self.flashes.push(Flash {
+            subject,
+            at: now,
+            kind: Cut::Blast,
+        });
+    }
+    /// The knockout: a big flash now, fireworks for a few seconds after.
+    pub fn victory(&mut self, now: Duration, subject: usize) {
+        self.victory_at = Some(now);
+        self.flashes.push(Flash {
+            subject,
+            at: now,
+            kind: Cut::Victory,
+        });
+    }
+    /// True while the fireworks run.
+    pub fn victory_active(&self, now: Duration) -> bool {
+        self.victory_at
+            .is_some_and(|t| now >= t && now - t < VICTORY)
     }
     /// The leader's name, learnt from its first prompt; fixes the bench line if it came first.
     pub fn set_leader(&mut self, name: String) {
@@ -440,6 +478,10 @@ impl Battle {
         hits: usize,
     ) -> Option<usize> {
         self.strikes += 1;
+        if self.hits_by.len() <= member {
+            self.hits_by.resize(member + 1, None);
+        }
+        self.hits_by[member] = Some(hits);
         self.hits += hits;
         self.last_strike = Some(now);
         if hits == 0 {
@@ -538,6 +580,7 @@ impl Battle {
             Tone::Bench,
             now,
         );
+        self.bench_line = Some(self.log.len() - 1);
         self.cue(now, tab, Cut::Bench)
     }
     /// The leader has written `total` characters; a beat every 2000.
@@ -585,6 +628,23 @@ impl Battle {
                 now,
             );
         }
+    }
+    /// The knockout line: the leader ruled, `stuck` hits made it into v2.
+    pub fn ko(&mut self, now: Duration, stuck: usize) {
+        let name = self
+            .leader
+            .clone()
+            .unwrap_or_else(|| "The Squad Leader".to_owned());
+        self.push(
+            "🥊",
+            "*",
+            format!(
+                "K.O.! {name} rules: {} stick, v2 is forged",
+                hits_phrase(stuck)
+            ),
+            Tone::Win,
+            now,
+        );
     }
     pub fn v2_ready(&mut self, now: Duration) {
         self.push("🎉", "*", "v2 ready".into(), Tone::Win, now);
@@ -797,6 +857,8 @@ impl Battle {
                 Cut::Miss | Cut::Fallback => cues.error,
                 Cut::Strike => cues.warning,
                 Cut::Bench => cues.accent,
+                Cut::Blast => cues.error,
+                Cut::Victory => cues.gold,
                 _ => Self::action_colour(cues, f.subject),
             };
             if let Some(chip) = at.chip(f.subject) {
@@ -869,7 +931,11 @@ impl Battle {
         let frame = (now.as_millis() / 90) as u64;
         let heat = self.heat(now);
         // Fire: three rows along the bottom; idle is a low ember flicker.
-        for k in 0..3u16.min(region.height) {
+        for k in 0..if self.fought() {
+            3u16.min(region.height)
+        } else {
+            0
+        } {
             let y = region.bottom() - 1 - k;
             let reach = f32::from(3 - k) / 3.0;
             let chance = (heat * reach + if k < 2 { 0.07 } else { 0.02 }).min(0.95);
@@ -893,17 +959,33 @@ impl Battle {
         for f in self
             .flashes
             .iter()
-            .filter(|f| f.kind.bigger() && now >= f.at)
+            .filter(|f| (f.kind.bigger() || f.kind == Cut::Blast) && now >= f.at)
         {
             let age = (now - f.at).as_secs_f32();
             if age > 0.9 {
                 continue;
             }
             let h = cell_hash(f.subject as u64, f.at.as_millis() as u64, 7);
-            let cx = f32::from(region.x) + (h % u64::from(region.width)) as f32;
-            let cy = f32::from(region.y) + ((h >> 16) % u64::from(region.height)) as f32;
-            let big = f.kind == Cut::Strike;
-            let radius = age * if big { 26.0 } else { 12.0 };
+            let (cx, cy) = if f.kind == Cut::Blast {
+                (
+                    f32::from(region.x) + f32::from(region.width) / 2.0,
+                    f32::from(region.y) + f32::from(region.height) / 2.0,
+                )
+            } else {
+                (
+                    f32::from(region.x) + (h % u64::from(region.width)) as f32,
+                    f32::from(region.y) + ((h >> 16) % u64::from(region.height)) as f32,
+                )
+            };
+            let big = matches!(f.kind, Cut::Strike | Cut::Blast);
+            let radius = age
+                * if f.kind == Cut::Blast {
+                    40.0
+                } else if big {
+                    26.0
+                } else {
+                    12.0
+                };
             let (ch, colour) = if age < 0.3 {
                 ('*', if big { cues.warning } else { cues.error })
             } else if age < 0.6 {
@@ -929,6 +1011,97 @@ impl Battle {
                     }
                 }
             }
+        }
+    }
+}
+
+impl Battle {
+    /// Fireworks behind whatever screen is showing, in blank cells only. Rockets rise, burst
+    /// and fall as sparks for about three seconds, then stop. Reduced motion draws nothing.
+    pub fn draw_victory(&self, now: Duration, cues: &BattleCues, area: Rect, buf: &mut Buffer) {
+        if cues.motion != Motion::Full || !cues.color || !self.full {
+            return;
+        }
+        let Some(start) = self.victory_at.filter(|_| self.victory_active(now)) else {
+            return;
+        };
+        let region = area.intersection(buf.area);
+        if region.width < 12 || region.height < 6 {
+            return;
+        }
+        let region = Rect::new(
+            region.x + 1,
+            region.y + 1,
+            region.width - 2,
+            region.height - 2,
+        );
+        let free_from: Vec<u16> = (region.y..region.bottom())
+            .map(|y| {
+                (region.x..region.right())
+                    .rev()
+                    .find(|&x| buf[(x, y)].symbol() != " ")
+                    .map_or(region.x, |x| (x + 3).min(region.right()))
+            })
+            .collect();
+        let put = |buf: &mut Buffer, x: f32, y: f32, ch: char, colour: Color| {
+            if x < f32::from(region.x) || y < f32::from(region.y) {
+                return;
+            }
+            let (x, y) = (x.round() as u16, y.round() as u16);
+            if x < region.right()
+                && y < region.bottom()
+                && x >= free_from[usize::from(y - region.y)]
+                && buf[(x, y)].symbol() == " "
+            {
+                buf[(x, y)].set_char(ch).set_fg(colour);
+            }
+        };
+        let palette = [
+            cues.warning,
+            cues.accent,
+            cues.success,
+            cues.gold,
+            cues.error,
+        ];
+        let t = now - start;
+        for i in 0..8u64 {
+            let launch = Duration::from_millis(250 + i * 330);
+            if t < launch {
+                continue;
+            }
+            let age = (t - launch).as_secs_f32();
+            let h = cell_hash(i, 99, 5);
+            let cx = f32::from(region.x) + 3.0 + (h % u64::from(region.width - 6)) as f32;
+            let floor = f32::from(region.bottom()) - 1.0;
+            let peak = f32::from(region.y)
+                + 1.0
+                + ((h >> 20) % u64::from((region.height / 2).max(1))) as f32;
+            let colour = palette[i as usize % palette.len()];
+            if age < 0.45 {
+                let y = floor - (floor - peak) * (age / 0.45);
+                put(buf, cx, y, '|', cues.gold);
+                put(buf, cx, y + 1.0, '.', cues.gold);
+                continue;
+            }
+            let life = age - 0.45;
+            if life > 1.4 {
+                continue;
+            }
+            let glyph = if life < 0.5 {
+                '*'
+            } else if life < 0.9 {
+                '+'
+            } else {
+                '·'
+            };
+            let radius = life * 16.0;
+            for k in 0..16u32 {
+                let a = f32::from(k as u16) * std::f32::consts::TAU / 16.0;
+                let x = cx + a.cos() * radius;
+                let y = peak + a.sin() * radius / 2.0 + life * life * 2.5;
+                put(buf, x, y, glyph, colour);
+            }
+            put(buf, cx, peak, if life < 0.3 { '#' } else { '*' }, cues.gold);
         }
     }
 }
@@ -1222,5 +1395,81 @@ mod tests {
         assert_eq!(t, Tally::default());
         assert_eq!(model_name("openai/mystery-9"), "The Squad Leader");
         assert_eq!(model_name("anthropic/claude-opus-5-5"), "Opus");
+    }
+
+    fn cues(motion: Motion) -> BattleCues {
+        BattleCues {
+            motion,
+            color: motion != Motion::Still,
+            success: Color::Green,
+            accent: Color::Blue,
+            warning: Color::Yellow,
+            error: Color::Red,
+            gold: Color::White,
+        }
+    }
+
+    #[test]
+    fn victory_draws_only_in_blank_cells_ends_on_time_and_is_still_under_reduced_motion() {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut base = Buffer::empty(area);
+        for y in 2..22u16 {
+            base.set_string(
+                4,
+                y,
+                "Your plan is ready 💥 stats 12 / 13",
+                Style::default(),
+            );
+        }
+        let mut b = full();
+        b.victory(ms(0), 6);
+        assert!(b.victory_active(ms(3199)) && !b.victory_active(ms(3200)));
+        let mut lit = false;
+        for t in (0..3200).step_by(80) {
+            let mut drawn = base.clone();
+            b.draw_victory(ms(t), &cues(Motion::Full), area, &mut drawn);
+            for y in 0..area.height {
+                for x in 0..area.width {
+                    let was = base[(x, y)].symbol();
+                    if was != " " {
+                        assert_eq!(was, drawn[(x, y)].symbol(), "text cell ({x},{y}) at {t}");
+                    } else if drawn[(x, y)].symbol() != " " {
+                        lit = true;
+                    }
+                }
+            }
+        }
+        assert!(lit, "fireworks light some blank cells");
+        let mut after = base.clone();
+        b.draw_victory(ms(3200), &cues(Motion::Full), area, &mut after);
+        b.draw_victory(ms(9000), &cues(Motion::Full), area, &mut after);
+        assert_eq!(after, base, "ended on time");
+        for motion in [Motion::Still, Motion::Lite] {
+            for t in [0, 500, 1500] {
+                let mut drawn = base.clone();
+                b.draw_victory(ms(t), &cues(motion), area, &mut drawn);
+                b.draw_flashes(
+                    ms(t),
+                    &cues(motion),
+                    &Targets {
+                        area,
+                        ..Targets::default()
+                    },
+                    &mut drawn,
+                );
+                assert_eq!(drawn, base, "{motion:?} at {t}: no fireworks, no flash");
+            }
+        }
+    }
+
+    #[test]
+    fn the_ko_line_names_the_leader_and_the_real_count() {
+        let mut b = full();
+        b.leader = Some("Opus".into());
+        b.ko(ms(0), 33);
+        assert_eq!(
+            b.lines().last().unwrap().text,
+            "K.O.! Opus rules: 33 hits stick, v2 is forged"
+        );
     }
 }

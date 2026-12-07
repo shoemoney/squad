@@ -241,10 +241,14 @@ fn a_five_attacker_battle_reads_clearly_at_80x24_and_160x45() {
         for want in [
             "3 accepted · 1 rejected · merged 1 duplicate",
             "Patching 2 sections…",
+            "K.O.! Opus rules: 3 hits stick, v2 is forged",
             "v2 ready",
+            "Next: your finished plan →",
         ] {
             assert!(t.contains(want), "{w}x{h}: {want}\n{t}");
         }
+        // Fireworks run behind the reader as it opens, in blank cells only.
+        let _ = render(&mut app, 6900, w, h);
         let _ = render(&mut app, 7000, w, h);
         assert_eq!(app.screen, Screen::Reader, "{w}x{h}: hands off to v2");
         // The camera hint is on screen while it runs.
