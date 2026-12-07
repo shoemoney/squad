@@ -539,7 +539,7 @@ fn draw_summary(theme: &Theme, pack: &Pack, body: Rect, buf: &mut Buffer, mut y:
             "Size         {} of code, {} lines, about {} tokens",
             codepack::fmt_bytes(pack.bytes),
             pack.lines(),
-            codepack::fmt_tokens(pack.tokens)
+            codepack::fmt_tokens(pack.est_tokens)
         ),
         theme.body(),
         &mut y,

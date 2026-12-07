@@ -63,6 +63,15 @@ pub fn pack_tokens(chars: usize, lines: usize) -> u64 {
     lines as u64 * 4 + chars as u64 * 2 / 5 + 64
 }
 
+/// A realistic count of prompt tokens for packed code, used only to decide whether a pack fits a
+/// context window (never for money). Source code tokenises at about 3.5 characters per token on
+/// the common tokenisers, so `chars * 10 / 35`, and the `{:>5}| ` line-number prefix plus the
+/// newline add roughly one more token per line. This lands within a few percent of real counts
+/// for code, while [`pack_tokens`] stays the strict worst case that every price is billed at.
+pub fn pack_tokens_est(chars: usize, lines: usize) -> u64 {
+    chars as u64 * 10 / 35 + lines as u64
+}
+
 /// Members write their PRDs (and attacks, and format repairs) at low reasoning effort.
 pub const MEMBER_EFFORT: &str = "low";
 /// The Squad Leader combines and rules at low effort too: the combine prompt makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking.
@@ -84,28 +93,32 @@ pub fn plan_call_capped(
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
-    plan_call_packed(info, input_chars, 0, cap, effort)
+    plan_call_packed(info, input_chars, 0, 0, cap, effort)
 }
 
 /// [`plan_call_capped`] for a call whose input is `rest_chars` of prompt plus a code pack bounded at
 /// `pack_tokens` (see [`pack_tokens`]). The pack is marked for caching, and a cache write can
 /// cost more than a plain input token, so its tokens are bounded at the higher of the two.
+/// The price bills the strict `pack_tokens`; the context window and `max_tokens` are worked out
+/// from the realistic `pack_est` (see [`pack_tokens_est`]).
 pub fn plan_call_packed(
     info: &ModelInfo,
     rest_chars: usize,
     pack_tokens: u64,
+    pack_est: u64,
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
     let input = input_tokens(rest_chars) + pack_tokens;
+    let window_input = input_tokens(rest_chars) + pack_est.min(pack_tokens);
     let safety = 1024.max(info.context_length / 20);
     let available = info
         .context_length
-        .checked_sub(input + safety)
+        .checked_sub(window_input + safety)
         .filter(|n| *n >= 1024)
         .ok_or_else(|| {
             format!(
-                "{} cannot hold this prompt (about {input} tokens in a {}-token window).",
+                "{} cannot hold this prompt (about {window_input} tokens in a {}-token window).",
                 info.id, info.context_length
             )
         })?;
@@ -345,12 +358,12 @@ mod tests {
     fn a_cache_write_dearer_than_input_raises_the_bound_for_the_pack_only() {
         let mut dear = info();
         dear.cache_write = Some(0.000_001_25);
-        let plain = plan_call_packed(&info(), 0, 100_000, 1024, "low").unwrap();
-        let packed = plan_call_packed(&dear, 0, 100_000, 1024, "low").unwrap();
+        let plain = plan_call_packed(&info(), 0, 100_000, 100_000, 1024, "low").unwrap();
+        let packed = plan_call_packed(&dear, 0, 100_000, 100_000, 1024, "low").unwrap();
         // 100,000 pack tokens at $0.25/M extra.
         let extra = packed.max_micros - plain.max_micros;
         assert!((24_998..=25_002).contains(&extra), "{extra}");
-        let none = plan_call_packed(&dear, 300_000, 0, 1024, "low").unwrap();
+        let none = plan_call_packed(&dear, 300_000, 0, 0, 1024, "low").unwrap();
         assert_eq!(none.max_micros, plain.max_micros);
     }
 
@@ -374,8 +387,8 @@ mod tests {
         assert!(pack_tokens(10, 10) >= 10 * 4);
         // The bound is what a call is priced and fitted with.
         let dear = info();
-        let with = plan_call_packed(&dear, 0, pack_tokens(chars, lines), 1024, "low").unwrap();
-        let old = plan_call_packed(&dear, 0, input_tokens(chars), 1024, "low").unwrap();
+        let with = plan_call_packed(&dear, 0, pack_tokens(chars, lines), pack_tokens(chars, lines), 1024, "low").unwrap();
+        let old = plan_call_packed(&dear, 0, input_tokens(chars), input_tokens(chars), 1024, "low").unwrap();
         assert!(with.max_micros > old.max_micros);
     }
 
@@ -450,5 +463,24 @@ mod tests {
         assert_eq!(fmt_usd(1), "$0.0001");
         assert_eq!(fmt_usd(4_200), "$0.0042");
         assert_eq!(fmt_usd(1_501_000), "$1.51");
+    }
+
+    #[test]
+    fn a_big_repo_fits_a_million_token_window_by_the_estimate_but_is_priced_at_the_bound() {
+        // The Squad repo: about 1.7 MB and 50,588 lines.
+        let (chars, lines) = (1_700_000, 50_588);
+        let (strict, est) = (pack_tokens(chars, lines), pack_tokens_est(chars, lines));
+        assert!(strict > 1_000_000, "the strict bound is over 1M: {strict}");
+        assert!((530_000..545_000).contains(&est), "{est}");
+        let plan = plan_call_packed(&info(), 0, strict, est, 64_000, "low").unwrap();
+        assert!(plan.max_tokens >= 1024 && plan.max_tokens <= 64_000);
+        // Input is billed at the strict bound, not the estimate.
+        let strict_usd = strict as f64 * 0.000_001 + plan.max_tokens as f64 * 0.000_004;
+        assert_eq!(plan.max_micros, usd_up(strict_usd));
+        // A pack that truly exceeds the window is still refused, never a negative max_tokens.
+        let huge = plan_call_packed(&info(), 0, 5_000_000, 3_900_000, 64_000, "low");
+        assert!(huge.unwrap_err().contains("cannot hold this prompt"));
+        let tight = plan_call_packed(&info(), 0, 1_200_000, 940_000, 64_000, "low");
+        assert!(tight.is_err());
     }
 }

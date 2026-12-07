@@ -635,4 +635,12 @@ mod tests {
         let auth = json!({"code": 401, "message": "rate limit"});
         assert_eq!(effective_code(error_code(&auth), &auth), Some(401));
     }
+
+    #[test]
+    fn a_context_length_rejection_is_a_plain_400_that_retrying_cannot_fix() {
+        let e = json!({"code": 400, "message": "This model's maximum context length is 1000000 tokens. However, you requested 1100000 tokens"});
+        let code = effective_code(error_code(&e), &e);
+        assert_eq!(code, Some(400));
+        assert!(crate::engine::retry_cannot_help(code));
+    }
 }

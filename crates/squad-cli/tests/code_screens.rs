@@ -752,3 +752,28 @@ fn a_free_code_run_writes_its_code_info_to_run_json_when_the_folder_is_made() {
         ("review", "abc")
     );
 }
+
+#[test]
+fn the_repo_read_ticks_and_finishes_without_any_key() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    assert!(
+        app.animating(),
+        "a repo read keeps the screen ticking even with effects off"
+    );
+    let mut clock = std::time::Duration::ZERO;
+    for _ in 0..400 {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        clock += std::time::Duration::from_millis(10);
+        app.set_clock(clock);
+        if !app.animating() {
+            break;
+        }
+    }
+    assert!(!app.animating(), "the read finished on its own");
+    let text = screen(&mut app, 100, 30);
+    assert!(!text.contains("Reading the repo\u{2026}"), "{text}");
+    assert!(text.contains("tokens"), "{text}");
+}

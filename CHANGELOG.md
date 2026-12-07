@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- **Fix: the repo read redraws on its own.** The repo screen keeps ticking while the code is read (even with effects off), so the seconds count up and the result appears without a keypress.
+- **Fix: the fit check uses a realistic token count.** The repo screen and the fit check now use `chars * 10 / 35 + lines` (about 3.5 characters per token plus the line-number prefix), so a 1.7 MB repo (about 540k tokens) fits a 1M-token model. The strict `lines * 4 + chars / 2.5` bound is still what every price and the worst-case quote bill, and the price screen says "worst case". A provider rejection for context length is a plain 400: no retry, no charge, the fallback or swap takes over.
+
 - **Code packs read big code files.** Source and test files up to 1 MB are read (docs and data stay capped at 200 KB), so a review never skips the app's largest file, which is often its core.
 
 ### Code modes: review fixes (security first)

@@ -149,6 +149,8 @@ pub(crate) struct CodeCtx {
     pub(crate) text: Arc<String>,
     /// The pack's token upper bound (every price and fit check uses it).
     pub(crate) tokens: u64,
+    /// The realistic token count, used for the fit check and the window.
+    pub(crate) est_tokens: u64,
     /// The one line that stands for the request in prompts: the feature, or what is reviewed.
     pub(crate) idea: String,
 }
@@ -767,6 +769,7 @@ impl Shared {
         };
         let ctx = CodeCtx {
             tokens: pack.tokens,
+            est_tokens: pack.est_tokens,
             text: Arc::new(pack.text.clone()),
             pack: Arc::new(pack),
             job,
@@ -967,7 +970,9 @@ impl Shared {
     ) -> Result<CallPlan, String> {
         let ctx = self.ctx();
         let pack_tokens = ctx.as_ref().map_or(0, |c| c.tokens);
-        let mut plan = money::plan_call_packed(info, rest_chars, pack_tokens, cap, effort)?;
+        let pack_est = ctx.as_ref().map_or(0, |c| c.est_tokens);
+        let mut plan =
+            money::plan_call_packed(info, rest_chars, pack_tokens, pack_est, cap, effort)?;
         plan.prefix = ctx.map(|c| c.text.clone());
         Ok(plan)
     }
@@ -990,7 +995,7 @@ impl Shared {
 
     /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
     fn needed_tokens(&self, rest_chars: usize) -> u64 {
-        let pack = self.ctx().map_or(0, |c| c.tokens);
+        let pack = self.ctx().map_or(0, |c| c.est_tokens);
         money::input_tokens(rest_chars) + pack + FIT_OUTPUT_TOKENS
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
@@ -1057,7 +1062,7 @@ impl Shared {
             kind,
             too_small: rows,
             needed: self.needed_tokens(rest_chars),
-            pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.tokens),
+            pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.est_tokens),
             swap_to,
             can_trim: kind == Kind::Members,
             has_tests: ctx.as_ref().is_some_and(|c| {
@@ -1084,7 +1089,7 @@ impl Shared {
             return Vec::new();
         };
         let mut notes = vec![format!(
-            "Code pack: {} files, {} lines, about {} tokens; read by {} call{} in this step, sent first so it can be cached.",
+            "Code pack: {} files, {} lines, about {} tokens (worst case for the price); read by {} call{} in this step, sent first so it can be cached.",
             ctx.pack.files.len(),
             ctx.pack.lines(),
             codepack::fmt_tokens(ctx.pack.tokens),

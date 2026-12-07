@@ -715,6 +715,9 @@ impl App {
             .is_some_and(|d| d.animating(&self.look, self.clock))
             || self.fx.active()
             || self.open_after.is_some()
+            // The repo read is a status update (the seconds count up, the result appears on its
+            // own), so it ticks even with effects off.
+            || self.repo.as_ref().is_some_and(|r| r.is_scanning())
             || self.battle.victory_active(self.clock)
             || self.look.level != FxLevel::Off
                 && (self.busy()
@@ -726,7 +729,8 @@ impl App {
                         && self.clock < Duration::from_millis(1400)))
     }
 
-    pub fn update(&mut self, msg: Msg) {
+    /// Take the repo read's result when its thread has finished.
+    fn poll_repo(&mut self) {
         if let Some(repo) = &mut self.repo
             && repo.poll()
             && self.mode == Mode::Feature
@@ -735,6 +739,10 @@ impl App {
                 .root()
                 .and_then(|root| codepack::find_review_prd(&self.base, root));
         }
+    }
+
+    pub fn update(&mut self, msg: Msg) {
+        self.poll_repo();
         match msg {
             Msg::Tick => {}
             Msg::Paste(text) => {
@@ -769,6 +777,7 @@ impl App {
     /// Advance the animation clock; `now` is time since the app started.
     pub fn set_clock(&mut self, now: Duration) {
         self.clock = now;
+        self.poll_repo();
         if let Some((due, doc)) = self.open_after
             && now >= due
         {

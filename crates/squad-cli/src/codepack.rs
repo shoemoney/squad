@@ -80,6 +80,8 @@ pub struct Pack {
     pub bytes: u64,
     /// An upper bound of the pack's prompt tokens (the same bound every price uses).
     pub tokens: u64,
+    /// A realistic count of the same tokens, for fit checks and for showing the size.
+    pub est_tokens: u64,
     checked: OnceLock<String>,
     code_checked: OnceLock<String>,
 }
@@ -194,6 +196,7 @@ impl Pack {
         }
         let hash = sha_hex(&text);
         let tokens = crate::money::pack_tokens(text.chars().count(), text.lines().count());
+        let est_tokens = crate::money::pack_tokens_est(text.chars().count(), text.lines().count());
         Self {
             name: name.to_owned(),
             root: root.to_path_buf(),
@@ -203,6 +206,7 @@ impl Pack {
             hash,
             bytes: 0,
             tokens,
+            est_tokens,
             checked: OnceLock::new(),
             code_checked: OnceLock::new(),
         }
@@ -943,6 +947,7 @@ Cite code as `path:line` using those numbers, and quote it exactly as it appears
         files.len()
     );
     let tokens = crate::money::pack_tokens(text.chars().count(), text.lines().count());
+    let est_tokens = crate::money::pack_tokens_est(text.chars().count(), text.lines().count());
     Ok(Pack {
         name,
         root,
@@ -952,6 +957,7 @@ Cite code as `path:line` using those numbers, and quote it exactly as it appears
         text,
         bytes: total_bytes,
         tokens,
+        est_tokens,
         checked: OnceLock::new(),
         code_checked: OnceLock::new(),
     })
