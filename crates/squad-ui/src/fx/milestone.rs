@@ -1193,7 +1193,7 @@ mod tests {
         for w in 10..=60u16 {
             for h in 5..=30u16 {
                 for m in all {
-                    for motion in [Motion::Full, Motion::Reduced, Motion::Still] {
+                    for motion in [Motion::Full, Motion::Lite, Motion::Still] {
                         let (clean, at) = sized(w, h);
                         let mut fx = MilestoneFx::default();
                         fx.trigger(m);
