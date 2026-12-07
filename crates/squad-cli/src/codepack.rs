@@ -999,8 +999,8 @@ pub fn build_cancellable(
             skipped.push(skip("symbolic link (never followed)".to_owned()));
             continue;
         }
-        let real = match full.canonicalize() {
-            Ok(real) if real.starts_with(&canon_root) => real,
+        match full.canonicalize() {
+            Ok(real) if real.starts_with(&canon_root) => {}
             _ => {
                 skipped.push(skip("resolves outside the repository".to_owned()));
                 continue;
@@ -1841,8 +1841,8 @@ mod tests {
         let full = dir.path().join("a.txt");
         let lstat = std::fs::symlink_metadata(&full).unwrap();
         std::fs::remove_file(&full).unwrap();
-        let c = std::ffi::CString::new(full.to_str().unwrap()).unwrap();
-        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        let made = Command::new("mkfifo").arg(&full).status().unwrap();
+        assert!(made.success());
         assert_eq!(read_pinned(&full, &lstat, 100), None);
     }
 

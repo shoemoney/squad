@@ -1533,7 +1533,7 @@ fn a_env_file_with_the_same_model_twice_keeps_the_built_in_model_two() {
         "export SQUAD_DEBATE_MODEL_A=~x-ai/grok-latest\nSQUAD_DEBATE_MODEL_B=~x-ai/grok-latest # same\n",
     )
     .unwrap();
-    let d = rules::Defaults::from_env(tmp.path());
+    let d = rules::Defaults::from_env(tmp.path(), None);
     assert_ne!(d.ids[0], d.ids[1]);
 }
 
