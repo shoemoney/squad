@@ -255,14 +255,14 @@ Setup:
 
 Judging:
 - The judge prompt is neutral: brief, PRD, "score it" or "which is better". No criteria.
-- A full round robin of all 6 PRDs, every pair in both orders, 413 judge votes.
-- Position bias: A was chosen 57% of the time.
+- A full round robin of all 6 PRDs, every pair in both orders, 409 judge votes (one per judge; a looping judge's repeats are ignored).
+- Position bias: A was chosen 58% of the time.
 
 | PRD | Head-to-head win rate | 0-10 score |
 |---|---|---|
 | **Ultimate** | **97%** (133/137) | 9.22 |
 | GPT | 64% | 9.36 |
-| DeepSeek slot (MiniMax) | 60% | 9.11 |
+| DeepSeek slot (MiniMax) | 59% | 9.11 |
 | Kimi | 58% | 9.20 |
 | Grok | 13% | 8.71 |
 | Gemini | 8% | 8.59 |
@@ -275,3 +275,23 @@ Step 1 is met on this idea. Before calling it proven, the next idea gets the sam
 
 ## Fallback: Haiku only (Jeremy, 2026-12-06: "why wouldnt we just do claude-haiku-latest and call it good")
 `SQUAD_FALLBACK_MODELS=~anthropic/claude-haiku-latest`. MiniMax M4 was dropped as a second fallback because it ignores low reasoning effort and took 20 minutes. If Haiku is down, Anthropic is likely down too, and then the Opus leader cannot run either. A run needs only 2 finished writers.
+
+
+## Confirmed on a second idea: clinic scheduling (2026-12-06)
+Same setup:
+- 5 writers on low effort; Haiku filled the DeepSeek slot after HTTP 429.
+- Opus combines on low effort with Jeremy's prompt.
+- Cost: writers $0.64. Combine: a 14,642-word master PRD with 41 conflicts resolved and 62 line items; self-audit 5/5 PASS.
+
+Neutral round robin: every pair in both orders, 405 judge votes, position bias 61% to A.
+
+| PRD | Head-to-head win rate |
+|---|---|
+| **Ultimate** | **96%** (129/134) |
+| Kimi | 59% |
+| DeepSeek slot (Haiku) | 57% |
+| GPT | 56% |
+| Grok | 27% |
+| Gemini | 4% |
+
+**Step 1 is proven on two different ideas:** the Ultimate won 97% and 96% of its head-to-heads. The tally counts one vote per judge, because one judge (Ling) looped and repeated its JSON 116 times. Gemini at low effort came last on both ideas, so it gets replaced after Grok.
