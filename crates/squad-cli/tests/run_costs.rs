@@ -89,7 +89,7 @@ fn a_live_run_writes_run_json_and_a_reopened_run_shows_the_same_total() {
     }));
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Started {
-        folder: dir.to_string_lossy().into_owned(),
+        folder: dir.clone(),
     }));
     for (i, micros) in [(0, 120_000u64), (1, 80_000)] {
         app.update(Msg::Engine(Ev::Member(

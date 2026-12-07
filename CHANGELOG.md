@@ -6,6 +6,25 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Plan My Idea: Round 6
+
+- **Milestones got real effects** (1.5 to 3 s each, only in blank cells with two cells of margin from any text; `SQUAD_FX=lite`/`off`, mono and reduced motion keep static cues):
+  - A writer lands: two timed spark bursts from its tab chip, a sweep across the chip and the "A writer finished" callout.
+  - All writers done: the writer tabs light one after another, each throwing sparks, then a burst in open space and a centred "SQUAD ASSEMBLED" title card (top banner "Squad assembled, ready to combine").
+  - Combine starts: a comet runs along the tab strip from the first writer to the Combine tab, leaving `>` arrows in the gaps; the Combine tab flashes gold and forges a spark burst.
+  - Combine done / v2 ready: five fireworks around a centred "ULTIMATE PRD READY" (or "V2 READY") title that holds for about 2 s, with a gold border pulse.
+  - "Your plan is ready": fireworks during the finale reveal and a gold border pulse.
+  - One title card at a time (the latest milestone wins); no title when no blank row exists, the top banner carries it.
+- **The idle ember dots in the battle's Live pane are gone** (a lone row of dots read as artifacting); fire now burns only while a strike is hot.
+- **A live view never opens inside a wrapped notice**: "No earlier conversation is included." can no longer start at "earlier conversation".
+- **The saved folder wraps** on the results screen instead of being cut with dots.
+- **Fallback copy**: "up to 3 tries, then the fallback model X (also up to 3 tries)". The fallback menu separates "this writer: up to $A more" from "whole squad: up to $B extra".
+- **Costs survive a reopen**: `run.json` in the run folder records each stage and the total whenever a cost changes; reopened runs show the real total. Old folders still say "not recorded".
+- **One source for rulings**: the battle verdict and the finale count the same table; accepted + rejected + merged + other equals found.
+- **One set of read actions** on the reopened v2 view: the Next list, plus o (v2), f (findings), u (v1). The duplicate `v` key and the repeated key lines are gone.
+- **Decision screens**: the selection bar hugs its label. The reader has a labelled "Esc Back to results (recommended)" row.
+- **Battle counter** reads "1 of 5 attackers done · 2 findings", and the feed is body weight instead of dim.
+
 ### Model Debate: Debate round 2
 
 - **The question box tells the truth about Enter.** The list and the footer now agree: Enter is "Get the price, then start (recommended)", or "Start at once (YOLO)" when YOLO is on. Ctrl+O (change models or rounds) moved into the footer on the Start Debate path, so a short 80x24 screen never loses it.
