@@ -396,6 +396,8 @@ pub struct App {
     fire_region: Option<Rect>,
     /// The reader that opens when the battle's closing scene ends: (when, what).
     open_after: Option<(Duration, Doc)>,
+    /// The camera, not the user, put the view on the current tab.
+    camera_drove: bool,
     /// The milestones already counted, so loading a saved run starts no effect.
     seen: Reached,
     menu: start::Menu,
@@ -461,6 +463,7 @@ impl App {
             battle: Battle::default(),
             fire_region: None,
             open_after: None,
+            camera_drove: false,
             seen: Reached::default(),
             quit: false,
         }
@@ -724,6 +727,7 @@ impl App {
             && tab < self.tab_count()
         {
             self.tab = tab;
+            self.camera_drove = true;
         }
     }
 
@@ -843,8 +847,7 @@ impl App {
         let extras = 1 + u16::from(inner.height >= 4);
         let log_rows = inner.height.saturating_sub(extras);
         let width = usize::from(inner.width);
-        let mut y = inner.y;
-        for line in self.battle.tail(usize::from(log_rows)) {
+        for (y, line) in (inner.y..).zip(self.battle.tail(usize::from(log_rows))) {
             let style = match line.tone {
                 Tone::Quiet => theme.quiet_chrome(),
                 Tone::Hit => theme.warning().add_modifier(Modifier::BOLD),
@@ -855,7 +858,6 @@ impl App {
             let text = if mono { line.plain() } else { line.full() };
             Paragraph::new(Line::styled(plain::ellipsize(&text, width), style))
                 .render(Rect::new(inner.x, y, inner.width, 1), buf);
-            y += 1;
         }
         let mut y = inner.bottom() - extras;
         if inner.height >= 4 {
@@ -1490,7 +1492,9 @@ impl App {
             }
         }
         // v2 (or the reason it was not kept) opens when you are waiting on this tab.
-        if was_waiting && matches!(self.blow, BlowState::Done { .. }) {
+        // A tab the camera chose is not "waiting" unless v2 landed: then the show hands off.
+        let waiting = was_waiting && (!self.camera_drove || self.v2.is_some());
+        if waiting && matches!(self.blow, BlowState::Done { .. }) {
             if self.v2.is_some() {
                 if self.battle_motion() == Motion::Full && self.battle.fought() {
                     // Let the closing scene play (tally, K.O., fireworks) before the decision opens.
@@ -1857,6 +1861,7 @@ impl App {
         self.rule_pane = Pane::default();
         self.v2 = None;
         self.open_after = None;
+        self.camera_drove = false;
         for member in &mut self.members {
             member.attack = Attack::Idle;
         }
@@ -1878,7 +1883,10 @@ impl App {
                 | KeyCode::Right
                 | KeyCode::Up
                 | KeyCode::Down
-                | KeyCode::Enter => self.battle.take_over(),
+                | KeyCode::Enter => {
+                    self.battle.take_over();
+                    self.camera_drove = false;
+                }
                 KeyCode::Char('c') => {
                     self.battle.resume();
                     return;
