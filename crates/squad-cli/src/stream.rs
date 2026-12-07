@@ -677,4 +677,45 @@ mod tests {
         v.end();
         assert!(v.follow);
     }
+
+    #[test]
+    fn a_view_never_opens_inside_a_wrapped_notice() {
+        let mut t = Transcript::default();
+        t.begin("Writing", "~v/m", Some("S"), "USER IDEA:\nbees\n\nBODY");
+        t.answer("one two three four five six seven eight nine ten");
+        // Every row of the notice after its first is a continuation.
+        let mut all = ViewState::default();
+        let rows: Vec<String> = view(&mut t, &mut all, 30, 40, false, &styles())
+            .iter()
+            .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
+            .collect();
+        let notice = all
+            .notices
+            .first()
+            .copied()
+            .expect("the notice wraps at 30");
+        let tails: Vec<&String> = rows[notice.0 + 1..notice.1].iter().collect();
+        assert!(!tails.is_empty());
+        for height in 1..12 {
+            let mut v = ViewState::default();
+            let lines = view(&mut t, &mut v, 30, height, false, &styles());
+            let first: String = lines
+                .first()
+                .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
+                .unwrap_or_default();
+            assert!(
+                !tails.contains(&&first),
+                "height {height} opened mid-notice on {first:?}"
+            );
+            // Scrolling up and down never lands inside it either.
+            for _ in 0..30 {
+                v.up(1);
+                assert!(v.inside(v.top).is_none(), "up landed in the notice");
+            }
+            for _ in 0..30 {
+                v.down(1);
+                assert!(v.inside(v.top).is_none(), "down landed in the notice");
+            }
+        }
+    }
 }

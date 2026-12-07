@@ -258,6 +258,11 @@ fn a_five_attacker_battle_reads_clearly_at_80x24_and_160x45() {
         for want in wanted {
             assert!(t.contains(want), "{w}x{h}: {want}\n{t}");
         }
+        assert!(
+            t.contains(" of 5 attackers done · ") && t.contains("finding"),
+            "{w}x{h}: the counter names its units\n{t}"
+        );
+        assert!(!t.contains(" strike"), "{w}x{h}: no mixed units");
         let _ = render(&mut app, 6900, w, h);
         let _ = render(&mut app, 7000, w, h);
         assert_eq!(
