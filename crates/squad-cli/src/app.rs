@@ -408,9 +408,9 @@ impl App {
         self.fx.active()
             || self.look.level != FxLevel::Off
                 && (self.busy()
-                || matches!(self.screen, Screen::Pricing(_))
-                || (matches!(self.screen, Screen::Idea | Screen::Menu)
-                    && self.clock < Duration::from_millis(1400)))
+                    || matches!(self.screen, Screen::Pricing(_))
+                    || (matches!(self.screen, Screen::Idea | Screen::Menu)
+                        && self.clock < Duration::from_millis(1400)))
     }
 
     pub fn update(&mut self, msg: Msg) {
@@ -510,9 +510,9 @@ impl App {
                 let label = self.tab_label(i).0;
                 let name = label.split_once(' ').map_or(label.as_str(), |(_, n)| n);
                 let found = (from..cells.len()).find(|&s| {
-                    name.chars().enumerate().all(|(k, ch)| {
-                        cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch))
-                    })
+                    name.chars()
+                        .enumerate()
+                        .all(|(k, ch)| cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch)))
                 });
                 at.chips.push(found.map(|s| {
                     from = s + name.chars().count();

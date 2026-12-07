@@ -5,7 +5,7 @@ use ratatui::{buffer::Buffer, layout::Rect};
 use squad::{
     app::{App, Look, Msg, Screen},
     config::Member,
-    engine::{Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv, Findings},
+    engine::{Cmd, CombineEv, Ev, Findings, Kind, MemberEv, RuleEv},
     money::{Cost, Quote, QuoteLine},
 };
 use squad_ui::fx::{ColorTier, FxLevel, ThemeMode};
@@ -120,7 +120,13 @@ fn assert_allowed(changes: &[(u16, u16, String, String)], what: &str) {
     for (x, y, was, now) in changes {
         let banner = *y == 0 && was == "─";
         let spark = was == " " && matches!(now.as_str(), "*" | "+" | "." | "#" | "x");
-        assert!(banner || spark, "{what}: {was:?} became {now:?} at ({x},{y})");
+        // The live "elapsed" counter ticks with the clock; that is the screen, not the cue.
+        let ticking =
+            was.chars().all(|c| c.is_ascii_digit()) && now.chars().all(|c| c.is_ascii_digit());
+        assert!(
+            banner || spark || ticking,
+            "{what}: {was:?} became {now:?} at ({x},{y})"
+        );
     }
 }
 
@@ -213,7 +219,11 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         })));
         let _ = at(&mut app, 30_000);
         let cued = at(&mut app, 30_000 + 400);
-        assert!(row(&cued, 0).contains("Ultimate PRD ready"), "{name}: {}", row(&cued, 0));
+        assert!(
+            row(&cued, 0).contains("Ultimate PRD ready"),
+            "{name}: {}",
+            row(&cued, 0)
+        );
         assert!(rows(&cued).iter().any(|r| r.contains("The final word")));
         let later = at(&mut app, 32_000);
         assert!(!row(&later, 0).contains("Ultimate PRD ready"));
@@ -233,7 +243,11 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         app.update(key(KeyCode::Enter));
         let _ = at(&mut app, 40_000);
         let cued = at(&mut app, 40_000 + 400);
-        assert!(row(&cued, 0).contains("Blow it up started"), "{name}: {}", row(&cued, 0));
+        assert!(
+            row(&cued, 0).contains("Blow it up started"),
+            "{name}: {}",
+            row(&cued, 0)
+        );
         let early = at(&mut app, 40_100);
         let after = at(&mut app, 42_000);
         assert_allowed(&glyph_changes(&after, &early), &format!("{name} blow"));
@@ -253,9 +267,16 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         })));
         let _ = at(&mut app, 50_000);
         let cued = at(&mut app, 50_000 + 400);
-        assert!(row(&cued, 0).contains("v2 ready"), "{name}: {}", row(&cued, 0));
+        assert!(
+            row(&cued, 0).contains("v2 ready"),
+            "{name}: {}",
+            row(&cued, 0)
+        );
         let _ = at(&mut app, 52_000);
-        assert!(!app.animating() || level != FxLevel::Off, "{name}: all cues ended");
+        assert!(
+            !app.animating() || level != FxLevel::Off,
+            "{name}: all cues ended"
+        );
     }
 }
 
@@ -271,7 +292,9 @@ fn reduced_motion_cue_is_static_and_mono_uses_no_colour() {
     assert_eq!(a, b, "static cue: identical frames");
     assert!(row(&a, 0).contains("All drafts in, ready to combine"));
     assert!(
-        a.content.iter().all(|c| matches!(c.fg, ratatui::style::Color::Reset)),
+        a.content
+            .iter()
+            .all(|c| matches!(c.fg, ratatui::style::Color::Reset)),
         "mono has no colour"
     );
 }

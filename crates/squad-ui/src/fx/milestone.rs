@@ -214,7 +214,8 @@ impl MilestoneFx {
         }
         let free = Free::new(buf, at);
         for run in self.running.clone() {
-            let t = now.saturating_sub(run.start).as_secs_f32() / run.milestone.duration().as_secs_f32();
+            let t = now.saturating_sub(run.start).as_secs_f32()
+                / run.milestone.duration().as_secs_f32();
             let ctx = Frame {
                 cues,
                 at,
@@ -346,7 +347,10 @@ fn blank(symbol: &str) -> bool {
     symbol == " "
 }
 fn is_border(symbol: &str) -> bool {
-    !symbol.is_empty() && symbol.chars().all(|c| ('\u{2500}'..='\u{257f}').contains(&c))
+    !symbol.is_empty()
+        && symbol
+            .chars()
+            .all(|c| ('\u{2500}'..='\u{257f}').contains(&c))
 }
 
 struct Frame<'a> {
@@ -359,7 +363,11 @@ struct Frame<'a> {
 impl Frame<'_> {
     fn paint(&self, color: Color, extra: Modifier) -> Style {
         let style = Style::default().add_modifier(extra);
-        if self.cues.color { style.fg(color) } else { style }
+        if self.cues.color {
+            style.fg(color)
+        } else {
+            style
+        }
     }
 
     fn draw(&self, milestone: Milestone, free: &Free, buf: &mut Buffer) {
@@ -523,7 +531,9 @@ impl Frame<'_> {
             let x = (from + (target - from) * travel).round() as u16;
             for y in [row.saturating_sub(1), row] {
                 if free.allows(buf, x, y) {
-                    buf[(x, y)].set_char('.').set_style(self.paint(c.accent, Modifier::BOLD));
+                    buf[(x, y)]
+                        .set_char('.')
+                        .set_style(self.paint(c.accent, Modifier::BOLD));
                     break;
                 }
             }
@@ -573,7 +583,12 @@ mod tests {
             chips.push(Some(Rect::new(x, 3, w, 1)));
             x += w + 1;
         }
-        buf.set_string(2, 5, "The user needs this line of the PRD to stay", Style::default());
+        buf.set_string(
+            2,
+            5,
+            "The user needs this line of the PRD to stay",
+            Style::default(),
+        );
         (
             buf,
             Targets {
@@ -629,7 +644,11 @@ mod tests {
                 frames.insert(format!("{b:?}"));
                 now += ms(33);
             }
-            assert!(frames.len() > 2, "{m:?} animates ({} distinct frames)", frames.len());
+            assert!(
+                frames.len() > 2,
+                "{m:?} animates ({} distinct frames)",
+                frames.len()
+            );
             let (mut end, _) = screen();
             fx.draw(ms(500) + m.duration(), &cues(Motion::Full), &at, &mut end);
             assert_eq!(end, clean, "{m:?} leaves the screen as it found it");
@@ -667,9 +686,7 @@ mod tests {
         for m in ALL {
             let (buf, _) = run(m, Motion::Still, 100);
             assert!(
-                buf.content
-                    .iter()
-                    .all(|c| matches!(c.fg, Color::Reset)),
+                buf.content.iter().all(|c| matches!(c.fg, Color::Reset)),
                 "{m:?} set a colour"
             );
         }
@@ -691,9 +708,18 @@ mod tests {
                             // Only the top border may change a glyph, and only a dash into a letter.
                             let banner = y == 0 && b == "─";
                             // Particles go only into blank cells, never on the PRD line.
-                            let spark = b == " " && y != 5 && matches!(a, "*" | "+" | "." | "#" | "x");
-                            assert!(banner || spark, "{m:?}/{motion:?}@{at}ms: {a:?} over {b:?} at ({x},{y})");
-                            assert!(!spark || motion == Motion::Full || (m == Milestone::CombineStart && motion == Motion::Lite), "{m:?}/{motion:?} wrote a particle");
+                            let spark =
+                                b == " " && y != 5 && matches!(a, "*" | "+" | "." | "#" | "x");
+                            assert!(
+                                banner || spark,
+                                "{m:?}/{motion:?}@{at}ms: {a:?} over {b:?} at ({x},{y})"
+                            );
+                            assert!(
+                                !spark
+                                    || motion == Motion::Full
+                                    || (m == Milestone::CombineStart && motion == Motion::Lite),
+                                "{m:?}/{motion:?} wrote a particle"
+                            );
                         }
                     }
                 }
@@ -726,7 +752,10 @@ mod tests {
         fx.trigger(Milestone::AllDone);
         fx.draw(ms(0), &cues(Motion::Still), &at, &mut buf);
         let top: String = (0..24).map(|x| buf[(x, 0)].symbol().to_owned()).collect();
-        assert!(top.contains("Drafts in") && !top.contains("ready to combine"), "{top}");
+        assert!(
+            top.contains("Drafts in") && !top.contains("ready to combine"),
+            "{top}"
+        );
     }
 
     #[test]
@@ -734,9 +763,7 @@ mod tests {
         let (clean, _) = screen();
         let (buf, _) = run(Milestone::WriterLands(1), Motion::Full, 0);
         let chip = Rect::new(11 + 10 + 1, 3, 8, 1);
-        let changed: Vec<u16> = (0..70)
-            .filter(|&x| buf[(x, 3)] != clean[(x, 3)])
-            .collect();
+        let changed: Vec<u16> = (0..70).filter(|&x| buf[(x, 3)] != clean[(x, 3)]).collect();
         assert!(!changed.is_empty());
         assert!(
             changed.iter().all(|x| *x >= chip.x && *x < chip.right()),
