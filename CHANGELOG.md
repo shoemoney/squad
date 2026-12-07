@@ -15,6 +15,11 @@ All notable changes to Squad will be documented in this file, following
 - **MCP robustness.** A receipt is checked and marked used under one lock; the active-run count is re-checked when a run is pushed; the engine session fails after ten minutes without any event, freeing its slot; a cancelled run drains the engine's last events so in-flight spend is counted.
 - **One-hour prompt cache on Anthropic.** The code pack is sent with `cache_control: {"type":"ephemeral","ttl":"1h"}` for `anthropic/` models (OpenRouter documents the 1-hour TTL for Claude only; Gemini keeps a fixed 5 minutes and has no TTL setting). The worst case prices the pack write at 2x the input price (the 1-hour premium), other models are unchanged, and the "with caching, likely" figure treats a pack as warm for an hour on Anthropic and five minutes elsewhere.
 - **A skip before dispatch costs $0.** `stream_chat_flagged` sets a flag just before the HTTP request is first polled; a writer skipped before that settles as not sent, one skipped after stays counted at its worst case.
+- **Holds settle on their own day.** The ledger remembers which day each hold was taken on, so a hold from before midnight settled after a new day's reserve no longer lowers the new day's total.
+- **A swap estimate changes nothing.** Estimating with `fit: "swap"` prices the proposed swap (and the worse of that and the original) but puts the session's swaps back, so the real run swaps only if the real PRDs need it.
+- **The estimate stand-in matches real PRDs.** A 64,000-token PRD is sized at four characters per token (the real markdown rate), so real combine quotes cannot exceed the quoted worst case.
+- **Storage errors say so.** A corrupt or unwritable `spend.json` shows "cannot save its daily spending record", not a made-up "$18446744073709.55 already counted today"; `spend.json` is synced to disk before the rename.
+- **A cancelled run says when spend may continue** if its 60-second drain ended with the engine still sending events.
 
 ### Fixed
 

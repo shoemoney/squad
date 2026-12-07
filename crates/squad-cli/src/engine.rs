@@ -384,6 +384,11 @@ struct PendingCombine {
 /// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
 /// a writer is allowed to produce, so the estimate is a true upper bound.
 const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;
+/// Real markdown runs about four characters per token, so a PRD that fills a writer's output
+/// allowance is about this many characters long, and the prompt counter (three characters per
+/// token) counts it as ~1.33x that many tokens. The estimate stand-ins use the same size, so the
+/// counting of a real stage for any PRD within the allowance cannot exceed the estimate.
+const PRD_CHARS_PER_TOKEN: usize = 4;
 /// Output ceiling for the combine: the leader writes analysis, master PRD and audit in one answer.
 const COMBINE_MAX_OUTPUT_TOKENS: u64 = 128_000;
 struct PendingBlow {
@@ -579,9 +584,8 @@ pub fn spawn_tuned(
                             } else if let Some(prepared) = combine.take()
                                 && let Some(dir) = &dir
                             {
-                                    let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                                    let reserve = shared.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
                                         l.reserve(prepared.plan.max_micros, money::usd_up(shared.cfg.daily_max_usd))
-                                            .map_err(|_| ())
                                     });
                                     match reserve {
                                         Ok(()) => {
@@ -591,25 +595,24 @@ pub fn spawn_tuned(
                                             let ult = ult_tx.clone();
                                             tokio::spawn(async move { s.run_combine(prepared, dir, idea, ult).await });
                                         }
-                                        Err(()) => {
-                                            let message = shared.cap_message(prepared.plan.max_micros);
+                                        Err(refusal) => {
+                                            let message = refusal.to_string();
                                             let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                         }
                                     }
                             } else if let Some(prepared) = blow.take()
                                 && let Some(dir) = &dir
                             {
-                                let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                                let reserve = shared.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
                                     l.reserve(prepared.total, money::usd_up(shared.cfg.daily_max_usd))
-                                        .map_err(|_| ())
                                 });
                                 match reserve {
                                     Ok(()) => {
                                         let (s, dir) = (shared.clone(), dir.clone());
                                         tokio::spawn(async move { s.run_blow(prepared, dir).await });
                                     }
-                                    Err(()) => {
-                                        let message = shared.cap_message(prepared.total);
+                                    Err(refusal) => {
+                                        let message = refusal.to_string();
                                         let _ = shared.tx.send(Ev::Failed { kind: Kind::Blow, message });
                                     }
                                 }
@@ -617,9 +620,8 @@ pub fn spawn_tuned(
                                 && let Some(dir) = &dir
                             {
                                 let index = prepared.run.index;
-                                let reserve = shared.ledger.lock().map_err(|_| ()).and_then(|mut l| {
+                                let reserve = shared.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
                                     l.reserve(prepared.total, money::usd_up(shared.cfg.daily_max_usd))
-                                        .map_err(|_| ())
                                 });
                                 match reserve {
                                     Ok(()) => {
@@ -630,8 +632,8 @@ pub fn spawn_tuned(
                                             s.run_member(prepared.run, system, user, dir, done, "Retry").await
                                         });
                                     }
-                                    Err(()) => {
-                                        let message = shared.cap_message(prepared.total);
+                                    Err(refusal) => {
+                                        let message = refusal.to_string();
                                         let _ = shared.tx.send(Ev::Failed { kind: Kind::Retry(index), message });
                                     }
                                 }
@@ -1175,15 +1177,6 @@ impl Shared {
     pub(crate) fn cap(&self) -> Micros {
         money::usd_up(self.cfg.daily_max_usd)
     }
-    pub(crate) fn cap_message(&self, needs: Micros) -> String {
-        let spent = self.ledger.lock().map(|l| l.spent()).unwrap_or(0);
-        money::Refusal::DailyCap {
-            spent,
-            cap: self.cap(),
-            needs,
-        }
-        .to_string()
-    }
 
     async fn quote_members(
         &self,
@@ -1349,7 +1342,7 @@ impl Shared {
 
     /// Worst case for a repair: a PRD that fills the whole output allowance, read back in.
     fn repair_plan(&self, catalog: &Catalog) -> Option<CallPlan> {
-        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * 3 + 4000;
+        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
         catalog
             .priced(&self.cfg.format_model)
             .ok()
@@ -1596,14 +1589,11 @@ impl Shared {
         for (si, step) in steps.iter().enumerate() {
             for attempt in 1..=ATTEMPTS {
                 if !(prepaid && si == 0 && attempt == 1) {
-                    let reserved = self.ledger.lock().map_err(|_| ()).and_then(|mut l| {
-                        l.reserve(step.plan.max_micros, self.cap()).map_err(|_| ())
+                    let reserved = self.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
+                        l.reserve(step.plan.max_micros, self.cap())
                     });
-                    if reserved.is_err() {
-                        errors.push(format!(
-                            "Retrying stopped. {}",
-                            self.cap_message(step.plan.max_micros)
-                        ));
+                    if let Err(refusal) = reserved {
+                        errors.push(format!("Retrying stopped. {refusal}"));
                         return Chain::failed(errors, cost);
                     }
                 }
@@ -1970,7 +1960,56 @@ impl Shared {
         with_blow: bool,
         swap: bool,
     ) -> Result<(Micros, Micros, Vec<(String, String)>), String> {
-        let text = "x".repeat(ESTIMATE_PRD_TOKENS * 3);
+        // The estimate prices a proposed swap, it never puts one into effect: the session's
+        // swaps and the proposal are put back whatever happens, and the real stage swaps (or
+        // asks) from the real PRDs.
+        let swaps = self.swaps.lock().map(|s| s.clone()).unwrap_or_default();
+        let proposed = self.proposed.lock().map(|p| p.clone()).unwrap_or_default();
+        let result = self.estimate_inner(idea, with_blow, swap).await;
+        let restore = || {
+            if let Ok(mut s) = self.swaps.lock() {
+                *s = swaps.clone();
+            }
+            if let Ok(mut p) = self.proposed.lock() {
+                *p = proposed.clone();
+            }
+        };
+        restore();
+        let (mut combine, mut blow, swapped) = result?;
+        if !swapped.is_empty() {
+            // The real stage may not need the swap, so the bound is the worse of the two.
+            if let Ok((q, _)) = self.quote_combine(idea, self.stand_ins(), true).await {
+                combine = combine.max(q.total());
+            }
+            if with_blow
+                && let Ok((q, _, _)) = self.quote_blow(idea, &self.stand_in_ultimate(), true).await
+            {
+                blow = blow.max(q.total());
+            }
+            restore();
+        }
+        Ok((combine, blow, swapped))
+    }
+
+    fn stand_ins(&self) -> Vec<(String, String)> {
+        let text = "x".repeat(ESTIMATE_PRD_TOKENS * PRD_CHARS_PER_TOKEN);
+        self.cfg
+            .members
+            .iter()
+            .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
+            .collect()
+    }
+    fn stand_in_ultimate(&self) -> String {
+        "x".repeat(COMBINE_MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN)
+    }
+
+    async fn estimate_inner(
+        &self,
+        idea: &str,
+        with_blow: bool,
+        swap: bool,
+    ) -> Result<(Micros, Micros, Vec<(String, String)>), String> {
+        let text = "x".repeat(ESTIMATE_PRD_TOKENS * PRD_CHARS_PER_TOKEN);
         let finished: Vec<(String, String)> = self
             .cfg
             .members
@@ -2008,7 +2047,7 @@ impl Shared {
         let mut blow_done = false;
         if with_blow {
             // The Ultimate PRD can be as long as the combine's whole output.
-            let ultimate = "x".repeat(COMBINE_MAX_OUTPUT_TOKENS as usize * 3);
+            let ultimate = "x".repeat(COMBINE_MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN);
             for _ in 0..3 {
                 match self.quote_blow(idea, &ultimate, !swap).await {
                     Ok((q, _, _)) => {

@@ -240,8 +240,11 @@ impl std::fmt::Display for Refusal {
 #[derive(Debug)]
 pub struct Ledger {
     path: Option<PathBuf>,
-    /// The day of the last reserve: a settle applies to that day's record only.
+    /// The day of the last reserve (in-memory ledgers reset their total when it changes).
     day: String,
+    /// Held-but-unsettled micros per day this process reserved: a settle is matched to the
+    /// day its hold was taken on and applies to that day's record only.
+    holds: std::collections::BTreeMap<String, Micros>,
     /// In-memory ledgers only (no path).
     spent: Micros,
     day_override: Option<String>,
@@ -271,6 +274,7 @@ impl Ledger {
         Self {
             path: Some(data_dir.join("spend.json")),
             day: Self::today(),
+            holds: Default::default(),
             spent: 0,
             day_override: None,
         }
@@ -280,6 +284,7 @@ impl Ledger {
         Self {
             path: None,
             day: Self::today(),
+            holds: Default::default(),
             spent: 0,
             day_override: None,
         }
@@ -349,7 +354,11 @@ impl Ledger {
         if total != before || !path.exists() {
             let text = serde_json::json!({"day": now, "micros": total}).to_string();
             let temp = path.with_extension(format!("tmp{}", std::process::id()));
-            std::fs::write(&temp, text)
+            std::fs::File::create(&temp)
+                .and_then(|mut f| {
+                    std::io::Write::write_all(&mut f, text.as_bytes())?;
+                    f.sync_all()
+                })
                 .and_then(|()| std::fs::rename(&temp, &path))
                 .map_err(|_| {
                     let _ = std::fs::remove_file(&temp);
@@ -374,14 +383,34 @@ impl Ledger {
             }
             Ok((spent + micros, ()))
         })?;
-        self.day = self.now();
+        let day = self.now();
+        *self.holds.entry(day.clone()).or_default() += micros;
+        self.day = day;
         Ok(())
+    }
+    /// The day a hold of `held` was taken on: the oldest day with that much still outstanding,
+    /// else the oldest day with anything outstanding, else today.
+    fn take_hold(&mut self, held: Micros) -> String {
+        let day = self
+            .holds
+            .iter()
+            .find(|(_, m)| **m >= held && **m > 0)
+            .or_else(|| self.holds.iter().find(|(_, m)| **m > 0))
+            .map(|(d, _)| d.clone())
+            .unwrap_or_else(|| self.now());
+        if let Some(m) = self.holds.get_mut(&day) {
+            *m = m.saturating_sub(held);
+            if *m == 0 {
+                self.holds.remove(&day);
+            }
+        }
+        day
     }
     /// Replace a held bound with what was actually billed (or keep the bound). A failed write
     /// leaves the file at the held bound: it overcounts, never undercounts. A hold taken on an
     /// earlier day belongs to that day's record, so it does not touch today's total.
     pub fn settle(&mut self, held: Micros, actual: Micros) {
-        let hold_day = self.day.clone();
+        let hold_day = self.take_hold(held);
         let _ = self.locked(|today, spent| {
             if hold_day != today {
                 return Ok((spent, ()));
@@ -693,6 +722,21 @@ mod tests {
         ledger.reserve(900_000, 1_000_000).unwrap();
         assert_eq!(ledger.spent(), 900_000);
         assert_eq!(file_micros(dir.path()), 900_000);
+    }
+
+    #[test]
+    fn overlapping_holds_straddling_midnight_settle_against_their_own_days() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut ledger = Ledger::open(dir.path());
+        ledger.set_day("2030-01-01");
+        ledger.reserve(400_000, 1_000_000).unwrap(); // hold A, day 1
+        ledger.set_day("2030-01-02");
+        ledger.reserve(500_000, 1_000_000).unwrap(); // hold B, day 2
+        ledger.settle(400_000, 100_000); // A settles on day 1, day 2 untouched
+        assert_eq!(ledger.spent(), 500_000);
+        ledger.settle(500_000, 200_000); // B settles on day 2
+        assert_eq!(ledger.spent(), 200_000);
+        assert_eq!(file_micros(dir.path()), 200_000);
     }
 
     #[test]

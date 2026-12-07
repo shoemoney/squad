@@ -796,3 +796,42 @@ async fn plan_my_idea_never_carries_a_pack_even_after_a_code_run() {
         assert_eq!(body["messages"][0]["content"], prompts::system_message());
     }
 }
+
+#[tokio::test]
+async fn an_estimate_with_swap_never_changes_the_models_the_real_run_uses() {
+    let server = OfflineServer::start(&ids()).await;
+    // The leader's window is too small for six imaginary 64k-token PRDs, big enough for real ones.
+    priced_listing(&server, |id, entry| {
+        if id == LEADER {
+            entry["context_length"] = json!(450_000);
+            entry["top_provider"]["context_length"] = json!(450_000);
+        }
+    });
+    review_server(&server);
+    let (_tmp, root) = repo(0, 0);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.cmd
+        .send(Cmd::Estimate {
+            blow: true,
+            swap: true,
+        })
+        .unwrap();
+    let events = rig
+        .until(|e| matches!(e, Ev::Estimate { .. } | Ev::Failed { .. }))
+        .await;
+    let Some(Ev::Estimate { swapped, .. }) = events.last() else {
+        panic!("estimate failed: {:?}", events.last().map(|_| "failed"));
+    };
+    assert!(!swapped.is_empty(), "the estimate proposes a swap for the leader");
+    rig.writers(6).await;
+    rig.combine().await;
+    assert!(
+        server.chat_requests(LEADER) >= 1,
+        "the real combine kept the leader the real PRDs fit"
+    );
+    for (_, to) in swapped {
+        assert_eq!(server.chat_requests(to), 0, "{to} was never used");
+    }
+}

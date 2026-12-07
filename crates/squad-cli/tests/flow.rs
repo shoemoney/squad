@@ -2051,3 +2051,84 @@ async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
     assert!(flag.load(Ordering::SeqCst));
     assert!(matches!(result, Err(e) if e.sent == Sent::Unknown));
 }
+
+#[tokio::test]
+async fn a_corrupt_spend_file_shows_the_storage_message_not_a_nonsense_cap() {
+    let server = OfflineServer::start(&ids()).await;
+    let data = tempfile::tempdir().unwrap();
+    let (cwd, path) = temp_cwd();
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(data.path())));
+    let (cmd, mut ev) = engine::spawn_tuned(
+        config(&server, &[]),
+        path,
+        ledger,
+        engine::Tuning {
+            retry_wait: Duration::from_millis(10),
+        },
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit(IDEA.into())).unwrap();
+    loop {
+        let e = tokio::time::timeout(Duration::from_secs(20), ev.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        if matches!(e, Ev::Quote { .. }) {
+            break;
+        }
+    }
+    std::fs::write(data.path().join("spend.json"), "not json").unwrap();
+    cmd.send(Cmd::Approve).unwrap();
+    let message = loop {
+        let e = tokio::time::timeout(Duration::from_secs(20), ev.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        if let Ev::Failed { message, .. } = e {
+            break message;
+        }
+    };
+    assert!(message.contains("cannot save its daily spending record"), "{message}");
+    assert!(!message.contains("already counted"), "{message}");
+    assert!(server.chat_bodies().is_empty());
+    drop(cwd);
+}
+
+#[tokio::test]
+async fn the_estimate_bounds_the_real_combine_quote_for_full_length_prds() {
+    let server = OfflineServer::start(&ids()).await;
+    // 256,000 characters is a 64,000-token PRD at four characters per token.
+    let big = full_prd("Big", 256_000 / 5);
+    for (_, model) in MODELS {
+        server.behave(model, Reply::Text(big.clone()), 0, Some(0.01));
+    }
+    server.behave(LEADER, Reply::Text(full_prd("Ultimate", 130)), 0, Some(0.05));
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd
+        .send(Cmd::Estimate {
+            blow: false,
+            swap: false,
+        })
+        .unwrap();
+    let estimate = loop {
+        match rig.next().await {
+            Ev::Estimate { combine, .. } => break combine,
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    };
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let real = loop {
+        if let Ev::Quote {
+            kind: Kind::Combine,
+            quote,
+            ..
+        } = rig.next().await
+        {
+            break quote.total();
+        }
+    };
+    assert!(real <= estimate, "real worst case {real} passed the estimate {estimate}");
+}

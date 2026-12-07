@@ -261,10 +261,10 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                     let held = shared
                         .ledger
                         .lock()
-                        .map_err(|_| ())
-                        .and_then(|mut l| l.reserve(need, shared.cap()).map_err(|_| ()));
-                    if held.is_err() {
-                        emit_id(&shared, id, DebateEv::Failed(shared.cap_message(need)));
+                        .map_err(|_| crate::money::Refusal::Storage)
+                        .and_then(|mut l| l.reserve(need, shared.cap()));
+                    if let Err(refusal) = held {
+                        emit_id(&shared, id, DebateEv::Failed(refusal.to_string()));
                         continue;
                     }
                     let pool = Arc::new(Mutex::new(need));

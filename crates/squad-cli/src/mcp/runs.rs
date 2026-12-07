@@ -401,11 +401,13 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
                 s.send(Cmd::SkipMember(i));
             }
             s.send(Cmd::Decline);
-            drain_after_cancel(&run, &mut s, &plan, &mut found).await;
-            (
-                Status::Cancelled,
-                Some("Cancelled by the client.".to_owned()),
-            )
+            let capped = drain_after_cancel(&run, &mut s, &plan, &mut found).await;
+            let note = if capped {
+                "Cancelled by the client. The engine was still sending events when the 60-second wait ended, so spend may continue and the cost shown may be incomplete."
+            } else {
+                "Cancelled by the client."
+            };
+            (Status::Cancelled, Some(note.to_owned()))
         }
         Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
     };
@@ -417,13 +419,13 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
 
 /// After a cancel the engine is still settling calls that were already out. Read its events until
 /// it has been quiet for a few seconds, so what those calls cost is counted before the run ends.
-async fn drain_after_cancel(run: &RunHandle, s: &mut Session, plan: &PrdDrive, found: &mut Found) {
+async fn drain_after_cancel(run: &RunHandle, s: &mut Session, plan: &PrdDrive, found: &mut Found) -> bool {
     let n = plan.cfg.members.len();
     let end = tokio::time::Instant::now() + Duration::from_secs(60);
     while tokio::time::Instant::now() < end {
         let ev = match tokio::time::timeout(Duration::from_secs(4), s.ev.recv()).await {
             Ok(Some(ev)) => ev,
-            _ => break,
+            _ => return false,
         };
         match ev {
             Ev::Member(i, MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. })
@@ -455,6 +457,7 @@ async fn drain_after_cancel(run: &RunHandle, s: &mut Session, plan: &PrdDrive, f
             _ => {}
         }
     }
+    true
 }
 
 fn over_budget(run: &RunHandle, stage: &str, need: Micros) -> Result<(), Stop> {
