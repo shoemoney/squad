@@ -132,7 +132,10 @@ pub fn refuse_metadata_host(url: &str) -> Result<(), String> {
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
     let host = match authority.strip_prefix('[') {
         Some(v6) => v6.split(']').next().unwrap_or("").to_owned(),
-        None => authority.rsplit_once(':').map_or(authority, |(h, _)| h).to_owned(),
+        None => authority
+            .rsplit_once(':')
+            .map_or(authority, |(h, _)| h)
+            .to_owned(),
     }
     .to_ascii_lowercase();
     let metadata = host.starts_with("169.254.")
@@ -342,12 +345,20 @@ impl Evidence {
         let mut shots = Vec::new();
         for spec in &SHOTS {
             let bytes = std::fs::read(dir.join(spec.file)).map_err(|_| {
-                format!("The saved screenshot {} is missing. Take the review again.", spec.file)
+                format!(
+                    "The saved screenshot {} is missing. Take the review again.",
+                    spec.file
+                )
             })?;
             let line = hashes
                 .lines()
                 .find(|l| l.split("  ").nth(1) == Some(spec.file))
-                .ok_or_else(|| format!("No checksum was saved for {}. Take the review again.", spec.file))?;
+                .ok_or_else(|| {
+                    format!(
+                        "No checksum was saved for {}. Take the review again.",
+                        spec.file
+                    )
+                })?;
             let mut parts = line.split("  ");
             if parts.next() != Some(sha_hex(&bytes).as_str()) {
                 return Err(format!(
@@ -468,7 +479,10 @@ fn take_all(chrome: &Path, url: &str, scratch: &Path) -> Result<Evidence, String
 fn load_failure(log: &str) -> Option<String> {
     log.lines()
         .filter(|l| !l.contains("CONSOLE"))
-        .find_map(|l| l.split_once("Page load failed:").map(|(_, rest)| rest.trim()))
+        .find_map(|l| {
+            l.split_once("Page load failed:")
+                .map(|(_, rest)| rest.trim())
+        })
         .map(|code| {
             code.split_whitespace()
                 .next()
@@ -868,7 +882,12 @@ printf '\x89PNG\r\n\x1a\n' > "$f"
 if [ -n "$half" ]; then head -c 1000 /dev/zero >> "$f"; else head -c 4000000 /dev/zero >> "$f"; fi"#,
         );
         let evidence = capture(&big, "http://localhost:3000/").unwrap();
-        assert!(evidence.shots.iter().all(|s| s.scaled && s.bytes.len() < MAX_SHOT_BYTES));
+        assert!(
+            evidence
+                .shots
+                .iter()
+                .all(|s| s.scaled && s.bytes.len() < MAX_SHOT_BYTES)
+        );
         assert!(evidence.index_text().contains("half scale"));
         let huge = fake_chrome(
             dir.path(),
@@ -876,7 +895,10 @@ if [ -n "$half" ]; then head -c 1000 /dev/zero >> "$f"; else head -c 4000000 /de
 printf '\x89PNG\r\n\x1a\n' > "$f"; head -c 4000000 /dev/zero >> "$f""#,
         );
         let err = capture(&huge, "http://localhost:3000/").unwrap_err();
-        assert!(err.contains("even at half size") && err.contains("Nothing was sent"), "{err}");
+        assert!(
+            err.contains("even at half size") && err.contains("Nothing was sent"),
+            "{err}"
+        );
     }
 
     #[test]
@@ -884,7 +906,10 @@ printf '\x89PNG\r\n\x1a\n' > "$f"; head -c 4000000 /dev/zero >> "$f""#,
         let sub = "[1:2:INFO:CONSOLE(1)] \"Failed to load https://localhost:3000/api net::ERR_CONNECTION_REFUSED\"\n[1:2:ERROR:net] ERR_CERT_AUTHORITY_INVALID cdn localhost";
         assert_eq!(load_failure(sub), None);
         let main = "[1:2:ERROR:headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED";
-        assert_eq!(load_failure(main).as_deref(), Some("net::ERR_CONNECTION_REFUSED"));
+        assert_eq!(
+            load_failure(main).as_deref(),
+            Some("net::ERR_CONNECTION_REFUSED")
+        );
         assert_eq!(load_failure("[CONSOLE] Page load failed: x"), None);
     }
 
@@ -897,7 +922,11 @@ printf '\x89PNG\r\n\x1a\n' > "$f"; head -c 4000000 /dev/zero >> "$f""#,
         ] {
             assert!(refuse_metadata_host(bad).is_err(), "{bad}");
         }
-        for ok in ["http://localhost:3000", "http://192.168.1.5/", "https://example.com"] {
+        for ok in [
+            "http://localhost:3000",
+            "http://192.168.1.5/",
+            "https://example.com",
+        ] {
             assert!(refuse_metadata_host(ok).is_ok(), "{ok}");
         }
     }

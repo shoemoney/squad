@@ -317,7 +317,11 @@ mod tests {
             code_prompt(crate::modes::Mode::Review, Path::new("/r"), plan),
             code_prompt(crate::modes::Mode::Feature, Path::new("/r"), plan),
             code_prompt(crate::modes::Mode::Design, Path::new("/r"), plan),
-            code_prompt(crate::modes::Mode::Design, Path::new("https://example.com"), plan),
+            code_prompt(
+                crate::modes::Mode::Design,
+                Path::new("https://example.com"),
+                plan,
+            ),
         ] {
             assert!(!text.contains("never stop to ask"));
             assert!(text.contains("wait for my approval"));
