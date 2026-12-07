@@ -286,6 +286,8 @@ pub struct Battle {
     pub strikes: usize,
     pub misses: usize,
     pub hits: usize,
+    /// Findings whose quote check threw them away.
+    pub deflects: usize,
     pub leader: Option<String>,
     all_in_done: bool,
     rule_step: usize,
@@ -547,20 +549,23 @@ impl Battle {
         self.cue(now, member, Cut::Miss)
     }
     /// Every attack is in. Said once.
-    pub fn all_in(&mut self, now: Duration, attackers: usize) {
+    pub fn all_in(&mut self, now: Duration, _attackers: usize) {
         if self.all_in_done {
             return;
         }
         self.all_in_done = true;
-        let who = if attackers == 1 {
-            "1 attacker".to_owned()
+        let deflected = if self.deflects > 0 {
+            format!(" · {} deflected", self.deflects)
         } else {
-            format!("{attackers} attackers")
+            String::new()
         };
         self.push(
             "🔔",
             "*",
-            format!("All strikes landed: {} from {who}", hits_phrase(self.hits)),
+            format!(
+                "All attackers done: {} landed{deflected}",
+                hits_phrase(self.hits)
+            ),
             Tone::Hit,
             now,
         );
@@ -822,6 +827,31 @@ pub struct BattleCues {
     pub gold: Color,
 }
 
+/// Cells that must stay clear of effects: any cell with text within `dx` columns and one
+/// row of it (`dx == None` blocks the whole row band), computed once per frame from the
+/// finished screen so a spark never sits against or between lines of text.
+fn guard_grid(buf: &Buffer, region: Rect, dx: Option<u16>) -> Vec<bool> {
+    let (w, h) = (usize::from(region.width), usize::from(region.height));
+    let text = |x: usize, y: usize| buf[(region.x + x as u16, region.y + y as u16)].symbol() != " ";
+    let mut grid = vec![false; w * h];
+    for y in 0..h {
+        let band = (y.saturating_sub(1)..=(y + 1).min(h - 1)).collect::<Vec<_>>();
+        let whole_row = dx.is_none() && band.iter().any(|&r| (0..w).any(|x| text(x, r)));
+        for x in 0..w {
+            let near = match dx {
+                None => whole_row,
+                Some(d) => {
+                    let d = usize::from(d);
+                    band.iter()
+                        .any(|&r| (x.saturating_sub(d)..=(x + d).min(w - 1)).any(|c| text(c, r)))
+                }
+            };
+            grid[y * w + x] = near;
+        }
+    }
+    grid
+}
+
 fn cell_hash(a: u64, b: u64, c: u64) -> u64 {
     mix(a.wrapping_mul(0x9e37_79b1) ^ mix(b.wrapping_mul(0x85eb_ca6b) ^ mix(c)))
 }
@@ -910,12 +940,15 @@ impl Battle {
                     .map_or(region.x, |x| (x + 3).min(region.right()))
             })
             .collect();
+        // Only rows with no text in them or beside them: sparks never sit between lines.
+        let blocked = guard_grid(buf, region, None);
         let free = |buf: &Buffer, x: u16, y: u16| {
             x >= region.x
                 && x < region.right()
                 && y >= region.y
                 && y < region.bottom()
                 && x >= free_from[usize::from(y - region.y)]
+                && !blocked[usize::from(y - region.y) * usize::from(region.width) + usize::from(x - region.x)]
                 && buf[(x, y)].symbol() == " "
         };
         let put = |buf: &mut Buffer, x: u16, y: u16, ch: char, colour: Color| {
@@ -1038,6 +1071,7 @@ impl Battle {
                     .map_or(region.x, |x| (x + 3).min(region.right()))
             })
             .collect();
+        let blocked = guard_grid(buf, region, Some(3));
         let put = |buf: &mut Buffer, x: f32, y: f32, ch: char, colour: Color| {
             if x < f32::from(region.x) || y < f32::from(region.y) {
                 return;
@@ -1046,6 +1080,8 @@ impl Battle {
             if x < region.right()
                 && y < region.bottom()
                 && x >= free_from[usize::from(y - region.y)]
+                && !blocked
+                    [usize::from(y - region.y) * usize::from(region.width) + usize::from(x - region.x)]
                 && buf[(x, y)].symbol() == " "
             {
                 buf[(x, y)].set_char(ch).set_fg(colour);
@@ -1169,6 +1205,7 @@ mod tests {
             "{beat}"
         );
         b.strike(ms(20), 0, "Gemini", 8);
+        b.deflects = 1;
         b.deflected(ms(21), "quote not found in the PRD: \"x\"");
         assert_eq!(
             b.lines().last().unwrap().text,
@@ -1191,10 +1228,13 @@ mod tests {
         let all: Vec<_> = b
             .lines()
             .iter()
-            .filter(|l| l.text.starts_with("All strikes"))
+            .filter(|l| l.text.starts_with("All attackers"))
             .collect();
         assert_eq!(all.len(), 1, "said once");
-        assert_eq!(all[0].text, "All strikes landed: 17 hits from 3 attackers");
+        assert_eq!(
+            all[0].text,
+            "All attackers done: 17 hits landed · 1 deflected"
+        );
         b.leader = Some("Opus".into());
         b.bench(ms(60), 6);
         assert_eq!(b.lines().last().unwrap().text, "Opus takes the bench…");

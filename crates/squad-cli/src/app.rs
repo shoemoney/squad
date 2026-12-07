@@ -253,6 +253,12 @@ struct Decide {
     sel: usize,
 }
 
+/// The cost of a result opened from disk: nothing was saved about it.
+const NOT_RECORDED: Cost = Cost {
+    micros: 0,
+    unknown: true,
+};
+
 /// The staged reveal of the finale is complete this many milliseconds in.
 const FINALE_MS: u128 = 2600;
 
@@ -301,7 +307,7 @@ fn rule_stats(rulings: &str, v1: Option<&str>, v2: Option<&str>) -> RuleStats {
 /// What a decision-panel choice does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DecideAct {
-    Save,
+    Build,
     Blow,
     Read,
     Exit,
@@ -376,6 +382,12 @@ pub struct App {
     finale: bool,
     finale_since: Duration,
     finale_skipped: bool,
+    /// The results came from a folder on disk: no cost was saved with them.
+    from_disk: bool,
+    /// Ask the terminal for a full repaint (effects ended, a label changed under wide glyphs).
+    repaint: bool,
+    /// Whether battle effects were drawn last frame, to repaint once when they stop.
+    fx_was_on: bool,
     finale_flash: Option<Duration>,
     finale_sel: usize,
     finale_minutes: u64,
@@ -448,6 +460,9 @@ impl App {
             finale: false,
             finale_since: Duration::ZERO,
             finale_skipped: false,
+            from_disk: false,
+            repaint: false,
+            fx_was_on: false,
             finale_flash: None,
             finale_sel: 0,
             finale_minutes: 0,
@@ -588,12 +603,23 @@ impl App {
                 self.open_decide(doc);
             }
         }
+        let fx_on = self.battle_live() || self.battle.victory_active(now);
+        if self.fx_was_on && !fx_on {
+            // The last frame with sparks must not stay on the glass.
+            self.repaint = true;
+        }
+        self.fx_was_on = fx_on;
         if self.battle_live() {
             self.battle.full = self.battle_motion() == Motion::Full;
             let active = self.battle_active();
             let cut = self.battle.poll(now, &active);
             self.apply_cut(cut);
         }
+    }
+
+    /// True once when the terminal should be wiped and drawn from scratch.
+    pub fn take_repaint(&mut self) -> bool {
+        std::mem::take(&mut self.repaint)
     }
 
     fn send(&self, cmd: Cmd) {
@@ -741,6 +767,16 @@ impl App {
                 && !self.battle.lines().is_empty()
     }
 
+    /// The tally and the K.O. line as plain text, for readers who get no animation.
+    fn battle_recap(&self) -> Vec<String> {
+        self.battle
+            .lines()
+            .iter()
+            .filter(|l| l.tone == Tone::Win && !l.text.starts_with("v2 ready"))
+            .map(|l| l.plain())
+            .collect()
+    }
+
     fn battle_next(&self) -> String {
         let name = self
             .battle
@@ -806,7 +842,7 @@ impl App {
         if live.height < 9 {
             return (Rect::new(live.x, live.y, live.width, 0), Some(live));
         }
-        let h = (live.height * 6 / 11).clamp(5, 9);
+        let h = (live.height * 2 / 5).clamp(5, 7);
         let top = live.height - h;
         (
             Rect::new(live.x, live.y, live.width, top),
@@ -1186,6 +1222,7 @@ impl App {
                     _ => (crate::prompts::defect_ids('A', &text).len(), Vec::new()),
                 };
                 let cut = self.battle.strike(now, index, &nick, hits);
+                self.battle.deflects += dropped.len();
                 for (_, _, why) in dropped.iter().take(2) {
                     self.battle.deflected(now, why);
                 }
@@ -1518,7 +1555,7 @@ impl App {
                 Some(file) => State::Done {
                     text: file.text.clone(),
                     warning: None,
-                    cost: Cost::default(),
+                    cost: NOT_RECORDED,
                     path: Some(file.path.clone()),
                 },
                 None => State::Failed {
@@ -1531,7 +1568,7 @@ impl App {
             self.combine = CombineState::Done {
                 text: file.text.clone(),
                 warning: None,
-                cost: Cost::default(),
+                cost: NOT_RECORDED,
                 path: file.path.clone(),
             };
         }
@@ -1550,9 +1587,10 @@ impl App {
                     .is_none()
                     .then(|| "An earlier round on this folder kept v1.".to_owned()),
                 warning: None,
-                cost: Cost::default(),
+                cost: NOT_RECORDED,
             };
         }
+        self.from_disk = true;
         self.notice = Some(if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
         } else {
@@ -1581,6 +1619,7 @@ impl App {
         self.combine = CombineState::Idle;
         self.combine_pane = Pane::default();
         self.folder = None;
+        self.from_disk = false;
     }
 
     // ---- keys ----
@@ -1607,7 +1646,8 @@ impl App {
             }
             Screen::Idea => self.key_idea(key),
             Screen::Pricing(_) => {
-                if key.code == KeyCode::Esc {
+                // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
+                if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
                     self.yolo_run = false;
                     self.send(Cmd::Decline);
                     self.screen = Screen::Idea;
@@ -1729,6 +1769,7 @@ impl App {
     fn toggle_yolo(&mut self) {
         self.yolo = !self.yolo;
         self.notice = None;
+        self.repaint = true;
         if let Some(file) = &self.yolo_file
             && let Err(e) = crate::config::save_yolo(file, self.yolo)
         {
@@ -1901,15 +1942,14 @@ impl App {
             KeyCode::Right => self.tab = (self.tab + 1) % count,
             KeyCode::BackTab | KeyCode::Tab => self.tab = (self.tab + count - 1) % count,
             KeyCode::Left => self.tab = (self.tab + count - 1) % count,
+            // One rule everywhere: Enter takes the recommended step of the Next list.
+            // Opening the focused PRD has its own key, `o`.
             KeyCode::Enter => {
-                // The focused tab's own action first (open its PRD, price the combine);
-                // otherwise Enter takes the recommended step of the Next list.
-                if !self.enter_tab()
-                    && let Some(first) = self.next_options().first().map(|o| o.act)
-                {
+                if let Some(first) = self.next_options().first().map(|o| o.act) {
                     self.run_next(first);
                 }
             }
+            KeyCode::Char('o') => self.open_focused(),
             KeyCode::Char(d @ '1'..='9') => {
                 let n = usize::from(d as u8 - b'1');
                 if let Some(act) = self.next_options().get(n).map(|o| o.act) {
@@ -1981,43 +2021,32 @@ impl App {
         }
     }
 
-    /// What Enter does on the focused tab; false only for a member tab with no PRD to open,
-    /// where Enter takes the recommended step of the Next list instead.
-    fn enter_tab(&mut self) -> bool {
+    /// The document the focused tab can open with `o`, if it has one yet.
+    fn focused_doc(&self) -> Option<Doc> {
         if self.tab == self.blow_tab() {
-            match &self.blow {
-                // Done: Enter takes the recommended step of the Next list.
-                BlowState::Done { .. } => false,
-                BlowState::Idle | BlowState::Failed { .. } => {
-                    if self.blow_unlocked() {
-                        self.send(Cmd::PrepareBlow);
-                    } else {
-                        self.notice =
-                            Some("Blow it up unlocks when the Ultimate PRD exists.".into());
-                    }
-                    true
-                }
-                _ => true,
+            if self.v2.is_some() {
+                Some(Doc::V2)
+            } else if self.blow_unlocked() {
+                Some(Doc::Ultimate)
+            } else {
+                None
             }
         } else if self.tab == self.combine_tab() {
-            match &self.combine {
-                CombineState::Done { .. } => false,
-                CombineState::Idle | CombineState::Failed { .. } => {
-                    if self.combine_unlocked() {
-                        self.send(Cmd::PrepareCombine);
-                    }
-                    true
-                }
-                CombineState::Pricing | CombineState::Running { .. } => true,
-            }
-        } else if matches!(
-            self.members.get(self.tab).map(|m| &m.state),
-            Some(State::Done { .. })
-        ) {
-            self.open_reader(Doc::Member(self.tab));
-            true
+            matches!(self.combine, CombineState::Done { .. }).then_some(Doc::Ultimate)
         } else {
-            false
+            matches!(
+                self.members.get(self.tab).map(|m| &m.state),
+                Some(State::Done { .. })
+            )
+            .then_some(Doc::Member(self.tab))
+        }
+    }
+
+    /// `o`: open what is on the focused tab in the reader.
+    fn open_focused(&mut self) {
+        match self.focused_doc() {
+            Some(doc) => self.open_reader(doc),
+            None => self.notice = Some("Nothing to open on this tab yet.".into()),
         }
     }
 
@@ -2042,6 +2071,9 @@ impl App {
         };
         let blow_glyph = if self.look.no_color { "*" } else { "💥" };
         let combine_glyph = if self.look.no_color { "*" } else { "★" };
+        let build_glyph = if self.look.no_color { "*" } else { "📋" };
+        let read_glyph = if self.look.no_color { "*" } else { "📖" };
+        let exit_glyph = if self.look.no_color { "*" } else { "🚪" };
         let any_done = self.first_done().is_some();
         let failed_here = match self.members.get(self.tab) {
             Some(MemberView {
@@ -2080,21 +2112,33 @@ impl App {
         if let BlowState::Done { .. } = self.blow {
             let build = |doc| {
                 opt(
-                    "Save and build it with your coding agent",
+                    &format!("{build_glyph} Build it with your coding agent"),
                     NextAct::Handoff(doc),
                 )
             };
             return if self.v2.is_some() {
-                let mut v = vec![build(Doc::V2), opt("Read v2", NextAct::Read(Doc::V2))];
+                let mut v = vec![
+                    build(Doc::V2),
+                    opt(&format!("{read_glyph} Read v2"), NextAct::Read(Doc::V2)),
+                ];
                 if self.findings.is_some() {
-                    v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
+                    v.push(opt(
+                        &format!("{read_glyph} Read findings"),
+                        NextAct::Read(Doc::Findings),
+                    ));
                 }
-                v.push(opt("Exit (the plans are saved)", NextAct::Quit));
+                v.push(opt(
+                    &format!("{exit_glyph} Exit (the plans are saved)"),
+                    NextAct::Quit,
+                ));
                 v
             } else {
                 let mut v = vec![build(Doc::Ultimate)];
                 if self.findings.is_some() {
-                    v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
+                    v.push(opt(
+                        &format!("{read_glyph} Read findings"),
+                        NextAct::Read(Doc::Findings),
+                    ));
                 }
                 v.push(opt("New plan", NextAct::NewPlan));
                 v
@@ -2110,9 +2154,13 @@ impl App {
             return vec![
                 opt(
                     &format!(
-                        "Keep going with {model} (recommended) · its worst case is already in the price you approved"
+                        "Keep going with {model} · its worst case is already in the price you approved"
                     ),
                     NextAct::Stay,
+                ),
+                opt(
+                    "Skip this writer and continue with the others",
+                    NextAct::Without(self.tab),
                 ),
                 opt(
                     &format!("Watch another writer while {} finishes", member.nick),
@@ -2141,11 +2189,17 @@ impl App {
                     NextAct::Blow,
                 ),
                 opt(
-                    "Save and build it with your coding agent",
+                    &format!("{build_glyph} Build it with your coding agent"),
                     NextAct::Handoff(Doc::Ultimate),
                 ),
-                opt("Read the Ultimate", NextAct::Read(Doc::Ultimate)),
-                opt("Exit (the plan is saved)", NextAct::Quit),
+                opt(
+                    &format!("{read_glyph} Read the Ultimate"),
+                    NextAct::Read(Doc::Ultimate),
+                ),
+                opt(
+                    &format!("{exit_glyph} Exit (the plan is saved)"),
+                    NextAct::Quit,
+                ),
             ];
         }
         if matches!(self.combine, CombineState::Failed { .. }) {
@@ -2226,7 +2280,7 @@ impl App {
                 } else {
                     let nick = self.members[i].member.nick.clone();
                     self.notice = Some(format!(
-                        "Carrying on without {nick}. Combine unlocks when the others finish."
+                        "Not waiting on {nick}. Combine unlocks when the others finish."
                     ));
                     self.run_next(NextAct::WatchOther);
                 }
@@ -2441,7 +2495,7 @@ impl App {
             &[
                 ("Enter", "Get the price"),
                 ("Shift+Enter", "New line"),
-                ("Esc", "Back to menu"),
+                ("Esc", "Back"),
             ],
         );
         if body.height < 4 {
@@ -2500,7 +2554,27 @@ impl App {
             cell.modifier.insert(Modifier::REVERSED);
         }
         self.chrome().breath(buf, input, self.clock, &[]);
-        self.draw_yolo_line(body, buf, "Tab");
+        let hint_y = body.bottom() - 1;
+        let hint_fits = hint_y > input.bottom() + 1;
+        let yolo_body = if hint_fits && body.height >= 12 {
+            Rect::new(body.x, body.y, body.width, body.height - 1)
+        } else {
+            body
+        };
+        self.draw_yolo_line(yolo_body, buf, "Tab");
+        if hint_fits {
+            Paragraph::new(
+                Line::styled(
+                    plain::ellipsize(
+                        "Next: Enter gets the price (nothing is spent yet)",
+                        usize::from(body.width),
+                    ),
+                    theme.chrome(),
+                )
+                .centered(),
+            )
+            .render(Rect::new(body.x, hint_y, body.width, 1), buf);
+        }
         if let Some(notice) = &self.notice {
             let ny = input.bottom() + 1;
             if ny < body.bottom() {
@@ -2518,7 +2592,7 @@ impl App {
             area,
             buf,
             "Squad · Checking prices",
-            &[("Esc", "Cancel")],
+            &[("Enter", "Keep waiting"), ("1-2", "Pick"), ("Esc", "Cancel")],
         );
         let spinner = self
             .look
@@ -2530,7 +2604,13 @@ impl App {
             Kind::Retry(_) => "Pricing the retry…",
             Kind::Blow => "Pricing Blow it up…",
         };
-        Paragraph::new(vec![
+        let then = match kind {
+            Kind::Members => "Next: you see the exact price and approve it before any writer starts.",
+            Kind::Combine => "Next: you see the price and approve it before the combine starts.",
+            Kind::Retry(_) => "Next: you see the price and approve it before the retry starts.",
+            Kind::Blow => "Next: you see the price and approve it before the attack starts.",
+        };
+        let mut lines = vec![
             Line::from(vec![
                 Span::styled(what, theme.chrome()),
                 Span::raw("  "),
@@ -2540,8 +2620,18 @@ impl App {
                 "Nothing has been sent and nothing is spent yet.",
                 theme.quiet_chrome(),
             ),
-        ])
-        .render(body, buf);
+            Line::styled(then, theme.quiet_chrome()),
+        ];
+        if body.height >= 8 {
+            lines.push(Line::raw(""));
+            lines.push(Line::styled("Next · Enter takes 1 · or press 1-2", theme.chrome()));
+            lines.push(Line::styled(
+                "▸ 1  Wait for the price (recommended) · usually a few seconds",
+                theme.selected(),
+            ));
+            lines.push(Line::styled("  2  Cancel (Esc)", theme.body()));
+        }
+        Paragraph::new(lines).wrap(Wrap { trim: false }).render(body, buf);
     }
 
     fn draw_consent(&mut self, area: Rect, buf: &mut Buffer) {
@@ -2562,7 +2652,7 @@ impl App {
             title,
             &[
                 ("Enter", "Approve and start"),
-                ("Esc", "Cancel; nothing is sent"),
+                ("Esc", "Cancel"),
             ],
         );
         let mut lines: Vec<Line> = vec![
@@ -2627,7 +2717,7 @@ impl App {
         lines.push(Line::styled(
             match kind {
                 Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
-                Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Save, Blow it up or Exit.",
+                Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit.",
                 Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
                 Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
             },
@@ -2672,6 +2762,7 @@ impl App {
         }
         if index == self.combine_tab() {
             let (glyph, style) = match &self.combine {
+                CombineState::Done { .. } if self.battle_live() => ("✓", theme.quiet_chrome()),
                 CombineState::Done { .. } => ("✓", theme.success()),
                 CombineState::Failed { .. } => ("×", theme.error()),
                 CombineState::Running { .. } | CombineState::Pricing => ("…", theme.accent()),
@@ -2686,6 +2777,24 @@ impl App {
             return (format!("{glyph} Combine → Ultimate PRD"), style);
         }
         let view = &self.members[index];
+        if self.battle_live() {
+            // The writers' ✓ marks are history: show where each attacker stands instead.
+            let (glyph, style) = match &view.attack {
+                Attack::Idle => ("·", theme.quiet_chrome()),
+                Attack::Running { .. } => (if self.look.no_color { "~" } else { "⚔" }, theme.accent()),
+                Attack::Done { .. } => ("✓", theme.quiet_chrome()),
+                Attack::Failed { .. } => ("×", theme.error()),
+            };
+            let name = match &view.via {
+                Some(via) => format!(
+                    "{} ↪ {} (fallback)",
+                    view.member.nick,
+                    plain::friendly_model(via).to_lowercase()
+                ),
+                None => view.member.nick.clone(),
+            };
+            return (format!("{glyph} {name}"), style);
+        }
         let (glyph, style) = match &view.state {
             State::Waiting => ("·", theme.quiet_chrome()),
             State::Running { .. } | State::Repairing => ("…", theme.accent()),
@@ -2724,16 +2833,20 @@ impl App {
         };
         let mut full = vec![
             ("Tab/←/→", "Choose model"),
-            ("Enter", "Open PRD"),
-            (range, "Next step"),
+            ("Enter", "Next step"),
+            (range, "Pick a step"),
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
         ];
         let mut short = vec![
             ("Tab", "Model"),
-            ("Enter", "Open"),
-            (range, "Next"),
+            ("Enter", "Next"),
+            (range, "Pick"),
             ("↑/↓", "Scroll"),
         ];
+        if self.focused_doc().is_some() {
+            full.push(("o", "Open"));
+            short.push(("o", "Open"));
+        }
         if paused {
             full.push(("End", "Follow live"));
             short.push(("End", "Live"));
@@ -2763,7 +2876,7 @@ impl App {
                 return set;
             }
         }
-        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q") || k.starts_with('1'));
+        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q" | "o") || k.starts_with('1'));
         short
     }
 
@@ -2905,7 +3018,7 @@ impl App {
         let mut y = area.y;
         if area.height > options.len() as u16 {
             let title = if options.len() > 1 {
-                format!("Next · press 1-{} (Enter takes the first)", options.len())
+                format!("Next · Enter takes 1 · or press 1-{}", options.len())
             } else {
                 "Next".to_owned()
             };
@@ -2922,7 +3035,12 @@ impl App {
             }
             let recommended = i == 0;
             let mark = if recommended { "▸" } else { " " };
-            let tail = if recommended { " (recommended)" } else { "" };
+            // One tag per option, ever: a label that already says it is left alone.
+            let tail = if recommended && !option.label.contains("(recommended)") {
+                " (recommended)"
+            } else {
+                ""
+            };
             let lead = format!("{mark} {}  ", i + 1);
             let room = width.saturating_sub(text::display_width(&lead) + tail.len());
             let line = format!("{lead}{}{tail}", plain::ellipsize(&option.label, room));
@@ -2964,7 +3082,8 @@ impl App {
         let fixed = nav_h + 3 + 1;
         let spare = body.height.saturating_sub(fixed);
         let n = options.len() as u16;
-        let next_h = if spare > 6 + n {
+        let header = !self.battle_visible();
+        let next_h = if spare > 6 + n && header {
             n + 1
         } else if spare >= 6 + n {
             n
@@ -3211,7 +3330,7 @@ impl App {
                                 short_progress(progress)
                             )),
                         ]),
-                        "Still writing. Enter opens the Ultimate PRD when it lands.",
+                        "Still writing. Press o to open the Ultimate PRD when it lands.",
                     )
                 }
                 CombineState::Done {
@@ -3228,26 +3347,26 @@ impl App {
                             Span::styled("✓ Ultimate PRD written", theme.success()),
                             Span::raw(format!(
                                 " · cost {} · saved {}",
-                                cost.label(),
+                                cost_text(cost),
                                 plain::ellipsize_middle(
                                     &display_path(path),
                                     width.saturating_sub(40).max(12)
                                 )
                             )),
                         ]),
-                        "Enter: open the Ultimate PRD in the reader (Esc comes back here).",
+                        "o opens the Ultimate PRD (Esc comes back here) · Enter: the recommended step below",
                     )
                 }
                 CombineState::Failed { cost, .. } => (
                     Line::from(vec![
                         Span::styled("× The combine failed", theme.error()),
                         Span::raw(if cost.micros > 0 {
-                            format!(" · counted cost {}", cost.label())
+                            format!(" · counted cost {}", cost_text(cost))
                         } else {
                             String::new()
                         }),
                     ]),
-                    "Enter: price a new attempt (it was already tried 3 times).",
+                    "Enter prices a new attempt (it was already tried 3 times).",
                 ),
             };
             lines.push(status);
@@ -3285,14 +3404,14 @@ impl App {
                             short_progress(progress)
                         )),
                     ]),
-                    "Still writing: Tab to look at another model. Enter opens this one when it lands.",
+                    "Still writing · Tab: another model · o opens this PRD when it lands",
                 ),
                 State::Repairing => (
                     Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
                         Span::raw(" repairing the format with a cheap model…"),
                     ]),
-                    "Still working. Enter opens the PRD when the repair lands.",
+                    "Still working. Press o to open the PRD when the repair lands.",
                 ),
                 State::Done {
                     text,
@@ -3321,17 +3440,17 @@ impl App {
                             Span::raw(format!(
                                 " · {} words · cost {}{saved}",
                                 crate::prompts::word_count(text),
-                                cost.label()
+                                cost_text(cost)
                             )),
                         ]),
-                        "Enter: open this PRD in the reader (Esc comes back here).",
+                        "o opens this PRD (Esc comes back here) · Enter: the recommended step below",
                     )
                 }
                 State::Failed { cost, reason } => (
                     Line::from(vec![
                         Span::styled("× failed for good", theme.error()),
                         Span::raw(if cost.micros > 0 {
-                            format!(" · counted cost {}", cost.label())
+                            format!(" · counted cost {}", cost_text(cost))
                         } else {
                             String::new()
                         }),
@@ -3369,17 +3488,17 @@ impl App {
                         Span::raw(format!(
                             " · {} defects · cost {}",
                             crate::prompts::defect_ids('A', text).len(),
-                            cost.label()
+                            cost_text(cost)
                         )),
                     ]),
-                    "Its defects are in the findings file (Blow it up tab). Enter still opens its PRD."
+                    "Its defects are in the findings file (Blow it up tab). o still opens its PRD."
                         .to_owned(),
                 ),
                 Attack::Failed { cost, .. } => (
                     Line::from(vec![
                         Span::styled("× attack failed", theme.error()),
                         Span::raw(if cost.micros > 0 {
-                            format!(" · counted cost {}", cost.label())
+                            format!(" · counted cost {}", cost_text(cost))
                         } else {
                             String::new()
                         }),
@@ -3423,7 +3542,7 @@ impl App {
             ));
         }
         lines.push(last.unwrap_or_default());
-        lines
+        lines.into_iter().map(|l| clip_line(l, width)).collect()
     }
 
     /// Notices about what just happened are information; only a refusal reads as a warning.
@@ -3497,22 +3616,22 @@ impl App {
                     ..
                 } => {
                     lines.push(Line::styled("✓ Ultimate PRD written", theme.success()));
-                    lines.push(Line::raw(format!("Cost: {}", cost.label())));
+                    lines.push(Line::raw(format!("Cost: {}", cost_text(cost))));
                     lines.push(Line::raw(format!("Saved: {}", display_path(path))));
                     if let Some(w) = warning {
                         lines.push(Line::styled(format!("Warning: {w}"), theme.warning()));
                     }
                     lines.push(Line::raw(""));
                     lines.push(Line::from(vec![
-                        Span::styled("> [Enter] ", theme.chrome()),
-                        Span::raw("Open it (recommended)"),
+                        Span::styled("> [o] ", theme.chrome()),
+                        Span::raw("Open it · Enter takes the recommended step in the Next list"),
                     ]));
                 }
                 CombineState::Failed { reason, cost } => {
                     lines.push(Line::styled("× The combine failed", theme.error()));
                     lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
                     if cost.micros > 0 {
-                        lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
+                        lines.push(Line::raw(format!("Counted cost: {}", cost_text(cost))));
                     }
                     lines.push(Line::raw(""));
                     lines.push(Line::raw(
@@ -3554,7 +3673,7 @@ impl App {
                 lines.push(Line::raw(format!(
                     "{} words · cost {}",
                     crate::prompts::word_count(text),
-                    cost.label()
+                    cost_text(cost)
                 )));
                 if let Some(path) = path {
                     lines.push(Line::raw(format!("Saved: {}", display_path(path))));
@@ -3564,15 +3683,15 @@ impl App {
                 }
                 lines.push(Line::raw(""));
                 lines.push(Line::from(vec![
-                    Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw("Open it (recommended)"),
+                    Span::styled("> [o] ", theme.chrome()),
+                    Span::raw("Open it · Enter takes the recommended step in the Next list"),
                 ]));
             }
             State::Failed { reason, cost } => {
                 lines.push(Line::styled("× This member failed", theme.error()));
                 lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
                 if cost.micros > 0 {
-                    lines.push(Line::raw(format!("Counted cost: {}", cost.label())));
+                    lines.push(Line::raw(format!("Counted cost: {}", cost_text(cost))));
                 }
                 lines.push(Line::raw(
                     "The others are not affected. Every attempt and fallback was tried first.",
@@ -3603,7 +3722,7 @@ impl App {
                 Line::raw(
                     "Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2.",
                 ),
-                "Enter: price it and blow it up (nothing is sent until you approve).".to_owned(),
+                "Enter prices it and blows it up (nothing is sent until you approve).".to_owned(),
             ),
             BlowState::Pricing => (
                 Line::raw("Pricing the round…"),
@@ -3649,7 +3768,7 @@ impl App {
                 let head = match kept_v1 {
                     None => Line::from(vec![
                         Span::styled("✓ Ultimate v2 written", theme.success()),
-                        Span::raw(format!(" · cost {}", cost.label())),
+                        Span::raw(format!(" · cost {}", cost_text(cost))),
                     ]),
                     Some(why) => Line::from(vec![
                         Span::styled("v1 stays the Ultimate PRD", theme.warning()),
@@ -3658,19 +3777,19 @@ impl App {
                 };
                 (
                     head,
-                    "Enter: read it. f findings · v v2 · u v1 (the original).".to_owned(),
+                    "Enter: build it · o read v2 · f findings · u v1 (the original).".to_owned(),
                 )
             }
             BlowState::Failed { cost, .. } => (
                 Line::from(vec![
                     Span::styled("× Blow it up failed", theme.error()),
                     Span::raw(if cost.micros > 0 {
-                        format!(" · counted cost {}", cost.label())
+                        format!(" · counted cost {}", cost_text(cost))
                     } else {
                         String::new()
                     }),
                 ]),
-                "Enter: price a new round. f: the findings so far.".to_owned(),
+                "Enter prices a new round. f: the findings so far.".to_owned(),
             ),
         }
     }
@@ -3710,10 +3829,10 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::from(vec![
                     Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw("Save and build it with your coding agent (recommended)"),
+                    Span::raw("Build it with your coding agent (recommended)"),
                 ]));
                 lines.push(Line::raw(
-                    "  [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
+                    "  [o] read v2   [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
                 ));
             }
             _ => {}
@@ -3746,7 +3865,7 @@ impl App {
         self.finale_since = self.clock;
         self.finale_skipped = false;
         self.finale_flash = None;
-        self.yolo_total = self.yolo_total.or(Some(self.spent()));
+        self.yolo_total = Some(self.spent());
         self.screen = Screen::Finale;
     }
 
@@ -3818,11 +3937,8 @@ impl App {
     }
 
     fn key_finale(&mut self, key: KeyEvent) {
-        if !self.finale_done() {
-            // Any key skips the reveal straight to the full screen.
-            self.finale_skipped = true;
-            return;
-        }
+        // Any key skips the reveal straight to the full screen, and then still acts.
+        self.finale_skipped = true;
         match key.code {
             KeyCode::Esc => {
                 self.finale = false;
@@ -3870,7 +3986,7 @@ impl App {
             ("c", "Copy prompt"),
             ("↑/↓", "Choose"),
             ("Enter", "Go"),
-            ("Esc", "Results"),
+            ("Esc", "Back"),
         ];
         let body = frame(&theme, area, buf, "Squad · Your plan is ready", footer);
         if body.height < 5 {
@@ -3971,7 +4087,14 @@ impl App {
                 (_, Doc::V2) => facts.push("Blow it up reviewed the plan and wrote v2.".to_owned()),
                 _ => {}
             }
-            facts.push(format!("The run took {ran} and cost {cost}."));
+            if doc == Doc::V2 && reduced {
+                facts.extend(self.battle_recap());
+            }
+            facts.push(if self.from_disk && self.spent() == 0 {
+                "The cost of this run was not recorded.".to_owned()
+            } else {
+                format!("The run took {ran} and cost {cost}.")
+            });
             if compact {
                 for f in &facts {
                     lines.push(Line::raw(plain::ellipsize(f, width)));
@@ -4085,19 +4208,28 @@ impl App {
     // ---- decision panel ----
 
     fn open_decide(&mut self, doc: Doc) {
-        // Blow it up is the recommended step after the Ultimate; Save after v2.
-        let sel = usize::from(doc == Doc::Ultimate);
+        // Blow it up is the recommended step after the Ultimate; the hand-off after v2.
+        let sel = 0;
         self.reader = None;
         self.decide = Some(Decide { doc, sel });
         self.screen = Screen::Decide;
     }
 
-    /// The three main choices, in order, with the index of the recommended one.
-    fn decide_items(doc: Doc) -> ([DecideAct; 3], usize) {
+    /// The choices of the decision panel, in order, with the index of the recommended one.
+    /// The plan is already saved by then, so none of them is called "Save".
+    fn decide_items(doc: Doc) -> (Vec<DecideAct>, usize) {
         if doc == Doc::V2 {
-            ([DecideAct::Save, DecideAct::Read, DecideAct::Exit], 0)
+            (vec![DecideAct::Build, DecideAct::Read, DecideAct::Exit], 0)
         } else {
-            ([DecideAct::Save, DecideAct::Blow, DecideAct::Exit], 1)
+            (
+                vec![
+                    DecideAct::Blow,
+                    DecideAct::Build,
+                    DecideAct::Read,
+                    DecideAct::Exit,
+                ],
+                0,
+            )
         }
     }
 
@@ -4114,7 +4246,7 @@ impl App {
 
     fn run_decide(&mut self, doc: Doc, act: DecideAct) {
         match act {
-            DecideAct::Save => self.open_finale(doc),
+            DecideAct::Build => self.open_finale(doc),
             DecideAct::Blow => {
                 self.decide = None;
                 self.screen = Screen::Results;
@@ -4131,7 +4263,12 @@ impl App {
             return;
         };
         let (items, _) = Self::decide_items(doc);
-        let go = |app: &mut Self, i: usize| app.run_decide(doc, items[i]);
+        let n = items.len();
+        let go = |app: &mut Self, i: usize| {
+            if let Some(&act) = items.get(i) {
+                app.run_decide(doc, act);
+            }
+        };
         match key.code {
             KeyCode::Esc => {
                 self.decide = None;
@@ -4139,22 +4276,22 @@ impl App {
             }
             KeyCode::Up | KeyCode::Left | KeyCode::Char('k') => {
                 if let Some(d) = &mut self.decide {
-                    d.sel = (sel + 2) % 3;
+                    d.sel = (sel + n - 1) % n;
                 }
             }
             KeyCode::Down | KeyCode::Right | KeyCode::Tab | KeyCode::Char('j') => {
                 if let Some(d) = &mut self.decide {
-                    d.sel = (sel + 1) % 3;
+                    d.sel = (sel + 1) % n;
                 }
             }
             KeyCode::Enter => go(self, sel),
-            KeyCode::Char(d @ '1'..='3') => go(self, usize::from(d as u8 - b'1')),
+            KeyCode::Char(d @ '1'..='4') => go(self, usize::from(d as u8 - b'1')),
             KeyCode::Char(c) => match c.to_ascii_lowercase() {
-                's' => go(self, 0),
-                'b' if doc == Doc::Ultimate => go(self, 1),
-                'e' | 'q' => go(self, 2),
-                'r' => self.run_decide(doc, DecideAct::Read),
+                'b' if doc == Doc::Ultimate => self.run_decide(doc, DecideAct::Blow),
+                's' => self.run_decide(doc, DecideAct::Build),
                 'a' => self.open_handoff(doc),
+                'e' | 'q' => self.run_decide(doc, DecideAct::Exit),
+                'r' => self.run_decide(doc, DecideAct::Read),
                 _ => {}
             },
             _ => {}
@@ -4171,23 +4308,14 @@ impl App {
         let v2 = doc == Doc::V2;
         let what = if v2 { "v2" } else { "The Ultimate PRD" };
         let path = display_path(&self.decide_path(doc));
-        let footer: &[(&str, &str)] = if v2 {
-            &[
-                ("↑/↓", "Choose"),
-                ("Enter", "Go"),
-                ("1-3", "Pick"),
-                ("r", "Read v2"),
-                ("Esc", "Results"),
-            ]
-        } else {
-            &[
-                ("↑/↓", "Choose"),
-                ("Enter", "Go"),
-                ("1-3", "Pick"),
-                ("r", "Read"),
-                ("Esc", "Results"),
-            ]
-        };
+        let range = if items.len() == 4 { "1-4" } else { "1-3" };
+        let footer: &[(&str, &str)] = &[
+            ("↑/↓", "Choose"),
+            ("Enter", "Go"),
+            (range, "Pick"),
+            ("r", if v2 { "Read v2" } else { "Read" }),
+            ("Esc", "Back"),
+        ];
         let body = frame(&theme, area, buf, "Squad · What next?", footer);
         if body.height < 5 {
             return;
@@ -4203,12 +4331,12 @@ impl App {
         };
         let done = if v2 {
             format!(
-                "{}The Squad Leader has ruled: v2 is ready and saved.",
+                "{}The Squad Leader has ruled: v2 is ready and already saved.",
                 if plain_look { "" } else { "★ " }
             )
         } else {
             format!(
-                "{}The Squad Leader has spoken: your Ultimate PRD is ready.",
+                "{}The Squad Leader has spoken: your Ultimate PRD is ready and already saved.",
                 if plain_look { "" } else { "★ " }
             )
         };
@@ -4230,6 +4358,15 @@ impl App {
             &mut y,
             buf,
         );
+        if v2 && self.reduced_motion() {
+            for line in self.battle_recap() {
+                put(
+                    Line::styled(plain::ellipsize(&line, width), theme.chrome()),
+                    &mut y,
+                    buf,
+                );
+            }
+        }
         if roomy {
             y += 1;
         }
@@ -4247,17 +4384,25 @@ impl App {
         };
         for (i, act) in items.iter().enumerate() {
             let (name, hint) = match act {
-                DecideAct::Save => (
-                    format!("{}Save", glyph("💾")),
-                    "Shows where the plan is saved and opens the coding-agent hand-off.",
+                DecideAct::Build => (
+                    format!("{}Build it with your coding agent", glyph("📋")),
+                    "Opens the hand-off: a ready-to-paste prompt for Claude Code, Codex or Cursor.",
                 ),
                 DecideAct::Blow => (
                     format!("{}Blow it up", glyph("💥")),
                     "Attack the plan to find its defects, then write v2. Price shown first.",
                 ),
                 DecideAct::Read => (
-                    format!("{}Read v2 and the findings", glyph("📖")),
-                    "Open v2; Tab walks the findings and the original.",
+                    format!(
+                        "{}{}",
+                        glyph("📖"),
+                        if v2 { "Read v2 / findings" } else { "Read" }
+                    ),
+                    if v2 {
+                        "Open v2; Tab walks the findings and the original."
+                    } else {
+                        "Open the Ultimate PRD in the reader."
+                    },
                 ),
                 DecideAct::Exit => (
                     format!("{}Exit", glyph("🚪")),
@@ -4289,17 +4434,6 @@ impl App {
                     buf,
                 );
             }
-        }
-        if roomy {
-            y += 1;
-        }
-        if !v2 {
-            let read = format!("r  {}Read the Ultimate PRD first", glyph("📖"));
-            put(
-                Line::styled(plain::ellipsize(&read, width), theme.accent()),
-                &mut y,
-                buf,
-            );
         }
     }
 
@@ -4371,7 +4505,7 @@ impl App {
 
     fn draw_handoff(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
-        let total = self.yolo_total;
+        let total = self.yolo_total.map(|_| self.spent());
         let Some(h) = &mut self.handoff else {
             return;
         };
@@ -4443,7 +4577,11 @@ impl App {
         )];
         if let Some(total) = total {
             intro_lines.push(Line::styled(
-                format!("YOLO run done. Total spent this run {}", fmt_usd(total)),
+                if total == 0 && self.from_disk {
+                    "Cost not recorded for a run opened from disk.".to_owned()
+                } else {
+                    format!("Total spent this run {}", fmt_usd(total))
+                },
                 theme.success(),
             ));
         }
@@ -4611,6 +4749,35 @@ fn flow(widths: &[usize], width: usize) -> Vec<Vec<usize>> {
     rows
 }
 
+/// Cut a line to `width` cells with a closing ellipsis, never mid-word silently.
+fn clip_line(line: Line<'static>, width: usize) -> Line<'static> {
+    if line.width() <= width || width == 0 {
+        return line;
+    }
+    let mut spans: Vec<Span<'static>> = Vec::new();
+    let mut used = 0;
+    for span in line.spans {
+        let w = text::display_width(&span.content);
+        if used + w < width {
+            used += w;
+            spans.push(span);
+            continue;
+        }
+        let kept = plain::ellipsize(&span.content, width.saturating_sub(used));
+        spans.push(Span::styled(kept, span.style));
+        break;
+    }
+    Line::from(spans)
+}
+
+/// A cost for the screen: a run opened from disk never recorded one, so say so.
+fn cost_text(cost: &Cost) -> String {
+    if cost.unknown && cost.micros == 0 {
+        "not recorded".to_owned()
+    } else {
+        cost.label()
+    }
+}
 fn money_or_free(micros: Micros) -> String {
     if micros == 0 {
         "free".to_owned()
