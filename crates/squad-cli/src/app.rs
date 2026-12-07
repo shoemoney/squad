@@ -276,21 +276,24 @@ const NOT_RECORDED: Cost = Cost {
 struct RuleStats {
     found: usize,
     accepted: usize,
+    rejected: usize,
+    merged: usize,
+    other: usize,
     patched: usize,
 }
 
 /// Count the ruled findings (rows of the rulings table) and the sections v2 changed.
 fn rule_stats(rulings: &str, v1: Option<&str>, v2: Option<&str>) -> RuleStats {
-    let mut stats = RuleStats::default();
-    for line in rulings.lines().filter(|l| l.trim_start().starts_with('|')) {
-        let up = line.to_uppercase();
-        if up.contains("ACCEPT") {
-            stats.found += 1;
-            stats.accepted += 1;
-        } else if up.contains("REJECT") {
-            stats.found += 1;
-        }
-    }
+    // The same count the battle verdict shows: one source, every finding in one state.
+    let tally = tally_rulings(rulings);
+    let mut stats = RuleStats {
+        found: tally.found(),
+        accepted: tally.accepted,
+        rejected: tally.rejected,
+        merged: tally.merged,
+        other: tally.other,
+        patched: 0,
+    };
     if let (Some(a), Some(b)) = (v1, v2) {
         let sections = |t: &str| {
             let mut out: Vec<(String, String)> = Vec::new();
@@ -381,6 +384,10 @@ pub struct App {
     keys_open: bool,
     /// The worst-case extra for retries and fallbacks approved with the writers' price.
     fallback_allowance: Micros,
+    /// The costs last written to the run folder's run.json.
+    costs_saved: crate::files::RunCosts,
+    /// The most one writer's fallback can still cost, from the same approved quote.
+    writer_fallback_worst: Micros,
     pub notice: Option<String>,
     /// Sent prompts are folded to one line until `p` opens them; shared by every transcript.
     pub show_prompt: bool,
@@ -474,6 +481,8 @@ impl App {
             phase_run: None,
             keys_open: false,
             fallback_allowance: 0,
+            costs_saved: crate::files::RunCosts::default(),
+            writer_fallback_worst: 0,
             notice: None,
             show_prompt: false,
             show_details: false,
@@ -727,6 +736,56 @@ impl App {
             self.fx.trigger(milestone);
         }
         self.seen = now;
+        self.save_costs();
+    }
+
+    /// Every stage's cost, with the total.
+    fn run_costs(&self) -> crate::files::RunCosts {
+        use crate::files::StageCost;
+        let mut stages = Vec::new();
+        let mut add = |stage: String, cost: &Cost| {
+            stages.push(StageCost {
+                stage,
+                micros: cost.micros,
+                unknown: cost.unknown,
+            })
+        };
+        for m in &self.members {
+            match &m.state {
+                State::Done { cost, .. } | State::Failed { cost, .. } => {
+                    add(format!("writer:{}", m.member.nick), cost)
+                }
+                _ => {}
+            }
+            if let Attack::Done { cost, .. } | Attack::Failed { cost, .. } = &m.attack {
+                add(format!("attack:{}", m.member.nick), cost);
+            }
+        }
+        if let CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } = &self.combine {
+            add("combine".into(), cost);
+        }
+        if let BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } = &self.blow {
+            add("blow".into(), cost);
+        }
+        crate::files::RunCosts {
+            stages,
+            total_micros: self.spent(),
+        }
+    }
+
+    /// Write run.json into the run folder whenever a cost changed, so a reopened run shows it.
+    fn save_costs(&mut self) {
+        if self.from_disk || self.spent() == 0 {
+            return;
+        }
+        let Some(folder) = self.folder.clone() else {
+            return;
+        };
+        let costs = self.run_costs();
+        if costs != self.costs_saved {
+            crate::files::write_costs(&folder, &costs);
+            self.costs_saved = costs;
+        }
     }
 
     /// Where the tab chips and the frame are on this rendered screen.
@@ -933,11 +992,20 @@ impl App {
             return;
         }
         // The hit counter sits on the top border and pops after a strike.
+        let attackers = self
+            .members
+            .iter()
+            .filter(|m| !matches!(m.attack, Attack::Idle))
+            .count();
+        let finished = self
+            .members
+            .iter()
+            .filter(|m| matches!(m.attack, Attack::Done { .. } | Attack::Failed { .. }))
+            .count();
         let counter = format!(
-            " {} strike{} · {} ",
-            self.battle.strikes,
-            if self.battle.strikes == 1 { "" } else { "s" },
-            squad_ui::fx::battle::hits_phrase(self.battle.hits)
+            " {finished} of {attackers} attackers done · {} finding{} ",
+            self.battle.hits,
+            if self.battle.hits == 1 { "" } else { "s" }
         );
         let w = text::display_width(&counter) as u16;
         if strip.width > w + 16 {
@@ -957,7 +1025,8 @@ impl App {
         let width = usize::from(inner.width);
         for (y, line) in (inner.y..).zip(self.battle.tail(usize::from(log_rows))) {
             let style = match line.tone {
-                Tone::Quiet => theme.quiet_chrome(),
+                // Body weight, not dim: the feed must read as clearly as the transcript.
+                Tone::Quiet => theme.body(),
                 Tone::Hit => theme.warning().add_modifier(Modifier::BOLD),
                 Tone::Miss => theme.error(),
                 Tone::Win => theme.success().add_modifier(Modifier::BOLD),
@@ -971,7 +1040,7 @@ impl App {
         if inner.height >= 4 {
             Paragraph::new(Line::styled(
                 plain::ellipsize(&self.battle.camera_hint(mono), width),
-                theme.quiet_chrome(),
+                theme.chrome(),
             ))
             .render(Rect::new(inner.x, y, inner.width, 1), buf);
             y += 1;
@@ -1621,12 +1690,22 @@ impl App {
         self.reset_members();
         self.submitted = run.idea.clone();
         self.folder = Some(run.dir.path.clone());
+        // Costs a run.json recorded; folders without one say "not recorded".
+        let saved = |stage: &str| {
+            run.costs
+                .as_ref()
+                .and_then(|c| c.stage(stage))
+                .map_or(NOT_RECORDED, |s| Cost {
+                    micros: s.micros,
+                    unknown: s.unknown,
+                })
+        };
         for (view, plan) in self.members.iter_mut().zip(&run.plans) {
             view.state = match plan {
                 Some(file) => State::Done {
                     text: file.text.clone(),
                     warning: None,
-                    cost: NOT_RECORDED,
+                    cost: saved(&format!("writer:{}", view.member.nick)),
                     path: Some(file.path.clone()),
                 },
                 None => State::Failed {
@@ -1639,7 +1718,7 @@ impl App {
             self.combine = CombineState::Done {
                 text: file.text.clone(),
                 warning: None,
-                cost: NOT_RECORDED,
+                cost: saved("combine"),
                 path: file.path.clone(),
             };
         }
@@ -1658,7 +1737,7 @@ impl App {
                     .is_none()
                     .then(|| "An earlier round on this folder kept v1.".to_owned()),
                 warning: None,
-                cost: NOT_RECORDED,
+                cost: saved("blow"),
             };
         }
         self.from_disk = true;
@@ -2069,6 +2148,11 @@ impl App {
         self.send(Cmd::Approve);
         if let Some((_, quote, _)) = &self.quote {
             let extra = quote.extra.as_ref().map_or(0, |l| l.micros);
+            // One writer's share: the extra line minus the two more tries of every writer's own
+            // model, spread over the writers in the quote.
+            let own: Micros = quote.lines.iter().map(|l| l.micros).sum();
+            let writers = quote.lines.len().max(1) as u64;
+            self.writer_fallback_worst = extra.saturating_sub(own * 2) / writers;
             let live_before = self.live_status().is_some();
             // A retried writer's old failed cost leaves the total once it runs again.
             let old_cost = match kind {
@@ -2294,9 +2378,6 @@ impl App {
             KeyCode::Char('f') if self.tab == self.blow_tab() && self.findings.is_some() => {
                 self.open_reader(Doc::Findings)
             }
-            KeyCode::Char('v') if self.tab == self.blow_tab() && self.v2.is_some() => {
-                self.open_reader(Doc::V2)
-            }
             KeyCode::Char('u') if self.tab == self.blow_tab() && self.blow_unlocked() => {
                 self.open_reader(Doc::Ultimate)
             }
@@ -2468,7 +2549,8 @@ impl App {
                 opt(
                     &if self.fallback_allowance > 0 {
                         format!(
-                            "Keep waiting for the fallback, {model} · up to {} extra for retries and fallbacks is inside the price you approved",
+                            "Keep waiting for the fallback, {model} · this writer: up to {} more · whole squad: up to {} extra, both inside the price you approved",
+                            fmt_usd(self.writer_fallback_worst.min(self.fallback_allowance)),
                             fmt_usd(self.fallback_allowance)
                         )
                     } else {
@@ -3495,7 +3577,29 @@ impl App {
         }
         let nav_h = self.nav_height(body.width, body.height);
         let options = self.next_options();
-        let fixed = nav_h + 3 + 1;
+        // The footer: the saved path wraps when it does not fit beside the cost.
+        let spent = self.spent();
+        let live_text = self.live_status();
+        let spent_text = if let Some(text) = &live_text {
+            format!("   {text}")
+        } else if spent > 0 {
+            format!("   Spent this run {}", fmt_usd(spent))
+        } else {
+            String::new()
+        };
+        let folder_text = self.folder.as_ref().map(|f| display_path(f));
+        let foot_w = usize::from(body.width);
+        let path_rows: Option<Vec<Line<'static>>> = folder_text
+            .as_ref()
+            .filter(|p| {
+                "Saved in ".len() + text::display_width(p) + text::display_width(&spent_text)
+                    > foot_w
+            })
+            .map(|p| path_lines("Saved in ", p, foot_w));
+        let foot_h = path_rows.as_ref().map_or(1, |rows| {
+            (rows.len() + usize::from(!spent_text.is_empty())).min(4) as u16
+        });
+        let fixed = nav_h + 3 + foot_h;
         let spare = body.height.saturating_sub(fixed);
         let n = options.len() as u16;
         let next_h = if spare > 6 + n {
@@ -3510,7 +3614,7 @@ impl App {
             Constraint::Length(3),
             Constraint::Min(0),
             Constraint::Length(next_h),
-            Constraint::Length(1),
+            Constraint::Length(foot_h),
         ])
         .areas(body);
         self.draw_nav(nav, buf);
@@ -3523,34 +3627,42 @@ impl App {
         if next_h > 0 {
             self.draw_next(next, buf, &options);
         }
-        // Footer line: folder and cost.
-        let mut line = Vec::new();
-        let spent = self.spent();
-        let live = self.live_status();
-        let spent_text = if let Some(text) = &live {
-            format!("   {text}")
-        } else if spent > 0 {
-            format!("   Spent this run {}", fmt_usd(spent))
+        if let Some(rows) = path_rows {
+            let mut lines: Vec<Line<'static>> = rows
+                .into_iter()
+                .map(|l| {
+                    let t: String = l.spans.iter().map(|s| s.content.as_ref()).collect();
+                    match t.strip_prefix("Saved in ") {
+                        Some(rest) => Line::from(vec![
+                            Span::styled("Saved in ", theme.quiet_chrome()),
+                            Span::styled(rest.to_owned(), theme.accent()),
+                        ]),
+                        None => Line::styled(t, theme.accent()),
+                    }
+                })
+                .collect();
+            if !spent_text.is_empty() {
+                lines.push(Line::styled(
+                    spent_text.trim_start().to_owned(),
+                    theme.quiet_chrome(),
+                ));
+            }
+            Paragraph::new(lines).render(foot, buf);
         } else {
-            String::new()
-        };
-        if let Some(folder) = &self.folder {
-            let room = usize::from(foot.width)
-                .saturating_sub("Saved in ".len() + text::display_width(&spent_text));
-            line.push(Span::styled("Saved in ", theme.quiet_chrome()));
-            line.push(Span::styled(
-                plain::ellipsize_middle(&display_path(folder), room.max(8)),
-                theme.accent(),
-            ));
+            let mut line = Vec::new();
+            if let Some(folder) = &folder_text {
+                line.push(Span::styled("Saved in ", theme.quiet_chrome()));
+                line.push(Span::styled(folder.clone(), theme.accent()));
+            }
+            if let Some(text) = live_text {
+                line.push(Span::styled("   ", theme.quiet_chrome()));
+                line.push(Span::styled(text, theme.accent()));
+            } else if spent > 0 {
+                line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
+                line.push(Span::raw(fmt_usd(spent)));
+            }
+            Paragraph::new(Line::from(line)).render(foot, buf);
         }
-        if let Some(text) = live {
-            line.push(Span::styled("   ", theme.quiet_chrome()));
-            line.push(Span::styled(text, theme.accent()));
-        } else if spent > 0 {
-            line.push(Span::styled("   Spent this run ", theme.quiet_chrome()));
-            line.push(Span::raw(fmt_usd(spent)));
-        }
-        Paragraph::new(Line::from(line)).render(foot, buf);
         if self.keys_open {
             self.draw_keys(area, buf);
         }
@@ -4246,7 +4358,7 @@ impl App {
                 };
                 (
                     head,
-                    "Enter: build it · o read v2 · f findings · u v1 (the original).".to_owned(),
+                    "Pick the next step from the list below.".to_owned(),
                 )
             }
             BlowState::Failed { cost, .. } => (
@@ -4295,10 +4407,6 @@ impl App {
                 {
                     lines.extend(path_lines("Findings saved: ", &display_path(path), width));
                 }
-                lines.push(Line::raw(""));
-                lines.push(Line::raw(
-                    "[o] read v2   [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
-                ));
             }
             _ => {}
         }
@@ -4539,8 +4647,15 @@ impl App {
                     } else {
                         ", and wrote the result as v2".to_owned()
                     };
+                    let mut split = format!("rejected {}", count(st.rejected));
+                    if st.merged > 0 {
+                        split.push_str(&format!(", merged {}", count(st.merged)));
+                    }
+                    if st.other > 0 {
+                        split.push_str(&format!(", other {}", count(st.other)));
+                    }
                     facts.push(format!(
-                        "Blow it up found {} issues, accepted {}{patched}.",
+                        "Blow it up found {} issues, accepted {}, {split}{patched}.",
                         count(st.found),
                         count(st.accepted)
                     ));
@@ -4633,7 +4748,6 @@ impl App {
                 let tail = if i == 0 { " (recommended)" } else { "" };
                 let mark = if i == self.finale_sel { "▸" } else { " " };
                 let text = plain::ellipsize(&format!("{mark} {k}  {name}{tail}"), width);
-                let pad = width.saturating_sub(text::display_width(&text));
                 let selected = i == self.finale_sel;
                 let mut style = if selected {
                     theme.selected()
@@ -4651,7 +4765,7 @@ impl App {
                         style = theme.success().add_modifier(Modifier::REVERSED);
                     }
                 }
-                lines.push(Line::styled(format!("{text}{}", " ".repeat(pad)), style));
+                lines.push(Line::from(Span::styled(text, style)));
             }
             match status {
                 Some(Ok(m)) => {
@@ -4879,9 +4993,8 @@ impl App {
                 theme.body()
             };
             let text = plain::ellipsize(&head, width);
-            let pad = width.saturating_sub(text::display_width(&text));
             put(
-                Line::styled(format!("{text}{}", " ".repeat(pad)), style),
+                Line::from(Span::styled(text, style)),
                 &mut y,
                 buf,
             );
@@ -5093,6 +5206,7 @@ impl App {
             Doc::Member(tab) => format!("{} PRD", self.members[tab].member.nick),
         };
         let source = self.reader_text(doc);
+        let back = self.back_screen();
         let tab_hint =
             self.blow_docs().len() > 1 && matches!(doc, Doc::V2 | Doc::Findings | Doc::Ultimate);
         let body = frame(
@@ -5136,7 +5250,8 @@ impl App {
                 .update(&format!("reader-{doc:?}"), &source, true, width);
             reader.width = width;
         }
-        reader.height = usize::from(body.height.saturating_sub(1));
+        // Two bottom rows: the position, then the labelled options.
+        reader.height = usize::from(body.height.saturating_sub(2));
         reader.rows = reader.renderer.reader_row_count();
         let max = reader.rows.saturating_sub(reader.height.max(1));
         reader.scroll = reader.scroll.min(max);
@@ -5144,7 +5259,7 @@ impl App {
         let text = reader
             .renderer
             .visible_rows_themed(reader.scroll..end, &theme.palette);
-        let text_area = Rect::new(body.x, body.y, body.width, body.height.saturating_sub(1));
+        let text_area = Rect::new(body.x, body.y, body.width, body.height.saturating_sub(2));
         Paragraph::new(text).render(text_area, buf);
         let percent = (reader.scroll * 100).checked_div(max).unwrap_or(100);
         let status = format!(
@@ -5154,6 +5269,26 @@ impl App {
             reader.rows
         );
         Paragraph::new(Line::styled(status, theme.quiet_chrome())).render(
+            Rect::new(body.x, body.bottom().saturating_sub(2), body.width, 1),
+            buf,
+        );
+        // The same pattern as the other screens: one marked, recommended way out.
+        let back = match back {
+            Screen::Finale => "Back to your plan",
+            Screen::Decide => "Back to your choices",
+            _ => "Back to results",
+        };
+        let mut row = vec![Span::styled(
+            format!("▸ Esc  {back} (recommended)"),
+            theme.selected(),
+        )];
+        if tab_hint {
+            row.push(Span::styled("  ·  Tab next document", theme.body()));
+        }
+        if matches!(doc, Doc::Ultimate | Doc::V2) {
+            row.push(Span::styled("  ·  a agent prompt", theme.body()));
+        }
+        Paragraph::new(Line::from(row)).render(
             Rect::new(body.x, body.bottom().saturating_sub(1), body.width, 1),
             buf,
         );

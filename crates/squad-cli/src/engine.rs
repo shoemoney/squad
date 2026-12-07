@@ -683,8 +683,18 @@ impl Shared {
         } else {
             format!("If the Squad Leader fails: up to {ATTEMPTS} tries, same model")
         };
-        for name in &names {
-            label.push_str(&format!(", then {name}"));
+        match names.as_slice() {
+            [] => {}
+            [one] => label.push_str(&format!(
+                ", then the fallback model {one} (also up to {ATTEMPTS} tries)"
+            )),
+            many => {
+                label.push_str(", then the fallback models");
+                for (i, name) in many.iter().enumerate() {
+                    label.push_str(&format!("{} {name}", if i == 0 { "" } else { ", then" }));
+                }
+                label.push_str(&format!(" (each also up to {ATTEMPTS} tries)"));
+            }
         }
         (micros > 0).then_some(QuoteLine {
             label,

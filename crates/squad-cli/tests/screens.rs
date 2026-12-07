@@ -901,7 +901,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     rx.try_recv().unwrap();
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then minimax-m4, then muse-ember".into(),
+        label: "If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries)".into(),
         model: String::new(),
         micros: 2_500_000,
     });
@@ -912,7 +912,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     }));
     let text = screen(&mut app, 140, 30);
     assert!(
-        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember: up to $2.50 extra, approved now"),
+        text.contains("If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries): up to $2.50 extra, approved now"),
         "{text}"
     );
     assert!(text.contains("Worst-case total"));
@@ -934,6 +934,7 @@ fn run_on_disk(ultimate: bool, v2: bool) -> SavedRun {
             name: "a-game".into(),
         },
         idea: "a game about bees".into(),
+        costs: None,
         plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()
             .map(|n| {
@@ -2806,7 +2807,7 @@ fn every_plan_screen_survives_the_width_sweep() {
     sweep_all(&mut app, "pricing");
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        label: "If a model fails: up to 3 tries, then the fallback model claude-haiku-latest (also up to 3 tries)".into(),
         model: String::new(),
         micros: 700_000,
     });
@@ -2869,7 +2870,7 @@ fn the_blow_screens_survive_the_width_sweep() {
     let _ = rx.try_recv();
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        label: "If a model fails: up to 3 tries, then the fallback model claude-haiku-latest (also up to 3 tries)".into(),
         model: String::new(),
         micros: 700_000,
     });

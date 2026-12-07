@@ -1051,7 +1051,7 @@ async fn after_three_failures_the_fallbacks_are_tried_in_order_and_named() {
     assert!(
         extra
             .label
-            .contains("up to 3 tries, then minimax-m4, then muse-ember"),
+            .contains("up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries)"),
         "{}",
         extra.label
     );
