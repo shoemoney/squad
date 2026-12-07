@@ -9,6 +9,20 @@ Haiku, Kimi Pro), Opus as Squad Leader, YOLO on. About 15 minutes and $2.86. Blo
 - [blow-it-up-findings.md](blow-it-up-findings.md): every attack and the leader's ruling.
 - [idea.txt](idea.txt): the exact idea the squad was given.
 
+## Grounded plan (2026-12-07, Plan a New Feature)
+
+**Use this one.** [web-frontend-grounded-prd.md](web-frontend-grounded-prd.md) was written by Plan a New Feature: every
+writer read the whole Squad repo (103 files, about 738k tokens), not a summary. It already includes the `-y`, `-w`,
+`-w local` and `-w all` flags with an acceptance test each.
+
+- Grounding, checked: all 30 `path:line` citations exist at commit 629db61f6, and spot checks quote the right code
+  (`main.rs:97` `need_terminal()?`, `engine.rs:49` `pub enum Cmd`). It never mentions the "exclusive root lock" the
+  older plan invented; new parts are labelled NEW.
+- Five writers (Gemini Neon, GPT Sol, Haiku in Grok's seat, Haiku, Haiku as Kimi's fallback), Gemini Neon as Squad
+  Leader (Opus refused: the pack plus drafts came to 1.09M Claude tokens, over its 1M window). $13.78.
+- Not yet attacked by Blow it up (likely about $8 more). [grounded-combine-analysis.md](grounded-combine-analysis.md)
+  shows how the drafts were merged; [grounded-feature.txt](grounded-feature.txt) is the exact feature text.
+
 ## Owner addendum: start flags (2026-12-07)
 
 Jeremy asked for these after the run had started, so the plan does not have them. They take precedence over FR-001
