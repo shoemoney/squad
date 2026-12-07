@@ -2193,8 +2193,7 @@ impl App {
             let writers = quote.lines.len().max(1) as u64;
             // The contingent format-repair call can follow a fallback too, so it is in the bound.
             let repair: Micros = quote.contingent.iter().map(|l| l.micros).sum();
-            self.writer_fallback_worst =
-                extra.saturating_sub(own * 2) / writers + repair / writers;
+            self.writer_fallback_worst = extra.saturating_sub(own * 2) / writers + repair / writers;
             let live_before = self.live_status().is_some();
             let previous = self.phase_run;
             match (kind, previous) {
@@ -3677,19 +3676,16 @@ impl App {
                     theme.quiet_chrome(),
                 ));
             }
-            lines.extend(rows
-                .into_iter()
-                .map(|l| {
-                    let t: String = l.spans.iter().map(|s| s.content.as_ref()).collect();
-                    match t.strip_prefix("Saved in ") {
-                        Some(rest) => Line::from(vec![
-                            Span::styled("Saved in ", theme.quiet_chrome()),
-                            Span::styled(rest.to_owned(), theme.accent()),
-                        ]),
-                        None => Line::styled(t, theme.accent()),
-                    }
-                })
-                ));
+            lines.extend(rows.into_iter().map(|l| {
+                let t: String = l.spans.iter().map(|s| s.content.as_ref()).collect();
+                match t.strip_prefix("Saved in ") {
+                    Some(rest) => Line::from(vec![
+                        Span::styled("Saved in ", theme.quiet_chrome()),
+                        Span::styled(rest.to_owned(), theme.accent()),
+                    ]),
+                    None => Line::styled(t, theme.accent()),
+                }
+            }));
             Paragraph::new(lines).render(foot, buf);
         } else {
             let mut line = Vec::new();

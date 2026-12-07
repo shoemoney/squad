@@ -745,7 +745,10 @@ mod tests {
             v.down(1);
         }
         for row in start..end {
-            assert!(seen.contains(&row), "row {row} of the notice was skipped: {seen:?}");
+            assert!(
+                seen.contains(&row),
+                "row {row} of the notice was skipped: {seen:?}"
+            );
         }
     }
 }
