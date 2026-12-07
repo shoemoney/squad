@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Model Debate: Debate round 3
 
+- **Small fixes.** A one-word question that is a Windows reserved name (con, nul, com1...) gets a `-q` suffix so its folder can be created everywhere; the saved-debate reader's status line is shortened to fit narrow screens.
 - **The question box keeps its options on both paths.** Start Debate and Custom debate both show "Get the price, then start (recommended) / Ctrl+O Change models or rounds / Esc Back" at 80x24, and Ctrl+O reopens the pickers prefilled and returns with the question kept.
 - **Saved debate folders keep about 60 characters** of the question, cut at a word boundary (so "MongoDB" survives); collisions still get `-2`. Plan's slugs are unchanged.
 - **"More below" cue.** The ruling, the judge's call, live panes scrolled back and the saved-debate reader show "↓ more below · ↑/↓ scroll" when they can scroll further; the ruling scroll is now clamped.

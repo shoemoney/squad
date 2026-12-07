@@ -602,13 +602,33 @@ pub fn slug_max(idea: &str, max: usize) -> String {
     }
     if cut.is_empty() {
         "prd".to_owned()
+    } else if is_windows_reserved(&cut) {
+        // Windows cannot create a folder named CON, NUL, COM1 and so on.
+        format!("{cut}-q")
     } else {
         cut
     }
 }
 
+fn is_windows_reserved(name: &str) -> bool {
+    matches!(name, "con" | "prn" | "aux" | "nul")
+        || ((name.starts_with("com") || name.starts_with("lpt"))
+            && name.len() == 4
+            && matches!(name.as_bytes()[3], b'1'..=b'9'))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn windows_reserved_names_never_become_a_slug() {
+        assert_eq!(slug("Con?"), "con-q");
+        assert_eq!(slug("nul"), "nul-q");
+        assert_eq!(slug("COM1"), "com1-q");
+        assert_eq!(slug("lpt9"), "lpt9-q");
+        assert_eq!(slug("com"), "com");
+        assert_eq!(slug("console wars"), "console-wars");
+    }
+
     use super::*;
 
     fn prd(sections: &[usize]) -> String {

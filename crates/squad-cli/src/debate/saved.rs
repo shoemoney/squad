@@ -233,7 +233,7 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
         v.rows
     );
     Paragraph::new(Line::styled(
-        status,
+        crate::plain::ellipsize(&status, usize::from(body.width)),
         if more {
             theme.warning()
         } else {
