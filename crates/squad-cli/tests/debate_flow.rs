@@ -152,7 +152,7 @@ impl Rig {
             .join("\n")
     }
     /// Menu, then the three default picks, 3 rounds and the question; stops at the price check.
-    async fn to_price(&mut self) {
+    async fn walk_to_price(&mut self) {
         self.press(KeyCode::Char('2'));
         assert_eq!(self.app.screen, Screen::Debate);
         self.phase_is(Phase::Pick(0)).await;
@@ -177,7 +177,7 @@ impl Rig {
 #[tokio::test]
 async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
     let mut rig = rig(&[], false).await;
-    rig.to_price().await;
+    rig.walk_to_price().await;
     assert_eq!(rig.phase(), Phase::Pricing { summary: false });
     rig.phase_is(Phase::Consent { summary: false }).await;
     let text = rig.screen();
@@ -315,7 +315,7 @@ async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
 #[tokio::test]
 async fn exit_quits_from_the_end_screen() {
     let mut rig = rig(&[], true).await;
-    rig.to_price().await;
+    rig.walk_to_price().await;
     rig.phase_is(Phase::Ruling).await;
     rig.screen();
     rig.press(KeyCode::Enter);
@@ -326,7 +326,7 @@ async fn exit_quits_from_the_end_screen() {
 #[tokio::test]
 async fn yolo_skips_the_price_screen_but_not_the_daily_cap() {
     let mut rig = rig(&[], true).await;
-    rig.to_price().await;
+    rig.walk_to_price().await;
     rig.until("the ruling", |r| {
         assert!(
             !matches!(r.phase(), Phase::Consent { .. }),
@@ -339,7 +339,7 @@ async fn yolo_skips_the_price_screen_but_not_the_daily_cap() {
 
     // A cap too small for the worst case stops it before any call, price screen or not.
     let mut rig = self::rig(&[("SQUAD_DAILY_MAX_USD", "0.0001")], true).await;
-    rig.to_price().await;
+    rig.walk_to_price().await;
     rig.until("the cap message", |r| r.phase() == Phase::Prompt)
         .await;
     let text = rig.screen();
@@ -399,7 +399,7 @@ async fn the_quote_is_the_worst_case_and_sends_nothing() {
 async fn a_debater_that_fails_for_good_can_be_ended_and_the_judge_rules_on_what_exists() {
     let mut rig = rig(&[], false).await;
     rig.server.behave(MODEL_B, Reply::Status(500), 0, None);
-    rig.to_price().await;
+    rig.walk_to_price().await;
     rig.phase_is(Phase::Consent { summary: false }).await;
     rig.press(KeyCode::Enter);
     // Turn 0 lands, turn 1 (B) fails three times, then the options appear.
@@ -444,7 +444,7 @@ async fn swapping_in_the_fallback_keeps_the_debate_going() {
         0,
         Some(0.01),
     );
-    rig.to_price().await;
+    rig.walk_to_price().await;
     rig.phase_is(Phase::Consent { summary: false }).await;
     rig.press(KeyCode::Enter);
     rig.until("the failure options", |r| {
