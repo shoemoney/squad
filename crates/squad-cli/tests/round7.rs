@@ -797,3 +797,56 @@ fn r8_the_combine_start_card_stands_in_its_own_blank_band() {
         "blank rows above and below the card:\n{text}"
     );
 }
+
+#[test]
+fn r8b_a_retry_after_reopen_keeps_the_other_stage_times_and_times_only_its_writer() {
+    use squad::files::StageCost;
+    let dir = tempfile::tempdir().unwrap();
+    let nicks = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"];
+    let mut run = run_on_disk(185_100);
+    run.dir.path = dir.path().to_path_buf();
+    run.costs = Some(RunCosts {
+        stages: nicks
+            .iter()
+            .map(|n| StageCost {
+                stage: format!("writer:{n}"),
+                micros: 10,
+                unknown: false,
+                secs: Some(90),
+            })
+            .collect(),
+        total_micros: 185_100,
+        ..Default::default()
+    });
+    let (mut app, mut rx) = app();
+    for round in 0..2 {
+        app.load(&run);
+        while rx.try_recv().is_ok() {}
+        app.set_clock(std::time::Duration::from_secs(1000));
+        app.update(Msg::Engine(Ev::Member(2, failed(0))));
+        app.tab = 2;
+        app.update(key(KeyCode::Char('r')));
+        assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(2))));
+        app.update(Msg::Engine(Ev::Quote {
+            kind: Kind::Retry(2),
+            quote: quote(),
+            skipped: vec![],
+        }));
+        app.update(key(KeyCode::Enter));
+        app.set_clock(std::time::Duration::from_secs(1030));
+        app.update(Msg::Engine(Ev::Member(2, done("# P\n\nbody", 2_000))));
+        let saved: RunCosts =
+            serde_json::from_str(&std::fs::read_to_string(dir.path().join("run.json")).unwrap())
+                .unwrap();
+        for n in nicks {
+            let want = if n == "gpt" { 30 } else { 90 };
+            assert_eq!(
+                saved.stage(&format!("writer:{n}")).unwrap().secs,
+                Some(want),
+                "round {round} {n}: {saved:?}"
+            );
+        }
+        // Reopen from what was just written.
+        run.costs = Some(saved);
+    }
+}

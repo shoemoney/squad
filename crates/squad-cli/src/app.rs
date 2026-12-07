@@ -848,9 +848,14 @@ impl App {
     fn track_stage_secs(&mut self) {
         let Some(run) = self.phase_run else { return };
         let secs = self.clock.saturating_sub(run.since).as_secs();
-        let writers_phase = matches!(run.kind, Kind::Members | Kind::Retry(_));
         let mut stages: Vec<(String, bool, bool)> = Vec::new();
-        for m in &self.members {
+        for (i, m) in self.members.iter().enumerate() {
+            // A retry runs one writer; the others keep the time they already have.
+            let writers_phase = match run.kind {
+                Kind::Members => true,
+                Kind::Retry(only) => only == i,
+                _ => false,
+            };
             let nick = &m.member.nick;
             stages.push((
                 format!("writer:{nick}"),
@@ -1908,6 +1913,17 @@ impl App {
             };
         }
         self.from_disk = true;
+        // Keep every stored duration so the next save does not blank them.
+        self.stage_secs = run
+            .costs
+            .as_ref()
+            .map(|c| {
+                c.stages
+                    .iter()
+                    .filter_map(|s| s.secs.map(|secs| (s.stage.clone(), secs)))
+                    .collect()
+            })
+            .unwrap_or_default();
         self.earlier_secs = run
             .costs
             .as_ref()
