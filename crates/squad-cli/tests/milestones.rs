@@ -129,6 +129,10 @@ fn assert_allowed(changes: &[(u16, u16, String, String)], what: &str) {
                 .all(|c| c.is_ascii_digit() || ('\u{2800}'..='\u{28ff}').contains(&c))
         };
         let ticking = tick(was) && tick(now);
+        // The live "thinking" dots breathe on their own clock too.
+        let ticking = ticking
+            || (matches!(was.as_str(), "." | "·" | "…" | " ")
+                && matches!(now.as_str(), "." | "·" | "…" | " "));
         assert!(
             banner || spark || ticking,
             "{what}: {was:?} became {now:?} at ({x},{y})"
