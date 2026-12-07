@@ -94,6 +94,8 @@ pub struct RepoView {
     pick: Option<usize>,
     scroll: usize,
     before_edit: String,
+    /// The folder is inside a git repository.
+    is_git: bool,
 }
 
 #[derive(Debug)]
@@ -103,7 +105,17 @@ struct Scanning {
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
-pub const REPO_OPTIONS: [&str; 3] = ["Read this repo (recommended)", "Change folder", "← Back"];
+/// A folder with fewer text files than this is probably the wrong one, so Change folder is recommended.
+pub const TINY_FOLDER_FILES: usize = 5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RepoChoice {
+    Read,
+    /// Shown so the numbers stay put, but there is nothing to read.
+    Unavailable,
+    Change,
+    Back,
+}
 
 impl RepoView {
     /// Open on the git root of `start` (or `start` itself outside git).
@@ -120,6 +132,7 @@ impl RepoView {
             pick: None,
             scroll: 0,
             before_edit: String::new(),
+            is_git: true,
         };
         view.rescan();
         view
@@ -131,6 +144,8 @@ impl RepoView {
         use std::sync::{Arc, atomic::AtomicBool};
         self.stop_scan();
         let typed = codepack::expand_home(self.path.trim());
+        self.is_git = codepack::is_git_repo(Path::new(&typed));
+        self.selected = 0;
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let flag = cancel.clone();
@@ -171,12 +186,14 @@ impl RepoView {
             Ok(result) => {
                 self.scan = result;
                 self.scanning = None;
+                self.selected = self.recommended();
                 true
             }
             Err(TryRecvError::Empty) => false,
             Err(TryRecvError::Disconnected) => {
                 self.scan = Err("Squad could not read the repository.".to_owned());
                 self.scanning = None;
+                self.selected = self.recommended();
                 true
             }
         }
@@ -203,17 +220,66 @@ impl RepoView {
         self.focus == Focus::Skipped
     }
 
+    /// The choices for what the folder turned out to be, the recommended one marked.
+    fn items(&self) -> Vec<(RepoChoice, String)> {
+        let back = (RepoChoice::Back, "← Back".to_owned());
+        match &self.scan {
+            Ok(_) if self.is_git => vec![
+                (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
+                (RepoChoice::Change, "Change folder".to_owned()),
+                back,
+            ],
+            Ok(pack) => {
+                let tiny = pack.files.len() < TINY_FOLDER_FILES;
+                let (read, change) = if tiny {
+                    ("Read this folder anyway", "Change folder (recommended)")
+                } else {
+                    ("Read this folder anyway (recommended)", "Change folder")
+                };
+                vec![
+                    (RepoChoice::Read, read.to_owned()),
+                    (RepoChoice::Change, change.to_owned()),
+                    back,
+                ]
+            }
+            // Still reading: the same three rows, so the number keys never shift.
+            Err(m) if m.is_empty() => vec![
+                (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
+                (RepoChoice::Change, "Change folder".to_owned()),
+                back,
+            ],
+            // Nothing to read: the first row is shown but cannot be chosen.
+            Err(_) => vec![
+                (
+                    RepoChoice::Unavailable,
+                    "Read this repo (nothing to read here)".to_owned(),
+                ),
+                (RepoChoice::Change, "Change folder (recommended)".to_owned()),
+                back,
+            ],
+        }
+    }
+
+    /// The row marked "(recommended)", which the screen opens on.
+    fn recommended(&self) -> usize {
+        self.items()
+            .iter()
+            .position(|i| i.1.contains("(recommended)"))
+            .unwrap_or(0)
+    }
+
     fn choose(&mut self, index: usize) -> RepoAct {
-        match index {
-            0 if self.scan.is_ok() => RepoAct::Read,
-            0 => RepoAct::None,
-            1 => {
+        match self.items().get(index).map(|i| i.0) {
+            Some(RepoChoice::Read) if self.scan.is_ok() => RepoAct::Read,
+            Some(RepoChoice::Read) => RepoAct::None,
+            Some(RepoChoice::Change) => {
                 self.before_edit = self.path.clone();
                 self.focus = Focus::Path;
                 self.refresh_suggestions();
                 RepoAct::None
             }
-            _ => RepoAct::Back,
+            Some(RepoChoice::Back) => RepoAct::Back,
+            Some(RepoChoice::Unavailable) | None => RepoAct::None,
         }
     }
 
@@ -230,21 +296,27 @@ impl RepoView {
                 "Reading the repo was cancelled. Choose Change folder to pick another, or press Esc again to go back."
                     .to_owned(),
             );
+            self.selected = self.recommended();
             return RepoAct::None;
         }
         match self.focus {
             Focus::Options => match key.code {
                 KeyCode::Up | KeyCode::Char('k') => {
-                    self.selected = (self.selected + 2) % 3;
+                    let n = self.items().len();
+                    self.selected = (self.selected + n - 1) % n;
                     RepoAct::None
                 }
                 KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
-                    self.selected = (self.selected + 1) % 3;
+                    let n = self.items().len();
+                    self.selected = (self.selected + 1) % n;
                     RepoAct::None
                 }
-                KeyCode::Char('1') => self.choose(0),
-                KeyCode::Char('2' | 'c') => self.choose(1),
-                KeyCode::Char('3') | KeyCode::Esc => RepoAct::Back,
+                KeyCode::Char(d @ '1'..='3') => self.choose(usize::from(d as u8 - b'1')),
+                KeyCode::Char('c') => {
+                    let at = self.items().iter().position(|i| i.0 == RepoChoice::Change);
+                    at.map_or(RepoAct::None, |i| self.choose(i))
+                }
+                KeyCode::Esc => RepoAct::Back,
                 KeyCode::Char('s') if self.scan.is_ok() => {
                     self.focus = Focus::Skipped;
                     self.scroll = 0;
@@ -264,7 +336,7 @@ impl RepoView {
                     KeyCode::PageDown => {
                         self.scroll = (self.scroll + 10).min(total.saturating_sub(1));
                     }
-                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('s' | 'q') => {
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('1' | 's' | 'q') => {
                         self.focus = Focus::Options;
                     }
                     _ => {}
@@ -360,7 +432,7 @@ impl RepoView {
                 ("Enter", "Use it"),
                 ("Esc", "Cancel"),
             ],
-            Focus::Skipped => &[("↑/↓", "Scroll"), ("Esc", "Close")],
+            Focus::Skipped => &[("↑/↓", "Scroll"), ("Enter", "Back")],
         }
     }
 
@@ -441,7 +513,7 @@ impl RepoView {
                     theme.chrome(),
                 );
                 y += 1;
-                let room = usize::from(body.bottom().saturating_sub(y));
+                let room = usize::from(body.bottom().saturating_sub(y + 2));
                 for s in pack.skipped.iter().skip(self.scroll).take(room) {
                     put(
                         buf,
@@ -455,22 +527,36 @@ impl RepoView {
                     );
                     y += 1;
                 }
+                start::draw_options(
+                    theme,
+                    body,
+                    buf,
+                    body.bottom().saturating_sub(1),
+                    &["← Back (recommended)"],
+                    0,
+                );
                 return;
             }
             Ok(pack) => {
-                y = draw_summary(theme, pack, body, buf, y);
+                y = draw_summary(theme, pack, self.is_git, body, buf, y);
             }
         }
         y += 1;
         if y + 3 <= body.bottom() {
-            start::draw_options(theme, body, buf, y, &REPO_OPTIONS, self.selected);
+            let items = self.items();
+            let labels: Vec<&str> = items.iter().map(|i| i.1.as_str()).collect();
+            start::draw_options(theme, body, buf, y, &labels, self.selected);
         } else {
             // Not enough room for the list: a single line that still names the way out.
             put(
                 buf,
                 body,
                 body.bottom().saturating_sub(1),
-                "Enter reads this repo (recommended) · c change folder · Esc back",
+                if self.scan.is_ok() {
+                    "Enter reads this folder · c change folder · Esc back"
+                } else {
+                    "c change folder (recommended) · Esc back"
+                },
                 theme.chrome(),
             );
         }
@@ -496,13 +582,31 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 /// What reading the repo would include and leave out. Returns the row after it.
-fn draw_summary(theme: &Theme, pack: &Pack, body: Rect, buf: &mut Buffer, mut y: u16) -> u16 {
+fn draw_summary(
+    theme: &Theme,
+    pack: &Pack,
+    is_git: bool,
+    body: Rect,
+    buf: &mut Buffer,
+    mut y: u16,
+) -> u16 {
     let width = usize::from(body.width.saturating_sub(2));
     let mut line = |text: String, style: Style, y: &mut u16| {
         put(buf, body, *y, &plain::ellipsize(&text, width), style);
         *y += 1;
     };
-    line(format!("Repository  {}", pack.name), theme.chrome(), &mut y);
+    if is_git {
+        line(format!("Repository  {}", pack.name), theme.chrome(), &mut y);
+    } else {
+        let text = format!(
+            "{} is not a git repository: Squad will read every text file under it ({} files)",
+            pack.name,
+            pack.files.len()
+        );
+        for row in wrap(&text, width) {
+            line(row, theme.warning(), &mut y);
+        }
+    }
     line(
         format!(
             "Files read   {}  (README {} · manifests {} · source {} · tests {})",
