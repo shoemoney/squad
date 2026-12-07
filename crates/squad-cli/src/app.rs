@@ -661,7 +661,7 @@ impl App {
             "⏱ {}m {:02}s · spent {} of up to {}",
             secs / 60,
             secs % 60,
-            fmt_usd(self.spent().saturating_sub(run.base)),
+            fmt_spent(self.spent().saturating_sub(run.base)),
             fmt_usd(run.ceiling)
         ))
     }
@@ -672,14 +672,14 @@ impl App {
         if self.earlier > 0 {
             return Some(format!(
                 "Spent on this plan earlier {} · this session {}",
-                fmt_usd(self.earlier),
+                fmt_spent(self.earlier),
                 match spent.saturating_sub(self.earlier) {
                     0 => "$0.0000".to_owned(),
-                    new => fmt_usd(new),
+                    new => fmt_spent(new),
                 }
             ));
         }
-        (spent > 0).then(|| format!("Spent this run {}", fmt_usd(spent)))
+        (spent > 0).then(|| format!("Spent this run {}", fmt_spent(spent)))
     }
 
     /// A reopened plan with nothing called yet in this session.
@@ -3958,10 +3958,36 @@ impl App {
             title,
             &[("Enter", "Approve and start"), ("Esc", "Cancel")],
         );
+        let title = match (kind, skipped.is_empty()) {
+            (Kind::Members, false) => {
+                let running = quote.lines.len();
+                let words: [&str; 13] = [
+                    "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+                    "Nine", "Ten", "Eleven", "Twelve",
+                ];
+                let count = words
+                    .get(running)
+                    .map_or_else(|| running.to_string(), |w| (*w).to_owned());
+                let who: Vec<&str> = skipped.iter().map(|(n, _)| n.as_str()).collect();
+                let why = if skipped.iter().all(|(_, r)| r.contains("not in OpenRouter's model list")) {
+                    "not in OpenRouter's model list"
+                } else {
+                    "see below"
+                };
+                format!(
+                    "{count} PRD{} written at the same time · {} skipped: {why}",
+                    if running == 1 { "" } else { "s" },
+                    who.join(", ")
+                )
+            }
+            _ => quote.title.clone(),
+        };
         let mut lines: Vec<Line> = vec![
-            Line::styled(quote.title.clone(), theme.chrome()),
+            Line::styled(title, theme.chrome()),
             Line::styled(
-                if self.quote_notes.is_empty() {
+                if body.height < 20 {
+                    "Worst case at the listed prices; you are usually charged far less."
+                } else if self.quote_notes.is_empty() {
                     "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
                 } else {
                     "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
@@ -4003,10 +4029,12 @@ impl App {
                     money_or_free(extra.micros)
                 )),
             ]));
-            lines.push(Line::styled(
-                "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
-                theme.quiet_chrome(),
-            ));
+            if body.height >= 20 {
+                lines.push(Line::styled(
+                    "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
+                    theme.quiet_chrome(),
+                ));
+            }
         }
         for (nick, reason) in &skipped {
             lines.push(Line::from(vec![
@@ -4015,26 +4043,34 @@ impl App {
             ]));
         }
         for note in &self.quote_notes {
-            lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
+            let note = note.replace(
+                "tokens (worst case for the price)",
+                if matches!(self.mode, Mode::Review | Mode::Feature) {
+                    "tokens at most (the repo screen shows the likely size, which is smaller; the price uses this upper bound)"
+                } else {
+                    "tokens at most (the likely size is smaller; the price uses this upper bound)"
+                },
+            );
+            lines.push(Line::styled(note, theme.quiet_chrome()));
         }
-        lines.push(Line::raw(""));
         let total = quote.total();
-        lines.push(Line::from(vec![
+        // The total and the choices are fixed at the bottom; the detail above them gives way.
+        let width = usize::from(body.width.max(1));
+        let mut footer: Vec<Line> = vec![Line::from(vec![
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
-        ]));
-        lines.push(Line::raw(""));
-        lines.push(Line::styled(
-            match kind {
-                Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
-                Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit.",
-                Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
-                Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
-            },
-            theme.quiet_chrome(),
-        ));
+        ])];
+        let after = match kind {
+            Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
+            Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit.",
+            Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
+            Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
+        };
+        for row in wrap_words(after, width) {
+            footer.push(Line::styled(row, theme.quiet_chrome()));
+        }
         // The preselected choice is the same inverse-video bar every other menu uses.
-        lines.push(Line::styled(
+        footer.push(Line::styled(
             format!(
                 "▸ [Enter] {}",
                 match (kind, total == 0) {
@@ -4046,13 +4082,20 @@ impl App {
             ),
             theme.selected(),
         ));
-        lines.push(Line::from(vec![
+        footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
             Span::raw("Cancel; nothing is sent"),
         ]));
+        let footer_h = (footer.len() as u16).min(body.height);
+        let gap = u16::from(body.height > footer_h + 6);
+        let detail_h = body.height.saturating_sub(footer_h + gap);
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
-            .render(body, buf);
+            .render(Rect::new(body.x, body.y, body.width, detail_h), buf);
+        Paragraph::new(footer).render(
+            Rect::new(body.x, body.bottom() - footer_h, body.width, footer_h),
+            buf,
+        );
     }
 
     fn tab_label(&self, index: usize) -> (String, Style) {
@@ -5273,14 +5316,24 @@ impl App {
                 ]));
             }
             State::Failed { reason, cost } => {
-                lines.push(Line::styled("× This member failed", theme.error()));
+                let before_any_call = reason.contains("no call was made");
+                lines.push(Line::styled(
+                    if before_any_call {
+                        "× Skipped before any call"
+                    } else {
+                        "× This member failed"
+                    },
+                    theme.error(),
+                ));
                 lines.extend(reason.lines().map(|l| Line::raw(l.to_owned())));
                 if cost.micros > 0 {
                     lines.push(Line::raw(format!("Counted cost: {}", cost_text(cost))));
                 }
-                lines.push(Line::raw(
-                    "The others are not affected. Every attempt and fallback was tried first.",
-                ));
+                lines.push(Line::raw(if before_any_call {
+                    "The others are not affected. Nothing was sent and nothing was charged for this one."
+                } else {
+                    "The others are not affected. Every attempt and fallback was tried first."
+                }));
                 lines.push(Line::styled(
                     "r: retry this model. Its worst-case price is shown first and nothing is sent until you approve.",
                     theme.chrome(),
@@ -5635,7 +5688,7 @@ impl App {
             } else {
                 format!("about {minutes} min")
             };
-            let cost = fmt_usd(self.spent());
+            let cost = fmt_spent(self.spent());
             let mut facts = vec![
                 format!("{} writers drafted plans.", count(writers)),
                 "The Squad Leader combined them into one Ultimate PRD.".to_owned(),
@@ -5689,10 +5742,10 @@ impl App {
                         }
                     }
                 } else if self.earlier > 0 {
-                    let fresh = fmt_usd(self.session_spent());
+                    let fresh = fmt_spent(self.session_spent());
                     format!(
                         "This session took {ran} and cost {fresh}, plus {} earlier.",
-                        fmt_usd(self.earlier)
+                        fmt_spent(self.earlier)
                     )
                 } else {
                     format!("The run took {ran} and cost {cost}.")
@@ -5732,28 +5785,38 @@ impl App {
         if steps_shown > 0 {
             blank(&mut lines, roomy);
             lines.push(Line::styled("What to do now", theme.chrome()));
-            if roomy {
-                for step in [
-                    "1. Press c to copy the build prompt (recommended).",
-                    "2. Open your coding agent (Claude Code, Codex, Cursor...) in a new empty folder.",
-                    "3. Paste the prompt and press Enter; it reads the plan and starts building.",
-                    "4. Come back here any time: Open a saved plan or debate, then this run.",
-                ]
-                .iter()
-                .take(steps_shown)
-                {
-                    lines.push(Line::raw(plain::ellipsize(&format!("  {step}"), width)));
+            // Code runs work inside the repository; a design of a bare page or an idea starts empty.
+            let place = match (&self.code_info, self.mode.is_code()) {
+                (Some(code), true) if !code.repo.starts_with("http") => {
+                    format!(
+                        "the repository {}",
+                        plain::ellipsize_middle(&display_path(Path::new(&code.repo)), 40)
+                    )
                 }
+                _ => "a new empty folder".to_owned(),
+            };
+            let steps: Vec<String> = if roomy {
+                vec![
+                    "1. Press c to copy the build prompt (recommended).".to_owned(),
+                    format!("2. Open your coding agent (Claude Code, Codex, Cursor...) in {place}."),
+                    "3. Paste the prompt and press Enter; it reads the final plan above and starts building.".to_owned(),
+                    "4. Come back here any time: Open a saved plan or debate, then this run.".to_owned(),
+                ]
             } else if compact {
-                lines.push(Line::raw(plain::ellipsize(
-                    "  1. Press c to copy the prompt.  2. Open your coding agent in a new empty folder.",
-                    width,
-                )));
+                let mut v = vec![format!(
+                    "1. Press c to copy the prompt.  2. Open your coding agent in {place}."
+                )];
                 if steps_shown >= 3 {
-                    lines.push(Line::raw(plain::ellipsize(
-                        "  3. Paste and press Enter.  4. Come back via Open a saved plan or debate.",
-                        width,
-                    )));
+                    v.push("3. Paste and press Enter.  4. Come back via Open a saved plan or debate.".to_owned());
+                }
+                v
+            } else {
+                Vec::new()
+            };
+            let limit = if roomy { steps_shown } else { usize::MAX };
+            for step in steps.iter().take(limit) {
+                for (i, row) in wrap_words(step, width.saturating_sub(5)).into_iter().enumerate() {
+                    lines.push(Line::raw(format!("{}{row}", if i == 0 { "  " } else { "     " })));
                 }
             }
         }
@@ -6049,15 +6112,7 @@ impl App {
         let Some(plan) = plan else {
             return;
         };
-        // A code run's final file always holds the newest accepted version.
-        let plan = match (self.mode.is_code(), &self.folder) {
-            (true, Some(folder)) => folder
-                .file_name()
-                .map(|n| folder.join(format!("{}.prd.md", n.to_string_lossy())))
-                .filter(|p| p.is_file())
-                .unwrap_or(plan),
-            _ => plan,
-        };
+        // The prompt names the same file the finale shows as the final plan.
         let plan = handoff::absolute(&plan);
         let slug = self
             .folder
@@ -6196,11 +6251,11 @@ impl App {
                     if earlier > 0 {
                         format!(
                             "Spent this session {} · earlier {}",
-                            fmt_usd(total.saturating_sub(earlier)),
-                            fmt_usd(earlier)
+                            fmt_spent(total.saturating_sub(earlier)),
+                            fmt_spent(earlier)
                         )
                     } else {
-                        format!("Total spent this run {}", fmt_usd(total))
+                        format!("Total spent this run {}", fmt_spent(total))
                     }
                 },
                 theme.success(),
@@ -6414,11 +6469,30 @@ fn clip_line(line: Line<'static>, width: usize) -> Line<'static> {
 }
 
 /// A cost for the screen: a run opened from disk never recorded one, so say so.
+/// Money actually spent, as the saved run file shows it: micros rounded half-up to four
+/// decimals under a dollar (two above), so the screen and `run.json` agree. Prices that
+/// are upper bounds still use `fmt_usd`, which rounds up.
+pub fn fmt_spent(micros: Micros) -> String {
+    if micros == 0 {
+        "$0.00".to_owned()
+    } else if micros < 1_000_000 {
+        let tenths = ((micros + 50) / 100).max(1);
+        format!("${}.{:04}", tenths / 10_000, tenths % 10_000)
+    } else {
+        let cents = (micros + 5_000) / 10_000;
+        format!("${}.{:02}", cents / 100, cents % 100)
+    }
+}
 fn cost_text(cost: &Cost) -> String {
     if cost.unknown && cost.micros == 0 {
         "not recorded".to_owned()
     } else {
-        cost.label()
+        let shown = fmt_spent(cost.micros);
+        if cost.unknown {
+            format!("up to {shown} (cost not reported)")
+        } else {
+            shown
+        }
     }
 }
 fn money_or_free(micros: Micros) -> String {

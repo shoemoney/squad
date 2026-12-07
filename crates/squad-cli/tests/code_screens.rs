@@ -66,6 +66,27 @@ fn repo_in(tmp: &Path, name: &str) -> PathBuf {
         std::fs::create_dir_all(full.parent().unwrap()).unwrap();
         std::fs::write(full, text).unwrap();
     }
+    git_init(&root);
+    root
+}
+fn git_init(root: &Path) {
+    let ok = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["init", "-q"])
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok, "git init");
+}
+/// The same files as `repo_in` but not a git repository.
+fn plain_folder_in(tmp: &Path, name: &str, extra_files: usize) -> PathBuf {
+    let root = tmp.join(name);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("README.md"), "# Demo\n").unwrap();
+    for i in 0..extra_files {
+        std::fs::write(root.join(format!("src/f{i}.rs")), "pub fn run() {}\n").unwrap();
+    }
     root
 }
 fn app_in(base: &Path, look: Look) -> (App, UnboundedReceiver<Cmd>) {
@@ -854,4 +875,272 @@ fn the_design_box_refuses_a_bad_address_and_sends_a_good_one_with_the_repo() {
     };
     assert!(job.repo.as_os_str().is_empty());
     assert_eq!(job.feature, "https://example.com/pricing");
+}
+
+#[test]
+fn a_folder_that_is_not_a_git_repository_says_so_and_does_not_recommend_reading_it_blind() {
+    let tmp = tempfile::tempdir().unwrap();
+    // Tiny: Change folder is the recommended row and the one preselected.
+    let tiny = plain_folder_in(tmp.path(), "scratch", 1);
+    let (mut app, _rx) = app_in(&tiny, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        for want in [
+            "scratch is not a git repository",
+            "read every text file under it (2 files)",
+            "Read this folder anyway",
+            "▸ 2  Change folder (recommended)",
+            "Back",
+        ] {
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+        }
+        assert!(!text.contains("Repository  scratch"), "{text}");
+        assert!(!text.contains("Read this repo"), "{text}");
+        clean(&text, "non-git repo screen");
+    }
+    // Enter on the preselected row opens the folder box instead of pricing.
+    app.update(key(KeyCode::Enter));
+    assert!(screen(&mut app, 100, 30).contains("Folder"));
+    // Big enough: reading anyway is the recommended row.
+    let big = plain_folder_in(tmp.path(), "bigger", 6);
+    let (mut app, mut rx) = app_in(&big, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    let text = screen(&mut app, 80, 24);
+    assert!(
+        text.contains("▸ 1  Read this folder anyway (recommended)"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Enter));
+    settle(&mut app);
+    assert!(matches!(rx.try_recv(), Ok(Cmd::SubmitCode(_))));
+}
+
+#[test]
+fn an_empty_repository_cannot_be_read_and_recommends_changing_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let empty = tmp.path().join("hollow");
+    std::fs::create_dir_all(&empty).unwrap();
+    git_init(&empty);
+    let (mut app, mut rx) = app_in(&empty, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("no text files to read"), "{w}x{h}\n{text}");
+        assert!(text.contains("▸ 1  Change folder (recommended)"), "{w}x{h}\n{text}");
+        assert!(!text.contains("Read this repo"), "{w}x{h}\n{text}");
+        assert!(text.contains("Back"), "{text}");
+        clean(&text, "empty repo screen");
+    }
+    // Enter does something: it opens the folder box.
+    app.update(key(KeyCode::Enter));
+    assert!(rx.try_recv().is_err());
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("No folder starts like that.") || text.contains("/"), "{text}");
+}
+
+#[test]
+fn the_left_out_list_has_a_labelled_back_option() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    app.update(key(KeyCode::Char('s')));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("▸ 1  ← Back (recommended)"), "{w}x{h}\n{text}");
+    }
+    app.update(key(KeyCode::Enter));
+    assert!(screen(&mut app, 100, 30).contains("Read this repo"));
+}
+
+fn price_quote(title: &str, names: &[&str]) -> Msg {
+    Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: Quote {
+            title: title.into(),
+            lines: names
+                .iter()
+                .map(|n| QuoteLine {
+                    label: (*n).into(),
+                    model: format!("~vendor/{n}-flash-latest"),
+                    micros: 13_200,
+                })
+                .collect(),
+            contingent: vec![QuoteLine {
+                label: "repair".into(),
+                model: "~v/cheap".into(),
+                micros: 81_400,
+            }],
+            extra: Some(QuoteLine {
+                label: "If a model fails: up to 3 tries, then the fallback model claude-haiku-latest (also up to 3 tries)".into(),
+                model: String::new(),
+                micros: 2_378_000,
+            }),
+        },
+        skipped: vec![],
+    })
+}
+
+fn to_price(app: &mut App) {
+    app.update(key(KeyCode::Char('3')));
+    settle(app);
+    settle(app);
+    app.update(key(KeyCode::Enter));
+    settle(app);
+}
+
+#[test]
+fn the_price_screen_keeps_its_total_and_options_on_a_small_terminal_and_explains_the_token_figure() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    to_price(&mut app);
+    app.update(Msg::Engine(Ev::QuoteNote(vec![
+        "Code pack: 24 files, 754 lines, about 15.6k tokens (worst case for the price); read by 3 calls in this step, sent first so it can be cached.".into(),
+        "With caching, likely the same: none of these calls is expected to re-read a cached pack at a listed cache price.".into(),
+    ])));
+    app.update(price_quote("Three PRDs written at the same time", &["dsflash", "gemflash", "mini"]));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        for want in [
+            "Worst-case total",
+            "After you approve",
+            "[Enter] Approve this price and start (recommended)",
+            "[Esc]   Cancel; nothing is sent",
+        ] {
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+        }
+        clean(&text, "price screen");
+    }
+    let wide = screen(&mut app, 160, 45);
+    assert!(
+        wide.contains("about 15.6k tokens at most (the repo screen shows the likely size"),
+        "{wide}"
+    );
+    assert!(!wide.contains("(worst case for the price)"), "{wide}");
+}
+
+#[test]
+fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_attempts() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    to_price(&mut app);
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: Quote {
+            title: "Three PRDs written at the same time".into(),
+            lines: vec![
+                QuoteLine { label: "dsflash".into(), model: "~d/flash".into(), micros: 13_200 },
+                QuoteLine { label: "lyria".into(), model: "g/lyria".into(), micros: 0 },
+            ],
+            contingent: vec![],
+            extra: None,
+        },
+        skipped: vec![(
+            "broken".into(),
+            "nobody/x is not in OpenRouter's model list, so its price is unknown and no call was made.".into(),
+        )],
+    }));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(!text.contains("Three PRDs"), "{w}x{h}\n{text}");
+        assert!(
+            text.contains("Two PRDs written at the same time"),
+            "{w}x{h}\n{text}"
+        );
+        assert!(
+            text.contains("broken skipped: not in OpenRouter's model list"),
+            "{w}x{h}\n{text}"
+        );
+    }
+}
+
+#[test]
+fn money_actually_spent_is_rounded_half_up_so_the_screen_matches_run_json() {
+    use squad::app::fmt_spent;
+    // run.json holds 233411 micros: the screen must read $0.2334, not $0.2335.
+    assert_eq!(fmt_spent(233_411), "$0.2334");
+    assert_eq!(fmt_spent(233_450), "$0.2335");
+    assert_eq!(fmt_spent(0), "$0.00");
+    assert_eq!(fmt_spent(20), "$0.0001");
+    assert_eq!(fmt_spent(12_346_000), "$12.35");
+}
+
+/// A saved code run of `mode_key` opened from disk and taken to the finale.
+fn finale_of_saved_run(tmp: &Path, mode_key: &str, repo: &str) -> App {
+    let folder = tmp.join("squad-prds/demo-code-run");
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, text) in [
+        ("demo-code-run-gemini.prd.md", "# a"),
+        ("demo-code-run-opus.prd.md", "# b"),
+        ("demo-code-run-ultimate.prd.md", "# u"),
+        ("demo-code-run-ultimate-v2.prd.md", "# v2"),
+        ("demo-code-run.prd.md", "# final"),
+        ("idea.txt", "x"),
+    ] {
+        std::fs::write(folder.join(name), text).unwrap();
+    }
+    files::write_costs(
+        &folder,
+        &RunCosts {
+            code: Some(CodeInfo {
+                mode: mode_key.into(),
+                repo: repo.into(),
+                name: "demo".into(),
+                pack_sha256: "ab".repeat(32),
+                files: 5,
+                skipped: 1,
+                tokens: 400,
+            }),
+            ..RunCosts::default()
+        },
+    );
+    let (mut app, _rx) = app_in(tmp, Look::plain());
+    app.update(key(KeyCode::Char('7')));
+    settle(&mut app);
+    app.update(key(KeyCode::Enter));
+    settle(&mut app);
+    if app.screen == Screen::Decide {
+        app.update(key(KeyCode::Char('s')));
+    }
+    assert_eq!(app.screen, Screen::Finale);
+    app
+}
+
+#[test]
+fn the_finale_sends_code_runs_to_the_repository_and_everything_else_to_an_empty_folder() {
+    for (mode, repo, want, not_want) in [
+        ("review", "/work/demo", "in the repository /work/demo", "new empty folder"),
+        ("feature", "/work/demo", "in the repository /work/demo", "new empty folder"),
+        ("design", "/work/demo", "in the repository /work/demo", "new empty folder"),
+        ("design", "https://example.com/page", "new empty folder", "in the repository"),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = finale_of_saved_run(tmp.path(), mode, repo);
+        for (w, h) in [(80, 24), (160, 45)] {
+            let text = screen(&mut app, w, h);
+            let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(flat.contains(want), "{mode} {repo} {w}x{h} missing {want}\n{text}");
+            assert!(!flat.contains(not_want), "{mode} {repo} {w}x{h}\n{text}");
+            assert!(!flat.contains("new empty …"), "{text}");
+            clean(&text, "finale");
+        }
+    }
+}
+
+#[test]
+fn the_handoff_prompt_names_the_same_file_the_finale_shows_as_the_final_plan() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = finale_of_saved_run(tmp.path(), "review", "/work/demo");
+    let text = screen(&mut app, 200, 50);
+    assert!(text.contains("-ultimate-v2.prd.md"), "{text}");
+    assert!(text.contains("reads the final plan above"), "{text}");
+    app.update(key(KeyCode::Char('o')));
+    let _ = app;
 }

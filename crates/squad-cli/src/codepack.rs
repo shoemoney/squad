@@ -281,6 +281,17 @@ pub fn fmt_bytes(bytes: u64) -> String {
 }
 
 /// The git root that holds `start`, else `start` itself.
+/// True when `start` is inside a git work tree.
+pub fn is_git_repo(start: &Path) -> bool {
+    let start = std::path::absolute(start).unwrap_or_else(|_| start.to_path_buf());
+    Command::new("git")
+        .arg("-C")
+        .arg(&start)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .is_ok_and(|o| o.status.success() && !o.stdout.is_empty())
+}
+
 pub fn find_root(start: &Path) -> PathBuf {
     let start = std::path::absolute(start).unwrap_or_else(|_| start.to_path_buf());
     Command::new("git")
