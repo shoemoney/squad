@@ -1097,14 +1097,19 @@ async fn every_error_code_ends_with_a_next_step() {
     let rig = rig().await;
     let b = &rig.backend;
     // A missing repo_path (required field) and an empty one name the allowed folders.
-    for args in [json!({}), json!({"repo_path": ""}), json!({"repo_path": "nope"})] {
+    for args in [
+        json!({}),
+        json!({"repo_path": ""}),
+        json!({"repo_path": "nope"}),
+    ] {
         let e = b.parse(Tool::CodeReview, args).unwrap_err();
         assert!(
             e.message.contains("Next: pass repo_path: an absolute path"),
             "{e:?}"
         );
         assert!(
-            e.message.contains(&rig.cwd.path().canonicalize().unwrap().display().to_string()),
+            e.message
+                .contains(&rig.cwd.path().canonicalize().unwrap().display().to_string()),
             "{e:?}"
         );
     }
@@ -1120,9 +1125,20 @@ async fn every_error_code_ends_with_a_next_step() {
     }
     // Every code carries a next step, whatever its message.
     for code in [
-        "INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_ALLOWED", "PRICING_FAILED", "FIT_PROBLEM",
-        "OVER_MAX_USD", "NEEDS_SELF_CONFIRM", "DAILY_CAP", "RECEIPT_INVALID", "REQUEST_ID_REUSED",
-        "REQUEST_IN_PROGRESS", "TOO_MANY_RUNS", "NOT_READY", "INTERNAL",
+        "INVALID_ARGUMENT",
+        "NOT_FOUND",
+        "PATH_NOT_ALLOWED",
+        "PRICING_FAILED",
+        "FIT_PROBLEM",
+        "OVER_MAX_USD",
+        "NEEDS_SELF_CONFIRM",
+        "DAILY_CAP",
+        "RECEIPT_INVALID",
+        "REQUEST_ID_REUSED",
+        "REQUEST_IN_PROGRESS",
+        "TOO_MANY_RUNS",
+        "NOT_READY",
+        "INTERNAL",
     ] {
         let e = squad::mcp::backend::McpError::new(code, "Something failed.");
         assert!(e.message.contains(" Next: "), "{code}: {}", e.message);

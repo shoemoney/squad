@@ -160,10 +160,8 @@ impl Pack {
                     done = i;
                     rewritten += 1;
                 }
-                [_, _, ..] => {
-                    if !ambiguous.iter().any(|a| a == name) {
-                        ambiguous.push(name.to_owned());
-                    }
+                [_, _, ..] if !ambiguous.iter().any(|a| a == name) => {
+                    ambiguous.push(name.to_owned());
                 }
                 _ => {}
             }
