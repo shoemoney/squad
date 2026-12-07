@@ -34,6 +34,8 @@ pub struct ModelInfo {
     pub cache_read: Option<f64>,
     /// USD per input token written to the cache (`input_cache_write`), when the model lists one.
     pub cache_write: Option<f64>,
+    /// The model accepts images as input.
+    pub vision: bool,
 }
 impl ModelInfo {
     /// The highest rate a cached prompt token can be billed at: a cache write may cost more
@@ -126,6 +128,9 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
                 cache_write: pricing
                     .get("input_cache_write")
                     .and_then(|v| price(Some(v))),
+                vision: entry["architecture"]["input_modalities"]
+                    .as_array()
+                    .is_some_and(|m| m.iter().any(|v| v == "image")),
             },
         );
     }

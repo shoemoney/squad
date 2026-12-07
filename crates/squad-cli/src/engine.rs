@@ -73,6 +73,10 @@ pub enum Cmd {
     FitNoTests,
     /// The fit check's choice: read only these repo-relative paths and price again.
     FitPaths(Vec<String>),
+    /// Bound what the stages after the writers would cost (the combine, and with `blow` the
+    /// attack and ruling), from PRDs of an assumed worst-case length. Sends nothing to a model,
+    /// leaves the pending quote alone and answers with [`Ev::Estimate`]. For the MCP server.
+    Estimate { blow: bool },
 }
 
 /// What a code mode needs to start: which mode, which repository, and the feature text.
@@ -295,6 +299,11 @@ pub enum Ev {
     QuoteNote(Vec<String>),
     /// Some model cannot hold the pack: the screen asks which way out to take.
     Fit(FitReport),
+    /// The answer to [`Cmd::Estimate`]: the worst case of the combine and of Blow it up.
+    Estimate {
+        combine: Micros,
+        blow: Micros,
+    },
 }
 
 /// Attempts on each model before moving on.
@@ -370,6 +379,8 @@ struct PendingCombine {
     sources: Vec<String>,
 }
 
+/// How long a PRD is assumed to be when the later stages are bounded before it exists.
+const ESTIMATE_PRD_TOKENS: usize = 16_000;
 /// Output ceiling for the combine: the leader writes analysis, master PRD and audit in one answer.
 const COMBINE_MAX_OUTPUT_TOKENS: u64 = 128_000;
 struct PendingBlow {
@@ -620,6 +631,16 @@ pub fn spawn_tuned(
                                         let message = shared.cap_message(prepared.total);
                                         let _ = shared.tx.send(Ev::Failed { kind: Kind::Retry(index), message });
                                     }
+                                }
+                            }
+                        }
+                        Cmd::Estimate { blow: with_blow } => {
+                            match shared.estimate_rest(&idea, with_blow).await {
+                                Ok((combine, blow)) => {
+                                    let _ = shared.tx.send(Ev::Estimate { combine, blow });
+                                }
+                                Err(message) => {
+                                    let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                 }
                             }
                         }
@@ -1908,6 +1929,33 @@ impl Shared {
         {
             ledger.settle(held, 0);
         }
+    }
+
+    /// An upper bound for the stages after the writers, before any PRD exists: each writer's
+    /// PRD is assumed to be [`ESTIMATE_PRD_TOKENS`] long, and so is the Ultimate PRD. Nothing is
+    /// sent, and no pending quote changes. A real stage is priced again from the real text.
+    async fn estimate_rest(&self, idea: &str, with_blow: bool) -> Result<(Micros, Micros), String> {
+        let text = "x".repeat(ESTIMATE_PRD_TOKENS * 3);
+        let finished: Vec<(String, String)> = self
+            .cfg
+            .members
+            .iter()
+            .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
+            .collect();
+        let says = |e: QuoteErr| match e {
+            QuoteErr::Msg(message) => message,
+            QuoteErr::Fit(report) => format!(
+                "A model's context window cannot hold the later stages (about {} tokens needed).",
+                report.needed
+            ),
+        };
+        let (combine, _) = self.quote_combine(idea, finished).await.map_err(says)?;
+        let blow = if with_blow {
+            self.quote_blow(idea, &text).await.map_err(says)?.0.total()
+        } else {
+            0
+        };
+        Ok((combine.total(), blow))
     }
 
     async fn quote_combine(

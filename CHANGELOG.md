@@ -6,6 +6,16 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### MCP server
+
+- **`squad mcp`: every mode for coding agents.** Stdio, or Streamable HTTP with `--http 127.0.0.1:8790 --token-file <0600 file>` (loopback only; `--allow-remote` with an HTTPS `--public-url` behind a TLS proxy). Ported from the old server's transport and money rules, rewired to this engine; its old modes (Negative Nancy, grill, forge, tournament) and OAuth and tasks were not ported.
+- **Tools.** `squad_plan_idea`, `squad_plan_feature`, `squad_code_review`, `squad_debate` start durable runs and return a `runId` at once (`wait: true` holds the call open with MCP progress notifications per phase: writers landing, combine, each attacker, the ruling, each debate turn). `squad_quote` is the read-only exact price (worst case with retries, the "with caching, likely" figure, pack stats, fit check, money gates, one-use `receiptId`). `squad_run_status`, `squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster` (models, prices, windows, vision, daily budget left). `squad_design_review` is a documented extension point.
+- **Money.** No `max_usd` means a quote only; a run starts only if its complete worst case is at or below `max_usd` (each later stage is priced again from the real text and does not start if it would pass the ceiling); above `SQUAD_CONFIRM_USD` (default $2) it needs `--allow-self-confirm`; `SQUAD_DAILY_MAX_USD` always applies; MCP runs never use YOLO. `request_id` makes retries idempotent. A TUI-approved receipt was not built: receipts only bind a start to a quote.
+- **Fit check over MCP.** When a model cannot hold the code pack, `squad_quote` reports the problem and the proposed swap; a start call takes `fit: "swap" | "no_tests" | "fail"` (default `"fail"`, with a clear error).
+- **Paths.** `repo_path` is canonicalized and must sit under an `--allow-path` folder (default: the starting folder); `..` and symlink escapes are refused. The pack's secret and symlink rules are unchanged.
+- **Locking.** A run holds an advisory lock on `<run folder>/.squad-run.lock` while it writes. MCP runs write `run.json` as the TUI does, so they open in `squad --open`.
+- **Engine.** `Cmd::Estimate` and `DebateCmd::EstimateSummary` bound the stages after the writers before any PRD exists (nothing is sent); `ModelInfo` knows image input.
+- **Docs.** `docs/mcp.md`, `docs/mcp-clients.md` with pasteable Claude Code, Codex and Cursor setups, and `squad mcp --help`.
 - **Fix: the repo read redraws on its own.** The repo screen keeps ticking while the code is read (even with effects off), so the seconds count up and the result appears without a keypress.
 - **Fix: the fit check uses a realistic token count.** The repo screen and the fit check now use `chars * 10 / 35 + lines` (about 3.5 characters per token plus the line-number prefix), so a 1.7 MB repo (about 540k tokens) fits a 1M-token model. The strict `lines * 4 + chars / 2.5` bound is still what every price and the worst-case quote bill, and the price screen says "worst case". A provider rejection for context length is a plain 400: no retry, no charge, the fallback or swap takes over.
 

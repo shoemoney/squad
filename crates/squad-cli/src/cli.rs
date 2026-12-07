@@ -47,6 +47,14 @@ Blow it up on a run you already have, with no new PRDs to pay for:
   squad --open ./squad-prds/<idea> --idea \"What you typed\"
   loads that folder's member PRDs and Ultimate PRD (no model is called); then pick 💥 Blow it up.
 
+MCP server for coding agents (Claude Code, Codex, Cursor):
+  squad mcp                                  stdio
+  squad mcp --http 127.0.0.1:8790 --token-file <0600 file>
+  Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate, squad_quote, squad_run_status,
+  squad_run_result, squad_run_cancel, squad_runs_list, squad_roster. A paid call with no max_usd is only a quote;
+  a run starts only if its complete worst case is at or below max_usd; above SQUAD_CONFIRM_USD (default $2) the
+  server needs --allow-self-confirm. Run `squad mcp --help`, and see docs/mcp.md.
+
 Configuration is the .env file in the current folder, or ~/.config/squad/.env (`squad setup` writes it).
 See .env.example for every variable.";
 
@@ -86,11 +94,50 @@ pub enum Command {
         #[arg(long)]
         online: bool,
     },
+    /// Run the MCP server so coding agents (Claude Code, Codex, Cursor) can use every mode.
+    #[command(after_help = MCP_AFTER)]
+    Mcp(McpArgs),
     /// List or create colour themes.
     Theme {
         #[command(subcommand)]
         command: ThemeCommand,
     },
+}
+
+const MCP_AFTER: &str = "\
+Examples:
+  squad --env-file ~/.config/squad/.env mcp
+  squad mcp --allow-path ~/code
+  squad mcp --http 127.0.0.1:8790 --token-file ~/.config/squad/mcp.token
+
+Tools: squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate (each returns a runId at once),
+squad_quote (read-only price and fit check), squad_run_status, squad_run_result, squad_run_cancel,
+squad_runs_list, squad_roster.
+
+Money: with no max_usd a paid call is a quote only. A run starts only if its complete worst case is at or
+below max_usd. Above SQUAD_CONFIRM_USD (default $2) it also needs --allow-self-confirm. SQUAD_DAILY_MAX_USD
+always applies. MCP runs never use YOLO. See docs/mcp.md and docs/mcp-clients.md.";
+
+#[derive(clap::Args, Debug)]
+pub struct McpArgs {
+    /// Let clients start runs whose worst case is above SQUAD_CONFIRM_USD (default $2). Without it they are refused.
+    #[arg(long)]
+    pub allow_self_confirm: bool,
+    /// Serve Streamable HTTP on this loopback address instead of stdio.
+    #[arg(long, value_name = "ADDR")]
+    pub http: Option<std::net::SocketAddr>,
+    /// Permit a non-loopback listener. Needs an HTTPS --public-url and a TLS proxy in front.
+    #[arg(long, requires = "http")]
+    pub allow_remote: bool,
+    /// Folders clients may read with repo_path (repeatable). Default: the folder you start it in.
+    #[arg(long, value_name = "DIR")]
+    pub allow_path: Vec<PathBuf>,
+    /// Bearer token file for HTTP (a private 0600 file). Default: mcp-http.token in the data folder, created on first use.
+    #[arg(long, value_name = "FILE", requires = "http")]
+    pub token_file: Option<PathBuf>,
+    /// The client-facing HTTPS /mcp URL when a TLS proxy fronts the server.
+    #[arg(long, value_name = "URL", requires = "http")]
+    pub public_url: Option<reqwest::Url>,
 }
 
 #[derive(Subcommand, Debug)]

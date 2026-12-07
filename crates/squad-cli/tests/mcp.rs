@@ -1,0 +1,1724 @@
+//! The MCP server against the offline OpenRouter: every tool, every money gate, path
+//! confinement, fit choices, idempotency, and stdio and HTTP conformance. No live calls.
+mod support;
+use serde_json::{Value, json};
+use squad::{
+    config::{self, Config},
+    debate::rules::{JUDGE_MARK, SUMMARY_MARK},
+    engine,
+    mcp::backend::{Backend, Options, Tool},
+    money::{Ledger, SharedLedger},
+    prompts,
+};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    process::Stdio,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use support::*;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    process::{Child, Command},
+};
+
+const MODELS: [(&str, &str); 6] = [
+    ("gemini", "~google/gemini-neon-latest"),
+    ("opus", "~anthropic/claude-opus-latest"),
+    ("gpt", "~openai/gpt-sol-latest"),
+    ("grok", "~x-ai/grok-latest"),
+    ("deepseek", "~deepseek/deepseek-flash-latest"),
+    ("kimi", "~moonshotai/kimi-pro-latest"),
+];
+const LEADER: &str = "~anthropic/claude-fable-latest";
+const FORMAT: &str = "~deepseek/deepseek-flash-latest";
+const VERDICT: &str = "WINNER: B\nROUND 1: A=6 B=7\nROUND 2: A=5 B=8\nROUND 3: A=6 B=7\nSTRONGEST_A: Tabs let each reader pick a width.\nSTRONGEST_B: Spaces render the same everywhere.\nWOULD_CHANGE: Evidence.\nREASON: B answered every point.";
+
+fn ids() -> Vec<&'static str> {
+    MODELS.iter().map(|m| m.1).chain([LEADER]).collect()
+}
+
+fn entries(
+    server: &OfflineServer,
+    extra: &[(&str, &str)],
+) -> (Vec<(String, String)>, BTreeMap<String, String>) {
+    let mut env: BTreeMap<String, String> = BTreeMap::new();
+    env.insert("OPENROUTER_API_KEY".into(), "sk-or-test-key-123456".into());
+    env.insert("OPENROUTER_BASE_URL".into(), server.base_url.clone());
+    env.insert("HOME".into(), "/tmp/squad-test-home".into());
+    env.insert("SQUAD_DATA_DIR".into(), "/tmp/squad-test-data".into());
+    env.insert("SQUAD_JUDGE_MODEL".into(), LEADER.into());
+    env.insert("SQUAD_FORMAT_MODEL".into(), FORMAT.into());
+    env.insert("SQUAD_FALLBACK_MODELS".into(), String::new());
+    for (k, v) in extra {
+        env.insert((*k).into(), (*v).into());
+    }
+    let file = MODELS
+        .iter()
+        .map(|(nick, model)| {
+            (
+                format!("SQUAD_MODEL_{}", nick.to_uppercase()),
+                (*model).to_owned(),
+            )
+        })
+        .collect();
+    (file, env)
+}
+
+fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
+    let (file, env) = entries(server, extra);
+    config::from_entries(&file, &env, None).expect("config")
+}
+
+struct Rig {
+    backend: Arc<Backend>,
+    server: OfflineServer,
+    cwd: tempfile::TempDir,
+    ledger: SharedLedger,
+}
+
+async fn rig_with(extra: &[(&str, &str)], tweak: impl FnOnce(&mut Options)) -> Rig {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    rig_on(server, extra, tweak)
+}
+
+fn rig_on(server: OfflineServer, extra: &[(&str, &str)], tweak: impl FnOnce(&mut Options)) -> Rig {
+    let cwd = tempfile::tempdir().unwrap();
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::in_memory()));
+    let mut opts = Options {
+        tuning: engine::Tuning {
+            retry_wait: Duration::from_millis(10),
+        },
+        allow_self_confirm: true,
+        ..Options::default()
+    };
+    tweak(&mut opts);
+    let backend = Arc::new(
+        Backend::new(
+            config(&server, extra),
+            cwd.path().to_path_buf(),
+            ledger.clone(),
+            opts,
+        )
+        .unwrap(),
+    );
+    Rig {
+        backend,
+        server,
+        cwd,
+        ledger,
+    }
+}
+
+async fn rig() -> Rig {
+    rig_with(&[], |_| {}).await
+}
+
+fn priced_listing(server: &OfflineServer, tweak: impl Fn(&str, &mut Value)) {
+    let data: Vec<Value> = ids()
+        .iter()
+        .map(|id| {
+            let mut entry = price_entry(id, "0.000001", "0.000004");
+            entry["pricing"]["input_cache_read"] = json!("0.0000001");
+            entry["pricing"]["input_cache_write"] = json!("0.00000125");
+            entry["architecture"] = json!({"input_modalities": ["text", "image"]});
+            tweak(id, &mut entry);
+            entry
+        })
+        .collect();
+    server.set_listing(json!({ "data": data }));
+}
+
+// ---- the offline model answers ----
+
+fn combined(prd: &str) -> String {
+    format!("# Analysis\nread them all\n# Master PRD\n{prd}\n# Audit\nPASS")
+}
+
+fn ruling(ids: &[String], changed: &str) -> String {
+    let rows: String = ids
+        .iter()
+        .map(|id| format!("| {id} | ACCEPT | real |\n"))
+        .collect();
+    format!(
+        "# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}"
+    )
+}
+
+fn kept_ids() -> Vec<String> {
+    "ABCDEF"
+        .chars()
+        .flat_map(|l| [format!("{l}-D1"), format!("{l}-D4")])
+        .collect()
+}
+
+fn patch_3() -> String {
+    format!(
+        "## 3. Scope\n\nPatched scope section. {}\n",
+        "fresh ".repeat(120)
+    )
+}
+
+/// Answers for a whole Plan My Idea run.
+fn plan_server(server: &OfflineServer, delay_ms: u64) {
+    for (nick, model) in MODELS {
+        server.behave(
+            model,
+            Reply::Text(full_prd(nick, 260)),
+            delay_ms,
+            Some(0.01),
+        );
+    }
+    server.behave(
+        LEADER,
+        Reply::Text(combined(&full_prd("Ultimate", 260))),
+        0,
+        Some(0.05),
+    );
+    server.answer_when(
+        None,
+        "Below is a PRD written for this idea.",
+        Reply::Text("### D1. Vague\n- Type: CLARIFY\n- Section: 5\n- Quote: \"Ultimate section 5 body\"\n- Problem: vague\n- Fix: be exact\n".into()),
+        Some(0.01),
+    );
+    server.answer_when(
+        None,
+        "followed by the findings that independent reviewers made",
+        Reply::Text(ruling(&kept_ids(), &patch_3())),
+        Some(0.05),
+    );
+}
+
+fn review_prd(tag: &str) -> String {
+    let mut text = format!("# {tag}\n\n");
+    for (i, (name, _)) in prompts::REVIEW_SECTIONS.iter().enumerate() {
+        text.push_str(&format!("## {}. {name}\n\n{tag} body {}. ", i + 1, i + 1));
+        text.push_str(&"word ".repeat(200));
+        text.push_str("\n\n");
+    }
+    text
+}
+
+fn feature_prd(tag: &str) -> String {
+    let mut text = format!("# {tag}\n\n");
+    for (i, (name, _)) in prompts::FEATURE_SECTIONS.iter().enumerate() {
+        text.push_str(&format!("## {}. {name}\n\n{tag} body {}. ", i + 1, i + 1));
+        text.push_str(&"word ".repeat(200));
+        text.push_str("\n\n");
+    }
+    text
+}
+
+fn code_server(server: &OfflineServer, delay_ms: u64, feature: bool) {
+    for (nick, model) in MODELS {
+        let body = if feature {
+            feature_prd(nick)
+        } else {
+            review_prd(nick)
+        };
+        server.behave(model, Reply::Text(body), delay_ms, Some(0.01));
+    }
+    let (marker, prd) = if feature {
+        (
+            "ONE complete, extremely detailed ultimate feature PRD",
+            feature_prd("Ultimate"),
+        )
+    } else {
+        (
+            "ONE complete, extremely detailed ultimate code review",
+            review_prd("Ultimate"),
+        )
+    };
+    server.answer_when(None, marker, Reply::Text(combined(&prd)), Some(0.05));
+    server.answer_when(
+        None,
+        "Below is a PRD written for this repository.",
+        Reply::Text("### D1. Vague\n- Type: CLARIFY\n- Section: 5\n- Quote: \"Ultimate body 5\"\n- Code: \"pub fn run() {}\"\n- Problem: unclear\n- Fix: say what it does\n".into()),
+        Some(0.01),
+    );
+    server.answer_when(
+        None,
+        "followed by the findings that independent reviewers made",
+        Reply::Text(ruling(
+            &kept_ids(),
+            "## 3. Bugs\n\nPatched bugs section. fresh fresh\n",
+        )),
+        Some(0.05),
+    );
+}
+
+fn debate_server(server: &OfflineServer) {
+    server.answer_when(None, JUDGE_MARK, Reply::Text(VERDICT.into()), Some(0.02));
+    server.answer_when(
+        None,
+        SUMMARY_MARK,
+        Reply::Text("# Summary\nSpaces win.".into()),
+        Some(0.02),
+    );
+}
+
+fn repo(root: &Path, name: &str, big_src_kb: usize) -> PathBuf {
+    let root = root.join(name);
+    let write = |path: &str, text: &str| {
+        let full = root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, text).unwrap();
+    };
+    write("README.md", "# Demo\nA demo repository.\n");
+    write("Cargo.toml", "[package]\nname = \"demo\"\n");
+    write("src/lib.rs", "pub fn run() {}\n");
+    write("tests/it.rs", "#[test]\nfn works() {}\n");
+    if big_src_kb > 0 {
+        write(
+            "src/big.rs",
+            &"// padding for the source\n".repeat(big_src_kb * 1024 / 26),
+        );
+    }
+    root
+}
+
+// ---- helpers over the backend ----
+
+impl Rig {
+    async fn start(
+        &self,
+        tool: Tool,
+        args: Value,
+    ) -> Result<(Value, Option<Arc<squad::mcp::runs::RunHandle>>), squad::mcp::backend::McpError>
+    {
+        self.backend.start(tool, args).await
+    }
+    async fn quote(&self, tool: &str, args: Value) -> Value {
+        self.backend
+            .quote(serde_json::from_value(json!({"tool": tool, "args": args})).unwrap())
+            .await
+            .unwrap()
+    }
+    async fn finished(&self, run_id: &str) -> Value {
+        for _ in 0..600 {
+            let status = self.backend.run_status(run_id).unwrap();
+            if status["status"] != "running" {
+                return self.backend.run_result(run_id).unwrap();
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!(
+            "run {run_id} did not finish: {}",
+            self.backend.run_status(run_id).unwrap()
+        );
+    }
+    fn nothing_sent(&self) {
+        assert!(
+            self.server.chat_bodies().is_empty(),
+            "nothing may be sent to a model"
+        );
+        assert!(
+            !self.cwd.path().join("squad-prds").exists(),
+            "no run folder"
+        );
+    }
+}
+
+fn err_code(e: &squad::mcp::backend::McpError) -> &'static str {
+    e.code
+}
+
+// ---- quote ----
+
+#[tokio::test]
+async fn a_quote_is_exact_read_only_and_carries_a_receipt() {
+    let rig = rig().await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "A habit tracker"}))
+        .await;
+    let worst = q["worstCaseUsd"].as_f64().unwrap();
+    assert!(worst > 1.0, "{q}");
+    let stages = &q["stages"];
+    let sum = stages["writers"]["totalUsd"].as_f64().unwrap()
+        + stages["combineWorstCaseUsd"].as_f64().unwrap()
+        + stages["blowItUpWorstCaseUsd"].as_f64().unwrap();
+    assert!((worst - sum).abs() < 1e-6, "{worst} vs {sum}");
+    assert_eq!(stages["writers"]["calls"].as_array().unwrap().len(), 6);
+    assert!(q["receiptId"].as_str().unwrap().starts_with("rc-"));
+    assert_eq!(q["wouldStart"], false, "no ceiling means no start");
+    assert_eq!(q["fit"]["ok"], true);
+    assert!(q["dailyCap"]["fits"].as_bool().unwrap());
+    assert!(q["withCachingLikelyUsd"].as_f64().unwrap() <= worst);
+    rig.nothing_sent();
+    // Without Blow it up the whole run is cheaper.
+    let no_blow = rig
+        .quote(
+            "squad_plan_idea",
+            json!({"idea": "A habit tracker", "blow_it_up": false}),
+        )
+        .await;
+    assert!(no_blow["worstCaseUsd"].as_f64().unwrap() < worst);
+    assert_eq!(no_blow["stages"]["blowItUpWorstCaseUsd"], 0.0);
+}
+
+#[tokio::test]
+async fn a_code_quote_reports_the_pack_and_the_caching_figure() {
+    let rig = rig().await;
+    let repo = repo(rig.cwd.path(), "demo", 0);
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": repo}))
+        .await;
+    assert_eq!(q["pack"]["files"], 4);
+    assert!(q["pack"]["tokens"].as_u64().unwrap() > 0);
+    assert!(!q["notes"].as_array().unwrap().is_empty());
+    assert!(q["worstCaseUsd"].as_f64().unwrap() > 1.0);
+    rig.nothing_sent();
+}
+
+// ---- money gates ----
+
+#[tokio::test]
+async fn no_ceiling_is_a_quote_only_and_sends_nothing() {
+    let rig = rig().await;
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x"}))
+        .await
+        .unwrap();
+    assert!(run.is_none());
+    assert_eq!(value["started"], false);
+    assert!(value["message"].as_str().unwrap().contains("quote only"));
+    assert!(value["receiptId"].is_string());
+    assert!(value.get("runId").is_none());
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn a_ceiling_below_the_complete_worst_case_refuses() {
+    let rig = rig().await;
+    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": worst * 0.5}))
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "OVER_MAX_USD", "{err:?}");
+    assert!(
+        err.message.contains("above your max_usd"),
+        "{}",
+        err.message
+    );
+    // Writers alone would fit; the complete worst case does not.
+    let writers =
+        rig.quote("squad_plan_idea", json!({"idea": "x"})).await["stages"]["writers"]["totalUsd"]
+            .as_f64()
+            .unwrap();
+    assert!(writers < worst);
+    let err = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "x", "max_usd": writers + 0.01}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "OVER_MAX_USD");
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn above_the_confirm_threshold_a_run_needs_the_flag() {
+    let rig = rig_with(&[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = 2.0;
+    })
+    .await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100}))
+        .await;
+    assert!(q["worstCaseUsd"].as_f64().unwrap() > 2.0);
+    assert_eq!(q["confirm"]["aboveThreshold"], true);
+    assert_eq!(q["confirm"]["selfConfirmEnabled"], false);
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
+    assert!(err.message.contains("--allow-self-confirm"));
+    assert!(err.data.as_ref().unwrap()["quote"]["worstCaseUsd"].is_number());
+    rig.nothing_sent();
+
+    // The same run under the threshold needs no flag.
+    let rig = rig_with(&[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = 1000.0;
+    })
+    .await;
+    plan_server(&rig.server, 0);
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap();
+    assert_eq!(value["started"], true);
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+
+    // And with the flag, above the threshold, it starts.
+    let rig = rig_with(&[], |o| {
+        o.allow_self_confirm = true;
+        o.confirm_usd = 0.01;
+    })
+    .await;
+    plan_server(&rig.server, 0);
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap();
+    assert_eq!(value["started"], true);
+    assert_eq!(rig.finished(&run.unwrap().id).await["status"], "completed");
+}
+
+#[tokio::test]
+async fn the_daily_cap_always_applies() {
+    let rig = rig_with(&[("SQUAD_DAILY_MAX_USD", "0.5")], |_| {}).await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100}))
+        .await;
+    assert_eq!(q["dailyCap"]["fits"], false);
+    assert_eq!(q["wouldStart"], false);
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "DAILY_CAP");
+    assert!(err.message.contains("daily cap"), "{}", err.message);
+    rig.nothing_sent();
+    // Spend already counted today also counts.
+    let rig = rig_with(&[("SQUAD_DAILY_MAX_USD", "150")], |_| {}).await;
+    rig.ledger
+        .lock()
+        .unwrap()
+        .reserve(149_990_000, 150_000_000)
+        .unwrap();
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "DAILY_CAP");
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn a_stage_that_would_pass_the_ceiling_does_not_start() {
+    // The up-front bound passes, but the real combine is priced from the real text and the run
+    // stops if spent plus that price would pass max_usd. Here the writers are dear to settle.
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    for (nick, model) in MODELS {
+        rig.server
+            .behave(model, Reply::Text(full_prd(nick, 260)), 0, Some(3.0));
+    }
+    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": worst}))
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "failed", "{result}");
+    assert!(
+        result["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["path"].is_string()),
+        "the writers' PRDs are kept"
+    );
+    let status = rig
+        .backend
+        .run_status(result["runId"].as_str().unwrap())
+        .unwrap();
+    assert!(
+        status["error"].as_str().unwrap().contains("max_usd"),
+        "{status}"
+    );
+}
+
+// ---- paths ----
+
+#[tokio::test]
+async fn repo_paths_are_confined_and_symlinks_do_not_escape() {
+    let rig = rig().await;
+    let inside = repo(rig.cwd.path(), "inside", 0);
+    let outside_dir = tempfile::tempdir().unwrap();
+    let outside = repo(outside_dir.path(), "outside", 0);
+    // Allowed: absolute and relative.
+    rig.quote("squad_code_review", json!({"repo_path": inside}))
+        .await;
+    rig.quote("squad_code_review", json!({"repo_path": "inside"}))
+        .await;
+    let quote = |p: Value| {
+        let b = rig.backend.clone();
+        async move {
+            b.quote(
+                serde_json::from_value(
+                    json!({"tool": "squad_code_review", "args": {"repo_path": p}}),
+                )
+                .unwrap(),
+            )
+            .await
+        }
+    };
+    let e = quote(json!(outside)).await.unwrap_err();
+    assert_eq!(e.code, "PATH_NOT_ALLOWED", "{e:?}");
+    // `..` traversal.
+    let e = quote(json!(inside.join("../../..").to_string_lossy()))
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "PATH_NOT_ALLOWED");
+    // A symlink inside the allowed root that points outside.
+    std::os::unix::fs::symlink(&outside, rig.cwd.path().join("link")).unwrap();
+    let e = quote(json!("link")).await.unwrap_err();
+    assert_eq!(e.code, "PATH_NOT_ALLOWED", "{e:?}");
+    // A missing folder, a file, an empty string.
+    assert_eq!(quote(json!("nope")).await.unwrap_err().code, "NOT_FOUND");
+    assert_eq!(
+        quote(json!("inside/README.md")).await.unwrap_err().code,
+        "INVALID_ARGUMENT"
+    );
+    assert_eq!(quote(json!("")).await.unwrap_err().code, "INVALID_ARGUMENT");
+    // Focus entries are repo-relative and never climb.
+    for bad in [json!(["../x"]), json!(["/etc"]), json!([""])] {
+        let e = rig
+            .backend
+            .quote(serde_json::from_value(json!({"tool": "squad_code_review", "args": {"repo_path": "inside", "focus": bad}})).unwrap())
+            .await
+            .unwrap_err();
+        assert_eq!(e.code, "INVALID_ARGUMENT", "{bad}");
+    }
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn allow_path_adds_a_root_and_a_pack_never_reads_a_secret_or_a_link() {
+    let outer = tempfile::tempdir().unwrap();
+    let extra = repo(outer.path(), "extra", 0);
+    std::fs::write(
+        extra.join(".env"),
+        "OPENROUTER_API_KEY=sk-or-v1-abcdefabcdefabcdefabcdefabcdefabcdefabcdef\n",
+    )
+    .unwrap();
+    std::fs::write(outer.path().join("secret.txt"), "top secret").unwrap();
+    std::os::unix::fs::symlink(outer.path().join("secret.txt"), extra.join("alias.txt")).unwrap();
+    let extra_for_opts = outer.path().to_path_buf();
+    let rig = rig_with(&[], move |o| o.allow_paths = vec![extra_for_opts]).await;
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": extra}))
+        .await;
+    assert_eq!(
+        q["pack"]["files"], 4,
+        "README, manifest, source and test only: {q}"
+    );
+    assert!(
+        q["pack"]["skippedFiles"].as_u64().unwrap() >= 1,
+        "the .env is left out: {q}"
+    );
+    // The working folder is no longer allowed on its own.
+    let own = repo(rig.cwd.path(), "mine", 0);
+    let e = rig
+        .backend
+        .quote(
+            serde_json::from_value(
+                json!({"tool": "squad_code_review", "args": {"repo_path": own}}),
+            )
+            .unwrap(),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "PATH_NOT_ALLOWED");
+}
+
+// ---- fit ----
+
+#[tokio::test]
+async fn a_model_that_does_not_fit_is_reported_and_the_choice_decides() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == MODELS[0].1 {
+            entry["context_length"] = json!(40_000);
+            entry["top_provider"]["context_length"] = json!(40_000);
+        }
+    });
+    code_server(&server, 0, false);
+    let rig = rig_on(server, &[], |_| {});
+    let repo = repo(rig.cwd.path(), "big", 160);
+
+    // The quote shows the problem and the proposed swap; nothing is priced past it.
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": repo}))
+        .await;
+    assert_eq!(q["fit"]["ok"], false, "{q}");
+    assert_eq!(q["fit"]["tooSmall"][0]["who"], "gemini");
+    assert_eq!(q["fit"]["canSwap"], true);
+    assert_eq!(q["fit"]["proposedSwaps"][0]["from"], MODELS[0].1);
+    assert_eq!(q["wouldStart"], false);
+    assert!(q["fit"]["choices"].is_object());
+
+    // The default is "fail" with a clear error that carries the same report.
+    let e = rig
+        .start(Tool::CodeReview, json!({"repo_path": repo, "max_usd": 100}))
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "FIT_PROBLEM");
+    assert!(e.message.contains("fit"), "{}", e.message);
+    assert_eq!(
+        e.data.as_ref().unwrap()["fit"]["tooSmall"][0]["who"],
+        "gemini"
+    );
+    rig.nothing_sent();
+
+    // "swap" prices again with the proposed model, and the run uses it.
+    let q = rig
+        .quote(
+            "squad_code_review",
+            json!({"repo_path": repo, "fit": "swap"}),
+        )
+        .await;
+    assert_eq!(q["fit"]["ok"], true);
+    assert_eq!(q["fit"]["applied"], "swap");
+    let to = q["fit"]["swaps"][0]["to"].as_str().unwrap().to_owned();
+    let (_, run) = rig
+        .start(
+            Tool::CodeReview,
+            json!({"repo_path": repo, "fit": "swap", "max_usd": 100, "blow_it_up": false}),
+        )
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(rig.server.chat_requests(MODELS[0].1), 0);
+    assert!(rig.server.chat_requests(&to) >= 1);
+}
+
+#[tokio::test]
+async fn no_tests_shrinks_the_pack_and_prices_again() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == MODELS[0].1 {
+            entry["context_length"] = json!(70_000);
+            entry["top_provider"]["context_length"] = json!(70_000);
+        }
+    });
+    let rig = rig_on(server, &[], |_| {});
+    let root = repo(rig.cwd.path(), "demo", 0);
+    std::fs::write(
+        root.join("tests/big.rs"),
+        "// padding for the tests\n".repeat(150 * 1024 / 25),
+    )
+    .unwrap();
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": root}))
+        .await;
+    assert_eq!(q["fit"]["ok"], false);
+    assert_eq!(q["fit"]["hasTests"], true);
+    let before = q["fit"]["packTokens"].as_u64().unwrap();
+    let q = rig
+        .quote(
+            "squad_code_review",
+            json!({"repo_path": root, "fit": "no_tests"}),
+        )
+        .await;
+    assert_eq!(q["fit"]["ok"], true, "{q}");
+    assert_eq!(q["fit"]["applied"], "no_tests");
+    assert!(q["pack"]["tokens"].as_u64().unwrap() < before / 2);
+}
+
+// ---- end to end, one per tool ----
+
+#[tokio::test]
+async fn plan_idea_runs_end_to_end_and_locks_its_folder_while_it_writes() {
+    let rig = rig().await;
+    plan_server(&rig.server, 400);
+    let (value, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A habit tracker", "max_usd": 100, "request_id": "plan-1"}),
+        )
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    assert_eq!(value["started"], true);
+    assert!(value["runId"].as_str().unwrap().starts_with("run-"));
+    // While it runs, the run folder is held by an advisory lock.
+    let mut folder = None;
+    for _ in 0..100 {
+        folder = rig.backend.run_status(&run.id).unwrap()["folder"]
+            .as_str()
+            .map(PathBuf::from);
+        if folder.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let folder = folder.expect("a run folder");
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .open(folder.join(".squad-run.lock"))
+        .unwrap();
+    assert!(
+        lock.try_lock().is_err(),
+        "another process cannot take the run folder"
+    );
+    drop(lock);
+
+    let result = rig.finished(&run.id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(result["mode"], "plan");
+    let final_path = result["finalPath"].as_str().unwrap();
+    assert!(final_path.ends_with("-ultimate-v2.prd.md"), "{final_path}");
+    assert!(
+        result["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched scope section")
+    );
+    assert_eq!(result["members"].as_array().unwrap().len(), 6);
+    assert!(result["findings"]["found"].as_u64().is_some(), "{result}");
+    assert!(result["costUsd"].as_f64().unwrap() > 0.1);
+    assert!(result["notice"].as_str().unwrap().contains("not evidence"));
+    assert!(
+        !folder.join(".squad-run.lock").exists(),
+        "the lock is released"
+    );
+    // The idempotent replay found the run; the list shows it.
+    let list = rig.backend.runs_list();
+    assert_eq!(list["runs"][0]["runId"], run.id.as_str());
+    assert_eq!(list["runs"][0]["status"], "completed");
+    // The saved folder is also listed and readable by id after the process is gone.
+    let saved = list["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["status"] == "saved")
+        .unwrap();
+    let again = rig
+        .backend
+        .run_result(saved["runId"].as_str().unwrap())
+        .unwrap();
+    assert!(
+        again["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched scope section")
+    );
+    assert!(rig.backend.run_result("saved:prds/../../etc").is_err());
+}
+
+#[tokio::test]
+async fn code_review_runs_end_to_end_with_the_final_file() {
+    let rig = rig().await;
+    code_server(&rig.server, 0, false);
+    let root = repo(rig.cwd.path(), "demo", 0);
+    let (_, run) = rig
+        .start(
+            Tool::CodeReview,
+            json!({"repo_path": root, "focus": ["src", "README.md"], "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(result["mode"], "review");
+    let final_path = result["finalPath"].as_str().unwrap();
+    assert!(
+        final_path.ends_with("demo-code-review/demo-code-review.prd.md"),
+        "{final_path}"
+    );
+    assert!(
+        result["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched bugs section")
+    );
+    let pack =
+        std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
+            .unwrap();
+    assert!(
+        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        "focus limits the pack"
+    );
+}
+
+#[tokio::test]
+async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
+    let rig = rig().await;
+    code_server(&rig.server, 0, true);
+    let root = repo(rig.cwd.path(), "demo", 0);
+    // An earlier review exists for the repo.
+    let review_dir = rig.cwd.path().join("squad-prds/demo-code-review");
+    std::fs::create_dir_all(&review_dir).unwrap();
+    std::fs::write(
+        review_dir.join("demo-code-review.prd.md"),
+        "# Earlier review\nThe lock is global.\n",
+    )
+    .unwrap();
+    let q = rig
+        .quote(
+            "squad_plan_feature",
+            json!({"repo_path": root, "feature": "Add a dark mode", "include_review": true}),
+        )
+        .await;
+    assert_eq!(q["usedPriorReview"], true);
+    let (_, run) = rig
+        .start(Tool::PlanFeature, json!({"repo_path": root, "feature": "Add a dark mode", "include_review": true, "max_usd": 100}))
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(result["mode"], "feature");
+    assert!(
+        result["finalPath"]
+            .as_str()
+            .unwrap()
+            .ends_with("-newfeature.prd.md")
+    );
+    let bodies = rig.server.chat_bodies();
+    assert!(bodies.iter().any(|b| {
+        b["messages"][1]["content"]
+            .as_str()
+            .is_some_and(|u| u.contains("The lock is global."))
+    }));
+}
+
+#[tokio::test]
+async fn debate_runs_end_to_end_with_log_and_summary() {
+    let rig = rig().await;
+    debate_server(&rig.server);
+    let args = json!({"question": "Tabs or spaces?", "rounds": 2, "max_usd": 50});
+    let q = rig.quote("squad_debate", args.clone()).await;
+    assert_eq!(q["rounds"], 2);
+    assert!(q["stages"]["summaryWorstCaseUsd"].as_f64().unwrap() > 0.0);
+    let (_, run) = rig.start(Tool::Debate, args).await.unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(result["mode"], "debate");
+    assert_eq!(result["turnsArgued"], 4);
+    assert_eq!(result["winner"]["side"], "B");
+    let log = result["logPath"].as_str().unwrap();
+    assert!(log.contains("squad-debates/") && log.ends_with("-debate-log.md"));
+    assert!(result["logText"].as_str().unwrap().contains("Debater A"));
+    assert!(
+        result["summaryText"]
+            .as_str()
+            .unwrap()
+            .contains("Spaces win")
+    );
+    assert!(Path::new(result["summaryPath"].as_str().unwrap()).is_file());
+    // Without a summary there is no second call and no summary file.
+    let rig = rig_with(&[], |_| {}).await;
+    debate_server(&rig.server);
+    let (_, run) = rig
+        .start(
+            Tool::Debate,
+            json!({"question": "Tabs or spaces?", "rounds": 1, "summarize": false, "max_usd": 50}),
+        )
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert!(result["summaryPath"].is_null());
+    // The same model twice is refused.
+    let e = rig
+        .start(
+            Tool::Debate,
+            json!({"question": "x", "model_a": MODELS[0].1, "model_b": MODELS[0].1}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "INVALID_ARGUMENT");
+}
+
+#[tokio::test]
+async fn roster_lists_models_prices_windows_vision_and_the_budget() {
+    let rig = rig().await;
+    let r = rig.backend.roster().await.unwrap();
+    let models = r["models"].as_array().unwrap();
+    let gemini = models.iter().find(|m| m["nick"] == "gemini").unwrap();
+    assert_eq!(gemini["priced"], true);
+    assert_eq!(gemini["contextTokens"], 1_000_000);
+    assert_eq!(gemini["vision"], true);
+    assert!((gemini["promptUsdPerMillion"].as_f64().unwrap() - 1.0).abs() < 1e-9);
+    assert!(models.iter().any(|m| m["role"] == "leader"));
+    assert_eq!(r["dailyBudget"]["capUsd"], 150.0);
+    assert_eq!(r["dailyBudget"]["remainingUsd"], 150.0);
+    assert!(r["allowedPaths"].as_array().unwrap().len() == 1);
+    assert_eq!(r["notYetBuilt"][0], "squad_design_review");
+}
+
+// ---- idempotency, receipts, cancel ----
+
+#[tokio::test]
+async fn a_request_id_makes_a_retry_idempotent() {
+    let rig = rig().await;
+    plan_server(&rig.server, 300);
+    let args = json!({"idea": "A habit tracker", "max_usd": 100, "request_id": "retry-me-1"});
+    let (first, run) = rig.start(Tool::PlanIdea, args.clone()).await.unwrap();
+    let (second, again) = rig.start(Tool::PlanIdea, args.clone()).await.unwrap();
+    assert_eq!(first["runId"], second["runId"]);
+    assert_eq!(second["idempotentReplay"], true);
+    assert_eq!(run.unwrap().id, again.unwrap().id);
+    // The same id with other arguments is an error, not a second run.
+    let e = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "Something else", "max_usd": 100, "request_id": "retry-me-1"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "REQUEST_ID_REUSED");
+    rig.finished(first["runId"].as_str().unwrap()).await;
+    // One run, six writers: a replay sent nothing more.
+    let live: Vec<_> = rig.backend.runs_list()["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["status"] != "saved")
+        .cloned()
+        .collect();
+    assert_eq!(live.len(), 1);
+    assert_eq!(
+        rig.server.chat_requests(MODELS[0].1),
+        2,
+        "one writer call and one attack, never a second writer call"
+    );
+    // A malformed id is refused.
+    let e = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "x", "request_id": "has spaces"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, "INVALID_ARGUMENT");
+}
+
+#[tokio::test]
+async fn a_receipt_binds_to_its_arguments_and_works_once() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let q = rig.quote("squad_plan_idea", json!({"idea": "A"})).await;
+    let receipt = q["receiptId"].as_str().unwrap().to_owned();
+    let other = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "B", "max_usd": 100, "receipt_id": receipt}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(other.code, "RECEIPT_INVALID");
+    assert!(other.message.contains("different arguments"));
+    let unknown = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": "rc-nope"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(unknown.code, "RECEIPT_INVALID");
+    let (_, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}),
+        )
+        .await
+        .unwrap();
+    rig.finished(&run.unwrap().id).await;
+    let reused = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}),
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        reused.message.contains("already used"),
+        "{}",
+        reused.message
+    );
+}
+
+#[tokio::test]
+async fn cancel_stops_the_writers_and_never_starts_the_combine() {
+    let rig = rig().await;
+    plan_server(&rig.server, 5000);
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100}))
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    for _ in 0..100 {
+        if rig.server.chat_bodies().len() == 6 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(
+        rig.backend.run_result(&run.id).is_err(),
+        "not ready while running"
+    );
+    let cancelled = rig.backend.run_cancel(&run.id).await.unwrap();
+    assert_eq!(cancelled["status"], "cancelled", "{cancelled}");
+    let result = rig.backend.run_result(&run.id).unwrap();
+    assert_eq!(result["status"], "cancelled");
+    assert!(
+        rig.server
+            .chat_bodies()
+            .iter()
+            .all(|b| b["model"] != LEADER),
+        "no combine started"
+    );
+    // A second cancel is harmless; an unknown run is an error.
+    assert_eq!(
+        rig.backend.run_cancel(&run.id).await.unwrap()["status"],
+        "cancelled"
+    );
+    assert_eq!(
+        rig.backend.run_cancel("run-nope").await.unwrap_err().code,
+        "NOT_FOUND"
+    );
+}
+
+// ---- protocol conformance: the real binary over stdio and HTTP ----
+
+fn write_env(dir: &Path, server: &OfflineServer) -> PathBuf {
+    let (file, env) = entries(server, &[]);
+    let mut text = String::new();
+    for (k, v) in file {
+        text.push_str(&format!("{k}={v}\n"));
+    }
+    for k in [
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_BASE_URL",
+        "SQUAD_JUDGE_MODEL",
+        "SQUAD_FORMAT_MODEL",
+        "SQUAD_FALLBACK_MODELS",
+    ] {
+        text.push_str(&format!("{k}={}\n", env[k]));
+    }
+    text.push_str(&format!("SQUAD_DATA_DIR={}\n", dir.join("data").display()));
+    let path = dir.join("squad.env");
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+fn squad(dir: &Path, env_file: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
+    command
+        .env_clear()
+        .env("PATH", std::env::var("PATH").unwrap_or_default())
+        .env("HOME", dir)
+        .current_dir(dir)
+        .arg("--env-file")
+        .arg(env_file)
+        .arg("mcp")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    command
+}
+
+const PROTOCOL: &str = "2025-11-25";
+
+fn rpc(id: u64, method: &str, params: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+}
+fn init_params() -> Value {
+    json!({"protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "squad mcp test", "version": "1"}})
+}
+
+struct Stdio_ {
+    child: Child,
+    lines: tokio::io::Lines<BufReader<tokio::process::ChildStdout>>,
+    stdin: tokio::process::ChildStdin,
+    progress: Vec<Value>,
+}
+impl Stdio_ {
+    async fn start(dir: &Path, env_file: &Path) -> Self {
+        let mut child = squad(dir, env_file, &["--allow-self-confirm"])
+            .spawn()
+            .unwrap();
+        let stdin = child.stdin.take().unwrap();
+        let lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        Self {
+            child,
+            lines,
+            stdin,
+            progress: Vec::new(),
+        }
+    }
+    async fn send(&mut self, value: Value) {
+        self.stdin
+            .write_all(format!("{value}\n").as_bytes())
+            .await
+            .unwrap();
+        self.stdin.flush().await.unwrap();
+    }
+    async fn read(&mut self) -> Value {
+        let line = tokio::time::timeout(Duration::from_secs(60), self.lines.next_line())
+            .await
+            .expect("a line in time")
+            .unwrap()
+            .expect("the server is alive");
+        serde_json::from_str(&line).unwrap_or_else(|_| panic!("not JSON: {line}"))
+    }
+    /// The response with this id; progress notifications seen on the way are kept.
+    async fn call(&mut self, id: u64, method: &str, params: Value) -> Value {
+        self.send(rpc(id, method, params)).await;
+        self.response(id).await
+    }
+    async fn response(&mut self, id: u64) -> Value {
+        loop {
+            let message = self.read().await;
+            if message["method"] == "notifications/progress" {
+                self.progress.push(message);
+            } else if message["id"] == id {
+                return message;
+            }
+        }
+    }
+    async fn open(&mut self) -> Value {
+        let init = self.call(1, "initialize", init_params()).await;
+        self.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+            .await;
+        init
+    }
+}
+
+const TOOLS: [&str; 10] = [
+    "squad_code_review",
+    "squad_debate",
+    "squad_plan_feature",
+    "squad_plan_idea",
+    "squad_quote",
+    "squad_roster",
+    "squad_run_cancel",
+    "squad_run_result",
+    "squad_run_status",
+    "squad_runs_list",
+];
+
+fn check_tools(list: &Value) {
+    let tools = list["result"]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{list}"));
+    let mut names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    names.sort_unstable();
+    assert_eq!(names, TOOLS);
+    for tool in tools {
+        assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
+        assert!(tool["description"].as_str().unwrap().len() > 40);
+    }
+    let by = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap();
+    for (name, fields) in [
+        (
+            "squad_plan_idea",
+            vec!["idea", "blow_it_up", "max_usd", "request_id"],
+        ),
+        (
+            "squad_plan_feature",
+            vec!["repo_path", "feature", "include_review", "fit", "max_usd"],
+        ),
+        (
+            "squad_code_review",
+            vec!["repo_path", "focus", "fit", "max_usd"],
+        ),
+        (
+            "squad_debate",
+            vec![
+                "question",
+                "model_a",
+                "model_b",
+                "judge",
+                "rounds",
+                "summarize",
+                "max_usd",
+            ],
+        ),
+        ("squad_quote", vec!["tool", "args"]),
+        ("squad_run_status", vec!["run_id"]),
+    ] {
+        for field in fields {
+            assert!(
+                by(name)["inputSchema"]["properties"][field].is_object(),
+                "{name}.{field}"
+            );
+        }
+    }
+    assert!(
+        by("squad_roster")["annotations"]["readOnlyHint"]
+            .as_bool()
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    plan_server(&server, 0);
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = write_env(dir.path(), &server);
+    let mut c = Stdio_::start(dir.path(), &env_file).await;
+    let init = c.open().await;
+    assert_eq!(init["result"]["serverInfo"]["name"], "squad");
+    assert!(init["result"]["capabilities"]["tools"].is_object());
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("squad_quote")
+    );
+    check_tools(&c.call(2, "tools/list", json!({})).await);
+
+    // A call: the roster.
+    let roster = c
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "squad_roster", "arguments": {}}),
+        )
+        .await;
+    assert_ne!(roster["result"]["isError"], true, "{roster}");
+    assert!(
+        roster["result"]["structuredContent"]["models"]
+            .as_array()
+            .unwrap()
+            .len()
+            >= 6,
+        "{roster}"
+    );
+
+    // A quote is read-only.
+    let quote = c
+        .call(4, "tools/call", json!({"name": "squad_quote", "arguments": {"tool": "squad_plan_idea", "args": {"idea": "A habit tracker"}}}))
+        .await;
+    assert!(
+        quote["result"]["structuredContent"]["worstCaseUsd"]
+            .as_f64()
+            .unwrap()
+            > 0.0,
+        "{quote}"
+    );
+    assert!(server.chat_bodies().is_empty());
+
+    // A refused start is a tool error with a code, not a protocol error.
+    let refused = c
+        .call(
+            5,
+            "tools/call",
+            json!({"name": "squad_plan_idea", "arguments": {"idea": "x", "max_usd": 0.01}}),
+        )
+        .await;
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    assert_eq!(
+        refused["result"]["structuredContent"]["code"],
+        "OVER_MAX_USD"
+    );
+
+    // A bad argument.
+    let bad = c
+        .call(
+            6,
+            "tools/call",
+            json!({"name": "squad_plan_idea", "arguments": {"nope": 1}}),
+        )
+        .await;
+    assert!(
+        bad["error"].is_object() || bad["result"]["isError"] == true,
+        "{bad}"
+    );
+
+    // A run with wait and a progress token: one notification per phase step, then the result.
+    let done = c
+        .call(
+            7,
+            "tools/call",
+            json!({"name": "squad_plan_idea", "arguments": {"idea": "A habit tracker", "max_usd": 100, "wait": true}, "_meta": {"progressToken": "p1"}}),
+        )
+        .await;
+    let result = &done["result"]["structuredContent"];
+    assert_eq!(result["status"], "completed", "{done}");
+    let phases: Vec<String> = c
+        .progress
+        .iter()
+        .map(|m| m["params"]["message"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        c.progress
+            .iter()
+            .all(|m| m["params"]["progressToken"] == "p1")
+    );
+    for expected in [
+        "[writers] Writer landed",
+        "[combine] The Squad Leader is combining",
+        "[blow-it-up] Every writer is attacking",
+        "[ruling]",
+    ] {
+        assert!(
+            phases.iter().any(|p| p.starts_with(expected)),
+            "no `{expected}` in {phases:#?}"
+        );
+    }
+    let numbers: Vec<f64> = c
+        .progress
+        .iter()
+        .map(|m| m["params"]["progress"].as_f64().unwrap())
+        .collect();
+    assert!(
+        numbers.windows(2).all(|w| w[0] < w[1]),
+        "progress only goes up: {numbers:?}"
+    );
+
+    // Cancel: start a slow run with wait, then cancel the request.
+    server.behave(
+        MODELS[0].1,
+        Reply::Text(full_prd("slow", 100)),
+        20_000,
+        Some(0.01),
+    );
+    c.progress.clear();
+    c.send(rpc(8, "tools/call", json!({"name": "squad_plan_idea", "arguments": {"idea": "Slow idea", "max_usd": 100, "wait": true}, "_meta": {"progressToken": "p2"}}))).await;
+    loop {
+        let message = c.read().await;
+        if message["method"] == "notifications/progress"
+            && message["params"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Writers started")
+        {
+            break;
+        }
+    }
+    c.send(json!({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 8, "reason": "test"}})).await;
+    let mut cancelled = false;
+    for n in 0..100 {
+        let list = c
+            .call(
+                100 + n,
+                "tools/call",
+                json!({"name": "squad_runs_list", "arguments": {}}),
+            )
+            .await;
+        let runs = list["result"]["structuredContent"]["runs"]
+            .as_array()
+            .unwrap()
+            .clone();
+        if runs.iter().any(|r| r["status"] == "cancelled") {
+            cancelled = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(cancelled, "cancelling the request cancels the run");
+    // The first run's combine and ruling are the leader's only two calls; the cancelled run never combined.
+    assert_eq!(
+        server
+            .chat_bodies()
+            .iter()
+            .filter(|b| b["model"] == LEADER)
+            .count(),
+        2,
+        "only the first run reached the leader"
+    );
+    drop(c.stdin);
+    let status = tokio::time::timeout(Duration::from_secs(10), c.child.wait())
+        .await
+        .expect("exits when stdin closes")
+        .unwrap();
+    assert!(status.success(), "{status:?}");
+}
+
+struct Http {
+    client: reqwest::Client,
+    url: String,
+    token: String,
+    session: Option<String>,
+}
+impl Http {
+    async fn post(&mut self, value: Value, auth: bool) -> (reqwest::StatusCode, Vec<Value>) {
+        let mut request = self
+            .client
+            .post(&self.url)
+            .header("content-type", "application/json")
+            .header("accept", "application/json, text/event-stream")
+            .header("mcp-protocol-version", PROTOCOL)
+            .body(value.to_string());
+        if auth {
+            request = request.bearer_auth(&self.token);
+        }
+        if let Some(s) = &self.session {
+            request = request.header("mcp-session-id", s);
+        }
+        let response = request.send().await.unwrap();
+        let status = response.status();
+        if let Some(s) = response.headers().get("mcp-session-id") {
+            self.session = Some(s.to_str().unwrap().to_owned());
+        }
+        let is_sse = response
+            .headers()
+            .get("content-type")
+            .is_some_and(|c| c.to_str().unwrap().starts_with("text/event-stream"));
+        let body = response.text().await.unwrap();
+        let messages = if is_sse {
+            body.lines()
+                .filter_map(|l| l.strip_prefix("data:"))
+                .filter(|d| !d.trim().is_empty())
+                .filter_map(|d| serde_json::from_str(d.trim()).ok())
+                .collect()
+        } else {
+            serde_json::from_str(&body).into_iter().collect()
+        };
+        (status, messages)
+    }
+    async fn call(&mut self, id: u64, method: &str, params: Value) -> (Value, Vec<Value>) {
+        let (status, messages) = self.post(rpc(id, method, params), true).await;
+        assert!(status.is_success(), "{status}: {messages:?}");
+        let progress: Vec<Value> = messages
+            .iter()
+            .filter(|m| m["method"] == "notifications/progress")
+            .cloned()
+            .collect();
+        let answer = messages
+            .into_iter()
+            .find(|m| m["id"] == id)
+            .unwrap_or_else(|| panic!("no answer to {method}"));
+        (answer, progress)
+    }
+}
+
+async fn http_server(dir: &Path, env_file: &Path, mode: u32) -> (Child, String, PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let token = dir.join("mcp.token");
+    std::fs::write(&token, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
+    std::fs::set_permissions(&token, std::fs::Permissions::from_mode(mode)).unwrap();
+    let addr = format!("127.0.0.1:{port}");
+    let mut child = squad(
+        dir,
+        env_file,
+        &["--http", &addr, "--token-file", token.to_str().unwrap()],
+    )
+    .spawn()
+    .unwrap();
+    let mut err = BufReader::new(child.stderr.take().unwrap()).lines();
+    // Wait for it to listen, or to say why not.
+    let listening = tokio::time::timeout(Duration::from_secs(30), async {
+        while let Ok(Some(line)) = err.next_line().await {
+            if line.contains("listening") {
+                return true;
+            }
+        }
+        false
+    })
+    .await
+    .unwrap_or(false);
+    if listening {
+        tokio::spawn(async move { while let Ok(Some(_)) = err.next_line().await {} });
+    }
+    (child, format!("http://{addr}/mcp"), token)
+}
+
+#[tokio::test]
+async fn http_conformance_auth_initialize_list_call_and_progress() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    plan_server(&server, 0);
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = write_env(dir.path(), &server);
+    let (_child, url, _token) = http_server(dir.path(), &env_file, 0o600).await;
+    let mut h = Http {
+        client: reqwest::Client::new(),
+        url,
+        token: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4".into(),
+        session: None,
+    };
+    // No token, a wrong token and a foreign Origin are refused.
+    let (status, _) = h.post(rpc(1, "initialize", init_params()), false).await;
+    assert_eq!(status, 401);
+    let wrong = h
+        .client
+        .post(&h.url)
+        .bearer_auth("0000000000000000000000000000000000000000")
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .body(rpc(1, "initialize", init_params()).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(wrong.status(), 401);
+    let origin = h
+        .client
+        .post(&h.url)
+        .bearer_auth(&h.token)
+        .header("origin", "http://evil.example")
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .body(rpc(1, "initialize", init_params()).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(origin.status(), 403);
+
+    let (init, _) = h.call(1, "initialize", init_params()).await;
+    assert_eq!(init["result"]["serverInfo"]["name"], "squad");
+    let (status, _) = h
+        .post(
+            json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            true,
+        )
+        .await;
+    assert!(status.is_success());
+    check_tools(&h.call(2, "tools/list", json!({})).await.0);
+    let (roster, _) = h
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "squad_roster", "arguments": {}}),
+        )
+        .await;
+    assert!(roster["result"]["structuredContent"]["dailyBudget"]["capUsd"].is_number());
+    let (quote, _) = h
+        .call(4, "tools/call", json!({"name": "squad_quote", "arguments": {"tool": "squad_debate", "args": {"question": "Tabs or spaces?", "rounds": 1}}}))
+        .await;
+    assert!(
+        quote["result"]["structuredContent"]["worstCaseUsd"]
+            .as_f64()
+            .unwrap()
+            > 0.0,
+        "{quote}"
+    );
+    debate_server(&server);
+    let (done, progress) = h
+        .call(
+            5,
+            "tools/call",
+            json!({"name": "squad_debate", "arguments": {"question": "Tabs or spaces?", "rounds": 1, "max_usd": 50, "wait": true}, "_meta": {"progressToken": "h1"}}),
+        )
+        .await;
+    assert_eq!(
+        done["result"]["structuredContent"]["status"], "completed",
+        "{done}"
+    );
+    let phases: Vec<String> = progress
+        .iter()
+        .map(|m| m["params"]["message"].as_str().unwrap().to_owned())
+        .collect();
+    for expected in [
+        "[debate] Turn 1/2",
+        "[debate] Turn 2/2",
+        "[ruling] The judge ruled",
+        "[summary]",
+    ] {
+        assert!(
+            phases.iter().any(|p| p.starts_with(expected)),
+            "no `{expected}` in {phases:#?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn http_refuses_a_group_readable_token_file_and_a_public_listener() {
+    use std::os::unix::fs::PermissionsExt;
+    let server = OfflineServer::start(&ids()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = write_env(dir.path(), &server);
+    let loose = dir.path().join("loose");
+    std::fs::write(&loose, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
+    std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--token-file",
+            loose.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
+    assert!(!out.status.success());
+    let text = String::from_utf8_lossy(&out.stderr);
+    assert!(text.contains("chmod 600"), "{text}");
+    // A symbolic link is refused as well.
+    let link = dir.path().join("link");
+    std::os::unix::fs::symlink(&loose, &link).unwrap();
+    std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--token-file",
+            link.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("symbolic link"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // A non-loopback listener needs --allow-remote (and then HTTPS).
+    let token = dir.path().join("t2");
+    std::fs::write(&token, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
+    std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "0.0.0.0:0",
+            "--token-file",
+            token.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("loopback")
+            || String::from_utf8_lossy(&out.stderr).contains("HTTPS"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn help_names_the_server_the_tools_and_the_money_rules() {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .args(["mcp", "--help"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    for needle in [
+        "--allow-path",
+        "--allow-self-confirm",
+        "--http",
+        "--token-file",
+        "squad_quote",
+        "squad_plan_idea",
+        "SQUAD_CONFIRM_USD",
+        "never use YOLO",
+    ] {
+        assert!(text.contains(needle), "`{needle}` missing from:\n{text}");
+    }
+}

@@ -1,0 +1,1149 @@
+//! A run in flight: its state, its progress log, and the tasks that drive the engine through the
+//! phases (writers, combine, Blow it up; or the debate turns, ruling and summary).
+use super::types::FitChoice;
+use crate::{
+    config::Config,
+    debate::{
+        rules::{self, Side, Turn},
+        runner::{DebateCmd, DebateEv, Decision, SummaryJob, TurnEv},
+    },
+    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv},
+    files,
+    modes::Mode,
+    money::{self, Cost, Micros, SharedLedger},
+};
+use serde_json::{Value, json};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio::sync::{
+    mpsc::{UnboundedReceiver, UnboundedSender},
+    watch,
+};
+
+pub fn usd(micros: Micros) -> f64 {
+    micros as f64 / 1e6
+}
+
+pub fn now() -> String {
+    chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Running,
+    Completed,
+    Failed,
+    Cancelled,
+}
+impl Status {
+    pub fn word(self) -> &'static str {
+        match self {
+            Status::Running => "running",
+            Status::Completed => "completed",
+            Status::Failed => "failed",
+            Status::Cancelled => "cancelled",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct LogLine {
+    pub n: usize,
+    pub at: String,
+    pub phase: String,
+    pub message: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Lane {
+    pub nick: String,
+    pub model: String,
+    pub state: String,
+}
+
+struct Inner {
+    status: Status,
+    phase: String,
+    log: Vec<LogLine>,
+    writers: Vec<Lane>,
+    attackers: Vec<Lane>,
+    turns: (usize, usize),
+    spent: Micros,
+    folder: Option<PathBuf>,
+    result: Option<Value>,
+    error: Option<String>,
+    warnings: Vec<String>,
+    finished: Option<String>,
+}
+
+/// One MCP run, shared by the task that drives it and every status, result and cancel call.
+pub struct RunHandle {
+    pub id: String,
+    pub tool: &'static str,
+    pub started: String,
+    pub max_micros: Option<Micros>,
+    pub worst_micros: Micros,
+    inner: Mutex<Inner>,
+    tick: watch::Sender<u64>,
+    cancel: watch::Sender<bool>,
+}
+
+impl std::fmt::Debug for RunHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RunHandle({})", self.id)
+    }
+}
+
+impl RunHandle {
+    pub fn new(
+        id: String,
+        tool: &'static str,
+        max_micros: Option<Micros>,
+        worst_micros: Micros,
+        writers: Vec<Lane>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            id,
+            tool,
+            started: now(),
+            max_micros,
+            worst_micros,
+            inner: Mutex::new(Inner {
+                status: Status::Running,
+                phase: "starting".into(),
+                log: Vec::new(),
+                writers,
+                attackers: Vec::new(),
+                turns: (0, 0),
+                spent: 0,
+                folder: None,
+                result: None,
+                error: None,
+                warnings: Vec::new(),
+                finished: None,
+            }),
+            tick: watch::channel(0).0,
+            cancel: watch::channel(false).0,
+        })
+    }
+    fn with<T>(&self, f: impl FnOnce(&mut Inner) -> T) -> T {
+        let mut guard = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let out = f(&mut guard);
+        drop(guard);
+        self.tick.send_modify(|n| *n += 1);
+        out
+    }
+    pub fn note(&self, phase: &str, message: impl Into<String>) {
+        let message = message.into();
+        self.with(|i| {
+            i.phase = phase.to_owned();
+            let n = i.log.len() + 1;
+            i.log.push(LogLine {
+                n,
+                at: now(),
+                phase: phase.to_owned(),
+                message,
+            });
+        });
+    }
+    fn warn(&self, text: impl Into<String>) {
+        let text = text.into();
+        self.with(|i| {
+            if !i.warnings.contains(&text) {
+                i.warnings.push(text);
+            }
+        });
+    }
+    fn lane(&self, attack: bool, index: usize, state: &str) {
+        self.with(|i| {
+            let lanes = if attack {
+                &mut i.attackers
+            } else {
+                &mut i.writers
+            };
+            if let Some(lane) = lanes.get_mut(index) {
+                lane.state = state.to_owned();
+            }
+        });
+    }
+    fn add_spent(&self, micros: Micros) {
+        self.with(|i| i.spent += micros);
+    }
+    pub fn spent(&self) -> Micros {
+        self.with(|i| i.spent)
+    }
+    fn set_folder(&self, folder: PathBuf) {
+        self.with(|i| i.folder = Some(folder));
+    }
+    pub fn status(&self) -> Status {
+        self.with(|i| i.status)
+    }
+    pub fn is_terminal(&self) -> bool {
+        self.status() != Status::Running
+    }
+    pub fn finish(&self, status: Status, result: Value, error: Option<String>) {
+        self.with(|i| {
+            i.status = status;
+            i.result = Some(result);
+            i.error = error;
+            i.finished = Some(now());
+            i.phase = status.word().to_owned();
+        });
+    }
+    pub fn subscribe(&self) -> watch::Receiver<u64> {
+        self.tick.subscribe()
+    }
+    pub fn cancel_rx(&self) -> watch::Receiver<bool> {
+        self.cancel.subscribe()
+    }
+    pub fn request_cancel(&self) {
+        let _ = self.cancel.send(true);
+    }
+    pub fn cancel_requested(&self) -> bool {
+        *self.cancel.borrow()
+    }
+    /// Log lines after the first `seen`, and whether the run is over.
+    pub fn log_since(&self, seen: usize) -> (Vec<LogLine>, bool) {
+        self.with(|i| {
+            (
+                i.log.iter().skip(seen).cloned().collect(),
+                i.status != Status::Running,
+            )
+        })
+    }
+    pub fn result_value(&self) -> Option<Value> {
+        self.with(|i| i.result.clone())
+    }
+    pub fn status_json(&self, max_micros_note: bool) -> Value {
+        let _ = max_micros_note;
+        self.with(|i| {
+            let lane = |l: &Lane| json!({"nick": l.nick, "model": l.model, "state": l.state});
+            let tail: Vec<Value> = i
+                .log
+                .iter()
+                .rev()
+                .take(20)
+                .rev()
+                .map(|l| json!({"n": l.n, "at": l.at, "phase": l.phase, "message": l.message}))
+                .collect();
+            json!({
+                "runId": self.id,
+                "tool": self.tool,
+                "status": i.status.word(),
+                "phase": i.phase,
+                "startedAt": self.started,
+                "finishedAt": i.finished,
+                "writers": i.writers.iter().map(lane).collect::<Vec<_>>(),
+                "attackers": i.attackers.iter().map(lane).collect::<Vec<_>>(),
+                "debateTurns": {"done": i.turns.0, "of": i.turns.1},
+                "spentUsd": usd(i.spent),
+                "maxUsd": self.max_micros.map(usd),
+                "worstCaseUsd": usd(self.worst_micros),
+                "folder": i.folder.as_ref().map(|p| p.display().to_string()),
+                "warnings": i.warnings,
+                "error": i.error,
+                "recentProgress": tail,
+                "progressCount": i.log.len(),
+            })
+        })
+    }
+}
+
+/// One engine and its channels.
+pub struct Session {
+    pub cmd: UnboundedSender<Cmd>,
+    pub ev: UnboundedReceiver<Ev>,
+}
+pub enum Wait {
+    Got(Ev),
+    Cancelled,
+    Closed,
+}
+impl Session {
+    pub fn spawn(
+        cfg: Config,
+        cwd: PathBuf,
+        ledger: SharedLedger,
+        tuning: engine::Tuning,
+    ) -> Result<Self, String> {
+        let (cmd, ev) = engine::spawn_tuned(cfg, cwd, ledger, tuning)?;
+        Ok(Self { cmd, ev })
+    }
+    pub fn send(&self, cmd: Cmd) {
+        let _ = self.cmd.send(cmd);
+    }
+    pub fn debate(&self, cmd: DebateCmd) {
+        let _ = self.cmd.send(Cmd::Debate(cmd));
+    }
+    /// The next event; the debate engine's stamped events are unwrapped.
+    pub async fn recv(&mut self, cancel: &mut watch::Receiver<bool>) -> Wait {
+        if *cancel.borrow() {
+            return Wait::Cancelled;
+        }
+        tokio::select! {
+            ev = self.ev.recv() => match ev {
+                Some(Ev::Debate(DebateEv::For(_, inner))) => Wait::Got(Ev::Debate(*inner)),
+                Some(ev) => Wait::Got(ev),
+                None => Wait::Closed,
+            },
+            _ = cancel.wait_for(|c| *c) => Wait::Cancelled,
+        }
+    }
+    /// The next event, for the quoting stage (no cancel; a long silence is an error).
+    pub async fn next(&mut self) -> Result<Ev, String> {
+        match tokio::time::timeout(Duration::from_secs(180), self.ev.recv()).await {
+            Ok(Some(Ev::Debate(DebateEv::For(_, inner)))) => Ok(Ev::Debate(*inner)),
+            Ok(Some(ev)) => Ok(ev),
+            Ok(None) => Err("The engine stopped unexpectedly.".to_owned()),
+            Err(_) => Err("Timed out waiting for the engine while pricing.".to_owned()),
+        }
+    }
+}
+
+pub enum Stop {
+    Cancelled,
+    Failed(String),
+}
+impl From<String> for Stop {
+    fn from(message: String) -> Self {
+        Stop::Failed(message)
+    }
+}
+
+/// What a plan or review run needs after it was priced and approved.
+pub struct PrdDrive {
+    pub cfg: Config,
+    pub mode: Mode,
+    pub blow: bool,
+    pub fit: FitChoice,
+    /// Writers that were priced and will be called.
+    pub expected: usize,
+    /// The code pack of a repository run (saved in `run.json` so the TUI can reopen it).
+    pub pack: Option<PackInfo>,
+}
+
+struct RunLock {
+    path: PathBuf,
+    _file: std::fs::File,
+}
+impl RunLock {
+    /// The run folder is held by one process at a time: an advisory lock on `.squad-run.lock`.
+    fn take(folder: &Path) -> Result<Self, String> {
+        let path = folder.join(".squad-run.lock");
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)
+            .map_err(|e| format!("Cannot lock the run folder {}: {e}", folder.display()))?;
+        file.try_lock().map_err(|_| {
+            format!(
+                "Another Squad process holds the run folder {}. Nothing was changed.",
+                folder.display()
+            )
+        })?;
+        Ok(Self { path, _file: file })
+    }
+}
+impl Drop for RunLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+#[derive(Default)]
+struct Found {
+    attack_cost: Vec<Option<Cost>>,
+    combine_cost: Option<Cost>,
+    combine_text: Option<String>,
+    blow_cost: Option<Cost>,
+    tally: Option<files::BlowTally>,
+    member_paths: Vec<Option<PathBuf>>,
+    member_cost: Vec<Micros>,
+    member_unknown: Vec<bool>,
+    member_ended: Vec<bool>,
+    member_failed: Vec<Option<String>>,
+    ultimate: Option<PathBuf>,
+    v2: Option<PathBuf>,
+    findings: Option<PathBuf>,
+    kept_v1: Option<String>,
+    rulings: Option<String>,
+}
+
+/// Drive a plan, feature or review run from the approved writers quote to the end.
+pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
+    let mut found = Found {
+        attack_cost: vec![None; plan.cfg.members.len()],
+        member_unknown: vec![false; plan.cfg.members.len()],
+        member_ended: vec![false; plan.cfg.members.len()],
+        member_paths: vec![None; plan.cfg.members.len()],
+        member_cost: vec![0; plan.cfg.members.len()],
+        member_failed: vec![None; plan.cfg.members.len()],
+        ..Found::default()
+    };
+    let mut lock = None;
+    let outcome = prd_phases(&run, &mut s, &plan, &mut found, &mut lock).await;
+    let (status, error) = match outcome {
+        Ok(()) => (Status::Completed, None),
+        Err(Stop::Cancelled) => {
+            for i in 0..plan.cfg.members.len() {
+                s.send(Cmd::SkipMember(i));
+            }
+            s.send(Cmd::Decline);
+            (
+                Status::Cancelled,
+                Some("Cancelled by the client.".to_owned()),
+            )
+        }
+        Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
+    };
+    save_costs(&run, &plan, &found);
+    let result = prd_result(&run, &plan, &found, status);
+    run.finish(status, result, error);
+    drop(lock);
+}
+
+fn over_budget(run: &RunHandle, stage: &str, need: Micros) -> Result<(), Stop> {
+    if let Some(max) = run.max_micros {
+        let spent = run.spent();
+        if spent.saturating_add(need) > max {
+            return Err(Stop::Failed(format!(
+                "Stopped before {stage}: its worst case {} on top of {} already spent would pass your max_usd {}. Everything written so far is saved.",
+                money::fmt_usd(need),
+                money::fmt_usd(spent),
+                money::fmt_usd(max)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Wait for the quote of `kind` (answering a fit problem as the client chose).
+async fn priced(
+    run: &RunHandle,
+    s: &mut Session,
+    cancel: &mut watch::Receiver<bool>,
+    kind: Kind,
+    fit: FitChoice,
+) -> Result<Micros, Stop> {
+    let mut swapped = false;
+    loop {
+        match s.recv(cancel).await {
+            Wait::Cancelled => return Err(Stop::Cancelled),
+            Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::Quote { kind: k, quote, .. }) if k == kind => return Ok(quote.total()),
+            Wait::Got(Ev::Failed { kind: k, message }) if k == kind => {
+                return Err(Stop::Failed(message));
+            }
+            Wait::Got(Ev::Fit(report)) if report.kind == kind => {
+                if fit == FitChoice::Swap && !swapped && !report.swap_to.is_empty() {
+                    swapped = true;
+                    run.note(
+                        "fit",
+                        "A model cannot hold this stage; swapping in models that fit.",
+                    );
+                    s.send(Cmd::FitSwap);
+                } else {
+                    return Err(Stop::Failed(format!(
+                        "A model's context window cannot hold the {} stage (about {} tokens needed). Start with fit:\"swap\" or review a smaller scope.",
+                        if kind == Kind::Combine {
+                            "combine"
+                        } else {
+                            "Blow it up"
+                        },
+                        report.needed
+                    )));
+                }
+            }
+            Wait::Got(_) => {}
+        }
+    }
+}
+
+async fn prd_phases(
+    run: &Arc<RunHandle>,
+    s: &mut Session,
+    plan: &PrdDrive,
+    found: &mut Found,
+    lock: &mut Option<RunLock>,
+) -> Result<(), Stop> {
+    let mut cancel = run.cancel_rx();
+    let n = plan.cfg.members.len();
+    s.send(Cmd::Approve);
+    run.note(
+        "writers",
+        format!("Writers started ({} models).", plan.expected),
+    );
+    let (mut done, mut failed, mut ended) = (0usize, 0usize, 0usize);
+    while ended < plan.expected {
+        match s.recv(&mut cancel).await {
+            Wait::Cancelled => return Err(Stop::Cancelled),
+            Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(ev) => match ev {
+                Ev::Started { folder } => {
+                    *lock = Some(RunLock::take(&folder)?);
+                    run.set_folder(folder);
+                }
+                Ev::Failed { message, .. } => return Err(Stop::Failed(message)),
+                Ev::Saved { index, path } if index < n => found.member_paths[index] = Some(path),
+                Ev::Member(i, ev) if i < n => {
+                    let nick = plan.cfg.members[i].nick.clone();
+                    match ev {
+                        MemberEv::Running => run.lane(false, i, "writing"),
+                        MemberEv::Retrying(why) => {
+                            run.note("writers", format!("{nick}: retrying ({why})"))
+                        }
+                        MemberEv::Fallback(model) => {
+                            run.lane(false, i, "fallback");
+                            run.note(
+                                "writers",
+                                format!("{nick}: a fallback model ({model}) took over"),
+                            );
+                        }
+                        MemberEv::Repairing => run.lane(false, i, "repairing format"),
+                        MemberEv::Done { warning, cost, .. } => {
+                            done += 1;
+                            ended += 1;
+                            found.member_cost[i] = cost.micros;
+                            found.member_unknown[i] = cost.unknown;
+                            found.member_ended[i] = true;
+                            run.add_spent(cost.micros);
+                            run.lane(false, i, "done");
+                            if let Some(w) = warning {
+                                run.warn(format!("{nick}: {w}"));
+                            }
+                            run.note(
+                                "writers",
+                                format!("Writer landed: {nick} ({done}/{} done).", plan.expected),
+                            );
+                        }
+                        MemberEv::Failed { reason, cost } => {
+                            failed += 1;
+                            ended += 1;
+                            found.member_cost[i] = cost.micros;
+                            found.member_unknown[i] = cost.unknown;
+                            found.member_ended[i] = true;
+                            found.member_failed[i] = Some(reason.clone());
+                            run.add_spent(cost.micros);
+                            run.lane(false, i, "failed");
+                            run.warn(format!("{nick} failed: {}", first_line(&reason)));
+                            run.note("writers", format!("Writer failed: {nick}."));
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {}
+            },
+        }
+    }
+    save_costs(run, plan, found);
+    if done < 2 {
+        return Err(Stop::Failed(format!(
+            "Only {done} of {} writers finished ({failed} failed); combining needs at least two.",
+            plan.expected
+        )));
+    }
+
+    // Combine.
+    run.note("combine", "All writers are in; pricing the combine.");
+    s.send(Cmd::PrepareCombine);
+    let need = priced(run, s, &mut cancel, Kind::Combine, plan.fit).await?;
+    over_budget(run, "the combine", need)?;
+    s.send(Cmd::Approve);
+    run.note("combine", "The Squad Leader is combining the PRDs.");
+    loop {
+        match s.recv(&mut cancel).await {
+            Wait::Cancelled => return Err(Stop::Cancelled),
+            Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::Combine(ev)) => match ev {
+                CombineEv::Retrying(why) => {
+                    run.note("combine", format!("Combine retrying ({why})"))
+                }
+                CombineEv::Done {
+                    text,
+                    warning,
+                    cost,
+                    path,
+                } => {
+                    run.add_spent(cost.micros);
+                    found.combine_cost = Some(cost);
+                    found.combine_text = Some(text);
+                    found.ultimate = Some(path);
+                    if let Some(w) = warning {
+                        run.warn(format!("combine: {w}"));
+                    }
+                    save_costs(run, plan, found);
+                    run.note("combine", "The Ultimate PRD is written.");
+                    break;
+                }
+                CombineEv::Failed { reason, cost } => {
+                    run.add_spent(cost.micros);
+                    found.combine_cost = Some(cost);
+                    save_costs(run, plan, found);
+                    return Err(Stop::Failed(format!(
+                        "The combine failed: {}",
+                        first_line(&reason)
+                    )));
+                }
+                _ => {}
+            },
+            Wait::Got(Ev::Failed { message, .. }) => return Err(Stop::Failed(message)),
+            Wait::Got(_) => {}
+        }
+    }
+    if !plan.blow {
+        return Ok(());
+    }
+
+    // Blow it up.
+    run.note("blow-it-up", "Pricing Blow it up.");
+    s.send(Cmd::PrepareBlow);
+    let need = priced(run, s, &mut cancel, Kind::Blow, plan.fit).await?;
+    over_budget(run, "Blow it up", need)?;
+    run.with(|i| {
+        i.attackers = plan
+            .cfg
+            .members
+            .iter()
+            .map(|m| Lane {
+                nick: m.nick.clone(),
+                model: m.model.clone(),
+                state: "waiting".into(),
+            })
+            .collect();
+    });
+    s.send(Cmd::Approve);
+    run.note("blow-it-up", "Every writer is attacking the Ultimate PRD.");
+    loop {
+        match s.recv(&mut cancel).await {
+            Wait::Cancelled => return Err(Stop::Cancelled),
+            Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::Attack(i, ev)) if i < n => {
+                let nick = plan.cfg.members[i].nick.clone();
+                match ev {
+                    MemberEv::Running => run.lane(true, i, "attacking"),
+                    MemberEv::Done { cost, .. } => {
+                        run.add_spent(cost.micros);
+                        found.attack_cost[i] = Some(cost);
+                        run.lane(true, i, "done");
+                        run.note("blow-it-up", format!("Attacker finished: {nick}."));
+                    }
+                    MemberEv::Failed { reason, cost } => {
+                        run.add_spent(cost.micros);
+                        found.attack_cost[i] = Some(cost);
+                        run.lane(true, i, "failed");
+                        run.warn(format!("{nick}'s attack failed: {}", first_line(&reason)));
+                    }
+                    _ => {}
+                }
+            }
+            Wait::Got(Ev::Rule(ev)) => match ev {
+                RuleEv::Running => {
+                    run.note("ruling", "The Squad Leader is ruling on every finding.")
+                }
+                RuleEv::Retrying(why) => run.note("ruling", format!("Ruling retrying ({why})")),
+                RuleEv::Done {
+                    rulings,
+                    v2,
+                    kept_v1,
+                    warning,
+                    cost,
+                    findings,
+                } => {
+                    run.add_spent(cost.micros);
+                    found.blow_cost = Some(cost);
+                    found.tally = Some(crate::app::blow_tally(
+                        &rulings,
+                        found.combine_text.as_deref(),
+                        v2.as_ref().map(|(t, _)| t.as_str()),
+                    ));
+                    found.rulings = Some(rulings);
+                    found.v2 = v2.map(|(_, p)| p);
+                    found.kept_v1 = kept_v1;
+                    found.findings = findings.path;
+                    if let Some(w) = warning {
+                        run.warn(format!("ruling: {w}"));
+                    }
+                    save_costs(run, plan, found);
+                    run.note("ruling", "The ruling is done.");
+                    return Ok(());
+                }
+                RuleEv::Failed {
+                    reason,
+                    cost,
+                    findings,
+                } => {
+                    run.add_spent(cost.micros);
+                    found.blow_cost = Some(cost);
+                    save_costs(run, plan, found);
+                    found.findings = findings.and_then(|f| f.path);
+                    return Err(Stop::Failed(format!(
+                        "The ruling failed: {}",
+                        first_line(&reason)
+                    )));
+                }
+                _ => {}
+            },
+            Wait::Got(Ev::Failed { message, .. }) => return Err(Stop::Failed(message)),
+            Wait::Got(_) => {}
+        }
+    }
+}
+
+/// Write `run.json` as the TUI does, so the folder opens there with its real costs.
+fn save_costs(run: &RunHandle, plan: &PrdDrive, found: &Found) {
+    let Some(folder) = run.with(|i| i.folder.clone()) else {
+        return;
+    };
+    let mut stages = Vec::new();
+    let mut add = |stage: String, micros: Micros, unknown: bool| {
+        stages.push(files::StageCost {
+            stage,
+            micros,
+            unknown,
+            secs: None,
+        });
+    };
+    for (i, m) in plan.cfg.members.iter().enumerate() {
+        if found.member_ended.get(i).copied().unwrap_or(false) {
+            add(
+                format!("writer:{}", m.nick),
+                found.member_cost[i],
+                found.member_unknown[i],
+            );
+        }
+        if let Some(Some(cost)) = found.attack_cost.get(i) {
+            add(format!("attack:{}", m.nick), cost.micros, cost.unknown);
+        }
+    }
+    if let Some(c) = found.combine_cost {
+        add("combine".into(), c.micros, c.unknown);
+    }
+    if let Some(c) = found.blow_cost {
+        add("blow".into(), c.micros, c.unknown);
+    }
+    let code = plan.pack.as_ref().map(|p| files::CodeInfo {
+        mode: p.mode.key().to_owned(),
+        repo: p.repo.display().to_string(),
+        name: p.name.clone(),
+        pack_sha256: p.hash.clone(),
+        files: p.files,
+        skipped: p.skipped,
+        tokens: p.tokens,
+    });
+    files::write_costs(
+        &folder,
+        &files::RunCosts {
+            stages,
+            total_micros: run.spent(),
+            blow: found.tally,
+            code,
+        },
+    );
+}
+
+fn first_line(text: &str) -> String {
+    text.lines().next().unwrap_or(text).trim().to_owned()
+}
+
+fn read(path: &Path) -> Option<String> {
+    std::fs::read_to_string(path).ok()
+}
+
+fn prd_result(run: &RunHandle, plan: &PrdDrive, found: &Found, status: Status) -> Value {
+    let folder = run.with(|i| i.folder.clone());
+    let final_path = folder.as_ref().and_then(|f| {
+        let name = f.file_name()?.to_string_lossy().into_owned();
+        let named = f.join(format!("{name}.prd.md"));
+        if plan.mode.is_code() && named.is_file() {
+            return Some(named);
+        }
+        found.v2.clone().or_else(|| found.ultimate.clone())
+    });
+    let costs: Option<files::RunCosts> = folder
+        .as_ref()
+        .and_then(|f| read(&f.join("run.json")))
+        .and_then(|t| serde_json::from_str(&t).ok());
+    let members: Vec<Value> = plan
+        .cfg
+        .members
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            json!({
+                "nick": m.nick, "model": m.model,
+                "path": found.member_paths.get(i).and_then(|p| p.as_ref()).map(|p| p.display().to_string()),
+                "failed": found.member_failed.get(i).and_then(|f| f.as_ref()).map(|f| first_line(f)),
+                "costUsd": usd(found.member_cost.get(i).copied().unwrap_or(0)),
+            })
+        })
+        .collect();
+    let blow = costs.as_ref().and_then(|c| c.blow);
+    let total = costs
+        .as_ref()
+        .map_or_else(|| run.spent(), |c| c.total_micros.max(run.spent()));
+    json!({
+        "status": status.word(),
+        "mode": plan.mode.key(),
+        "folder": folder.as_ref().map(|p| p.display().to_string()),
+        "finalPath": final_path.as_ref().map(|p| p.display().to_string()),
+        "finalText": final_path.as_ref().and_then(|p| read(p)),
+        "ultimatePath": found.ultimate.as_ref().map(|p| p.display().to_string()),
+        "v2Path": found.v2.as_ref().map(|p| p.display().to_string()),
+        "findingsPath": found.findings.as_ref().map(|p| p.display().to_string()),
+        "findings": blow.map(|b| json!({
+            "found": b.found, "accepted": b.accepted, "rejected": b.rejected,
+            "merged": b.merged, "other": b.other, "patchedSections": b.patched,
+            "keptVersion": if found.v2.is_some() { "v2" } else { "v1" },
+            "keptV1Reason": found.kept_v1,
+        })),
+        "members": members,
+        "costUsd": usd(total),
+        "warnings": run.with(|i| i.warnings.clone()),
+        "notice": "This is a proposal written by models. It is not evidence that anything was built or tested.",
+    })
+}
+
+/// What a debate needs after it was priced and approved.
+pub struct DebateDrive {
+    pub setup: crate::debate::runner::Setup,
+    pub summarize: bool,
+    pub base: PathBuf,
+}
+
+pub async fn drive_debate(run: Arc<RunHandle>, mut s: Session, plan: DebateDrive) {
+    let mut out = DebateOut::default();
+    let outcome = debate_phases(&run, &mut s, &plan, &mut out).await;
+    let (status, error) = match outcome {
+        Ok(()) => (Status::Completed, None),
+        Err(Stop::Cancelled) => {
+            s.debate(DebateCmd::Stop);
+            (
+                Status::Cancelled,
+                Some("Cancelled by the client.".to_owned()),
+            )
+        }
+        Err(Stop::Failed(m)) => (Status::Failed, Some(m)),
+    };
+    let result = debate_result(&run, &plan, &mut out, status);
+    run.finish(status, result, error);
+}
+
+#[derive(Default)]
+struct DebateOut {
+    transcript: Vec<Turn>,
+    verdict: Option<rules::Verdict>,
+    summary: Option<String>,
+    models: Option<[String; 2]>,
+}
+
+async fn debate_phases(
+    run: &Arc<RunHandle>,
+    s: &mut Session,
+    plan: &DebateDrive,
+    out: &mut DebateOut,
+) -> Result<(), Stop> {
+    let mut cancel = run.cancel_rx();
+    let setup = &plan.setup;
+    let total_turns = setup.rounds * 2;
+    run.with(|i| i.turns = (0, total_turns));
+    out.models = Some([setup.a.clone(), setup.b.clone()]);
+    s.debate(DebateCmd::Approve);
+    run.note("debate", "The debate started.");
+    let names = rules::names(&setup.a, &setup.b);
+    loop {
+        match s.recv(&mut cancel).await {
+            Wait::Cancelled => return Err(Stop::Cancelled),
+            Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::Debate(ev)) => match ev {
+                DebateEv::Failed(message) => return Err(Stop::Failed(message)),
+                DebateEv::Turn(i, ev) => {
+                    let side = rules::speaker(i);
+                    let name = &names[side.index()];
+                    match ev {
+                        TurnEv::Running => run.note(
+                            "debate",
+                            format!(
+                                "Turn {}/{}: Debater {} ({name}) is arguing.",
+                                i + 1,
+                                total_turns,
+                                side.letter()
+                            ),
+                        ),
+                        TurnEv::Retrying(why) => {
+                            run.note("debate", format!("Turn {} retrying ({why})", i + 1))
+                        }
+                        TurnEv::Done {
+                            text,
+                            model,
+                            cost,
+                            warning,
+                        } => {
+                            run.add_spent(cost.micros);
+                            if let Some(w) = warning {
+                                run.warn(format!("turn {}: {w}", i + 1));
+                            }
+                            if let Some(models) = &mut out.models
+                                && models[side.index()] != model
+                            {
+                                models[side.index()] = model;
+                            }
+                            out.transcript.push(Turn {
+                                round: rules::round_of(i),
+                                side,
+                                text,
+                            });
+                            run.with(|inner| inner.turns.0 = out.transcript.len());
+                            run.note(
+                                "debate",
+                                format!(
+                                    "Turn {}/{} landed: Debater {} ({name}).",
+                                    i + 1,
+                                    total_turns,
+                                    side.letter()
+                                ),
+                            );
+                        }
+                        TurnEv::Failed { reason, cost, .. } => {
+                            run.add_spent(cost.micros);
+                            run.warn(format!("Debater {} could not answer; the debate was ended and judged as it stood: {}", side.letter(), first_line(&reason)));
+                            s.debate(DebateCmd::Decide(Decision::EndAndJudge));
+                        }
+                        _ => {}
+                    }
+                }
+                DebateEv::Judge(ev) => match ev {
+                    TurnEv::Running => run.note("ruling", "The judge is deliberating."),
+                    TurnEv::Retrying(why) => run.note("ruling", format!("Judge retrying ({why})")),
+                    TurnEv::Done {
+                        text,
+                        cost,
+                        warning,
+                        ..
+                    } => {
+                        run.add_spent(cost.micros);
+                        if let Some(w) = warning {
+                            run.warn(format!("judge: {w}"));
+                        }
+                        out.verdict = Some(rules::parse_verdict(&text));
+                        run.note("ruling", "The judge ruled.");
+                    }
+                    TurnEv::Failed { reason, cost, .. } => {
+                        run.add_spent(cost.micros);
+                        run.warn(format!("The judge could not rule: {}", first_line(&reason)));
+                        s.debate(DebateCmd::Decide(Decision::EndAndJudge));
+                    }
+                    _ => {}
+                },
+                DebateEv::Finished => break,
+                _ => {}
+            },
+            Wait::Got(Ev::Failed { message, .. }) => return Err(Stop::Failed(message)),
+            Wait::Got(_) => {}
+        }
+    }
+    if plan.summarize && !out.transcript.is_empty() {
+        run.note("summary", "Pricing the Squad Leader's summary.");
+        let job = SummaryJob {
+            prompt: setup.prompt.clone(),
+            rounds: out.transcript.last().map_or(setup.rounds, |t| t.round),
+            transcript: out.transcript.clone(),
+            ruling: out
+                .verdict
+                .as_ref()
+                .map(|v| v.raw.clone())
+                .unwrap_or_default(),
+        };
+        let id = crate::debate::runner::next_id();
+        s.debate(DebateCmd::PrepareSummary(job, id));
+        let need = loop {
+            match s.recv(&mut cancel).await {
+                Wait::Cancelled => return Err(Stop::Cancelled),
+                Wait::Closed => {
+                    return Err(Stop::Failed("The engine stopped unexpectedly.".into()));
+                }
+                Wait::Got(Ev::Debate(DebateEv::Quote {
+                    quote,
+                    summary: true,
+                })) => break quote.total(),
+                Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
+                    run.warn(format!("The summary could not be priced: {m}"));
+                    return finish_debate_files(run, plan, out);
+                }
+                Wait::Got(_) => {}
+            }
+        };
+        if over_budget(run, "the summary", need).is_err() {
+            s.debate(DebateCmd::Decline);
+            run.warn("The summary was skipped: it would pass max_usd.");
+            return finish_debate_files(run, plan, out);
+        }
+        s.debate(DebateCmd::Approve);
+        run.note("summary", "The Squad Leader is writing the summary.");
+        loop {
+            match s.recv(&mut cancel).await {
+                Wait::Cancelled => return Err(Stop::Cancelled),
+                Wait::Closed => break,
+                Wait::Got(Ev::Debate(DebateEv::Summary(ev))) => match ev {
+                    TurnEv::Done { text, cost, .. } => {
+                        run.add_spent(cost.micros);
+                        out.summary = Some(text);
+                        break;
+                    }
+                    TurnEv::Failed { reason, cost, .. } => {
+                        run.add_spent(cost.micros);
+                        run.warn(format!("The summary failed: {}", first_line(&reason)));
+                        break;
+                    }
+                    _ => {}
+                },
+                Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
+                    run.warn(format!("The summary could not start: {m}"));
+                    break;
+                }
+                Wait::Got(_) => {}
+            }
+        }
+    }
+    finish_debate_files(run, plan, out)
+}
+
+fn finish_debate_files(
+    run: &RunHandle,
+    plan: &DebateDrive,
+    out: &mut DebateOut,
+) -> Result<(), Stop> {
+    if out.transcript.is_empty() {
+        return Err(Stop::Failed(
+            "Nothing was argued, so there is nothing to save.".into(),
+        ));
+    }
+    let setup = &plan.setup;
+    let slug = rules::debate_slug(&setup.prompt);
+    let root = plan.base.join("squad-debates");
+    std::fs::create_dir_all(&root)
+        .map_err(|e| Stop::Failed(format!("Cannot create {}: {e}", root.display())))?;
+    let (dir, name) = {
+        let mut n = 1u32;
+        loop {
+            let name = if n == 1 {
+                slug.clone()
+            } else {
+                format!("{slug}-{n}")
+            };
+            let path = root.join(&name);
+            match std::fs::create_dir(&path) {
+                Ok(()) => break (path, name),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+                Err(e) => {
+                    return Err(Stop::Failed(format!(
+                        "Cannot create {}: {e}",
+                        path.display()
+                    )));
+                }
+            }
+        }
+    };
+    run.set_folder(dir.clone());
+    let models = out
+        .models
+        .clone()
+        .unwrap_or([setup.a.clone(), setup.b.clone()]);
+    let log = rules::log_markdown(
+        &setup.prompt,
+        [&models[0], &models[1]],
+        &rules::positions(&setup.prompt),
+        &setup.judge,
+        setup.rounds,
+        &out.transcript,
+        out.verdict.as_ref(),
+    );
+    let write = |path: &Path, text: &str| {
+        let mut body = text.trim_end().to_owned();
+        body.push('\n');
+        std::fs::write(path, body)
+            .map_err(|e| Stop::Failed(format!("Cannot write {}: {e}", path.display())))
+    };
+    write(&dir.join(format!("{name}-debate-log.md")), &log)?;
+    if let Some(summary) = &out.summary {
+        let body = if summary.trim_start().starts_with('#') {
+            summary.clone()
+        } else {
+            format!("# Debate summary: {}\n\n{summary}", setup.prompt)
+        };
+        write(&dir.join(format!("{name}-debate-summary.md")), &body)?;
+    }
+    run.note("saved", format!("Saved the debate to {}.", dir.display()));
+    Ok(())
+}
+
+fn debate_result(
+    run: &RunHandle,
+    plan: &DebateDrive,
+    out: &mut DebateOut,
+    status: Status,
+) -> Value {
+    let folder = run.with(|i| i.folder.clone());
+    let setup = &plan.setup;
+    let models = out
+        .models
+        .clone()
+        .unwrap_or([setup.a.clone(), setup.b.clone()]);
+    let named = |side: Side| rules::label(&models[side.index()]);
+    let (winner, reason, scores) = match &out.verdict {
+        Some(v) => {
+            let who = match v.winner() {
+                Some(side) => {
+                    json!({"side": side.letter().to_string(), "model": models[side.index()], "name": named(side)})
+                }
+                None => json!(match v.outcome {
+                    rules::Outcome::Tie => "tie",
+                    _ => "unclear",
+                }),
+            };
+            let (a, b) = v.totals();
+            (
+                who,
+                Value::String(v.reason.clone()),
+                json!({"a": a, "b": b}),
+            )
+        }
+        None => (Value::Null, Value::Null, Value::Null),
+    };
+    let find = |suffix: &str| {
+        folder.as_ref().and_then(|f| {
+            std::fs::read_dir(f)
+                .ok()?
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| p.to_string_lossy().ends_with(suffix))
+        })
+    };
+    let log = find("-debate-log.md");
+    let summary = find("-debate-summary.md");
+    json!({
+        "status": status.word(),
+        "mode": "debate",
+        "question": setup.prompt,
+        "debaterA": models[0], "debaterB": models[1], "judge": setup.judge,
+        "rounds": setup.rounds,
+        "turnsArgued": out.transcript.len(),
+        "winner": winner,
+        "scores": scores,
+        "reason": reason,
+        "ruling": out.verdict.as_ref().map(|v| v.raw.clone()),
+        "folder": folder.as_ref().map(|p| p.display().to_string()),
+        "logPath": log.as_ref().map(|p| p.display().to_string()),
+        "logText": log.as_ref().and_then(|p| read(p)),
+        "summaryPath": summary.as_ref().map(|p| p.display().to_string()),
+        "summaryText": out.summary,
+        "costUsd": usd(run.spent()),
+        "warnings": run.with(|i| i.warnings.clone()),
+    })
+}

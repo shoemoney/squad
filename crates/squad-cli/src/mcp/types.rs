@@ -1,0 +1,126 @@
+//! Tool arguments. Field names are the wire names (snake_case); results use camelCase.
+use schemars::JsonSchema;
+use serde::{Deserialize, Deserializer, Serialize};
+
+/// A dollar amount as a JSON number or a decimal string.
+fn amount<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+    match Option::<serde_json::Value>::deserialize(d)? {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => Ok(n.as_f64()),
+        Some(serde_json::Value::String(s)) => s
+            .trim()
+            .parse::<f64>()
+            .map(Some)
+            .map_err(|_| serde::de::Error::custom("max_usd must be a decimal amount")),
+        Some(_) => Err(serde::de::Error::custom("max_usd must be a decimal amount")),
+    }
+}
+
+/// What a start call does when a model's context window cannot hold the code pack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FitChoice {
+    /// Swap in models whose window holds the pack (the problem and the swap are in `squad_quote`).
+    Swap,
+    /// Leave the tests out of the pack and price again.
+    NoTests,
+    /// Refuse with a clear error (default).
+    #[default]
+    Fail,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanIdeaArgs {
+    /// What to plan, exactly as you would type it in the TUI.
+    pub idea: String,
+    /// Have every writer attack the Ultimate PRD, then rule and write v2 (default true).
+    pub blow_it_up: Option<bool>,
+    /// Hard ceiling in USD for the complete worst case. Omit it to get a quote only.
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    /// A stable id (for example a UUID) so a retry never starts a second run.
+    pub request_id: Option<String>,
+    /// A receiptId from squad_quote for these exact arguments (optional; one use).
+    pub receipt_id: Option<String>,
+    /// Hold the call open, sending progress notifications, until the run ends (default false).
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanFeatureArgs {
+    /// The repository folder (inside the server's allowed paths).
+    pub repo_path: String,
+    /// The feature to plan, in plain words.
+    pub feature: String,
+    /// Offer the writers the newest earlier code review of this repo as context (default false).
+    pub include_review: Option<bool>,
+    /// Attack and rule on the result (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model's window cannot hold the pack: "swap", "no_tests" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CodeReviewArgs {
+    /// The repository folder (inside the server's allowed paths).
+    pub repo_path: String,
+    /// Optional repo-relative files or folders; only these are read.
+    pub focus: Option<Vec<String>>,
+    /// Check the merged review against the code (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model's window cannot hold the pack: "swap", "no_tests" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DebateArgs {
+    /// The question to argue. "X or Y" gives each side one option; otherwise A argues for, B against.
+    pub question: String,
+    /// Model for Debater A (default: the TUI's default, or SQUAD_DEBATE_MODEL_A).
+    pub model_a: Option<String>,
+    /// Model for Debater B.
+    pub model_b: Option<String>,
+    /// Model that judges.
+    pub judge: Option<String>,
+    /// Rounds, 1 to 10 (default 3, or SQUAD_DEBATE_ROUNDS).
+    pub rounds: Option<u32>,
+    /// Have the Squad Leader write a summary after the ruling (default true).
+    pub summarize: Option<bool>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct QuoteArgs {
+    /// Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review or squad_debate.
+    pub tool: String,
+    /// That tool's arguments (max_usd is optional here; it only changes `wouldStart`).
+    pub args: serde_json::Value,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EmptyArgs {}

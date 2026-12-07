@@ -55,6 +55,24 @@ fn run(cli: Cli) -> Result<u8, String> {
             print!("{text}");
             Ok(code)
         }
+        Some(Command::Mcp(args)) => {
+            let config = config::load(&options(&cli)?, &env).map_err(render_errors)?;
+            let rt = runtime()?;
+            let served = rt.block_on(squad::mcp::run(
+                config,
+                squad::mcp::Serve {
+                    http: args.http,
+                    allow_remote: args.allow_remote,
+                    public_url: args.public_url.clone(),
+                    token_file: args.token_file.clone(),
+                    allow_path: args.allow_path.clone(),
+                    allow_self_confirm: args.allow_self_confirm,
+                },
+            ));
+            // A read of stdin cannot be cancelled; do not wait for it.
+            rt.shutdown_timeout(std::time::Duration::from_secs(2));
+            served.map(|()| 0)
+        }
         Some(Command::Setup) => {
             need_terminal()?;
             setup::run(&options(&cli)?, &env).map(|_| 0)
