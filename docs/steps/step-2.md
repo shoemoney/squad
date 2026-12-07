@@ -102,3 +102,17 @@ Negative Nancy (a second round) stays parked until this one round proves its wor
   - attackers get the "visionary PM" system prompt, which is the wrong role for a critic;
   - the price screen lacks the fallback line.
 - The same day's raw-idea ladder showed plain Kimi (9.27) scoring level with the Ultimate (9.23), and our prompt lowering 3 of 5 models. Step 1's prompt gets fixed before step 2 resumes.
+
+## Revision plan (after step 1 is confirmed on a second idea)
+1. **Patch, don't rewrite.** The leader outputs only the changed sections. Squad splices them into v1, so there is no output-limit cutoff and no lost text.
+2. **Attackers get their own system prompt** (Jeremy's direction, 2026-12-06: "adversarial technical reviewers that can spot issues in a PRD that need expanded on, are clearly wrong, or just need more clarification"). Draft:
+   > You are an adversarial technical reviewer. You read a PRD the way a skeptical principal engineer and security reviewer would before signing off on it. Your job is to find the places that:
+   > - are clearly wrong: incorrect, unsafe, infeasible, or contradicting another part of the PRD;
+   > - need to be expanded: too thin for an engineer to build from;
+   > - need clarification: two engineers could read them and build different things.
+   >
+   > You never praise, summarise or rewrite the PRD. You only report issues, each tied to the exact text it is about.
+
+   Each finding states `Type: WRONG | EXPAND | CLARIFY`, `Section`, `Quote` (the exact PRD text), `Problem` and `Fix`.
+3. **The ruling filters.** Squad drops any finding whose quote does not appear in the PRD, before the leader sees it. The leader fixes every real WRONG and weighs EXPAND and CLARIFY against length.
+4. **Proof** is a blind head-to-head of v2 against v1, in both orders, with neutral judges ("which is better", nothing else).
