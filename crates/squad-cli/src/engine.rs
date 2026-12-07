@@ -1123,7 +1123,7 @@ impl Shared {
         self.cfg
             .fallback_models
             .iter()
-            .find(|m| catalog.priced(m).is_ok_and(&usable))
+            .find(|m| catalog.priced(m).is_ok_and(usable))
             .cloned()
             .or_else(|| {
                 catalog
@@ -1736,7 +1736,8 @@ impl Shared {
         let steps: Vec<Step> = steps
             .iter()
             .zip(keep)
-            .filter_map(|(s, keep)| keep.then(|| s.clone()))
+            .filter(|(_, keep)| *keep)
+            .map(|(s, _)| s.clone())
             .collect();
         let steps = steps.as_slice();
         let mut cost = Cost::default();
@@ -3020,7 +3021,7 @@ mod fit_and_chain_tests {
         assert_eq!(allowance(&model(None), FIT_OUTPUT_TOKENS), 32_000);
         assert_eq!(allowance(&model(Some(8_000)), FIT_OUTPUT_TOKENS), 8_000);
         assert_eq!(allowance(&model(Some(64_000)), MEMBER_FIT_OUTPUT_TOKENS), 16_000);
-        assert!(MEMBER_FIT_OUTPUT_TOKENS < FIT_OUTPUT_TOKENS);
+        const { assert!(MEMBER_FIT_OUTPUT_TOKENS < FIT_OUTPUT_TOKENS) };
     }
 
     #[test]
