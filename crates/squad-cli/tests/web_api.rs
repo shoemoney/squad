@@ -1486,3 +1486,207 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
     }
     running.shutdown().await;
 }
+
+// ---- web review fixes ----
+
+/// Read until the server closes the connection; false if it is still open at the limit.
+async fn closed_within(stream: &mut tokio::net::TcpStream, limit: Duration) -> bool {
+    use tokio::io::AsyncReadExt;
+    let mut buf = [0u8; 512];
+    tokio::time::timeout(limit, async {
+        loop {
+            match stream.read(&mut buf).await {
+                Ok(0) | Err(_) => return,
+                Ok(_) => {}
+            }
+        }
+    })
+    .await
+    .is_ok()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connection_that_sends_nothing_is_closed_after_the_header_timeout() {
+    let web = boot().await;
+    let mut idle = tokio::net::TcpStream::connect(("127.0.0.1", web.port))
+        .await
+        .unwrap();
+    assert!(
+        !closed_within(&mut idle, Duration::from_secs(3)).await,
+        "not closed at once"
+    );
+    assert!(
+        closed_within(&mut idle, Duration::from_secs(25)).await,
+        "a silent connection must be closed by the header timeout"
+    );
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connections_past_the_cap_are_dropped_at_once() {
+    let web = boot().await;
+    let mut held = Vec::new();
+    for _ in 0..256 {
+        held.push(
+            tokio::net::TcpStream::connect(("127.0.0.1", web.port))
+                .await
+                .unwrap(),
+        );
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let mut extra = tokio::net::TcpStream::connect(("127.0.0.1", web.port))
+        .await
+        .unwrap();
+    assert!(
+        closed_within(&mut extra, Duration::from_secs(3)).await,
+        "the 257th connection is dropped"
+    );
+    drop(held);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(web.get("/api/state").send().await.unwrap().status(), 200);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reloaded_page_gets_the_csrf_value_back_from_its_cookie() {
+    let web = boot().await;
+    let fresh = reqwest::Client::new();
+    let url = format!("{}/api/session", web.base);
+    assert_eq!(fresh.get(&url).send().await.unwrap().status(), 401);
+    let body: Value = fresh
+        .get(&url)
+        .header("cookie", &web.cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let csrf = body["csrf"].as_str().unwrap();
+    assert_eq!(csrf, web.csrf);
+    let post = fresh
+        .post(format!("{}/api/cmd", web.base))
+        .header("cookie", &web.cookie)
+        .header("x-squad-session", csrf)
+        .json(&json!({"action": {"type": "yolo", "on": false}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(post.status(), 200);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_session_cookie_is_named_for_the_port() {
+    let web = boot().await;
+    assert!(
+        web.cookie.starts_with(&format!("squad_session_{}=", web.port)),
+        "{}",
+        web.cookie
+    );
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bad_bearer_attempts_never_lock_out_a_valid_cookie() {
+    let web = boot().await;
+    for _ in 0..25 {
+        let status = raw_status(
+            &web,
+            reqwest::Client::new()
+                .get(format!("{}/api/state", web.base))
+                .header("authorization", "Bearer nope"),
+        )
+        .await;
+        assert!(status == 401 || status == 429);
+    }
+    let locked = raw_status(
+        &web,
+        reqwest::Client::new()
+            .get(format!("{}/api/state", web.base))
+            .header("authorization", "Bearer nope"),
+    )
+    .await;
+    assert_eq!(locked, 429);
+    // The owner, from the same address, with a live cookie, is still served.
+    assert_eq!(web.get("/api/state").send().await.unwrap().status(), 200);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn yolo_resume_does_nothing_for_a_run_that_was_not_paused() {
+    let web = boot().await;
+    web.ok(json!({"type": "submit", "idea": "bees"})).await;
+    web.quote_key().await;
+    web.ok(json!({"type": "yolo", "on": true})).await;
+    web.ok(json!({"type": "yolo_resume"})).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    let state = web.state().await;
+    assert!(!state["quote"].is_null(), "the price still waits for a person");
+    assert_eq!(state["yolo"]["run"], false);
+    assert_eq!(web.chats(), 0);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repo_inside_an_allowed_subfolder_never_lists_files_above_it() {
+    let mono = tempfile::tempdir().unwrap();
+    let sub = repo_in(mono.path(), "sub");
+    std::fs::create_dir_all(mono.path().join("other")).unwrap();
+    std::fs::write(mono.path().join("other/secret_plan.rs"), "fn secret() {}\n").unwrap();
+    std::fs::write(mono.path().join("top_level_secret.md"), "# no\n").unwrap();
+    for args in [
+        vec!["init", "-q"],
+        vec!["add", "-A"],
+        vec![
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "-m",
+            "x",
+        ],
+    ] {
+        let status = std::process::Command::new("git")
+            .args(&args)
+            .current_dir(mono.path())
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    let web = boot_with(&[], false, vec![sub.clone()]).await;
+    let query = format!("path={}", urlenc(sub.to_str().unwrap()));
+    let files = web
+        .get(&format!("/api/repo/files?{query}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(files.status(), 200);
+    let text = files.text().await.unwrap();
+    assert!(text.contains("lib.rs"), "{text}");
+    assert!(
+        !text.contains("secret"),
+        "files above the allowed folder leaked: {text}"
+    );
+    let scan: Value = web
+        .get(&format!("/api/repo/scan?{query}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(scan["files"], 4, "{scan}");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn local_plain_http_sends_no_hsts() {
+    // HSTS is only for TLS mode; local plain HTTP must not send it.
+    let web = boot().await;
+    let response = web.get("/api/state").send().await.unwrap();
+    assert!(response.headers().get("strict-transport-security").is_none());
+    web.stop().await;
+}

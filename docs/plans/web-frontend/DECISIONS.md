@@ -47,6 +47,15 @@ Recorded while building `feat/web-p1`. The plan is `web-frontend-grounded-prd.md
   `X-Squad-Session` on every non-GET request. In `-w all`, `Authorization: Bearer <token>` also works for scripts.
   Host must be one of `127.0.0.1`, `localhost`, `[::1]` with the bound port (local) or the public origin
   (all); a present Origin must match too. 20 failed sign-ins a minute per address lock that address out (429).
+- **Review fixes (Phase 1-2).** The session cookie is `squad_session_<port>`, or `__Host-squad_session_<port>` in
+  `-w all`. `GET /api/session` gives a cookie-authenticated page its CSRF value after a reload. Only credential
+  attempts (sign-in, Bearer) are rate limited, never a valid cookie; the map is capped at 4,096 addresses, IPv6 by
+  /64. Sessions: 12 h idle, 7 days absolute; the local bootstrap token lives 10 minutes. Connections: 256 max,
+  15 s to send a request head. Repo scan/files use the confined folder, never the git root above it. `SQUAD_WEB_*`
+  lines in the env file are merged under the process environment before validation. The browser opens a 0600
+  redirect page, deleted after 30 s. `-w all` sends HSTS (`max-age=31536000`).
+- **Phase 3 rule:** render only server-made HTML (the `/api/doc` Markdown output) or use `textContent`; never put
+  server or model text into `innerHTML`.
 - **Reopening `--open FOLDER`** is supported with `-w` by dispatching the same `open` action; the folder must be
   under `squad-prds/` like every browser-named path.
 - **Battle and milestone events.** Milestone events (`milestone`) are emitted from the same `Progress` diff the

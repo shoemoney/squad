@@ -1,4 +1,5 @@
 // Placeholder shell for Phase 2: signs in, then proves the event stream. Phase 3 replaces it.
+// Phase 3 rule: show server-made HTML or use textContent; never put server text into innerHTML.
 const $ = (id) => document.getElementById(id);
 let csrf = '';
 
@@ -46,6 +47,11 @@ async function boot() {
       $('status').textContent = 'That link was already used or is not valid. Start Squad again for a new one.';
       return;
     }
+  }
+  // After a reload the cookie is still good but the CSRF value is gone: ask for it again.
+  if (!csrf) {
+    const again = await fetch('/api/session');
+    if (again.ok) csrf = (await again.json()).csrf;
   }
   const state = await fetch('/api/state');
   if (state.ok) return stream();
