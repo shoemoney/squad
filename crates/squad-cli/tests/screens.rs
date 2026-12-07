@@ -259,7 +259,10 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
         path: "/tmp/u.prd.md".into(),
     })));
     assert_eq!(app.screen, Screen::Decide);
-    assert!(screen(&mut app, 100, 30).contains("The Ultimate PRD is ready and saved"));
+    assert!(
+        screen(&mut app, 100, 30)
+            .contains("The Squad Leader has spoken: your Ultimate PRD is ready")
+    );
     app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 100, 30).contains("The final word"));
@@ -288,7 +291,7 @@ fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
         path: "/tmp/u.prd.md".into(),
     })));
     assert_eq!(app.screen, Screen::Decide);
-    app.update(key(KeyCode::Char('1')));
+    app.update(key(KeyCode::Char('a')));
     assert_eq!(app.screen, Screen::Handoff);
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
@@ -1742,7 +1745,7 @@ fn decision_keys_after_the_ultimate() {
     // 1 saves: the hand-off panel opens, and Esc comes back to the decision.
     let (mut app, mut rx) = app_decide();
     app.update(key(KeyCode::Char('1')));
-    assert_eq!(app.screen, Screen::Handoff);
+    assert_eq!(app.screen, Screen::Finale);
     assert!(screen(&mut app, 100, 30).contains("/tmp/u.prd.md"));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Decide);
@@ -1756,7 +1759,7 @@ fn decision_keys_after_the_ultimate() {
     // First letters.
     let (mut app, _rx) = app_decide();
     app.update(key(KeyCode::Char('s')));
-    assert_eq!(app.screen, Screen::Handoff);
+    assert_eq!(app.screen, Screen::Finale);
     let (mut app, mut rx) = app_decide();
     app.update(key(KeyCode::Char('b')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
@@ -1813,7 +1816,7 @@ fn v2_lands_on_save_read_exit_with_save_recommended() {
         assert!(recommended_row(&text).contains("Save"), "{w}x{h}:\n{text}");
     }
     app.update(key(KeyCode::Enter));
-    assert_eq!(app.screen, Screen::Handoff, "Enter takes Save");
+    assert_eq!(app.screen, Screen::Finale, "Enter takes Save");
     app.update(key(KeyCode::Esc));
     app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Reader);
@@ -1883,10 +1886,13 @@ fn a_full_yolo_run_rolls_through_with_no_price_screen_and_no_key() {
     no_price_screen(&app);
     assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
     app.update(rule_done());
-    assert_eq!(app.screen, Screen::Handoff, "ends on the agent hand-off");
+    assert_eq!(app.screen, Screen::Finale, "ends on the finale");
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("a-game-ultimate-v2.prd.md"), "{text}");
-    assert!(text.contains("Total spent this run"), "{text}");
+    assert!(
+        text.contains("Your plan is ready") && text.contains("cost"),
+        "{text}"
+    );
     assert!(rx.try_recv().is_err(), "nothing else was sent");
     let _ = std::fs::remove_file(path);
 }
@@ -2023,4 +2029,173 @@ fn the_yolo_toggle_shows_on_the_menu_and_idea_box_and_persists() {
         .collect();
     assert!(squad::config::yolo_setting(Some(&path), &env));
     let _ = std::fs::remove_file(path);
+}
+
+// ---- the finale ----
+
+const SECTIONED_V1: &str = "# Ultimate\n\n## 1. Vision\nold vision\n## 2. Scope\nsame scope\n";
+const SECTIONED_V2: &str =
+    "# V2\n\n## 1. Vision\nnew vision\n## 2. Scope\nsame scope\n## 3. Risks\nnew\n";
+
+/// A run to the end of Blow it up with known numbers: 6 writers, 3 findings (2 accepted), 2 sections patched.
+fn to_finale(look: Look) -> (App, UnboundedReceiver<Cmd>) {
+    let (tx, mut rx) = unbounded_channel();
+    let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec();
+    let mut app = App::new(look, members, tx);
+    app.update(key(KeyCode::Enter));
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(quote_msg(Kind::Combine));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: SECTIONED_V1.into(),
+        warning: None,
+        cost: Cost::default(),
+        path: "/tmp/u.prd.md".into(),
+    })));
+    app.update(key(KeyCode::Char('2')));
+    app.update(quote_msg(Kind::Blow));
+    app.update(key(KeyCode::Enter));
+    app.set_clock(std::time::Duration::from_secs(7 * 60));
+    app.tab = app.blow_tab();
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: "| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n| A-D2 | ACCEPT | ok |\n| B-D1 | REJECT | dup |\n".into(),
+        v2: Some((SECTIONED_V2.into(), "/tmp/x/a-game-ultimate-v2.prd.md".into())),
+        kept_v1: None,
+        warning: None,
+        cost: Cost::default(),
+        findings: Findings {
+            text: "# F".into(),
+            path: Some("/tmp/x/a-game-blow-it-up.md".into()),
+        },
+    })));
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Char('s')));
+    assert_eq!(app.screen, Screen::Finale);
+    (app, rx)
+}
+fn staged_look() -> Look {
+    let mut look = Look::plain();
+    look.level = squad_ui::fx::FxLevel::Full;
+    look.no_color = false;
+    look
+}
+
+#[test]
+fn the_finale_shows_real_numbers_walkthrough_and_options_at_both_sizes() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        for needle in [
+            "The battle is over",
+            "Your plan is ready",
+            "6 writers drafted plans",
+            "found 3 issues, accepted 2",
+            "patched 2 sections",
+            "about 7 min",
+            "/tmp/x/a-game-ultimate-v2.prd.md",
+            "What to do now",
+            "Copy build prompt (recommended)",
+            "Save prompt to file",
+            "Open folder",
+            "Read the final plan",
+            "Start fresh",
+            "Exit",
+        ] {
+            assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
+        }
+    }
+    let wide = screen(&mut app, 160, 45);
+    assert!(
+        wide.contains("Press c to copy the build prompt (recommended)"),
+        "{wide}"
+    );
+    assert!(wide.contains("a-game-blow-it-up.md"), "{wide}");
+}
+
+#[test]
+fn finale_keys_and_zero_approvals_after_yolo() {
+    let (mut app, mut rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('r')));
+    assert_eq!(app.screen, Screen::Reader);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Finale);
+    app.update(key(KeyCode::Char('c')));
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Copied") || text.contains("copy"), "{text}");
+    app.update(key(KeyCode::Char('n')));
+    assert_eq!(app.screen, Screen::Idea);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('6')));
+    assert!(app.quit);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('e')));
+    assert!(app.quit);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
+    let _ = rx.try_recv();
+}
+
+#[test]
+fn the_staged_reveal_counts_up_then_reaches_the_full_screen_and_a_key_skips_it() {
+    let (mut app, _rx) = to_finale(staged_look());
+    let t0 = std::time::Duration::from_secs(7 * 60);
+    app.set_clock(t0 + std::time::Duration::from_millis(100));
+    let early = screen(&mut app, 160, 45);
+    assert!(!early.contains("What to do now"), "{early}");
+    assert!(!early.contains("Start fresh"), "{early}");
+    // Mid count-up: not yet the final numbers.
+    app.set_clock(t0 + std::time::Duration::from_millis(1200));
+    let mid = screen(&mut app, 160, 45);
+    assert!(mid.contains("writers drafted"), "{mid}");
+    assert!(!mid.contains("found 3 issues, accepted 2"), "{mid}");
+    // The steps arrive one by one.
+    app.set_clock(t0 + std::time::Duration::from_millis(2000));
+    let steps = screen(&mut app, 160, 45);
+    assert!(steps.contains("1. Press c"), "{steps}");
+    assert!(!steps.contains("4. Come back"), "{steps}");
+    // The end of the reveal is the full screen, with the real numbers.
+    app.set_clock(t0 + std::time::Duration::from_millis(3000));
+    let end = screen(&mut app, 160, 45);
+    for needle in [
+        "found 3 issues, accepted 2",
+        "patched 2 sections",
+        "6 writers",
+        "4. Come back",
+        "Start fresh",
+    ] {
+        assert!(end.contains(needle), "{needle}:\n{end}");
+    }
+    // A key skips straight to the end.
+    let (mut app, _rx) = to_finale(staged_look());
+    app.set_clock(t0 + std::time::Duration::from_millis(50));
+    app.update(key(KeyCode::Char('x')));
+    let skipped = screen(&mut app, 160, 45);
+    assert!(
+        skipped.contains("Start fresh") && skipped.contains("found 3 issues"),
+        "{skipped}"
+    );
+    assert!(app.screen == Screen::Finale && !app.quit);
+}
+
+#[test]
+fn reduced_motion_shows_the_whole_finale_at_once() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    let text = screen(&mut app, 160, 45);
+    assert!(
+        text.contains("Start fresh") && text.contains("found 3 issues, accepted 2"),
+        "{text}"
+    );
 }
