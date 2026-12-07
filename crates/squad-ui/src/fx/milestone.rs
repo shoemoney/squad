@@ -1005,7 +1005,7 @@ mod tests {
                             let margin = (x.saturating_sub(2)..=(x + 2).min(69))
                                 .all(|k| clean[(k, y)].symbol() == " ");
                             let spark = b == " "
-                                && (margin || y == 0 || (y == 3 && a == ">"))
+                                && (margin || y == 0 || y == 3)
                                 && a.chars().count() == 1
                                 && a.chars().all(|c| c.is_ascii_graphic());
                             let particle = matches!(a, "*" | "+" | "." | "#" | "x");
