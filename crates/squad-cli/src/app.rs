@@ -24,6 +24,7 @@ use squad_ui::{
     frame::{self, frame},
     fx::{
         ColorTier, FxLevel, TerminalCaps, ThemeMode,
+        battle::{Battle, BattleCues, Tone, model_name, tally_rulings},
         chrome::Chrome,
         milestone::{Cues, MilestoneFx, Motion, Progress as Reached, Targets},
         status::StatusStyle,
@@ -304,6 +305,12 @@ pub struct App {
     clock: Duration,
     /// Milestone effects: triggered by engine events, drawn over the finished screen.
     fx: MilestoneFx,
+    /// The Blow it up battle: action log, camera and background effects.
+    battle: Battle,
+    /// Where the live view's text sits this frame; background fire may use its blank cells.
+    fire_region: Option<Rect>,
+    /// The reader that opens when the battle's closing scene ends: (when, what).
+    open_after: Option<(Duration, Doc)>,
     /// The milestones already counted, so loading a saved run starts no effect.
     seen: Reached,
     menu: start::Menu,
@@ -352,6 +359,9 @@ impl App {
             handoff_next: None,
             clock: Duration::ZERO,
             fx: MilestoneFx::default(),
+            battle: Battle::default(),
+            fire_region: None,
+            open_after: None,
             seen: Reached::default(),
             quit: false,
         }
@@ -436,6 +446,7 @@ impl App {
 
     pub fn animating(&self) -> bool {
         self.fx.active()
+            || self.open_after.is_some()
             || self.look.level != FxLevel::Off
                 && (self.busy()
                     || matches!(self.screen, Screen::Pricing(_))
@@ -465,6 +476,21 @@ impl App {
     /// Advance the animation clock; `now` is time since the app started.
     pub fn set_clock(&mut self, now: Duration) {
         self.clock = now;
+        if let Some((due, doc)) = self.open_after
+            && now >= due
+        {
+            self.open_after = None;
+            if self.screen == Screen::Results && self.tab == self.blow_tab() {
+                self.open_reader(doc);
+                self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+            }
+        }
+        if self.battle_live() {
+            self.battle.full = self.battle_motion() == Motion::Full;
+            let active = self.battle_active();
+            let cut = self.battle.poll(now, &active);
+            self.apply_cut(cut);
+        }
     }
 
     fn send(&self, cmd: Cmd) {
@@ -502,21 +528,8 @@ impl App {
         self.seen = now;
     }
 
-    /// Draw the live effects over the finished screen: tab chips, border and free rows only.
-    fn draw_milestone_fx(&mut self, area: Rect, buf: &mut Buffer) {
-        if !self.fx.active() {
-            return;
-        }
-        let theme = &self.look.theme;
-        let colour = |style: Style| style.fg.unwrap_or(ratatui::style::Color::Reset);
-        let cues = Cues {
-            motion: Motion::resolve(self.look.level, self.look.no_color),
-            color: !self.look.no_color,
-            success: colour(theme.success()),
-            accent: colour(theme.accent()),
-            warning: colour(theme.warning()),
-            gold: theme.palette.chrome(),
-        };
+    /// Where the tab chips and the frame are on this rendered screen.
+    fn fx_targets(&self, area: Rect, buf: &Buffer) -> Targets {
         let writers = self.members.len();
         let mut at = Targets {
             area,
@@ -554,7 +567,197 @@ impl App {
             .chip(writers)
             .or_else(|| at.chips.iter().flatten().next().copied())
             .map(|c| c.y);
+        at
+    }
+
+    /// Draw the live effects over the finished screen: tab chips, border and free rows only.
+    fn draw_milestone_fx(&mut self, area: Rect, buf: &mut Buffer) {
+        if !self.fx.active() {
+            return;
+        }
+        let theme = &self.look.theme;
+        let colour = |style: Style| style.fg.unwrap_or(ratatui::style::Color::Reset);
+        let cues = Cues {
+            motion: Motion::resolve(self.look.level, self.look.no_color),
+            color: !self.look.no_color,
+            success: colour(theme.success()),
+            accent: colour(theme.accent()),
+            warning: colour(theme.warning()),
+            gold: theme.palette.chrome(),
+        };
+        let at = self.fx_targets(area, buf);
         self.fx.draw(self.clock, &cues, &at, buf);
+    }
+
+    // ---- the battle ----
+
+    /// Attacks or the ruling are running.
+    fn battle_live(&self) -> bool {
+        matches!(
+            self.blow,
+            BlowState::Attacking { .. } | BlowState::Ruling { .. }
+        )
+    }
+
+    fn battle_motion(&self) -> Motion {
+        Motion::resolve(self.look.level, self.look.no_color)
+    }
+
+    /// The tabs the camera may rotate among right now.
+    fn battle_active(&self) -> Vec<usize> {
+        match self.blow {
+            BlowState::Attacking { .. } => self
+                .members
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| matches!(m.attack, Attack::Running { .. }))
+                .map(|(i, _)| i)
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Move the view where the camera cut, unless the user is reading something else.
+    fn apply_cut(&mut self, cut: Option<usize>) {
+        if let Some(tab) = cut
+            && self.screen == Screen::Results
+            && tab < self.tab_count()
+        {
+            self.tab = tab;
+        }
+    }
+
+    /// The strip is shown while the battle runs and for a moment after v2 lands.
+    fn battle_visible(&self) -> bool {
+        self.battle_live()
+            || self
+                .battle
+                .ended
+                .is_some_and(|t| self.clock >= t && self.clock - t < Duration::from_millis(3000))
+                && !self.battle.lines().is_empty()
+    }
+
+    fn battle_next(&self) -> String {
+        let name = self
+            .battle
+            .leader
+            .clone()
+            .unwrap_or_else(|| "the Squad Leader".to_owned());
+        match self.blow {
+            BlowState::Attacking { .. } => {
+                format!("Next: {name} rules on every hit (usually 3-6 min)")
+            }
+            BlowState::Ruling { .. } => {
+                "Next: v2 is saved, then you choose what to do (3-6 min)".to_owned()
+            }
+            _ => "Next: pick a step below".to_owned(),
+        }
+    }
+
+    /// Give the bottom of the live area to the battle strip while it is showing.
+    fn split_battle(&self, live: Rect) -> (Rect, Option<Rect>) {
+        if !self.battle_visible() || live.height < 3 {
+            return (live, None);
+        }
+        if live.height < 9 {
+            return (Rect::new(live.x, live.y, live.width, 0), Some(live));
+        }
+        let h = (live.height * 6 / 11).clamp(5, 9);
+        let top = live.height - h;
+        (
+            Rect::new(live.x, live.y, live.width, top),
+            Some(Rect::new(live.x, live.y + top, live.width, h)),
+        )
+    }
+
+    /// Draw the battle strip: the log, the camera hint and what comes next.
+    fn draw_battle(&self, strip: Rect, buf: &mut Buffer) {
+        let theme = &self.look.theme;
+        let mono = self.look.no_color;
+        let block = theme.panel_focused(if mono { "Battle" } else { "⚔ Battle" });
+        let inner = block.inner(strip);
+        block.render(strip, buf);
+        if inner.width < 8 || inner.height == 0 {
+            return;
+        }
+        // The hit counter sits on the top border and pops after a strike.
+        let counter = format!(
+            " {} strike{} · {} ",
+            self.battle.strikes,
+            if self.battle.strikes == 1 { "" } else { "s" },
+            squad_ui::fx::battle::hits_phrase(self.battle.hits)
+        );
+        let w = text::display_width(&counter) as u16;
+        if strip.width > w + 16 {
+            let style =
+                if self.battle.counter_pops(self.clock) && self.battle_motion() == Motion::Full {
+                    theme
+                        .warning()
+                        .add_modifier(Modifier::BOLD | Modifier::REVERSED)
+                } else {
+                    theme.chrome()
+                };
+            Paragraph::new(Line::styled(counter, style))
+                .render(Rect::new(strip.right() - w - 2, strip.y, w, 1), buf);
+        }
+        let extras = 1 + u16::from(inner.height >= 4);
+        let log_rows = inner.height.saturating_sub(extras);
+        let width = usize::from(inner.width);
+        let mut y = inner.y;
+        for line in self.battle.tail(usize::from(log_rows)) {
+            let style = match line.tone {
+                Tone::Quiet => theme.quiet_chrome(),
+                Tone::Hit => theme.warning().add_modifier(Modifier::BOLD),
+                Tone::Miss => theme.error(),
+                Tone::Win => theme.success().add_modifier(Modifier::BOLD),
+                Tone::Bench => theme.accent(),
+            };
+            let text = if mono { line.plain() } else { line.full() };
+            Paragraph::new(Line::styled(plain::ellipsize(&text, width), style))
+                .render(Rect::new(inner.x, y, inner.width, 1), buf);
+            y += 1;
+        }
+        let mut y = inner.bottom() - extras;
+        if inner.height >= 4 {
+            Paragraph::new(Line::styled(
+                plain::ellipsize(&self.battle.camera_hint(mono), width),
+                theme.quiet_chrome(),
+            ))
+            .render(Rect::new(inner.x, y, inner.width, 1), buf);
+            y += 1;
+        }
+        Paragraph::new(Line::styled(
+            plain::ellipsize(&self.battle_next(), width),
+            theme.accent().add_modifier(Modifier::BOLD),
+        ))
+        .render(Rect::new(inner.x, y, inner.width, 1), buf);
+    }
+
+    /// Flashes on chips and the screen edge, and fire in blank cells behind the live view.
+    fn draw_battle_fx(&mut self, area: Rect, buf: &mut Buffer) {
+        if !self.battle_live() {
+            return;
+        }
+        let theme = &self.look.theme;
+        let colour = |style: Style| style.fg.unwrap_or(ratatui::style::Color::Reset);
+        let cues = BattleCues {
+            motion: self.battle_motion(),
+            color: !self.look.no_color,
+            success: colour(theme.success()),
+            accent: colour(theme.accent()),
+            warning: colour(theme.warning()),
+            error: colour(theme.error()),
+            gold: theme.palette.chrome(),
+        };
+        if cues.motion != Motion::Full || !self.battle.fought() {
+            return;
+        }
+        self.battle.full = true;
+        let at = self.fx_targets(area, buf);
+        self.battle.draw_flashes(self.clock, &cues, &at, buf);
+        if let Some(region) = self.fire_region {
+            self.battle.draw_background(self.clock, &cues, region, buf);
+        }
     }
 
     // ---- engine events ----
@@ -758,7 +961,85 @@ impl App {
         }
     }
 
+    /// One member's attack event: the screen state first, then the battle story it tells.
     fn attack_event(&mut self, index: usize, ev: MemberEv) {
+        enum Beat {
+            None,
+            Aim,
+            Stream(bool),
+            Strike(String),
+            Fallback(String),
+            Down(String),
+        }
+        let Some(nick) = self.members.get(index).map(|m| m.member.nick.clone()) else {
+            return;
+        };
+        let retry = self.members[index].pane.retry.clone();
+        let beat = match &ev {
+            MemberEv::Running => Beat::Aim,
+            MemberEv::Text(_) => Beat::Stream(false),
+            MemberEv::Think(_) => Beat::Stream(true),
+            MemberEv::Done { text, .. } => Beat::Strike(text.clone()),
+            MemberEv::Fallback(model) => Beat::Fallback(model.clone()),
+            MemberEv::Failed { reason, .. } => Beat::Down(reason.clone()),
+            _ => Beat::None,
+        };
+        self.attack_state(index, ev);
+        if !self.battle_live() {
+            return;
+        }
+        let now = self.clock;
+        self.battle.full = self.battle_motion() == Motion::Full;
+        let cut = match beat {
+            Beat::None => None,
+            Beat::Aim => self.battle.aim(now, index, &nick),
+            Beat::Stream(thinking) => {
+                let total = match &self.members[index].attack {
+                    Attack::Running { progress, .. } => progress.chars + progress.thinking_chars,
+                    _ => 0,
+                };
+                self.battle.stream(now, index, &nick, total, thinking)
+            }
+            Beat::Strike(text) => {
+                let (hits, dropped) = match &self.combine {
+                    CombineState::Done { text: prd, .. } => {
+                        let checked = crate::prompts::check_findings('A', &text, prd);
+                        (checked.kept_count, checked.dropped)
+                    }
+                    _ => (crate::prompts::defect_ids('A', &text).len(), Vec::new()),
+                };
+                let cut = self.battle.strike(now, index, &nick, hits);
+                for (_, _, why) in dropped.iter().take(2) {
+                    self.battle.deflected(now, why);
+                }
+                if dropped.len() > 2 {
+                    self.battle
+                        .deflected(now, &format!("{} more: quote not found", dropped.len() - 2));
+                }
+                cut
+            }
+            Beat::Fallback(model) => {
+                let why = retry.unwrap_or_else(|| "its own model failed".to_owned());
+                self.battle.fallback(now, index, &nick, &why, &model)
+            }
+            Beat::Down(reason) => self.battle.down(now, index, &nick, &reason),
+        };
+        self.apply_cut(cut);
+        let finished = self
+            .members
+            .iter()
+            .filter(|m| matches!(m.attack, Attack::Done { .. } | Attack::Failed { .. }))
+            .count();
+        let flying = self
+            .members
+            .iter()
+            .any(|m| matches!(m.attack, Attack::Running { .. }));
+        if finished > 0 && !flying {
+            self.battle.all_in(now, finished);
+        }
+    }
+
+    fn attack_state(&mut self, index: usize, ev: MemberEv) {
         let now = self.clock;
         let Some(view) = self.members.get_mut(index) else {
             return;
@@ -827,7 +1108,83 @@ impl App {
         };
     }
 
+    /// The leader's events: the screen state first, then the scene it tells.
     fn rule_event(&mut self, ev: RuleEv) {
+        enum Beat {
+            None,
+            Running,
+            Leader(String),
+            Text(bool),
+            Done(String, bool, Option<String>, usize),
+            Failed(String),
+        }
+        let beat = match &ev {
+            RuleEv::Running => Beat::Running,
+            RuleEv::Prompt { model, .. } => Beat::Leader(model_name(model)),
+            RuleEv::Text(_) => Beat::Text(false),
+            RuleEv::Think(_) => Beat::Text(true),
+            RuleEv::Done {
+                rulings,
+                v2,
+                kept_v1,
+                findings,
+                ..
+            } => Beat::Done(
+                rulings.clone(),
+                v2.is_some(),
+                kept_v1.clone(),
+                findings
+                    .text
+                    .lines()
+                    .filter(|l| l.contains(" replaced:"))
+                    .count(),
+            ),
+            RuleEv::Failed { reason, .. } => Beat::Failed(reason.clone()),
+            RuleEv::Retrying(_) => Beat::None,
+        };
+        self.rule_state(ev);
+        let now = self.clock;
+        let live = self.battle_live();
+        if !live && !matches!(beat, Beat::Done(..) | Beat::Failed(_)) {
+            return;
+        }
+        self.battle.full = self.battle_motion() == Motion::Full;
+        match beat {
+            Beat::None => {}
+            Beat::Running => {
+                let finished = self
+                    .members
+                    .iter()
+                    .filter(|m| matches!(m.attack, Attack::Done { .. } | Attack::Failed { .. }))
+                    .count();
+                self.battle.all_in(now, finished);
+                let tab = self.blow_tab();
+                let cut = self.battle.bench(now, tab);
+                self.apply_cut(cut);
+            }
+            Beat::Leader(name) => self.battle.set_leader(name),
+            Beat::Text(thinking) => {
+                if let BlowState::Ruling { progress, .. } = &self.blow {
+                    let total = progress.chars + progress.thinking_chars;
+                    self.battle.ruling_beat(now, total, thinking);
+                }
+            }
+            Beat::Done(rulings, v2, kept_v1, sections) => {
+                self.battle.tally(now, tally_rulings(&rulings));
+                if v2 {
+                    self.battle.patching(now, sections);
+                    self.battle.v2_ready(now);
+                } else if let Some(why) = kept_v1 {
+                    self.battle.kept_v1(now, &why);
+                } else {
+                    self.battle.kept_v1(now, "no v2 was written");
+                }
+            }
+            Beat::Failed(reason) => self.battle.ruling_failed(now, &reason),
+        }
+    }
+
+    fn rule_state(&mut self, ev: RuleEv) {
         let now = self.clock;
         let was_waiting = self.screen == Screen::Results && self.tab == self.blow_tab();
         let pane = &mut self.rule_pane;
@@ -929,8 +1286,13 @@ impl App {
             } else {
                 Doc::Findings
             };
-            self.open_reader(doc);
-            self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+            if self.battle_motion() == Motion::Full && self.battle.fought() {
+                // Let the closing scene play (tally, patching, v2 ready) before the reader opens.
+                self.open_after = Some((self.clock + Duration::from_millis(2800), doc));
+            } else {
+                self.open_reader(doc);
+                self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+            }
         }
     }
 
@@ -1183,15 +1545,34 @@ impl App {
     fn start_blow_view(&mut self) {
         self.rule_pane = Pane::default();
         self.v2 = None;
+        self.open_after = None;
         for member in &mut self.members {
             member.attack = Attack::Idle;
         }
         self.blow = BlowState::Attacking { since: self.clock };
         self.tab = self.blow_tab();
+        self.battle.begin(self.clock);
     }
 
     fn key_results(&mut self, key: KeyEvent) {
         let count = self.tab_count();
+        if self.battle_live() {
+            match key.code {
+                // The viewer takes the camera for good until `c` gives it back.
+                KeyCode::Tab
+                | KeyCode::BackTab
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Enter => self.battle.take_over(),
+                KeyCode::Char('c') => {
+                    self.battle.resume();
+                    return;
+                }
+                _ => {}
+            }
+        }
         match key.code {
             KeyCode::Tab if !key.modifiers.contains(KeyModifiers::SHIFT) => {
                 self.tab = (self.tab + 1) % count;
@@ -1620,6 +2001,7 @@ impl App {
             Screen::Handoff => self.draw_handoff(area, buf),
         }
         self.draw_milestone_fx(area, buf);
+        self.draw_battle_fx(area, buf);
         squad_ui::markdown::sanitize_buffer(buf);
     }
 
@@ -2232,7 +2614,12 @@ impl App {
         ])
         .areas(body);
         self.draw_nav(nav, buf);
+        self.fire_region = None;
+        let (live, strip) = self.split_battle(live);
         self.draw_live(head, live, buf);
+        if let Some(strip) = strip {
+            self.draw_battle(strip, buf);
+        }
         if next_h > 0 {
             self.draw_next(next, buf, &options);
         }
@@ -2389,10 +2776,16 @@ impl App {
             writing,
             &styles,
         );
-        Paragraph::new(lines).render(
-            Rect::new(inner.x, inner.y, inner.width, inner.height - 1),
-            buf,
-        );
+        let text_area = Rect::new(inner.x, inner.y, inner.width, inner.height - 1);
+        Paragraph::new(lines).render(text_area, buf);
+        self.fire_region = Some(text_area);
+        let pane = if blow {
+            &mut self.rule_pane
+        } else if combine {
+            &mut self.combine_pane
+        } else {
+            &mut self.members[tab].pane
+        };
         let v = &pane.view;
         let status = if v.follow {
             Line::styled(

@@ -1,5 +1,6 @@
 //! Deterministic, bounded presentation effects layered over a complete static TUI.
 pub mod banner;
+pub mod battle;
 pub mod bubble;
 pub mod caps;
 pub mod chrome;
