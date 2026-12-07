@@ -1642,3 +1642,17 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
         None => "No ruling".to_owned(),
     }
 }
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+
+    #[test]
+    fn a_total_over_a_dollar_keeps_the_precision_of_its_parts() {
+        // $0.9999 + $0.0002 is $1.0001, never "$1.01".
+        let sum = shown_micros(999_900) + shown_micros(200);
+        assert_eq!(fmt_shown(sum), "$1.0001");
+        assert_eq!(fmt_shown(1_010_000), "$1.01");
+        assert_eq!(fmt_shown(0), "$0.00");
+    }
+}

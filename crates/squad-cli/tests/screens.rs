@@ -2967,6 +2967,9 @@ fn the_key_that_closes_the_help_does_nothing_else() {
 fn a_retry_while_writers_run_extends_the_live_ceiling() {
     let (mut app, mut rx) = app();
     to_results(&mut app, &mut rx);
+    for i in [0, 2, 3, 4, 5] {
+        app.update(Msg::Engine(Ev::Member(i, MemberEv::Running)));
+    }
     app.update(Msg::Engine(Ev::Member(
         1,
         MemberEv::Failed {

@@ -40,6 +40,7 @@ All notable changes to Squad will be documented in this file, following
 - **Saved paths** wrap after a `/` with continuation rows indented under the path.
 - **Narrow footer:** at under 100 columns the key bar shows the few keys that matter plus "? More keys", which opens the full list.
 - **Width sweep tests** render every Plan screen at 80x24, 100x30 and 160x45 and fail on a row cut mid-word or two text runs touching.
+- **Review fixes.** The key that closes the `?` key list no longer also acts (Enter used to run the first Next step, even Blow it up under YOLO), and the list closes when you leave Results. The Blow it up worst case now includes the Squad Leader's retries. A retry approved while writers still run extends the live "spent of up to" ceiling and drops the retried writer's old failed cost, so spent never exceeds the ceiling. The judge's raw ruling opens only with `t` while it weighs (toggles from the turns no longer leak it), and the judge's retry and rate-limit notes show. The narrow footer always keeps Pause and Resume YOLO. The fallback menu says "retries and fallbacks" and updates after a Retry. Debate totals over $1 keep the 4-decimal precision of their parts. Saved paths wrap by display width. Hints say "Open a saved plan or debate".
 
 ### Round 4: review fixes
 

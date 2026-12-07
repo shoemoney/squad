@@ -1931,3 +1931,25 @@ async fn skipping_a_running_writer_cancels_it_and_counts_only_what_it_spent() {
         "no hold is left behind by the skipped writer"
     );
 }
+
+
+#[tokio::test]
+async fn the_blow_worst_case_covers_every_attack_retry_and_the_leaders_retries() {
+    let server = OfflineServer::start(&ids()).await;
+    let mut rig = new_rig(config(&server, &[]));
+    restore(&mut rig, true);
+    let Ev::Quote { quote, .. } = rig.blow_quote().await else {
+        panic!()
+    };
+    let attacks: u64 = quote.lines[..6].iter().map(|l| l.micros).sum();
+    let leader = quote.lines[6].micros;
+    // The most the engine can hold: three tries of each attack and three of the leader.
+    let most_held = attacks * 3 + leader * 3;
+    assert!(
+        quote.total() >= most_held,
+        "worst case {} is below what retries can hold {most_held}",
+        quote.total()
+    );
+    let extra = quote.extra.expect("retries are priced");
+    assert!(extra.micros >= attacks * 2 + leader * 2, "{extra:?}");
+}

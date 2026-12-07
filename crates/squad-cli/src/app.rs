@@ -5336,3 +5336,17 @@ fn progress_text(p: &Progress) -> String {
         "waiting for the first output; reasoning models can think for minutes first".to_owned()
     }
 }
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+
+    #[test]
+    fn path_lines_count_wide_characters_as_two_columns() {
+        let rows = path_lines("Saved in ", "/日本語日本語/日本語日本語/日本語日本語/x", 24);
+        assert!(rows.len() > 1, "wide path wraps: {}", rows.len());
+        for row in &rows {
+            assert!(row.width() <= 24, "row too wide: {}", row.width());
+        }
+    }
+}
