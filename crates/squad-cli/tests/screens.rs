@@ -2935,7 +2935,6 @@ fn a_saved_path_wraps_after_a_slash_and_the_footer_offers_more_keys() {
     app.update(combine_done());
 }
 
-
 #[test]
 fn the_key_that_closes_the_help_does_nothing_else() {
     for code in [
@@ -2959,7 +2958,10 @@ fn the_key_that_closes_the_help_does_nothing_else() {
         assert!(rx.try_recv().is_err(), "{code:?} sent a command");
         assert!(!app.quit, "{code:?} quit");
         let text = screen(&mut app, 100, 40);
-        assert!(!text.contains("Show/hide prompt"), "{code:?} left help open");
+        assert!(
+            !text.contains("Show/hide prompt"),
+            "{code:?} left help open"
+        );
     }
 }
 
@@ -2974,7 +2976,10 @@ fn a_retry_while_writers_run_extends_the_live_ceiling() {
         1,
         MemberEv::Failed {
             reason: "HTTP 500".into(),
-            cost: Cost { micros: 1_200_000, unknown: false },
+            cost: Cost {
+                micros: 1_200_000,
+                unknown: false,
+            },
         },
     )));
     app.update(key(KeyCode::Char('r')));
@@ -2993,7 +2998,10 @@ fn a_retry_while_writers_run_extends_the_live_ceiling() {
     let text = screen(&mut app, 130, 40);
     assert!(text.contains("of up to $1.80"), "{text}");
     assert!(!text.contains("of up to $0.30"), "{text}");
-    assert!(text.contains("spent $0.00"), "old failed cost left the line: {text}");
+    assert!(
+        text.contains("spent $0.00"),
+        "old failed cost left the line: {text}"
+    );
 }
 
 #[test]

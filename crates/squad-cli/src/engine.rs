@@ -1480,7 +1480,8 @@ impl Shared {
         quote.extra = Some(match quote.extra.take() {
             Some(mut line) => {
                 line.micros += leader_retries;
-                line.label.push_str("; the Squad Leader's ruling may also retry");
+                line.label
+                    .push_str("; the Squad Leader's ruling may also retry");
                 line
             }
             None => QuoteLine {

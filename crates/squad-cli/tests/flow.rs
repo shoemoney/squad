@@ -1932,7 +1932,6 @@ async fn skipping_a_running_writer_cancels_it_and_counts_only_what_it_spent() {
     );
 }
 
-
 #[tokio::test]
 async fn the_blow_worst_case_covers_every_attack_retry_and_the_leaders_retries() {
     let server = OfflineServer::start(&ids()).await;
