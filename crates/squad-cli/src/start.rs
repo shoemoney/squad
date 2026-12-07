@@ -291,7 +291,11 @@ pub(crate) fn draw_keyed_options(
     y: u16,
     rows: &[(&str, &str)],
 ) {
-    let key_w = rows.iter().map(|(k, _)| display_width(k)).max().unwrap_or(0);
+    let key_w = rows
+        .iter()
+        .map(|(k, _)| display_width(k))
+        .max()
+        .unwrap_or(0);
     let width = (rows
         .iter()
         .map(|(_, l)| display_width(l))
@@ -314,10 +318,7 @@ pub(crate) fn draw_keyed_options(
         } else {
             theme.body()
         };
-        let text = format!(
-            " {} {key:<key_w$}  {label} ",
-            if first { "▸" } else { " " }
-        );
+        let text = format!(" {} {key:<key_w$}  {label} ", if first { "▸" } else { " " });
         let text: String = text.chars().take(usize::from(width)).collect();
         Paragraph::new(Line::from(Span::styled(text, style)))
             .render(Rect::new(x, row, width, 1), buf);
@@ -444,7 +445,11 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         return;
     }
     // The two-row labelled list sits at the bottom when the screen is tall enough for both.
-    let list_rows = if body.bottom().saturating_sub(y) >= 8 { 3 } else { 0 };
+    let list_rows = if body.bottom().saturating_sub(y) >= 8 {
+        3
+    } else {
+        0
+    };
     if list_rows > 0 {
         draw_keyed_options(
             theme,

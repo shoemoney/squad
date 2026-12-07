@@ -2720,7 +2720,10 @@ impl App {
                 .position(|m| matches!(m.state, State::Failed { .. }))
             {
                 let nick = &self.members[i].member.nick;
-                v.push(opt(&format!("Retry {nick} first (price shown first)"), NextAct::Retry(i)));
+                v.push(opt(
+                    &format!("Retry {nick} first (price shown first)"),
+                    NextAct::Retry(i),
+                ));
             }
             v.push(opt("Read a PRD", NextAct::ReadPrd));
             v.push(opt("Quit", NextAct::Quit));
@@ -3722,9 +3725,13 @@ impl App {
         let title = if self.untouched_since_open() {
             // The idea gives way so the plain-words status always fits the top border.
             let tail = " · nothing called yet this session";
-            let room = usize::from(area.width).saturating_sub(12 + yolo.chars().count() + tail.len());
+            let room =
+                usize::from(area.width).saturating_sub(12 + yolo.chars().count() + tail.len());
             if room >= 8 {
-                format!("Squad · {yolo}{}{tail}", short(&self.submitted, room.min(48)))
+                format!(
+                    "Squad · {yolo}{}{tail}",
+                    short(&self.submitted, room.min(48))
+                )
             } else {
                 format!("Squad · {yolo}nothing called yet")
             }
@@ -4385,26 +4392,22 @@ impl App {
             lines.push(Line::raw(""));
             match &self.combine {
                 CombineState::Idle => {
-                    {
-                        let waiting = self
-                            .members
-                            .iter()
-                            .filter(|m| {
-                                !matches!(m.state, State::Done { .. } | State::Failed { .. })
-                            })
-                            .count();
-                        let done = self
-                            .members
-                            .iter()
-                            .filter(|m| matches!(m.state, State::Done { .. }))
-                            .count();
-                        lines.push(Line::styled("Locked.", theme.warning()));
-                        lines.push(Line::raw(if waiting > 0 {
+                    let waiting = self
+                        .members
+                        .iter()
+                        .filter(|m| !matches!(m.state, State::Done { .. } | State::Failed { .. }))
+                        .count();
+                    let done = self
+                        .members
+                        .iter()
+                        .filter(|m| matches!(m.state, State::Done { .. }))
+                        .count();
+                    lines.push(Line::styled("Locked.", theme.warning()));
+                    lines.push(Line::raw(if waiting > 0 {
                             format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far.")
                         } else {
                             format!("Only {done} PRD(s) finished; it needs at least 2.")
                         }));
-                    }
                 }
                 CombineState::Pricing => lines.push(Line::raw("Pricing the combine…")),
                 CombineState::Running { since, progress } => {

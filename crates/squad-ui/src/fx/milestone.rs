@@ -1371,7 +1371,11 @@ mod tests {
         ] {
             let (buf, _) = run(m, Motion::Still, 100);
             let rows: Vec<String> = (0..9u16)
-                .map(|y| (0..70u16).map(|x| buf[(x, y)].symbol().to_owned()).collect())
+                .map(|y| {
+                    (0..70u16)
+                        .map(|x| buf[(x, y)].symbol().to_owned())
+                        .collect()
+                })
                 .collect();
             assert!(rows.iter().any(|r| r.contains(title)), "{m:?}: {rows:?}");
             let banner = (0..70u16).any(|x| {
@@ -1393,7 +1397,11 @@ mod tests {
         fx.trigger(Milestone::V2Lands);
         fx.draw(ms(1000), &cues(Motion::Still), &at, &mut buf);
         let reversed_rows = (1..8u16)
-            .filter(|&y| (1..69u16).any(|x| buf[(x, y)].modifier.contains(Modifier::REVERSED) && buf[(x, y)].symbol() == " "))
+            .filter(|&y| {
+                (1..69u16).any(|x| {
+                    buf[(x, y)].modifier.contains(Modifier::REVERSED) && buf[(x, y)].symbol() == " "
+                })
+            })
             .count();
         assert!(reversed_rows >= 3, "{reversed_rows} rows of card");
     }

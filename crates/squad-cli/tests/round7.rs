@@ -43,7 +43,11 @@ fn buffer(app: &mut App, w: u16, h: u16) -> Buffer {
 fn screen(app: &mut App, w: u16, h: u16) -> String {
     let buf = buffer(app, w, h);
     (0..h)
-        .map(|y| (0..w).map(|x| buf[(x, y)].symbol().to_owned()).collect::<String>())
+        .map(|y| {
+            (0..w)
+                .map(|x| buf[(x, y)].symbol().to_owned())
+                .collect::<String>()
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -109,7 +113,12 @@ fn run_on_disk(total: u64) -> SavedRun {
         }),
         plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()
-            .map(|n| Some(saved(&format!("# PRD from {n}\n\nbody"), &format!("a-{n}.prd.md"))))
+            .map(|n| {
+                Some(saved(
+                    &format!("# PRD from {n}\n\nbody"),
+                    &format!("a-{n}.prd.md"),
+                ))
+            })
             .collect(),
         ultimate: Some(saved("# ULTIMATE-V1\n\nthe original", "a-ultimate.prd.md")),
         v2: None,
@@ -126,7 +135,10 @@ fn item1_all_writers_done_shows_the_assembled_summary_and_tab_still_reads_drafts
         app.update(Msg::Engine(Ev::Member(i, MemberEv::Running)));
     }
     for i in 0..5 {
-        app.update(Msg::Engine(Ev::Member(i, done("# P\n\none two three", 1000))));
+        app.update(Msg::Engine(Ev::Member(
+            i,
+            done("# P\n\none two three", 1000),
+        )));
     }
     app.update(Msg::Engine(Ev::Member(
         5,
@@ -138,7 +150,14 @@ fn item1_all_writers_done_shows_the_assembled_summary_and_tab_still_reads_drafts
     assert_eq!(app.tab, app.combine_tab(), "the main view is the summary");
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
-        for needle in ["Squad assembled", "✓ Gemini", "✗ Kimi", "words", "Combine price", "Combine into the Ultimate PRD"] {
+        for needle in [
+            "Squad assembled",
+            "✓ Gemini",
+            "✗ Kimi",
+            "words",
+            "Combine price",
+            "Combine into the Ultimate PRD",
+        ] {
             assert!(text.contains(needle), "{w}x{h} {needle}: {text}");
         }
     }
@@ -163,11 +182,16 @@ fn item2_the_battle_panel_dominates_and_the_transcript_dims_while_attacks_run() 
     }));
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Attack(0, MemberEv::Running)));
-    app.update(Msg::Engine(Ev::Attack(0, MemberEv::Text("### D1. Too vague".into()))));
+    app.update(Msg::Engine(Ev::Attack(
+        0,
+        MemberEv::Text("### D1. Too vague".into()),
+    )));
     app.tab = 0;
     let text = screen(&mut app, 130, 50);
     let battle = row_of(&text, "Battle").expect("battle panel");
-    let live = row_of(&text, "Live").or_else(|| row_of(&text, "Transcript")).expect("transcript");
+    let live = row_of(&text, "Live")
+        .or_else(|| row_of(&text, "Transcript"))
+        .expect("transcript");
     let next = row_of(&text, "Next ·").expect("next list");
     assert!(
         next - battle > battle - live,
@@ -184,7 +208,10 @@ fn item4_a_reopened_plan_says_what_it_cost_earlier_and_nothing_this_session() {
     for (w, h) in [(80, 24), (130, 40), (160, 45)] {
         let text = screen(&mut app, w, h);
         assert!(!text.contains("Spent this run"), "{w}x{h}: {text}");
-        assert!(text.contains("Spent on this plan earlier $0.1851"), "{w}x{h}: {text}");
+        assert!(
+            text.contains("Spent on this plan earlier $0.1851"),
+            "{w}x{h}: {text}"
+        );
         assert!(text.contains("this session $0.0000"), "{w}x{h}: {text}");
         assert!(text.contains("nothing called yet"), "{w}x{h}: {text}");
     }
@@ -196,7 +223,10 @@ fn item4_a_fresh_run_keeps_one_spent_number() {
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, done("# P\n\nbody", 2_000))));
     let text = screen(&mut app, 130, 40);
-    assert!(text.contains("Spent this run") && !text.contains("this session"), "{text}");
+    assert!(
+        text.contains("Spent this run") && !text.contains("this session"),
+        "{text}"
+    );
 }
 
 fn fallback_app() -> App {
@@ -223,7 +253,10 @@ fn item5_the_fallback_screen_explains_itself_and_nothing_truncates() {
         wide.contains("The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."),
         "{wide}"
     );
-    for row in wide.lines().filter(|r| r.contains("Keep waiting") || r.contains("The fallback is")) {
+    for row in wide
+        .lines()
+        .filter(|r| r.contains("Keep waiting") || r.contains("The fallback is"))
+    {
         assert!(!row.contains('…'), "{row}");
     }
     let narrow = screen(&mut app, 80, 24);
@@ -239,15 +272,24 @@ fn item6_the_narrow_writer_header_keeps_name_state_and_elapsed() {
     let (mut app, mut rx) = app();
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
-    app.update(Msg::Engine(Ev::Member(0, MemberEv::Text("hello there".into()))));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Text("hello there".into()),
+    )));
     app.tab = 0;
     let text = screen(&mut app, 80, 24);
     let header = text
         .lines()
         .find(|l| l.contains("writing its PRD"))
         .unwrap_or_else(|| panic!("{text}"));
-    assert!(header.contains("gemini") && header.contains("0:0") && header.contains("chars"), "{header}");
-    assert!(!header.contains("~v/gemini-latest"), "decorations go first: {header}");
+    assert!(
+        header.contains("gemini") && header.contains("0:0") && header.contains("chars"),
+        "{header}"
+    );
+    assert!(
+        !header.contains("~v/gemini-latest"),
+        "decorations go first: {header}"
+    );
 }
 
 #[test]
@@ -268,7 +310,10 @@ fn item9_the_footer_matches_the_next_list_and_one_word_quits() {
     app.tab = 0;
     let text = screen(&mut app, 160, 45);
     assert!(!text.contains("Agent prompt"), "{text}");
-    assert!(!text.contains("Stop and quit") && !text.contains("Exit ("), "{text}");
+    assert!(
+        !text.contains("Stop and quit") && !text.contains("Exit ("),
+        "{text}"
+    );
     assert!(text.contains("Quit"), "{text}");
 }
 

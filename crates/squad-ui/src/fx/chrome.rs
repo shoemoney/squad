@@ -53,7 +53,6 @@ impl Chrome {
             }
             // Past the sweep the logo keeps the chrome blue it settles on everywhere else; a
             // rainbow wash here made a screen captured in the first second look different.
-
         });
     }
     pub fn roster_duration(nick: &str) -> Duration {
@@ -222,7 +221,12 @@ mod tests {
         let area = Rect::new(0, 0, 20, 2);
         for ms in [0u64, 300, 700, 800, 1000, 1099] {
             let mut buf = Buffer::empty(area);
-            buf.set_string(0, 0, "SQUAD SQUAD SQUAD", ratatui::style::Style::default().fg(Color::Blue));
+            buf.set_string(
+                0,
+                0,
+                "SQUAD SQUAD SQUAD",
+                ratatui::style::Style::default().fg(Color::Blue),
+            );
             chrome.logo(&mut buf, area, Duration::from_millis(ms), &[]);
             for cell in &buf.content {
                 assert!(!rainbow.contains(&cell.fg), "rainbow cell at {ms}ms");
