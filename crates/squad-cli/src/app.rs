@@ -3167,7 +3167,8 @@ impl App {
         let mut keys: Vec<_> = short
             .into_iter()
             .filter(|(k, _)| {
-                matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1')
+                matches!(*k, "Tab" | "Enter" | "q" | "o" | "r" | "x" | "Shift+Y")
+                    || k.starts_with('1')
             })
             .take(5)
             .collect();
@@ -4956,7 +4957,8 @@ impl App {
             Line::from(vec![
                 Span::styled(" c ", theme.selected()),
                 Span::raw(" Copy the prompt to the clipboard "),
-                Span::styled("(recommended · Enter does this)", theme.success()),
+                Span::styled("(recommended)", theme.success()),
+                Span::styled(" · Enter does this", theme.quiet_chrome()),
             ]),
             Line::from(vec![
                 Span::styled(" s ", theme.chrome()),

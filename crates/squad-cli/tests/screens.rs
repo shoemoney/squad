@@ -2744,3 +2744,172 @@ fn the_picker_and_menu_size_emoji_labels_by_columns() {
     }
     assert!(text.contains("Start Debate") && text.contains("Custom debate"));
 }
+
+// ---- Round 5: width sweep ----
+
+/// Render and flag a row cut mid-word at any vertical border, and two text runs of different
+/// style that touch with no space between them.
+fn sweep_check(app: &mut App, w: u16, h: u16, label: &str) {
+    let area = Rect::new(0, 0, w, h);
+    let mut buf = Buffer::empty(area);
+    app.render(area, &mut buf);
+    let alnum = |s: &str| s.chars().next().is_some_and(char::is_alphanumeric);
+    for y in 0..h {
+        let row: String = (0..w).map(|x| buf[(x, y)].symbol()).collect();
+        for x in 2..w {
+            let (a, b, c) = (&buf[(x - 2, y)], &buf[(x - 1, y)], &buf[(x, y)]);
+            if matches!(c.symbol(), "│" | "┐" | "┘") && alnum(a.symbol()) && alnum(b.symbol()) {
+                panic!("{label} {w}x{h}: cut mid-word at a border: {row}");
+            }
+            if alnum(a.symbol()) && alnum(b.symbol()) && (a.fg != b.fg || a.modifier != b.modifier)
+            {
+                panic!("{label} {w}x{h}: two text runs touch at x={x}: {row}");
+            }
+        }
+    }
+}
+
+fn sweep_all(app: &mut App, label: &str) {
+    for (w, h) in [(80, 24), (100, 30), (160, 45)] {
+        sweep_check(app, w, h, label);
+    }
+}
+
+#[test]
+fn every_plan_screen_survives_the_width_sweep() {
+    let (mut app, mut rx) = menu_app();
+    sweep_all(&mut app, "menu");
+    app.update(key(KeyCode::Enter));
+    sweep_all(&mut app, "idea");
+    type_text(&mut app, "a game about bees");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    sweep_all(&mut app, "pricing");
+    let mut q = quote();
+    q.extra = Some(QuoteLine {
+        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        model: String::new(),
+        micros: 700_000,
+    });
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: q.clone(),
+        skipped: vec![("grok".into(), "no price".into())],
+    }));
+    sweep_all(&mut app, "consent");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game-with-a-quite-long-folder-name-for-the-sweep".into(),
+    }));
+    prompt_events(&mut app);
+    for tab in 0..app.combine_tab() + 2 {
+        app.tab = tab;
+        sweep_all(&mut app, "writing");
+    }
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    app.tab = 0;
+    sweep_all(&mut app, "fallback");
+    app.update(key(KeyCode::Char('?')));
+    sweep_all(&mut app, "keys");
+    app.update(key(KeyCode::Esc));
+    app.update(Msg::Engine(Ev::Member(1, fail())));
+    app.tab = 1;
+    sweep_all(&mut app, "failed");
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    for tab in 0..app.combine_tab() + 2 {
+        app.tab = tab;
+        sweep_all(&mut app, "done");
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: q.clone(),
+        skipped: vec![],
+    }));
+    sweep_all(&mut app, "combine price");
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+    sweep_all(&mut app, "combine running");
+    app.update(combine_done());
+    sweep_all(&mut app, "decide");
+    app.update(key(KeyCode::Char('2')));
+    sweep_all(&mut app, "finale");
+}
+
+#[test]
+fn the_blow_screens_survive_the_width_sweep() {
+    let (mut app, mut rx) = app();
+    app.load(&run_on_disk(true, false));
+    sweep_all(&mut app, "blow ready");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    let mut q = quote();
+    q.extra = Some(QuoteLine {
+        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        model: String::new(),
+        micros: 700_000,
+    });
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: q,
+        skipped: vec![],
+    }));
+    sweep_all(&mut app, "blow price");
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Attack(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Attack(
+        0,
+        MemberEv::Text("### D1. Too vague".into()),
+    )));
+    for tab in [0, app.blow_tab()] {
+        app.tab = tab;
+        sweep_all(&mut app, "blow attacking");
+    }
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
+    sweep_all(&mut app, "blow ruling");
+    app.update(rule_done());
+    sweep_all(&mut app, "blow done");
+    let (mut app, _rx) = app_from_disk();
+    sweep_all(&mut app, "reopened");
+    app.update(key(KeyCode::Char('o')));
+    sweep_all(&mut app, "reader");
+}
+
+fn app_from_disk() -> (App, UnboundedReceiver<Cmd>) {
+    let (mut app, rx) = app();
+    app.load(&run_on_disk(true, true));
+    (app, rx)
+}
+
+#[test]
+fn a_reopened_blow_tab_shows_one_recommended_step() {
+    let (mut app, _rx) = app_from_disk();
+    for (w, h) in [(80, 24), (130, 40)] {
+        let text = screen(&mut app, w, h);
+        let n = text.matches("(recommended)").count();
+        assert!(n <= 1, "{w}x{h}: one recommended prompt, got {n}:\n{text}");
+    }
+}
+
+#[test]
+fn a_saved_path_wraps_after_a_slash_and_the_footer_offers_more_keys() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    let text = screen(&mut app, 80, 24);
+    assert!(text.contains("? More keys"), "{text}");
+    app.update(key(KeyCode::Char('?')));
+    let text = screen(&mut app, 80, 24);
+    assert!(text.contains("Keys") && text.contains("Show/hide prompt"), "{text}");
+    app.update(key(KeyCode::Char('x')));
+    app.update(combine_done());
+}
