@@ -6,6 +6,18 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Model Debate: Debate round 2
+
+- **The question box tells the truth about Enter.** The list and the footer now agree: Enter is "Get the price, then start (recommended)", or "Start at once (YOLO)" when YOLO is on. Ctrl+O (change models or rounds) moved into the footer on the Start Debate path, so a short 80x24 screen never loses it.
+- **Score table columns no longer collide.** Columns are sized by display width with two spaces between them; narrow screens use "A · name", then bare letters, and the names line above stacks to two rows when it does not fit. Tested with "Gemini Hydrogen" vs "Deepseek v4 Flash" at 80x24.
+- **Pickers never cut a model id mid-token.** The id column is shown whole or dropped, then the price, then the label is shortened with an ellipsis.
+- **Money adds up.** Every debate total (price screen worst case, `Debate $x · Summary $y · Total $z`) is the sum of the rounded parts shown beside it.
+- **The judge's wait no longer spoils the reveal.** While the judge streams, the "what the judge is weighing" panel stays up with a live line ("The judge is writing its ruling... 412 words · 38 s"). The raw machine-format answer shows only on `t` (or the prompt and details toggles), titled "raw ruling, spoilers".
+- **Start menu item 4 is "📂 Open a saved plan or debate"** (also in `--help` and the README).
+- **The end-screen footer fits one line at 80 columns**; the least important hints (Move, Jump, YOLO) drop first.
+- **The summary no longer invents consensus.** "Points both sides accepted" lists only claims both sides explicitly conceded; everything contested goes under "Still disputed".
+- A width sweep (80x24, 100x30, 160x45) now renders every debate screen and fails on a row cut at the frame or two text runs pushed together.
+
 ### Model Debate: Start Debate round 1
 
 - **Review fixes.** Esc during the summary of a saved debate returns to the reader. On a price screen a capital Y (Shift or Caps Lock) approves and never flips YOLO. A paid step skips its price screen only when that debate or summary was started with YOLO on and YOLO has not been turned off since (a per-run flag, as in Plan My Idea). After a summary is saved, Enter or 3 on the end screen only shows where it was saved; `S` summarizes again, at a new price. The ruling returns to the recommended end-screen choice. Both debaters can no longer be the same model (the end of Ctrl+O and `.env` both fall back). A summary of a saved log counts only the rounds that were argued. Saved logs escape reply lines that look like headings, keep a multi-line question whole in a quoted block, and only pair a log with the summary of its own name. The `.env` reader accepts `export KEY=` and trailing `# comments`.
