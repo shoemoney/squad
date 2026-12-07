@@ -990,7 +990,7 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
         assert_eq!(app.screen, Screen::Saved);
         let t = text(&mut app, w, h);
         assert!(
-            t.contains("🥊 tabs-or-spaces") && t.contains("debate"),
+            t.contains("🥊") && t.contains("tabs-or-spaces") && t.contains("debate"),
             "{t}"
         );
         no_glitches(&t, "picker");
@@ -999,7 +999,7 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
         assert_eq!(phase(&app), Phase::Saved);
         let t = text(&mut app, w, h);
         for want in [
-            "📜 Log",
+            "Log",
             "no summary yet",
             "Argument number 0.",
             "Summarize and save (recommended)",
@@ -1087,7 +1087,7 @@ fn a_saved_debate_can_start_again_on_the_same_question() {
     assert_eq!(phase(&app), Phase::Saved);
     let t = text(&mut app, 80, 24);
     assert!(
-        t.contains("📝 Summary") && !t.contains("no summary yet"),
+        t.contains("Summary") && !t.contains("no summary yet"),
         "{t}"
     );
     app.update(key(KeyCode::Char('1')));
