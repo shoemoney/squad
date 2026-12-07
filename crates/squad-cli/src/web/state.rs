@@ -11,7 +11,7 @@ use crate::{
         runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, SummaryJob, TurnEv},
     },
     engine::{
-        self, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
+        Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
     },
     files::{self, CodeInfo, RunCosts, StageCost},
     modes::Mode,
@@ -344,6 +344,7 @@ fn line_json(l: &crate::money::QuoteLine) -> Value {
     json!({"label": l.label, "model": l.model, "micros": l.micros, "usd": fmt_usd(l.micros)})
 }
 
+#[allow(clippy::too_many_arguments)]
 fn quote_view(
     key: QuoteKey,
     scope: &'static str,
@@ -2122,20 +2123,4 @@ impl StageEv {
             TurnEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
         }
     }
-}
-
-/// Keeps the engine module in the dependency list for docs: `engine::spawn` is reused unchanged.
-#[allow(dead_code)]
-fn _engine_is_reused_unchanged() -> fn(
-    crate::config::Config,
-    PathBuf,
-    SharedLedger,
-) -> Result<
-    (
-        UnboundedSender<Cmd>,
-        tokio::sync::mpsc::UnboundedReceiver<Ev>,
-    ),
-    String,
-> {
-    engine::spawn
 }

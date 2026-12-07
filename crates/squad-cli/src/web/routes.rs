@@ -251,15 +251,14 @@ async fn repo_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Va
     Json(json!({"items": items}))
 }
 
-fn confine(app: &RouteState, raw: Option<&str>) -> Result<PathBuf, Response> {
+fn confine(app: &RouteState, raw: Option<&str>) -> Result<PathBuf, String> {
     paths::confine_repo(raw.unwrap_or_default(), &app.base, &app.allow)
-        .map_err(|m| auth::error(StatusCode::FORBIDDEN, &m))
 }
 
 async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     let root = match confine(&app, q.path.as_deref()) {
         Ok(root) => root,
-        Err(r) => return r,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
     };
     let base = app.base.clone();
     let result = tokio::task::spawn_blocking(move || {
@@ -291,7 +290,7 @@ async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
 async fn repo_files(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     let root = match confine(&app, q.path.as_deref()) {
         Ok(root) => root,
-        Err(r) => return r,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
     };
     let result = tokio::task::spawn_blocking(move || {
         let root = crate::codepack::find_root(&root);
