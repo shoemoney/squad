@@ -2007,6 +2007,11 @@ impl App {
         if kind != Kind::Members && matches!(self.screen, Screen::Consent(_) | Screen::Pricing(_)) {
             self.screen = Screen::Results;
         }
+        // The view follows the work: once the combine is approved, show its tab, not the writer
+        // you happened to be reading (in YOLO that looked like nothing was happening).
+        if kind == Kind::Combine {
+            self.tab = self.combine_tab();
+        }
         if kind == Kind::Blow {
             self.start_blow_view();
         }

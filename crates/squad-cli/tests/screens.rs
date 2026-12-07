@@ -1925,6 +1925,24 @@ fn a_full_yolo_run_rolls_through_with_no_price_screen_and_no_key() {
 }
 
 #[test]
+fn the_view_follows_the_combine_once_it_is_approved() {
+    let (mut app, mut rx, path) = yolo_app("follow");
+    yolo_start(&mut app, &mut rx);
+    app.tab = 2; // reading a writer while the others finish
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(quote_msg(Kind::Combine));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+    assert_eq!(app.tab, app.combine_tab(), "the combine tab is shown");
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Combin"), "{text}");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
 fn esc_never_pauses_yolo_and_the_run_still_combines() {
     let (mut app, mut rx, path) = yolo_app("esc");
     yolo_start(&mut app, &mut rx);
