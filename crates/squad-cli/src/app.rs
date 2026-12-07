@@ -842,7 +842,7 @@ impl App {
         if live.height < 9 {
             return (Rect::new(live.x, live.y, live.width, 0), Some(live));
         }
-        let h = (live.height * 2 / 5).clamp(5, 7);
+        let h = (live.height * 5 / 11).clamp(5, 9);
         let top = live.height - h;
         (
             Rect::new(live.x, live.y, live.width, top),
