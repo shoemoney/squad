@@ -1170,6 +1170,10 @@ fn a_writer_skipped_before_any_call_does_not_claim_every_attempt_was_tried() {
     to_price(&mut app);
     app.update(price_quote("Six PRDs", &["gemini"]));
     app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Started {
+        folder: tmp.path().join("squad-prds/demo-code-review"),
+    }));
+    assert_eq!(app.screen, Screen::Results);
     app.update(Msg::Engine(Ev::Member(
         0,
         MemberEv::Failed {
