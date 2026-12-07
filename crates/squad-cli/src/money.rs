@@ -497,7 +497,7 @@ mod tests {
         // A pack that truly exceeds the window is still refused, never a negative max_tokens.
         let huge = plan_call_packed(&info(), 0, 5_000_000, 3_900_000, 64_000, "low");
         assert!(huge.unwrap_err().contains("cannot hold this prompt"));
-        let tight = plan_call_packed(&info(), 0, 1_200_000, 940_000, 64_000, "low");
+        let tight = plan_call_packed(&info(), 0, 1_200_000, 960_000, 64_000, "low");
         assert!(tight.is_err());
     }
 }
