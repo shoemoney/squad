@@ -75,8 +75,14 @@ async fn security_headers(request: Request, next: Next) -> Response {
     let api = request.uri().path().starts_with("/api/");
     let mut response = next.run(request).await;
     let h = response.headers_mut();
-    h.insert("x-content-type-options", HeaderValue::from_static("nosniff"));
-    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    h.insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
     h.insert("x-frame-options", HeaderValue::from_static("DENY"));
     h.insert(
         header::CONTENT_SECURITY_POLICY,
@@ -154,9 +160,13 @@ async fn events(State(app): State<Shared>, headers: HeaderMap) -> impl IntoRespo
                     .data(event.data.to_string()),
             )
         });
-    let boxed: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> = Box::pin(body);
-    let sse = Sse::new(boxed)
-        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
+    let boxed: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> =
+        Box::pin(body);
+    let sse = Sse::new(boxed).keep_alive(
+        KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .text("heartbeat"),
+    );
     (
         [("x-accel-buffering", "no"), ("cache-control", "no-cache")],
         sse,
@@ -174,7 +184,12 @@ fn hub_error(error: HubError) -> Response {
 async fn command(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
     let request: ActionRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
-        Err(e) => return auth::error(StatusCode::BAD_REQUEST, &format!("Cannot read that action: {e}")),
+        Err(e) => {
+            return auth::error(
+                StatusCode::BAD_REQUEST,
+                &format!("Cannot read that action: {e}"),
+            );
+        }
     };
     match app.hub.dispatch(request) {
         Ok(value) => Json(value).into_response(),
@@ -190,10 +205,10 @@ async fn saved(State(app): State<Shared>) -> Json<Value> {
     let rows: Vec<Value> = rows
         .iter()
         .map(|r| {
-            let rel = r
-                .path
-                .strip_prefix(&app.base)
-                .map_or_else(|_| r.path.display().to_string(), |p| p.display().to_string());
+            let rel = r.path.strip_prefix(&app.base).map_or_else(
+                |_| r.path.display().to_string(),
+                |p| p.display().to_string(),
+            );
             json!({
                 "name": r.name,
                 "path": rel,
@@ -266,7 +281,10 @@ async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     match result {
         Ok(Ok(value)) => Json(value).into_response(),
         Ok(Err(m)) => auth::error(StatusCode::BAD_REQUEST, &m),
-        Err(_) => auth::error(StatusCode::INTERNAL_SERVER_ERROR, "The scan stopped unexpectedly."),
+        Err(_) => auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The scan stopped unexpectedly.",
+        ),
     }
 }
 
@@ -288,7 +306,10 @@ async fn repo_files(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     match result {
         Ok(Ok(value)) => Json(value).into_response(),
         Ok(Err(m)) => auth::error(StatusCode::BAD_REQUEST, &m),
-        Err(_) => auth::error(StatusCode::INTERNAL_SERVER_ERROR, "The scan stopped unexpectedly."),
+        Err(_) => auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The scan stopped unexpectedly.",
+        ),
     }
 }
 
@@ -304,33 +325,35 @@ pub fn render_markdown(markdown: &str) -> String {
             _ => true,
         }
     }
-    let parser = Parser::new_ext(markdown, Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH).map(|event| {
-        match event {
-            Event::Html(h) | Event::InlineHtml(h) => Event::Text(h),
-            Event::Start(Tag::Link {
-                link_type,
-                dest_url,
-                title,
-                id,
-            }) if !safe(&dest_url) => Event::Start(Tag::Link {
-                link_type,
-                dest_url: CowStr::Borrowed("#"),
-                title,
-                id,
-            }),
-            Event::Start(Tag::Image {
-                link_type,
-                dest_url,
-                title,
-                id,
-            }) if !safe(&dest_url) => Event::Start(Tag::Image {
-                link_type,
-                dest_url: CowStr::Borrowed("#"),
-                title,
-                id,
-            }),
-            other => other,
-        }
+    let parser = Parser::new_ext(
+        markdown,
+        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH,
+    )
+    .map(|event| match event {
+        Event::Html(h) | Event::InlineHtml(h) => Event::Text(h),
+        Event::Start(Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) if !safe(&dest_url) => Event::Start(Tag::Link {
+            link_type,
+            dest_url: CowStr::Borrowed("#"),
+            title,
+            id,
+        }),
+        Event::Start(Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) if !safe(&dest_url) => Event::Start(Tag::Image {
+            link_type,
+            dest_url: CowStr::Borrowed("#"),
+            title,
+            id,
+        }),
+        other => other,
     });
     let mut out = String::new();
     pulldown_cmark::html::push_html(&mut out, parser);
@@ -344,7 +367,10 @@ async fn doc(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     };
     let ok = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_DOC_BYTES);
     let Some(markdown) = ok.then(|| std::fs::read_to_string(&path).ok()).flatten() else {
-        return auth::error(StatusCode::NOT_FOUND, "That file is not a readable document.");
+        return auth::error(
+            StatusCode::NOT_FOUND,
+            "That file is not a readable document.",
+        );
     };
     let html = render_markdown(&markdown);
     Json(json!({"path": q.path, "markdown": markdown, "html": html})).into_response()
@@ -374,7 +400,10 @@ async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
 
 async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
     if !app.local {
-        return auth::error(StatusCode::FORBIDDEN, "Opening a folder only works when Squad runs on this computer (-w local).");
+        return auth::error(
+            StatusCode::FORBIDDEN,
+            "Opening a folder only works when Squad runs on this computer (-w local).",
+        );
     }
     let raw = serde_json::from_slice::<Value>(&body)
         .ok()
@@ -382,7 +411,9 @@ async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Resp
         .unwrap_or_default();
     let path = match paths::confine_artifact(&app.base, &raw) {
         Ok(p) if p.is_dir() => p,
-        Ok(p) => p.parent().map_or_else(|| app.base.clone(), Path::to_path_buf),
+        Ok(p) => p
+            .parent()
+            .map_or_else(|| app.base.clone(), Path::to_path_buf),
         Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
     };
     match crate::handoff::open_folder(&path) {

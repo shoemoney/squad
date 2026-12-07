@@ -4,8 +4,8 @@ use tokio_rustls::TlsAcceptor;
 
 /// Read the certificate chain and private key and build the server configuration.
 pub fn load_tls_config(cert: &Path, key: &Path) -> Result<Arc<rustls::ServerConfig>, String> {
-    let cert_bytes =
-        std::fs::read(cert).map_err(|_| format!("cannot read the certificate {}", cert.display()))?;
+    let cert_bytes = std::fs::read(cert)
+        .map_err(|_| format!("cannot read the certificate {}", cert.display()))?;
     let key_bytes =
         std::fs::read(key).map_err(|_| format!("cannot read the private key {}", key.display()))?;
     let chain: Vec<_> = rustls_pemfile::certs(&mut cert_bytes.as_slice())

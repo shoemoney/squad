@@ -1,6 +1,6 @@
 //! Command line: `squad` opens the one flow; `setup`, `doctor` and `theme` support it.
-use clap::{Parser, Subcommand};
 use crate::web::opts::{WebBind, WebOptions};
+use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Plan a New Feature, Code Review, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan a New Feature and Code Review read a whole repository first. Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \

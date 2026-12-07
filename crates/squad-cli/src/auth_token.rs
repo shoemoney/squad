@@ -128,9 +128,17 @@ mod tests {
         );
         assert_eq!(read_token_file(&path, "token").unwrap().len(), 64);
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        assert!(read_token_file(&path, "token").unwrap_err().contains("chmod 600"));
+        assert!(
+            read_token_file(&path, "token")
+                .unwrap_err()
+                .contains("chmod 600")
+        );
         let link = dir.path().join("link");
         std::os::unix::fs::symlink(&path, &link).unwrap();
-        assert!(read_token_file(&link, "token").unwrap_err().contains("symbolic"));
+        assert!(
+            read_token_file(&link, "token")
+                .unwrap_err()
+                .contains("symbolic")
+        );
     }
 }

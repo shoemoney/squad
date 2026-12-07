@@ -1,6 +1,7 @@
 //! Authenticated Streamable HTTP for native MCP clients and a TLS reverse proxy: a bearer token
 //! read from a private file, a loopback-only listener, and Host and Origin checks.
 use super::SquadMcp;
+use crate::auth_token::{constant_time_eq, valid_token};
 use axum::{
     Router,
     extract::{Request, State},
@@ -19,7 +20,6 @@ use std::{
     sync::Arc,
     time::Duration,
 };
-use crate::auth_token::{constant_time_eq, valid_token};
 
 const MCP_PATH: &str = "/mcp";
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;

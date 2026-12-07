@@ -125,7 +125,10 @@ pub async fn start(p: Params) -> Result<Running, String> {
 
     // Bind first: the port decides which Host values are accepted.
     let listeners = bind(&web).await?;
-    let addrs: Vec<SocketAddr> = listeners.iter().filter_map(|l| l.local_addr().ok()).collect();
+    let addrs: Vec<SocketAddr> = listeners
+        .iter()
+        .filter_map(|l| l.local_addr().ok())
+        .collect();
     let port = addrs.first().map_or(web.port, SocketAddr::port);
 
     let (hosts, origins, secret, bootstrap, public_origin) = match web.bind {
@@ -144,10 +147,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
             )
         }
         WebBind::All => {
-            let origin = web
-                .origin
-                .clone()
-                .ok_or("The public origin is missing.")?;
+            let origin = web.origin.clone().ok_or("The public origin is missing.")?;
             let host = origin.host_str().unwrap_or_default().to_owned();
             let mut hosts = vec![match origin.port() {
                 Some(port) => host_port(&host, port),
@@ -211,12 +211,16 @@ async fn bind(web: &ValidatedWeb) -> Result<Vec<TcpListener>, String> {
     match web.bind {
         WebBind::Local => {
             let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), web.port);
-            Ok(vec![TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?])
+            Ok(vec![
+                TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?,
+            ])
         }
         WebBind::All => {
             if web.port == 0 {
                 let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0);
-                return Ok(vec![TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?]);
+                return Ok(vec![
+                    TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?,
+                ]);
             }
             // Both families: `::` first (usually dual-stack), then 0.0.0.0 for systems where it is not.
             let v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), web.port);
@@ -260,7 +264,8 @@ async fn accept_loop(
             match acceptor {
                 Some(acceptor) => {
                     // Plain HTTP on this port fails the handshake and the connection is dropped.
-                    let Ok(Ok(tls)) = tokio::time::timeout(TLS_HANDSHAKE, acceptor.accept(stream)).await
+                    let Ok(Ok(tls)) =
+                        tokio::time::timeout(TLS_HANDSHAKE, acceptor.accept(stream)).await
                     else {
                         return;
                     };
@@ -272,18 +277,26 @@ async fn accept_loop(
     }
 }
 
-async fn serve_connection<I>(io: TokioIo<I>, peer: SocketAddr, router: axum::Router, stop: CancellationToken)
-where
+async fn serve_connection<I>(
+    io: TokioIo<I>,
+    peer: SocketAddr,
+    router: axum::Router,
+    stop: CancellationToken,
+) where
     I: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
-    let service = hyper::service::service_fn(move |mut request: hyper::Request<hyper::body::Incoming>| {
-        let router = router.clone();
-        async move {
-            request.extensions_mut().insert(auth::PeerAddr(peer));
-            let response = router.oneshot(request).await.unwrap_or_else(|never: Infallible| match never {});
-            Ok::<_, Infallible>(response)
-        }
-    });
+    let service =
+        hyper::service::service_fn(move |mut request: hyper::Request<hyper::body::Incoming>| {
+            let router = router.clone();
+            async move {
+                request.extensions_mut().insert(auth::PeerAddr(peer));
+                let response = router
+                    .oneshot(request)
+                    .await
+                    .unwrap_or_else(|never: Infallible| match never {});
+                Ok::<_, Infallible>(response)
+            }
+        });
     let connection = hyper::server::conn::http1::Builder::new().serve_connection(io, service);
     tokio::select! {
         _ = connection => {}
@@ -317,7 +330,9 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     let url = running.url();
     eprintln!("Squad web: {url}");
     if local {
-        eprintln!("Open that link in your browser. It works once; Squad keeps you signed in after that.");
+        eprintln!(
+            "Open that link in your browser. It works once; Squad keeps you signed in after that."
+        );
     } else {
         eprintln!(
             "Listening on {} over TLS. Sign in with your token (it is never printed).",
@@ -356,7 +371,11 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
 }
 
 fn open_browser(url: &str) {
-    let program = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let program = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
     let _ = std::process::Command::new(program)
         .arg(url)
         .stdin(std::process::Stdio::null())

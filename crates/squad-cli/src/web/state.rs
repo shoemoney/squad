@@ -8,7 +8,7 @@ use crate::{
     config::Member,
     debate::{
         rules::{self, Turn},
-        runner::{Decision, DebateCmd, DebateEv, ModelRow, Setup, SummaryJob, TurnEv},
+        runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, SummaryJob, TurnEv},
     },
     engine::{
         self, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
@@ -611,7 +611,11 @@ impl WebHub {
         match replay {
             Some(events) => first = events,
             None => {
-                let name = if last_id.is_some() { "resync" } else { "snapshot" };
+                let name = if last_id.is_some() {
+                    "resync"
+                } else {
+                    "snapshot"
+                };
                 let mut data = inner.snapshot_value();
                 data["daily"] = self.daily();
                 first.push(Arc::new(SseEvent {
@@ -641,7 +645,8 @@ impl WebHub {
 
     /// Stop taking actions, drop any pending price, and stop what is running.
     pub fn shutdown(&self) {
-        self.closing.store(true, std::sync::atomic::Ordering::SeqCst);
+        self.closing
+            .store(true, std::sync::atomic::Ordering::SeqCst);
         let s = self.lock();
         s.send(Cmd::Decline);
         s.send(Cmd::Debate(DebateCmd::Decline));
@@ -728,7 +733,9 @@ impl WebHub {
                 let idea = if mode == Mode::Review {
                     format!(
                         "Code review of the repository `{}`",
-                        root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                        root.file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default()
                     )
                 } else {
                     feature.clone()
@@ -759,8 +766,16 @@ impl WebHub {
             }
             WebAction::PrepareCombine => {
                 s.require_no_quote()?;
-                if s.state.members.iter().filter(|m| m.writer.status == "done").count() < 2 {
-                    return Err(HubError::Bad("Combining needs at least two finished PRDs.".into()));
+                if s.state
+                    .members
+                    .iter()
+                    .filter(|m| m.writer.status == "done")
+                    .count()
+                    < 2
+                {
+                    return Err(HubError::Bad(
+                        "Combining needs at least two finished PRDs.".into(),
+                    ));
                 }
                 s.send(Cmd::PrepareCombine);
                 ok()
@@ -768,14 +783,20 @@ impl WebHub {
             WebAction::PrepareBlow => {
                 s.require_no_quote()?;
                 if s.state.combine.status != "done" {
-                    return Err(HubError::Bad("Blow it up needs the Ultimate PRD first.".into()));
+                    return Err(HubError::Bad(
+                        "Blow it up needs the Ultimate PRD first.".into(),
+                    ));
                 }
                 s.send(Cmd::PrepareBlow);
                 ok()
             }
             WebAction::PrepareRetry { index } => {
                 s.require_no_quote()?;
-                if s.state.members.get(index).is_none_or(|m| m.writer.status != "failed") {
+                if s.state
+                    .members
+                    .get(index)
+                    .is_none_or(|m| m.writer.status != "failed")
+                {
                     return Err(HubError::Bad("Only a failed writer can be retried.".into()));
                 }
                 s.send(Cmd::PrepareRetry(index));
@@ -815,7 +836,8 @@ impl WebHub {
                     && let Some(file) = &self.cfg.yolo_file
                     && let Err(e) = crate::config::save_yolo(file, on)
                 {
-                    s.state.notice = Some(format!("YOLO changed, but could not be remembered: {e}"));
+                    s.state.notice =
+                        Some(format!("YOLO changed, but could not be remembered: {e}"));
                 }
                 s.emit_state_changed("yolo");
                 ok()
@@ -918,7 +940,11 @@ impl WebHub {
                     "retry" => Decision::Retry,
                     "fallback" => Decision::Fallback,
                     "end" => Decision::EndAndJudge,
-                    _ => return Err(HubError::Bad("decision must be retry, fallback or end.".into())),
+                    _ => {
+                        return Err(HubError::Bad(
+                            "decision must be retry, fallback or end.".into(),
+                        ));
+                    }
                 };
                 s.send(Cmd::Debate(DebateCmd::Decide(decision)));
                 ok()
@@ -948,7 +974,11 @@ impl WebHub {
                         prompt: setup.prompt.clone(),
                         rounds: s.transcript.last().map_or(setup.rounds, |t| t.round),
                         transcript: s.transcript.clone(),
-                        ruling: s.verdict.as_ref().map(|v| v.raw.clone()).unwrap_or_default(),
+                        ruling: s
+                            .verdict
+                            .as_ref()
+                            .map(|v| v.raw.clone())
+                            .unwrap_or_default(),
                     },
                     id,
                 )));
@@ -1111,12 +1141,17 @@ impl Inner {
 
     fn busy(&self) -> bool {
         let st = &self.state;
-        st.members.iter().any(|m| m.writer.live() || m.attack.live())
+        st.members
+            .iter()
+            .any(|m| m.writer.live() || m.attack.live())
             || st.combine.live()
             || st.blow.rule.live()
             || st.pricing.is_some()
             || st.quote.is_some()
-            || matches!(st.debate.status.as_str(), "pricing" | "consent" | "running" | "summarizing")
+            || matches!(
+                st.debate.status.as_str(),
+                "pricing" | "consent" | "running" | "summarizing"
+            )
     }
 
     fn require_idle(&self) -> Result<(), HubError> {
@@ -1448,7 +1483,11 @@ impl Inner {
     fn milestones(&mut self) {
         let unlocked = self.unlocked();
         let st = &self.state;
-        let writers: Vec<bool> = st.members.iter().map(|m| m.writer.status == "done").collect();
+        let writers: Vec<bool> = st
+            .members
+            .iter()
+            .map(|m| m.writer.status == "done")
+            .collect();
         let settled = st.members.iter().all(|m| m.writer.settled());
         let now = Progress {
             all_done: settled && unlocked,
@@ -1549,7 +1588,11 @@ impl Inner {
         if self.state.yolo.run {
             let sig = format!(
                 "{:?}|{:?}",
-                report.too_small.iter().map(|r| (&r.who, &r.model)).collect::<Vec<_>>(),
+                report
+                    .too_small
+                    .iter()
+                    .map(|r| (&r.who, &r.model))
+                    .collect::<Vec<_>>(),
                 report.swap_to
             );
             if !report.swap_to.is_empty() && self.yolo_last_fit.as_deref() != Some(&sig) {
@@ -1784,8 +1827,16 @@ impl Inner {
                 self.state.quote = None;
                 self.debate_yolo_run = false;
                 self.state.debate.failure = Some(message.clone());
-                self.state.debate.status = if self.transcript.is_empty() { "idle" } else { "finished" }.into();
-                self.push("debate", json!({"failure": message, "status": self.state.debate.status}));
+                self.state.debate.status = if self.transcript.is_empty() {
+                    "idle"
+                } else {
+                    "finished"
+                }
+                .into();
+                self.push(
+                    "debate",
+                    json!({"failure": message, "status": self.state.debate.status}),
+                );
             }
             DebateEv::Started => {
                 self.state.debate.status = "running".into();
@@ -1872,7 +1923,11 @@ impl Inner {
                     .map_err(|e| format!("Cannot create {}: {e}", root.display()))?;
                 let mut n = 1u32;
                 loop {
-                    let name = if n == 1 { slug.clone() } else { format!("{slug}-{n}") };
+                    let name = if n == 1 {
+                        slug.clone()
+                    } else {
+                        format!("{slug}-{n}")
+                    };
                     let path = root.join(&name);
                     match std::fs::create_dir(&path) {
                         Ok(()) => break (path, name),
@@ -1948,13 +2003,31 @@ impl StageEv {
     fn from_member(ev: MemberEv) -> Self {
         match ev {
             MemberEv::Running => Self::Running,
-            MemberEv::Prompt { label, model, system, user } => Self::Prompt { label, model, system, user },
+            MemberEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => Self::Prompt {
+                label,
+                model,
+                system,
+                user,
+            },
             MemberEv::Text(t) => Self::Text(t),
             MemberEv::Think(t) => Self::Think(t),
             MemberEv::Repairing => Self::Repairing,
             MemberEv::Retrying(n) => Self::Retrying(n),
             MemberEv::Fallback(m) => Self::Fallback(m),
-            MemberEv::Done { text, warning, cost } => Self::Done { text, warning, cost },
+            MemberEv::Done {
+                text,
+                warning,
+                cost,
+            } => Self::Done {
+                text,
+                warning,
+                cost,
+            },
             MemberEv::Failed { reason, cost } => Self::Failed { reason, cost },
         }
     }
@@ -1962,33 +2035,90 @@ impl StageEv {
         match ev {
             CombineEv::Retrying(n) => Self::Retrying(n),
             CombineEv::Running => Self::Running,
-            CombineEv::Prompt { label, model, system, user } => Self::Prompt { label, model, system, user },
+            CombineEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => Self::Prompt {
+                label,
+                model,
+                system,
+                user,
+            },
             CombineEv::Text(t) => Self::Text(t),
             CombineEv::Think(t) => Self::Think(t),
-            CombineEv::Done { text, warning, cost, .. } => Self::Done { text, warning, cost },
+            CombineEv::Done {
+                text,
+                warning,
+                cost,
+                ..
+            } => Self::Done {
+                text,
+                warning,
+                cost,
+            },
             CombineEv::Failed { reason, cost } => Self::Failed { reason, cost },
         }
     }
     fn from_rule(ev: RuleEv) -> Self {
         match ev {
             RuleEv::Running => Self::Running,
-            RuleEv::Prompt { label, model, system, user } => Self::Prompt { label, model, system, user },
+            RuleEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => Self::Prompt {
+                label,
+                model,
+                system,
+                user,
+            },
             RuleEv::Text(t) => Self::Text(t),
             RuleEv::Think(t) => Self::Think(t),
             RuleEv::Retrying(n) => Self::Retrying(n),
-            RuleEv::Done { rulings, warning, cost, .. } => Self::Done { text: rulings, warning, cost },
+            RuleEv::Done {
+                rulings,
+                warning,
+                cost,
+                ..
+            } => Self::Done {
+                text: rulings,
+                warning,
+                cost,
+            },
             RuleEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
         }
     }
     fn from_turn(ev: TurnEv) -> Self {
         match ev {
             TurnEv::Running => Self::Running,
-            TurnEv::Prompt { label, model, system, user } => Self::Prompt { label, model, system, user },
+            TurnEv::Prompt {
+                label,
+                model,
+                system,
+                user,
+            } => Self::Prompt {
+                label,
+                model,
+                system,
+                user,
+            },
             TurnEv::Text(t) => Self::Text(t),
             TurnEv::Think(t) => Self::Think(t),
             TurnEv::Retrying(n) => Self::Retrying(n),
             TurnEv::Fallback(m) => Self::Fallback(m),
-            TurnEv::Done { text, cost, warning, .. } => Self::Done { text, warning, cost },
+            TurnEv::Done {
+                text,
+                cost,
+                warning,
+                ..
+            } => Self::Done {
+                text,
+                warning,
+                cost,
+            },
             TurnEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
         }
     }

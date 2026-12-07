@@ -193,7 +193,11 @@ pub struct Authed {
     pub session: Option<String>,
 }
 
-pub async fn guard(State(auth): State<Arc<AuthState>>, mut request: Request, next: Next) -> Response {
+pub async fn guard(
+    State(auth): State<Arc<AuthState>>,
+    mut request: Request,
+    next: Next,
+) -> Response {
     let headers = request.headers();
     let host_ok = headers
         .get(header::HOST)
@@ -219,7 +223,10 @@ pub async fn guard(State(auth): State<Arc<AuthState>>, mut request: Request, nex
         .get::<PeerAddr>()
         .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip());
     if auth.blocked(ip) {
-        return error(StatusCode::TOO_MANY_REQUESTS, "Too many failed attempts. Wait a minute.");
+        return error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too many failed attempts. Wait a minute.",
+        );
     }
     let headers = request.headers();
     let session = cookie_value(headers);
@@ -235,7 +242,10 @@ pub async fn guard(State(auth): State<Arc<AuthState>>, mut request: Request, nex
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or_default();
             if !constant_time_eq(csrf.as_bytes(), sent.as_bytes()) {
-                return error(StatusCode::FORBIDDEN, "The CSRF header is missing or wrong.");
+                return error(
+                    StatusCode::FORBIDDEN,
+                    "The CSRF header is missing or wrong.",
+                );
             }
         }
         Authed { session }
@@ -256,10 +266,7 @@ pub async fn guard(State(auth): State<Arc<AuthState>>, mut request: Request, nex
 }
 
 /// `POST /api/session` with `{"token": "..."}`: trade the token for a cookie and a CSRF value.
-pub async fn session(
-    State(auth): State<Arc<AuthState>>,
-    request: Request,
-) -> Response {
+pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Response {
     let ip = request
         .extensions()
         .get::<PeerAddr>()
@@ -268,7 +275,10 @@ pub async fn session(
         return error(StatusCode::METHOD_NOT_ALLOWED, "Use POST.");
     }
     if auth.blocked(ip) {
-        return error(StatusCode::TOO_MANY_REQUESTS, "Too many failed attempts. Wait a minute.");
+        return error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too many failed attempts. Wait a minute.",
+        );
     }
     let Ok(bytes) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
         return error(StatusCode::BAD_REQUEST, "The body is too large.");
@@ -279,7 +289,10 @@ pub async fn session(
         .unwrap_or_default();
     if !auth.exchange(&token) {
         auth.fail(ip);
-        return error(StatusCode::UNAUTHORIZED, "That token is not valid (a local token works once).");
+        return error(
+            StatusCode::UNAUTHORIZED,
+            "That token is not valid (a local token works once).",
+        );
     }
     let (id, csrf) = auth.new_session();
     let mut response = Json(json!({

@@ -49,7 +49,12 @@ fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
     }
     let file: Vec<(String, String)> = MODELS
         .iter()
-        .map(|(nick, model)| (format!("SQUAD_MODEL_{}", nick.to_uppercase()), (*model).to_owned()))
+        .map(|(nick, model)| {
+            (
+                format!("SQUAD_MODEL_{}", nick.to_uppercase()),
+                (*model).to_owned(),
+            )
+        })
         .collect();
     config::from_entries(&file, &env, None).expect("config")
 }
@@ -88,14 +93,24 @@ fn plan_server(server: &OfflineServer) {
     for (nick, model) in MODELS {
         server.behave(model, Reply::Text(full_prd(nick, 260)), 0, Some(0.01));
     }
-    server.behave(LEADER, Reply::Text(combined(&full_prd("Ultimate", 260))), 0, Some(0.05));
+    server.behave(
+        LEADER,
+        Reply::Text(combined(&full_prd("Ultimate", 260))),
+        0,
+        Some(0.05),
+    );
     server.answer_when(
         None,
         "Below is a PRD written for this idea.",
         Reply::Text("### D1. Vague\n- Type: CLARIFY\n- Section: 5\n- Quote: \"Ultimate section 5 body\"\n- Problem: vague\n- Fix: be exact\n".into()),
         Some(0.01),
     );
-    server.answer_when(None, "followed by the findings that independent reviewers made", Reply::Text(ruling()), Some(0.05));
+    server.answer_when(
+        None,
+        "followed by the findings that independent reviewers made",
+        Reply::Text(ruling()),
+        Some(0.05),
+    );
 }
 
 fn review_prd(tag: &str) -> String {
@@ -122,7 +137,12 @@ fn code_server(server: &OfflineServer) {
 
 fn debate_server(server: &OfflineServer) {
     server.answer_when(None, JUDGE_MARK, Reply::Text(VERDICT.into()), Some(0.02));
-    server.answer_when(None, SUMMARY_MARK, Reply::Text("# Summary\nSpaces win.".into()), Some(0.02));
+    server.answer_when(
+        None,
+        SUMMARY_MARK,
+        Reply::Text("# Summary\nSpaces win.".into()),
+        Some(0.02),
+    );
 }
 
 // ---- the rig ----
@@ -173,7 +193,10 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
         base: format!("http://127.0.0.1:{port}"),
         port,
         token,
-        http: reqwest::Client::builder().timeout(Duration::from_secs(10)).build().unwrap(),
+        http: reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+            .unwrap(),
         cookie: String::new(),
         csrf: String::new(),
     };
@@ -195,16 +218,33 @@ impl Web {
             .await
             .unwrap();
         assert_eq!(response.status(), 200);
-        self.cookie = response.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_owned();
-        self.csrf = response.json::<Value>().await.unwrap()["csrf"].as_str().unwrap().to_owned();
+        self.cookie = response.headers()["set-cookie"]
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned();
+        self.csrf = response.json::<Value>().await.unwrap()["csrf"]
+            .as_str()
+            .unwrap()
+            .to_owned();
     }
 
     fn get(&self, path: &str) -> reqwest::RequestBuilder {
-        self.http.get(format!("{}{path}", self.base)).header("cookie", &self.cookie)
+        self.http
+            .get(format!("{}{path}", self.base))
+            .header("cookie", &self.cookie)
     }
 
     async fn state(&self) -> Value {
-        self.get("/api/state").send().await.unwrap().json().await.unwrap()
+        self.get("/api/state")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap()
     }
 
     async fn post(&self, action: Value) -> (u16, Value) {
@@ -257,7 +297,11 @@ impl Web {
         self.ok(json!({"type": "submit", "idea": idea})).await;
         self.approve().await;
         self.wait("every writer done", |s| {
-            s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")
+            s["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["writer"]["status"] == "done")
         })
         .await;
     }
@@ -269,7 +313,10 @@ impl Web {
     }
 }
 
-fn raw_status(web: &Web, builder: reqwest::RequestBuilder) -> impl std::future::Future<Output = u16> + use<> {
+fn raw_status(
+    web: &Web,
+    builder: reqwest::RequestBuilder,
+) -> impl std::future::Future<Output = u16> + use<> {
     let _ = web;
     async move { builder.send().await.unwrap().status().as_u16() }
 }
@@ -280,20 +327,65 @@ fn raw_status(web: &Web, builder: reqwest::RequestBuilder) -> impl std::future::
 async fn unauthenticated_requests_get_401_and_the_shell_is_public() {
     let web = boot().await;
     let plain = reqwest::Client::new();
-    for path in ["/api/state", "/api/events", "/api/saved", "/api/themes", "/api/doc?path=x"] {
-        let status = plain.get(format!("{}{path}", web.base)).send().await.unwrap().status();
+    for path in [
+        "/api/state",
+        "/api/events",
+        "/api/saved",
+        "/api/themes",
+        "/api/doc?path=x",
+    ] {
+        let status = plain
+            .get(format!("{}{path}", web.base))
+            .send()
+            .await
+            .unwrap()
+            .status();
         assert_eq!(status, 401, "{path}");
     }
-    let post = plain.post(format!("{}/api/cmd", web.base)).json(&json!({})).send().await.unwrap();
+    let post = plain
+        .post(format!("{}/api/cmd", web.base))
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(post.status(), 401);
     let shell = plain.get(format!("{}/", web.base)).send().await.unwrap();
     assert_eq!(shell.status(), 200);
     let headers = shell.headers().clone();
     assert_eq!(headers["x-content-type-options"], "nosniff");
-    assert!(headers["content-security-policy"].to_str().unwrap().contains("default-src 'self'"));
-    assert_eq!(plain.get(format!("{}/healthz", web.base)).send().await.unwrap().status(), 200);
-    assert_eq!(plain.get(format!("{}/assets/app.js", web.base)).send().await.unwrap().status(), 200);
-    assert_eq!(plain.get(format!("{}/assets/nope.js", web.base)).send().await.unwrap().status(), 404);
+    assert!(
+        headers["content-security-policy"]
+            .to_str()
+            .unwrap()
+            .contains("default-src 'self'")
+    );
+    assert_eq!(
+        plain
+            .get(format!("{}/healthz", web.base))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        plain
+            .get(format!("{}/assets/app.js", web.base))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        plain
+            .get(format!("{}/assets/nope.js", web.base))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
     web.stop().await;
 }
 
@@ -319,15 +411,34 @@ async fn a_wrong_host_origin_or_csrf_header_is_403_and_nothing_is_sent() {
         r
     };
     // Rebinding: a hostile name pointing at 127.0.0.1.
-    assert_eq!(raw_status(&web, post(Some("evil.example.com"), None, Some(&web.csrf))).await, 403);
-    assert_eq!(raw_status(&web, post(None, Some("https://evil.example.com"), Some(&web.csrf))).await, 403);
+    assert_eq!(
+        raw_status(&web, post(Some("evil.example.com"), None, Some(&web.csrf))).await,
+        403
+    );
+    assert_eq!(
+        raw_status(
+            &web,
+            post(None, Some("https://evil.example.com"), Some(&web.csrf))
+        )
+        .await,
+        403
+    );
     assert_eq!(raw_status(&web, post(None, None, None)).await, 403);
     assert_eq!(raw_status(&web, post(None, None, Some("wrong"))).await, 403);
     // The real Origin passes the check (and the idea starts).
     let good = format!("http://127.0.0.1:{}", web.port);
-    assert_eq!(raw_status(&web, post(None, Some(&good), Some(&web.csrf))).await, 200);
+    assert_eq!(
+        raw_status(&web, post(None, Some(&good), Some(&web.csrf))).await,
+        200
+    );
     // Host check also applies to the public shell.
-    let bad_shell = web.http.get(format!("{}/", web.base)).header("host", "evil.example.com").send().await.unwrap();
+    let bad_shell = web
+        .http
+        .get(format!("{}/", web.base))
+        .header("host", "evil.example.com")
+        .send()
+        .await
+        .unwrap();
     assert_eq!(bad_shell.status(), 403);
     web.stop().await;
 }
@@ -344,7 +455,11 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
         .unwrap();
     assert_eq!(again.status(), 401, "the token was already used");
     // A second browser with no cookie is still locked out.
-    let other = reqwest::Client::new().get(format!("{}/api/state", web.base)).send().await.unwrap();
+    let other = reqwest::Client::new()
+        .get(format!("{}/api/state", web.base))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(other.status(), 401);
     assert_eq!(web.get("/api/state").send().await.unwrap().status(), 200);
     let out = web
@@ -389,15 +504,35 @@ async fn paths_outside_the_allowed_folders_are_403() {
     std::fs::create_dir_all(web.cwd.path().join("squad-prds/a")).unwrap();
     std::fs::write(web.cwd.path().join("secret.txt"), "s").unwrap();
     std::os::unix::fs::symlink(outside.path(), web.cwd.path().join("escape")).unwrap();
-    std::os::unix::fs::symlink(web.cwd.path().join("secret.txt"), web.cwd.path().join("squad-prds/a/s.md")).unwrap();
+    std::os::unix::fs::symlink(
+        web.cwd.path().join("secret.txt"),
+        web.cwd.path().join("squad-prds/a/s.md"),
+    )
+    .unwrap();
     for path in ["../", "/", "escape", outside.path().to_str().unwrap()] {
-        let (status, _) = web.post(json!({"type": "submit_code", "mode": "review", "repo": path})).await;
+        let (status, _) = web
+            .post(json!({"type": "submit_code", "mode": "review", "repo": path}))
+            .await;
         assert_eq!(status, 403, "submit_code {path}");
-        let scan = web.get(&format!("/api/repo/scan?path={}", urlenc(path))).send().await.unwrap();
+        let scan = web
+            .get(&format!("/api/repo/scan?path={}", urlenc(path)))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(scan.status(), 403, "scan {path}");
     }
-    for path in ["../secret.txt", "secret.txt", "squad-prds/../secret.txt", "squad-prds/a/s.md", "/etc/passwd"] {
-        let doc = web.get(&format!("/api/doc?path={}", urlenc(path))).send().await.unwrap();
+    for path in [
+        "../secret.txt",
+        "secret.txt",
+        "squad-prds/../secret.txt",
+        "squad-prds/a/s.md",
+        "/etc/passwd",
+    ] {
+        let doc = web
+            .get(&format!("/api/doc?path={}", urlenc(path)))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(doc.status(), 403, "doc {path}");
     }
     let (status, _) = web.post(json!({"type": "open", "folder": "../"})).await;
@@ -409,7 +544,9 @@ async fn paths_outside_the_allowed_folders_are_403() {
 fn urlenc(text: &str) -> String {
     text.bytes()
         .map(|b| match b {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
             _ => format!("%{b:02X}"),
         })
         .collect()
@@ -420,19 +557,43 @@ async fn an_extra_allowed_path_is_honoured() {
     let extra = tempfile::tempdir().unwrap();
     let repo = repo_in(extra.path(), "demo");
     let web = boot_with(&[], false, vec![extra.path().to_path_buf()]).await;
-    let scan = web.get(&format!("/api/repo/scan?path={}", urlenc(repo.to_str().unwrap()))).send().await.unwrap();
+    let scan = web
+        .get(&format!(
+            "/api/repo/scan?path={}",
+            urlenc(repo.to_str().unwrap())
+        ))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(scan.status(), 200);
     let body: Value = scan.json().await.unwrap();
     assert!(body["files"].as_u64().unwrap() >= 3);
     let complete = web
-        .get(&format!("/api/repo/complete?q={}", urlenc(&format!("{}/", extra.path().display()))))
+        .get(&format!(
+            "/api/repo/complete?q={}",
+            urlenc(&format!("{}/", extra.path().display()))
+        ))
         .send()
         .await
         .unwrap();
     let items: Value = complete.json().await.unwrap();
-    assert!(items["items"].as_array().unwrap().iter().any(|i| i.as_str().unwrap().contains("demo")), "{items}");
+    assert!(
+        items["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i.as_str().unwrap().contains("demo")),
+        "{items}"
+    );
     // Outside every allowed folder nothing is offered.
-    let none: Value = web.get("/api/repo/complete?q=%2Fetc%2F").send().await.unwrap().json().await.unwrap();
+    let none: Value = web
+        .get("/api/repo/complete?q=%2Fetc%2F")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert!(none["items"].as_array().unwrap().is_empty());
     web.stop().await;
 }
@@ -466,23 +627,55 @@ async fn stale_and_duplicate_approvals_are_409_with_no_extra_calls() {
     assert_eq!(status, 409);
     let mut old_run = key.clone();
     old_run["generation"] = json!(0);
-    assert_eq!(web.post(json!({"type": "approve", "key": old_run})).await.0, 409);
+    assert_eq!(
+        web.post(json!({"type": "approve", "key": old_run})).await.0,
+        409
+    );
     assert_eq!(web.chats(), 0);
     web.ok(json!({"type": "approve", "key": key})).await;
     // A double click, or a second tab, sends the same key again.
-    assert_eq!(web.post(json!({"type": "approve", "key": key})).await.0, 409);
-    assert_eq!(web.post(json!({"type": "decline", "key": key})).await.0, 409);
-    web.wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")).await;
-    assert_eq!(web.chats(), 6, "six writers, one call each, nothing doubled");
+    assert_eq!(
+        web.post(json!({"type": "approve", "key": key})).await.0,
+        409
+    );
+    assert_eq!(
+        web.post(json!({"type": "decline", "key": key})).await.0,
+        409
+    );
+    web.wait("writers", |s| {
+        s["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["writer"]["status"] == "done")
+    })
+    .await;
+    assert_eq!(
+        web.chats(),
+        6,
+        "six writers, one call each, nothing doubled"
+    );
     // The old price cannot approve the combine either.
     web.ok(json!({"type": "prepare_combine"})).await;
     let combine_key = web.quote_key().await;
     assert_ne!(combine_key, key);
-    assert_eq!(web.post(json!({"type": "approve", "key": key})).await.0, 409);
+    assert_eq!(
+        web.post(json!({"type": "approve", "key": key})).await.0,
+        409
+    );
     assert_eq!(web.chats(), 6);
     web.ok(json!({"type": "approve", "key": combine_key})).await;
-    web.wait("combine", |s| s["combine"]["status"] == "done").await;
-    assert_eq!(web.chats(), 7 + web.server.chat_bodies().iter().filter(|b| b["model"] == FORMAT && false).count());
+    web.wait("combine", |s| s["combine"]["status"] == "done")
+        .await;
+    assert_eq!(
+        web.chats(),
+        7 + web
+            .server
+            .chat_bodies()
+            .iter()
+            .filter(|b| b["model"] == FORMAT && false)
+            .count()
+    );
     web.stop().await;
 }
 
@@ -500,10 +693,25 @@ async fn a_request_id_makes_a_repeat_harmless() {
             .send()
     };
     assert_eq!(send("r1").await.unwrap().status(), 200);
-    assert_eq!(send("r1").await.unwrap().status(), 200, "the same request id replays the answer");
-    web.wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")).await;
+    assert_eq!(
+        send("r1").await.unwrap().status(),
+        200,
+        "the same request id replays the answer"
+    );
+    web.wait("writers", |s| {
+        s["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["writer"]["status"] == "done")
+    })
+    .await;
     assert_eq!(web.chats(), 6);
-    assert_eq!(send("r2").await.unwrap().status(), 409, "a new id with the old key is refused");
+    assert_eq!(
+        send("r2").await.unwrap().status(),
+        409,
+        "a new id with the old key is refused"
+    );
     // A stale expected_revision is refused too.
     let stale = web
         .http
@@ -540,35 +748,73 @@ async fn plan_my_idea_runs_through_combine_and_blow_it_up_and_writes_run_json() 
     web.run_writers("bees on mars").await;
     web.ok(json!({"type": "prepare_combine"})).await;
     web.approve().await;
-    web.wait("combine", |s| s["combine"]["status"] == "done").await;
+    web.wait("combine", |s| s["combine"]["status"] == "done")
+        .await;
     web.ok(json!({"type": "prepare_blow"})).await;
     web.approve().await;
-    let state = web.wait("blow", |s| s["blow"]["rule"]["status"] == "done").await;
+    let state = web
+        .wait("blow", |s| s["blow"]["rule"]["status"] == "done")
+        .await;
     assert!(state["blow"]["v2"].is_string(), "{}", state["blow"]);
     assert_eq!(state["blow"]["tally"]["accepted"], 12);
-    assert!(state["combine"]["text"].as_str().unwrap().contains("Ultimate"));
+    assert!(
+        state["combine"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Ultimate")
+    );
     assert!(state["members"][0]["attack"]["status"] == "done");
 
     // The same folder and files the terminal app writes.
     let folder = PathBuf::from(state["folder"].as_str().unwrap());
-    assert!(folder.starts_with(web.cwd.path().canonicalize().unwrap().join("squad-prds")) || folder.starts_with(web.cwd.path().join("squad-prds")));
+    assert!(
+        folder.starts_with(web.cwd.path().canonicalize().unwrap().join("squad-prds"))
+            || folder.starts_with(web.cwd.path().join("squad-prds"))
+    );
     let name = folder.file_name().unwrap().to_str().unwrap().to_owned();
     for nick in ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"] {
-        assert!(folder.join(format!("{name}-{nick}.prd.md")).is_file(), "{nick}");
+        assert!(
+            folder.join(format!("{name}-{nick}.prd.md")).is_file(),
+            "{nick}"
+        );
     }
     assert!(folder.join(format!("{name}-ultimate.prd.md")).is_file());
-    let run: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
-    let stages: Vec<&str> = run["stages"].as_array().unwrap().iter().map(|s| s["stage"].as_str().unwrap()).collect();
-    for expected in ["writer:gemini", "writer:kimi", "attack:opus", "combine", "blow"] {
+    let run: Value =
+        serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
+    let stages: Vec<&str> = run["stages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["stage"].as_str().unwrap())
+        .collect();
+    for expected in [
+        "writer:gemini",
+        "writer:kimi",
+        "attack:opus",
+        "combine",
+        "blow",
+    ] {
         assert!(stages.contains(&expected), "{expected} in {stages:?}");
     }
-    let sum: u64 = run["stages"].as_array().unwrap().iter().map(|s| s["micros"].as_u64().unwrap()).sum();
+    let sum: u64 = run["stages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["micros"].as_u64().unwrap())
+        .sum();
     assert_eq!(run["total_micros"].as_u64().unwrap(), sum);
     assert_eq!(run["blow"]["accepted"], 12);
     // spend.json's ledger saw exactly that money.
     assert_eq!(web.ledger.lock().unwrap().spent(), sum);
     // The run is listed, and it reopens from disk.
-    let saved: Value = web.get("/api/saved").send().await.unwrap().json().await.unwrap();
+    let saved: Value = web
+        .get("/api/saved")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(saved["runs"][0]["name"], name);
     assert_eq!(saved["runs"][0]["v2"], true);
     web.stop().await;
@@ -580,12 +826,16 @@ async fn a_saved_plan_reopens_with_no_model_call() {
     web.run_writers("bees on mars").await;
     web.ok(json!({"type": "prepare_combine"})).await;
     web.approve().await;
-    let done = web.wait("combine", |s| s["combine"]["status"] == "done").await;
+    let done = web
+        .wait("combine", |s| s["combine"]["status"] == "done")
+        .await;
     let folder = done["folder"].as_str().unwrap().to_owned();
     let calls = web.chats();
     web.ok(json!({"type": "reset"})).await;
     assert_eq!(web.state().await["screen"], "menu");
-    let rel = Path::new(&folder).strip_prefix(web.cwd.path().canonicalize().unwrap()).map_or(folder.clone(), |p| p.display().to_string());
+    let rel = Path::new(&folder)
+        .strip_prefix(web.cwd.path().canonicalize().unwrap())
+        .map_or(folder.clone(), |p| p.display().to_string());
     web.ok(json!({"type": "open", "folder": rel})).await;
     let state = web.state().await;
     assert_eq!(state["from_disk"], true);
@@ -603,32 +853,55 @@ async fn code_review_reads_a_repo_inside_the_allowed_folder() {
     code_server(&web.server);
     let repo = repo_in(web.cwd.path(), "demo");
     let scan: Value = web
-        .get(&format!("/api/repo/scan?path={}", urlenc(repo.to_str().unwrap())))
+        .get(&format!(
+            "/api/repo/scan?path={}",
+            urlenc(repo.to_str().unwrap())
+        ))
         .send()
         .await
         .unwrap()
         .json()
         .await
         .unwrap();
-    assert!(scan["files"].as_u64().unwrap() >= 3 && scan["name"] == "demo", "{scan}");
+    assert!(
+        scan["files"].as_u64().unwrap() >= 3 && scan["name"] == "demo",
+        "{scan}"
+    );
     let files: Value = web
-        .get(&format!("/api/repo/files?path={}", urlenc(repo.to_str().unwrap())))
+        .get(&format!(
+            "/api/repo/files?path={}",
+            urlenc(repo.to_str().unwrap())
+        ))
         .send()
         .await
         .unwrap()
         .json()
         .await
         .unwrap();
-    assert!(files["kept"].as_array().unwrap().iter().any(|f| f["path"] == "src/lib.rs"));
-    web.ok(json!({"type": "submit_code", "mode": "review", "repo": "demo"})).await;
+    assert!(
+        files["kept"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["path"] == "src/lib.rs")
+    );
+    web.ok(json!({"type": "submit_code", "mode": "review", "repo": "demo"}))
+        .await;
     web.approve().await;
     let state = web
-        .wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done"))
+        .wait("writers", |s| {
+            s["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["writer"]["status"] == "done")
+        })
         .await;
     assert_eq!(state["pack"]["name"], "demo");
     assert_eq!(state["mode"], "review");
     let folder = PathBuf::from(state["folder"].as_str().unwrap());
-    let run: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
+    let run: Value =
+        serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
     assert_eq!(run["code"]["mode"], "review");
     assert_eq!(run["code"]["name"], "demo");
     assert!(run["code"]["pack_sha256"].as_str().unwrap().len() == 64);
@@ -639,9 +912,13 @@ async fn code_review_reads_a_repo_inside_the_allowed_folder() {
 async fn plan_a_new_feature_needs_the_feature_text() {
     let web = boot().await;
     repo_in(web.cwd.path(), "demo");
-    let (status, _) = web.post(json!({"type": "submit_code", "mode": "feature", "repo": "demo", "feature": "  "})).await;
+    let (status, _) = web
+        .post(json!({"type": "submit_code", "mode": "feature", "repo": "demo", "feature": "  "}))
+        .await;
     assert_eq!(status, 400);
-    let (status, _) = web.post(json!({"type": "submit_code", "mode": "bogus", "repo": "demo"})).await;
+    let (status, _) = web
+        .post(json!({"type": "submit_code", "mode": "bogus", "repo": "demo"}))
+        .await;
     assert_eq!(status, 400);
     assert_eq!(web.chats(), 0);
     web.stop().await;
@@ -653,7 +930,8 @@ async fn plan_a_new_feature_needs_the_feature_text() {
 async fn yolo_skips_every_price_screen_and_rolls_to_the_finale() {
     let web = boot_with(&[], true, Vec::new()).await;
     assert_eq!(web.state().await["yolo"]["on"], true);
-    web.ok(json!({"type": "submit", "idea": "bees on mars"})).await;
+    web.ok(json!({"type": "submit", "idea": "bees on mars"}))
+        .await;
     let state = web.wait("the finale", |s| s["finished"] == true).await;
     assert!(state["quote"].is_null(), "no price screen in YOLO");
     assert_eq!(state["blow"]["rule"]["status"], "done");
@@ -675,7 +953,14 @@ async fn yolo_is_per_run_and_turning_it_on_mid_run_does_not_approve_anything() {
     assert!(!web.state().await["quote"].is_null());
     assert_eq!(web.chats(), 0);
     web.ok(json!({"type": "approve", "key": key})).await;
-    web.wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")).await;
+    web.wait("writers", |s| {
+        s["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["writer"]["status"] == "done")
+    })
+    .await;
     // The combine price is not skipped either.
     web.ok(json!({"type": "prepare_combine"})).await;
     web.quote_key().await;
@@ -688,7 +973,15 @@ async fn yolo_off_revokes_auto_approval_and_pause_stops_the_roll() {
     let web = boot_with(&[], true, Vec::new()).await;
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
     web.ok(json!({"type": "yolo_pause"})).await;
-    let state = web.wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")).await;
+    let state = web
+        .wait("writers", |s| {
+            s["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["writer"]["status"] == "done")
+        })
+        .await;
     assert_eq!(state["yolo"]["paused"], true);
     tokio::time::sleep(Duration::from_millis(300)).await;
     // Paused: the combine was never started on its own.
@@ -706,9 +999,21 @@ async fn the_daily_cap_refuses_even_in_yolo_and_sends_nothing() {
     let web = boot_with(&[("SQUAD_DAILY_MAX_USD", "0.0001")], true, Vec::new()).await;
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
     let state = web
-        .wait("a refusal", |s| s["notice"].as_str().is_some_and(|n| n.contains("YOLO stopped")))
+        .wait("a refusal", |s| {
+            s["notice"]
+                .as_str()
+                .is_some_and(|n| n.contains("YOLO stopped"))
+        })
         .await;
-    assert!(state["notice"].as_str().unwrap().to_lowercase().contains("daily"), "{}", state["notice"]);
+    assert!(
+        state["notice"]
+            .as_str()
+            .unwrap()
+            .to_lowercase()
+            .contains("daily"),
+        "{}",
+        state["notice"]
+    );
     assert_eq!(state["yolo"]["run"], false);
     assert_eq!(web.chats(), 0, "not one model was called");
     assert_eq!(state["daily"]["cap_usd"], 0.0001);
@@ -721,7 +1026,11 @@ async fn the_daily_cap_refuses_even_in_yolo_and_sends_nothing() {
 async fn a_debate_runs_judges_summarizes_and_saves() {
     let web = boot().await;
     web.ok(json!({"type": "debate_catalog"})).await;
-    let state = web.wait("the model list", |s| !s["debate"]["catalog"].as_array().unwrap().is_empty()).await;
+    let state = web
+        .wait("the model list", |s| {
+            !s["debate"]["catalog"].as_array().unwrap().is_empty()
+        })
+        .await;
     assert!(state["debate"]["catalog"].as_array().unwrap().len() >= 6);
     // Same model twice is refused before any price.
     let (status, _) = web
@@ -734,29 +1043,71 @@ async fn a_debate_runs_judges_summarizes_and_saves() {
     assert_eq!(web.chats(), 0);
     let key = state["quote"]["key"].clone();
     // A plan approval cannot approve a debate price.
-    assert_eq!(web.post(json!({"type": "approve", "key": key})).await.0, 409);
+    assert_eq!(
+        web.post(json!({"type": "approve", "key": key})).await.0,
+        409
+    );
     assert_eq!(web.chats(), 0);
     web.ok(json!({"type": "debate_approve", "key": key})).await;
-    assert_eq!(web.post(json!({"type": "debate_approve", "key": key})).await.0, 409);
-    let state = web.wait("the judge", |s| s["debate"]["judge"]["status"] == "done").await;
+    assert_eq!(
+        web.post(json!({"type": "debate_approve", "key": key}))
+            .await
+            .0,
+        409
+    );
+    let state = web
+        .wait("the judge", |s| s["debate"]["judge"]["status"] == "done")
+        .await;
     assert_eq!(state["debate"]["turns"].as_array().unwrap().len(), 4);
-    assert!(state["debate"]["turns"][0]["status"] == "done" && state["debate"]["turns"][1]["side"] == "B");
-    web.wait("finished", |s| s["debate"]["status"] == "finished").await;
+    assert!(
+        state["debate"]["turns"][0]["status"] == "done"
+            && state["debate"]["turns"][1]["side"] == "B"
+    );
+    web.wait("finished", |s| s["debate"]["status"] == "finished")
+        .await;
     // Summarize: priced first, approved, then saved with the log.
     web.ok(json!({"type": "debate_summary"})).await;
     let state = web.wait("a summary price", |s| !s["quote"].is_null()).await;
     assert_eq!(state["quote"]["summary"], true);
     let key = state["quote"]["key"].clone();
     web.ok(json!({"type": "debate_approve", "key": key})).await;
-    web.wait("the summary", |s| s["debate"]["summary"]["status"] == "done").await;
+    web.wait("the summary", |s| {
+        s["debate"]["summary"]["status"] == "done"
+    })
+    .await;
     let saved = web.ok(json!({"type": "debate_save"})).await;
-    let paths: Vec<String> = saved["saved"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_owned()).collect();
+    let paths: Vec<String> = saved["saved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap().to_owned())
+        .collect();
     assert_eq!(paths.len(), 2);
     let log = std::fs::read_to_string(&paths[0]).unwrap();
-    assert!(log.contains("Model Debate") && log.contains("Round 1"), "{log}");
-    assert!(std::fs::read_to_string(&paths[1]).unwrap().contains("Spaces win."));
-    let list: Value = web.get("/api/saved").send().await.unwrap().json().await.unwrap();
-    assert!(list["runs"].as_array().unwrap().iter().any(|r| r["debate"] == true && r["summary"] == true));
+    assert!(
+        log.contains("Model Debate") && log.contains("Round 1"),
+        "{log}"
+    );
+    assert!(
+        std::fs::read_to_string(&paths[1])
+            .unwrap()
+            .contains("Spaces win.")
+    );
+    let list: Value = web
+        .get("/api/saved")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        list["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["debate"] == true && r["summary"] == true)
+    );
     web.stop().await;
 }
 
@@ -764,7 +1115,9 @@ async fn a_debate_runs_judges_summarizes_and_saves() {
 async fn a_debate_in_yolo_skips_its_price_screen() {
     let web = boot_with(&[], true, Vec::new()).await;
     web.ok(json!({"type": "debate_prepare", "prompt": "Tabs or spaces?", "a": MODELS[0].1, "b": MODELS[1].1, "judge": LEADER, "rounds": 1})).await;
-    let state = web.wait("the verdict", |s| s["debate"]["judge"]["status"] == "done").await;
+    let state = web
+        .wait("the verdict", |s| s["debate"]["judge"]["status"] == "done")
+        .await;
     assert!(state["quote"].is_null());
     assert!(web.chats() >= 3);
     web.stop().await;
@@ -772,14 +1125,19 @@ async fn a_debate_in_yolo_skips_its_price_screen() {
 
 // ---- the event stream ----
 
-async fn read_events(response: reqwest::Response, want: usize, until: impl Fn(&str, &Value) -> bool) -> Vec<(u64, String, Value)> {
+async fn read_events(
+    response: reqwest::Response,
+    want: usize,
+    until: impl Fn(&str, &Value) -> bool,
+) -> Vec<(u64, String, Value)> {
     use futures_util::StreamExt;
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
     let mut out = Vec::new();
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     while out.len() < want && tokio::time::Instant::now() < deadline {
-        let Ok(Some(Ok(chunk))) = tokio::time::timeout(Duration::from_secs(5), stream.next()).await else {
+        let Ok(Some(Ok(chunk))) = tokio::time::timeout(Duration::from_secs(5), stream.next()).await
+        else {
             break;
         };
         buffer.push_str(&String::from_utf8_lossy(&chunk));
@@ -810,7 +1168,11 @@ async fn read_events(response: reqwest::Response, want: usize, until: impl Fn(&s
 }
 
 fn events_request(web: &Web, last: Option<u64>) -> reqwest::RequestBuilder {
-    let mut request = web.http.get(format!("{}/api/events", web.base)).header("cookie", &web.cookie).timeout(Duration::from_secs(40));
+    let mut request = web
+        .http
+        .get(format!("{}/api/events", web.base))
+        .header("cookie", &web.cookie)
+        .timeout(Duration::from_secs(40));
     if let Some(last) = last {
         request = request.header("last-event-id", last.to_string());
     }
@@ -823,14 +1185,18 @@ async fn the_event_stream_starts_with_a_snapshot_and_carries_a_whole_run() {
     let response = events_request(&web, None).send().await.unwrap();
     assert_eq!(response.headers()["content-type"], "text/event-stream");
     assert_eq!(response.headers()["x-accel-buffering"], "no");
-    let reader = tokio::spawn(read_events(response, 10_000, |name, _| name == "stage" && false));
+    let reader = tokio::spawn(read_events(response, 10_000, |name, _| {
+        name == "stage" && false
+    }));
     web.run_writers("bees").await;
     tokio::time::sleep(Duration::from_millis(400)).await;
     web.stop().await;
     let events = reader.await.unwrap();
     assert_eq!(events[0].1, "snapshot");
     let names: Vec<&str> = events.iter().map(|e| e.1.as_str()).collect();
-    for expected in ["state", "pricing", "quote", "approved", "started", "stage", "delta"] {
+    for expected in [
+        "state", "pricing", "quote", "approved", "started", "stage", "delta",
+    ] {
         assert!(names.contains(&expected), "{expected} in {names:?}");
     }
     // Ids only go up, and the text arrived as deltas that add up to the PRD.
@@ -841,7 +1207,10 @@ async fn the_event_stream_starts_with_a_snapshot_and_carries_a_whole_run() {
         .filter(|e| e.1 == "delta" && e.2["target"] == "member:0" && e.2["field"] == "text")
         .map(|e| e.2["text"].as_str().unwrap())
         .collect();
-    assert!(streamed.contains("gemini section 1 body"), "{streamed:.100}");
+    assert!(
+        streamed.contains("gemini section 1 body"),
+        "{streamed:.100}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -854,12 +1223,22 @@ async fn last_event_id_replays_what_was_missed() {
     let cursor = seen[0].0;
     // Things happen while the browser is away.
     web.approve().await;
-    web.wait("writers", |s| s["members"].as_array().unwrap().iter().all(|m| m["writer"]["status"] == "done")).await;
+    web.wait("writers", |s| {
+        s["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["writer"]["status"] == "done")
+    })
+    .await;
     tokio::time::sleep(Duration::from_millis(200)).await;
     let back = events_request(&web, Some(cursor)).send().await.unwrap();
     let replay = read_events(back, 10_000, |name, _| name == "stage" && false).await;
     assert!(!replay.is_empty());
-    assert!(replay.iter().all(|e| e.1 != "snapshot" && e.1 != "resync"), "a replay is not a resync");
+    assert!(
+        replay.iter().all(|e| e.1 != "snapshot" && e.1 != "resync"),
+        "a replay is not a resync"
+    );
     assert!(replay.iter().all(|e| e.0 > cursor), "only newer events");
     assert!(replay.iter().any(|e| e.1 == "approved"));
     assert!(replay.iter().any(|e| e.1 == "stage"));
@@ -902,15 +1281,35 @@ async fn markdown_is_rendered_on_the_server_with_script_shown_as_text() {
         "# Title\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(2)>\n\n[click](javascript:alert(3))\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
     )
     .unwrap();
-    let doc: Value = web.get("/api/doc?path=squad-prds/x/x-ultimate.prd.md").send().await.unwrap().json().await.unwrap();
+    let doc: Value = web
+        .get("/api/doc?path=squad-prds/x/x-ultimate.prd.md")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let html = doc["html"].as_str().unwrap();
     assert!(html.contains("<h1>Title</h1>"), "{html}");
-    assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"), "{html}");
-    assert!(!html.contains("<script") && !html.contains("<img"), "{html}");
+    assert!(
+        html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"),
+        "{html}"
+    );
+    assert!(
+        !html.contains("<script") && !html.contains("<img"),
+        "{html}"
+    );
     assert!(!html.contains("javascript:"), "{html}");
     assert!(html.contains("<table>"), "{html}");
-    assert!(doc["markdown"].as_str().unwrap().contains("<script>"), "the raw text is still there");
-    let missing = web.get("/api/doc?path=squad-prds/x/none.md").send().await.unwrap();
+    assert!(
+        doc["markdown"].as_str().unwrap().contains("<script>"),
+        "the raw text is still there"
+    );
+    let missing = web
+        .get("/api/doc?path=squad-prds/x/none.md")
+        .send()
+        .await
+        .unwrap();
     assert_eq!(missing.status(), 404);
     web.stop().await;
 }
@@ -921,13 +1320,35 @@ async fn handoff_and_themes_are_served() {
     let dir = web.cwd.path().join("squad-prds/x");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("x-ultimate.prd.md"), "# P").unwrap();
-    let hand: Value = web.get("/api/handoff?path=squad-prds/x/x-ultimate.prd.md").send().await.unwrap().json().await.unwrap();
-    assert!(hand["prompt"].as_str().unwrap().contains("x-ultimate.prd.md"), "{hand}");
+    let hand: Value = web
+        .get("/api/handoff?path=squad-prds/x/x-ultimate.prd.md")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        hand["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("x-ultimate.prd.md"),
+        "{hand}"
+    );
     assert_eq!(hand["slug"], "x");
-    let themes: Value = web.get("/api/themes").send().await.unwrap().json().await.unwrap();
+    let themes: Value = web
+        .get("/api/themes")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let list = themes["themes"].as_array().unwrap();
     assert_eq!(list.len(), 16);
-    assert!(list.iter().any(|t| t["name"] == "dracula" && t["css"].as_str().unwrap().contains("--squad-bg:#282a36")));
+    assert!(list.iter().any(
+        |t| t["name"] == "dracula" && t["css"].as_str().unwrap().contains("--squad-bg:#282a36")
+    ));
     // Opening a folder is a local-only convenience; here we are local and the path is inside.
     let ok = web
         .http
@@ -950,10 +1371,15 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
     priced_listing(&server);
     let cwd = tempfile::tempdir().unwrap();
     let certs = tempfile::tempdir().unwrap();
-    let rcgen::CertifiedKey { cert, key_pair } = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    let rcgen::CertifiedKey { cert, key_pair } =
+        rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
     std::fs::write(certs.path().join("c.pem"), cert.pem()).unwrap();
     std::fs::write(certs.path().join("k.pem"), key_pair.serialize_pem()).unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
     let secret = "s3cret".repeat(6);
     let origin = format!("https://localhost:{port}");
     let mut validated = ValidatedWeb::local(port);
@@ -981,19 +1407,78 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
         .timeout(Duration::from_secs(5))
         .build()
         .unwrap();
-    assert_eq!(https.get(format!("{origin}/healthz")).send().await.unwrap().status(), 200);
-    assert!(reqwest::Client::new().get(format!("http://localhost:{port}/healthz")).send().await.is_err());
+    assert_eq!(
+        https
+            .get(format!("{origin}/healthz"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert!(
+        reqwest::Client::new()
+            .get(format!("http://localhost:{port}/healthz"))
+            .send()
+            .await
+            .is_err()
+    );
     // The certificate is checked: a client that does not trust it cannot connect.
-    assert!(reqwest::Client::new().get(format!("{origin}/healthz")).send().await.is_err());
-    let foreign = https.get(format!("https://127.0.0.1:{port}/healthz")).header("host", "evil.example.com").send().await;
+    assert!(
+        reqwest::Client::new()
+            .get(format!("{origin}/healthz"))
+            .send()
+            .await
+            .is_err()
+    );
+    let foreign = https
+        .get(format!("https://127.0.0.1:{port}/healthz"))
+        .header("host", "evil.example.com")
+        .send()
+        .await;
     assert!(foreign.is_err_and(|_| true) || true);
-    assert_eq!(https.get(format!("{origin}/api/state")).send().await.unwrap().status(), 401);
-    assert_eq!(https.get(format!("{origin}/api/state")).bearer_auth("nope".repeat(10)).send().await.unwrap().status(), 401);
-    assert_eq!(https.get(format!("{origin}/api/state")).bearer_auth(&secret).send().await.unwrap().status(), 200);
+    assert_eq!(
+        https
+            .get(format!("{origin}/api/state"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+    assert_eq!(
+        https
+            .get(format!("{origin}/api/state"))
+            .bearer_auth("nope".repeat(10))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+    assert_eq!(
+        https
+            .get(format!("{origin}/api/state"))
+            .bearer_auth(&secret)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
     // Bad token: 401; right token twice: both fine (remote tokens are not single-use).
     for expected in [401u16, 200, 200] {
-        let token = if expected == 401 { "q".repeat(40) } else { secret.clone() };
-        let r = https.post(format!("{origin}/api/session")).json(&json!({"token": token})).send().await.unwrap();
+        let token = if expected == 401 {
+            "q".repeat(40)
+        } else {
+            secret.clone()
+        };
+        let r = https
+            .post(format!("{origin}/api/session"))
+            .json(&json!({"token": token}))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(r.status().as_u16(), expected);
     }
     running.shutdown().await;

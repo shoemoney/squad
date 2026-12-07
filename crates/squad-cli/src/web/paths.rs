@@ -41,9 +41,12 @@ pub fn confine_artifact(base: &Path, rel: &str) -> Result<PathBuf, String> {
     }
     let rel_path = Path::new(rel);
     if rel_path.is_absolute()
-        || rel_path
-            .components()
-            .any(|c| matches!(c, Component::ParentDir | Component::Prefix(_) | Component::RootDir))
+        || rel_path.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::Prefix(_) | Component::RootDir
+            )
+        })
     {
         return Err("That path is not allowed.".to_owned());
     }
@@ -90,8 +93,11 @@ mod tests {
         std::fs::create_dir_all(base.path().join("squad-prds/a")).unwrap();
         std::fs::write(base.path().join("squad-prds/a/x.md"), "x").unwrap();
         std::fs::write(base.path().join("secret.txt"), "s").unwrap();
-        std::os::unix::fs::symlink(base.path().join("secret.txt"), base.path().join("squad-prds/a/s.md"))
-            .unwrap();
+        std::os::unix::fs::symlink(
+            base.path().join("secret.txt"),
+            base.path().join("squad-prds/a/s.md"),
+        )
+        .unwrap();
         assert!(confine_artifact(base.path(), "squad-prds/a/x.md").is_ok());
         assert!(confine_artifact(base.path(), "squad-prds/../secret.txt").is_err());
         assert!(confine_artifact(base.path(), "secret.txt").is_err());

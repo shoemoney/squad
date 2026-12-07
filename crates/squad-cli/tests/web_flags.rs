@@ -57,7 +57,10 @@ fn a_bad_scope_is_refused_and_plain_y_still_works() {
 #[test]
 fn the_web_subcommand_is_the_same_as_w() {
     assert_eq!(parse(&["web"]).unwrap().web_scope(), Some(WebBind::Local));
-    assert_eq!(parse(&["web", "all"]).unwrap().web_scope(), Some(WebBind::All));
+    assert_eq!(
+        parse(&["web", "all"]).unwrap().web_scope(),
+        Some(WebBind::All)
+    );
     let cli = parse(&["web", "all", "--tls-cert", "c.pem", "--port", "9"]).unwrap();
     assert_eq!(cli.web_options().cert, Some(PathBuf::from("c.pem")));
     assert_eq!(cli.web_options().port, Some(9));
@@ -68,14 +71,26 @@ fn web_options_without_w_are_noticed() {
     let cli = parse(&["--tls-cert", "x.pem"]).unwrap();
     assert!(cli.web_scope().is_none() && cli.web_args.any());
     let cli = parse(&["--web-cert", "x.pem", "-w", "all"]).unwrap();
-    assert!(cli.web_args.any(), "the --web-cert alias reaches the same field");
+    assert!(
+        cli.web_args.any(),
+        "the --web-cert alias reaches the same field"
+    );
     assert!(!parse(&[]).unwrap().web_args.any());
 }
 
 #[test]
 fn help_lists_the_web_flags() {
-    let help = Cli::try_parse_from(["squad", "--help"]).unwrap_err().to_string();
-    for needle in ["-w, --web", "--tls-cert", "--tls-key", "--public-origin", "--web-token-file", "--no-open"] {
+    let help = Cli::try_parse_from(["squad", "--help"])
+        .unwrap_err()
+        .to_string();
+    for needle in [
+        "-w, --web",
+        "--tls-cert",
+        "--tls-key",
+        "--public-origin",
+        "--web-token-file",
+        "--no-open",
+    ] {
         assert!(help.contains(needle), "--help lacks {needle}");
     }
 }
@@ -371,7 +386,13 @@ fn binary_w_all_without_anything_exits_2_naming_all_four() {
     let mut squad = spawn(&["-w", "all"], &[]);
     let said = squad.until(|_| false).join("\n");
     assert_eq!(squad.exit(), Some(2), "{said}");
-    for needle in ["-w all", "--tls-cert", "--tls-key", "--public-origin", "token"] {
+    for needle in [
+        "-w all",
+        "--tls-cert",
+        "--tls-key",
+        "--public-origin",
+        "token",
+    ] {
         assert!(said.contains(needle), "{needle} missing from:\n{said}");
     }
 }
@@ -391,15 +412,26 @@ fn binary_refuses_a_short_token_and_an_http_origin_together() {
     let token = files.token(&"x".repeat(31));
     let mut squad = spawn(
         &[
-            "-w", "all", "--tls-cert", cert.to_str().unwrap(), "--tls-key", key.to_str().unwrap(),
-            "--public-origin", "http://squad.example.com", "--web-token-file", token.to_str().unwrap(),
+            "-w",
+            "all",
+            "--tls-cert",
+            cert.to_str().unwrap(),
+            "--tls-key",
+            key.to_str().unwrap(),
+            "--public-origin",
+            "http://squad.example.com",
+            "--web-token-file",
+            token.to_str().unwrap(),
         ],
         &[],
     );
     let said = squad.until(|_| false).join("\n");
     assert_eq!(squad.exit(), Some(2));
     assert_eq!(said.matches("  - ").count(), 2, "{said}");
-    assert!(said.contains("--public-origin") && said.contains("--web-token-file"), "{said}");
+    assert!(
+        said.contains("--public-origin") && said.contains("--web-token-file"),
+        "{said}"
+    );
 }
 
 #[test]
@@ -430,20 +462,50 @@ async fn check_local(args: &[&str], yolo: bool) {
     assert!(url.starts_with("http://127.0.0.1:"), "{url}");
     let (base, token) = url.split_once("/#token=").expect("a token fragment");
     assert_eq!(token.len(), 64);
-    assert!(said.contains(if yolo { "YOLO mode: ON" } else { "YOLO mode: off" }), "{said}");
+    assert!(
+        said.contains(if yolo {
+            "YOLO mode: ON"
+        } else {
+            "YOLO mode: off"
+        }),
+        "{said}"
+    );
     let http = client(None);
     let health = http.get(format!("{base}/healthz")).send().await.unwrap();
     assert_eq!(health.status(), 200);
     // Without a cookie the API says 401.
-    assert_eq!(http.get(format!("{base}/api/state")).send().await.unwrap().status(), 401);
+    assert_eq!(
+        http.get(format!("{base}/api/state"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
     // The bootstrap token trades for a cookie, once.
     let body = serde_json::json!({ "token": token });
-    let first = http.post(format!("{base}/api/session")).json(&body).send().await.unwrap();
+    let first = http
+        .post(format!("{base}/api/session"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
     assert_eq!(first.status(), 200);
     let cookie = first.headers()["set-cookie"].to_str().unwrap().to_owned();
-    assert!(cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"), "{cookie}");
-    assert!(!cookie.contains("Secure"), "plain http local mode has no Secure flag");
-    let again = http.post(format!("{base}/api/session")).json(&body).send().await.unwrap();
+    assert!(
+        cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"),
+        "{cookie}"
+    );
+    assert!(
+        !cookie.contains("Secure"),
+        "plain http local mode has no Secure flag"
+    );
+    let again = http
+        .post(format!("{base}/api/session"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
     assert_eq!(again.status(), 401, "the bootstrap token works once");
     let session = cookie.split(';').next().unwrap().to_owned();
     let state: serde_json::Value = http
@@ -480,19 +542,36 @@ async fn binary_yolo_with_w_local_starts_in_yolo() {
 async fn binary_w_local_listens_on_loopback_only() {
     let squad = spawn(&["-w", "--port", "0", "--no-open"], &[]);
     let said = squad.until(|l| l.contains("YOLO mode")).join("\n");
-    let url = said.lines().find_map(|l| l.strip_prefix("Squad web: ")).unwrap();
-    let port: u16 = url.split(':').nth(2).unwrap().split('/').next().unwrap().parse().unwrap();
+    let url = said
+        .lines()
+        .find_map(|l| l.strip_prefix("Squad web: "))
+        .unwrap();
+    let port: u16 = url
+        .split(':')
+        .nth(2)
+        .unwrap()
+        .split('/')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_ok());
     // Not on another address of this machine: the wildcard is not bound.
     let out = Command::new("sh")
         .arg("-c")
-        .arg(format!("(ss -ltn 2>/dev/null || netstat -an) | grep ':{port} ' || true"))
+        .arg(format!(
+            "(ss -ltn 2>/dev/null || netstat -an) | grep ':{port} ' || true"
+        ))
         .output()
         .unwrap();
     let listing = String::from_utf8_lossy(&out.stdout);
     if !listing.trim().is_empty() {
         assert!(listing.contains(&format!("127.0.0.1:{port}")), "{listing}");
-        assert!(!listing.contains(&format!("0.0.0.0:{port}")) && !listing.contains(&format!("*:{port}")), "{listing}");
+        assert!(
+            !listing.contains(&format!("0.0.0.0:{port}"))
+                && !listing.contains(&format!("*:{port}")),
+            "{listing}"
+        );
     }
 }
 
@@ -505,20 +584,46 @@ async fn check_all(extra: &[&str], yolo: bool) {
     let origin = format!("https://localhost:{port}");
     let port_text = port.to_string();
     let mut args = vec![
-        "-w", "all", "--port", &port_text, "--tls-cert", cert.to_str().unwrap(), "--tls-key", key.to_str().unwrap(),
-        "--public-origin", &origin, "--web-token-file", token.to_str().unwrap(),
+        "-w",
+        "all",
+        "--port",
+        &port_text,
+        "--tls-cert",
+        cert.to_str().unwrap(),
+        "--tls-key",
+        key.to_str().unwrap(),
+        "--public-origin",
+        &origin,
+        "--web-token-file",
+        token.to_str().unwrap(),
     ];
     args.extend_from_slice(extra);
     let squad = spawn(&args, &[]);
     let said = squad.until(|l| l.contains("YOLO mode")).join("\n");
     assert!(said.contains(&format!("Squad web: {origin}/")), "{said}");
-    assert!(!said.contains(&token_text), "the token must never be printed:\n{said}");
-    assert!(said.contains(if yolo { "YOLO mode: ON" } else { "YOLO mode: off" }), "{said}");
+    assert!(
+        !said.contains(&token_text),
+        "the token must never be printed:\n{said}"
+    );
+    assert!(
+        said.contains(if yolo {
+            "YOLO mode: ON"
+        } else {
+            "YOLO mode: off"
+        }),
+        "{said}"
+    );
     let https = client(Some(&cert));
     let health = https.get(format!("{origin}/healthz")).send().await.unwrap();
     assert_eq!(health.status(), 200);
     // Plain http to the TLS port gets nothing.
-    assert!(client(None).get(format!("http://localhost:{port}/healthz")).send().await.is_err());
+    assert!(
+        client(None)
+            .get(format!("http://localhost:{port}/healthz"))
+            .send()
+            .await
+            .is_err()
+    );
     // Reachable on a non-loopback style address too (the wildcard is bound): the Host check refuses a foreign Host.
     let foreign = https
         .get(format!("https://127.0.0.1:{port}/healthz"))
@@ -538,7 +643,12 @@ async fn check_all(extra: &[&str], yolo: bool) {
         .unwrap();
     assert_eq!(login.status(), 200);
     let cookie = login.headers()["set-cookie"].to_str().unwrap().to_owned();
-    assert!(cookie.contains("Secure") && cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"), "{cookie}");
+    assert!(
+        cookie.contains("Secure")
+            && cookie.contains("HttpOnly")
+            && cookie.contains("SameSite=Strict"),
+        "{cookie}"
+    );
     let session = cookie.split(';').next().unwrap().to_owned();
     let state: serde_json::Value = https
         .get(format!("{origin}/api/state"))

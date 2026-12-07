@@ -29,7 +29,11 @@ fn runtime() -> Result<tokio::runtime::Runtime, String> {
 }
 
 /// `squad -w` and `squad web`: check every option first, so a refusal names everything missing.
-fn run_web(cli: &Cli, scope: web::WebBind, env: &std::collections::BTreeMap<String, String>) -> Result<u8, String> {
+fn run_web(
+    cli: &Cli,
+    scope: web::WebBind,
+    env: &std::collections::BTreeMap<String, String>,
+) -> Result<u8, String> {
     let validated = web::validate_options(&cli.web_options(), env).map_err(|problems| {
         let name = match scope {
             web::WebBind::Local => "-w local",
@@ -48,7 +52,10 @@ fn run_web(cli: &Cli, scope: web::WebBind, env: &std::collections::BTreeMap<Stri
 fn run(cli: Cli) -> Result<u8, String> {
     let env = config::process_env();
     if cli.web.is_some() && cli.command.is_some() {
-        return Err("-w starts the web front end by itself; it cannot be combined with another command.".to_owned());
+        return Err(
+            "-w starts the web front end by itself; it cannot be combined with another command."
+                .to_owned(),
+        );
     }
     match cli.web_scope() {
         Some(scope) => return run_web(&cli, scope, &env),
