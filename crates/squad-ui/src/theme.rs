@@ -226,14 +226,17 @@ impl Theme {
                 let cell = &mut buf[(x, y)];
                 if flatten {
                     cell.fg = quiet;
-                    cell.modifier.remove(Modifier::BOLD | Modifier::DIM);
+                    cell.modifier
+                        .remove(Modifier::BOLD | Modifier::DIM | Modifier::REVERSED);
                     if quiet == ratatui::style::Color::Reset {
                         cell.modifier.insert(Modifier::ITALIC);
                     }
                 } else {
                     let style = self.quiet_chrome();
                     cell.fg = style.fg.unwrap_or(ratatui::style::Color::Reset);
-                    cell.modifier.remove(Modifier::DIM | Modifier::BOLD);
+                    // Reversed cells would turn the quiet colour into a solid block.
+                    cell.modifier
+                        .remove(Modifier::DIM | Modifier::BOLD | Modifier::REVERSED);
                     cell.modifier.insert(style.add_modifier);
                 }
             }

@@ -283,6 +283,53 @@ fn error_code(error: &Value) -> Option<u16> {
         .and_then(|c| u16::try_from(c).ok())
 }
 
+/// The code that decides whether a retry can help. OpenRouter sometimes wraps a temporary
+/// upstream fault (rate limit, overload) in a top-level 400 or 422; when the provider's own
+/// raw error, or the message, says it was temporary, report that instead (429 or 503).
+pub(crate) fn effective_code(top: Option<u16>, error: &Value) -> Option<u16> {
+    if !matches!(top, Some(400 | 422)) {
+        return top;
+    }
+    let raw = match &error["metadata"]["raw"] {
+        Value::String(s) => serde_json::from_str::<Value>(s).unwrap_or(Value::String(s.clone())),
+        other => other.clone(),
+    };
+    let nested = |v: &Value| -> Option<u16> {
+        [&v["error"]["code"], &v["code"], &v["error"]["status"], &v["status"]]
+            .into_iter()
+            .find_map(|c| {
+                c.as_u64()
+                    .or_else(|| c.as_str().and_then(|s| s.parse().ok()))
+                    .and_then(|c| u16::try_from(c).ok())
+            })
+    };
+    if let Some(code) = nested(&raw)
+        && (code == 429 || (500..=599).contains(&code))
+    {
+        return Some(code);
+    }
+    let mut text = error["message"].as_str().unwrap_or("").to_lowercase();
+    match &raw {
+        Value::String(s) => text.push_str(&s.to_lowercase()),
+        other => {
+            text.push_str(&other["error"]["message"].as_str().unwrap_or("").to_lowercase());
+            text.push_str(&other["message"].as_str().unwrap_or("").to_lowercase());
+        }
+    }
+    const TEMPORARY: [&str; 6] = [
+        "rate limit",
+        "rate-limit",
+        "overloaded",
+        "temporarily unavailable",
+        "too many requests",
+        "try again later",
+    ];
+    if TEMPORARY.iter().any(|t| text.contains(t)) {
+        return Some(429);
+    }
+    top
+}
+
 /// What OpenRouter said went wrong, as plainly as it said it: status, message, the
 /// provider's name and the provider's own raw text when there is one.
 pub fn error_detail(error: &Value, config: &Config) -> String {
@@ -383,7 +430,11 @@ pub async fn stream_chat(
         let body = response.text().await.unwrap_or_default();
         let body: String = body.chars().take(4000).collect();
         let mut failure = CallError::new(http_failure(status, &body, config), Sent::Refused);
-        failure.status = Some(status);
+        let parsed: Option<Value> = serde_json::from_str(&body).ok();
+        failure.status = match &parsed {
+            Some(v) => effective_code(Some(status), &v["error"]),
+            None => Some(status),
+        };
         failure.retry_after = retry_after;
         return Err(failure);
     }
@@ -448,7 +499,7 @@ pub async fn stream_chat(
                     on_delta(std::mem::take(&mut fresh));
                 }
                 // A 429 or 404 that arrives before any streamed text is a refusal: free.
-                let code = error_code(error);
+                let code = effective_code(error_code(error), error);
                 if !any_output && matches!(code, Some(429 | 404)) {
                     let mut failure = CallError::new(detail, Sent::Refused);
                     failure.status = code;
@@ -512,4 +563,34 @@ pub async fn stream_chat(
         return Err(failure);
     }
     Ok(completion)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_wrapped_upstream_rate_limit_is_retryable() {
+        let e = json!({"code": 400, "message": "Provider returned error",
+            "metadata": {"provider_name": "Google", "raw": "{\"error\":{\"code\":429,\"message\":\"Resource exhausted\"}}"}});
+        assert_eq!(effective_code(error_code(&e), &e), Some(429));
+        let e = json!({"code": 422, "message": "x",
+            "metadata": {"raw": {"error": {"code": 503, "message": "down"}}}});
+        assert_eq!(effective_code(error_code(&e), &e), Some(503));
+    }
+
+    #[test]
+    fn overload_wording_is_retryable_but_a_real_bad_request_is_not() {
+        let e = json!({"code": 400, "message": "Provider returned error",
+            "metadata": {"raw": "The model is overloaded. Please try again later."}});
+        assert_eq!(effective_code(error_code(&e), &e), Some(429));
+        let e = json!({"code": 400, "message": "Provider is temporarily unavailable"});
+        assert_eq!(effective_code(error_code(&e), &e), Some(429));
+        let bad = json!({"code": 400, "message": "Invalid parameter: max_tokens",
+            "metadata": {"raw": "{\"error\":{\"code\":400,\"message\":\"bad\"}}"}});
+        assert_eq!(effective_code(error_code(&bad), &bad), Some(400));
+        let auth = json!({"code": 401, "message": "rate limit"});
+        assert_eq!(effective_code(error_code(&auth), &auth), Some(401));
+    }
 }

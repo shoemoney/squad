@@ -37,6 +37,7 @@ use squad_ui::{
     text,
     theme::Theme,
 };
+use unicode_width::UnicodeWidthStr;
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -920,21 +921,32 @@ impl App {
         for i in 0..self.tab_count() {
             let label = self.tab_label(i).0;
             let name = label.split_once(' ').map_or(label.as_str(), |(_, n)| n);
-            let len = name.chars().count();
+            let len = UnicodeWidthStr::width(name);
+            let want: Vec<String> = name.chars().map(String::from).collect();
             let mut hit = None;
             'rows: for y in cursor.0..area.bottom().min(area.y + 14) {
-                let cells: Vec<(u16, &str)> = (area.x..area.right())
-                    .map(|x| (x, buf[(x, y)].symbol()))
-                    .collect();
+                // Cells in reading order, with the blank second cell of a wide character left out.
+                let mut cells: Vec<(u16, &str)> = Vec::new();
+                let mut skip = 0u16;
+                for x in area.x..area.right() {
+                    let sym = buf[(x, y)].symbol();
+                    if skip > 0 {
+                        skip -= 1;
+                        continue;
+                    }
+                    skip = (UnicodeWidthStr::width(sym) as u16).saturating_sub(1);
+                    cells.push((x, sym));
+                }
                 let start = if y == cursor.0 { cursor.1 } else { 0 };
                 for s in start..cells.len() {
-                    let fits = name.chars().enumerate().all(|(k, ch)| {
-                        cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch))
-                    });
+                    let fits = want
+                        .iter()
+                        .enumerate()
+                        .all(|(k, g)| cells.get(s + k).is_some_and(|(_, sym)| sym == g.as_str()));
                     if fits && (s == 0 || cells[s - 1].1 == " ") {
                         let x = cells[s].0.saturating_sub(3).max(area.x);
                         hit = Some(Rect::new(x, y, cells[s].0 + len as u16 + 1 - x, 1));
-                        cursor = (y, s + len);
+                        cursor = (y, s + want.len());
                         break 'rows;
                     }
                 }
@@ -1574,6 +1586,13 @@ impl App {
                 view.pane
                     .transcript
                     .begin(&label, &model, system.as_deref(), &user);
+                // A new attempt starts its live line over.
+                if let Attack::Running { since, .. } = view.attack {
+                    view.attack = Attack::Running {
+                        since,
+                        progress: Progress::default(),
+                    };
+                }
                 return;
             }
             MemberEv::Retrying(note) => {
@@ -1581,7 +1600,16 @@ impl App {
                 view.pane.retry = Some(note);
                 return;
             }
-            MemberEv::Fallback(_) | MemberEv::Repairing => return,
+            MemberEv::Fallback(_) => {
+                if let Attack::Running { since, .. } = view.attack {
+                    view.attack = Attack::Running {
+                        since,
+                        progress: Progress::default(),
+                    };
+                }
+                return;
+            }
+            MemberEv::Repairing => return,
             MemberEv::Text(text) => {
                 view.pane.retry = None;
                 view.pane.transcript.answer(&text);
@@ -5951,6 +5979,46 @@ mod review_tests {
         assert!(rows.len() > 1, "wide path wraps: {}", rows.len());
         for row in &rows {
             assert!(row.width() <= 24, "row too wide: {}", row.width());
+        }
+    }
+
+    #[test]
+    fn chips_with_wide_character_names_are_found_with_their_full_width() {
+        use crate::{config::Member, files::{OutputDir, SavedFile, SavedRun}};
+        let nicks = ["日本語", "bee🐝", "plain"];
+        let members: Vec<Member> = nicks
+            .iter()
+            .map(|n| Member { nick: (*n).into(), model: format!("~v/{n}") })
+            .collect();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), members, tx);
+        let file = |n: &str| SavedFile { text: "# P\n\nbody".into(), path: format!("/tmp/x/a-{n}.prd.md").into() };
+        app.load(&SavedRun {
+            dir: OutputDir { path: "/tmp/x".into(), name: "x".into() },
+            idea: "idea".into(),
+            plans: nicks.iter().map(|n| Some(file(n))).collect(),
+            ultimate: None,
+            v2: None,
+            findings: None,
+            idea_guessed: false,
+            costs: None,
+        });
+        let area = Rect::new(0, 0, 120, 40);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        let at = app.fx_targets(area, &buf);
+        for i in 0..3 {
+            let chip = at.chips[i].unwrap_or_else(|| panic!("chip {i} not found"));
+            let name = app.tab_label(i).0;
+            let name = name.split_once(' ').map_or(name.as_str(), |(_, n)| n).to_owned();
+            let w = UnicodeWidthStr::width(name.as_str()) as u16;
+            // The chip reaches one cell past the last cell of the name.
+            let last = (chip.x..chip.right())
+                .rev()
+                .find(|x| buf[(*x, chip.y)].symbol() != " ")
+                .unwrap();
+            assert!(chip.right() >= last + 1, "{name}: {chip:?}");
+            assert!(chip.width >= w + 1, "{name}: {chip:?} width {w}");
         }
     }
 }
