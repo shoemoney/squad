@@ -438,7 +438,7 @@ async fn combine_and_blow_it_up_carry_the_pack_and_not_in_code_is_checked_agains
         std::fs::read_to_string(&final_file).unwrap().trim(),
         v2_text.trim()
     );
-    // NOT IN CODE: the absent symbol stays; the present one and the bogus code quote are dropped.
+    // NOT IN CODE: the absent symbol stays; the present one is dropped; a bogus code quote loses only its Code field.
     assert!(
         findings.text.contains("The lock does not exist"),
         "{}",
@@ -451,8 +451,8 @@ async fn combine_and_blow_it_up_carry_the_pack_and_not_in_code_is_checked_agains
         "{dropped}"
     );
     assert!(
-        dropped.contains("code quote not found in the pack"),
-        "{dropped}"
+        !dropped.contains("code quote not found in the pack"),
+        "a bad Code field drops the field, not the finding: {dropped}"
     );
     // Attackers and the ruling both carry the pack, cached.
     let bodies = server.chat_bodies();

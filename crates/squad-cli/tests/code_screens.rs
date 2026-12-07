@@ -87,6 +87,17 @@ fn screen(app: &mut App, width: u16, height: u16) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+/// Let the repo read on its worker thread finish: tick until the "Reading the repo" line is gone.
+fn settle(app: &mut App) {
+    for _ in 0..400 {
+        if !screen(app, 100, 30).contains("Reading the repo\u{2026}") {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        app.update(Msg::Tick);
+    }
+    panic!("the repo read never finished");
+}
 fn clean(text: &str, ctx: &str) {
     assert!(!text.contains('—'), "{ctx}: em dash\n{text}");
     assert!(!text.contains('\u{fe0f}'), "{ctx}: FE0F\n{text}");
@@ -119,6 +130,7 @@ fn code_review_opens_on_the_repo_and_shows_what_reading_it_means_at_both_sizes()
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
     assert_eq!((app.screen.clone(), app.mode), (Screen::Repo, Mode::Review));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
@@ -146,6 +158,7 @@ fn the_left_out_files_are_listed_with_their_reasons() {
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
     app.update(key(KeyCode::Char('s')));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
@@ -171,6 +184,7 @@ fn change_folder_completes_folders_as_you_type_and_reads_the_one_you_pick() {
     repo_in(tmp.path(), "alpine-repo");
     let (mut app, _rx) = app_in(&alpha, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
     app.update(key(KeyCode::Char('2')));
     app.update(ctrl('u'));
     type_text(&mut app, &format!("{}/alp", tmp.path().display()));
@@ -183,7 +197,9 @@ fn change_folder_completes_folders_as_you_type_and_reads_the_one_you_pick() {
     type_text(&mut app, "i");
     app.update(key(KeyCode::Tab));
     assert!(screen(&mut app, 100, 30).contains("alpine-repo/"));
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("Repository  alpine-repo"), "{text}");
     assert!(text.contains("Read this repo (recommended)"));
@@ -198,7 +214,9 @@ fn change_folder_completes_folders_as_you_type_and_reads_the_one_you_pick() {
     app.update(key(KeyCode::Char('2')));
     app.update(ctrl('u'));
     type_text(&mut app, &empty.display().to_string());
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("no text files to read"), "{text}");
 }
@@ -209,7 +227,10 @@ fn reading_the_repo_for_a_review_asks_the_engine_for_a_price() {
     let root = repo_in(tmp.path(), "demo");
     let (mut app, mut rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
         panic!("a code job")
     };
@@ -224,6 +245,7 @@ fn reading_the_repo_for_a_review_asks_the_engine_for_a_price() {
     assert_eq!(app.screen, Screen::Repo);
     // Back leaves for the menu.
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
     assert_eq!(app.screen, Screen::Menu);
 }
 
@@ -238,7 +260,9 @@ fn plan_a_new_feature_takes_the_repo_then_the_feature_text() {
         (Screen::Repo, Mode::Feature)
     );
     assert!(screen(&mut app, 100, 30).contains("Plan a New Feature"));
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     assert_eq!(app.screen, Screen::Idea);
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
@@ -250,12 +274,16 @@ fn plan_a_new_feature_takes_the_repo_then_the_feature_text() {
         );
         clean(&text, "feature box");
     }
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     assert!(rx.try_recv().is_err(), "an empty feature sends nothing");
     type_text(&mut app, "  add a web front end ");
     app.update(key_with(KeyCode::Enter, KeyModifiers::SHIFT));
     type_text(&mut app, "with login");
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
         panic!("a code job")
     };
@@ -290,7 +318,9 @@ fn an_earlier_code_review_can_be_included_but_only_when_asked() {
     app.update(key(KeyCode::Char('2')));
     app.update(ctrl('u'));
     type_text(&mut app, &root.display().to_string());
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     app.update(key(KeyCode::Char('1')));
     assert_eq!(app.screen, Screen::Idea);
     let text = screen(&mut app, 100, 30);
@@ -301,7 +331,9 @@ fn an_earlier_code_review_can_be_included_but_only_when_asked() {
     app.update(ctrl('r'));
     assert!(screen(&mut app, 100, 30).contains("[x] Ctrl+R"));
     type_text(&mut app, "dark mode");
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
         panic!()
     };
@@ -314,7 +346,9 @@ fn the_feature_box_hint_rotates_and_holds_still_when_motion_is_off() {
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, moving_look());
     app.update(key(KeyCode::Char('2')));
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     app.set_clock(std::time::Duration::from_millis(2000));
     let first = screen(&mut app, 120, 32);
     app.set_clock(std::time::Duration::from_millis(6000));
@@ -349,7 +383,10 @@ fn the_fit_screen_lists_who_is_too_small_and_each_choice_does_what_it_says() {
     let go = |swap: bool| {
         let (mut app, mut rx) = app_in(&root, Look::plain());
         app.update(key(KeyCode::Char('3')));
+        settle(&mut app);
+        settle(&mut app);
         app.update(key(KeyCode::Enter));
+        settle(&mut app);
         let _ = rx.try_recv();
         app.update(Msg::Engine(Ev::Fit(report(Kind::Members, swap))));
         (app, rx)
@@ -382,13 +419,16 @@ fn the_fit_screen_lists_who_is_too_small_and_each_choice_does_what_it_says() {
     // Paths are typed with type-ahead from the repo.
     let (mut app, mut rx) = go(true);
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
     type_text(&mut app, "s");
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("src/"), "{text}");
     app.update(key(KeyCode::Tab));
     type_text(&mut app, ", READ");
     app.update(key(KeyCode::Tab));
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let Ok(Cmd::FitPaths(paths)) = rx.try_recv() else {
         panic!("paths")
     };
@@ -432,7 +472,10 @@ fn yolo_takes_the_swap_by_itself_and_stops_when_there_is_none() {
     let (mut app, mut rx) = app_in(&root, Look::plain());
     app.set_yolo(true, None, 150.0);
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Fit(report(Kind::Members, true))));
     assert!(
@@ -455,7 +498,10 @@ fn the_price_screen_names_the_pack_and_what_caching_changes() {
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
     app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     app.update(Msg::Engine(Ev::QuoteNote(vec![
         "Code pack: 5 files, 8 lines, about 400 tokens; read by 6 calls in this step, sent first so it can be cached.".into(),
         "With caching, likely $0.0100 instead of $0.0200 (a model that reads the pack again is billed at its cache-read price).".into(),
@@ -525,7 +571,9 @@ fn saved_code_runs_are_tagged_and_reopen_with_their_mode() {
         );
         clean(&text, "picker");
     }
+    settle(&mut app);
     app.update(key(KeyCode::Enter));
+    settle(&mut app);
     assert_eq!(app.mode, Mode::Review);
     let text = screen(&mut app, 100, 30);
     assert!(text.contains("Code Review of demo"), "{text}");
@@ -592,5 +640,115 @@ fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
         "{} failures, first: {:?}",
         broken.len(),
         &broken[..broken.len().min(12)]
+    );
+}
+
+#[test]
+fn the_repo_read_shows_its_progress_and_escape_stops_it_without_leaving_the_screen() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Reading the repo\u{2026}"), "{text}");
+    assert!(text.contains("Esc"), "{text}");
+    app.update(key(KeyCode::Esc));
+    assert_eq!(
+        app.screen,
+        Screen::Repo,
+        "Esc stops the read, it does not leave"
+    );
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        !text.contains("Reading the repo\u{2026}") && text.contains("cancelled"),
+        "{text}"
+    );
+    // A second Esc goes back.
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Menu);
+}
+
+#[test]
+fn secrets_left_out_are_listed_as_possible_secrets_and_never_shown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    std::fs::write(root.join(".env.local"), "TOKEN=hunter2\n").unwrap();
+    let key_text = format!(
+        "const K: &str = \"{}\";\n",
+        ["AKIA", "IOSFODNN7EXAMPLE"].concat()
+    );
+    std::fs::write(root.join("src/keys.rs"), key_text).unwrap();
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    app.update(key(KeyCode::Char('s')));
+    let text = screen(&mut app, 120, 40);
+    assert!(
+        text.contains(".env.local") && text.contains("possible secret (file name)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("src/keys.rs") && text.contains("possible secret (AWS access key)"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("hunter2") && !text.contains("IOSFODNN7EXAMPLE"),
+        "{text}"
+    );
+}
+
+#[test]
+fn yolo_stops_when_the_same_fit_screen_comes_back_after_a_swap() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(&root, Look::plain());
+    app.set_yolo(true, None, 150.0);
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    settle(&mut app);
+    app.update(key(KeyCode::Enter));
+    settle(&mut app);
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Fit(report(Kind::Members, true))));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::FitSwap)));
+    app.update(Msg::Engine(Ev::Fit(report(Kind::Members, true))));
+    assert!(rx.try_recv().is_err(), "no second swap command in a loop");
+    assert_eq!(app.screen, Screen::Fit);
+    assert!(
+        app.notice
+            .as_deref()
+            .is_some_and(|n| n.contains("YOLO stopped") && n.contains("twice")),
+        "{:?}",
+        app.notice
+    );
+}
+
+#[test]
+fn a_free_code_run_writes_its_code_info_to_run_json_when_the_folder_is_made() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    settle(&mut app);
+    app.update(Msg::Engine(Ev::Pack(squad::engine::PackInfo {
+        mode: Mode::Review,
+        name: "demo".into(),
+        repo: root.clone(),
+        files: 3,
+        skipped: 1,
+        lines: 9,
+        tokens: 500,
+        bytes: 100,
+        hash: "abc".into(),
+    })));
+    let folder = tmp.path().join("run");
+    std::fs::create_dir_all(&folder).unwrap();
+    app.update(Msg::Engine(Ev::Started {
+        folder: folder.clone(),
+    }));
+    let info = files::read_code_info(&folder).expect("run.json holds the code info at spend 0");
+    assert_eq!(
+        (info.mode.as_str(), info.pack_sha256.as_str()),
+        ("review", "abc")
     );
 }

@@ -7,7 +7,10 @@ use sha2::{Digest, Sha256};
 use std::{
     path::{Path, PathBuf},
     process::Command,
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 /// More files than this is a home folder, not a repository.
@@ -17,6 +20,10 @@ pub const MAX_FILES: usize = 20_000;
 pub const MAX_FILE_BYTES: u64 = 200 * 1024;
 /// Source and test files may be larger: a code review must read the biggest files, which are often the core.
 pub const MAX_SOURCE_BYTES: u64 = 1024 * 1024;
+
+/// The most source one pack holds: a little above the largest model window in the catalog, so a
+/// bigger repo is cut here (with the rest listed as skipped) instead of filling memory.
+pub const MAX_PACK_BYTES: u64 = 6 * 1024 * 1024;
 
 /// What goes into the pack beyond the default.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,6 +81,7 @@ pub struct Pack {
     /// An upper bound of the pack's prompt tokens (the same bound every price uses).
     pub tokens: u64,
     checked: OnceLock<String>,
+    code_checked: OnceLock<String>,
 }
 
 impl Pack {
@@ -93,10 +101,59 @@ impl Pack {
             crate::prompts::normalize_for_check(&plain.join("\n"))
         })
     }
+    /// Only the numbered code lines (no file headers, no preamble), normalised for a word search.
+    fn code_only(&self) -> &str {
+        self.code_checked.get_or_init(|| {
+            let plain: Vec<&str> = self
+                .text
+                .lines()
+                .filter(|l| strip_number(l).len() != l.len())
+                .map(strip_number)
+                .collect();
+            crate::prompts::normalize_for_check(&plain.join("\n"))
+        })
+    }
     /// True when `term` (a path, a symbol, a snippet) is somewhere in the pack.
     pub fn contains(&self, term: &str) -> bool {
         let term = crate::prompts::normalize_for_check(term);
         !term.is_empty() && self.checked().contains(&term)
+    }
+    /// True when a NOT IN CODE `term` (a path, `path:line`, a qualified symbol) is in the pack: a path
+    /// is looked up in the file list, a symbol by its last segment as a whole word.
+    pub fn mentions(&self, term: &str) -> bool {
+        let term = term.trim().trim_matches(['`', '"', '\'']);
+        let term = strip_line_suffix(term);
+        if term.is_empty() {
+            return false;
+        }
+        let path = term.trim_start_matches("./");
+        let path_like = path.contains('/')
+            || path
+                .rsplit_once('.')
+                .is_some_and(|(stem, ext)| !stem.is_empty() && is_file_ext(ext));
+        if path_like {
+            let dir = path.trim_end_matches('/');
+            return self.files.iter().any(|f| {
+                f.path == dir
+                    || f.path.ends_with(&format!("/{dir}"))
+                    || f.path.starts_with(&format!("{dir}/"))
+            });
+        }
+        let last = term
+            .rsplit([':', '.', '#', '/', '(', ')', ' '])
+            .find(|s| !s.is_empty())
+            .unwrap_or(term);
+        let last = crate::prompts::normalize_for_check(last);
+        if last.is_empty() {
+            return false;
+        }
+        let hay = self.code_only();
+        let is_word = |c: char| c.is_alphanumeric() || c == '_';
+        hay.match_indices(&last).any(|(i, m)| {
+            let before = hay[..i].chars().next_back();
+            let after = hay[i + m.len()..].chars().next();
+            !before.is_some_and(is_word) && !after.is_some_and(is_word)
+        })
     }
     /// Skip reasons with how many files each covers, most common first.
     pub fn skip_summary(&self) -> Vec<(String, usize)> {
@@ -136,7 +193,7 @@ impl Pack {
             i += 1;
         }
         let hash = sha_hex(&text);
-        let tokens = crate::money::input_tokens(text.chars().count());
+        let tokens = crate::money::pack_tokens(text.chars().count(), text.lines().count());
         Self {
             name: name.to_owned(),
             root: root.to_path_buf(),
@@ -147,8 +204,32 @@ impl Pack {
             bytes: 0,
             tokens,
             checked: OnceLock::new(),
+            code_checked: OnceLock::new(),
         }
     }
+}
+
+/// `path:12` or `path:12-40` without the line suffix.
+fn strip_line_suffix(term: &str) -> &str {
+    if let Some((head, tail)) = term.rsplit_once(':') {
+        let ok = !tail.is_empty()
+            && tail
+                .split('-')
+                .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if ok {
+            return head;
+        }
+    }
+    term
+}
+
+/// A file extension (not a method name): short and alphanumeric, and a known code or data kind.
+fn is_file_ext(ext: &str) -> bool {
+    const EXTRA: &[&str] = &[
+        "md", "toml", "json", "yml", "yaml", "txt", "lock", "cfg", "ini", "xml", "gradle",
+    ];
+    let e = ext.to_lowercase();
+    EXTRA.contains(&e.as_str()) || (is_code(&format!("x.{e}")) && e.len() > 1)
 }
 
 fn parse_header(line: &str) -> Option<(String, usize)> {
@@ -347,6 +428,9 @@ fn path_reason(path: &str) -> Option<String> {
         }
     }
     let name = path.rsplit('/').next().unwrap_or(path);
+    if secret_name(name) {
+        return Some("possible secret (file name)".to_owned());
+    }
     if LOCKFILES.contains(&name) || name.ends_with(".lock") {
         return Some("lockfile (generated)".to_owned());
     }
@@ -356,6 +440,115 @@ fn path_reason(path: &str) -> Option<String> {
     }
     let ext = lower.rsplit_once('.').map(|(_, e)| e)?;
     extension_reason(ext).map(|why| format!("{why} ({ext})"))
+}
+
+/// File names that usually hold credentials. Never read, never sent.
+fn secret_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    if lower == ".env" || lower.starts_with(".env.") {
+        return !matches!(
+            lower.as_str(),
+            ".env.example" | ".env.sample" | ".env.template" | ".env.dist"
+        );
+    }
+    const EXACT: &[&str] = &[
+        ".npmrc",
+        ".netrc",
+        ".pgpass",
+        ".htpasswd",
+        ".git-credentials",
+        ".pypirc",
+        "credentials",
+        "secrets.json",
+        "secrets.yml",
+        "secrets.yaml",
+        "service-account.json",
+        "authorized_keys",
+    ];
+    if EXACT.contains(&lower.as_str()) {
+        return true;
+    }
+    if lower.starts_with("id_rsa")
+        || lower.starts_with("id_dsa")
+        || lower.starts_with("id_ecdsa")
+        || lower.starts_with("id_ed25519")
+    {
+        return !lower.ends_with(".pub");
+    }
+    if lower.starts_with("credentials.") && lower.ends_with(".json") {
+        return true;
+    }
+    const EXT: &[&str] = &[
+        ".pem",
+        ".key",
+        ".p12",
+        ".pfx",
+        ".jks",
+        ".keystore",
+        ".ppk",
+        ".asc",
+        ".gpg",
+    ];
+    EXT.iter().any(|e| lower.ends_with(e))
+}
+
+/// The first secret pattern found in a file's text, by kind (never the secret itself).
+pub fn secret_in(text: &str) -> Option<&'static str> {
+    if text.lines().any(|l| {
+        let l = l.trim();
+        l.starts_with("-----BEGIN ") && l.ends_with("PRIVATE KEY-----")
+    }) {
+        return Some("private key block");
+    }
+    for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-')) {
+        let n = token.len();
+        let tail_ok = |t: &str, min: usize| {
+            t.len() >= min
+                && t.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        };
+        if (token.starts_with("AKIA") || token.starts_with("ASIA"))
+            && n == 20
+            && token[4..]
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        {
+            return Some("AWS access key");
+        }
+        if let Some(t) = token.strip_prefix("sk-or-") {
+            if tail_ok(t, 16) {
+                return Some("OpenRouter key");
+            }
+        } else if let Some(t) = token.strip_prefix("sk-ant-") {
+            if tail_ok(t, 16) {
+                return Some("Anthropic key");
+            }
+        } else if token.strip_prefix("sk-").is_some_and(|t| tail_ok(t, 32)) {
+            return Some("API key (sk-)");
+        }
+        for p in ["ghp_", "gho_", "ghu_", "ghs_", "ghr_"] {
+            if token.strip_prefix(p).is_some_and(|t| tail_ok(t, 30)) {
+                return Some("GitHub token");
+            }
+        }
+        if token
+            .strip_prefix("github_pat_")
+            .is_some_and(|t| tail_ok(t, 30))
+        {
+            return Some("GitHub token");
+        }
+        if token.starts_with("xox")
+            && token.len() > 12
+            && token[3..4].chars().all(|c| "bapors".contains(c))
+            && token[4..].starts_with('-')
+        {
+            return Some("Slack token");
+        }
+        if token.starts_with("AIza") && n == 39 {
+            return Some("Google API key");
+        }
+    }
+    None
 }
 
 /// Candidate files, repo-relative with `/`, from git when the folder is a repo.
@@ -597,10 +790,20 @@ fn under_only(path: &str, only: &[String]) -> bool {
 
 /// Read the repository and build its pack.
 pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
+    build_cancellable(root, opts, &AtomicBool::new(false))
+}
+
+/// [`build`] that stops with an error as soon as `cancel` is set.
+pub fn build_cancellable(
+    root: &Path,
+    opts: &PackOptions,
+    cancel: &AtomicBool,
+) -> Result<Pack, String> {
     let root = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
     if !root.is_dir() {
         return Err(format!("{} is not a folder.", root.display()));
     }
+    let canon_root = root.canonicalize().unwrap_or_else(|_| root.clone());
     let name = root
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -614,7 +817,14 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
     }
     let mut kept: Vec<(Class, String, String, u64)> = Vec::new(); // class, path, text, bytes
     let mut skipped: Vec<Skipped> = Vec::new();
+    // README and manifests first, tests last: the size cap cuts the least useful files.
+    let mut candidates = candidates;
+    candidates.sort_by(|a, b| classify(a).cmp(&classify(b)).then_with(|| a.cmp(b)));
+    let mut total_read: u64 = 0;
     for path in candidates {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Reading the repo was cancelled.".to_owned());
+        }
         let skip = |why: String| Skipped {
             path: path.clone(),
             why,
@@ -633,10 +843,21 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             continue;
         }
         let full = root.join(&path);
-        let Ok(meta) = std::fs::metadata(&full) else {
-            skipped.push(skip("not on disk (deleted or a broken link)".to_owned()));
+        let Ok(meta) = std::fs::symlink_metadata(&full) else {
+            skipped.push(skip("not on disk (deleted)".to_owned()));
             continue;
         };
+        if meta.file_type().is_symlink() {
+            skipped.push(skip("symbolic link (never followed)".to_owned()));
+            continue;
+        }
+        match full.canonicalize() {
+            Ok(real) if real.starts_with(&canon_root) => {}
+            _ => {
+                skipped.push(skip("resolves outside the repository".to_owned()));
+                continue;
+            }
+        }
         if !meta.is_file() {
             skipped.push(skip("not a regular file".to_owned()));
             continue;
@@ -648,6 +869,13 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
         };
         if meta.len() > limit {
             skipped.push(skip(format!("{label} ({})", fmt_bytes(meta.len()))));
+            continue;
+        }
+        if total_read + meta.len() > MAX_PACK_BYTES {
+            skipped.push(skip(format!(
+                "pack size limit reached ({} of code is the most Squad reads)",
+                fmt_bytes(MAX_PACK_BYTES)
+            )));
             continue;
         }
         let Ok(bytes) = std::fs::read(&full) else {
@@ -666,6 +894,10 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             skipped.push(skip("not UTF-8 text".to_owned()));
             continue;
         };
+        if let Some(kind) = secret_in(&text) {
+            skipped.push(skip(format!("possible secret ({kind})")));
+            continue;
+        }
         let longest = text.lines().map(str::len).max().unwrap_or(0);
         if longest > 10_000
             || (text.len() > 5_000 && text.len() / text.lines().count().max(1) > 300)
@@ -673,6 +905,7 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             skipped.push(skip("minified or generated (very long lines)".to_owned()));
             continue;
         }
+        total_read += meta.len();
         kept.push((class, path, text, meta.len()));
     }
     if kept.is_empty() {
@@ -709,7 +942,7 @@ Each file starts with a header line `=== path (N lines) ===`, and every line aft
 Cite code as `path:line` using those numbers, and quote it exactly as it appears after the `| `.\n\n{body}",
         files.len()
     );
-    let tokens = crate::money::input_tokens(text.chars().count());
+    let tokens = crate::money::pack_tokens(text.chars().count(), text.lines().count());
     Ok(Pack {
         name,
         root,
@@ -720,6 +953,7 @@ Cite code as `path:line` using those numbers, and quote it exactly as it appears
         bytes: total_bytes,
         tokens,
         checked: OnceLock::new(),
+        code_checked: OnceLock::new(),
     })
 }
 
@@ -948,7 +1182,7 @@ mod tests {
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
         assert_eq!(
             pack.tokens,
-            crate::money::input_tokens(pack.text.chars().count())
+            crate::money::pack_tokens(pack.text.chars().count(), pack.text.lines().count())
         );
         assert!(pack.tokens > 64);
         assert_eq!(fmt_tokens(820), "820");
@@ -1116,5 +1350,255 @@ mod tests {
         assert!(glob("file?.rs", "file1.rs"));
         assert!(glob("[a-c]x", "bx"));
         assert!(!glob("[!a-c]x", "bx"));
+    }
+
+    fn git_init(r: &Path) -> bool {
+        let run = |args: &[&str]| {
+            Command::new("git")
+                .arg("-C")
+                .arg(r)
+                .args(args)
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        };
+        run(&["init", "-q"])
+            && run(&["config", "user.email", "t@t"])
+            && run(&["config", "user.name", "t"])
+    }
+
+    fn kept_paths(pack: &Pack) -> Vec<&str> {
+        pack.files.iter().map(|f| f.path.as_str()).collect()
+    }
+
+    const OUTSIDE_SECRET: &str = "OUTSIDE-FILE-CONTENT-MUST-NOT-LEAK";
+
+    #[cfg(unix)]
+    #[test]
+    fn a_tracked_symlink_to_a_file_outside_the_repo_never_enters_the_pack() {
+        let outer = tempfile::tempdir().unwrap();
+        write(outer.path(), "creds", OUTSIDE_SECRET);
+        write(outer.path(), "dir/inside.rs", "fn leaked() {}\n");
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/lib.rs", "pub fn run() {}\n");
+        write(r, "real.rs", "fn real() {}\n");
+        std::os::unix::fs::symlink(outer.path().join("creds"), r.join("config")).unwrap();
+        std::os::unix::fs::symlink(outer.path().join("dir"), r.join("linked")).unwrap();
+        // A link to a file inside the repo is a link too: never followed.
+        std::os::unix::fs::symlink(r.join("real.rs"), r.join("alias.rs")).unwrap();
+        if !git_init(r) {
+            return;
+        }
+        let add = Command::new("git")
+            .arg("-C")
+            .arg(r)
+            .args(["add", "-A"])
+            .output()
+            .unwrap();
+        assert!(add.status.success());
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(!pack.text.contains(OUTSIDE_SECRET));
+        assert!(!pack.text.contains("leaked"));
+        let kept = kept_paths(&pack);
+        for bad in ["config", "linked", "linked/inside.rs", "alias.rs"] {
+            assert!(!kept.contains(&bad), "{bad} was packed: {kept:?}");
+        }
+        assert!(kept.contains(&"real.rs") && kept.contains(&"src/lib.rs"));
+        assert!(why(&pack, "config").contains("symbolic link"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_folder_and_a_file_under_one_are_not_read_in_the_walk_either() {
+        let outer = tempfile::tempdir().unwrap();
+        write(outer.path(), "d/secret.rs", "fn leaked() {}\n");
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "a.rs", "fn a() {}\n");
+        std::os::unix::fs::symlink(outer.path().join("d"), r.join("sub")).unwrap();
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(!pack.text.contains("leaked"));
+        assert_eq!(kept_paths(&pack), ["a.rs"]);
+    }
+
+    #[test]
+    fn secret_files_are_skipped_by_name_and_say_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/lib.rs", "pub fn run() {}\n");
+        for name in [
+            ".env",
+            ".env.local",
+            ".env.production",
+            "id_rsa",
+            "id_ed25519",
+            "deploy/key.pem",
+            "a.key",
+            "a.p12",
+            "credentials.json",
+            ".npmrc",
+            ".netrc",
+        ] {
+            write(r, name, "VALUE=hunter2-should-not-leak\n");
+        }
+        for name in [".env.example", ".env.sample", ".env.template", "id_rsa.pub"] {
+            write(r, name, "VALUE=placeholder\n");
+        }
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(!pack.text.contains("hunter2"));
+        for name in [
+            ".env",
+            ".env.local",
+            ".env.production",
+            "id_rsa",
+            "id_ed25519",
+            "deploy/key.pem",
+            "a.key",
+            "a.p12",
+            "credentials.json",
+            ".npmrc",
+            ".netrc",
+        ] {
+            assert!(
+                why(&pack, name).starts_with("possible secret"),
+                "{name}: {}",
+                why(&pack, name)
+            );
+        }
+        let kept = kept_paths(&pack);
+        for name in [".env.example", ".env.sample", ".env.template", "id_rsa.pub"] {
+            assert!(kept.contains(&name), "{name} should stay: {kept:?}");
+        }
+        assert!(
+            pack.skip_summary()
+                .iter()
+                .any(|(k, _)| k == "possible secret")
+        );
+    }
+
+    #[test]
+    fn an_untracked_env_local_in_git_is_still_left_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/lib.rs", "pub fn run() {}\n");
+        write(r, ".env.local", "TOKEN=hunter2\n");
+        if !git_init(r) {
+            return;
+        }
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(!pack.text.contains("hunter2"));
+        assert!(why(&pack, ".env.local").starts_with("possible secret"));
+    }
+
+    #[test]
+    fn a_private_key_block_or_a_token_inside_source_skips_the_whole_file_and_never_prints_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "ok.rs", "fn ok() {}\n");
+        let pem = format!(
+            "-----BEGIN {} PRIVATE KEY-----\nMIIEvQIBADANBgkq\n-----END {} PRIVATE KEY-----\n",
+            "RSA", "RSA"
+        );
+        write(r, "notes.txt", &pem);
+        let aws = format!(
+            "const K: &str = \"{}\";\n",
+            ["AKIA", "IOSFODNN7EXAMPLE"].concat()
+        );
+        write(r, "aws.rs", &aws);
+        let or = format!(
+            "const K: &str = \"{}\";\n",
+            ["sk-or-", "v1-0123456789abcdef0123456789abcdef"].concat()
+        );
+        write(r, "or.rs", &or);
+        let gh = format!(
+            "// {}\n",
+            ["ghp_", "0123456789abcdefghijklmnopqrstuvwxyzAB"].concat()
+        );
+        write(r, "gh.rs", &gh);
+        let pat = format!(
+            "// {}\n",
+            ["github_pat_", "11ABCDEFG0123456789_abcdefghijklmnop"].concat()
+        );
+        write(r, "pat.rs", &pat);
+        let slack = format!("// {}\n", ["xoxb", "-123456789012-abcdefghij"].concat());
+        write(r, "slack.rs", &slack);
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert_eq!(kept_paths(&pack), ["ok.rs"]);
+        for (name, kind) in [
+            ("notes.txt", "private key block"),
+            ("aws.rs", "AWS access key"),
+            ("or.rs", "OpenRouter key"),
+            ("gh.rs", "GitHub token"),
+            ("pat.rs", "GitHub token"),
+            ("slack.rs", "Slack token"),
+        ] {
+            assert_eq!(why(&pack, name), format!("possible secret ({kind})"));
+        }
+        // The report and the pack never hold a secret.
+        let all = format!("{}{}", pack.text, pack.skipped_report());
+        for secret in [
+            "IOSFODNN7EXAMPLE",
+            "0123456789abcdef",
+            "MIIEvQ",
+            "ghp_",
+            "github_pat_",
+            "xoxb",
+        ] {
+            assert!(!all.contains(secret), "{secret} leaked");
+        }
+        // Ordinary code is not mistaken for a secret.
+        assert_eq!(
+            secret_in("let task_id = \"sk-learn\"; // ask-me-later"),
+            None
+        );
+    }
+
+    #[test]
+    fn the_token_bound_covers_a_pessimistic_count_for_realistic_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut code = String::new();
+        for i in 0..400 {
+            code.push_str(&format!(
+                "fn f{i}() {{\n    if x {{\n        y();\n    }}\n}}\n"
+            ));
+        }
+        write(dir.path(), "src/lib.rs", &code);
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        let pessimistic = (pack.chars() as f64 / 2.5).ceil() as u64;
+        assert!(
+            pack.tokens >= pessimistic,
+            "{} < {pessimistic}",
+            pack.tokens
+        );
+        assert!(pack.tokens > crate::money::input_tokens(pack.chars()));
+    }
+
+    #[test]
+    fn a_cancelled_read_stops_and_a_huge_repo_is_cut_at_the_size_cap_with_a_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "README.md", "# keep me\n");
+        for i in 0..10 {
+            // About 900 KB each: ten of them pass the cap of six MB.
+            write(
+                r,
+                &format!("src/big{i}.rs"),
+                &"let value = 12345;\n".repeat(47_000),
+            );
+        }
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(pack.bytes <= MAX_PACK_BYTES, "{}", pack.bytes);
+        assert!(kept_paths(&pack).contains(&"README.md"));
+        assert!(
+            pack.skipped
+                .iter()
+                .any(|s| s.why.starts_with("pack size limit reached")),
+            "{:?}",
+            pack.skipped
+        );
+        let stop = AtomicBool::new(true);
+        let err = build_cancellable(r, &PackOptions::default(), &stop).unwrap_err();
+        assert!(err.contains("cancelled"));
     }
 }

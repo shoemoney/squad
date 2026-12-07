@@ -8,6 +8,17 @@ All notable changes to Squad will be documented in this file, following
 
 - **Code packs read big code files.** Source and test files up to 1 MB are read (docs and data stay capped at 200 KB), so a review never skips the app's largest file, which is often its core.
 
+### Code modes: review fixes (security first)
+
+- **Security: no symlinks, nothing outside the repo.** The code pack uses `symlink_metadata`, skips every symbolic link ("symbolic link (never followed)") and requires each file's canonical path to sit under the canonical repo root, so a tracked `config -> ~/.aws/credentials` or a symlinked folder is never read or sent.
+- **Security: secret filter.** Files named `.env` and `.env.*` (except `.env.example`, `.env.sample`, `.env.template`, `.env.dist`), `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*` (not `.pub`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.ppk`, `*.asc`, `*.gpg`, `credentials`, `credentials.*.json`, `secrets.json/yml/yaml`, `service-account.json`, `.npmrc`, `.netrc`, `.pgpass`, `.htpasswd`, `.git-credentials`, `.pypirc` and `authorized_keys` are left out as "possible secret (file name)". A content scan skips a file with a private key block, an AWS key (AKIA/ASIA), `sk-or-`, `sk-ant-` or `sk-` keys, GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`), Slack `xox*` tokens or a Google `AIza` key as "possible secret (kind)". The secret is never printed; the `s` list on the repo screen shows these entries.
+- **NOT IN CODE check**: a Missing `path:line`, a file path or a qualified symbol (`Type::method`, `module.func`) is checked against the file list or the symbol's last segment as a whole word in the code lines only, so a real finding is no longer dropped for `lock` matching `block`, and a present file is no longer called missing.
+- **Code quotes**: pack line numbers, fences with a language tag and `...` elisions are accepted; a Code quote that still does not match drops only that field, never the finding.
+- **Token bound**: packed code is bounded at `lines * 4 + chars / 2.5` for every price, quote and fit check (a test compares it with a pessimistic count on indented code).
+- **Big repos**: the repo screen reads on a worker thread and shows "Reading the repo..." with the elapsed time; Esc stops it. The pack holds at most 6 MB of code (README and manifests first, tests last); the rest is listed as skipped.
+- **YOLO fit loop**: the swap now applies to an attacker that used a fallback model, and the same fit screen twice in a row stops YOLO with a plain message.
+- **Free code runs reopen as code runs**: `run.json` with the mode and pack hash is written when the run folder is made, whatever the spend.
+
 ### Code Review and Plan a New Feature
 
 - **Two new modes on the start menu**: 🧩 Plan a New Feature (2) and 🔍 Code Review (3). The menu is now seven options: Plan My Idea, Plan a New Feature, Code Review, Start Debate (4), Custom debate (5), Open a saved plan or debate (6), Quit (7). The hint reads `1-7`, `--help` and the README are updated, and every test that named a menu number follows.

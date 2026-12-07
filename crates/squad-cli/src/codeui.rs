@@ -86,12 +86,21 @@ pub struct RepoView {
     pub mode: Mode,
     pub path: String,
     scan: Result<Pack, String>,
+    /// The folder is being read on a worker thread (so the screen keeps answering keys).
+    scanning: Option<Scanning>,
     focus: Focus,
     selected: usize,
     suggestions: Vec<String>,
     pick: Option<usize>,
     scroll: usize,
     before_edit: String,
+}
+
+#[derive(Debug)]
+struct Scanning {
+    started: std::time::Instant,
+    rx: std::sync::mpsc::Receiver<Result<Pack, String>>,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 pub const REPO_OPTIONS: [&str; 3] = ["Read this repo (recommended)", "Change folder", "← Back"];
@@ -104,6 +113,7 @@ impl RepoView {
             mode,
             path: root.display().to_string(),
             scan: Err(String::new()),
+            scanning: None,
             focus: Focus::Options,
             selected: 0,
             suggestions: Vec::new(),
@@ -116,10 +126,60 @@ impl RepoView {
     }
 
     /// Read the folder in the path box again.
+    /// The read runs on its own thread; [`RepoView::poll`] picks the result up.
     pub fn rescan(&mut self) {
+        use std::sync::{Arc, atomic::AtomicBool};
+        self.stop_scan();
         let typed = codepack::expand_home(self.path.trim());
-        self.scan = codepack::build(Path::new(&typed), &codepack::PackOptions::default());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let flag = cancel.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(codepack::build_cancellable(
+                Path::new(&typed),
+                &codepack::PackOptions::default(),
+                &flag,
+            ));
+        });
+        self.scan = Err(String::new());
+        self.scanning = Some(Scanning {
+            started: std::time::Instant::now(),
+            rx,
+            cancel,
+        });
         self.scroll = 0;
+    }
+
+    fn stop_scan(&mut self) {
+        if let Some(s) = self.scanning.take() {
+            s.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// True while the repository is still being read.
+    pub fn is_scanning(&self) -> bool {
+        self.scanning.is_some()
+    }
+
+    /// Take the finished read, if there is one. Returns true when the screen changed.
+    pub fn poll(&mut self) -> bool {
+        use std::sync::mpsc::TryRecvError;
+        let Some(s) = &self.scanning else {
+            return false;
+        };
+        match s.rx.try_recv() {
+            Ok(result) => {
+                self.scan = result;
+                self.scanning = None;
+                true
+            }
+            Err(TryRecvError::Empty) => false,
+            Err(TryRecvError::Disconnected) => {
+                self.scan = Err("Squad could not read the repository.".to_owned());
+                self.scanning = None;
+                true
+            }
+        }
     }
 
     pub fn pack(&self) -> Option<&Pack> {
@@ -164,6 +224,14 @@ impl RepoView {
 
     pub fn key(&mut self, key: KeyEvent) -> RepoAct {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        if self.scanning.is_some() && key.code == KeyCode::Esc && self.focus == Focus::Options {
+            self.stop_scan();
+            self.scan = Err(
+                "Reading the repo was cancelled. Choose Change folder to pick another, or press Esc again to go back."
+                    .to_owned(),
+            );
+            return RepoAct::None;
+        }
         match self.focus {
             Focus::Options => match key.code {
                 KeyCode::Up | KeyCode::Char('k') => {
@@ -276,6 +344,9 @@ impl RepoView {
 
     /// The footer hints for the state the screen is in.
     pub fn hints(&self) -> &'static [(&'static str, &'static str)] {
+        if self.scanning.is_some() && self.focus == Focus::Options {
+            return &[("Esc", "Stop reading"), ("2", "Change folder")];
+        }
         match self.focus {
             Focus::Options => &[
                 ("Enter", "Choose"),
@@ -341,7 +412,20 @@ impl RepoView {
         }
         y += 1;
         match &self.scan {
-            Err(message) if message.is_empty() => {}
+            Err(message) if message.is_empty() => {
+                if let Some(s) = &self.scanning {
+                    put(
+                        buf,
+                        body,
+                        y,
+                        &format!(
+                            "Reading the repo… {}s   (Esc stops)",
+                            s.started.elapsed().as_secs()
+                        ),
+                        theme.quiet_chrome(),
+                    );
+                }
+            }
             Err(message) => {
                 for row in wrap(message, usize::from(body.width.saturating_sub(2))) {
                     put(buf, body, y, &row, theme.warning());

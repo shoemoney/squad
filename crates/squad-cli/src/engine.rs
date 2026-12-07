@@ -147,8 +147,8 @@ pub(crate) struct CodeCtx {
     pub(crate) pack: Arc<Pack>,
     /// The pack text, shared by every call as its cached first block.
     pub(crate) text: Arc<String>,
-    /// The pack's length in characters (every price counts it).
-    pub(crate) chars: usize,
+    /// The pack's token upper bound (every price and fit check uses it).
+    pub(crate) tokens: u64,
     /// The one line that stands for the request in prompts: the feature, or what is reviewed.
     pub(crate) idea: String,
 }
@@ -766,7 +766,7 @@ impl Shared {
             hash: pack.hash.clone(),
         };
         let ctx = CodeCtx {
-            chars: pack.chars(),
+            tokens: pack.tokens,
             text: Arc::new(pack.text.clone()),
             pack: Arc::new(pack),
             job,
@@ -966,9 +966,8 @@ impl Shared {
         effort: &'static str,
     ) -> Result<CallPlan, String> {
         let ctx = self.ctx();
-        let pack_chars = ctx.as_ref().map_or(0, |c| c.chars);
-        let mut plan =
-            money::plan_call_packed(info, rest_chars + pack_chars, pack_chars, cap, effort)?;
+        let pack_tokens = ctx.as_ref().map_or(0, |c| c.tokens);
+        let mut plan = money::plan_call_packed(info, rest_chars, pack_tokens, cap, effort)?;
         plan.prefix = ctx.map(|c| c.text.clone());
         Ok(plan)
     }
@@ -991,8 +990,8 @@ impl Shared {
 
     /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
     fn needed_tokens(&self, rest_chars: usize) -> u64 {
-        let pack = self.ctx().map_or(0, |c| c.chars);
-        money::input_tokens(rest_chars + pack) + FIT_OUTPUT_TOKENS
+        let pack = self.ctx().map_or(0, |c| c.tokens);
+        money::input_tokens(rest_chars) + pack + FIT_OUTPUT_TOKENS
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
     pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
@@ -2099,7 +2098,8 @@ impl Shared {
             let mut member = member.clone();
             member.model = self.swapped(&member.model);
             if let Some(model) = self.used.lock().ok().and_then(|u| u.get(&index).cloned()) {
-                member.model = model;
+                // The fallback that wrote the PRD may itself be too small: a fit swap applies to it too.
+                member.model = self.swapped(&model);
             }
             if let Ok(info) = catalog.priced(&member.model)
                 && !self.fits(info, chars)

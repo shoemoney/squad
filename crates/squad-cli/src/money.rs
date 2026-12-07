@@ -57,6 +57,12 @@ pub fn input_tokens(chars: usize) -> u64 {
     chars as u64 / 3 + 64
 }
 
+/// Upper bound of prompt tokens for packed code: `{:>5}| ` prefixes and indentation tokenise at
+/// about 2.5 characters per token or worse, and every line costs a few tokens of its own.
+pub fn pack_tokens(chars: usize, lines: usize) -> u64 {
+    lines as u64 * 4 + chars as u64 * 2 / 5 + 64
+}
+
 /// Members write their PRDs (and attacks, and format repairs) at low reasoning effort.
 pub const MEMBER_EFFORT: &str = "low";
 /// The Squad Leader combines and rules at low effort too: the combine prompt makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking.
@@ -81,17 +87,17 @@ pub fn plan_call_capped(
     plan_call_packed(info, input_chars, 0, cap, effort)
 }
 
-/// [`plan_call_capped`] for a call whose input holds `pack_chars` characters of code pack
-/// (already counted in `input_chars`). The pack is marked for caching, and a cache write can
+/// [`plan_call_capped`] for a call whose input is `rest_chars` of prompt plus a code pack bounded at
+/// `pack_tokens` (see [`pack_tokens`]). The pack is marked for caching, and a cache write can
 /// cost more than a plain input token, so its tokens are bounded at the higher of the two.
 pub fn plan_call_packed(
     info: &ModelInfo,
-    input_chars: usize,
-    pack_chars: usize,
+    rest_chars: usize,
+    pack_tokens: u64,
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
-    let input = input_tokens(input_chars);
+    let input = input_tokens(rest_chars) + pack_tokens;
     let safety = 1024.max(info.context_length / 20);
     let available = info
         .context_length
@@ -112,11 +118,6 @@ pub fn plan_call_packed(
             info.id
         ));
     }
-    let pack_tokens = if pack_chars == 0 {
-        0
-    } else {
-        pack_chars as u64 / 3
-    };
     let usd = input as f64 * info.prompt
         + pack_tokens as f64 * (info.cached_input_rate() - info.prompt)
         + max_tokens as f64 * info.output_rate()
@@ -344,13 +345,38 @@ mod tests {
     fn a_cache_write_dearer_than_input_raises_the_bound_for_the_pack_only() {
         let mut dear = info();
         dear.cache_write = Some(0.000_001_25);
-        let plain = plan_call_packed(&info(), 300_000, 300_000, 1024, "low").unwrap();
-        let packed = plan_call_packed(&dear, 300_000, 300_000, 1024, "low").unwrap();
+        let plain = plan_call_packed(&info(), 0, 100_000, 1024, "low").unwrap();
+        let packed = plan_call_packed(&dear, 0, 100_000, 1024, "low").unwrap();
         // 100,000 pack tokens at $0.25/M extra.
         let extra = packed.max_micros - plain.max_micros;
         assert!((24_998..=25_002).contains(&extra), "{extra}");
         let none = plan_call_packed(&dear, 300_000, 0, 1024, "low").unwrap();
         assert_eq!(none.max_micros, plain.max_micros);
+    }
+
+    #[test]
+    fn the_pack_bound_never_falls_below_a_pessimistic_count_for_realistic_code() {
+        // Indented code with short lines and the `{:>5}| ` number prefix of the pack.
+        let mut text = String::new();
+        for i in 1..=600 {
+            let indent = " ".repeat(4 * (i % 5));
+            text.push_str(&format!("{i:>5}| {indent}if a {{ b(); }}\n"));
+            text.push_str(&format!("{:>5}| {indent}}}\n", i + 1));
+        }
+        let (chars, lines) = (text.chars().count(), text.lines().count());
+        let pessimistic = (chars as f64 / 2.5).ceil() as u64;
+        assert!(pack_tokens(chars, lines) >= pessimistic);
+        assert!(
+            pack_tokens(chars, lines) > input_tokens(chars),
+            "the old chars/3 bound was lower"
+        );
+        // Short lines cost a few tokens each on top of their characters.
+        assert!(pack_tokens(10, 10) >= 10 * 4);
+        // The bound is what a call is priced and fitted with.
+        let dear = info();
+        let with = plan_call_packed(&dear, 0, pack_tokens(chars, lines), 1024, "low").unwrap();
+        let old = plan_call_packed(&dear, 0, input_tokens(chars), 1024, "low").unwrap();
+        assert!(with.max_micros > old.max_micros);
     }
 
     #[test]

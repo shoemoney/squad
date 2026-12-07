@@ -445,6 +445,8 @@ pub struct App {
     yolo_blow_sent: bool,
     /// YOLO was paused with `x` and waits for Shift+Y.
     yolo_paused: bool,
+    /// The fit report YOLO last answered with a swap: the same one twice in a row means the swap does not help.
+    yolo_last_fit: Option<String>,
     yolo_file: Option<PathBuf>,
     yolo_cap: f64,
     /// Shown on the final hand-off panel after a YOLO run.
@@ -548,6 +550,7 @@ impl App {
             yolo_combine_sent: false,
             yolo_blow_sent: false,
             yolo_paused: false,
+            yolo_last_fit: None,
             yolo_file: None,
             yolo_cap: 0.0,
             yolo_total: None,
@@ -724,6 +727,14 @@ impl App {
     }
 
     pub fn update(&mut self, msg: Msg) {
+        if let Some(repo) = &mut self.repo
+            && repo.poll()
+            && self.mode == Mode::Feature
+        {
+            self.review_prd = repo
+                .root()
+                .and_then(|root| codepack::find_review_prd(&self.base, root));
+        }
         match msg {
             Msg::Tick => {}
             Msg::Paste(text) => {
@@ -931,7 +942,8 @@ impl App {
 
     /// Write run.json into the run folder whenever a cost changed, so a reopened run shows it.
     fn save_costs(&mut self) {
-        if self.from_disk || self.spent() == 0 {
+        // A code run is saved from the start, even when it is free: run.json holds the mode and pack hash.
+        if self.from_disk || (self.spent() == 0 && self.code_info.is_none()) {
             return;
         }
         let Some(folder) = self.folder.clone() else {
@@ -1355,6 +1367,7 @@ impl App {
             }
             Ev::Started { folder } => {
                 self.folder = Some(folder);
+                self.save_costs();
                 self.screen = Screen::Results;
                 self.tab = 0;
                 self.notice = None;
@@ -2309,12 +2322,8 @@ impl App {
         self.cursor = 0;
         self.notice = None;
         self.use_review = false;
-        let view = RepoView::open(mode, &self.base);
-        self.review_prd = view
-            .root()
-            .and_then(|root| codepack::find_review_prd(&self.base, root))
-            .filter(|_| mode == Mode::Feature);
-        self.repo = Some(view);
+        self.review_prd = None;
+        self.repo = Some(RepoView::open(mode, &self.base));
         self.screen = Screen::Repo;
     }
 
@@ -2370,15 +2379,29 @@ impl App {
             .or_else(|| self.code_info.as_ref().map(|c| PathBuf::from(&c.repo)));
         if self.yolo_run {
             // YOLO takes the recommended way out; with no swap to make it stops and says so.
-            if !report.swap_to.is_empty() {
+            let sig = format!(
+                "{:?}|{:?}",
+                report
+                    .too_small
+                    .iter()
+                    .map(|r| (&r.who, &r.model))
+                    .collect::<Vec<_>>(),
+                report.swap_to
+            );
+            if !report.swap_to.is_empty() && self.yolo_last_fit.as_deref() != Some(&sig) {
+                self.yolo_last_fit = Some(sig);
                 self.send(Cmd::FitSwap);
                 return;
             }
             self.yolo_run = false;
-            self.notice = Some(
+            self.yolo_last_fit = None;
+            self.notice = Some(if report.swap_to.is_empty() {
                 "YOLO stopped: the code does not fit some models and no listed model is big enough to swap in. Nothing was sent."
-                    .into(),
-            );
+                    .into()
+            } else {
+                "YOLO stopped: swapping models did not make the code fit (the same models came up too small twice). Nothing was sent."
+                    .into()
+            });
         }
         self.fit = Some(FitView::new(report, root.as_deref()));
         self.screen = Screen::Fit;

@@ -418,25 +418,114 @@ fn missing_terms(value: &str) -> Vec<String> {
     }
 }
 
-/// Why a finding fails the check against the code pack, if it does.
+/// Why a NOT IN CODE finding fails the check against the code pack, if it does. A finding whose
+/// optional `Code` quote does not match is not dropped here: see [`drop_bad_code_field`].
 fn pack_verdict(block: &str, pack: &crate::codepack::Pack) -> Option<String> {
     let kind = field_of(block, "Type").unwrap_or_default().to_uppercase();
-    if kind.replace(['_', '-'], " ").contains("NOT IN CODE") {
-        let terms = field_of(block, "Missing")
-            .map(|v| missing_terms(&v))
-            .unwrap_or_default();
-        if terms.is_empty() {
-            return Some("NOT IN CODE finding names no Missing path or symbol".to_owned());
-        }
-        return terms
-            .iter()
-            .find(|t| pack.contains(t))
-            .map(|t| format!("the code pack does contain: {t}"));
+    if !kind.replace(['_', '-'], " ").contains("NOT IN CODE") {
+        return None;
     }
-    let code = field_of(block, "Code")?;
-    let code = code.trim().trim_matches(['"', '`']).trim();
-    let nothing = code.is_empty() || matches!(code.to_lowercase().as_str(), "none" | "n/a" | "-");
-    (!nothing && !pack.contains(code)).then(|| format!("code quote not found in the pack: {code}"))
+    let terms = field_of(block, "Missing")
+        .map(|v| missing_terms(&v))
+        .unwrap_or_default();
+    if terms.is_empty() {
+        return Some("NOT IN CODE finding names no Missing path or symbol".to_owned());
+    }
+    terms
+        .iter()
+        .find(|t| pack.mentions(t))
+        .map(|t| format!("the code pack does contain: {t}"))
+}
+
+/// The code fragments of a `Code` field with line numbers (`12|`), fences and language tags removed,
+/// split at `...` / `…` like a PRD quote.
+fn code_fragments(code: &str) -> Vec<String> {
+    let mut words: Vec<String> = Vec::new();
+    for tok in code.replace('\u{2026}', " ... ").split_whitespace() {
+        if tok.starts_with("```") {
+            let rest = tok.trim_start_matches('`');
+            if !rest.is_empty()
+                && !rest
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '#')
+            {
+                words.push(rest.trim_end_matches('`').to_owned());
+            }
+            continue;
+        }
+        let tok = tok.trim_end_matches("```");
+        let digits = tok.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 && tok[digits..].starts_with('|') {
+            let rest = &tok[digits + 1..];
+            if !rest.is_empty() {
+                words.push(rest.to_owned());
+            }
+            continue;
+        }
+        if !tok.is_empty() {
+            words.push(tok.to_owned());
+        }
+    }
+    words
+        .join(" ")
+        .split("...")
+        .map(|f| f.trim().trim_matches(['"', '`']).trim().to_owned())
+        .filter(|f| !f.is_empty())
+        .collect()
+}
+
+/// True when every fragment of the quoted code is in the pack, in order.
+fn code_in_pack(code: &str, pack: &crate::codepack::Pack) -> bool {
+    let frags = code_fragments(code);
+    if frags.is_empty() {
+        return true;
+    }
+    let hay = pack.checked();
+    let mut at = 0;
+    for f in frags {
+        let f = normalize(&f);
+        if f.is_empty() {
+            continue;
+        }
+        match hay[at..].find(&f) {
+            Some(i) => at += i + f.len(),
+            None => return false,
+        }
+    }
+    true
+}
+
+/// The block without its `Code` field when that field does not match the pack: the finding stays.
+fn drop_bad_code_field(block: &str, pack: &crate::codepack::Pack) -> String {
+    let Some(code) = field_of(block, "Code") else {
+        return block.to_owned();
+    };
+    let trimmed = code.trim().trim_matches(['"', '`']).trim();
+    let nothing =
+        trimmed.is_empty() || matches!(trimmed.to_lowercase().as_str(), "none" | "n/a" | "-");
+    if nothing || code_in_pack(&code, pack) {
+        return block.to_owned();
+    }
+    let mut out: Vec<&str> = Vec::new();
+    let mut in_code = false;
+    for (i, line) in block.lines().enumerate() {
+        if i > 0 {
+            let t = line.trim().trim_start_matches(['-', '*']).trim_start();
+            let t = t.trim_start_matches(['*', '_']);
+            let label = t
+                .split(':')
+                .next()
+                .unwrap_or("")
+                .trim_end_matches(['*', '_']);
+            if FIELDS.contains(&label) {
+                in_code = label == "Code";
+            }
+        }
+        if !in_code {
+            out.push(line);
+        }
+    }
+    out.join("\n")
 }
 
 /// Keep only the findings whose quote is in the PRD. IDs and the cap of 10 follow [`defect_ids`].
@@ -472,9 +561,13 @@ pub fn check_findings_with(
         match quote_of(&block) {
             None => out.dropped.push((id, title, "no Quote field".to_owned())),
             Some(q) if quote_in(&prd_norm, &q) => {
-                if let Some(why) = pack.and_then(|p| pack_verdict(&block, p)) {
-                    out.dropped.push((id, title, why));
-                    continue;
+                let mut block = block;
+                if let Some(p) = pack {
+                    if let Some(why) = pack_verdict(&block, p) {
+                        out.dropped.push((id, title, why));
+                        continue;
+                    }
+                    block = drop_bad_code_field(&block, p);
                 }
                 out.kept.push_str(block.trim_end());
                 out.kept.push_str("\n\n");
@@ -1309,12 +1402,79 @@ mod blow_tests {
             1
         );
         let out = check_findings_with('B', bad, prd, Some(&pack));
-        assert_eq!(out.kept_count, 0);
-        assert!(
-            out.dropped[0]
-                .2
-                .contains("code quote not found in the pack")
-        );
+        assert_eq!(out.kept_count, 1, "only the Code field goes");
+        assert!(!out.kept.contains("made_up"));
         let _ = good;
+    }
+
+    fn pack_files(files: &[(&str, &str)]) -> crate::codepack::Pack {
+        let mut text = String::new();
+        for (path, body) in files {
+            let lines: Vec<&str> = body.lines().collect();
+            text.push_str(&format!("=== {path} ({} lines) ===\n", lines.len()));
+            for (i, l) in lines.iter().enumerate() {
+                text.push_str(&format!("{:>5}| {l}\n", i + 1));
+            }
+            text.push('\n');
+        }
+        crate::codepack::Pack::from_saved("demo", std::path::Path::new("/x"), text)
+    }
+
+    fn not_in_code(missing: &str) -> String {
+        format!(
+            "### D1. X\n- Type: NOT IN CODE\n- Section: 3\n- Quote: \"claim\"\n- Missing: `{missing}`\n- Problem: x\n- Fix: y\n"
+        )
+    }
+
+    #[test]
+    fn missing_paths_line_refs_and_qualified_symbols_are_checked_properly() {
+        let pack = pack_files(&[
+            (
+                "src/engine.rs",
+                "impl Shared {\n    fn begin_code(&self) {}\n}\nmod module { pub fn func() {} }",
+            ),
+            ("Cargo.lock", "# generated"),
+        ]);
+        let kept = |m: &str| {
+            check_findings_with('A', &not_in_code(m), "a claim here", Some(&pack)).kept_count
+        };
+        // The file is there, so a finding that says it is not is dropped, with or without a line.
+        assert_eq!(kept("src/engine.rs:42"), 0);
+        assert_eq!(kept("src/engine.rs:42-50"), 0);
+        assert_eq!(kept("engine.rs"), 0);
+        assert_eq!(kept("src/other.rs:42"), 1);
+        // A qualified symbol is tested by its last segment, across lines.
+        assert_eq!(kept("Shared::begin_code"), 0);
+        assert_eq!(kept("module.func"), 0);
+        assert_eq!(kept("Shared::end_code"), 1);
+        // Whole words only: `lock` is not `Cargo.lock` or `block`.
+        assert_eq!(kept("lock"), 1);
+        assert_eq!(kept("begin"), 1);
+    }
+
+    #[test]
+    fn a_bad_code_field_drops_only_that_field_and_a_numbered_fenced_quote_is_accepted() {
+        let pack = pack_files(&[("src/lib.rs", "fn a() {\n    let x = 1;\n    run();\n}")]);
+        let prd = "A claim in the PRD.";
+        let block = |code: &str| {
+            format!(
+                "### D1. T\n- Type: WRONG\n- Section: 2\n- Quote: \"A claim\"\n- Code: {code}\n- Problem: p\n- Fix: f\n"
+            )
+        };
+        // Pack line numbers, a fence with a language tag and an elision are all fine.
+        let pasted = block("```rust\n  2| let x = 1;\n  ...\n  4| }\n```");
+        let out = check_findings_with('A', &pasted, prd, Some(&pack));
+        assert_eq!(out.kept_count, 1, "{out:?}");
+        assert!(out.kept.contains("- Code:"), "{}", out.kept);
+        // A made-up quote drops the Code field, not the finding.
+        let fake = block("fn made_up() {}");
+        let out = check_findings_with('A', &fake, prd, Some(&pack));
+        assert_eq!(out.kept_count, 1, "{out:?}");
+        assert!(
+            !out.kept.contains("Code:") && out.kept.contains("- Problem: p"),
+            "{}",
+            out.kept
+        );
+        assert!(out.dropped.is_empty());
     }
 }
