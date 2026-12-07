@@ -833,6 +833,7 @@ fn r8b_a_retry_after_reopen_keeps_the_other_stage_times_and_times_only_its_write
             skipped: vec![],
         }));
         app.update(key(KeyCode::Enter));
+        app.update(Msg::Engine(Ev::Member(2, MemberEv::Running)));
         app.set_clock(std::time::Duration::from_secs(1030));
         app.update(Msg::Engine(Ev::Member(2, done("# P\n\nbody", 2_000))));
         let saved: RunCosts =
