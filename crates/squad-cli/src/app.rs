@@ -3619,7 +3619,8 @@ impl App {
         let list = saved && !self.picker.is_empty();
         let y = if !list && body.height >= 14 {
             // The menu has eight options, so the big logo needs 14 rows under it.
-            self.draw_logo_with(body, buf, 14) + 2
+            // One blank row less on a 24-row terminal keeps the YOLO line below the eight options.
+            self.draw_logo_with(body, buf, 14) + if body.height > 21 { 2 } else { 1 }
         } else {
             body.y + 1
         };
