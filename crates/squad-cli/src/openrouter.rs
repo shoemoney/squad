@@ -49,6 +49,8 @@ pub struct ModelInfo {
     pub overrides: Vec<PriceTier>,
     /// The model accepts images as input.
     pub vision: bool,
+    /// USD per image sent as input (`pricing.image`); 0 when the catalogue lists none.
+    pub image: f64,
 }
 
 /// One `pricing.overrides` entry: rates that apply once a prompt reaches `min_prompt_tokens`.
@@ -305,6 +307,10 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
                 vision: entry["architecture"]["input_modalities"]
                     .as_array()
                     .is_some_and(|m| m.iter().any(|v| v == "image")),
+                image: pricing
+                    .get("image")
+                    .and_then(|v| price(Some(v)))
+                    .unwrap_or(0.0),
             },
         );
     }
@@ -373,6 +379,8 @@ pub struct ChatRequest {
     pub reasoning: Option<&'static str>,
     /// Per-million-token ceiling sent as `provider.max_price`.
     pub max_price: Option<(f64, f64, f64)>,
+    /// Screenshots (base64 data URLs) sent with the user message as `image_url` parts.
+    pub images: Option<std::sync::Arc<Vec<String>>>,
 }
 impl ChatRequest {
     pub fn body(&self) -> Value {
@@ -399,7 +407,18 @@ impl ChatRequest {
             (None, Some(system)) => messages.push(json!({"role":"system","content":system})),
             (None, None) => {}
         }
-        messages.push(json!({"role":"user","content":self.user}));
+        match self.images.as_deref().filter(|i| !i.is_empty()) {
+            Some(images) => {
+                let mut parts = vec![json!({"type":"text","text":self.user})];
+                parts.extend(
+                    images
+                        .iter()
+                        .map(|url| json!({"type":"image_url","image_url":{"url":url}})),
+                );
+                messages.push(json!({"role":"user","content":parts}));
+            }
+            None => messages.push(json!({"role":"user","content":self.user})),
+        }
         let mut body = json!({
             "model": self.model,
             "messages": messages,
@@ -921,6 +940,36 @@ mod tests {
         assert_eq!(effective_code(error_code(&e), &e), Some(400));
     }
 
+    #[test]
+    fn the_catalogue_reads_the_per_image_price_and_a_request_carries_the_images() {
+        let listing = json!({"data": [
+            {"id": "a/seeing", "context_length": 100000, "pricing": {"prompt": "0.000001", "completion": "0.000002", "image": "0.0048"},
+             "architecture": {"input_modalities": ["text", "image"]}},
+            {"id": "b/blind", "context_length": 100000, "pricing": {"prompt": "0.000001", "completion": "0.000002"},
+             "architecture": {"input_modalities": ["text"]}},
+        ]});
+        let catalog = parse_catalog(&listing);
+        let seeing = catalog.priced("a/seeing").unwrap();
+        assert!(seeing.vision && (seeing.image - 0.0048).abs() < 1e-12);
+        let blind = catalog.priced("b/blind").unwrap();
+        assert!(!blind.vision && blind.image == 0.0);
+        let mut request = packed("a/seeing");
+        request.images = Some(std::sync::Arc::new(vec![
+            "data:image/png;base64,AAA".into(),
+            "data:image/png;base64,BBB".into(),
+        ]));
+        let body = request.body();
+        let user = &body["messages"][1]["content"];
+        assert_eq!(user[0], json!({"type": "text", "text": "u"}));
+        assert_eq!(
+            user[1],
+            json!({"type": "image_url", "image_url": {"url": "data:image/png;base64,AAA"}})
+        );
+        assert_eq!(user.as_array().unwrap().len(), 3);
+        // No images: the user message stays a plain string.
+        assert_eq!(packed("a/seeing").body()["messages"][1]["content"], "u");
+    }
+
     fn packed(model: &str) -> ChatRequest {
         ChatRequest {
             model: model.into(),
@@ -930,6 +979,7 @@ mod tests {
             max_tokens: 1024,
             reasoning: None,
             max_price: None,
+            images: None,
         }
     }
 

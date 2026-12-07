@@ -28,10 +28,28 @@ pub fn prompt(plan: &Path, slug: &str) -> String {
 /// The prompt for a code run: work inside the repository the plan is about.
 pub fn code_prompt(mode: crate::modes::Mode, repo: &Path, plan: &Path) -> String {
     let (repo, plan) = (repo.display(), plan.display());
+    if mode == crate::modes::Mode::Design && repo.to_string().starts_with("http") {
+        // No repository was given: the "repo" is the page address.
+        return format!(
+            "I just made a design review of the page `{repo}` with Squad. The final PRD is `{plan}`; the screenshots it cites are in `design-evidence/` next to it.\n\
+1. Open the project that serves this page, create a new git branch first, and never touch the main branch directly.\n\
+2. Read the whole PRD before writing any code.\n\
+3. Do the fix plan phase by phase, in order, highest value first. Every line item has a DONE block, and you meet it before moving on. Re-check each finding against the page as it is now: it may have changed since the review.\n\
+4. Fan out the maximum number of subagents on independent line items. Give each one its own files, and never put two agents on the same file.\n\
+5. Work autonomously. Make every decision yourself, record it in `DECISIONS.md` with a one-line reason, and never stop to ask.\n\
+6. Where the PRD says VERIFY or NOT IN EVIDENCE, check it in a real browser, write down the answer, and continue.\n\
+7. Run the tests after every milestone and commit after each one.\n\
+8. When you finish, report every milestone's DONE criteria with the evidence that it is met.\n"
+        );
+    }
     let (what, step3) = match mode {
         crate::modes::Mode::Review => (
             format!("a code review of the repository at `{repo}`"),
             "Do the fix plan phase by phase, in order, highest value first. Every line item has a DONE block, and you meet it before moving on. Before you change code, re-check the finding's `path:line` and quote against the code as it is now: it may have moved since the review.",
+        ),
+        crate::modes::Mode::Design => (
+            format!("a design review of a page built from the repository at `{repo}`"),
+            "Do the fix plan phase by phase, in order, highest value first. Every line item has a DONE block, and you meet it before moving on. Each finding cites a screenshot (in `design-evidence/` next to the PRD) and, where it has one, a `path:line`: re-check both against the code and the page as they are now.",
         ),
         _ => (
             format!("a plan for a new feature in the repository at `{repo}`"),

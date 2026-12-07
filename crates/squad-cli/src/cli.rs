@@ -2,14 +2,14 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Plan a New Feature, Code Review, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan a New Feature and Code Review read a whole repository first. Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
+const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Plan a New Feature, Code Review, Design Review, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan a New Feature and Code Review read a whole repository first; Design Review looks at screenshots of a page. Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
 Every PRD is saved under ./squad-prds/<idea>/. Start Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
 
 const AFTER: &str = "\
 How it works:
   1. Run `squad`. Pick 💡 Plan My Idea (recommended; Enter or 1), type your idea, Enter sends it.
-     🧩 Plan a New Feature (2) and 🔍 Code Review (3) read a repository first (see below). 🥊 Start Debate (4) and 🔧 Custom debate (5) are described below. 📂 Open a saved plan or debate (6) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 7 or Esc.
+     🧩 Plan a New Feature (2) and 🔍 Code Review (3) read a repository first (see below). 🎨 Design Review (4) looks at screenshots of a page (see below). 🥊 Start Debate (5) and 🔧 Custom debate (6) are described below. 📂 Open a saved plan or debate (7) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 8 or Esc.
   2. Squad shows the worst-case price and asks before spending anything.
   3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When every model has finished or failed (and at least two exist), pick the Combine tab.
@@ -32,11 +32,22 @@ Code Review and Plan a New Feature (menu items 3 and 2):
   earlier code review of the same repo can be included as context (Ctrl+R, off by default). The final file is
   ./squad-prds/<feature>-newfeature/<feature>-newfeature.prd.md. The hand-off prompt names the repo and the final PRD.
 
-Model Debate (menu items 4 and 5):
-  🥊 Start Debate (4) goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus,
+🎨 Design Review (menu item 4):
+  Type a page address (http or https, or localhost such as localhost:3000); on line 2 (Shift+Enter) you may add your
+  repository folder so findings also cite path:line. Squad drives an installed Chrome or Chromium headless (set
+  SQUAD_CHROME to its path; macOS and Linux locations are found on their own) and saves screenshots in
+  design-evidence/: desktop 1440x900, narrow 390x844 and a tall desktop shot. Every writer must be a model that takes images
+  (text-only models are swapped for the fallback on the fit screen) and scores Picaso's eight design criteria with
+  findings tied to a screenshot region; anything a still cannot show (motion, hover, WebGPU state) is NOT IN EVIDENCE.
+  The Squad Leader merges the reviews and Blow it up checks them. Image prices come from the model catalogue and are in
+  the worst case. The final file is ./squad-prds/<site>-design-review/<site>-design-review.prd.md. No browser found:
+  install Chrome or Chromium, set SQUAD_CHROME, or cancel.
+
+Model Debate (menu items 5 and 6):
+  🥊 Start Debate (5) goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus,
   3 rounds, all on low reasoning. Ctrl+O there changes the models or rounds and keeps your question. Override the
   defaults with SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE and SQUAD_DEBATE_ROUNDS in .env.
-  🔧 Custom debate (5) starts with the pickers. Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
+  🔧 Custom debate (6) starts with the pickers. Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
   marked), choose 1-10 rounds (3 recommended), type the question, and approve the worst-case price. Both models
   stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
   the judge, who sees only Debater A and Debater B, names a winner and the reveal shows who was who. The end

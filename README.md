@@ -9,7 +9,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
 2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
-4. Run `squad`. The start menu has seven options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🥊 Start Debate** (4: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (5: pick the models and rounds first), **📂 Open a saved plan or debate** (6: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (7 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
+4. Run `squad`. The start menu has eight options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🎨 Design Review** (4: models look at screenshots of a page and review its design, see below), **🥊 Start Debate** (5: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (6: pick the models and rounds first), **📂 Open a saved plan or debate** (7: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (8 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the six PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
@@ -58,9 +58,21 @@ Both modes make the models read your real code, not a summary of it. They use th
 - **🧩 Plan a New Feature.** After the repository you type the feature in a multi-line box with faded example hints that rotate while it is empty. The writers plan it against the code: the existing code it touches (paths, types, functions with `path:line`), everything new labelled **NEW**, the integration plan, data and migration, tests, and phases, milestones and line items with a definition of done. Combine and Blow it up use the pack, with NOT IN CODE. If you earlier made a code review of the same repo, `Ctrl+R` includes it as context (off by default). The final file is `./squad-prds/<feature>-newfeature/<feature>-newfeature.prd.md`.
 - **Hand-off.** "Build it with your coding agent" names the repository path and the final PRD, and tells the agent to work on a new branch inside the repo. A saved code run reopens with its mode (🔍 or 🧩 in the list, "Code Review of <repo>" on opening), and Blow it up on it reads the saved `code-pack.md` again, refusing a pack that no longer matches its hash.
 
+## Design Review
+
+**🎨 Design Review** (start menu, 4) reviews a live page, or `localhost`, from screenshots. Type the page address (http or https, or `localhost:3000`); on line 2 (Shift+Enter) you may add the repository folder, so findings also cite `path:line` through the code pack. An invalid address is refused with the reason before anything runs.
+
+- **Evidence.** Squad shells out to an installed Chrome or Chromium (`--headless=new --screenshot`; `SQUAD_CHROME` sets the path, the macOS and Linux locations are found on their own) and takes three stills: desktop 1440x900, narrow 390x844 with a phone user agent, and a tall desktop shot (the first 3200 px). They are saved in `design-evidence/` next to the final PRD with an index, and the console messages logged while the page loaded are listed for the models. If no browser is found, or the page does not load, Squad stops before sending anything and offers: install Chrome or Chromium (recommended), set `SQUAD_CHROME`, or cancel.
+- **Vision models.** The screenshots go to every call as `image_url` parts (base64 data URLs); the evidence index (and the code pack, if a repo was given) is the cached first block. A model that does not list image input in the catalogue is swapped for the fallback on the fit screen, or the choice is yours; YOLO takes the swap.
+- **Criteria.** Picaso's eight (visual identity, animated WebGPU background, motion and interaction choreography, usable excess, typography and iconography, Web Interface Guidelines, craft polish, responsive and performance; source `~/.claude/skills/picaso/SKILL.md`). Writers score each 1 to 10 with findings that name a screenshot (S1, S2, S3) and a region. Flare and maximal motion are intended, not defects.
+- **NOT IN EVIDENCE.** Stills cannot show motion, hover, focus, scroll, menus, the WebGPU adapter, or frames advancing. Anything no screenshot shows is listed in section 4 and a new Blow it up finding type, **NOT IN EVIDENCE**, flags a claim that no screenshot supports.
+- **Price.** Each model's catalogue `pricing.image` per screenshot, plus a 4,000-token bound per image, goes into every call's worst case, so the price screen, YOLO, the daily cap and the MCP `max_usd` gate all include it.
+- **Output.** `./squad-prds/<site>-design-review/<site>-design-review.prd.md`: a scorecard, findings, what is not in evidence, a ranked fix plan with phases, milestones, line items and a checkable definition of done. MCP: `squad_design_review` (`url`, optional `repo_path`, `max_usd`, ...).
+- **Not yet.** Hover and focus captures, scroll sequences, frame bursts, clips, forced reduced motion and a WebGPU probe (the spec's CDP capture) are not built; the stills are what the models judge.
+
 ## Model Debate
 
-**🥊 Start Debate** (start menu, 4) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
+**🥊 Start Debate** (start menu, 5) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
 
 **Start Debate** goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning. The line above the box names them; **Ctrl+O** opens the pickers below, prefilled with the current choices, and finishing them returns to the box with your question kept. If a default model is not in OpenRouter's catalog the box says which one, and Enter opens the replacement picker instead of dead-ending. **🔧 Custom debate** (menu 5) starts at the pickers.
 
@@ -115,6 +127,7 @@ SQUAD_MODEL_KIMI=~moonshotai/kimi-pro-latest
 SQUAD_FORMAT_MODEL=~deepseek/deepseek-flash-latest
 # SQUAD_FALLBACK_MODELS=minimax/minimax-m4,meta/muse-ember
 # SQUAD_DAILY_MAX_USD=150
+# SQUAD_CHROME=/path/to/chrome   # Design Review's browser; found on its own when unset
 ```
 
 Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own model list. A model OpenRouter does not list is skipped, with the reason shown, rather than called at an unknown price.
@@ -130,7 +143,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 ## MCP server: every mode for coding agents
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
-`squad_plan_feature`, `squad_code_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
+`squad_plan_feature`, `squad_code_review`, `squad_design_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
 (read-only worst-case upper bound, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
 `squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster`.
 

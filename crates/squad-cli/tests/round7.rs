@@ -353,7 +353,7 @@ fn item8_the_populated_saved_picker_lists_open_and_the_way_out() {
     }
     let (mut app, _rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     let text = screen(&mut app, 160, 45);
     assert!(
         text.contains("bee-game") && text.contains("tax-tool"),

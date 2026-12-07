@@ -64,6 +64,8 @@ pub struct Config {
     pub daily_max_usd: f64,
     pub data_dir: PathBuf,
     pub env_file: Option<PathBuf>,
+    /// The Chrome or Chromium Design Review drives (`SQUAD_CHROME`); none means look for one.
+    pub chrome: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,6 +394,7 @@ pub fn from_entries(
         daily_max_usd,
         data_dir: data.unwrap_or_default(),
         env_file,
+        chrome: get("SQUAD_CHROME").map(str::to_owned),
     })
 }
 

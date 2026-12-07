@@ -226,9 +226,17 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
     let user = body["messages"]
         .as_array()
         .and_then(|m| m.last())
-        .and_then(|m| m["content"].as_str())
-        .unwrap_or("")
-        .to_owned();
+        .map(|m| match &m["content"] {
+            Value::String(text) => text.clone(),
+            // Screenshots make the user message a list of parts: match on its text parts.
+            Value::Array(parts) => parts
+                .iter()
+                .filter_map(|p| p["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => String::new(),
+        })
+        .unwrap_or_default();
     state.bodies.lock().unwrap().push(body);
     let now = state.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
     state.peak.fetch_max(now, Ordering::SeqCst);

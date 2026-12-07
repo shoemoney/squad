@@ -34,17 +34,19 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 | `squad_plan_idea` | `idea`, `blow_it_up` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_plan_feature` | `repo_path`, `feature`, `include_review` (default false), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_code_review` | `repo_path`, `focus` (repo-relative files or folders), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_design_review` | `url` (http, https or localhost), `repo_path` (optional), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
-| `squad_quote` | `tool` (one of the four above), `args` (that tool's arguments). Read-only. |
+| `squad_quote` | `tool` (one of the five above), `args` (that tool's arguments). Read-only. |
 | `squad_run_status` | `run_id` |
 | `squad_run_result` | `run_id` |
 | `squad_run_cancel` | `run_id` |
 | `squad_runs_list` | none |
 | `squad_roster` | none |
 
-`squad_design_review` is not built yet. It will be added beside the others in `src/mcp/mod.rs`
-(a tool, an arguments type in `types.rs`, a `Tool` variant and a `Spec` in `backend.rs`, a driver in
-`runs.rs`) and `squad_roster` already lists it under `notYetBuilt`.
+`squad_design_review` drives an installed Chrome or Chromium on the server (`SQUAD_CHROME` sets the path) to
+capture the page, so the server needs a browser; without one the quote fails with the options. It has the same
+money gates as `squad_code_review`; the screenshots' prices are part of the worst case. `repo_path` is confined to
+`--allow-path` like the other tools. The quote visits the page (it writes nothing to the run folders).
 
 ### What a run does
 
@@ -53,6 +55,9 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 - `squad_plan_feature` and `squad_code_review`: the same, but every call reads a code pack of the whole
   repository (secrets, binaries, lockfiles and symlinks are never read), saved as `code-pack.md` with its
   SHA-256. `include_review` offers the newest earlier review of that repo to the feature writers.
+- `squad_design_review`: screenshots of the page (desktop, narrow, tall) are saved in `design-evidence/`; every
+  vision-capable writer scores Picaso's eight criteria, the leader merges, and Blow it up adds NOT IN EVIDENCE
+  findings. With `repo_path` the code pack is included and fixes cite `path:line`.
 - `squad_debate`: two models argue, a third judges, and the Squad Leader summarizes. The log and summary are
   saved under `./squad-debates/<question>/`.
 

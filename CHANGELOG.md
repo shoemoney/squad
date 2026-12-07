@@ -6,6 +6,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **🎨 Design Review (menu 4, MCP `squad_design_review`).** Type a page address (http, https or localhost; optionally the repository on line 2) and Squad captures it with an installed headless Chrome or Chromium (`SQUAD_CHROME` overrides the search): desktop 1440x900, narrow 390x844 and a tall desktop shot, saved in `design-evidence/` with an index. Vision-capable models review the screenshots (sent as `image_url` data URLs) against Picaso's eight design criteria, with every finding tied to a screenshot region; anything a still cannot show is NOT IN EVIDENCE, and Blow it up gets a new `NOT IN EVIDENCE` finding type. With a repo path the code pack is included so fixes cite `path:line`. Text-only models are swapped for the fallback on the fit screen (or skipped by the choice you make). The output is `<site>-design-review.prd.md`. Image prices (`pricing.image`, plus a 4,000-token bound per image) are in every call's worst case, so the quote, YOLO, the daily cap and the MCP `max_usd` gates cover them. A missing browser or a page that does not load stops before anything is sent, with three options.
+- The start menu now has eight items (Design Review is 4; Start Debate 5, Custom debate 6, saved runs 7, Quit 8); the help text and README are renumbered.
+
 ### Money fixes
 
 - **Tier pricing review fixes.** A Claude pack is priced and tiered at its dense count (the larger of the strict bound and chars/1.7), so it can no longer be billed at a higher tier than quoted. A tier that omits a cache field scales the base field by the tier's prompt price instead of copying it, and a listed one-hour write of 0 falls back to 2x the tier prompt price. An override that cannot be read (string or float thresholds are accepted, an unparsable price is not) leaves the model unpriced, never free; a tier's `internal_reasoning` is honoured. A model's too-big mark now remembers the pack size that overflowed and clears for a smaller pack or a new run. Pricing a retry runs the fit check. The "with caching, likely" tier counts pack plus prompt, swap candidates are ranked by their price at the needed tier, the fit screen shows Claude's count for Claude models, and failure texts promise only what the screen offers and say "tried 3 times" only when it happened.

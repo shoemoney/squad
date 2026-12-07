@@ -37,6 +37,8 @@ pub struct CallPlan {
     pub max_price: (f64, f64, f64),
     /// The code pack this call carries as its cached first block, if any.
     pub prefix: Option<Arc<String>>,
+    /// Screenshots this call carries (Design Review), as base64 data URLs.
+    pub images: Option<Arc<Vec<String>>>,
 }
 impl CallPlan {
     pub fn request(&self, system: Option<String>, user: String) -> ChatRequest {
@@ -48,6 +50,7 @@ impl CallPlan {
             max_tokens: self.max_tokens,
             reasoning: self.reasoning,
             max_price: Some(self.max_price),
+            images: self.images.clone(),
         }
     }
 }
@@ -188,7 +191,18 @@ pub fn plan_call_for_pack(
             rates.request,
         ),
         prefix: None,
+        images: None,
     })
+}
+
+/// The most input tokens one screenshot can cost on any model (a tall page shot is downscaled
+/// or tiled; this bounds it). Used for the fit check and, with `pricing.image`, for the price.
+pub const IMAGE_TOKENS_WORST: u64 = 4_000;
+
+/// The worst-case price of sending `count` images to `info`: the catalogue's `pricing.image`
+/// for each one, on top of the image tokens the call already counts as prompt tokens.
+pub fn image_micros(info: &ModelInfo, count: usize) -> Micros {
+    usd_up(info.image * count as f64)
 }
 
 /// Actual cost in micros when OpenRouter reported one.
@@ -507,7 +521,17 @@ mod tests {
             cache_write_1h: None,
             overrides: Vec::new(),
             vision: false,
+            image: 0.0,
         }
+    }
+
+    #[test]
+    fn screenshots_are_priced_from_the_catalogue_per_image() {
+        let mut with = info();
+        assert_eq!(image_micros(&with, 3), 0, "no listed price adds nothing");
+        with.image = 0.004;
+        assert_eq!(image_micros(&with, 3), 12_000);
+        assert_eq!(image_micros(&with, 0), 0);
     }
 
     #[test]

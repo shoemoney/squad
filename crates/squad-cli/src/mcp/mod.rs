@@ -22,7 +22,8 @@ use runs::RunHandle;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use types::{
-    CodeReviewArgs, DebateArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs, QuoteArgs, RunArgs,
+    CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
+    QuoteArgs, RunArgs,
 };
 
 const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
@@ -202,6 +203,27 @@ impl SquadMcp {
     }
 
     #[tool(
+        description = "Design review of a live page (or localhost) from screenshots: Squad drives a headless Chrome to capture the desktop (1440x900) and narrow (390x844) first screens and a tall desktop shot, every vision-capable writer scores Picaso's eight design criteria with findings tied to a screenshot region, the leader merges them, and Blow it up checks them, including NOT IN EVIDENCE findings (anything the stills cannot show: motion, hover, WebGPU state). Pass repo_path (optional) and each fix also cites path:line. Needs Chrome or Chromium on the server (SQUAD_CHROME sets the path). Models that cannot take images are swapped (fit: \"swap\") or the quote reports the problem. The final PRD is saved with the screenshots in design-evidence/ beside it.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn squad_design_review(
+        &self,
+        Parameters(args): Parameters<DesignReviewArgs>,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        self.begin(
+            Tool::DesignReview,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
+    }
+
+    #[tool(
         description = "Model Debate: two models argue a question for 1 to 10 rounds, a third judges (seeing only Debater A and Debater B), and the Squad Leader writes a summary when summarize is true (default). Models default to the TUI's defaults (SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE, SQUAD_DEBATE_ROUNDS). The log and summary are saved under ./squad-debates/<question>/.",
         annotations(
             read_only_hint = false,
@@ -223,7 +245,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
         annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
