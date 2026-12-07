@@ -17,7 +17,8 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 
 | Key | What it does |
 |---|---|
-| Enter | Send your idea; open the selected PRD; approve a price |
+| Enter | Send your idea; approve a price; on the results, the recommended step of the Next list |
+| o | Open the focused PRD in the reader |
 | Tab / → | Next tab |
 | Shift-Tab / ← | Previous tab |
 | Esc | Go back (or cancel a price) |
@@ -42,7 +43,7 @@ A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PR
 
 ## YOLO mode
 
-Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. Esc pauses it. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
 ## Blow it up
 
