@@ -20,7 +20,7 @@ Model Debate (menu item 2):
   Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
   marked), choose 1-10 rounds (3 recommended), type the question, and approve the worst-case price. Both models
   stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
-  the judge, who sees only "Debater A" and "Debater B", names a winner and the reveal shows who was who. The end
+  the judge, who sees only Debater A and Debater B, names a winner and the reveal shows who was who. The end
   screen offers Start Fresh, Save Log, Summarize and Save Log (recommended) and Exit; files go to
   ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. YOLO skips the price screens.
 

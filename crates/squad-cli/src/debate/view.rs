@@ -1083,9 +1083,15 @@ mod tests {
     fn long_paths_break_after_a_slash() {
         let path = "/Users/me/work/squad-debates/tabs-or-spaces/tabs-or-spaces-debate-log.md";
         let rows = wrap_path(path, 40);
-        assert!(rows.len() >= 2 && rows.iter().all(|r| r.chars().count() <= 40), "{rows:?}");
+        assert!(
+            rows.len() >= 2 && rows.iter().all(|r| r.chars().count() <= 40),
+            "{rows:?}"
+        );
         assert_eq!(rows.concat(), path);
-        assert!(rows.iter().all(|r| !r.starts_with("s/") && !r.starts_with("d/")));
+        assert!(
+            rows.iter()
+                .all(|r| !r.starts_with("s/") && !r.starts_with("d/"))
+        );
         assert_eq!(wrap_path("short", 40), ["short"]);
         assert_eq!(wrap_path(path, 200), [path]);
     }
