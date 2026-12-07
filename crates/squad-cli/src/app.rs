@@ -1714,7 +1714,9 @@ impl App {
     /// Money a stage is about to forget (it is being run again): keep it on the books, and take
     /// it out of the live "spent this run" line, which counts only the work now running.
     fn bank(&mut self, micros: Micros) {
-        let line = self.spent().saturating_sub(self.phase_run.map_or(0, |r| r.base));
+        let line = self
+            .spent()
+            .saturating_sub(self.phase_run.map_or(0, |r| r.base));
         self.carried += micros;
         if let Some(run) = self.phase_run.as_mut() {
             run.base += micros.min(line);
