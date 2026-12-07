@@ -613,7 +613,10 @@ impl App {
             return Some(format!(
                 "Spent on this plan earlier {} · this session {}",
                 fmt_usd(self.earlier),
-                fmt_usd(spent.saturating_sub(self.earlier))
+                match spent.saturating_sub(self.earlier) {
+                    0 => "$0.0000".to_owned(),
+                    new => fmt_usd(new),
+                }
             ));
         }
         (spent > 0).then(|| format!("Spent this run {}", fmt_usd(spent)))
@@ -4360,7 +4363,7 @@ impl App {
         ));
         lines.push(Line::from(vec![
             Span::styled("Next: ", theme.chrome()),
-            Span::raw("Enter combines into the Ultimate PRD (recommended) · Tab reads any writer's draft"),
+            Span::raw("Enter combines (recommended) · Tab reads any draft"),
         ]));
         lines.into_iter().map(|l| clip_line(l, width)).collect()
     }

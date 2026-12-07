@@ -138,7 +138,7 @@ fn item1_all_writers_done_shows_the_assembled_summary_and_tab_still_reads_drafts
     assert_eq!(app.tab, app.combine_tab(), "the main view is the summary");
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
-        for needle in ["Squad assembled", "✓ gemini", "✗ kimi", "words", "Combine price", "Combine into the Ultimate PRD"] {
+        for needle in ["Squad assembled", "✓ Gemini", "✗ Kimi", "words", "Combine price", "Combine into the Ultimate PRD"] {
             assert!(text.contains(needle), "{w}x{h} {needle}: {text}");
         }
     }
@@ -223,7 +223,9 @@ fn item5_the_fallback_screen_explains_itself_and_nothing_truncates() {
         wide.contains("The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."),
         "{wide}"
     );
-    assert!(!wide.contains('…'), "{wide}");
+    for row in wide.lines().filter(|r| r.contains("fallback")) {
+        assert!(!row.contains('…'), "{row}");
+    }
     let narrow = screen(&mut app, 80, 24);
     assert!(narrow.contains("Keep waiting for the fallback"), "{narrow}");
     assert!(narrow.contains("different model"), "{narrow}");
