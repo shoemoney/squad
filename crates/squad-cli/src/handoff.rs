@@ -159,9 +159,9 @@ pub fn copy(runner: &mut dyn Runner, text: &str) -> Copied {
 pub fn copy_now(text: &str) -> Result<String, String> {
     match copy(&mut System, text) {
         Copied::Tool(name) => Ok(format!("Copied ✓ (with {name})")),
-        Copied::TooLarge => Err(
-            "Too large for the terminal clipboard. Press s to save it instead".into(),
-        ),
+        Copied::TooLarge => {
+            Err("Too large for the terminal clipboard. Press s to save it instead".into())
+        }
         Copied::Osc52(seq) => {
             let mut out = std::io::stdout();
             match out.write_all(seq.as_bytes()).and_then(|()| out.flush()) {

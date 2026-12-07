@@ -1715,9 +1715,18 @@ mod tests {
             ("rk_live_0123456789abcdefABCD", "Stripe key"),
             ("npm_0123456789abcdefghijklmnopqrstuvwxyz", "npm token"),
             (jwt, "JWT"),
-            ("url = \"postgres://admin:hunter2pw@db.example.com/app\"", "credentials in a URL"),
-            ("password = \"correct-horse-battery\"", "hard-coded password or secret"),
-            ("\"api_key\": \"abcd1234efgh5678\"", "hard-coded password or secret"),
+            (
+                "url = \"postgres://admin:hunter2pw@db.example.com/app\"",
+                "credentials in a URL",
+            ),
+            (
+                "password = \"correct-horse-battery\"",
+                "hard-coded password or secret",
+            ),
+            (
+                "\"api_key\": \"abcd1234efgh5678\"",
+                "hard-coded password or secret",
+            ),
         ] {
             assert_eq!(secret_in(text), Some(kind), "{text}");
         }
@@ -1735,7 +1744,12 @@ mod tests {
         ] {
             assert_eq!(secret_in(ok), None, "{ok}");
         }
-        for name in ["credentials.yaml", "credentials.yml", "credentials.toml", "credentials.json"] {
+        for name in [
+            "credentials.yaml",
+            "credentials.yml",
+            "credentials.toml",
+            "credentials.json",
+        ] {
             assert!(secret_name(name), "{name}");
         }
         assert!(!secret_name("credentials.rs"));
@@ -1784,7 +1798,10 @@ mod tests {
         write(outside.path(), "secret.txt", "outside");
         let full = dir.path().join("a.txt");
         let real = full.canonicalize().unwrap();
-        assert_eq!(read_pinned(&full, &real, 100).as_deref(), Some(&b"inside"[..]));
+        assert_eq!(
+            read_pinned(&full, &real, 100).as_deref(),
+            Some(&b"inside"[..])
+        );
         // Swap after the checks: the path now points outside the repository.
         std::fs::remove_file(&full).unwrap();
         std::os::unix::fs::symlink(outside.path().join("secret.txt"), &full).unwrap();

@@ -640,13 +640,7 @@ mod tests {
     #[test]
     fn a_plain_http_base_url_is_refused_unless_it_is_this_machine() {
         let key = ("OPENROUTER_API_KEY", "sk-or-abcdefgh");
-        let load = |url: &str| {
-            from_entries(
-                &[],
-                &env(&[key, ("OPENROUTER_BASE_URL", url)]),
-                None,
-            )
-        };
+        let load = |url: &str| from_entries(&[], &env(&[key, ("OPENROUTER_BASE_URL", url)]), None);
         for bad in [
             "http://openrouter.ai/api/v1",
             "http://127.evil.example/api",
