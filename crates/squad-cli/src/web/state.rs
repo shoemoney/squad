@@ -10,9 +10,7 @@ use crate::{
         rules::{self, Turn},
         runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, SummaryJob, TurnEv},
     },
-    engine::{
-        Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
-    },
+    engine::{Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv},
     files::{self, CodeInfo, RunCosts, StageCost},
     modes::Mode,
     money::{Cost, Micros, Quote, SharedLedger, fmt_usd},

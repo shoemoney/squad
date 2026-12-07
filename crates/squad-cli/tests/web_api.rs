@@ -965,8 +965,10 @@ async fn yolo_off_revokes_auto_approval_and_pause_stops_the_roll() {
     let web = boot_with(&[], true, Vec::new()).await;
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
     // YOLO approves the writers' price by itself; pause once they are under way.
-    web.wait("writers started", |s| s["members"][0]["writer"]["status"] != "idle")
-        .await;
+    web.wait("writers started", |s| {
+        s["members"][0]["writer"]["status"] != "idle"
+    })
+    .await;
     web.ok(json!({"type": "yolo_pause"})).await;
     let state = web
         .wait("writers", |s| {
