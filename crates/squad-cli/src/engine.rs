@@ -1160,16 +1160,17 @@ impl Shared {
             .map(|r| self.needed_tokens(&r.model, rest_chars))
             .max()
             .unwrap_or_default();
+        let pack_tokens = rows
+            .iter()
+            .map(|r| self.pack_window(&r.model))
+            .max()
+            .filter(|_| ctx.is_some())
+            .unwrap_or_else(|| ctx.as_ref().map_or(0, |c| c.pack.est_tokens));
         FitReport {
             kind,
             too_small: rows,
             needed,
-            pack_tokens: rows
-                .iter()
-                .map(|r| self.pack_window(&r.model))
-                .max()
-                .filter(|_| ctx.is_some())
-                .unwrap_or_else(|| ctx.as_ref().map_or(0, |c| c.pack.est_tokens)),
+            pack_tokens,
             swap_to,
             can_trim: kind == Kind::Members,
             has_tests: ctx.as_ref().is_some_and(|c| {
@@ -1191,7 +1192,12 @@ impl Shared {
 
     /// Lines for the price screen about the pack and what caching changes. `calls` are the
     /// models that each read the pack once in the priced step, with the worst case of that call.
-    fn cache_notes(&self, calls: &[(&ModelInfo, Micros)], base: Micros, rest_chars: usize) -> Vec<String> {
+    fn cache_notes(
+        &self,
+        calls: &[(&ModelInfo, Micros)],
+        base: Micros,
+        rest_chars: usize,
+    ) -> Vec<String> {
         let Some(ctx) = self.ctx() else {
             return Vec::new();
         };
@@ -1355,7 +1361,11 @@ impl Shared {
             true,
         );
         let total = quote.base_total();
-        self.send_notes(self.cache_notes(&readers, quote.lines.iter().map(|l| l.micros).sum(), chars));
+        self.send_notes(self.cache_notes(
+            &readers,
+            quote.lines.iter().map(|l| l.micros).sum(),
+            chars,
+        ));
         Ok((
             quote,
             skipped,

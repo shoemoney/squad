@@ -1019,8 +1019,7 @@ mod tests {
         let strict = pack_tokens(chars, lines);
         assert!(strict < 100_000);
         let est = pack_tokens_est(chars, lines);
-        let plan =
-            plan_call_for_pack(&haiku(), 0, strict, est, chars, 8_000, "low").unwrap();
+        let plan = plan_call_for_pack(&haiku(), 0, strict, est, chars, 8_000, "low").unwrap();
         assert_eq!(plan.max_price.0, 0.5);
         let dense = chars as u64 * 10 / 17;
         let usd = (input_tokens(0) + dense) as f64 * 5e-7 + dense as f64 * 5e-7 + 8_000.0 * 2.5e-6;

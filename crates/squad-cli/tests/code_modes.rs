@@ -999,5 +999,9 @@ async fn pricing_a_retry_runs_the_fit_check_and_sends_nothing() {
         matches!(events.last(), Some(Ev::Failed { .. })),
         "no quote for a member that cannot hold the pack"
     );
-    assert_eq!(server.chat_requests(MODELS[0].1), 1, "nothing was sent again");
+    assert_eq!(
+        server.chat_requests(MODELS[0].1),
+        1,
+        "nothing was sent again"
+    );
 }
