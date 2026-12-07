@@ -374,8 +374,8 @@ fn quote_in(prd_norm: &str, quote: &str) -> bool {
 }
 
 /// Field names a finding block can carry; a line starting with one ends the field before it.
-const FIELDS: [&str; 8] = [
-    "Type", "Section", "Quote", "Missing", "Code", "Problem", "Fix", "Where",
+const FIELDS: [&str; 9] = [
+    "Type", "Section", "Quote", "Missing", "Code", "Problem", "Fix", "Where", "Evidence",
 ];
 
 /// The text of one `- Name:` field of a finding block (it may run over several lines).

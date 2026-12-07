@@ -241,6 +241,16 @@ mod tests {
     }
 
     #[test]
+    fn a_not_in_evidence_finding_keeps_its_quote_apart_from_its_evidence_field() {
+        let answer = "### D1. Motion claimed\n- Type: NOT IN EVIDENCE\n- Section: 3\n- Quote: \"hover lifts the card\"\n- Evidence: no screenshot shows hover\n- Problem: stated as fact\n- Fix: move it to section 4\n";
+        let checked =
+            prompts::check_findings('A', answer, "The hover lifts the card smoothly. Done.");
+        assert_eq!(checked.kept_count, 1, "{:?}", checked.dropped);
+        let wrong = prompts::check_findings('A', answer, "A page with no such sentence.");
+        assert_eq!(wrong.kept_count, 0);
+    }
+
+    #[test]
     fn design_reviews_have_six_sections_and_their_own_attack_and_ruling() {
         let mut prd = String::new();
         for (i, (name, _)) in DESIGN_SECTIONS.iter().enumerate() {
