@@ -399,6 +399,7 @@ impl Battle {
             t.2.replace("{n}", n).replace("{h}", h).replace("{c}", c),
         )
     }
+    #[allow(clippy::too_many_arguments)]
     fn say(
         &mut self,
         pool: &[Template],
@@ -675,13 +676,7 @@ impl Battle {
 
     /// Something happened to `subject`. Returns the tab to show now, if the camera cuts.
     pub fn cue(&mut self, now: Duration, subject: usize, cut: Cut) -> Option<usize> {
-        if cut == Cut::Strike {
-            self.flashes.push(Flash {
-                subject,
-                at: now,
-                kind: cut,
-            });
-        } else if matches!(cut, Cut::Miss | Cut::Fallback | Cut::Bench) {
+        if matches!(cut, Cut::Strike | Cut::Miss | Cut::Fallback | Cut::Bench) {
             self.flashes.push(Flash {
                 subject,
                 at: now,
@@ -852,7 +847,7 @@ impl Battle {
                 continue;
             }
             // Blink on 60 ms frames so the flash reads as a flash, not a tint.
-            let on = (age.as_millis() / 60) % 2 == 0;
+            let on = (age.as_millis() / 60).is_multiple_of(2);
             let colour = match f.kind {
                 Cut::Miss | Cut::Fallback => cues.error,
                 Cut::Strike => cues.warning,

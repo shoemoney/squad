@@ -255,7 +255,11 @@ fn a_five_attacker_battle_reads_clearly_at_80x24_and_160x45() {
         }
         let _ = render(&mut app, 6900, w, h);
         let _ = render(&mut app, 7000, w, h);
-        assert_eq!(app.screen, Screen::Reader, "{w}x{h}: hands off to v2");
+        assert_eq!(
+            app.screen,
+            Screen::Decide,
+            "{w}x{h}: hands off to the decision"
+        );
         // The camera hint is on screen while it runs.
         let (mut app, _rx) = arena(FxLevel::Full, false);
         let _ = fight(&mut app, w, h);
