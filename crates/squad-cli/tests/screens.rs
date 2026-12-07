@@ -250,6 +250,55 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
 }
 
 #[test]
+fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: "# Ultimate\n\nThe final word".into(),
+        warning: None,
+        cost: Cost::default(),
+        path: "/tmp/u.prd.md".into(),
+    })));
+    assert_eq!(app.screen, Screen::Reader);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Handoff);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        for needle in [
+            "Build it with your coding agent",
+            "/tmp/u.prd.md",
+            "(recommended)",
+            "Copy the prompt",
+            "Save it as",
+            "Open the folder",
+            "Back",
+        ] {
+            assert!(
+                text.contains(needle),
+                "{needle} missing at {w}x{h}:\n{text}"
+            );
+        }
+    }
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Results);
+    // Reachable later from the Combine tab.
+    app.update(key(KeyCode::Char('a')));
+    assert_eq!(app.screen, Screen::Handoff);
+}
+
+#[test]
 fn one_prd_is_not_enough_to_combine() {
     let (mut app, mut rx) = app();
     to_results(&mut app, &mut rx);

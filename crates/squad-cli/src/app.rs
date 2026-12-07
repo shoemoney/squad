@@ -6,6 +6,7 @@ use crate::{
     config::Member,
     engine::{Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
+    handoff,
     money::{Cost, Micros, Quote, fmt_usd},
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
@@ -93,6 +94,8 @@ pub enum Screen {
     Consent(Kind),
     Results,
     Reader,
+    /// "Build it with your coding agent" for a saved plan.
+    Handoff,
 }
 
 #[derive(Clone, Debug)]
@@ -216,6 +219,16 @@ pub enum CombineState {
     },
 }
 
+/// The hand-off panel: the prompt for one saved plan and what happened to it.
+struct Handoff {
+    doc: Doc,
+    prompt: String,
+    plan: PathBuf,
+    slug: String,
+    scroll: usize,
+    status: Option<Result<String, String>>,
+}
+
 struct Reader {
     doc: Doc,
     scroll: usize,
@@ -247,6 +260,9 @@ pub struct App {
     /// Sent prompts are folded to one line until `p` opens them; shared by every transcript.
     pub show_prompt: bool,
     reader: Option<Reader>,
+    handoff: Option<Handoff>,
+    /// A plan just landed: the hand-off panel follows the reader.
+    handoff_next: Option<Doc>,
     clock: Duration,
     pub quit: bool,
 }
@@ -282,6 +298,8 @@ impl App {
             notice: None,
             show_prompt: false,
             reader: None,
+            handoff: None,
+            handoff_next: None,
             clock: Duration::ZERO,
             quit: false,
         }
@@ -587,6 +605,7 @@ impl App {
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
                     self.open_reader(Doc::Ultimate);
+                    self.handoff_next = Some(Doc::Ultimate);
                 }
             }
         }
@@ -764,6 +783,7 @@ impl App {
                 Doc::Findings
             };
             self.open_reader(doc);
+            self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
         }
     }
 
@@ -899,6 +919,7 @@ impl App {
             },
             Screen::Results => self.key_results(key),
             Screen::Reader => self.key_reader(key),
+            Screen::Handoff => self.key_handoff(key),
         }
     }
 
@@ -1021,6 +1042,18 @@ impl App {
             }
             KeyCode::Char('u') if self.tab == self.blow_tab() && self.blow_unlocked() => {
                 self.open_reader(Doc::Ultimate)
+            }
+            KeyCode::Char('a') => {
+                let doc = if self.tab == self.combine_tab() {
+                    Doc::Ultimate
+                } else if self.tab == self.blow_tab() && self.v2.is_some() {
+                    Doc::V2
+                } else if self.tab == self.blow_tab() {
+                    Doc::Ultimate
+                } else {
+                    return;
+                };
+                self.open_handoff(doc);
             }
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('n') if !self.busy() => {
@@ -1151,6 +1184,14 @@ impl App {
             KeyCode::Esc | KeyCode::Char('q') => {
                 self.screen = Screen::Results;
                 self.reader = None;
+                if let Some(doc) = self.handoff_next.take() {
+                    self.open_handoff(doc);
+                }
+            }
+            KeyCode::Char('a') if matches!(reader.doc, Doc::Ultimate | Doc::V2) => {
+                let doc = reader.doc;
+                self.reader = None;
+                self.open_handoff(doc);
             }
             KeyCode::Down | KeyCode::Char('j') => reader.scroll = (reader.scroll + 1).min(max),
             KeyCode::Up | KeyCode::Char('k') => reader.scroll = reader.scroll.saturating_sub(1),
@@ -1176,6 +1217,7 @@ impl App {
             Screen::Consent(_) => self.draw_consent(area, buf),
             Screen::Results => self.draw_results(area, buf),
             Screen::Reader => self.draw_reader(area, buf),
+            Screen::Handoff => self.draw_handoff(area, buf),
         }
         squad_ui::markdown::sanitize_buffer(buf);
     }
@@ -1499,6 +1541,7 @@ impl App {
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
             ("End", "Follow live"),
             ("p", "Show/hide prompt"),
+            ("a", "Agent prompt"),
             ("r", "Retry failed"),
             ("n", "New idea"),
             ("q", "Quit"),
@@ -2278,6 +2321,173 @@ impl App {
         lines
     }
 
+    // ---- hand-off panel ----
+
+    /// Open the panel for the plan behind `doc` (v1 or v2); does nothing when it is not saved yet.
+    fn open_handoff(&mut self, doc: Doc) {
+        let plan = match doc {
+            Doc::Ultimate => match &self.combine {
+                CombineState::Done { path, .. } => Some(path.clone()),
+                _ => None,
+            },
+            Doc::V2 => self.v2.as_ref().and_then(|s| s.path.clone()),
+            _ => None,
+        };
+        let Some(plan) = plan else {
+            return;
+        };
+        let plan = handoff::absolute(&plan);
+        let slug = self
+            .folder
+            .as_deref()
+            .and_then(|f| f.file_name())
+            .or_else(|| plan.parent().and_then(|p| p.file_name()))
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "my-project".into());
+        self.handoff = Some(Handoff {
+            doc,
+            prompt: handoff::prompt(&plan, &slug),
+            plan,
+            slug,
+            scroll: 0,
+            status: None,
+        });
+        self.screen = Screen::Handoff;
+    }
+
+    fn key_handoff(&mut self, key: KeyEvent) {
+        let Some(h) = &mut self.handoff else {
+            self.screen = Screen::Results;
+            return;
+        };
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('q') => {
+                self.handoff = None;
+                self.screen = Screen::Results;
+            }
+            KeyCode::Char('c') | KeyCode::Enter => h.status = Some(handoff::copy_now(&h.prompt)),
+            KeyCode::Char('s') => {
+                let suffix = if h.doc == Doc::V2 { "-v2" } else { "" };
+                h.status = Some(
+                    handoff::save(&h.plan, &h.slug, suffix, &h.prompt)
+                        .map(|p| format!("Saved {}", p.display()))
+                        .map_err(|e| format!("Could not save the prompt: {e}")),
+                );
+            }
+            KeyCode::Char('o') => {
+                let dir = h.plan.parent().map(PathBuf::from).unwrap_or_default();
+                h.status = Some(handoff::open_folder(&dir));
+            }
+            KeyCode::Down | KeyCode::Char('j') => h.scroll += 1,
+            KeyCode::Up | KeyCode::Char('k') => h.scroll = h.scroll.saturating_sub(1),
+            KeyCode::PageDown => h.scroll += 5,
+            KeyCode::PageUp => h.scroll = h.scroll.saturating_sub(5),
+            KeyCode::Home => h.scroll = 0,
+            _ => {}
+        }
+    }
+
+    fn draw_handoff(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let Some(h) = &mut self.handoff else {
+            return;
+        };
+        let version = if h.doc == Doc::V2 {
+            "v2"
+        } else {
+            "the Ultimate PRD"
+        };
+        let body = frame(
+            &theme,
+            area,
+            buf,
+            &format!("Squad · {}", handoff::TITLE),
+            &[
+                ("c", "Copy"),
+                ("s", "Save"),
+                ("o", "Open folder"),
+                ("↑/↓", "Scroll"),
+                ("Esc", "Back"),
+            ],
+        );
+        if body.height < 6 {
+            return;
+        }
+        let options: Vec<Line<'static>> = vec![
+            Line::from(vec![
+                Span::styled(" c ", theme.selected()),
+                Span::raw(" Copy the prompt to the clipboard "),
+                Span::styled("(recommended)", theme.success()),
+            ]),
+            Line::from(vec![
+                Span::styled(" s ", theme.chrome()),
+                Span::raw(format!(
+                    " Save it as {}-agent-prompt next to the plan",
+                    h.slug
+                )),
+            ]),
+            Line::from(vec![
+                Span::styled(" o ", theme.chrome()),
+                Span::raw(" Open the folder"),
+            ]),
+            Line::from(vec![
+                Span::styled("Esc ", theme.chrome()),
+                Span::raw(" Back"),
+            ]),
+        ];
+        let status = match &h.status {
+            Some(Ok(m)) => Line::styled(m.clone(), theme.success()),
+            Some(Err(m)) => Line::styled(m.clone(), theme.error()),
+            None => Line::styled(
+                format!(
+                    "Paste this into Claude Code, Codex or any coding agent to build {version}."
+                ),
+                theme.quiet_chrome(),
+            ),
+        };
+        // Options and status sit below the prompt so they are always on screen.
+        let opt_h = (options.len() as u16 + 3).min(body.height / 2);
+        let [intro, prompt_area, opt_area] = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Min(3),
+            Constraint::Length(opt_h),
+        ])
+        .areas(body);
+        Paragraph::new(Line::styled(
+            format!("Your plan is saved: {}", display_path(&h.plan)),
+            theme.chrome(),
+        ))
+        .wrap(Wrap { trim: false })
+        .render(intro, buf);
+        let block = theme.panel("Prompt, ready to paste");
+        let inner = block.inner(prompt_area);
+        block.render(prompt_area, buf);
+        let rows: Vec<Line<'static>> = h.prompt.lines().map(|l| Line::raw(l.to_owned())).collect();
+        let wrapped = squad_ui::markdown::wrap_lines(&rows, usize::from(inner.width).max(1));
+        let max = wrapped.len().saturating_sub(usize::from(inner.height));
+        h.scroll = h.scroll.min(max);
+        let end = (h.scroll + usize::from(inner.height)).min(wrapped.len());
+        Paragraph::new(wrapped[h.scroll..end].to_vec()).render(inner, buf);
+        if max > 0 {
+            let hint = format!(" {}-{} of {} ", h.scroll + 1, end, wrapped.len());
+            let w = text::display_width(&hint) as u16;
+            if prompt_area.width > w + 2 {
+                Paragraph::new(Line::styled(hint, theme.quiet_chrome())).render(
+                    Rect::new(prompt_area.right() - w - 2, prompt_area.bottom() - 1, w, 1),
+                    buf,
+                );
+            }
+        }
+        let block = theme.panel_focused("Choose");
+        let inner = block.inner(opt_area);
+        block.render(opt_area, buf);
+        let mut lines = options;
+        lines.push(status);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(inner, buf);
+    }
+
     fn draw_reader(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
         let Some(doc) = self.reader.as_ref().map(|r| r.doc) else {
@@ -2315,7 +2525,16 @@ impl App {
                     ("Home/End", "Top/bottom"),
                     ("Esc", "Back"),
                 ]
-            },
+            }
+            .into_iter()
+            .flat_map(|hint| {
+                let agent = hint.0 == "Esc" && matches!(doc, Doc::Ultimate | Doc::V2);
+                agent
+                    .then_some(("a", "Agent prompt"))
+                    .into_iter()
+                    .chain([hint])
+            })
+            .collect::<Vec<_>>(),
         );
         let Some(reader) = &mut self.reader else {
             return;

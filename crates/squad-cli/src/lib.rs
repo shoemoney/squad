@@ -5,6 +5,7 @@ pub mod config;
 pub mod doctor;
 pub mod engine;
 pub mod files;
+pub mod handoff;
 pub mod money;
 pub mod openrouter;
 pub mod prompts;
