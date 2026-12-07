@@ -988,7 +988,7 @@ impl Shared {
                 errors.push(format!("{} attempt {attempt}: {message}", step.model));
                 let lead = match error.status {
                     Some(status) => format!("OpenRouter returned HTTP {status}: {message}"),
-                    None => message,
+                    None => message.clone(),
                 };
                 if retry_cannot_help(error.status) {
                     if let Some(next) = steps.get(si + 1) {

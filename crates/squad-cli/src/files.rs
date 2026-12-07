@@ -73,12 +73,27 @@ pub struct SavedFile {
 }
 
 /// What one stage of a run cost, as saved in `run.json`.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StageCost {
     /// `writer:<nick>`, `attack:<nick>`, `combine` or `blow`.
     pub stage: String,
     pub micros: u64,
     pub unknown: bool,
+    /// How long the stage took, from its approval to its end. Old folders have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secs: Option<u64>,
+}
+
+/// What Blow it up found and did, saved so a reopened plan can say it again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct BlowTally {
+    pub found: usize,
+    pub accepted: usize,
+    pub rejected: usize,
+    pub merged: usize,
+    pub other: usize,
+    /// Sections of v2 that differ from v1.
+    pub patched: usize,
 }
 
 /// The costs of a run, per stage plus the total, so a reopened run shows real money.
@@ -86,8 +101,36 @@ pub struct StageCost {
 pub struct RunCosts {
     pub stages: Vec<StageCost>,
     pub total_micros: u64,
+    /// The Blow it up tally; absent until a ruling landed, and in old folders.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blow: Option<BlowTally>,
 }
 impl RunCosts {
+    /// How long the whole run took, when every stage's time was recorded: the writers run
+    /// side by side, then the combine, then Blow it up (its attackers run inside that window).
+    pub fn total_secs(&self) -> Option<u64> {
+        let secs = |name: &str| self.stage(name).and_then(|s| s.secs);
+        let writers = self
+            .stages
+            .iter()
+            .filter(|s| s.stage.starts_with("writer:"))
+            .map(|s| s.secs)
+            .collect::<Option<Vec<_>>>()?
+            .into_iter()
+            .max()?;
+        let combine = secs("combine");
+        let blow = self
+            .stages
+            .iter()
+            .filter(|s| s.stage == "blow" || s.stage.starts_with("attack:"))
+            .filter_map(|s| s.secs)
+            .max();
+        let has_blow = self.stage("blow").is_some();
+        if (has_blow && blow.is_none()) || (self.stage("combine").is_some() && combine.is_none()) {
+            return None;
+        }
+        Some(writers + combine.unwrap_or(0) + blow.unwrap_or(0))
+    }
     pub fn stage(&self, name: &str) -> Option<&StageCost> {
         self.stages.iter().find(|s| s.stage == name)
     }

@@ -24,14 +24,17 @@ fn costs_round_trip_through_run_json_and_old_folders_have_none() {
                 stage: "writer:a".into(),
                 micros: 120_000,
                 unknown: false,
+                ..Default::default()
             },
             StageCost {
                 stage: "combine".into(),
                 micros: 230_000,
                 unknown: true,
+                ..Default::default()
             },
         ],
         total_micros: 350_000,
+        ..Default::default()
     };
     write_costs(&dir, &costs);
     assert!(dir.join("run.json").is_file());
@@ -152,6 +155,7 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
         stage: s.into(),
         micros,
         unknown: false,
+        ..Default::default()
     };
     // A first round already spent 300k: writers 150k, combine 50k, attackers 60k, ruling 40k.
     write_costs(
@@ -164,6 +168,7 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
                 stage("blow", 40_000),
             ],
             total_micros: 300_000,
+            ..Default::default()
         },
     );
     let saved_run = || SavedRun {
@@ -220,6 +225,7 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
             cost: Cost {
                 micros: ruling,
                 unknown: false,
+                ..Default::default()
             },
             findings: None,
         })));

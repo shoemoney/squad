@@ -214,6 +214,18 @@ impl MilestoneFx {
             .collect()
     }
 
+    /// True while a title-card cue (combine start, v2 landing) is queued or still running at
+    /// `now`: the screen leaves it a blank band to stand in. Decided from the clock, not from
+    /// the cue list, so the band is gone on the very frame the cue ends.
+    pub fn card_wanted(&self, now: Duration) -> bool {
+        let wants = |m: Milestone| matches!(m, Milestone::CombineStart | Milestone::V2Lands);
+        self.pending.iter().any(|m| wants(*m))
+            || self
+                .running
+                .iter()
+                .any(|r| wants(r.milestone) && now < r.start.saturating_add(r.milestone.duration()))
+    }
+
     /// Draw every live cue at time `now` over an already rendered screen.
     pub fn draw(&mut self, now: Duration, cues: &Cues, at: &Targets, buf: &mut Buffer) {
         for milestone in std::mem::take(&mut self.pending) {
@@ -489,12 +501,16 @@ impl Free {
             }
         }
         let mid = area.y + area.height / 2;
+        let row_blank = |y: u16| {
+            y > area.y
+                && y + 1 < area.bottom()
+                && area.width > 2
+                && (area.x + 1..area.right() - 1).all(|x| blank(buf[(x, y)].symbol()))
+        };
+        // A row with blank rows above and below fits the three-row card; prefer those.
         let title_row = (area.y + 1..area.bottom().saturating_sub(1))
-            .filter(|&y| {
-                area.width > 2
-                    && (area.x + 1..area.right() - 1).all(|x| blank(buf[(x, y)].symbol()))
-            })
-            .min_by_key(|y| y.abs_diff(mid));
+            .filter(|&y| row_blank(y))
+            .min_by_key(|&y| (!(row_blank(y - 1) && row_blank(y + 1)), y.abs_diff(mid)));
         Self {
             open,
             title_row,

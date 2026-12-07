@@ -110,6 +110,7 @@ fn run_on_disk(total: u64) -> SavedRun {
         costs: Some(RunCosts {
             stages: vec![],
             total_micros: total,
+            ..Default::default()
         }),
         plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()

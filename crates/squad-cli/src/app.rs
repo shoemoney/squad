@@ -386,6 +386,10 @@ pub struct App {
     fallback_allowance: Micros,
     /// The costs last written to the run folder's run.json.
     costs_saved: crate::files::RunCosts,
+    /// How long each finished stage took, by stage name, for run.json.
+    stage_secs: Vec<(String, u64)>,
+    /// A reopened plan's total run time from its run.json; `None` for folders without times.
+    earlier_secs: Option<u64>,
     /// The most one writer's fallback can still cost, from the same approved quote.
     writer_fallback_worst: Micros,
     pub notice: Option<String>,
@@ -490,6 +494,8 @@ impl App {
             keys_open: false,
             fallback_allowance: 0,
             costs_saved: crate::files::RunCosts::default(),
+            stage_secs: Vec::new(),
+            earlier_secs: None,
             writer_fallback_worst: 0,
             notice: None,
             show_prompt: false,
@@ -785,6 +791,7 @@ impl App {
             self.fx.trigger(milestone);
         }
         self.seen = now;
+        self.track_stage_secs();
         self.save_costs();
     }
 
@@ -792,11 +799,14 @@ impl App {
     fn run_costs(&self) -> crate::files::RunCosts {
         use crate::files::StageCost;
         let mut stages = Vec::new();
+        let stage_secs = &self.stage_secs;
         let mut add = |stage: String, cost: &Cost| {
+            let secs = stage_secs.iter().find(|(n, _)| *n == stage).map(|(_, s)| *s);
             stages.push(StageCost {
                 stage,
                 micros: cost.micros,
                 unknown: cost.unknown,
+                secs,
             })
         };
         for m in &self.members {
@@ -819,6 +829,57 @@ impl App {
         crate::files::RunCosts {
             stages,
             total_micros: self.spent(),
+            blow: self.rule_stats.map(|st| crate::files::BlowTally {
+                found: st.found,
+                accepted: st.accepted,
+                rejected: st.rejected,
+                merged: st.merged,
+                other: st.other,
+                patched: st.patched,
+            }),
+        }
+    }
+
+    /// Note how long each stage took the moment it finishes (from its approval), and forget the
+    /// time of a stage that is running again.
+    fn track_stage_secs(&mut self) {
+        let Some(run) = self.phase_run else { return };
+        let secs = self.clock.saturating_sub(run.since).as_secs();
+        let writers_phase = matches!(run.kind, Kind::Members | Kind::Retry(_));
+        let mut stages: Vec<(String, bool, bool)> = Vec::new();
+        for m in &self.members {
+            let nick = &m.member.nick;
+            stages.push((
+                format!("writer:{nick}"),
+                matches!(m.state, State::Done { .. } | State::Failed { .. }),
+                writers_phase,
+            ));
+            stages.push((
+                format!("attack:{nick}"),
+                matches!(m.attack, Attack::Done { .. } | Attack::Failed { .. }),
+                run.kind == Kind::Blow,
+            ));
+        }
+        stages.push((
+            "combine".into(),
+            matches!(
+                self.combine,
+                CombineState::Done { .. } | CombineState::Failed { .. }
+            ),
+            run.kind == Kind::Combine,
+        ));
+        stages.push((
+            "blow".into(),
+            matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. }),
+            run.kind == Kind::Blow,
+        ));
+        for (name, finished, now_running) in stages {
+            let known = self.stage_secs.iter().any(|(n, _)| *n == name);
+            if finished && now_running && !known {
+                self.stage_secs.push((name, secs));
+            } else if !finished && known {
+                self.stage_secs.retain(|(n, _)| *n != name);
+            }
         }
     }
 
@@ -1847,6 +1908,15 @@ impl App {
             };
         }
         self.from_disk = true;
+        self.earlier_secs = run.costs.as_ref().and_then(crate::files::RunCosts::total_secs);
+        self.rule_stats = run.costs.as_ref().and_then(|c| c.blow).map(|t| RuleStats {
+            found: t.found,
+            accepted: t.accepted,
+            rejected: t.rejected,
+            merged: t.merged,
+            other: t.other,
+            patched: t.patched,
+        });
         // Whatever run.json totalled beyond the stages restored above (the attackers, an earlier
         // round) stays on the books, so the reopened total is never lower than what was spent.
         self.carried = 0;
@@ -1887,6 +1957,9 @@ impl App {
         self.combine_pane = Pane::default();
         self.folder = None;
         self.from_disk = false;
+        self.stage_secs.clear();
+        self.earlier_secs = None;
+        self.rule_stats = None;
         self.carried = 0;
         self.earlier = 0;
         self.approved_since_open = false;
@@ -3867,6 +3940,12 @@ impl App {
         .areas(body);
         self.draw_nav(nav, buf);
         self.fire_region = None;
+        // The combine-start and v2 cues get a blank band of their own to stand in.
+        let live = if live.height >= 16 && self.fx.card_wanted(self.clock) {
+            Rect::new(live.x, live.y + 5, live.width, live.height - 5)
+        } else {
+            live
+        };
         let (live, strip) = self.split_battle(live);
         self.draw_live(head, live, buf);
         if strip.is_some() && matches!(self.blow, BlowState::Attacking { .. }) {
@@ -4989,7 +5068,20 @@ impl App {
             facts.push(if self.from_disk && self.spent() == 0 {
                 "The cost of this run was not recorded.".to_owned()
             } else {
-                if self.earlier > 0 {
+                if self.from_disk && !self.approved_since_open {
+                    // Reopened and nothing run since: say what run.json recorded, or admit it
+                    // happened in an earlier session. Never a made-up duration.
+                    match self.earlier_secs {
+                        Some(secs) => format!(
+                            "The run took {} and cost {cost}.",
+                            match (secs + 30) / 60 {
+                                0 => "under a minute".to_owned(),
+                                m => format!("about {} min", count(m as usize)),
+                            }
+                        ),
+                        None => format!("The run was in an earlier session and cost {cost}."),
+                    }
+                } else if self.earlier > 0 {
                     let fresh = fmt_usd((self.session_spent() as f64 * ease) as Micros);
                     format!(
                         "This session took {ran} and cost {fresh}, plus {} earlier.",
