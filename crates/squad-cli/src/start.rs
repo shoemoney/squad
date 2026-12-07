@@ -156,7 +156,9 @@ pub fn scan(base: &Path) -> Vec<RunRow> {
                 }
             }
             let mode = crate::files::read_code_info(&e.path())
-                .map_or(crate::modes::Mode::Plan, |c| crate::modes::Mode::from_key(&c.mode));
+                .map_or(crate::modes::Mode::Plan, |c| {
+                    crate::modes::Mode::from_key(&c.mode)
+                });
             Some(RunRow {
                 name,
                 path: e.path(),
@@ -496,13 +498,25 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         let shown_name = if row.debate {
             format!("🥊 {}", row.name)
         } else if row.mode.is_code() {
-            format!("{} {}", if row.mode == crate::modes::Mode::Review { "🔍" } else { "🧩" }, row.name)
+            format!(
+                "{} {}",
+                if row.mode == crate::modes::Mode::Review {
+                    "🔍"
+                } else {
+                    "🧩"
+                },
+                row.name
+            )
         } else {
             row.name.clone()
         };
         let name: String = shown_name
             .chars()
-            .take(name_room.max(8).saturating_sub(usize::from(row.debate || row.mode.is_code())))
+            .take(
+                name_room
+                    .max(8)
+                    .saturating_sub(usize::from(row.debate || row.mode.is_code())),
+            )
             .collect();
         let pad = " ".repeat(name_room.max(8).saturating_sub(display_width(&name)));
         let text = format!(

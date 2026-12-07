@@ -48,7 +48,13 @@ pub fn rotating_hint(clock: Duration, motion: bool) -> (&'static str, f32) {
 
 fn put(buf: &mut Buffer, body: Rect, y: u16, text: &str, style: Style) {
     if y < body.bottom() {
-        buf.set_stringn(body.x + 1, y, text, usize::from(body.width.saturating_sub(2)), style);
+        buf.set_stringn(
+            body.x + 1,
+            y,
+            text,
+            usize::from(body.width.saturating_sub(2)),
+            style,
+        );
     }
 }
 
@@ -129,8 +135,7 @@ impl RepoView {
     /// Pasted text goes into the folder box when it is being edited.
     pub fn paste(&mut self, text: &str) {
         if self.focus == Focus::Path {
-            self.path
-                .extend(text.chars().filter(|c| !c.is_control()));
+            self.path.extend(text.chars().filter(|c| !c.is_control()));
             self.refresh_suggestions();
         }
     }
@@ -212,7 +217,9 @@ impl RepoView {
                         } else {
                             self.path = self.path.trim().to_owned();
                             if !self.path.is_empty() {
-                                let root = codepack::find_root(Path::new(&codepack::expand_home(&self.path)));
+                                let root = codepack::find_root(Path::new(&codepack::expand_home(
+                                    &self.path,
+                                )));
                                 self.path = root.display().to_string();
                             }
                             self.rescan();
@@ -221,13 +228,16 @@ impl RepoView {
                         }
                     }
                     KeyCode::Tab => {
-                        let target = self.pick.map(|i| self.suggestions[i].clone()).unwrap_or_else(|| {
-                            if self.suggestions.len() == 1 {
-                                self.suggestions[0].clone()
-                            } else {
-                                codepack::common_prefix(&self.suggestions)
-                            }
-                        });
+                        let target = self
+                            .pick
+                            .map(|i| self.suggestions[i].clone())
+                            .unwrap_or_else(|| {
+                                if self.suggestions.len() == 1 {
+                                    self.suggestions[0].clone()
+                                } else {
+                                    codepack::common_prefix(&self.suggestions)
+                                }
+                            });
                         if target.len() > self.path.len() {
                             self.path = target;
                         }
@@ -235,7 +245,8 @@ impl RepoView {
                     }
                     KeyCode::Down => {
                         if !self.suggestions.is_empty() {
-                            self.pick = Some(self.pick.map_or(0, |i| (i + 1) % self.suggestions.len()));
+                            self.pick =
+                                Some(self.pick.map_or(0, |i| (i + 1) % self.suggestions.len()));
                         }
                     }
                     KeyCode::Up => {
@@ -318,8 +329,13 @@ impl RepoView {
                 y += 1;
             }
             if self.suggestions.is_empty() {
-                put(buf, body, y, "  No folder starts like that.", theme.quiet_chrome());
-                y += 1;
+                put(
+                    buf,
+                    body,
+                    y,
+                    "  No folder starts like that.",
+                    theme.quiet_chrome(),
+                );
             }
             return;
         }
@@ -402,11 +418,7 @@ fn draw_summary(theme: &Theme, pack: &Pack, body: Rect, buf: &mut Buffer, mut y:
         put(buf, body, *y, &plain::ellipsize(&text, width), style);
         *y += 1;
     };
-    line(
-        format!("Repository  {}", pack.name),
-        theme.chrome(),
-        &mut y,
-    );
+    line(format!("Repository  {}", pack.name), theme.chrome(), &mut y);
     line(
         format!(
             "Files read   {}  (README {} · manifests {} · source {} · tests {})",
@@ -494,7 +506,10 @@ impl FitView {
             items.push((Choice::NoTests, "Leave out the tests".to_owned()));
         }
         if report.can_trim {
-            items.push((Choice::Paths, "Limit to some folders or files (type-ahead)".to_owned()));
+            items.push((
+                Choice::Paths,
+                "Limit to some folders or files (type-ahead)".to_owned(),
+            ));
         }
         items.push((Choice::Cancel, "Cancel; nothing is sent".to_owned()));
         // Without a swap the first remaining choice is the recommended one.
@@ -534,7 +549,12 @@ impl FitView {
 
     fn refresh(&mut self) {
         let typed = self.paths.clone().unwrap_or_default();
-        let last = typed.rsplit(',').next().unwrap_or("").trim_start().to_owned();
+        let last = typed
+            .rsplit(',')
+            .next()
+            .unwrap_or("")
+            .trim_start()
+            .to_owned();
         self.suggestions = self
             .root
             .as_deref()
@@ -561,7 +581,12 @@ impl FitView {
                     }
                 }
                 KeyCode::Tab => {
-                    let last = typed.rsplit(',').next().unwrap_or("").trim_start().to_owned();
+                    let last = typed
+                        .rsplit(',')
+                        .next()
+                        .unwrap_or("")
+                        .trim_start()
+                        .to_owned();
                     let target = if self.suggestions.len() == 1 {
                         self.suggestions[0].clone()
                     } else {
@@ -691,7 +716,13 @@ impl FitView {
         }
         y += 1;
         if let Some(typed) = &self.paths {
-            put(buf, body, y, "Folders or files to read (comma separated)", theme.chrome());
+            put(
+                buf,
+                body,
+                y,
+                "Folders or files to read (comma separated)",
+                theme.chrome(),
+            );
             y += 1;
             let line = Line::from(vec![
                 Span::styled(typed.clone(), theme.chrome()),
@@ -724,7 +755,10 @@ mod tests {
         let (first, _) = rotating_hint(Duration::ZERO, true);
         let (later, _) = rotating_hint(Duration::from_millis(4000), true);
         assert_ne!(first, later);
-        assert_eq!(rotating_hint(Duration::from_millis(9000), false).0, FEATURE_HINTS[0]);
+        assert_eq!(
+            rotating_hint(Duration::from_millis(9000), false).0,
+            FEATURE_HINTS[0]
+        );
         let (_, fade_in) = rotating_hint(Duration::from_millis(100), true);
         let (_, solid) = rotating_hint(Duration::from_millis(2000), true);
         assert!(fade_in < solid);

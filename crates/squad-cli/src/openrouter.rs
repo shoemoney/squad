@@ -123,7 +123,9 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
                 request,
                 supports_reasoning,
                 cache_read: pricing.get("input_cache_read").and_then(|v| price(Some(v))),
-                cache_write: pricing.get("input_cache_write").and_then(|v| price(Some(v))),
+                cache_write: pricing
+                    .get("input_cache_write")
+                    .and_then(|v| price(Some(v))),
             },
         );
     }

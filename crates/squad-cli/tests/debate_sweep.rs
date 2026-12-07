@@ -56,7 +56,7 @@ fn debate_app(level: FxLevel) -> (App, UnboundedReceiver<Cmd>) {
         model: MODEL_A.into(),
     }];
     let mut app = App::new(look(level), members, tx);
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('5')));
     assert_eq!(app.screen, Screen::Debate);
     (app, rx)
 }
@@ -206,7 +206,7 @@ fn quick_app(base: &std::path::Path) -> (App, UnboundedReceiver<Cmd>) {
     let (tx, rx) = unbounded_channel();
     let mut app = App::new(look(FxLevel::Off), vec![], tx);
     app.set_base(base.to_path_buf());
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('4')));
     (app, rx)
 }
 

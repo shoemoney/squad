@@ -23,7 +23,7 @@ Code Review and Plan a New Feature (menu items 3 and 2):
   vendored and build folders, minified files and files over 200 KB are left out, each with its reason (s lists them).
   The pack is saved as code-pack.md with its SHA-256 and goes first in every call, marked for prompt caching. If a
   model's context window cannot hold it, you choose: swap in models that fit (recommended), leave out the tests,
-  limit to some paths, or cancel. The price screen shows the worst case at full input price and "with caching, likely".
+  limit to some paths, or cancel. The price screen shows the worst case at full input price and a \"with caching, likely\" figure.
   🔍 Code Review: every writer writes a staff-engineer review as a PRD (wasted and missed tests, speed, architecture,
   bugs, security; each finding has path:line, an exact quote, severity, fix and payoff). The Squad Leader merges them
   against the code, and Blow it up checks the result against the pack, including NOT IN CODE findings. The final file

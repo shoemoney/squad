@@ -404,7 +404,10 @@ fn missing_terms(value: &str) -> Vec<String> {
         .filter(|t| !t.is_empty())
         .collect();
     if ticked.is_empty() {
-        let whole = value.trim().trim_matches(['"', '\u{201c}', '\u{201d}']).trim();
+        let whole = value
+            .trim()
+            .trim_matches(['"', '\u{201c}', '\u{201d}'])
+            .trim();
         if whole.is_empty() {
             vec![]
         } else {

@@ -108,6 +108,7 @@ fn run_on_disk(total: u64) -> SavedRun {
         },
         idea: "a game about bees".into(),
         costs: Some(RunCosts {
+            code: None,
             stages: vec![],
             total_micros: total,
             ..Default::default()
@@ -352,7 +353,7 @@ fn item8_the_populated_saved_picker_lists_open_and_the_way_out() {
     }
     let (mut app, _rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('4')));
+    app.update(key(KeyCode::Char('6')));
     let text = screen(&mut app, 160, 45);
     assert!(
         text.contains("bee-game") && text.contains("tax-tool"),
@@ -654,6 +655,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
     run.v2 = Some(saved("# V2\n\nrevised", "a-ultimate-v2.prd.md"));
     run.findings = Some(saved("# F", "a-blow-it-up.md"));
     run.costs = Some(RunCosts {
+        code: None,
         stages: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()
             .map(|n| stage(&format!("writer:{n}"), Some(90)))
@@ -687,6 +689,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
     assert!(!text.contains("under a minute"), "{text}");
     // An old folder: no times, no counts.
     run.costs = Some(RunCosts {
+        code: None,
         stages: vec![],
         total_micros: 185_100,
         ..Default::default()
@@ -806,6 +809,7 @@ fn r8b_a_retry_after_reopen_keeps_the_other_stage_times_and_times_only_its_write
     let mut run = run_on_disk(185_100);
     run.dir.path = dir.path().to_path_buf();
     run.costs = Some(RunCosts {
+        code: None,
         stages: nicks
             .iter()
             .map(|n| StageCost {

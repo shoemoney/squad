@@ -153,7 +153,7 @@ impl Rig {
     }
     /// Menu, then the three default picks, 3 rounds and the question; stops at the price check.
     async fn walk_to_price(&mut self) {
-        self.press(KeyCode::Char('3'));
+        self.press(KeyCode::Char('5'));
         assert_eq!(self.app.screen, Screen::Debate);
         self.phase_is(Phase::Pick(0)).await;
         for _ in 0..3 {

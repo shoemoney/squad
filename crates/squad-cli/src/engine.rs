@@ -820,7 +820,11 @@ impl Shared {
             mode,
             repo,
             opts: PackOptions::default(),
-            feature: if mode == Mode::Feature { idea.clone() } else { String::new() },
+            feature: if mode == Mode::Feature {
+                idea.clone()
+            } else {
+                String::new()
+            },
             context: None,
         };
         self.install(job, pack, idea);
@@ -963,15 +967,26 @@ impl Shared {
     ) -> Result<CallPlan, String> {
         let ctx = self.ctx();
         let pack_chars = ctx.as_ref().map_or(0, |c| c.chars);
-        let mut plan = money::plan_call_packed(info, rest_chars + pack_chars, pack_chars, cap, effort)?;
+        let mut plan =
+            money::plan_call_packed(info, rest_chars + pack_chars, pack_chars, cap, effort)?;
         plan.prefix = ctx.map(|c| c.text.clone());
         Ok(plan)
     }
     fn plan_member(&self, info: &ModelInfo, rest_chars: usize) -> Result<CallPlan, String> {
-        self.plan_with(info, rest_chars, openrouter::MAX_OUTPUT_TOKENS, money::MEMBER_EFFORT)
+        self.plan_with(
+            info,
+            rest_chars,
+            openrouter::MAX_OUTPUT_TOKENS,
+            money::MEMBER_EFFORT,
+        )
     }
     fn plan_leader(&self, info: &ModelInfo, rest_chars: usize) -> Result<CallPlan, String> {
-        self.plan_with(info, rest_chars, openrouter::MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)
+        self.plan_with(
+            info,
+            rest_chars,
+            openrouter::MAX_OUTPUT_TOKENS,
+            money::LEADER_EFFORT,
+        )
     }
 
     /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
@@ -1082,9 +1097,7 @@ impl Shared {
         let mut saved = 0.0_f64;
         for (info, _) in calls {
             let hot = seen.contains(&info.id.as_str())
-                || warm
-                    .get(&info.id)
-                    .is_some_and(|t| t.elapsed() < CACHE_WARM);
+                || warm.get(&info.id).is_some_and(|t| t.elapsed() < CACHE_WARM);
             seen.push(&info.id);
             if let (true, Some(read)) = (hot, info.cache_read_rate()) {
                 saved += ctx.pack.tokens as f64 * (info.cached_input_rate() - read);
@@ -1225,7 +1238,8 @@ impl Shared {
             return Err(format!(
                 "None of the members can be priced, so nothing was sent. {}",
                 skipped.first().map(|(_, r)| r.as_str()).unwrap_or_default()
-            ));
+            )
+            .into());
         }
         quote.extra = self.extra_line(
             &catalog,
@@ -1384,14 +1398,13 @@ impl Shared {
             Some(_) => format!("{}-newfeature", prompts::slug_max(&prepared.idea, 40)),
             None => prompts::slug(&prepared.idea),
         };
-        let folder =
-            OutputDir::create(&self.cwd, &slug).map_err(|_| {
-                // Nothing was sent, so the hold is returned.
-                if let Ok(mut l) = self.ledger.lock() {
-                    l.settle(prepared.total, 0);
-                }
-                "Squad cannot create the squad-prds folder here. Nothing was sent.".to_owned()
-            })?;
+        let folder = OutputDir::create(&self.cwd, &slug).map_err(|_| {
+            // Nothing was sent, so the hold is returned.
+            if let Ok(mut l) = self.ledger.lock() {
+                l.settle(prepared.total, 0);
+            }
+            "Squad cannot create the squad-prds folder here. Nothing was sent.".to_owned()
+        })?;
         // The idea as typed, so a saved plan can be opened later with its exact words.
         let _ = std::fs::write(folder.idea_file(), format!("{}\n", prepared.idea.trim()));
         if let Some(ctx) = self.ctx() {
@@ -1453,7 +1466,8 @@ impl Shared {
     ) -> Result<Completion, CallError> {
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
-        let result = openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await;
+        let result =
+            openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await;
         if plan.prefix.is_some()
             && result.is_ok()
             && let Ok(mut warm) = self.warm.lock()
@@ -1924,12 +1938,7 @@ impl Shared {
                 rest,
             ))));
         }
-        let plan = self.plan_with(
-            info,
-            rest,
-            COMBINE_MAX_OUTPUT_TOKENS,
-            money::LEADER_EFFORT,
-        )?;
+        let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
         self.send_notes(self.cache_notes(&[(info, plan.max_micros)], plan.max_micros));
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
@@ -2166,7 +2175,8 @@ impl Shared {
                 .filter_map(|a| Some((catalog.priced(&a.member.model).ok()?, a.plan.max_micros)))
                 .collect();
             readers.push((leader_info, leader.max_micros));
-            let base = attackers.iter().map(|a| a.plan.max_micros).sum::<Micros>() + leader.max_micros;
+            let base =
+                attackers.iter().map(|a| a.plan.max_micros).sum::<Micros>() + leader.max_micros;
             self.send_notes(self.cache_notes(&readers, base));
         }
         quote.lines.push(QuoteLine {

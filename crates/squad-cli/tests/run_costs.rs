@@ -19,6 +19,7 @@ fn costs_round_trip_through_run_json_and_old_folders_have_none() {
     let nicks = vec!["a".to_owned(), "b".to_owned()];
     assert!(load_run(&dir, &nicks, None).unwrap().costs.is_none());
     let costs = RunCosts {
+        code: None,
         stages: vec![
             StageCost {
                 stage: "writer:a".into(),
@@ -161,6 +162,7 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
     write_costs(
         &dir,
         &RunCosts {
+            code: None,
             stages: vec![
                 stage("writer:a", 100_000),
                 stage("writer:b", 50_000),

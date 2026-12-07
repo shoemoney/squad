@@ -7,7 +7,7 @@ use crate::{
     codeui::{self, FitAct, FitView, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
-    engine::{CodeJob, Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
+    engine::{Cmd, CodeJob, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
     handoff,
     modes::Mode,
@@ -2031,7 +2031,9 @@ impl App {
             format!(
                 "Opened from disk: {} of {}. No model was called.",
                 self.mode.label(),
-                self.code_info.as_ref().map_or("a repository", |c| c.name.as_str())
+                self.code_info
+                    .as_ref()
+                    .map_or("a repository", |c| c.name.as_str())
             )
         } else if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
@@ -2219,7 +2221,12 @@ impl App {
                 self.rule_stats = None;
                 self.yolo_total = None;
                 self.submitted = idea.clone();
-                match (self.mode, self.repo.as_ref().and_then(|r| r.root().map(Path::to_path_buf))) {
+                match (
+                    self.mode,
+                    self.repo
+                        .as_ref()
+                        .and_then(|r| r.root().map(Path::to_path_buf)),
+                ) {
                     (Mode::Feature, Some(repo)) => {
                         let context = self
                             .review_prd
@@ -5918,9 +5925,7 @@ impl App {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "my-project".into());
         let prompt = match (&self.code_info, self.mode.is_code()) {
-            (Some(code), true) => {
-                handoff::code_prompt(self.mode, Path::new(&code.repo), &plan)
-            }
+            (Some(code), true) => handoff::code_prompt(self.mode, Path::new(&code.repo), &plan),
             _ => handoff::prompt(&plan, &slug),
         };
         self.handoff = Some(Handoff {

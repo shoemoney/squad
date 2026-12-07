@@ -213,4 +213,5 @@ Output exactly two parts and nothing else:
 Start each changed section with that section's exact original heading line, for example `## 5. Integration plan`. Leave out every section you did not change; Squad keeps those as they are. Never ask a question."####;
 
 /// The earlier code review, offered to the feature writers as context.
-pub const CONTEXT_INTRO: &str = "EARLIER CODE REVIEW OF THIS REPOSITORY (context only; the CODE PACK decides what is true):";
+pub const CONTEXT_INTRO: &str =
+    "EARLIER CODE REVIEW OF THIS REPOSITORY (context only; the CODE PACK decides what is true):";

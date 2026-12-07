@@ -296,12 +296,12 @@ fn extension_reason(ext: &str) -> Option<&'static str> {
 fn is_test_path(path: &str) -> bool {
     let lower = path.to_lowercase();
     let name = lower.rsplit('/').next().unwrap_or(&lower);
-    lower
-        .split('/')
-        .rev()
-        .skip(1)
-        .any(|d| matches!(d, "tests" | "test" | "__tests__" | "spec" | "specs" | "e2e" | "testdata" | "fixtures"))
-        || name.contains(".test.")
+    lower.split('/').rev().skip(1).any(|d| {
+        matches!(
+            d,
+            "tests" | "test" | "__tests__" | "spec" | "specs" | "e2e" | "testdata" | "fixtures"
+        )
+    }) || name.contains(".test.")
         || name.contains(".spec.")
         || name.contains("_test.")
         || name.starts_with("test_")
@@ -626,10 +626,7 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             continue;
         }
         if meta.len() > MAX_FILE_BYTES {
-            skipped.push(skip(format!(
-                "over 200 KB ({})",
-                fmt_bytes(meta.len())
-            )));
+            skipped.push(skip(format!("over 200 KB ({})", fmt_bytes(meta.len()))));
             continue;
         }
         let Ok(bytes) = std::fs::read(&full) else {
@@ -649,7 +646,8 @@ pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
             continue;
         };
         let longest = text.lines().map(str::len).max().unwrap_or(0);
-        if longest > 10_000 || (text.len() > 5_000 && text.len() / text.lines().count().max(1) > 300)
+        if longest > 10_000
+            || (text.len() > 5_000 && text.len() / text.lines().count().max(1) > 300)
         {
             skipped.push(skip("minified or generated (very long lines)".to_owned()));
             continue;
@@ -791,20 +789,25 @@ pub fn common_prefix(items: &[String]) -> String {
 pub fn find_review_prd(base: &Path, repo: &Path) -> Option<PathBuf> {
     let repo_name = repo.file_name()?.to_string_lossy().into_owned();
     let wanted = format!("{}-code-review", crate::prompts::slug_max(&repo_name, 30));
-    let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(base.join("squad-prds"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let rest = name.strip_prefix(&wanted)?;
-            (rest.is_empty() || rest.trim_start_matches('-').bytes().all(|b| b.is_ascii_digit()))
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> =
+        std::fs::read_dir(base.join("squad-prds"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                let rest = name.strip_prefix(&wanted)?;
+                (rest.is_empty()
+                    || rest
+                        .trim_start_matches('-')
+                        .bytes()
+                        .all(|b| b.is_ascii_digit()))
                 .then_some(())?;
-            let prd = e.path().join(format!("{name}.prd.md"));
-            let modified = prd.metadata().ok()?.modified().ok()?;
-            Some((modified, prd))
-        })
-        .collect();
+                let prd = e.path().join(format!("{name}.prd.md"));
+                let modified = prd.metadata().ok()?.modified().ok()?;
+                Some((modified, prd))
+            })
+            .collect();
     found.sort_by(|a, b| b.0.cmp(&a.0));
     found.into_iter().next().map(|(_, p)| p)
 }
@@ -877,7 +880,9 @@ mod tests {
     fn every_file_has_a_header_and_numbered_lines() {
         let dir = sample();
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
-        assert!(pack.text.contains("=== src/main.rs (3 lines) ===\n    1| fn main() {\n    2|     run();\n    3| }\n"));
+        assert!(pack.text.contains(
+            "=== src/main.rs (3 lines) ===\n    1| fn main() {\n    2|     run();\n    3| }\n"
+        ));
         assert!(pack.text.contains("=== README.md (2 lines) ==="));
         assert_eq!(pack.lines(), 2 + 2 + 1 + 3 + 2);
         assert_eq!(pack.count(Class::Test), 1);
@@ -891,16 +896,25 @@ mod tests {
         assert_eq!(a.hash, b.hash);
         assert_eq!(a.hash, sha_hex(&a.text));
         assert_eq!(a.hash.len(), 64);
-        assert_eq!(sha_hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            sha_hex("abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
         write(dir.path(), "src/lib.rs", "pub fn run() { /* changed */ }\n");
-        assert_ne!(build(dir.path(), &PackOptions::default()).unwrap().hash, a.hash);
+        assert_ne!(
+            build(dir.path(), &PackOptions::default()).unwrap().hash,
+            a.hash
+        );
     }
 
     #[test]
     fn the_token_estimate_is_the_price_bound_for_the_whole_text() {
         let dir = sample();
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
-        assert_eq!(pack.tokens, crate::money::input_tokens(pack.text.chars().count()));
+        assert_eq!(
+            pack.tokens,
+            crate::money::input_tokens(pack.text.chars().count())
+        );
         assert!(pack.tokens > 64);
         assert_eq!(fmt_tokens(820), "820");
         assert_eq!(fmt_tokens(12_300), "12.3k");
@@ -955,8 +969,17 @@ mod tests {
         assert!(kept.contains(&"keep.log"), "negation: {kept:?}");
         assert!(kept.contains(&"sub/top.txt"), "anchored rule: {kept:?}");
         assert!(kept.contains(&"sub/other.rs"));
-        for hidden in ["debug.log", "secret/key.txt", "top.txt", "sub/inner.rs", "sub/deep/debug.log"] {
-            assert!(!kept.contains(&hidden), "{hidden} should be ignored: {kept:?}");
+        for hidden in [
+            "debug.log",
+            "secret/key.txt",
+            "top.txt",
+            "sub/inner.rs",
+            "sub/deep/debug.log",
+        ] {
+            assert!(
+                !kept.contains(&hidden),
+                "{hidden} should be ignored: {kept:?}"
+            );
         }
     }
 
@@ -991,7 +1014,10 @@ mod tests {
     fn the_check_text_drops_line_numbers_and_finds_code_and_paths() {
         let dir = sample();
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
-        assert!(pack.contains("fn main() {\n    run();\n}"), "a multi-line quote");
+        assert!(
+            pack.contains("fn main() {\n    run();\n}"),
+            "a multi-line quote"
+        );
         assert!(pack.contains("src/lib.rs"));
         assert!(!pack.contains("acquire_root_lock"));
         assert!(!pack.contains("   2| run"), "numbers are not code");
@@ -1012,8 +1038,14 @@ mod tests {
         let dir = sample();
         let pack = build(dir.path(), &PackOptions::default()).unwrap();
         let summary = pack.skip_summary();
-        assert!(summary.iter().any(|(k, n)| k == "lockfile" && *n == 1) || summary.iter().any(|(k, _)| k.starts_with("lockfile")));
-        assert_eq!(summary.iter().map(|(_, n)| n).sum::<usize>(), pack.skipped.len());
+        assert!(
+            summary.iter().any(|(k, n)| k == "lockfile" && *n == 1)
+                || summary.iter().any(|(k, _)| k.starts_with("lockfile"))
+        );
+        assert_eq!(
+            summary.iter().map(|(_, n)| n).sum::<usize>(),
+            pack.skipped.len()
+        );
     }
 
     #[test]
@@ -1027,8 +1059,15 @@ mod tests {
         let hits = complete_dirs(&format!("{base}al"), 8);
         assert_eq!(hits, [format!("{base}alpha/"), format!("{base}alpine/")]);
         assert_eq!(common_prefix(&hits), format!("{base}alp"));
-        assert_eq!(complete_dirs(&format!("{base}."), 8), [format!("{base}.hidden/")]);
-        assert_eq!(complete_dirs(&base, 8).len(), 3, "no hidden folders without a dot");
+        assert_eq!(
+            complete_dirs(&format!("{base}."), 8),
+            [format!("{base}.hidden/")]
+        );
+        assert_eq!(
+            complete_dirs(&base, 8).len(),
+            3,
+            "no hidden folders without a dot"
+        );
         let inside = complete_in_repo(dir.path(), "al", 8);
         assert_eq!(inside, ["alfile", "alpha/", "alpine/"]);
     }

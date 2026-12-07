@@ -54,7 +54,7 @@ fn debate_app(level: FxLevel) -> (App, UnboundedReceiver<Cmd>) {
         model: MODEL_A.into(),
     }];
     let mut app = App::new(look(level), members, tx);
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('5')));
     assert_eq!(app.screen, Screen::Debate);
     (app, rx)
 }
@@ -351,7 +351,7 @@ fn the_question_is_priced_then_approved_and_yolo_skips_the_screen() {
     let (tx, mut rx) = unbounded_channel();
     let mut app = App::new(look(FxLevel::Off), vec![], tx);
     app.set_yolo(true, None, 150.0);
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('5')));
     let _ = rx.try_recv();
     to_prompt(&mut app);
     type_text(&mut app, "Tabs or spaces?");
@@ -795,7 +795,7 @@ fn quick_app(base: &std::path::Path) -> (App, UnboundedReceiver<Cmd>) {
     let (tx, rx) = unbounded_channel();
     let mut app = App::new(look(FxLevel::Off), vec![], tx);
     app.set_base(base.to_path_buf());
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('4')));
     assert_eq!(app.screen, Screen::Debate);
     (app, rx)
 }
@@ -989,7 +989,7 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
         let (tx, mut rx) = unbounded_channel();
         let mut app = App::new(look(FxLevel::Off), vec![], tx);
         app.set_base(tmp.path().to_path_buf());
-        app.update(key(KeyCode::Char('4')));
+        app.update(key(KeyCode::Char('6')));
         assert_eq!(app.screen, Screen::Saved);
         let t = text(&mut app, w, h);
         assert!(
@@ -1085,7 +1085,7 @@ fn a_saved_debate_can_start_again_on_the_same_question() {
     saved_debate(tmp.path(), "tabs-or-spaces", true);
     let (mut app, _rx) = quick_app(tmp.path());
     app.update(key(KeyCode::Esc));
-    app.update(key(KeyCode::Char('4')));
+    app.update(key(KeyCode::Char('6')));
     app.update(key(KeyCode::Enter));
     assert_eq!(phase(&app), Phase::Saved);
     let t = text(&mut app, 80, 24);
@@ -1397,7 +1397,7 @@ fn esc_during_a_summary_of_a_saved_debate_returns_to_the_reader() {
     let (tx, _rx) = unbounded_channel();
     let mut app = App::new(look(FxLevel::Off), vec![], tx);
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('4')));
+    app.update(key(KeyCode::Char('6')));
     app.update(key(KeyCode::Enter));
     app.update(key(KeyCode::Enter));
     ev(
