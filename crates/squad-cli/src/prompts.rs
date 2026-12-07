@@ -255,7 +255,7 @@ pub fn check_findings(letter: char, answer: &str, prd: &str) -> Checked {
             }
             Some(q) => out
                 .dropped
-                .push((id, title, format!("quote not found in the PRD: \"{}\"", q.trim()))),
+                .push((id, title, format!("quote not found in the PRD: {}", q.trim()))),
         }
     }
     out.kept = out.kept.trim_end().to_owned();
