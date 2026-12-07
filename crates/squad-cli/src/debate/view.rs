@@ -1,0 +1,970 @@
+//! Drawing for every Model Debate step. Pure functions of the state and the clock.
+use super::{
+    BEAT_NAMES, BEAT_WINNER, Debate, END_LABELS, Live, Pane, Phase, Stage, TurnState, outcome_line,
+    rules::{self, Outcome, Side},
+    runner::ModelRow,
+    spent,
+};
+use crate::{
+    app::Look,
+    money::{Micros, fmt_usd},
+    plain, start,
+    stream::{self, ViewStyles},
+};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::{Modifier, Style},
+    text::{Line, Span},
+    widgets::{Clear, Paragraph, Widget, Wrap},
+};
+use squad_ui::{
+    frame::frame,
+    fx::{battle::BattleCues, milestone::Motion},
+    text,
+    theme::Theme,
+};
+use std::time::Duration;
+
+const TITLE: &str = "Squad · Model Debate";
+/// Two columns need this much room; narrower screens show one side at a time.
+const WIDE: u16 = 100;
+
+pub fn draw(d: &mut Debate, look: &Look, area: Rect, buf: &mut Buffer) {
+    let theme = look.theme.clone();
+    let motion = Debate::motion(look);
+    d.still = motion == Motion::Still;
+    match d.phase {
+        Phase::Loading => loading(d, &theme, area, buf),
+        Phase::CatalogFailed => catalog_failed(d, &theme, area, buf),
+        Phase::Pick(slot) => pick(d, &theme, area, buf, slot),
+        Phase::Rounds => rounds(d, &theme, area, buf),
+        Phase::Prompt => prompt(d, &theme, area, buf),
+        Phase::Pricing { summary } => pricing(d, &theme, area, buf, summary),
+        Phase::Consent { summary } => consent(d, &theme, area, buf, summary),
+        Phase::Live => live(d, look, motion, area, buf),
+        Phase::Ruling => ruling(d, look, motion, area, buf),
+        Phase::End => end(d, &theme, area, buf),
+        Phase::Summarizing => summarizing(d, &theme, area, buf),
+    }
+}
+
+fn centered(buf: &mut Buffer, body: Rect, y: u16, text: &str, style: Style) {
+    if y < body.bottom() {
+        Paragraph::new(Line::styled(text.to_owned(), style).centered())
+            .render(Rect::new(body.x, y, body.width, 1), buf);
+    }
+}
+
+fn dots(clock: Duration) -> &'static str {
+    ["", ".", "..", "..."][(clock.as_millis() / 400 % 4) as usize]
+}
+
+fn loading(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let body = frame(theme, area, buf, TITLE, &[("Esc", "Back to menu")]);
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        &format!("Loading the model list{}", dots(d.clock)),
+        theme.chrome(),
+    );
+    centered(
+        buf,
+        body,
+        body.y + 2,
+        "Nothing has been sent and nothing is spent yet.",
+        theme.quiet_chrome(),
+    );
+}
+
+fn catalog_failed(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        TITLE,
+        &[("↑/↓", "Move"), ("Enter", "Choose"), ("1/2", "Jump")],
+    );
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        "Squad could not load OpenRouter's model list.",
+        theme.error(),
+    );
+    let reason = d.catalog_error.clone().unwrap_or_default();
+    let reason = plain::summarize(&reason).unwrap_or(reason);
+    centered(
+        buf,
+        body,
+        body.y + 2,
+        &plain::ellipsize(&reason, usize::from(body.width)),
+        theme.quiet_chrome(),
+    );
+    start::draw_options(
+        theme,
+        body,
+        buf,
+        body.y + 4,
+        &["🔁 Try again (recommended)", "↩ Back to the start menu"],
+        d.selected.min(1),
+    );
+}
+
+fn price_text(row: &ModelRow) -> String {
+    let money = |v: f64| {
+        if v >= 10.0 {
+            format!("${v:.0}")
+        } else if v >= 0.1 {
+            format!("${v:.2}")
+        } else {
+            format!("${v:.3}")
+        }
+    };
+    if row.prompt_m == 0.0 && row.output_m == 0.0 {
+        "free".to_owned()
+    } else {
+        format!("{} in / {} out per M", money(row.prompt_m), money(row.output_m))
+    }
+}
+
+/// A scrolling list with one row marked, in the same look as the saved-plan picker.
+fn draw_rows(theme: &Theme, buf: &mut Buffer, rect: Rect, items: &[String], selected: usize) {
+    let room = usize::from(rect.height).max(1);
+    let first = (selected + 1).saturating_sub(room);
+    for (i, item) in items.iter().enumerate().skip(first).take(room) {
+        let chosen = i == selected;
+        let style = if chosen {
+            theme
+                .chrome()
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            theme.body()
+        };
+        let text = format!(" {} {item} ", if chosen { "▸" } else { " " });
+        let y = rect.y + (i - first) as u16;
+        buf.set_stringn(rect.x, y, &text, usize::from(rect.width), style);
+        // Keep the reverse bar one solid colour across the row.
+        if chosen {
+            let used = text.chars().count().min(usize::from(rect.width)) as u16;
+            for x in rect.x + used..rect.right() {
+                buf[(x, y)].set_style(style);
+            }
+        }
+    }
+}
+
+fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        TITLE,
+        &[
+            ("Type", "Filter"),
+            ("↑/↓", "Move"),
+            ("Enter", "Pick"),
+            ("Esc", "Back"),
+        ],
+    );
+    let (title, sub) = match slot {
+        0 => (
+            "Pick model 1 of 3: it argues side A".to_owned(),
+            "Type to filter by name or company. The recommended model is first.".to_owned(),
+        ),
+        1 => (
+            "Pick model 2 of 3: it argues side B".to_owned(),
+            format!(
+                "Model 1 is {}, so it is not in this list.",
+                rules::label(&d.picks[0])
+            ),
+        ),
+        _ => (
+            "Pick the judge (3 of 3)".to_owned(),
+            "Pick a model from a third company so the judge has no family bias.".to_owned(),
+        ),
+    };
+    centered(buf, body, body.y, &title, theme.chrome());
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        &plain::ellipsize(&sub, usize::from(body.width)),
+        theme.quiet_chrome(),
+    );
+    let filter = if d.filter.is_empty() {
+        Line::styled("Type to filter", theme.quiet_chrome())
+    } else {
+        Line::from(vec![
+            Span::styled("Filter: ", theme.quiet_chrome()),
+            Span::styled(format!("{}▏", d.filter), theme.chrome()),
+        ])
+    };
+    if body.y + 2 < body.bottom() {
+        Paragraph::new(filter.centered()).render(Rect::new(body.x, body.y + 2, body.width, 1), buf);
+    }
+    let rows = d.rows(slot);
+    let top = body.y + 4;
+    if top >= body.bottom() {
+        return;
+    }
+    let list = Rect::new(
+        body.x + 1,
+        top,
+        body.width.saturating_sub(2),
+        body.bottom() - top,
+    );
+    if rows.is_empty() {
+        centered(
+            buf,
+            body,
+            top,
+            &format!("No model matches “{}”. Backspace to widen it.", d.filter),
+            theme.quiet_chrome(),
+        );
+        return;
+    }
+    let default = Debate::default_id(slot);
+    let width = usize::from(list.width);
+    let items: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            let rec = if r.id == default { " (recommended)" } else { "" };
+            let text = format!("{}{rec}  {}  {}", r.label, price_text(r), r.id);
+            plain::ellipsize(&text, width.saturating_sub(4))
+        })
+        .collect();
+    draw_rows(theme, buf, list, &items, d.selected);
+}
+
+fn rounds(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        TITLE,
+        &[
+            ("Type", "Number"),
+            ("↑/↓", "Move"),
+            ("Enter", "Pick"),
+            ("Esc", "Back"),
+        ],
+    );
+    centered(buf, body, body.y, "How many rounds?", theme.chrome());
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        "A round is one turn from each side. More rounds cost more.",
+        theme.quiet_chrome(),
+    );
+    let rows = d.round_rows();
+    let items: Vec<String> = rows
+        .iter()
+        .map(|n| {
+            format!(
+                "{n} round{}{}",
+                if *n == 1 { "" } else { "s" },
+                if *n == rules::DEFAULT_ROUNDS {
+                    " (recommended)"
+                } else {
+                    ""
+                }
+            )
+        })
+        .collect();
+    let top = body.y + 3;
+    if top >= body.bottom() {
+        return;
+    }
+    let width = 30.min(body.width);
+    let list = Rect::new(
+        body.x + (body.width - width) / 2,
+        top,
+        width,
+        (body.bottom() - top).min(10),
+    );
+    draw_rows(theme, buf, list, &items, d.selected);
+}
+
+fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let enter = if d.yolo { "Start (YOLO)" } else { "Get the price" };
+    let body = frame(
+        theme,
+        area,
+        buf,
+        TITLE,
+        &[
+            ("Enter", enter),
+            ("Shift+Enter", "New line"),
+            ("Esc", "Back"),
+        ],
+    );
+    let mut y = body.y + 1;
+    centered(buf, body, y, "What should they debate?", theme.chrome());
+    y += 1;
+    let names = rules::names(&d.picks[0], &d.picks[1]);
+    centered(
+        buf,
+        body,
+        y,
+        &plain::ellipsize(
+            &format!(
+                "{} (A) vs {} (B) · judge {} · {} round{}",
+                names[0],
+                names[1],
+                rules::label(&d.picks[2]),
+                d.rounds,
+                if d.rounds == 1 { "" } else { "s" }
+            ),
+            usize::from(body.width),
+        ),
+        theme.quiet_chrome(),
+    );
+    y += 2;
+    if y + 3 > body.bottom() {
+        return;
+    }
+    let width = body.width.saturating_sub(4).clamp(10, 100);
+    let x = body.x + (body.width - width) / 2;
+    let available = body.bottom().saturating_sub(y + 3);
+    let inner_width = usize::from(width.saturating_sub(4));
+    let rows = text::wrap(&d.prompt, inner_width.max(1));
+    let shown = (rows.len() as u16).clamp(1, available.clamp(1, 6));
+    let input = Rect::new(x, y, width, shown + 2);
+    let block = theme.panel_focused("Your debate question");
+    let inner = block.inner(input);
+    block.render(input, buf);
+    let (cursor_row, cursor_col) = text::cursor_position(&rows, d.prompt_cursor());
+    let first = (cursor_row + 1).saturating_sub(usize::from(inner.height));
+    if d.prompt.is_empty() {
+        // The faded example; it changes every few seconds while the box is empty.
+        Paragraph::new(Line::styled(d.hint().to_owned(), theme.quiet_chrome()))
+            .wrap(Wrap { trim: true })
+            .render(inner, buf);
+    } else {
+        let lines: Vec<Line> = rows
+            .iter()
+            .skip(first)
+            .take(usize::from(inner.height))
+            .map(|row| {
+                Line::raw(
+                    row.cells
+                        .iter()
+                        .map(|c| c.display.as_str())
+                        .collect::<String>(),
+                )
+            })
+            .collect();
+        Paragraph::new(lines).render(inner, buf);
+    }
+    let cx = inner.x + cursor_col.min(usize::from(inner.width.saturating_sub(1))) as u16;
+    let cy = inner.y
+        + cursor_row
+            .saturating_sub(first)
+            .min(usize::from(inner.height.saturating_sub(1))) as u16;
+    if cx < inner.right() && cy < inner.bottom() {
+        buf[(cx, cy)].modifier.insert(Modifier::REVERSED);
+    }
+    let mut below = input.bottom() + 1;
+    if d.yolo && below < body.bottom() {
+        centered(
+            buf,
+            body,
+            below,
+            "🎲 YOLO is on: no price screen. The daily cap still applies.",
+            theme.warning(),
+        );
+        below += 1;
+    }
+    if let Some(notice) = &d.notice
+        && below < body.bottom()
+    {
+        Paragraph::new(Line::styled(notice.clone(), theme.warning()))
+            .wrap(Wrap { trim: false })
+            .render(Rect::new(x, below, width, body.bottom() - below), buf);
+    }
+}
+
+fn pricing(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: bool) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        "Squad · Checking prices",
+        &[("Esc", "Cancel")],
+    );
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        &format!(
+            "{}{}",
+            if summary {
+                "Pricing the summary"
+            } else {
+                "Looking up what the debate costs"
+            },
+            dots(d.clock)
+        ),
+        theme.chrome(),
+    );
+    centered(
+        buf,
+        body,
+        body.y + 2,
+        "Nothing has been sent and nothing is spent yet.",
+        theme.quiet_chrome(),
+    );
+}
+
+fn money_or_free(micros: Micros) -> String {
+    if micros == 0 {
+        "free".to_owned()
+    } else {
+        format!("up to {}", fmt_usd(micros))
+    }
+}
+
+fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: bool) {
+    let Some(quote) = d.quote.clone() else {
+        return;
+    };
+    let body = frame(
+        theme,
+        area,
+        buf,
+        if summary {
+            "Squad · Before the summary is spent"
+        } else {
+            "Squad · Before the debate is spent"
+        },
+        &[
+            ("Enter", "Approve and start"),
+            ("Esc", "Cancel; nothing is sent"),
+        ],
+    );
+    let mut lines: Vec<Line> = vec![
+        Line::styled(quote.title.clone(), theme.chrome()),
+        Line::styled(
+            "Worst case: every allowed output token billed at the listed price. You are usually charged far less.",
+            theme.quiet_chrome(),
+        ),
+        Line::raw(""),
+    ];
+    let name_width = quote
+        .lines
+        .iter()
+        .map(|l| l.label.chars().count())
+        .max()
+        .unwrap_or(0)
+        .max(8);
+    for line in &quote.lines {
+        lines.push(Line::from(vec![
+            Span::styled(format!("{:<name_width$}  ", line.label), theme.accent()),
+            Span::raw(format!("{:>14}  ", money_or_free(line.micros))),
+            Span::styled(line.model.clone(), theme.quiet_chrome()),
+        ]));
+    }
+    if let Some(extra) = &quote.extra {
+        lines.push(Line::from(vec![
+            Span::styled(extra.label.clone(), theme.accent()),
+            Span::raw(format!(" — {} extra, approved now", money_or_free(extra.micros))),
+        ]));
+        lines.push(Line::styled(
+            "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
+            theme.quiet_chrome(),
+        ));
+    }
+    lines.push(Line::raw(""));
+    lines.push(Line::from(vec![
+        Span::styled("Worst-case total  ", theme.chrome()),
+        Span::styled(money_or_free(quote.total()), theme.chrome()),
+    ]));
+    lines.push(Line::raw(""));
+    lines.push(Line::styled(
+        if summary {
+            "After you approve: the summary usually takes about a minute."
+        } else {
+            "After you approve: each turn takes 10-60 s, then the judge rules and you pick what to save."
+        },
+        theme.quiet_chrome(),
+    ));
+    lines.push(Line::from(vec![
+        Span::styled("> [Enter] ", theme.chrome()),
+        Span::raw(if quote.total() == 0 {
+            "Start (free) (recommended)"
+        } else {
+            "Approve this price and start (recommended)"
+        }),
+    ]));
+    lines.push(Line::from(vec![
+        Span::styled("  [Esc]   ", theme.chrome()),
+        Span::raw("Cancel; nothing is sent"),
+    ]));
+    Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .render(body, buf);
+}
+
+// ---- the live debate ----
+
+fn styles(theme: &Theme, d: &Debate) -> ViewStyles {
+    ViewStyles {
+        label: theme.chrome(),
+        text: theme.body(),
+        thinking: theme.quiet_chrome(),
+        error: theme.error(),
+        warning: theme.warning(),
+        prompt: theme.quiet_chrome(),
+        show_prompt: d.show_prompt,
+        show_details: d.show_details,
+    }
+}
+
+/// One framed text with a status row under it.
+fn pane_panel(
+    theme: &Theme,
+    st: &ViewStyles,
+    pane: &mut Pane,
+    rect: Rect,
+    buf: &mut Buffer,
+    title: &str,
+    focused: bool,
+    writing: bool,
+) {
+    let block = if focused {
+        theme.panel_focused(title)
+    } else {
+        theme.panel(title)
+    };
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    if inner.height < 2 || inner.width < 4 {
+        return;
+    }
+    let text_h = usize::from(inner.height - 1);
+    let lines = stream::view(
+        &mut pane.transcript,
+        &mut pane.view,
+        usize::from(inner.width),
+        text_h,
+        writing,
+        st,
+    );
+    Paragraph::new(lines).render(Rect::new(inner.x, inner.y, inner.width, inner.height - 1), buf);
+    let v = &pane.view;
+    let status = if let Some(retry) = &pane.retry {
+        Line::styled(
+            plain::ellipsize(
+                &plain::summarize(retry).unwrap_or_else(|| retry.clone()),
+                usize::from(inner.width),
+            ),
+            theme.warning(),
+        )
+    } else if v.follow {
+        Line::styled("following the newest text · ↑ to scroll back", theme.success())
+    } else {
+        Line::styled(
+            format!("paused at row {} of {} · End jumps to the newest", v.top + 1, v.total),
+            theme.warning(),
+        )
+    };
+    Paragraph::new(status).render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
+}
+
+fn pips(live: &Live) -> String {
+    let now = live.round();
+    (1..=live.rounds)
+        .map(|r| {
+            let done = live
+                .states
+                .get((r - 1) * 2 + 1)
+                .is_some_and(|s| *s == TurnState::Done);
+            if done {
+                "●"
+            } else if r == now && live.stage == Stage::Debating {
+                "◉"
+            } else {
+                "○"
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffer) {
+    let theme = look.theme.clone();
+    let wide = area.width >= WIDE + 2;
+    let hints: Vec<(&str, &str)> = if wide {
+        vec![("p", "Prompts"), ("↑/↓", "Scroll"), ("Esc", "Stop…")]
+    } else {
+        vec![
+            ("p", "Prompts"),
+            ("Tab", "Other side"),
+            ("↑/↓", "Scroll"),
+            ("Esc", "Stop…"),
+        ]
+    };
+    let body = frame(&theme, area, buf, TITLE, &hints);
+    let st = styles(&theme, d);
+    let clock = d.clock;
+    let Some(live) = d.live.as_mut() else { return };
+    if body.height < 6 {
+        Paragraph::new("Debate in progress").render(body, buf);
+        return;
+    }
+    // Header: round counter and who speaks, the question, the latest cue.
+    let flashing = live.round_flash.is_some_and(|(_, at)| {
+        motion != Motion::Still && clock >= at && clock - at < Duration::from_millis(900)
+    });
+    let counter_style = if flashing {
+        theme
+            .accent()
+            .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+    } else {
+        theme.chrome().add_modifier(Modifier::BOLD)
+    };
+    let status = match (live.stage, live.speaker()) {
+        (Stage::Judging, _) => "⚖️ the judge is ruling".to_owned(),
+        (Stage::Over, _) => "the debate is over".to_owned(),
+        (_, Some(side)) => format!("{} is speaking", live.names[side.index()]),
+        _ => "waiting for the next turn".to_owned(),
+    };
+    Paragraph::new(Line::from(vec![
+        Span::styled(
+            format!("🥊 Round {} of {}", live.round(), live.rounds),
+            counter_style,
+        ),
+        Span::raw("  "),
+        Span::styled(pips(live), theme.accent()),
+        Span::raw("  "),
+        Span::styled(status, theme.quiet_chrome()),
+    ]))
+    .render(Rect::new(body.x, body.y, body.width, 1), buf);
+    Paragraph::new(Line::styled(
+        plain::ellipsize(&format!("Q: {}", live.question), usize::from(body.width)),
+        theme.body(),
+    ))
+    .render(Rect::new(body.x, body.y + 1, body.width, 1), buf);
+    if let Some((text, at)) = &live.cue {
+        let age = clock.saturating_sub(*at);
+        let mut style = theme.accent().add_modifier(Modifier::BOLD);
+        if motion != Motion::Still && age < Duration::from_millis(1500) && (age.as_millis() / 150) % 2 == 0 {
+            style = style.add_modifier(Modifier::REVERSED);
+        }
+        Paragraph::new(Line::styled(
+            plain::ellipsize(text, usize::from(body.width)),
+            style,
+        ))
+        .render(Rect::new(body.x, body.y + 2, body.width, 1), buf);
+    }
+    let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
+    if live.stage == Stage::Judging {
+        let title = format!(" ⚖️ The judge · {} ", rules::label(&live.judge));
+        pane_panel(&theme, &st, &mut live.judge_pane, panels, buf, &title, true, true);
+    } else if wide {
+        let half = panels.width / 2;
+        for side in [Side::A, Side::B] {
+            let rect = if side == Side::A {
+                Rect::new(panels.x, panels.y, half, panels.height)
+            } else {
+                Rect::new(panels.x + half, panels.y, panels.width - half, panels.height)
+            };
+            let speaking = live.speaker() == Some(side);
+            let title = side_title(live, side, speaking);
+            let writing = speaking;
+            pane_panel(&theme, &st, &mut live.panes[side.index()], rect, buf, &title, speaking, writing);
+        }
+    } else {
+        let side = Side::from_index(live.focus);
+        let speaking = live.speaker() == Some(side);
+        let title = format!("{} · Tab for the other side ", side_title(live, side, speaking).trim_end());
+        pane_panel(
+            &theme,
+            &st,
+            &mut live.panes[side.index()],
+            panels,
+            buf,
+            &title,
+            true,
+            speaking,
+        );
+    }
+    if let Some(overlay) = &live.overlay {
+        draw_overlay(&theme, overlay, body, buf);
+    }
+}
+
+fn side_title(live: &Live, side: Side, speaking: bool) -> String {
+    format!(
+        " {} · {} · {}{} ",
+        side.letter(),
+        live.names[side.index()],
+        live.positions.of(side),
+        if speaking { " 🎤" } else { "" }
+    )
+}
+
+fn draw_overlay(theme: &Theme, overlay: &super::Overlay, body: Rect, buf: &mut Buffer) {
+    let width = body.width.saturating_sub(4).min(64).max(20);
+    let note_rows = (overlay.note.chars().count() as u16 / width.saturating_sub(4).max(1)) + 1;
+    let height = (overlay.labels().count() as u16 + note_rows + 4).min(body.height);
+    let rect = Rect::new(
+        body.x + (body.width.saturating_sub(width)) / 2,
+        body.y + (body.height.saturating_sub(height)) / 2,
+        width.min(body.width),
+        height,
+    );
+    Clear.render(rect, buf);
+    let block = theme.overlay(&overlay.title);
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    let mut lines = vec![Line::styled(overlay.note.clone(), theme.quiet_chrome()), Line::raw("")];
+    for (i, label) in overlay.labels().enumerate() {
+        let chosen = i == overlay.selected;
+        let style = if chosen {
+            theme
+                .chrome()
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            theme.body()
+        };
+        lines.push(Line::styled(
+            format!(" {} {}  {label} ", if chosen { "▸" } else { " " }, i + 1),
+            style,
+        ));
+    }
+    Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .render(inner, buf);
+}
+
+// ---- the winner reveal ----
+
+fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffer) {
+    let theme = look.theme.clone();
+    let revealed_all = d.revealed();
+    let hints: Vec<(&str, &str)> = if d.ruling_call {
+        vec![
+            ("p", "Prompt"),
+            ("t", "Back to the ruling"),
+            ("↑/↓", "Scroll"),
+            ("Enter", "Continue"),
+        ]
+    } else {
+        vec![
+            ("Enter", if revealed_all { "Continue" } else { "Skip the reveal" }),
+            ("t", "Judge's call"),
+            ("↑/↓", "Scroll"),
+        ]
+    };
+    let body = frame(&theme, area, buf, "Squad · The ruling", &hints);
+    let st = styles(&theme, d);
+    let age = if d.still {
+        Duration::from_secs(3600)
+    } else if d.skip_reveal {
+        BEAT_NAMES
+    } else {
+        d.clock.saturating_sub(d.reveal_at)
+    };
+    let (clock, scroll, call) = (d.clock, d.ruling_scroll, d.ruling_call);
+    let Some(live) = d.live.as_mut() else { return };
+    if call {
+        pane_panel(
+            &theme,
+            &st,
+            &mut live.judge_pane,
+            body,
+            buf,
+            " ⚖️ The judge's call, exactly as sent and answered ",
+            true,
+            false,
+        );
+        return;
+    }
+    let Some(verdict) = live.verdict.clone() else {
+        return;
+    };
+    let big = if age < BEAT_WINNER {
+        format!("⚖️  The judge has ruled{}", dots(clock))
+    } else {
+        match verdict.outcome {
+            Outcome::A => "🏆  Debater A wins!".to_owned(),
+            Outcome::B => "🏆  Debater B wins!".to_owned(),
+            Outcome::Tie => "🤝  The judge calls it a tie".to_owned(),
+            Outcome::Unclear => "⚖️  The judge's answer was not in the requested format".to_owned(),
+        }
+    };
+    centered(
+        buf,
+        body,
+        body.y + 1,
+        &big,
+        theme.accent().add_modifier(Modifier::BOLD),
+    );
+    let (name_a, name_b) = (live.names[0].clone(), live.names[1].clone());
+    let named = age >= BEAT_NAMES;
+    if age >= BEAT_WINNER {
+        centered(
+            buf,
+            body,
+            body.y + 2,
+            &if named {
+                format!(
+                    "Debater A was {name_a} ({}) · Debater B was {name_b} ({})",
+                    live.positions.a, live.positions.b
+                )
+            } else {
+                "Who were they? Revealing…".to_owned()
+            },
+            if named {
+                theme.success()
+            } else {
+                theme.quiet_chrome()
+            },
+        );
+    }
+    if age >= BEAT_WINNER && body.height > 6 {
+        let mut lines: Vec<Line> = Vec::new();
+        let who = |s: Side| {
+            if named {
+                format!("{} ({})", s.letter(), live.names[s.index()])
+            } else {
+                s.letter().to_string()
+            }
+        };
+        if verdict.scores.is_empty() {
+            lines.push(Line::styled("The judge gave no round scores.", theme.quiet_chrome()));
+        } else {
+            lines.push(Line::styled(
+                format!("Scores out of 10      Debater {:<14}Debater {}", who(Side::A), who(Side::B)),
+                theme.chrome(),
+            ));
+            for (i, (a, b)) in verdict.scores.iter().enumerate() {
+                lines.push(Line::raw(format!("  Round {:<2}                   {a:<22}{b}", i + 1)));
+            }
+            let (a, b) = verdict.totals();
+            lines.push(Line::styled(
+                format!("  Total                     {a:<22}{b}"),
+                theme.accent().add_modifier(Modifier::BOLD),
+            ));
+        }
+        lines.push(Line::raw(""));
+        let mut section = |title: &str, text: &str| {
+            if !text.is_empty() {
+                lines.push(Line::styled(title.to_owned(), theme.chrome()));
+                lines.push(Line::raw(text.to_owned()));
+                lines.push(Line::raw(""));
+            }
+        };
+        section("Strongest argument, Debater A", &verdict.best_a);
+        section("Strongest argument, Debater B", &verdict.best_b);
+        section("What would change the outcome", &verdict.change);
+        section("Why", &verdict.reason);
+        if verdict.outcome == Outcome::Unclear {
+            lines.push(Line::styled(
+                "The judge's full answer:",
+                theme.warning(),
+            ));
+            lines.push(Line::raw(verdict.raw.clone()));
+        }
+        let rect = Rect::new(body.x, body.y + 4, body.width, body.height - 4);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .scroll((scroll, 0))
+            .render(rect, buf);
+    }
+    let cues = BattleCues {
+        motion,
+        color: !look.no_color,
+        success: color(theme.success()),
+        accent: color(theme.accent()),
+        warning: color(theme.warning()),
+        error: color(theme.error()),
+        gold: theme.palette.chrome(),
+    };
+    d.battle().draw_victory(clock, &cues, area, buf);
+}
+
+fn color(style: Style) -> ratatui::style::Color {
+    style.fg.unwrap_or(ratatui::style::Color::Reset)
+}
+
+// ---- the end ----
+
+fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        "Squad · Debate over",
+        &[("↑/↓", "Move"), ("Enter", "Choose"), ("1-4", "Jump"), ("Esc", "Start fresh")],
+    );
+    let mut y = body.y + 1;
+    if let Some(live) = &d.live {
+        centered(buf, body, y, &outcome_line(live, true), theme.chrome().add_modifier(Modifier::BOLD));
+        y += 1;
+        centered(
+            buf,
+            body,
+            y,
+            &format!("{} spent on this debate", live.cost.label()),
+            theme.quiet_chrome(),
+        );
+        y += 1;
+        if live.verdict.is_some() {
+            centered(buf, body, y, "r reads the ruling again", theme.quiet_chrome());
+        }
+    }
+    y += 2;
+    let after = start::draw_options(theme, body, buf, y, &END_LABELS, d.end_sel);
+    if let Some(notice) = &d.notice
+        && after + 1 < body.bottom()
+    {
+        let style = if notice.starts_with("Saved") {
+            theme.success()
+        } else {
+            theme.warning()
+        };
+        Paragraph::new(
+            notice
+                .lines()
+                .map(|l| Line::styled(l.to_owned(), style))
+                .collect::<Vec<_>>(),
+        )
+        .wrap(Wrap { trim: false })
+        .render(
+            Rect::new(body.x + 1, after + 1, body.width.saturating_sub(2), body.bottom() - after - 1),
+            buf,
+        );
+    }
+}
+
+fn summarizing(d: &mut Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let body = frame(
+        theme,
+        area,
+        buf,
+        TITLE,
+        &[("p", "Prompt"), ("↑/↓", "Scroll"), ("Esc", "Cancel")],
+    );
+    let st = styles(theme, d);
+    let dots = dots(d.clock);
+    pane_panel(
+        theme,
+        &st,
+        &mut d.summary_pane,
+        body,
+        buf,
+        &format!(" 📝 The Squad Leader is writing the summary{dots} "),
+        true,
+        true,
+    );
+}
+
+/// Spent so far, for tests and other screens.
+pub fn spent_label(micros: Micros) -> String {
+    spent(micros)
+}

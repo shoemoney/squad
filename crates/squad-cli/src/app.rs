@@ -4,6 +4,7 @@
 //! buffer. It owns no terminal and starts no work; it sends [`Cmd`]s to the engine.
 use crate::{
     config::Member,
+    debate::{self, Debate},
     engine::{Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
     handoff,
@@ -114,6 +115,8 @@ pub enum Screen {
     Decide,
     /// The end of a run: what happened, where the plan is, and what to do with it now.
     Finale,
+    /// Model Debate: every one of its steps (see `crate::debate`).
+    Debate,
 }
 
 #[derive(Clone, Debug)]
@@ -403,6 +406,7 @@ pub struct App {
     menu: start::Menu,
     picker: start::Picker,
     base: PathBuf,
+    debate: Option<Debate>,
     pub quit: bool,
 }
 
@@ -465,6 +469,7 @@ impl App {
             open_after: None,
             camera_drove: false,
             seen: Reached::default(),
+            debate: None,
             quit: false,
         }
     }
@@ -547,7 +552,10 @@ impl App {
     }
 
     pub fn animating(&self) -> bool {
-        self.fx.active()
+        self.debate
+            .as_ref()
+            .is_some_and(|d| d.animating(&self.look, self.clock))
+            || self.fx.active()
             || self.open_after.is_some()
             || self.battle.victory_active(self.clock)
             || self.look.level != FxLevel::Off
@@ -562,7 +570,9 @@ impl App {
         match msg {
             Msg::Tick => {}
             Msg::Paste(text) => {
-                if self.screen == Screen::Idea {
+                if let (Screen::Debate, Some(debate)) = (&self.screen, &mut self.debate) {
+                    debate.paste(&text);
+                } else if self.screen == Screen::Idea {
                     let clean: String = text
                         .replace("\r\n", "\n")
                         .chars()
@@ -910,6 +920,11 @@ impl App {
 
     fn engine(&mut self, ev: Ev) {
         match ev {
+            Ev::Debate(ev) => {
+                if let Some(debate) = &mut self.debate {
+                    debate.event(ev, self.clock);
+                }
+            }
             Ev::Pricing(kind) => match kind {
                 Kind::Combine => self.combine = CombineState::Pricing,
                 Kind::Blow => self.blow = BlowState::Pricing,
@@ -1651,6 +1666,18 @@ impl App {
             Screen::Handoff => self.key_handoff(key),
             Screen::Decide => self.key_decide(key),
             Screen::Finale => self.key_finale(key),
+            Screen::Debate => {
+                if let Some(debate) = &mut self.debate {
+                    match debate.key(key, self.clock) {
+                        debate::Out::None => {}
+                        debate::Out::Menu => {
+                            self.debate = None;
+                            self.screen = Screen::Menu;
+                        }
+                        debate::Out::Quit => self.quit = true,
+                    }
+                }
+            }
         }
     }
 
@@ -1823,6 +1850,10 @@ impl App {
         match act {
             start::Act::None => {}
             start::Act::Plan => self.screen = Screen::Idea,
+            start::Act::Debate => {
+                self.debate = Some(Debate::open(self.cmd.clone(), self.base.clone(), self.yolo));
+                self.screen = Screen::Debate;
+            }
             start::Act::Saved => {
                 self.picker = start::Picker::open(&self.base);
                 self.screen = Screen::Saved;
@@ -2337,6 +2368,11 @@ impl App {
             Screen::Handoff => self.draw_handoff(area, buf),
             Screen::Decide => self.draw_decide(area, buf),
             Screen::Finale => self.draw_finale(area, buf),
+            Screen::Debate => {
+                if let Some(debate) = &mut self.debate {
+                    debate.render(&self.look, self.clock, area, buf);
+                }
+            }
         }
         self.draw_milestone_fx(area, buf);
         self.draw_battle_fx(area, buf);
