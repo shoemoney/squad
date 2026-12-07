@@ -1589,13 +1589,12 @@ impl Shared {
                 folder.pack_hash_file(),
                 folder.pack_skipped_file(),
             );
-            // Up to several MB: written off the async threads.
-            let _ = tokio::task::spawn_blocking(move || {
+            // Up to several MB: written on a blocking thread, not the async ones.
+            drop(tokio::task::spawn_blocking(move || {
                 let _ = std::fs::write(text_file, pack.text.as_bytes());
                 let _ = std::fs::write(hash_file, format!("{}  code-pack.md\n", pack.hash));
                 let _ = std::fs::write(skipped_file, pack.skipped_report());
-            })
-            .await;
+            }));
         }
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
