@@ -2814,7 +2814,8 @@ impl App {
             start::Act::QuickDebate => self.open_debate(true, None),
             start::Act::Debate => self.open_debate(false, None),
             start::Act::OpenDebate(dir) => {
-                let defaults = debate::rules::Defaults::from_env(&self.base, self.env_file.as_deref());
+                let defaults =
+                    debate::rules::Defaults::from_env(&self.base, self.env_file.as_deref());
                 match Debate::open_saved(
                     self.cmd.clone(),
                     self.base.clone(),

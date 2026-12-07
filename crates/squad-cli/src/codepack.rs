@@ -602,9 +602,12 @@ fn is_locale_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.ends_with(".po")
         || lower.ends_with(".pot")
-        || lower
-            .split('/')
-            .any(|p| matches!(p, "locales" | "locale" | "i18n" | "l10n" | "translations" | "lang"))
+        || lower.split('/').any(|p| {
+            matches!(
+                p,
+                "locales" | "locale" | "i18n" | "l10n" | "translations" | "lang"
+            )
+        })
 }
 
 /// Credentials in a URL, or a literal password-like assignment, on one line.
@@ -1042,7 +1045,9 @@ pub fn build_cancellable(
             skipped.push(skip("not UTF-8 text".to_owned()));
             continue;
         };
-        if let Some(kind) = secret_in(&text).filter(|k| !(is_locale_path(&path) && is_assignment(k))) {
+        if let Some(kind) =
+            secret_in(&text).filter(|k| !(is_locale_path(&path) && is_assignment(k)))
+        {
             skipped.push(skip(format!("possible secret ({kind})")));
             continue;
         }
@@ -1830,7 +1835,10 @@ mod tests {
         // Over the limit is refused.
         let fresh = std::fs::symlink_metadata(&full).unwrap();
         assert_eq!(read_pinned(&full, &fresh, 3), None);
-        assert_eq!(read_pinned(&full, &fresh, 100).as_deref(), Some(&b"replaced"[..]));
+        assert_eq!(
+            read_pinned(&full, &fresh, 100).as_deref(),
+            Some(&b"replaced"[..])
+        );
     }
 
     #[cfg(unix)]
