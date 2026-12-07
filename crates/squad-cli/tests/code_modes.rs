@@ -891,14 +891,16 @@ async fn a_combine_for_a_claude_leader_that_cannot_hold_the_dense_count_offers_a
 async fn a_too_long_prompt_400_is_never_retried_and_leads_to_the_fit_choices() {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server, |_, _| {});
-    review_server(&server);
-    server.behave(
-        LEADER,
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(review_prd(nick)), 0, Some(0.01));
+    }
+    server.answer_when(
+        Some(LEADER),
+        "ONE complete, extremely detailed ultimate code review",
         Reply::Http(
             400,
             json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
         ),
-        0,
         None,
     );
     let (_tmp, root) = repo(0, 0);
