@@ -41,3 +41,17 @@
 | F51 | partly fixed | New tests for F25 and the Defaults/env paths above; the ledger and setup cases live with the money/setup owners. |
 | F53 | deferred | .github/workflows/ci.yml installer checks. |
 | F54 | deferred | tests/support/mod.rs fixture sharing. |
+
+## Deferred findings, wave 2 (fix/selfreview-engine)
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| F3 | fixed | `extra_line` prices the repair chain. Covered by the quote tests; the pricing is exercised by every priced run. |
+| F7 | fixed | `allowance` + `MEMBER_FIT_OUTPUT_TOKENS`; test `the_answer_allowance_is_the_stage_minimum_unless_the_model_caps_lower`. |
+| F8 | fixed | `read_error_body`; test `a_stalled_error_body_gives_up_instead_of_hanging`. |
+| F12 | fixed | `Shared::finished` labels from `used`. |
+| F14 | fixed | `distinct_models` in `run_chain_skippable`; test `a_fallback_equal_to_an_earlier_model_is_dropped`. |
+| F26 | fixed | `checksum_from_file` matches the archive name; `scripts/test_install.sh`. |
+| F30 | fixed | `Pack::text` is `Arc<String>`; pack files written in `spawn_blocking`. |
+| F42 | fixed | NOTICE path corrected. |
+| F53 | fixed | CI job `scripts`. |

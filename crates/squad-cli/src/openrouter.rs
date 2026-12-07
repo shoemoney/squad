@@ -481,6 +481,18 @@ impl CallError {
     }
 }
 
+/// The longest an HTTP error body may take to arrive.
+const ERROR_BODY_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// An error response's body, or nothing when it stalls past `room`: a stalled error body must
+/// not hang the call, and the status already says what went wrong.
+async fn read_error_body(response: reqwest::Response, room: Duration) -> String {
+    tokio::time::timeout(room, response.text())
+        .await
+        .map(Result::unwrap_or_default)
+        .unwrap_or_default()
+}
+
 /// New text from one network read: answer text and reasoning, kept apart.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Delta {
@@ -695,7 +707,8 @@ pub async fn stream_chat_flagged(
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map(|s| Duration::from_secs(s.min(60)));
-        let body = response.text().await.unwrap_or_default();
+        let room = total.saturating_sub(started.elapsed()).min(ERROR_BODY_TIMEOUT);
+        let body = read_error_body(response, room).await;
         let body: String = body.chars().take(4000).collect();
         let mut failure = CallError::new(http_failure(status, &body, config), Sent::Refused);
         let parsed: Option<Value> = serde_json::from_str(&body).ok();
@@ -837,6 +850,26 @@ pub async fn stream_chat_flagged(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[tokio::test]
+    async fn a_stalled_error_body_gives_up_instead_of_hanging() {
+        use tokio::io::AsyncWriteExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            // Promise 100 bytes, send 5, then go quiet.
+            let _ = sock
+                .write_all(b"HTTP/1.1 500 Oops\r\nContent-Length: 100\r\n\r\nhello")
+                .await;
+            tokio::time::sleep(Duration::from_secs(60)).await;
+        });
+        let response = reqwest::get(format!("http://{addr}/")).await.unwrap();
+        let started = std::time::Instant::now();
+        let body = read_error_body(response, Duration::from_millis(300)).await;
+        assert!(body.is_empty());
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
 
     #[test]
     fn a_wrapped_upstream_rate_limit_is_retryable() {

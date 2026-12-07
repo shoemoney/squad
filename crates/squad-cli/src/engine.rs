@@ -163,8 +163,16 @@ pub(crate) struct CodeCtx {
     pub(crate) idea: String,
 }
 
-/// Tokens a code-mode call must keep free for its answer.
+/// Tokens a combine or Blow it up call must keep free for its answer.
 const FIT_OUTPUT_TOKENS: u64 = 32_000;
+/// Tokens a writer call must keep free for its answer (a PRD is far shorter than a combine).
+const MEMBER_FIT_OUTPUT_TOKENS: u64 = 16_000;
+
+/// The answer room a call to `info` must keep free: the stage's minimum, or the model's own
+/// completion limit when that is lower, so a smaller-output model still qualifies.
+fn allowance(info: &ModelInfo, stage_min: u64) -> u64 {
+    stage_min.min(info.max_completion.unwrap_or(stage_min))
+}
 
 /// An earlier run, loaded from its folder.
 #[derive(Debug)]
@@ -746,13 +754,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::PrepareCombine => {
-                            let finished: Vec<(String, String)> = plans
-                                .iter()
-                                .zip(&shared.cfg.members)
-                                .filter_map(|(plan, m)| {
-                                    plan.clone().map(|text| (format!("{} ({})", m.nick, m.model), text))
-                                })
-                                .collect();
+                            let finished = shared.finished(&plans);
                             if finished.len() < 2 {
                                 let _ = shared.tx.send(Ev::Failed {
                                     kind: Kind::Combine,
@@ -830,7 +832,7 @@ impl Shared {
             tokens: pack.tokens,
             est_tokens: pack.est_tokens,
             chars: pack.chars(),
-            text: Arc::new(pack.text.clone()),
+            text: Arc::clone(&pack.text),
             pack: Arc::new(pack),
             job,
             idea,
@@ -898,9 +900,17 @@ impl Shared {
         plans
             .iter()
             .zip(&self.cfg.members)
-            .filter_map(|(plan, m)| {
+            .enumerate()
+            .filter_map(|(index, (plan, m))| {
+                // The model that actually wrote the PRD, which differs after a fallback.
+                let model = self
+                    .used
+                    .lock()
+                    .ok()
+                    .and_then(|u| u.get(&index).cloned())
+                    .unwrap_or_else(|| m.model.clone());
                 plan.clone()
-                    .map(|text| (format!("{} ({})", m.nick, m.model), text))
+                    .map(|text| (format!("{} ({model})", m.nick), text))
             })
             .collect()
     }
@@ -1071,8 +1081,8 @@ impl Shared {
     }
 
     /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
-    fn needed_tokens(&self, model: &str, rest_chars: usize) -> u64 {
-        money::input_tokens(rest_chars) + self.pack_window(model) + FIT_OUTPUT_TOKENS
+    fn needed_tokens(&self, model: &str, rest_chars: usize, out: u64) -> u64 {
+        money::input_tokens(rest_chars) + self.pack_window(model) + out
     }
     /// The pack's tokens in `model`'s window, by that model's tokenizer family.
     fn pack_window(&self, model: &str) -> u64 {
@@ -1082,28 +1092,33 @@ impl Shared {
     }
     /// The most prompt characters a call to `info` may carry: what is left of its window after
     /// the pack, the reserve for an answer and the safety margin. None when nothing is left.
-    fn bound_rest(&self, info: &ModelInfo, rest_chars: usize) -> Option<usize> {
+    fn bound_rest(&self, info: &ModelInfo, rest_chars: usize, stage_min: u64) -> Option<usize> {
         let pack = self.pack_window(&info.id);
         let room = info
             .context_length
-            .checked_sub(1024.max(info.context_length / 20) + pack + FIT_OUTPUT_TOKENS + 64)?;
+            .checked_sub(1024.max(info.context_length / 20) + pack + allowance(info, stage_min) + 64)?;
         (room > 0).then(|| rest_chars.min(room as usize * 3))
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
-    pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
+    pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize, stage_min: u64) -> bool {
         self.ctx().is_none()
             || (!self.overflowed(&info.id)
                 && info.context_length
-                    >= self.needed_tokens(&info.id, rest_chars)
+                    >= self.needed_tokens(&info.id, rest_chars, allowance(info, stage_min))
                         + 1024.max(info.context_length / 20))
     }
     /// A model that fits in place of a too-small one: a listed fallback first, else the
     /// cheapest paid model whose window holds the pack.
-    fn pick_fit(&self, catalog: &Catalog, rest_chars: usize, avoid: &[String]) -> Option<String> {
+    fn pick_fit(
+        &self,
+        catalog: &Catalog,
+        rest_chars: usize,
+        stage_min: u64,
+        avoid: &[String],
+    ) -> Option<String> {
         let usable = |info: &ModelInfo| {
             !avoid.contains(&info.id)
-                && self.fits(info, rest_chars)
-                && info.max_completion.is_none_or(|m| m >= FIT_OUTPUT_TOKENS)
+                && self.fits(info, rest_chars, stage_min)
         };
         self.cfg
             .fallback_models
@@ -1117,7 +1132,7 @@ impl Shared {
                     .filter(|i| !i.is_free() && usable(i))
                     .min_by(|a, b| {
                         let rank = |i: &ModelInfo| {
-                            let r = i.rates_for(self.needed_tokens(&i.id, rest_chars));
+                            let r = i.rates_for(self.needed_tokens(&i.id, rest_chars, allowance(i, stage_min)));
                             r.prompt + r.output_rate()
                         };
                         rank(a).total_cmp(&rank(b))
@@ -1133,6 +1148,11 @@ impl Shared {
         rows: Vec<FitRow>,
         rest_chars: usize,
     ) -> FitReport {
+        let stage_min = if kind == Kind::Members {
+            MEMBER_FIT_OUTPUT_TOKENS
+        } else {
+            FIT_OUTPUT_TOKENS
+        };
         let mut swap_to: Vec<(String, String)> = Vec::new();
         let mut avoid: Vec<String> = Vec::new();
         let mut complete = true;
@@ -1140,7 +1160,7 @@ impl Shared {
             if swap_to.iter().any(|(from, _)| *from == row.model) {
                 continue;
             }
-            match self.pick_fit(catalog, rest_chars, &avoid) {
+            match self.pick_fit(catalog, rest_chars, stage_min, &avoid) {
                 Some(to) => {
                     avoid.push(to.clone());
                     swap_to.push((row.model.clone(), to));
@@ -1157,7 +1177,12 @@ impl Shared {
         let ctx = self.ctx();
         let needed = rows
             .iter()
-            .map(|r| self.needed_tokens(&r.model, rest_chars))
+            .map(|r| {
+                let out = catalog
+                    .priced(&r.model)
+                    .map_or(stage_min, |i| allowance(i, stage_min));
+                self.needed_tokens(&r.model, rest_chars, out)
+            })
             .max()
             .unwrap_or_default();
         let pack_tokens = rows
@@ -1278,7 +1303,7 @@ impl Shared {
                 .filter_map(|m| {
                     let model = self.swapped(&m.model);
                     let info = catalog.priced(&model).ok()?;
-                    (!self.fits(info, chars)).then(|| FitRow {
+                    (!self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS)).then(|| FitRow {
                         who: m.nick.clone(),
                         model,
                         context: info.context_length,
@@ -1390,6 +1415,26 @@ impl Shared {
         let mut micros: Micros = plans.iter().map(|p| p.max_micros * 2).sum();
         let mut names = Vec::new();
         if fallbacks {
+            // The format-repair chain a writer may walk: two more tries of the repair model and
+            // up to ATTEMPTS tries on each distinct fallback, all with the large repair prompt.
+            // Its first try is the contingent line.
+            if let Some(repair) = self.repair_plan(catalog) {
+                micros += plans.len() as u64 * repair.max_micros * (ATTEMPTS as u64 - 1);
+                let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
+                let mut seen = vec![self.cfg.format_model.clone()];
+                for model in &self.cfg.fallback_models {
+                    if seen.contains(model) {
+                        continue;
+                    }
+                    seen.push(model.clone());
+                    if let Ok(plan) = catalog
+                        .priced(model)
+                        .and_then(|info| money::plan_call(info, repair_chars))
+                    {
+                        micros += plan.max_micros * ATTEMPTS as u64 * plans.len() as u64;
+                    }
+                }
+            }
             for model in &self.cfg.fallback_models {
                 if let Ok(plan) = catalog
                     .priced(model)
@@ -1456,7 +1501,7 @@ impl Shared {
         let user = self.member_user(idea);
         let chars = system.chars().count() + user.chars().count();
         let info = catalog.priced(&member.model)?;
-        if !self.fits(info, chars) {
+        if !self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS) {
             let rows = vec![FitRow {
                 who: member.nick.clone(),
                 model: member.model.clone(),
@@ -1538,12 +1583,19 @@ impl Shared {
         let _ = std::fs::write(folder.idea_file(), format!("{}\n", prepared.idea.trim()));
         if let Some(ctx) = self.ctx() {
             // The pack every call of this run reads, with its hash, so the run can be reproduced.
-            let _ = std::fs::write(folder.pack_file(), &ctx.pack.text);
-            let _ = std::fs::write(
+            let pack = Arc::clone(&ctx.pack);
+            let (text_file, hash_file, skipped_file) = (
+                folder.pack_file(),
                 folder.pack_hash_file(),
-                format!("{}  code-pack.md\n", ctx.pack.hash),
+                folder.pack_skipped_file(),
             );
-            let _ = std::fs::write(folder.pack_skipped_file(), ctx.pack.skipped_report());
+            // Up to several MB: written off the async threads.
+            let _ = tokio::task::spawn_blocking(move || {
+                let _ = std::fs::write(text_file, pack.text.as_bytes());
+                let _ = std::fs::write(hash_file, format!("{}  code-pack.md\n", pack.hash));
+                let _ = std::fs::write(skipped_file, pack.skipped_report());
+            })
+            .await;
         }
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
@@ -1627,7 +1679,7 @@ impl Shared {
             .filter_map(|model| {
                 let info = catalog.priced(model).ok()?;
                 let plan = if packed {
-                    if !self.fits(info, chars) {
+                    if !self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS) {
                         return None;
                     }
                     self.plan_member(info, chars).ok()?
@@ -1680,6 +1732,14 @@ impl Shared {
         on_wait: impl Fn(String),
         mut skip: Option<watch::Receiver<bool>>,
     ) -> Chain {
+        // A fallback that is the model already tried is not a fallback: drop it.
+        let keep = distinct_models(steps.iter().map(|s| s.model.as_str()));
+        let steps: Vec<Step> = steps
+            .iter()
+            .zip(keep)
+            .filter_map(|(s, keep)| keep.then(|| s.clone()))
+            .collect();
+        let steps = steps.as_slice();
         let mut cost = Cost::default();
         let mut errors: Vec<String> = Vec::new();
         let fallbacks = steps.len().saturating_sub(1);
@@ -2210,11 +2270,11 @@ impl Shared {
         let system = self.system_for();
         let mut rest = user.chars().count() + system.chars().count();
         if bound {
-            rest = self.bound_rest(info, rest).ok_or_else(|| {
+            rest = self.bound_rest(info, rest, FIT_OUTPUT_TOKENS).ok_or_else(|| {
                 format!("{leader_model} has no room for a combine prompt, so nothing was sent.")
             })?;
         }
-        if !self.fits(info, rest) {
+        if !self.fits(info, rest, FIT_OUTPUT_TOKENS) {
             let rows = vec![FitRow {
                 who: "Squad Leader".into(),
                 model: leader_model.clone(),
@@ -2395,13 +2455,13 @@ impl Shared {
             let mut chars = chars;
             if bound && let Ok(info) = catalog.priced(&member.model) {
                 // Too small to ever hold the prompt: that call is never sent.
-                let Some(clamped) = self.bound_rest(info, chars) else {
+                let Some(clamped) = self.bound_rest(info, chars, FIT_OUTPUT_TOKENS) else {
                     continue;
                 };
                 chars = clamped;
             }
             if let Ok(info) = catalog.priced(&member.model)
-                && !self.fits(info, chars)
+                && !self.fits(info, chars, FIT_OUTPUT_TOKENS)
             {
                 unfit.push(FitRow {
                     who: format!("{} attack", member.nick),
@@ -2447,13 +2507,13 @@ impl Shared {
         let leader_model = self.leader_model();
         let leader_info = catalog.priced(&leader_model)?;
         let leader_chars = if bound {
-            self.bound_rest(leader_info, leader_chars).ok_or_else(|| {
+            self.bound_rest(leader_info, leader_chars, FIT_OUTPUT_TOKENS).ok_or_else(|| {
                 format!("{leader_model} has no room for a ruling prompt, so nothing was sent.")
             })?
         } else {
             leader_chars
         };
-        if !self.fits(leader_info, leader_chars) {
+        if !self.fits(leader_info, leader_chars, FIT_OUTPUT_TOKENS) {
             unfit.push(FitRow {
                 who: "Squad Leader".into(),
                 model: leader_model.clone(),
@@ -2924,6 +2984,50 @@ fn join_warning(existing: Option<String>, more: String) -> String {
     match existing {
         Some(text) => format!("{text} {more}"),
         None => more,
+    }
+}
+
+/// For each model in a chain, whether it is the first of its name: a repeat is not a fallback.
+fn distinct_models<'a>(models: impl Iterator<Item = &'a str>) -> Vec<bool> {
+    let mut seen = std::collections::HashSet::new();
+    models.map(|m| seen.insert(m)).collect()
+}
+
+#[cfg(test)]
+mod fit_and_chain_tests {
+    use super::*;
+
+    fn model(max_completion: Option<u64>) -> ModelInfo {
+        ModelInfo {
+            id: "v/m".into(),
+            context_length: 200_000,
+            max_completion,
+            prompt: 0.000_001,
+            completion: 0.000_004,
+            reasoning: None,
+            request: 0.0,
+            supports_reasoning: false,
+            cache_read: None,
+            cache_write: None,
+            cache_write_1h: None,
+            overrides: Vec::new(),
+            vision: false,
+        }
+    }
+
+    #[test]
+    fn the_answer_allowance_is_the_stage_minimum_unless_the_model_caps_lower() {
+        assert_eq!(allowance(&model(Some(64_000)), FIT_OUTPUT_TOKENS), 32_000);
+        assert_eq!(allowance(&model(None), FIT_OUTPUT_TOKENS), 32_000);
+        assert_eq!(allowance(&model(Some(8_000)), FIT_OUTPUT_TOKENS), 8_000);
+        assert_eq!(allowance(&model(Some(64_000)), MEMBER_FIT_OUTPUT_TOKENS), 16_000);
+        assert!(MEMBER_FIT_OUTPUT_TOKENS < FIT_OUTPUT_TOKENS);
+    }
+
+    #[test]
+    fn a_fallback_equal_to_an_earlier_model_is_dropped() {
+        let keep = distinct_models(["a", "b", "a", "c", "b"].into_iter());
+        assert_eq!(keep, [true, true, false, true, false]);
     }
 }
 
