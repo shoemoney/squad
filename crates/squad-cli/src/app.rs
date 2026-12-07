@@ -2711,6 +2711,14 @@ impl App {
                 &format!("{combine_glyph} Combine into the Ultimate PRD (price shown first)"),
                 NextAct::Combine,
             )];
+            if let Some(i) = self
+                .members
+                .iter()
+                .position(|m| matches!(m.state, State::Failed { .. }))
+            {
+                let nick = &self.members[i].member.nick;
+                v.push(opt(&format!("Retry {nick} first (price shown first)"), NextAct::Retry(i)));
+            }
             v.push(opt("Read a PRD", NextAct::ReadPrd));
             v.push(opt("Quit", NextAct::Quit));
             return v;

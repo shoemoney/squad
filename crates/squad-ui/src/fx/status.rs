@@ -154,3 +154,21 @@ impl TokenRate {
         Some(self.samples.iter().map(|(_, n)| *n as f64).sum::<f64>() * 2.0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_thinking_label_is_bold_never_dim() {
+        let style = StatusStyle {
+            level: Level::Full,
+            no_color: false,
+            ansi16: false,
+            hue: Color::Blue,
+        };
+        let out = style.thinking(Duration::from_millis(0));
+        assert!(!out.style.add_modifier.contains(Modifier::DIM));
+        assert!(out.style.add_modifier.contains(Modifier::BOLD));
+    }
+}

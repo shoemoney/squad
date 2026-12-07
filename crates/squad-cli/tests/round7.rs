@@ -1,0 +1,290 @@
+//! Round 7: the assembled summary, the battle's focus, reopened-plan costs, the fallback screen,
+//! narrow headers, labelled options on the idea form and the picker, and one footer wording.
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+use ratatui::{buffer::Buffer, layout::Rect, style::Modifier};
+use squad::{
+    app::{App, Look, Msg, Screen},
+    config::Member,
+    engine::{Cmd, Ev, Kind, MemberEv},
+    files::{OutputDir, RunCosts, SavedFile, SavedRun},
+    money::{Cost, Quote, QuoteLine},
+};
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+fn key(code: KeyCode) -> Msg {
+    Msg::Key(KeyEvent {
+        code,
+        modifiers: KeyModifiers::NONE,
+        kind: KeyEventKind::Press,
+        state: KeyEventState::NONE,
+    })
+}
+fn menu_app() -> (App, UnboundedReceiver<Cmd>) {
+    let (tx, rx) = unbounded_channel();
+    let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec();
+    (App::new(Look::plain(), members, tx), rx)
+}
+fn app() -> (App, UnboundedReceiver<Cmd>) {
+    let (mut app, rx) = menu_app();
+    app.update(key(KeyCode::Enter));
+    (app, rx)
+}
+fn buffer(app: &mut App, w: u16, h: u16) -> Buffer {
+    let area = Rect::new(0, 0, w, h);
+    let mut buf = Buffer::empty(area);
+    app.render(area, &mut buf);
+    buf
+}
+fn screen(app: &mut App, w: u16, h: u16) -> String {
+    let buf = buffer(app, w, h);
+    (0..h)
+        .map(|y| (0..w).map(|x| buf[(x, y)].symbol().to_owned()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn row_of(text: &str, needle: &str) -> Option<usize> {
+    text.lines().position(|l| l.contains(needle))
+}
+fn quote() -> Quote {
+    Quote {
+        title: "Six PRDs".into(),
+        lines: vec![QuoteLine {
+            label: "gemini".into(),
+            model: "~v/gemini-latest".into(),
+            micros: 1_500_000,
+        }],
+        contingent: vec![],
+        extra: None,
+    }
+}
+fn done(text: &str, micros: u64) -> MemberEv {
+    MemberEv::Done {
+        text: text.into(),
+        warning: None,
+        cost: Cost {
+            micros,
+            unknown: false,
+        },
+    }
+}
+fn to_results(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
+    for c in "a game about bees".chars() {
+        app.update(key(KeyCode::Char(c)));
+    }
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game".into(),
+    }));
+    assert_eq!(app.screen, Screen::Results);
+}
+fn saved(text: &str, name: &str) -> SavedFile {
+    SavedFile {
+        text: text.into(),
+        path: format!("/tmp/x/squad-prds/a-game/{name}").into(),
+    }
+}
+fn run_on_disk(total: u64) -> SavedRun {
+    SavedRun {
+        dir: OutputDir {
+            path: "/tmp/x/squad-prds/a-game".into(),
+            name: "a-game".into(),
+        },
+        idea: "a game about bees".into(),
+        costs: Some(RunCosts {
+            stages: vec![],
+            total_micros: total,
+        }),
+        plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+            .iter()
+            .map(|n| Some(saved(&format!("# PRD from {n}\n\nbody"), &format!("a-{n}.prd.md"))))
+            .collect(),
+        ultimate: Some(saved("# ULTIMATE-V1\n\nthe original", "a-ultimate.prd.md")),
+        v2: None,
+        findings: None,
+        idea_guessed: false,
+    }
+}
+
+#[test]
+fn item1_all_writers_done_shows_the_assembled_summary_and_tab_still_reads_drafts() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, MemberEv::Running)));
+    }
+    for i in 0..5 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\none two three", 1000))));
+    }
+    app.update(Msg::Engine(Ev::Member(
+        5,
+        MemberEv::Failed {
+            reason: "HTTP 500".into(),
+            cost: Cost::default(),
+        },
+    )));
+    assert_eq!(app.tab, app.combine_tab(), "the main view is the summary");
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        for needle in ["Squad assembled", "✓ gemini", "✗ kimi", "words", "Combine price", "Combine into the Ultimate PRD"] {
+            assert!(text.contains(needle), "{w}x{h} {needle}: {text}");
+        }
+    }
+    app.update(key(KeyCode::Right));
+    app.update(key(KeyCode::Right));
+    assert_ne!(app.tab, app.combine_tab());
+    app.tab = 0;
+    assert!(screen(&mut app, 120, 40).contains("PRD ready"));
+}
+
+#[test]
+fn item2_the_battle_panel_dominates_and_the_transcript_dims_while_attacks_run() {
+    let (mut app, mut rx) = app();
+    let mut look = Look::plain();
+    look.no_color = false;
+    app.load(&run_on_disk(0));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Attack(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Attack(0, MemberEv::Text("### D1. Too vague".into()))));
+    app.tab = 0;
+    let text = screen(&mut app, 130, 50);
+    let battle = row_of(&text, "Battle").expect("battle panel");
+    let live = row_of(&text, "Live").or_else(|| row_of(&text, "Transcript")).expect("transcript");
+    let next = row_of(&text, "Next ·").expect("next list");
+    assert!(
+        next - battle > battle - live,
+        "battle {} rows vs transcript {} rows: {text}",
+        next - battle,
+        battle - live
+    );
+}
+
+#[test]
+fn item4_a_reopened_plan_says_what_it_cost_earlier_and_nothing_this_session() {
+    let (mut app, _rx) = app();
+    app.load(&run_on_disk(185_100));
+    for (w, h) in [(80, 24), (130, 40), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(!text.contains("Spent this run"), "{w}x{h}: {text}");
+        assert!(text.contains("Spent on this plan earlier $0.1851"), "{w}x{h}: {text}");
+        assert!(text.contains("this session $0.0000"), "{w}x{h}: {text}");
+        assert!(text.contains("nothing called yet"), "{w}x{h}: {text}");
+    }
+}
+
+#[test]
+fn item4_a_fresh_run_keeps_one_spent_number() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("# P\n\nbody", 2_000))));
+    let text = screen(&mut app, 130, 40);
+    assert!(text.contains("Spent this run") && !text.contains("this session"), "{text}");
+}
+
+fn fallback_app() -> App {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    app.tab = 0;
+    app
+}
+
+#[test]
+fn item5_the_fallback_screen_explains_itself_and_nothing_truncates() {
+    let mut app = fallback_app();
+    let wide = screen(&mut app, 160, 45);
+    assert!(
+        wide.contains("Keep waiting for the fallback, claude-haiku-latest (recommended)"),
+        "{wide}"
+    );
+    assert!(
+        wide.contains("The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."),
+        "{wide}"
+    );
+    assert!(!wide.contains('…'), "{wide}");
+    let narrow = screen(&mut app, 80, 24);
+    assert!(narrow.contains("Keep waiting for the fallback"), "{narrow}");
+    assert!(narrow.contains("different model"), "{narrow}");
+    for row in narrow.lines() {
+        assert_eq!(row.chars().count(), 80, "{row}");
+    }
+}
+
+#[test]
+fn item6_the_narrow_writer_header_keeps_name_state_and_elapsed() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Text("hello there".into()))));
+    app.tab = 0;
+    let text = screen(&mut app, 80, 24);
+    let header = text
+        .lines()
+        .find(|l| l.contains("writing its PRD"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(header.contains("gemini") && header.contains("0:0") && header.contains("chars"), "{header}");
+    assert!(!header.contains("~v/gemini-latest"), "decorations go first: {header}");
+}
+
+#[test]
+fn item8_the_idea_form_and_the_picker_show_labelled_options() {
+    let (mut app, _rx) = app();
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("(recommended)"), "{w}x{h}: {text}");
+        assert!(text.contains("Back to the menu"), "{w}x{h}: {text}");
+    }
+}
+
+#[test]
+fn item9_the_footer_matches_the_next_list_and_one_word_quits() {
+    let (mut app, mut rx) = app();
+    let _ = rx.try_recv();
+    app.load(&run_on_disk(0));
+    app.tab = 0;
+    let text = screen(&mut app, 160, 45);
+    assert!(!text.contains("Agent prompt"), "{text}");
+    assert!(!text.contains("Stop and quit") && !text.contains("Exit ("), "{text}");
+    assert!(text.contains("Quit"), "{text}");
+}
+
+#[test]
+fn item7_the_thinking_label_is_not_dimmed() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.tab = 0;
+    let mut look = Look::plain();
+    look.no_color = false;
+    let buf = buffer(&mut app, 120, 40);
+    for y in 0..40 {
+        for x in 0..120 {
+            assert!(
+                !buf[(x, y)].modifier.contains(Modifier::DIM) || buf[(x, y)].symbol() == " ",
+                "dim cell at {x},{y}"
+            );
+        }
+    }
+}

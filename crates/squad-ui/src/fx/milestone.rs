@@ -1360,4 +1360,39 @@ mod tests {
         assert!(a < b && b < c, "{a:?} {b:?} {c:?}");
         let _ = plain;
     }
+
+    #[test]
+    fn small_cues_carry_a_title_card_and_a_solid_banner() {
+        for (m, title) in [
+            (Milestone::WriterLands(0), "WRITER IN"),
+            (Milestone::CombineStart, "COMBINING"),
+        ] {
+            let (buf, _) = run(m, Motion::Still, 100);
+            let rows: Vec<String> = (0..9u16)
+                .map(|y| (0..70u16).map(|x| buf[(x, y)].symbol().to_owned()).collect())
+                .collect();
+            assert!(rows.iter().any(|r| r.contains(title)), "{m:?}: {rows:?}");
+            let banner = (0..70u16).any(|x| {
+                buf[(x, 0)].modifier.contains(Modifier::REVERSED) && buf[(x, 0)].symbol() != " "
+            });
+            assert!(banner, "{m:?} banner is a solid chip");
+        }
+    }
+
+    #[test]
+    fn the_title_card_is_three_rows_where_the_rows_around_it_are_blank() {
+        let (mut buf, at) = screen();
+        for y in 3..=5u16 {
+            for x in 1..69u16 {
+                buf[(x, y)].set_char(' ');
+            }
+        }
+        let mut fx = MilestoneFx::default();
+        fx.trigger(Milestone::V2Lands);
+        fx.draw(ms(1000), &cues(Motion::Still), &at, &mut buf);
+        let reversed_rows = (1..8u16)
+            .filter(|&y| (1..69u16).any(|x| buf[(x, y)].modifier.contains(Modifier::REVERSED) && buf[(x, y)].symbol() == " "))
+            .count();
+        assert!(reversed_rows >= 3, "{reversed_rows} rows of card");
+    }
 }

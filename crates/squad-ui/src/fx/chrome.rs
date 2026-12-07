@@ -203,3 +203,30 @@ fn visit(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_logo_never_turns_rainbow() {
+        let rainbow = vec![Color::Red, Color::Green, Color::Magenta];
+        let chrome = Chrome {
+            level: Level::Full,
+            no_color: false,
+            ansi16: false,
+            gold: Color::Yellow,
+            rainbow: rainbow.clone(),
+            seed: 7,
+        };
+        let area = Rect::new(0, 0, 20, 2);
+        for ms in [0u64, 300, 700, 800, 1000, 1099] {
+            let mut buf = Buffer::empty(area);
+            buf.set_string(0, 0, "SQUAD SQUAD SQUAD", ratatui::style::Style::default().fg(Color::Blue));
+            chrome.logo(&mut buf, area, Duration::from_millis(ms), &[]);
+            for cell in &buf.content {
+                assert!(!rainbow.contains(&cell.fg), "rainbow cell at {ms}ms");
+            }
+        }
+    }
+}

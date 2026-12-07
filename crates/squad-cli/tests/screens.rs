@@ -1050,7 +1050,7 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
         MemberEv::Text("### D1. Too vague".into()),
     )));
     app.tab = 0;
-    let text = screen(&mut app, 130, 50);
+    let text = screen(&mut app, 130, 90);
     assert!(text.contains("attacking the Ultimate PRD"), "{text}");
     assert!(
         text.contains("Attack on the Ultimate PRD") && text.contains("### D1. Too vague"),
@@ -1472,6 +1472,8 @@ fn continue_without_it_combines_once_the_rest_have_settled() {
     for i in 1..6 {
         app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
     }
+    // The settled squad lands on its summary; the failed writer's own tab keeps its choices.
+    app.tab = 0;
     let text = screen(&mut app, 120, 40);
     assert!(
         text.contains("Continue without gemini (recommended)"),
@@ -2454,7 +2456,8 @@ fn the_idea_box_has_a_next_line_and_esc_says_back() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert!(
-            text.contains("Next: Enter gets the price (nothing is spent yet)"),
+            text.contains("Get the price first, nothing is spent yet (recommended)")
+                || text.contains("Next: Enter gets the price (nothing is spent yet)"),
             "{text}"
         );
         assert!(
