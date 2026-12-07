@@ -23,6 +23,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- **A symlinked `.env` stays a symlink, and setup never drops your settings.** Saving the env file (setup, YOLO toggle) now writes through a symlink to the real file instead of replacing the link. `squad setup` refuses, naming the file and line, when the env file is unreadable, not UTF-8 or has a bad line, and changes nothing, rather than resetting managed keys to defaults.
 - **Finale numbers are the run's numbers.** The first real Code Review's finale read $19.57 and "34 found, 17 accepted, 11 rejected, 6 merged, 7 patched" while run.json said $22.27 and 39/19/13/7/8. Both come from the same spend and the same tally; the finale was caught partway through its count-up animation (every figure at 88 percent). Money, tallies, writers and minutes now show exactly from the first frame.
 - **`squad setup` keeps every setting it does not manage** (daily cap, fallbacks, YOLO, debate settings, base URL, unknown keys, comments) and writes the env file atomically (temp file, then rename) at mode 0600, tightening an old loose mode.
 
