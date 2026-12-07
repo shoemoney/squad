@@ -1469,7 +1469,13 @@ impl Shared {
             model: self.cfg.leader.clone(),
             micros: leader.max_micros,
         });
-        let total = quote.total();
+        quote.extra = self.extra_line(
+            &catalog,
+            &attackers.iter().map(|a| a.plan.clone()).collect::<Vec<_>>(),
+            chars,
+            true,
+        );
+        let total = quote.base_total();
         Ok((
             quote,
             skipped,

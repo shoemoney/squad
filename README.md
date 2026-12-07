@@ -28,7 +28,10 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 | p | Show or hide the prompt Squad sent (folded to one line by default) |
 | r | Retry a failed member (price first) |
 | n | New idea (when nothing is running) |
+| ? | Show every key (the footer shows the main ones and "? More keys" on narrow terminals) |
 | q, Ctrl-C | Quit |
+
+While a phase runs, the footer shows `⏱ 1m 12s · spent $0.0310 of up to $0.42`: elapsed time and what is counted against the price you approved.
 
 The results screen has one tab per model plus **★ Combine → Ultimate PRD**. A model's tab shows live progress, then the PRD, or why it failed. Combine unlocks when every model has finished or failed and at least two PRDs exist. In the reader: arrows or j/k scroll, PgUp/PgDn page, Home/End jump, Esc returns.
 

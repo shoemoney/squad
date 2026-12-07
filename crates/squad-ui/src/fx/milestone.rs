@@ -38,9 +38,9 @@ impl Milestone {
     /// How long the cue stays on screen.
     pub fn duration(self) -> Duration {
         Duration::from_millis(match self {
-            Self::WriterLands(_) => 800,
+            Self::WriterLands(_) => 1200,
             Self::AllDone => 1400,
-            Self::CombineStart => 1000,
+            Self::CombineStart => 1400,
             Self::UltimateDone | Self::V2Lands => 1500,
             Self::BlowStart => 1000,
         })
@@ -52,7 +52,8 @@ impl Milestone {
             Self::UltimateDone => Some(("Ultimate PRD ready", "PRD ready")),
             Self::BlowStart => Some(("Blow it up started", "Blowing up")),
             Self::V2Lands => Some(("v2 ready", "v2")),
-            Self::WriterLands(_) | Self::CombineStart => None,
+            Self::WriterLands(_) => Some(("A writer finished", "Writer in")),
+            Self::CombineStart => Some(("Combine started", "Combining")),
         }
     }
 }
@@ -213,7 +214,17 @@ impl MilestoneFx {
             self.last += STEP;
         }
         let free = Free::new(buf, at);
-        for run in self.running.clone() {
+        // One banner at a time: the biggest milestone wins, the first of equals.
+        let weight = |m: Milestone| match m {
+            Milestone::WriterLands(_) | Milestone::CombineStart => 1,
+            _ => 2,
+        };
+        let top = self.running.iter().map(|r| weight(r.milestone)).max();
+        let owner = self
+            .running
+            .iter()
+            .position(|r| Some(weight(r.milestone)) == top);
+        for (i, run) in self.running.clone().into_iter().enumerate() {
             let t = now.saturating_sub(run.start).as_secs_f32()
                 / run.milestone.duration().as_secs_f32();
             let ctx = Frame {
@@ -221,6 +232,7 @@ impl MilestoneFx {
                 at,
                 t: t.clamp(0.0, 1.0),
                 still: cues.motion == Motion::Still,
+                banner: owner == Some(i),
             };
             ctx.draw(run.milestone, &free, buf);
         }
@@ -359,6 +371,8 @@ struct Frame<'a> {
     /// Progress through the cue, 0 to 1.
     t: f32,
     still: bool,
+    /// This cue owns the top-border banner this frame.
+    banner: bool,
 }
 impl Frame<'_> {
     fn paint(&self, color: Color, extra: Modifier) -> Style {
@@ -378,12 +392,21 @@ impl Frame<'_> {
                     self.sweep(buf, chip, c.success);
                     self.pop(buf, chip, c.success);
                 }
+                self.pulse(buf, c.success);
+                self.banner(buf, milestone, c.success);
             }
             Milestone::AllDone => {
                 self.pulse(buf, c.success);
                 self.banner(buf, milestone, c.success);
             }
-            Milestone::CombineStart => self.gather(buf, free),
+            Milestone::CombineStart => {
+                self.gather(buf, free);
+                if let Some(star) = self.at.star() {
+                    self.sweep(buf, star, c.accent);
+                }
+                self.pulse(buf, c.accent);
+                self.banner(buf, milestone, c.accent);
+            }
             Milestone::UltimateDone => {
                 if let Some(chip) = self.at.star() {
                     self.sweep(buf, chip, c.gold);
@@ -471,7 +494,7 @@ impl Frame<'_> {
 
     /// A short phrase written over the dashes at the right end of the top border.
     fn banner(&self, buf: &mut Buffer, milestone: Milestone, color: Color) {
-        let Some((long, short)) = milestone.banner() else {
+        let Some((long, short)) = milestone.banner().filter(|_| self.banner) else {
             return;
         };
         let a = self.at.area.intersection(buf.area);
@@ -763,7 +786,7 @@ mod tests {
         let (clean, _) = screen();
         let (buf, _) = run(Milestone::WriterLands(1), Motion::Full, 0);
         let chip = Rect::new(11 + 10 + 1, 3, 8, 1);
-        let changed: Vec<u16> = (0..70).filter(|&x| buf[(x, 3)] != clean[(x, 3)]).collect();
+        let changed: Vec<u16> = (1..69).filter(|&x| buf[(x, 3)] != clean[(x, 3)]).collect();
         assert!(!changed.is_empty());
         assert!(
             changed.iter().all(|x| *x >= chip.x && *x < chip.right()),

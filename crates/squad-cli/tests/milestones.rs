@@ -165,6 +165,12 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         let twin = plain_twin(|a| land_writer(a, 2), level, mono);
         assert_allowed(&glyph_changes(&twin, &cued), &format!("{name} writer"));
         assert_ne!(cued, twin, "{name}: the writer cue is visible");
+        let typed = at(&mut app, 1400);
+        assert!(
+            row(&typed, 0).contains("A writer finished"),
+            "{name}: {}",
+            row(&typed, 0)
+        );
         assert!(app.animating(), "{name}: keeps drawing while the cue lasts");
         assert_eq!(at(&mut app, 3000), twin, "{name}: the writer cue is over");
         assert!(!app.animating() || level != FxLevel::Off);
@@ -211,6 +217,11 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         assert_allowed(&glyph_changes(&after, &cued), &format!("{name} combine"));
         assert_ne!(cued, after, "{name}: combine cue visible");
         assert_ne!(mid, after);
+        assert!(
+            row(&mid, 0).contains("Combine started"),
+            "{name}: {}",
+            row(&mid, 0)
+        );
         assert_allowed(
             &glyph_changes(&after, &at(&mut app, 23_000)),
             "combine after",
