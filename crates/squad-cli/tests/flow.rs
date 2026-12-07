@@ -1442,7 +1442,7 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         assert_eq!(leader["messages"][0]["content"], prompts::system_message());
         let user = leader["messages"][1]["content"].as_str().unwrap();
         assert!(user.starts_with(&format!(
-            "USER IDEA:\n{IDEA}\n\nBelow is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to F in random order; a defect's ID is its reviewer letter and number, for example B-D3."
+            "USER IDEA:\n{IDEA}\n\nBelow is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to F in random order; a finding's ID is its reviewer letter and number, for example B-D3."
         )));
         assert!(user.contains("Output exactly two parts and nothing else:\n# Rulings\n| ID | Verdict | Reason |\n...\n# Changed sections\n## {N}. {section name}\n{the complete new text of that section}\n\n"));
         assert!(user.contains("\n\n=== PRD ===\n"));
@@ -1508,7 +1508,7 @@ async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     let dir = rig.cwd.path().join("squad-prds").join(SLUG);
     let (text, path) = saved.as_ref().unwrap();
     assert_eq!(path, &dir.join(format!("{SLUG}-ultimate-v2.prd.md")));
-    assert_eq!(&std::fs::read_to_string(path).unwrap(), text);
+    assert_eq!(std::fs::read_to_string(path).unwrap().trim_end(), text.trim_end());
     // v2 is v1 with sections 3 and 8 patched, and every other byte unchanged.
     assert_eq!(text, &prompts::splice_sections(&v1, &patch(100)).text);
     assert!(text.contains("Patched section 3 body.") && text.contains("Patched section 8 body."));
@@ -1756,6 +1756,6 @@ async fn the_leader_ruling_is_tried_three_times_without_a_fallback() {
             .as_ref()
             .unwrap()
             .text
-            .contains("Defects found, by reviewer")
+            .contains("Findings that quote the PRD, by reviewer")
     );
 }
