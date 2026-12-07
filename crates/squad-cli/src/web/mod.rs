@@ -1,0 +1,366 @@
+//! The web front end: `squad -w` serves the same engine as the terminal app to a browser.
+//!
+//! One process owns one engine ([`crate::engine::spawn`], unchanged) behind one [`state::WebHub`].
+//! Local mode listens on 127.0.0.1 with a one-use bootstrap token in the URL fragment; `all`
+//! mode listens on every interface over TLS and refuses to start without TLS, a public https
+//! origin and a long token. See docs/plans/web-frontend/.
+pub mod auth;
+pub mod opts;
+pub mod paths;
+pub mod routes;
+pub mod state;
+mod themes;
+pub mod tls;
+
+pub use opts::{ValidatedWeb, WebBind, WebOptions, validate_options};
+
+use crate::{
+    config::{self, Config},
+    engine,
+    money::{Ledger, SharedLedger},
+};
+use hyper_util::rt::TokioIo;
+use std::{
+    convert::Infallible,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
+use tower::ServiceExt;
+
+const TLS_HANDSHAKE: Duration = Duration::from_secs(10);
+
+/// Everything `start` needs, so tests can run the server in-process.
+pub struct Params {
+    pub config: Config,
+    pub cwd: PathBuf,
+    pub ledger: SharedLedger,
+    pub tuning: engine::Tuning,
+    pub web: ValidatedWeb,
+    pub yolo_on: bool,
+    /// Where a YOLO toggle is remembered (local mode only).
+    pub yolo_file: Option<PathBuf>,
+}
+
+/// A running server.
+pub struct Running {
+    pub addrs: Vec<SocketAddr>,
+    /// The one-use bootstrap token (`-w local` only).
+    pub bootstrap_token: Option<String>,
+    pub hub: Arc<state::WebHub>,
+    pub tls: bool,
+    pub public_origin: Option<String>,
+    stop: CancellationToken,
+    tasks: Vec<tokio::task::JoinHandle<()>>,
+}
+
+impl Running {
+    /// The URL to open: local mode includes the bootstrap token; remote mode never prints it.
+    pub fn url(&self) -> String {
+        match (&self.public_origin, &self.bootstrap_token) {
+            (Some(origin), _) => format!("{origin}/"),
+            (None, Some(token)) => {
+                let port = self.addrs.first().map_or(0, SocketAddr::port);
+                format!("http://127.0.0.1:{port}/#token={token}")
+            }
+            (None, None) => String::new(),
+        }
+    }
+
+    pub async fn shutdown(self) {
+        // Stop spending first: refuse new actions, drop any price, stop writers and debates.
+        self.hub.shutdown();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        self.stop.cancel();
+        for task in self.tasks {
+            let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
+        }
+    }
+}
+
+fn host_port(host: &str, port: u16) -> String {
+    format!("{host}:{port}")
+}
+
+/// Check the folder, open the engine, bind and serve. Nothing is bound before every check passed.
+pub async fn start(p: Params) -> Result<Running, String> {
+    let web = p.web.clone();
+    let tls_config = match &web.tls {
+        Some(files) => Some(tls::load_tls_config(&files.cert, &files.key)?),
+        None => None,
+    };
+    let cwd = p
+        .cwd
+        .canonicalize()
+        .map_err(|_| "Cannot resolve the working directory.".to_owned())?;
+    let mut allow = vec![cwd.clone()];
+    if let Ok(root) = crate::codepack::find_root(&cwd).canonicalize() {
+        allow.push(root);
+    }
+    allow.extend(web.allow_paths.iter().cloned());
+    allow.sort();
+    allow.dedup();
+
+    let cap_usd = p.config.daily_max_usd;
+    let members = p.config.members.clone();
+    let (cmd, events) = engine::spawn_tuned(p.config, cwd.clone(), p.ledger.clone(), p.tuning)?;
+    let local = web.bind == WebBind::Local;
+    let hub = state::WebHub::start(
+        state::HubConfig {
+            members,
+            base: cwd.clone(),
+            cap_usd,
+            yolo_file: p.yolo_file,
+            allow: allow.clone(),
+        },
+        cmd,
+        events,
+        p.ledger,
+        p.yolo_on,
+        local,
+    );
+
+    // Bind first: the port decides which Host values are accepted.
+    let listeners = bind(&web).await?;
+    let addrs: Vec<SocketAddr> = listeners.iter().filter_map(|l| l.local_addr().ok()).collect();
+    let port = addrs.first().map_or(web.port, SocketAddr::port);
+
+    let (hosts, origins, secret, bootstrap, public_origin) = match web.bind {
+        WebBind::Local => {
+            let token = crate::auth_token::generate();
+            let names = ["127.0.0.1", "localhost", "[::1]"];
+            (
+                names.iter().map(|h| host_port(h, port)).collect::<Vec<_>>(),
+                names
+                    .iter()
+                    .map(|h| format!("http://{}", host_port(h, port)))
+                    .collect::<Vec<_>>(),
+                token.clone().into_bytes(),
+                Some(token),
+                None,
+            )
+        }
+        WebBind::All => {
+            let origin = web
+                .origin
+                .clone()
+                .ok_or("The public origin is missing.")?;
+            let host = origin.host_str().unwrap_or_default().to_owned();
+            let mut hosts = vec![match origin.port() {
+                Some(port) => host_port(&host, port),
+                None => host.clone(),
+            }];
+            if origin.port() == Some(443) {
+                hosts.push(host);
+            }
+            let text = opts::origin_string(&origin);
+            (
+                hosts,
+                vec![text.clone()],
+                web.token.clone().ok_or("The token is missing.")?,
+                None,
+                Some(text),
+            )
+        }
+    };
+    let auth = auth::AuthState::new(web.bind, tls_config.is_some(), hosts, origins, secret);
+    let router = routes::router(Arc::new(routes::RouteState {
+        hub: hub.clone(),
+        auth,
+        base: cwd,
+        allow,
+        local,
+    }));
+    let stop = CancellationToken::new();
+    let acceptor = tls_config.map(tls::acceptor);
+    let tasks = listeners
+        .into_iter()
+        .map(|listener| {
+            tokio::spawn(accept_loop(
+                listener,
+                acceptor.clone(),
+                router.clone(),
+                stop.clone(),
+            ))
+        })
+        .collect();
+    Ok(Running {
+        addrs,
+        bootstrap_token: bootstrap,
+        hub,
+        tls: acceptor_is_tls(&web),
+        public_origin,
+        stop,
+        tasks,
+    })
+}
+
+fn acceptor_is_tls(web: &ValidatedWeb) -> bool {
+    web.tls.is_some()
+}
+
+async fn bind(web: &ValidatedWeb) -> Result<Vec<TcpListener>, String> {
+    let fail = |addr: SocketAddr, e: std::io::Error| {
+        format!(
+            "Squad web cannot listen on {addr}: {e}. Pick another port with --port, or stop the program using it."
+        )
+    };
+    match web.bind {
+        WebBind::Local => {
+            let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), web.port);
+            Ok(vec![TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?])
+        }
+        WebBind::All => {
+            if web.port == 0 {
+                let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0);
+                return Ok(vec![TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?]);
+            }
+            // Both families: `::` first (usually dual-stack), then 0.0.0.0 for systems where it is not.
+            let v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), web.port);
+            let v4 = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), web.port);
+            let mut out = Vec::new();
+            let first_v6 = TcpListener::bind(v6).await;
+            let had_v6 = first_v6.is_ok();
+            if let Ok(listener) = first_v6 {
+                out.push(listener);
+            }
+            match TcpListener::bind(v4).await {
+                Ok(listener) => out.push(listener),
+                Err(e) if !had_v6 => return Err(fail(v4, e)),
+                Err(_) => {}
+            }
+            Ok(out)
+        }
+    }
+}
+
+async fn accept_loop(
+    listener: TcpListener,
+    acceptor: Option<tokio_rustls::TlsAcceptor>,
+    router: axum::Router,
+    stop: CancellationToken,
+) {
+    loop {
+        let (stream, peer) = tokio::select! {
+            () = stop.cancelled() => break,
+            accepted = listener.accept() => match accepted {
+                Ok(pair) => pair,
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    continue;
+                }
+            },
+        };
+        let (router, acceptor, stop) = (router.clone(), acceptor.clone(), stop.clone());
+        tokio::spawn(async move {
+            let _ = stream.set_nodelay(true);
+            match acceptor {
+                Some(acceptor) => {
+                    // Plain HTTP on this port fails the handshake and the connection is dropped.
+                    let Ok(Ok(tls)) = tokio::time::timeout(TLS_HANDSHAKE, acceptor.accept(stream)).await
+                    else {
+                        return;
+                    };
+                    serve_connection(TokioIo::new(tls), peer, router, stop).await;
+                }
+                None => serve_connection(TokioIo::new(stream), peer, router, stop).await,
+            }
+        });
+    }
+}
+
+async fn serve_connection<I>(io: TokioIo<I>, peer: SocketAddr, router: axum::Router, stop: CancellationToken)
+where
+    I: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let service = hyper::service::service_fn(move |mut request: hyper::Request<hyper::body::Incoming>| {
+        let router = router.clone();
+        async move {
+            request.extensions_mut().insert(auth::PeerAddr(peer));
+            let response = router.oneshot(request).await.unwrap_or_else(|never: Infallible| match never {});
+            Ok::<_, Infallible>(response)
+        }
+    });
+    let connection = hyper::server::conn::http1::Builder::new().serve_connection(io, service);
+    tokio::select! {
+        _ = connection => {}
+        () = stop.cancelled() => {}
+    }
+}
+
+/// `squad -w`: check, announce, serve until Ctrl+C or SIGTERM. Returns the exit code.
+pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Result<u8, String> {
+    let env = config::process_env();
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
+    let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
+    let yolo_on = config::yolo_at_start(web.yolo, config.env_file.as_deref(), &env);
+    let yolo_file = config
+        .env_file
+        .clone()
+        .or_else(|| config::default_env_file(&env));
+    let cap = config.daily_max_usd;
+    let local = web.bind == WebBind::Local;
+    let no_open = web.no_open;
+    let running = start(Params {
+        config,
+        cwd,
+        ledger,
+        tuning: engine::Tuning::default(),
+        web,
+        yolo_on,
+        yolo_file,
+    })
+    .await?;
+    let url = running.url();
+    eprintln!("Squad web: {url}");
+    if local {
+        eprintln!("Open that link in your browser. It works once; Squad keeps you signed in after that.");
+    } else {
+        eprintln!(
+            "Listening on {} over TLS. Sign in with your token (it is never printed).",
+            running
+                .addrs
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    eprintln!(
+        "YOLO mode: {} (the daily cap of ${cap} always applies). Ctrl+C stops the server.",
+        if yolo_on { "ON" } else { "off" }
+    );
+    if let Some(folder) = open {
+        // `--open`: the same as picking that folder under "Open a saved plan".
+        let request = state::ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: state::WebAction::Open {
+                folder: folder.display().to_string(),
+            },
+        };
+        if let Err(e) = running.hub.dispatch(request) {
+            eprintln!("Squad web: could not open {}: {e:?}", folder.display());
+        }
+    }
+    if local && !no_open {
+        open_browser(&url);
+    }
+    crate::mcp::shutdown_signal().await;
+    eprintln!("Squad web: stopping.");
+    running.shutdown().await;
+    Ok(0)
+}
+
+fn open_browser(url: &str) {
+    let program = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let _ = std::process::Command::new(program)
+        .arg(url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+}

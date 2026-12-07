@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad (web preview)</title>
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<main>
+  <h1>Squad <small>web front end (preview)</small></h1>
+  <p id="status">Connecting...</p>
+  <form id="login" hidden>
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="current-password" required minlength="32">
+    <button type="submit">Sign in</button>
+  </form>
+  <section id="live" hidden>
+    <p>YOLO: <b id="yolo">off</b> &middot; spent today: <b id="spent">-</b></p>
+    <h2>Event stream</h2>
+    <pre id="log" aria-live="polite"></pre>
+  </section>
+</main>
+<script src="/assets/app.js"></script>
+</body>
+</html>

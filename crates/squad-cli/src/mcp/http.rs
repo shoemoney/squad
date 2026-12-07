@@ -19,10 +19,9 @@ use std::{
     sync::Arc,
     time::Duration,
 };
-use subtle::ConstantTimeEq;
+use crate::auth_token::{constant_time_eq, valid_token};
 
 const MCP_PATH: &str = "/mcp";
-const MAX_TOKEN_BYTES: usize = 16 * 1024;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
@@ -207,7 +206,7 @@ async fn authorize(
     next: Next,
 ) -> Response {
     let authenticated = bearer(request.headers())
-        .is_some_and(|token| bool::from(token.as_bytes().ct_eq(expected.as_slice())));
+        .is_some_and(|token| constant_time_eq(token.as_bytes(), expected.as_slice()));
     if !authenticated {
         return (
             StatusCode::UNAUTHORIZED,
@@ -231,84 +230,17 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .then_some(token)
 }
 
-fn valid_token(token: &str) -> bool {
-    let value = token.trim_end_matches('=');
-    !value.is_empty()
-        && (32..=MAX_TOKEN_BYTES).contains(&token.len())
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-._~+/".contains(&byte))
-}
-
-/// The token file must be a private (0600) regular file that is not a symbolic link.
-#[cfg(unix)]
-fn read_token_file(path: &Path) -> Result<Vec<u8>, String> {
-    use std::{io::Read, os::unix::fs::PermissionsExt};
-    let link = std::fs::symlink_metadata(path)
-        .map_err(|_| "could not open MCP bearer token file".to_owned())?;
-    if link.file_type().is_symlink() {
-        return Err("MCP bearer token file must not be a symbolic link".to_owned());
-    }
-    let file =
-        std::fs::File::open(path).map_err(|_| "could not open MCP bearer token file".to_owned())?;
-    let metadata = file
-        .metadata()
-        .map_err(|_| "could not inspect MCP bearer token file".to_owned())?;
-    if !metadata.is_file() || metadata.permissions().mode() & 0o077 != 0 {
-        return Err("MCP bearer token file must be a private regular file (chmod 600)".to_owned());
-    }
-    let mut contents = String::new();
-    file.take((MAX_TOKEN_BYTES + 3) as u64)
-        .read_to_string(&mut contents)
-        .map_err(|_| "could not read MCP bearer token file".to_owned())?;
-    let token = contents
-        .strip_suffix("\r\n")
-        .or_else(|| contents.strip_suffix('\n'))
-        .unwrap_or(&contents);
-    if !valid_token(token) {
-        return Err(
-            "MCP bearer token file must contain one valid bearer token of at least 32 bytes"
-                .to_owned(),
-        );
-    }
-    Ok(token.as_bytes().to_vec())
-}
-
-#[cfg(not(unix))]
-fn read_token_file(_path: &Path) -> Result<Vec<u8>, String> {
-    Err("MCP bearer token files require Unix file permissions".to_owned())
-}
-
 /// Generate once with owner-only access; an existing token is validated when the server starts.
 pub fn ensure_token(path: &Path) -> Result<(), String> {
-    use rand::Rng;
-    use std::io::Write;
-    if path.symlink_metadata().is_ok() {
-        return Ok(());
+    if crate::auth_token::create_token_file(path)? {
+        eprintln!(
+            "Squad MCP HTTP bearer token file created: {}\nSend it as `Authorization: Bearer <contents>`; Ctrl+C stops the server.",
+            path.display()
+        );
     }
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|_| "Cannot create token directory")?;
-    }
-    let mut rng = rand::rng();
-    let token: String = (0..32)
-        .map(|_| format!("{:02x}", rng.random::<u8>()))
-        .collect();
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options
-        .open(path)
-        .map_err(|_| "Cannot create private HTTP token file")?;
-    file.write_all(token.as_bytes())
-        .and_then(|()| file.sync_all())
-        .map_err(|_| "Cannot save HTTP token")?;
-    eprintln!(
-        "Squad MCP HTTP bearer token file created: {}\nSend it as `Authorization: Bearer <contents>`; Ctrl+C stops the server.",
-        path.display()
-    );
     Ok(())
+}
+
+fn read_token_file(path: &Path) -> Result<Vec<u8>, String> {
+    crate::auth_token::read_token_file(path, "MCP bearer token file")
 }

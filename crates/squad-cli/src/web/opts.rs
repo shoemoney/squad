@@ -1,0 +1,278 @@
+//! Web front end options: parsed from the command line, checked before anything is bound.
+use crate::auth_token;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
+
+/// Where the web front end listens.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum WebBind {
+    /// This computer only (127.0.0.1); the bootstrap token is in the printed URL.
+    #[default]
+    Local,
+    /// Every network interface; needs TLS, a public https origin and a token of 32+ characters.
+    All,
+}
+
+pub const DEFAULT_LOCAL_PORT: u16 = 8787;
+pub const DEFAULT_ALL_PORT: u16 = 8443;
+
+/// What the command line and environment asked for, unchecked.
+#[derive(Clone, Debug, Default)]
+pub struct WebOptions {
+    pub bind: WebBind,
+    pub port: Option<u16>,
+    pub allow_paths: Vec<PathBuf>,
+    pub cert: Option<PathBuf>,
+    pub key: Option<PathBuf>,
+    pub origin: Option<String>,
+    pub token_file: Option<PathBuf>,
+    pub no_open: bool,
+    pub yolo: bool,
+}
+
+/// The TLS files of a checked `-w all` start.
+#[derive(Clone, Debug)]
+pub struct TlsFiles {
+    pub cert: PathBuf,
+    pub key: PathBuf,
+}
+
+/// Options that passed every check; nothing has been bound yet.
+#[derive(Clone, Debug)]
+pub struct ValidatedWeb {
+    pub bind: WebBind,
+    pub port: u16,
+    pub allow_paths: Vec<PathBuf>,
+    pub tls: Option<TlsFiles>,
+    /// The public https origin, `-w all` only.
+    pub origin: Option<reqwest::Url>,
+    /// The token `-w all` logs in with; `-w local` makes a one-use bootstrap token instead.
+    pub token: Option<Vec<u8>>,
+    pub no_open: bool,
+    pub yolo: bool,
+}
+
+impl ValidatedWeb {
+    /// A local start with defaults, for tests and callers that build options in code.
+    pub fn local(port: u16) -> Self {
+        Self {
+            bind: WebBind::Local,
+            port,
+            allow_paths: Vec::new(),
+            tls: None,
+            origin: None,
+            token: None,
+            no_open: true,
+            yolo: false,
+        }
+    }
+}
+
+fn pick(flag: &Option<PathBuf>, env: &BTreeMap<String, String>, key: &str) -> Option<PathBuf> {
+    flag.clone().or_else(|| {
+        env.get(key)
+            .map(|v| v.trim())
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    })
+}
+
+/// Check everything before binding. On failure, every missing or invalid item is returned, one
+/// plain sentence each, so the user fixes them in one go.
+pub fn validate_options(
+    opts: &WebOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<ValidatedWeb, Vec<String>> {
+    let mut problems: Vec<String> = Vec::new();
+    let env_get = |key: &str| {
+        env.get(key)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+
+    let port = match (opts.port, env_get("SQUAD_WEB_PORT")) {
+        (Some(port), _) => Some(port),
+        (None, Some(raw)) => match raw.parse::<u16>() {
+            Ok(port) => Some(port),
+            Err(_) => {
+                problems.push(format!(
+                    "SQUAD_WEB_PORT is \"{raw}\", which is not a port number (0 to 65535)."
+                ));
+                None
+            }
+        },
+        (None, None) => None,
+    };
+    let default_port = match opts.bind {
+        WebBind::Local => DEFAULT_LOCAL_PORT,
+        WebBind::All => DEFAULT_ALL_PORT,
+    };
+
+    let mut allow_paths = Vec::new();
+    for path in &opts.allow_paths {
+        match path.canonicalize() {
+            Ok(real) if real.is_dir() => allow_paths.push(real),
+            _ => problems.push(format!(
+                "--web-allow-path {} is not a folder that exists.",
+                path.display()
+            )),
+        }
+    }
+
+    let (mut tls, mut origin, mut token) = (None, None, None);
+    match opts.bind {
+        WebBind::Local => {
+            if opts.cert.is_some() || opts.key.is_some() || opts.origin.is_some() {
+                problems.push(
+                    "--tls-cert, --tls-key and --public-origin only work with -w all.".to_owned(),
+                );
+            }
+            if opts.token_file.is_some() {
+                problems.push(
+                    "--web-token-file only works with -w all (-w local makes a one-use token for you)."
+                        .to_owned(),
+                );
+            }
+        }
+        WebBind::All => {
+            let cert = pick(&opts.cert, env, "SQUAD_WEB_CERT");
+            let key = pick(&opts.key, env, "SQUAD_WEB_KEY");
+            let cert = pem_check(
+                cert,
+                "--tls-cert <FILE> (or SQUAD_WEB_CERT)",
+                "a PEM certificate",
+                "-----BEGIN CERTIFICATE-----",
+                &mut problems,
+            );
+            let key = pem_check(
+                key,
+                "--tls-key <FILE> (or SQUAD_WEB_KEY)",
+                "a PEM private key",
+                "PRIVATE KEY-----",
+                &mut problems,
+            );
+            if let (Some(cert), Some(key)) = (cert, key) {
+                tls = Some(TlsFiles { cert, key });
+            }
+
+            match opts.origin.clone().or_else(|| env_get("SQUAD_WEB_ORIGIN")) {
+                None => problems.push(
+                    "missing --public-origin <URL> (or SQUAD_WEB_ORIGIN): the https address people will open, for example https://squad.example.com"
+                        .to_owned(),
+                ),
+                Some(raw) => match parse_origin(&raw) {
+                    Ok(url) => origin = Some(url),
+                    Err(why) => problems.push(format!("--public-origin {raw} {why}")),
+                },
+            }
+
+            match (
+                pick(&opts.token_file, env, "SQUAD_WEB_TOKEN_FILE"),
+                env_get("SQUAD_WEB_TOKEN"),
+            ) {
+                (Some(file), _) => {
+                    match auth_token::read_token_file(&file, "--web-token-file") {
+                        Ok(bytes) => token = Some(bytes),
+                        Err(why) => problems.push(format!(
+                            "--web-token-file {}: {why}. Use a private (chmod 600) file with a token of 32 or more characters.",
+                            file.display()
+                        )),
+                    }
+                }
+                (None, Some(raw)) => {
+                    if auth_token::valid_token(&raw) {
+                        token = Some(raw.into_bytes());
+                    } else {
+                        problems.push(format!(
+                            "SQUAD_WEB_TOKEN must be a token of 32 or more letters, digits or - . _ ~ + / (it has {} characters).",
+                            raw.chars().count()
+                        ));
+                    }
+                }
+                (None, None) => problems.push(
+                    "missing the token: --web-token-file <FILE> (or SQUAD_WEB_TOKEN_FILE, or SQUAD_WEB_TOKEN) with a token of 32 or more characters"
+                        .to_owned(),
+                ),
+            }
+        }
+    }
+
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    Ok(ValidatedWeb {
+        bind: opts.bind,
+        port: port.unwrap_or(default_port),
+        allow_paths,
+        tls,
+        origin,
+        token,
+        no_open: opts.no_open,
+        yolo: opts.yolo,
+    })
+}
+
+fn pem_check(
+    path: Option<PathBuf>,
+    flag: &str,
+    what: &str,
+    marker: &str,
+    problems: &mut Vec<String>,
+) -> Option<PathBuf> {
+    let Some(path) = path else {
+        problems.push(format!("missing {flag}: {what} file"));
+        return None;
+    };
+    match std::fs::read_to_string(&path) {
+        Ok(text) if text.contains(marker) => Some(path),
+        Ok(_) => {
+            problems.push(format!(
+                "{flag}: {} is not {what} (no PEM block found).",
+                path.display()
+            ));
+            None
+        }
+        Err(_) => {
+            problems.push(format!("{flag}: cannot read {}.", path.display()));
+            None
+        }
+    }
+}
+
+/// An origin is `https://host[:port]` with nothing else.
+pub fn parse_origin(raw: &str) -> Result<reqwest::Url, String> {
+    let url = reqwest::Url::parse(raw.trim())
+        .map_err(|_| "is not a valid URL (use https://host[:port]).".to_owned())?;
+    if url.scheme() != "https" {
+        return Err("must start with https:// (a remote start never uses plain http).".to_owned());
+    }
+    if url.host_str().is_none() {
+        return Err("has no host name.".to_owned());
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err("must not have a query or a #fragment.".to_owned());
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("must not contain a user name or password.".to_owned());
+    }
+    if url.path() != "/" {
+        return Err("must be only the address, with no path.".to_owned());
+    }
+    Ok(url)
+}
+
+/// The origin as browsers send it in an `Origin` header: `https://host` or `https://host:port`.
+pub fn origin_string(url: &reqwest::Url) -> String {
+    let host = url.host_str().unwrap_or_default();
+    match url.port() {
+        Some(port) => format!("https://{host}:{port}"),
+        None => format!("https://{host}"),
+    }
+}
+
+/// True when `path` is a regular readable file (used by tests and the TLS loader).
+pub fn readable(path: &Path) -> bool {
+    std::fs::File::open(path).is_ok()
+}

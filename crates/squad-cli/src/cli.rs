@@ -1,5 +1,6 @@
 //! Command line: `squad` opens the one flow; `setup`, `doctor` and `theme` support it.
 use clap::{Parser, Subcommand};
+use crate::web::opts::{WebBind, WebOptions};
 use std::path::PathBuf;
 
 const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Plan a New Feature, Code Review, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan a New Feature and Code Review read a whole repository first. Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
@@ -80,12 +81,101 @@ pub struct Cli {
     /// ask); the daily cap still applies. Beats SET_YOLO; never written to .env.
     #[arg(short = 'y', long)]
     pub yolo: bool,
+    /// Start the web front end instead of the terminal UI. `-w` or `-w local` listens on this
+    /// computer only and prints a link with a one-use token; `-w all` listens on every network
+    /// interface and refuses to start without --tls-cert, --tls-key, --public-origin and a token
+    /// of 32 or more characters (--web-token-file). Same as `squad web [local|all]`.
+    #[arg(
+        short = 'w',
+        long,
+        value_name = "SCOPE",
+        num_args = 0..=1,
+        default_missing_value = "local",
+        require_equals = false
+    )]
+    pub web: Option<WebBind>,
+    #[command(flatten)]
+    pub web_args: WebArgs,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
 
+/// Options for the web front end (`-w` or `squad web`). Each also has an environment variable.
+#[derive(clap::Args, Debug, Default)]
+pub struct WebArgs {
+    /// Web: the port (default 8787 for -w local, 8443 for -w all; 0 picks a free one). Env: SQUAD_WEB_PORT.
+    #[arg(long, alias = "web-port", global = true, value_name = "PORT")]
+    pub port: Option<u16>,
+    /// Web: do not open the browser by itself.
+    #[arg(long, global = true)]
+    pub no_open: bool,
+    /// Web: a folder the browser may read as a repository, besides the current one (repeatable).
+    #[arg(long, global = true, value_name = "DIR")]
+    pub web_allow_path: Vec<PathBuf>,
+    /// Web, -w all: the PEM TLS certificate. Env: SQUAD_WEB_CERT.
+    #[arg(long, alias = "web-cert", global = true, value_name = "FILE")]
+    pub tls_cert: Option<PathBuf>,
+    /// Web, -w all: the PEM TLS private key. Env: SQUAD_WEB_KEY.
+    #[arg(long, alias = "web-key", global = true, value_name = "FILE")]
+    pub tls_key: Option<PathBuf>,
+    /// Web, -w all: the https address people will open, for example https://squad.example.com.
+    /// Env: SQUAD_WEB_ORIGIN.
+    #[arg(long, alias = "web-origin", global = true, value_name = "URL")]
+    pub public_origin: Option<String>,
+    /// Web, -w all: a private (chmod 600) file holding the login token, 32 or more characters.
+    /// Env: SQUAD_WEB_TOKEN_FILE (or SQUAD_WEB_TOKEN).
+    #[arg(long, global = true, value_name = "FILE")]
+    pub web_token_file: Option<PathBuf>,
+}
+
+impl WebArgs {
+    /// True when any web-only option was given.
+    pub fn any(&self) -> bool {
+        self.port.is_some()
+            || self.no_open
+            || !self.web_allow_path.is_empty()
+            || self.tls_cert.is_some()
+            || self.tls_key.is_some()
+            || self.public_origin.is_some()
+            || self.web_token_file.is_some()
+    }
+}
+
+impl Cli {
+    /// The web scope asked for by `-w` or `squad web`, if any.
+    pub fn web_scope(&self) -> Option<WebBind> {
+        match &self.command {
+            Some(Command::Web { scope }) => Some(scope.unwrap_or_default()),
+            None => self.web,
+            _ => None,
+        }
+    }
+
+    /// The web options as given on the command line (the environment is read when validating).
+    pub fn web_options(&self) -> WebOptions {
+        let a = &self.web_args;
+        WebOptions {
+            bind: self.web_scope().unwrap_or_default(),
+            port: a.port,
+            allow_paths: a.web_allow_path.clone(),
+            cert: a.tls_cert.clone(),
+            key: a.tls_key.clone(),
+            origin: a.public_origin.clone(),
+            token_file: a.web_token_file.clone(),
+            no_open: a.no_open,
+            yolo: self.yolo,
+        }
+    }
+}
+
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Start the web front end (same as `squad -w [local|all]`).
+    Web {
+        /// `local` (default) or `all`.
+        #[arg(value_enum)]
+        scope: Option<WebBind>,
+    },
     /// Enter your OpenRouter key and write the configuration file.
     Setup,
     /// Check the configuration; with --online also check that each model is listed with a price.

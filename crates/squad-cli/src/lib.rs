@@ -1,5 +1,6 @@
 //! Squad: every model on the squad writes a PRD for your idea; the Squad Leader combines them.
 pub mod app;
+pub mod auth_token;
 pub mod cli;
 pub mod codepack;
 pub mod codeui;
@@ -21,3 +22,4 @@ pub mod setup;
 pub mod start;
 pub mod stream;
 pub mod tui;
+pub mod web;
