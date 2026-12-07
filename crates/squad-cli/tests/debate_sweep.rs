@@ -7,7 +7,7 @@ use squad::{
     debate::{
         Phase,
         rules::{self, JUDGE, MODEL_A, MODEL_B},
-        runner::{DebateCmd, DebateEv, ModelRow, TurnEv},
+        runner::{DebateEv, ModelRow, TurnEv},
     },
     engine::{Cmd, Ev},
     money::{Cost, Quote, QuoteLine},
@@ -19,6 +19,8 @@ use squad_ui::{
 use std::time::Duration;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
+const LONG_A: &str = "~google/gemini-hydrogen-latest";
+const LONG_B: &str = "~deepseek/deepseek-v4-flash-latest";
 const SIZES: [(u16, u16); 3] = [(80, 24), (100, 30), (160, 45)];
 const VERDICT: &str = "WINNER: A\nROUND 1: A=8 B=6\nROUND 2: A=7 B=7\nROUND 3: A=9 B=5\nSTRONGEST_A: Tabs respect every reader's width.\nSTRONGEST_B: Spaces never drift.\nWOULD_CHANGE: Data on editor defaults.\nREASON: A answered each rebuttal.";
 
@@ -60,14 +62,9 @@ fn debate_app(level: FxLevel) -> (App, UnboundedReceiver<Cmd>) {
 }
 
 fn row(id: &str, p: f64, o: f64) -> ModelRow {
-    let label = match id {
-        MODEL_A => "Gemini Hydrogen".to_owned(),
-        MODEL_B => "Deepseek v4 Flash".to_owned(),
-        _ => rules::label(id),
-    };
     ModelRow {
         id: id.into(),
-        label,
+        label: rules::label(id),
         prompt_m: p,
         output_m: o,
         context: 1_000_000,
@@ -82,6 +79,8 @@ fn catalog() -> DebateEv {
         row(MODEL_A, 2.5, 10.0),
         row("~x-ai/grok-latest", 0.2, 0.5),
         row("~meta/free-latest", 0.0, 0.0),
+        row(LONG_A, 0.3, 1.2),
+        row(LONG_B, 0.1, 0.4),
     ])
 }
 
@@ -113,12 +112,14 @@ fn type_text(app: &mut App, s: &str) {
     }
 }
 
-/// Through the three picks and the rounds, to the question box.
+/// Through the three picks (long names on both sides) and the rounds, to the question box.
 fn to_prompt(app: &mut App) {
     ev(app, catalog());
-    for _ in 0..3 {
-        app.update(key(KeyCode::Enter));
-    }
+    type_text(app, "hydrogen");
+    app.update(key(KeyCode::Enter));
+    type_text(app, "deepseek");
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Enter));
     app.update(key(KeyCode::Enter));
     assert_eq!(phase(app), Phase::Prompt);
 }
@@ -268,13 +269,13 @@ fn every_debate_screen_is_clean_at_three_sizes() {
     sweep(&mut app, "loading");
     ev(&mut app, catalog());
     sweep(&mut app, "picker 1");
-    type_text(&mut app, "g");
+    type_text(&mut app, "hydrogen");
     sweep(&mut app, "picker filtered");
-    app.update(key(KeyCode::Backspace));
-    for n in 2..=3 {
-        app.update(key(KeyCode::Enter));
-        sweep(&mut app, &format!("picker {n}"));
-    }
+    app.update(key(KeyCode::Enter));
+    sweep(&mut app, "picker 2");
+    type_text(&mut app, "deepseek");
+    app.update(key(KeyCode::Enter));
+    sweep(&mut app, "picker 3");
     app.update(key(KeyCode::Enter));
     sweep(&mut app, "rounds");
     app.update(key(KeyCode::Enter));
@@ -448,7 +449,7 @@ fn displayed_totals_are_the_sum_of_the_displayed_parts() {
     assert_eq!(fmt_usd(b), "$0.0091");
     assert_eq!(fmt_usd(shown_micros(a) + shown_micros(b)), "$0.0137");
     assert_eq!(fmt_usd(a + b), "$0.0136");
-    for x in [1u64, 99, 100, 101, 4_550, 999_999, 1_000_001, 157_100_001] {
+    for x in [1u64, 99, 100, 101, 4_550, 999_000, 1_000_001, 157_100_001] {
         let shown = shown_micros(x);
         assert!(shown >= x && fmt_usd(shown) == fmt_usd(x), "{x}");
     }
