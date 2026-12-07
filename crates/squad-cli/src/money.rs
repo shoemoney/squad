@@ -491,7 +491,8 @@ mod tests {
         let plan = plan_call_packed(&info(), 0, strict, est, 64_000, "low").unwrap();
         assert!(plan.max_tokens >= 1024 && plan.max_tokens <= 64_000);
         // Input is billed at the strict bound, not the estimate.
-        let strict_usd = strict as f64 * 0.000_001 + plan.max_tokens as f64 * 0.000_004;
+        let strict_usd =
+            (strict + input_tokens(0)) as f64 * 0.000_001 + plan.max_tokens as f64 * 0.000_004;
         assert_eq!(plan.max_micros, usd_up(strict_usd));
         // A pack that truly exceeds the window is still refused, never a negative max_tokens.
         let huge = plan_call_packed(&info(), 0, 5_000_000, 3_900_000, 64_000, "low");
