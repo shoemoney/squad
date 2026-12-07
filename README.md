@@ -1,6 +1,6 @@
 # Squad
 
-Squad asks one question, **"What do you want to build?"**, then sends your idea to six AI models at the same time. Each writes a complete product requirements document (PRD). The Squad Leader reads them all and writes one Ultimate PRD that takes the best of each.
+Squad asks one question, **"What do you want to plan?"**, then sends your idea to six AI models at the same time. Each writes a complete product requirements document (PRD). The Squad Leader reads them all and writes one Ultimate PRD that takes the best of each.
 
 Everything is saved as Markdown in the folder you started Squad from.
 
@@ -9,7 +9,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
 2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
-4. Run `squad`, type your idea, press Enter.
+4. Run `squad`. The start menu offers **💡 Plan My Idea** (recommended, preselected; or press 1), **📂 Open a saved plan** (2: a type-ahead list of your `./squad-prds/` folders, newest first) and **🚪 Quit** (3 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the six PRDs and $2-4 for the combine, at today's OpenRouter prices.
 

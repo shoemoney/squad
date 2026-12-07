@@ -6,6 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Start menu
+
+- `squad` now opens on a **start menu**: **💡 Plan My Idea (recommended)** (preselected), **📂 Open a saved plan**, **🚪 Quit**. Arrows and Enter choose, 1/2/3 jump, Esc quits. Plan My Idea opens the input box, now asking "What do you want to plan?", and the flow from there is unchanged. Esc in the input box returns to the menu (the typed text is kept).
+- **Open a saved plan** lists the run folders in `./squad-prds/`, newest first, each with its date, writer PRD count, and whether Ultimate and v2 exist. Typing filters, Enter opens (the same loading as `--open`, no model called), Esc goes back. With no saved runs it says so and offers Plan My Idea (recommended) or Back.
+- Every new run saves the idea exactly as typed in `idea.txt` inside its folder. Opening a folder (from the picker or `--open` without `--idea`) uses it, then falls back to the folder name.
+- `--open` still skips the menu.
+
 ### Build it with your coding agent
 
 - When the Ultimate PRD lands, and again when v2 lands, Esc from the reader opens a **Build it with your coding agent** panel: a ready-to-paste 8-step prompt with the plan's absolute path and the idea slug filled in. `c` copies it (pbcopy, wl-copy, xclip, then an OSC 52 escape; the result is reported honestly), `s` saves `<idea>-agent-prompt.md` (`-v2` for v2) next to the plan, `o` opens the folder, Esc goes back. Press `a` on the Combine or Blow it up tab, or in the Ultimate and v2 readers, to open it later. Nothing is sent to any model.

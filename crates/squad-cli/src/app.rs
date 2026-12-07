@@ -1324,7 +1324,7 @@ impl App {
             Paragraph::new(label).render(logo_area, buf);
         }
         self.chrome().logo(buf, logo_area, self.clock, &[]);
-        let mut y = logo_area.bottom() + 1;
+        let y = logo_area.bottom() + 1;
         let tagline = Line::styled(
             "Every model on your squad writes a PRD. The Squad Leader combines them.",
             theme.quiet_chrome(),
