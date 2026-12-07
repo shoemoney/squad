@@ -116,14 +116,31 @@ impl Drop for Raw {
     }
 }
 
+/// The current env file text and entries. A missing file is a fresh setup; a file that cannot be
+/// read or parsed is refused so setup never rewrites (and so loses) the user's settings.
+fn read_existing(path: &std::path::Path) -> Result<(String, Vec<(String, String)>), String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((String::new(), Vec::new())),
+        Err(e) => {
+            return Err(format!(
+                "Cannot read {} ({e}). Setup changed nothing; fix or move the file and run it again.",
+                path.display()
+            ))
+        }
+    };
+    let entries = config::parse_env(&text, path)
+        .map_err(|e| format!("{e} Setup changed nothing; fix that line and run it again."))?;
+    Ok((text, entries))
+}
+
 /// Returns the written path, or `None` when the user quit.
 pub fn run(
     options: &LoadOptions,
     env: &BTreeMap<String, String>,
 ) -> Result<Option<PathBuf>, String> {
     let path = target_file(options, env)?;
-    let old_text = std::fs::read_to_string(&path).unwrap_or_default();
-    let existing = config::parse_env(&old_text, &path).unwrap_or_default();
+    let (old_text, existing) = read_existing(&path)?;
     enable_raw_mode().map_err(|e| e.to_string())?;
     let _raw = Raw;
     execute!(stdout(), EnterAlternateScreen).map_err(|e| e.to_string())?;
@@ -220,6 +237,35 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_refuses_a_bad_line_and_leaves_the_file_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".env");
+        let bytes = b"SQUAD_MODEL_ONE=~a/b-latest\nthis is not an assignment\n";
+        std::fs::write(&file, bytes).unwrap();
+        let err = read_existing(&file).unwrap_err();
+        assert!(err.contains("line 2") && err.contains(".env"), "{err}");
+        assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    }
+
+    #[test]
+    fn setup_refuses_a_non_utf8_file_and_leaves_it_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".env");
+        let bytes = b"OPENROUTER_API_KEY=\xff\xfe\n";
+        std::fs::write(&file, bytes).unwrap();
+        let err = read_existing(&file).unwrap_err();
+        assert!(err.contains(".env"), "{err}");
+        assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    }
+
+    #[test]
+    fn setup_treats_a_missing_file_as_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let (text, entries) = read_existing(&dir.path().join(".env")).unwrap();
+        assert!(text.is_empty() && entries.is_empty());
+    }
 
     #[test]
     fn setup_keeps_every_setting_it_does_not_manage() {

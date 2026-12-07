@@ -453,7 +453,11 @@ pub fn yolo_at_start(flag: bool, env_file: Option<&Path>, env: &BTreeMap<String,
 /// Remember the YOLO toggle as `SET_YOLO=1` or `SET_YOLO=0` in the env file, keeping every other line.
 pub fn save_yolo(path: &Path, on: bool) -> std::io::Result<()> {
     let line = format!("SET_YOLO={}", u8::from(on));
-    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let old = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
     let mut found = false;
     let mut lines: Vec<String> = old
         .lines()
@@ -476,6 +480,12 @@ pub fn save_yolo(path: &Path, on: bool) -> std::io::Result<()> {
 /// crash never leaves a half-written key file and an old loose mode is always tightened.
 pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write;
+    // A symlinked env file (chezmoi, stow) keeps its link: write next to the real target.
+    let target = match std::fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_symlink() => std::fs::canonicalize(path)?,
+        _ => path.to_owned(),
+    };
+    let path = target.as_path();
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -623,6 +633,23 @@ mod tests {
     }
 
     #[cfg(unix)]
+    #[cfg(unix)]
+    #[test]
+    fn write_private_keeps_a_symlinked_env_file_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real").join("env-target");
+        std::fs::create_dir_all(real.parent().unwrap()).unwrap();
+        std::fs::write(&real, "old\n").unwrap();
+        let link = dir.path().join(".env");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        write_private(&link, "new\n").unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), "new\n");
+        save_yolo(&link, true).unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert!(std::fs::read_to_string(&real).unwrap().contains("SET_YOLO=1"));
+    }
+
     #[test]
     fn write_private_tightens_a_loose_file_and_leaves_no_temp() {
         use std::os::unix::fs::PermissionsExt;
