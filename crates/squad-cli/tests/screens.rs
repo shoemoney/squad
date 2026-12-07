@@ -22,7 +22,8 @@ fn key(code: KeyCode) -> Msg {
         state: KeyEventState::NONE,
     })
 }
-fn app() -> (App, UnboundedReceiver<Cmd>) {
+/// The app as it starts: on the start menu.
+fn menu_app() -> (App, UnboundedReceiver<Cmd>) {
     let (tx, rx) = unbounded_channel();
     let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
         .map(|n| Member {
@@ -31,6 +32,13 @@ fn app() -> (App, UnboundedReceiver<Cmd>) {
         })
         .to_vec();
     (App::new(Look::plain(), members, tx), rx)
+}
+/// The app past the menu, on the idea box (Plan My Idea is preselected).
+fn app() -> (App, UnboundedReceiver<Cmd>) {
+    let (mut app, rx) = menu_app();
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Idea);
+    (app, rx)
 }
 fn screen(app: &mut App, width: u16, height: u16) -> String {
     let area = Rect::new(0, 0, width, height);
@@ -100,7 +108,7 @@ fn to_results(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
 fn opens_on_the_question_and_sends_the_idea_exactly_as_typed() {
     let (mut app, mut rx) = app();
     let text = screen(&mut app, 100, 30);
-    assert!(text.contains("What do you want to build?"), "{text}");
+    assert!(text.contains("What do you want to plan?"), "{text}");
     app.update(key(KeyCode::Enter));
     assert!(rx.try_recv().is_err(), "an empty idea sends nothing");
     type_text(&mut app, "  a game about bees ");
@@ -1148,4 +1156,146 @@ fn the_help_documents_opening_an_existing_run() {
     );
     assert!(help.contains("squad --open ./squad-prds/<idea>"), "{help}");
     assert!(help.contains("Blow it up"), "{help}");
+}
+
+fn runs_dir(runs: &[(&str, &[&str])]) -> tempfile::TempDir {
+    let tmp = tempfile::tempdir().unwrap();
+    for (name, files) in runs {
+        let dir = tmp.path().join("squad-prds").join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        for f in *files {
+            std::fs::write(dir.join(format!("{name}-{f}")), "# plan\n\nbody\n").unwrap();
+        }
+        // Distinct, ordered modification times: later runs in the list are newer.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(dir.join("idea.txt"), format!("Idea for {name}\n")).unwrap();
+    }
+    tmp
+}
+
+#[test]
+fn the_start_menu_shows_three_options_with_the_recommended_one_marked() {
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut app, _rx) = menu_app();
+        assert_eq!(app.screen, Screen::Menu);
+        let text = screen(&mut app, w, h);
+        for want in [
+            "Plan My Idea (recommended)",
+            "Open a saved plan",
+            "Quit",
+            "Esc",
+        ] {
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+        }
+        assert!(text.contains("▸ 1"), "Plan My Idea is preselected\n{text}");
+    }
+}
+
+#[test]
+fn menu_keys_choose_and_esc_quits() {
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Down));
+    assert!(screen(&mut app, 100, 30).contains("▸ 2"));
+    app.update(key(KeyCode::Up));
+    app.update(key(KeyCode::Char('1')));
+    assert_eq!(app.screen, Screen::Idea);
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Saved);
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Char('3')));
+    assert!(app.quit);
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Esc));
+    assert!(app.quit);
+}
+
+#[test]
+fn esc_from_the_idea_box_returns_to_the_menu() {
+    let (mut app, _rx) = app();
+    type_text(&mut app, "half an idea");
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Menu);
+    assert!(!app.quit);
+}
+
+#[test]
+fn the_picker_lists_runs_newest_first_and_filters_by_typing() {
+    let tmp = runs_dir(&[
+        ("bee-game", &["gemini.prd.md", "opus.prd.md"]),
+        (
+            "tax-tool",
+            &["gemini.prd.md", "ultimate.prd.md", "ultimate-v2.prd.md"],
+        ),
+    ]);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut app, _rx) = menu_app();
+        app.set_base(tmp.path().to_path_buf());
+        app.update(key(KeyCode::Char('2')));
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("bee-game") && text.contains("tax-tool"),
+            "{text}"
+        );
+        assert!(
+            text.contains("2 writer PRDs") && text.contains("Ultimate no"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Ultimate yes") && text.contains("v2 yes"),
+            "{text}"
+        );
+        assert!(
+            text.find("tax-tool") < text.find("bee-game"),
+            "newest first\n{text}"
+        );
+        type_text(&mut app, "bee");
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("bee-game") && !text.contains("tax-tool"),
+            "{text}"
+        );
+        type_text(&mut app, "zzz");
+        assert!(screen(&mut app, w, h).contains("No saved plan matches"));
+    }
+}
+
+#[test]
+fn opening_a_run_uses_its_saved_idea_and_esc_goes_back() {
+    let tmp = runs_dir(&[("bee-game", &["gemini.prd.md", "opus.prd.md"])]);
+    let (mut app, mut rx) = menu_app();
+    app.set_base(tmp.path().to_path_buf());
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Menu);
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Results);
+    assert_eq!(app.submitted, "Idea for bee-game");
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Restore(_))));
+}
+
+#[test]
+fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut app, _rx) = menu_app();
+        app.set_base(tmp.path().to_path_buf());
+        app.update(key(KeyCode::Char('2')));
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("No saved plans yet"), "{text}");
+        assert!(
+            text.contains("Plan My Idea (recommended)") && text.contains("Back"),
+            "{text}"
+        );
+    }
+    let (mut app, _rx) = menu_app();
+    app.set_base(tmp.path().to_path_buf());
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Menu);
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Idea);
 }

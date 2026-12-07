@@ -745,6 +745,8 @@ impl Shared {
                 }
                 "Squad cannot create the squad-prds folder here. Nothing was sent.".to_owned()
             })?;
+        // The idea as typed, so a saved plan can be opened later with its exact words.
+        let _ = std::fs::write(folder.idea_file(), format!("{}\n", prepared.idea.trim()));
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
         });

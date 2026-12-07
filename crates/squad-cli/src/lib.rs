@@ -11,5 +11,6 @@ pub mod openrouter;
 pub mod prompts;
 mod prompts_consts;
 pub mod setup;
+pub mod start;
 pub mod stream;
 pub mod tui;

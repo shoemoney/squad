@@ -8,6 +8,7 @@ use crate::{
     files::SavedRun,
     handoff,
     money::{Cost, Micros, Quote, fmt_usd},
+    start,
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -29,7 +30,7 @@ use squad_ui::{
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::mpsc::UnboundedSender;
 
-pub const QUESTION: &str = "What do you want to build?";
+pub const QUESTION: &str = "What do you want to plan?";
 
 /// How the screens look: theme and motion level, resolved once from the terminal.
 #[derive(Clone)]
@@ -87,6 +88,10 @@ pub enum Msg {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Screen {
+    /// The start menu: Plan My Idea, Open a saved plan, Quit.
+    Menu,
+    /// The picker of run folders under `./squad-prds/`.
+    Saved,
     Idea,
     /// Fetching prices; nothing is spent yet.
     Pricing(Kind),
@@ -264,6 +269,9 @@ pub struct App {
     /// A plan just landed: the hand-off panel follows the reader.
     handoff_next: Option<Doc>,
     clock: Duration,
+    menu: start::Menu,
+    picker: start::Picker,
+    base: PathBuf,
     pub quit: bool,
 }
 
@@ -272,7 +280,10 @@ impl App {
         Self {
             look,
             cmd,
-            screen: Screen::Idea,
+            screen: Screen::Menu,
+            menu: start::Menu::default(),
+            picker: start::Picker::default(),
+            base: PathBuf::from("."),
             idea: String::new(),
             cursor: 0,
             submitted: String::new(),
@@ -386,7 +397,8 @@ impl App {
         self.look.level != FxLevel::Off
             && (self.busy()
                 || matches!(self.screen, Screen::Pricing(_))
-                || (self.screen == Screen::Idea && self.clock < Duration::from_millis(1400)))
+                || (matches!(self.screen, Screen::Idea | Screen::Menu)
+                    && self.clock < Duration::from_millis(1400)))
     }
 
     pub fn update(&mut self, msg: Msg) {
@@ -874,6 +886,14 @@ impl App {
             return;
         }
         match self.screen.clone() {
+            Screen::Menu => {
+                let act = self.menu.key(key);
+                self.start_act(act);
+            }
+            Screen::Saved => {
+                let act = self.picker.key(key);
+                self.start_act(act);
+            }
             Screen::Idea => self.key_idea(key),
             Screen::Pricing(_) => {
                 if key.code == KeyCode::Esc {
@@ -976,15 +996,46 @@ impl App {
             }
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.idea.len(),
-            KeyCode::Esc => {
-                if self.idea.is_empty() {
-                    self.quit = true;
-                } else {
-                    self.idea.clear();
-                    self.cursor = 0;
+            KeyCode::Esc => self.screen = Screen::Menu,
+            _ => {}
+        }
+    }
+
+    /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
+    pub fn set_base(&mut self, base: PathBuf) {
+        self.base = base;
+    }
+
+    fn start_act(&mut self, act: start::Act) {
+        match act {
+            start::Act::None => {}
+            start::Act::Plan => self.screen = Screen::Idea,
+            start::Act::Saved => {
+                self.picker = start::Picker::open(&self.base);
+                self.screen = Screen::Saved;
+            }
+            start::Act::Quit => self.quit = true,
+            start::Act::Back => self.screen = Screen::Menu,
+            start::Act::Open(folder) => {
+                let nicks: Vec<String> =
+                    self.members.iter().map(|m| m.member.nick.clone()).collect();
+                match crate::files::load_run(&folder, &nicks, None) {
+                    Ok(run) => {
+                        self.send(Cmd::Restore(Box::new(crate::engine::Restore {
+                            idea: run.idea.clone(),
+                            dir: run.dir.clone(),
+                            plans: run
+                                .plans
+                                .iter()
+                                .map(|p| p.as_ref().map(|f| f.text.clone()))
+                                .collect(),
+                            ultimate: run.ultimate.as_ref().map(|f| f.text.clone()),
+                        })));
+                        self.load(&run);
+                    }
+                    Err(message) => self.picker.fail(message),
                 }
             }
-            _ => {}
         }
     }
 
@@ -1212,6 +1263,7 @@ impl App {
     pub fn render(&mut self, area: Rect, buf: &mut Buffer) {
         buf.set_style(area, self.look.theme.body());
         match self.screen.clone() {
+            Screen::Menu | Screen::Saved => self.draw_start(area, buf),
             Screen::Idea => self.draw_idea(area, buf),
             Screen::Pricing(kind) => self.draw_pricing(area, buf, kind),
             Screen::Consent(_) => self.draw_consent(area, buf),
@@ -1234,23 +1286,9 @@ impl App {
         }
     }
 
-    fn draw_idea(&mut self, area: Rect, buf: &mut Buffer) {
+    /// The logo and tagline at the top of the start screens; returns the row after the tagline.
+    fn draw_logo(&mut self, body: Rect, buf: &mut Buffer) -> u16 {
         let theme = self.look.theme.clone();
-        let body = frame(
-            &theme,
-            area,
-            buf,
-            "Squad",
-            &[
-                ("Enter", "Send idea"),
-                ("Shift+Enter", "New line"),
-                ("Esc", "Clear / quit"),
-            ],
-        );
-        if body.height < 4 {
-            Paragraph::new(QUESTION).render(body, buf);
-            return;
-        }
         // Logo: the FIGlet word, centred, with the entrance sweep while it plays.
         let mode = if self.look.level == FxLevel::Off {
             BannerMode::Compact
@@ -1293,6 +1331,54 @@ impl App {
         )
         .centered();
         Paragraph::new(tagline).render(Rect::new(body.x, y, body.width, 1), buf);
+        y
+    }
+
+    fn draw_start(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let saved = self.screen == Screen::Saved;
+        let hints = match (saved, self.picker.is_empty()) {
+            (false, _) => start::MENU_HINTS,
+            (true, false) => start::PICKER_HINTS,
+            (true, true) => start::EMPTY_HINTS,
+        };
+        let body = frame(&theme, area, buf, "Squad", hints);
+        if body.height < 4 {
+            Paragraph::new("Squad").render(body, buf);
+            return;
+        }
+        // The list needs the room; the logo stays on the menu and the empty state.
+        let list = saved && !self.picker.is_empty();
+        let y = if !list && body.height >= 14 {
+            self.draw_logo(body, buf) + 2
+        } else {
+            body.y + 1
+        };
+        if saved {
+            start::draw_picker(&theme, &self.picker, body, buf, y);
+        } else {
+            start::draw_menu(&theme, &self.menu, body, buf, y);
+        }
+    }
+
+    fn draw_idea(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let body = frame(
+            &theme,
+            area,
+            buf,
+            "Squad",
+            &[
+                ("Enter", "Send idea"),
+                ("Shift+Enter", "New line"),
+                ("Esc", "Back to menu"),
+            ],
+        );
+        if body.height < 4 {
+            Paragraph::new(QUESTION).render(body, buf);
+            return;
+        }
+        let mut y = self.draw_logo(body, buf);
         y += 2;
         Paragraph::new(Line::styled(QUESTION, theme.chrome()).centered())
             .render(Rect::new(body.x, y, body.width, 1), buf);

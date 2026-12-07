@@ -58,3 +58,19 @@ fn a_folder_with_nothing_to_blow_up_is_refused_with_what_was_looked_for() {
     let error = load_run(&dir.join("missing"), &nicks(), None).unwrap_err();
     assert!(error.contains("not a folder"), "{error}");
 }
+
+#[test]
+fn a_saved_idea_beats_the_folder_name_and_an_explicit_idea_beats_both() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("a-game");
+    std::fs::create_dir_all(&dir).unwrap();
+    for n in nicks() {
+        std::fs::write(dir.join(format!("a-game-{n}.prd.md")), "# plan\n").unwrap();
+    }
+    std::fs::write(dir.join("idea.txt"), "A Game, exactly as typed!\n").unwrap();
+    let run = load_run(&dir, &nicks(), None).unwrap();
+    assert_eq!(run.idea, "A Game, exactly as typed!");
+    assert!(!run.idea_guessed);
+    let run = load_run(&dir, &nicks(), Some("Given")).unwrap();
+    assert_eq!(run.idea, "Given");
+}

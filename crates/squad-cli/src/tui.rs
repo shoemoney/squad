@@ -61,9 +61,11 @@ pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
         }
         None => None,
     };
+    let cwd_for_menu = cwd.clone();
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
     let look = Look::detect();
     let mut app = App::new(look, members, cmd_tx.clone());
+    app.set_base(cwd_for_menu);
     if let Some(run) = &saved {
         let _ = cmd_tx.send(engine::Cmd::Restore(Box::new(engine::Restore {
             idea: run.idea.clone(),

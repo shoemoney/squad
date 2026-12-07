@@ -51,6 +51,10 @@ impl OutputDir {
     pub fn ultimate_v2_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate-v2.prd.md", self.name))
     }
+    /// The idea exactly as typed, written when the run starts.
+    pub fn idea_file(&self) -> PathBuf {
+        self.path.join("idea.txt")
+    }
     pub fn blow_file(&self) -> PathBuf {
         self.path.join(format!("{}-blow-it-up.md", self.name))
     }
@@ -128,7 +132,12 @@ pub fn load_run(folder: &Path, nicks: &[String], idea: Option<&str>) -> Result<S
             dir.path.display()
         ));
     }
-    let given = idea.map(str::trim).filter(|i| !i.is_empty());
+    // An explicit idea wins, then the idea.txt a run saved, then the folder name.
+    let stored = std::fs::read_to_string(dir.idea_file()).ok();
+    let given = idea
+        .or(stored.as_deref())
+        .map(str::trim)
+        .filter(|i| !i.is_empty());
     Ok(SavedRun {
         idea: given.map_or_else(|| name.replace('-', " "), str::to_owned),
         idea_guessed: given.is_none(),

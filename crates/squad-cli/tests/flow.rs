@@ -165,6 +165,14 @@ async fn six_parallel_requests_carry_the_exact_prompts() {
             .join(format!("squad-prds/a-tiny-habit-tracker-for-night-owls/a-tiny-habit-tracker-for-night-owls-{nick}.prd.md"));
         assert!(file.exists(), "{}", file.display());
     }
+    // The idea as typed is saved beside the PRDs, so a saved plan reopens with its exact words.
+    let saved = std::fs::read_to_string(
+        rig.cwd
+            .path()
+            .join("squad-prds/a-tiny-habit-tracker-for-night-owls/idea.txt"),
+    )
+    .unwrap();
+    assert_eq!(saved.trim(), IDEA);
 }
 
 #[tokio::test]
