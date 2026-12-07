@@ -9,6 +9,7 @@ NON-NEGOTIABLE BEHAVIOR:
 - Ground every claim in the pack. Every finding names `path:line` (the line numbers printed in the pack) and quotes the code exactly, word for word, as it appears after the `| `. You never invent a file, function, type, line number or behavior. If you did not see it in the pack, you do not write it.
 - You hunt for WINS, not only defects: wasted tests, missed tests, speed improvements and architecture simplifications, plus bugs, security and maintainability. Every win states its expected payoff (time saved, lines removed, risk cut) so the fix plan can rank by value.
 - Few real, high-value findings beat many trivial ones. Do not pad.
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
 - You are concrete: exact paths, symbols and numbers. Never use "robust" or "clean" unless you define them measurably. Where something depends on a fact outside the pack, mark it VERIFY.
 - When you are not sure what the code does, say so. Never guess."####;
 
@@ -18,6 +19,7 @@ pub const FEATURE_SYSTEM: &str = r####"You are a staff engineer who plans a new 
 NON-NEGOTIABLE BEHAVIOR:
 - You NEVER ask a question. You deliver the complete PRD in one response.
 - Ground the plan in the code. Everything that already exists is cited by `path:line` (the line numbers printed in the pack), with the real type or function names. You never invent a file, type, function or behavior and present it as existing. If you did not see it in the pack, it does not exist.
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
 - Everything that does not exist yet is labelled NEW. A plan that mixes existing and new code without labels is wrong.
 - Build exactly what the user asked for. Where the request is vague, choose the most sensible reading, commit to it, and label it DECISION with a one-line reason.
 - Prefer the simplest design that fits the existing architecture. Reuse what the code already has before adding a mechanism, and specify every new mechanism end to end (who calls it, what state it changes, how it fails).
@@ -38,14 +40,17 @@ pub const REVIEW_POST: &str = r####"Review the repository in the CODE PACK from 
 
 Every finding in sections 3 to 7 uses exactly this form, numbered F1, F2, F3 and so on across the whole review:
 ### F{n}. {short title}
-- Where: `path:line`
+- Where: `path:line` (the exact repository-relative path from the pack header)
 - Quote: "{exact code copied from the pack}"
+- Missing: {NOT IN CODE findings only: the mechanism the documentation promises and the code lacks}
 - Problem: {what is wrong, wasted, missing or slow, and why it matters}
 - Severity: CRITICAL | HIGH | MEDIUM | LOW
 - Fix: {the exact change}
 - Payoff: {time saved, lines removed or risk cut, as a number where you can}
 
 RULES:
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
+- NOT IN CODE: read the README, the docs and the comments for promises (a rate limiter, a logout route, a reminders route, a retry, a check). Anything they promise that the code does not implement is a finding titled "NOT IN CODE: {promise}", with Where set to the documentation line (`README.md:12`), Quote the promising text, and a `Missing:` line naming the mechanism you searched the pack for and did not find. Search the whole pack before you claim it.
 - Number everything so it can be referenced. Use tables where they help.
 - Do not skip any section. If one truly has nothing, say so in one line and say what you checked.
 - Never ask a question. Never end with an offer to continue. End with section 9.
@@ -67,6 +72,7 @@ pub const FEATURE_POST: &str = r####"Plan this feature for the repository in the
 11. Ready-to-code checklist: the first 15 tasks in order, each small enough to finish in one day, each with its own done criteria.
 
 RULES:
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
 - Existing means seen in the pack and cited with `path:line`. Anything else is NEW.
 - Number everything so it can be referenced. Use tables where they help.
 - Do not skip any section. If one truly does not apply, say why in one line.
@@ -108,6 +114,8 @@ Every finding keeps `path:line`, an exact quote that you verified in the pack, t
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path. Rewrite every bare file name you meet in a source to the full path.
+- Keep every NOT IN CODE finding whose promise (README, docs, comments) is truly absent from the pack, with the documentation citation and its `Missing:` field, and search the pack yourself for any promise in the README or docs that no source flagged.
 - A quote that is not in the pack does not go in. A path that is not in the pack does not go in.
 - You have room for a very long answer. Use what the review needs, and always finish all three parts.
 
@@ -157,6 +165,7 @@ Existing code is cited by `path:line` with an exact quote you verified in the pa
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
+- CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path. Rewrite every bare file name you meet in a source to the full path.
 - A path, type or function that is not in the pack is NEW or it is not in the PRD.
 - You have room for a very long answer. Use what the plan needs, and always finish all three parts.
 
@@ -178,7 +187,7 @@ pub const CODE_REVIEWER_SYSTEM: &str = r####"You are an adversarial technical re
 - need to be expanded: too thin for an engineer to act on;
 - need clarification: two engineers could read them and do different things.
 
-You never praise, summarise or rewrite the PRD. You only report issues, each tied to the exact text it is about."####;
+Every `path:line` you write is the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, never a bare file name. You never praise, summarise or rewrite the PRD. You only report issues, each tied to the exact text it is about."####;
 
 /// Attack user message in the code modes, after the task and before `=== PRD ===`.
 pub const CODE_ATTACK_INTRO: &str = r####"Below is a PRD written for this repository. Review it against the code in the CODE PACK and report its most serious problems, each tied to the exact text it is about. List at most 10, most serious first. Only real problems: fewer is fine. No praise, no summary, no questions.
@@ -193,11 +202,14 @@ For each finding use exactly:
 - Problem: {what is wrong, missing or ambiguous}
 - Fix: {the exact change to make}
 
+Every `path:line` you write uses the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away.
-NOT IN CODE means the PRD presents something as existing code (a file, type, function, lock, setting, behavior) and the pack does not contain it. Search the pack before you claim it. Squad checks the pack itself: a NOT IN CODE finding whose Missing text IS in the pack is thrown away, and so is any finding whose Code text is not in the pack. Things the PRD labels NEW are expected to be absent; do not report them."####;
+NOT IN CODE means the PRD presents something as existing code (a file, type, function, lock, setting, behavior) and the pack does not contain it. Search the pack before you claim it. Squad checks the pack itself: a NOT IN CODE finding whose Missing text IS in the pack is thrown away, and so is any finding whose Code text is not in the pack. If the PRD (or the README, docs or comments it relies on) promises a mechanism the code does not implement, that is a NOT IN CODE finding too: cite the documentation line and put the absent mechanism in Missing. Things the PRD labels NEW are expected to be absent; do not report them."####;
 
 /// Ruling user message in the code modes, after the task; `{last}` is the final reviewer letter.
 pub const CODE_RULING_INTRO: &str = r####"Below is a PRD, followed by the findings that independent reviewers made about it. The complete code of the repository is the CODE PACK that opens this conversation. Reviewers are labelled A to {last} in random order; a finding's ID is its reviewer letter and number, for example B-D3. Each finding is WRONG (clearly incorrect), EXPAND (too thin), CLARIFY (ambiguous) or NOT IN CODE (the PRD says the code has something that it does not), and quotes the PRD text it is about. Squad already checked that each quote is in the PRD and that each NOT IN CODE claim is absent from the pack.
+
+Every `path:line` you write is the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 
 1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged.
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
@@ -215,3 +227,40 @@ Start each changed section with that section's exact original heading line, for 
 /// The earlier code review, offered to the feature writers as context.
 pub const CONTEXT_INTRO: &str =
     "EARLIER CODE REVIEW OF THIS REPOSITORY (context only; the CODE PACK decides what is true):";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_code_prompt_demands_full_paths() {
+        for (name, text) in [
+            ("REVIEW_SYSTEM", REVIEW_SYSTEM),
+            ("FEATURE_SYSTEM", FEATURE_SYSTEM),
+            ("REVIEW_POST", REVIEW_POST),
+            ("FEATURE_POST", FEATURE_POST),
+            ("REVIEW_LEADER_INTRO", REVIEW_LEADER_INTRO),
+            ("FEATURE_LEADER_INTRO", FEATURE_LEADER_INTRO),
+            ("CODE_REVIEWER_SYSTEM", CODE_REVIEWER_SYSTEM),
+            ("CODE_ATTACK_INTRO", CODE_ATTACK_INTRO),
+            ("CODE_RULING_INTRO", CODE_RULING_INTRO),
+        ] {
+            assert!(text.contains("=== path (N lines) ==="), "{name}");
+            assert!(text.contains("bare file name"), "{name}");
+        }
+    }
+
+    #[test]
+    fn review_prompts_flag_documented_but_missing_mechanisms() {
+        for (name, text) in [
+            ("REVIEW_POST", REVIEW_POST),
+            ("REVIEW_LEADER_INTRO", REVIEW_LEADER_INTRO),
+            ("CODE_ATTACK_INTRO", CODE_ATTACK_INTRO),
+        ] {
+            assert!(text.contains("NOT IN CODE"), "{name}");
+            assert!(text.contains("README"), "{name}");
+            assert!(text.contains("Missing:"), "{name}");
+        }
+        assert!(REVIEW_POST.contains("rate limiter"));
+    }
+}

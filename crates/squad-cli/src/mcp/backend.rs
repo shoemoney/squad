@@ -33,11 +33,41 @@ pub struct McpError {
     pub message: String,
     pub data: Option<Value>,
 }
+/// What to do after an error of this code. `REPLAY` carries a run id, not a sentence.
+pub fn default_next_step(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "INVALID_ARGUMENT" => "fix the argument named above and call again (squad_quote shows every tool's arguments).",
+        "NOT_FOUND" => "list runs with squad_runs_list and pass one of its runId values; for a path, check it exists.",
+        "PATH_NOT_ALLOWED" => "pass repo_path inside an allowed folder (squad_roster lists allowedPaths), or restart the server with --allow-path.",
+        "PRICING_FAILED" => "check the model names and the OpenRouter key with squad_roster, then ask squad_quote again.",
+        "FIT_PROBLEM" => "pass fit: \"swap\" or \"no_tests\", or narrow the review with focus.",
+        "OVER_MAX_USD" => "raise max_usd to at least the worst case in the quote, or narrow the work.",
+        "NEEDS_SELF_CONFIRM" => "restart the server with --allow-self-confirm, or lower max_usd to SQUAD_CONFIRM_USD or less.",
+        "DAILY_CAP" => "wait for the day to roll over, or raise SQUAD_DAILY_MAX_USD.",
+        "RECEIPT_INVALID" => "ask squad_quote for a new receiptId, or start without receipt_id.",
+        "REQUEST_ID_REUSED" => "use a new request_id for different arguments, or repeat the original arguments.",
+        "REQUEST_IN_PROGRESS" => "retry the same call in a few seconds.",
+        "TOO_MANY_RUNS" => "wait for a run to end (squad_runs_list), or cancel one with squad_run_cancel.",
+        "NOT_READY" => "poll squad_run_status until the phase is done, then call squad_run_result again.",
+        "INTERNAL" => "retry once; if it repeats, read the server log and report it.",
+        _ => return None,
+    })
+}
+
 impl McpError {
+    /// Every message ends with what to do next: a specific `Next:` when the caller wrote one,
+    /// else the default for the code.
     pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        let mut message: String = message.into();
+        if !message.contains("Next:")
+            && let Some(step) = default_next_step(code)
+        {
+            message.push_str(" Next: ");
+            message.push_str(step);
+        }
         Self {
             code,
-            message: message.into(),
+            message,
             data: None,
         }
     }
@@ -316,11 +346,24 @@ impl Backend {
 
     // ---- arguments ----
 
+    /// The message plus the recovery step for a repo_path problem, with the allowed folders.
+    fn repo_path_help(&self, what: &str) -> String {
+        let list = self
+            .allow
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(
+            "{what} Next: pass repo_path: an absolute path to a folder under one of the allowed folders: {list}."
+        )
+    }
+
     /// A repo path from a client: absolute or relative to the working folder, resolved through
     /// every symlink, and required to sit inside an allowed folder.
     pub fn confine(&self, raw: &str) -> Result<PathBuf, McpError> {
         if raw.trim().is_empty() || raw.contains('\0') {
-            return Err(McpError::new("INVALID_ARGUMENT", "repo_path is empty."));
+            return Err(McpError::new("INVALID_ARGUMENT", self.repo_path_help("repo_path is empty.")));
         }
         let given = Path::new(raw.trim());
         let joined = if given.is_absolute() {
@@ -331,13 +374,13 @@ impl Backend {
         let canon = joined.canonicalize().map_err(|_| {
             McpError::new(
                 "NOT_FOUND",
-                format!("repo_path {raw} does not exist or cannot be read."),
+                self.repo_path_help(&format!("repo_path {raw} does not exist or cannot be read.")),
             )
         })?;
         if !canon.is_dir() {
             return Err(McpError::new(
                 "INVALID_ARGUMENT",
-                "repo_path must be a folder.",
+                self.repo_path_help("repo_path must be a folder."),
             ));
         }
         if !self.allow.iter().any(|root| canon.starts_with(root)) {
@@ -431,7 +474,15 @@ impl Backend {
     /// Turn a tool name and its JSON arguments into a request.
     pub fn parse(&self, tool: Tool, args: Value) -> Result<Req, McpError> {
         let bad = |e: serde_json::Error| {
-            McpError::new("INVALID_ARGUMENT", format!("Invalid arguments: {e}"))
+            let text = e.to_string();
+            if text.contains("repo_path") {
+                McpError::new(
+                    "INVALID_ARGUMENT",
+                    self.repo_path_help(&format!("Invalid arguments: {text}.")),
+                )
+            } else {
+                McpError::new("INVALID_ARGUMENT", format!("Invalid arguments: {text}"))
+            }
         };
         match tool {
             Tool::PlanIdea => {
@@ -1283,7 +1334,7 @@ impl Backend {
     pub async fn run_cancel(&self, id: &str) -> Result<Value, McpError> {
         let run = self
             .find_run(id)
-            .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id} in this server.")))?;
+            .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id} in this server. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
         if run.is_terminal() {
             return Ok(
                 json!({"runId": id, "status": run.status().word(), "note": "The run had already ended."}),
@@ -1417,17 +1468,17 @@ impl Drop for RequestGuard<'_> {
 fn saved_dir(base: &Path, id: &str) -> Result<(bool, PathBuf), McpError> {
     let rest = id
         .strip_prefix("saved:")
-        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}.")))?;
+        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
     let (kind, name) = rest
         .split_once('/')
-        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}.")))?;
+        .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values.")))?;
     let debate = match kind {
         "prds" => false,
         "debates" => true,
-        _ => return Err(McpError::new("NOT_FOUND", format!("No run {id}."))),
+        _ => return Err(McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values."))),
     };
     if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." {
-        return Err(McpError::new("NOT_FOUND", format!("No run {id}.")));
+        return Err(McpError::new("NOT_FOUND", format!("No run {id}. Next: list runs with squad_runs_list and pass one of its runId values.")));
     }
     let dir = base
         .join(if debate {
@@ -1441,7 +1492,7 @@ fn saved_dir(base: &Path, id: &str) -> Result<(bool, PathBuf), McpError> {
     } else {
         Err(McpError::new(
             "NOT_FOUND",
-            format!("No saved run {id} under {}.", base.display()),
+            format!("No saved run {id} under {}. Next: list runs with squad_runs_list and pass one of its runId values.", base.display()),
         ))
     }
 }

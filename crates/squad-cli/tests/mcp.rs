@@ -1092,6 +1092,43 @@ async fn cancel_stops_the_writers_and_never_starts_the_combine() {
     );
 }
 
+#[tokio::test]
+async fn every_error_code_ends_with_a_next_step() {
+    let rig = rig().await;
+    let b = &rig.backend;
+    // A missing repo_path (required field) and an empty one name the allowed folders.
+    for args in [json!({}), json!({"repo_path": ""}), json!({"repo_path": "nope"})] {
+        let e = b.parse(Tool::CodeReview, args).unwrap_err();
+        assert!(
+            e.message.contains("Next: pass repo_path: an absolute path"),
+            "{e:?}"
+        );
+        assert!(
+            e.message.contains(&rig.cwd.path().canonicalize().unwrap().display().to_string()),
+            "{e:?}"
+        );
+    }
+    // An unknown run id says how to list runs.
+    for e in [
+        b.run_status("run-nope").unwrap_err(),
+        b.run_result("run-nope").unwrap_err(),
+        b.run_cancel("run-nope").await.unwrap_err(),
+        b.run_status("saved:prds/nope").unwrap_err(),
+    ] {
+        assert_eq!(e.code, "NOT_FOUND");
+        assert!(e.message.contains("squad_runs_list"), "{e:?}");
+    }
+    // Every code carries a next step, whatever its message.
+    for code in [
+        "INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_ALLOWED", "PRICING_FAILED", "FIT_PROBLEM",
+        "OVER_MAX_USD", "NEEDS_SELF_CONFIRM", "DAILY_CAP", "RECEIPT_INVALID", "REQUEST_ID_REUSED",
+        "REQUEST_IN_PROGRESS", "TOO_MANY_RUNS", "NOT_READY", "INTERNAL",
+    ] {
+        let e = squad::mcp::backend::McpError::new(code, "Something failed.");
+        assert!(e.message.contains(" Next: "), "{code}: {}", e.message);
+    }
+}
+
 // ---- protocol conformance: the real binary over stdio and HTTP ----
 
 fn write_env(dir: &Path, server: &OfflineServer) -> PathBuf {
@@ -1224,6 +1261,24 @@ fn check_tools(list: &Value) {
     for tool in tools {
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
         assert!(tool["description"].as_str().unwrap().len() > 40);
+    }
+    // Every property of every tool is described, and the shared start parameters read the same everywhere.
+    for tool in tools {
+        let props = tool["inputSchema"]["properties"].as_object().unwrap();
+        for (field, schema) in props {
+            assert!(
+                schema["description"].as_str().is_some_and(|d| d.len() > 10),
+                "{} property {field} has no description: {schema}",
+                tool["name"]
+            );
+        }
+        if tool["name"].as_str().unwrap().starts_with("squad_") {
+            for (name, text) in squad::mcp::SHARED_PARAMS {
+                if let Some(p) = props.get(*name) {
+                    assert_eq!(p["description"], *text, "{} {name}", tool["name"]);
+                }
+            }
+        }
     }
     let by = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap();
     for (name, fields) in [
