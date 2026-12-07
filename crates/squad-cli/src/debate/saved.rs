@@ -259,7 +259,8 @@ mod tests {
     #[test]
     fn only_the_summary_with_the_logs_own_name_belongs_to_it() {
         let dir = tempfile::tempdir().unwrap();
-        let md = "# Model Debate: Q?\n\n- Rounds: 1\n\n## Round 1\n\n### Debater A (x) opens\n\nHi\n";
+        let md =
+            "# Model Debate: Q?\n\n- Rounds: 1\n\n## Round 1\n\n### Debater A (x) opens\n\nHi\n";
         std::fs::write(dir.path().join("q-debate-log.md"), md).unwrap();
         std::fs::write(dir.path().join("other-debate-summary.md"), "# Not mine").unwrap();
         let v = SavedView::load(dir.path().to_path_buf()).unwrap();

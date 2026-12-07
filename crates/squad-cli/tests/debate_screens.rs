@@ -1533,4 +1533,3 @@ fn a_env_file_with_the_same_model_twice_keeps_the_built_in_model_two() {
     let d = rules::Defaults::from_env(tmp.path());
     assert_ne!(d.ids[0], d.ids[1]);
 }
-

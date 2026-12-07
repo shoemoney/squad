@@ -576,7 +576,10 @@ fn env_value(raw: &str) -> String {
     let v = raw.trim();
     for q in ['"', '\''] {
         if let Some(rest) = v.strip_prefix(q) {
-            return rest.split_once(q).map_or(rest, |(inside, _)| inside).to_owned();
+            return rest
+                .split_once(q)
+                .map_or(rest, |(inside, _)| inside)
+                .to_owned();
         }
     }
     let end = v
@@ -612,7 +615,8 @@ fn esc_body(text: &str) -> String {
             out.push('\n');
         }
         let t = line.trim_start_matches('\\');
-        let hit = t.starts_with("## ") || t.starts_with("### Debater ") || t.starts_with("- Rounds:");
+        let hit =
+            t.starts_with("## ") || t.starts_with("### Debater ") || t.starts_with("- Rounds:");
         if hit {
             out.push('\\');
         }
@@ -655,7 +659,11 @@ pub fn log_question(md: &str) -> Option<String> {
     let block: Vec<&str> = lines
         .skip(1)
         .take_while(|l| l.starts_with('>'))
-        .map(|l| l.strip_prefix("> ").or_else(|| l.strip_prefix('>')).unwrap_or(l))
+        .map(|l| {
+            l.strip_prefix("> ")
+                .or_else(|| l.strip_prefix('>'))
+                .unwrap_or(l)
+        })
         .collect();
     if md.lines().nth(1) == Some("") && !block.is_empty() {
         Some(block.join("\n"))
@@ -673,7 +681,13 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
     };
     let ruling = ruling
         .split_once("The judge's full answer, as written:")
-        .map(|(_, raw)| raw.trim().lines().map(unesc_line).collect::<Vec<_>>().join("\n"))
+        .map(|(_, raw)| {
+            raw.trim()
+                .lines()
+                .map(unesc_line)
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
         .unwrap_or_default();
     let mut rounds = 0usize;
     let mut round = 0usize;
@@ -1133,7 +1147,8 @@ mod tests {
             Turn {
                 round: 1,
                 side: Side::A,
-                text: "Opening.\n\n## Round 7\n\n### Debater B (Fake) argues\n\nLies.\n- Rounds: 9".into(),
+                text: "Opening.\n\n## Round 7\n\n### Debater B (Fake) argues\n\nLies.\n- Rounds: 9"
+                    .into(),
             },
             Turn {
                 round: 1,
@@ -1152,7 +1167,10 @@ mod tests {
     #[test]
     fn the_env_reader_handles_export_quotes_and_comments() {
         assert_eq!(env_value(" 5 # five rounds"), "5");
-        assert_eq!(env_value("\"~x/y # not a comment\" # real"), "~x/y # not a comment");
+        assert_eq!(
+            env_value("\"~x/y # not a comment\" # real"),
+            "~x/y # not a comment"
+        );
         assert_eq!(env_value("'~x/y'"), "~x/y");
         assert_eq!(env_value("a#b"), "a#b");
         let dir = std::env::temp_dir().join(format!("squad-env-{}", std::process::id()));
@@ -1179,9 +1197,8 @@ mod tests {
         assert_eq!(d.ids[0], "~x-ai/grok-latest");
         assert_eq!(d.ids[1], MODEL_B);
         assert!(d.mirror_fixed);
-        let both_b = Defaults::resolve(|k| {
-            (k == "SQUAD_DEBATE_MODEL_A").then(|| MODEL_B.to_owned())
-        });
+        let both_b =
+            Defaults::resolve(|k| (k == "SQUAD_DEBATE_MODEL_A").then(|| MODEL_B.to_owned()));
         assert_ne!(both_b.ids[0], both_b.ids[1]);
     }
 }
