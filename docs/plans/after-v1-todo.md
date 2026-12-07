@@ -42,3 +42,22 @@ How to deliver live updates, decided when this starts:
   the source of truth either way. The owner's fleet already runs KeyDB, which speaks the same protocol.
 
 Shares plumbing with items 1 to 3 (members and viewers that are not in the same process).
+
+### Next step: write the in-depth plan (added 2026-12-07)
+
+Owner's words: "create in-depth plan to add a web frontend to this rust application".
+
+The plan is a document, not code. It covers what the app does today: Plan My Idea (writers, combine, Blow it up,
+the hand-off), Model Debate, saved plans and debates, YOLO, price screens and the daily cap. The plan must answer:
+
+- **Architecture.** A web server built into the binary (first choice above) or a separate app. How the existing
+  engine commands and events reach the browser (server-sent events or WebSocket), and what stays shared with the
+  terminal app so the two never drift.
+- **Safety and money.** Price approval in the browser, the daily cap, YOLO, and local-only binding by default
+  with an auth story before anything listens beyond localhost.
+- **Front end.** Stack, design (through Picaso, graded on the rendered page), the live streaming views, the
+  battle and milestone effects, and parity with the terminal flow screen by screen.
+- **Delivery.** Packaging in the same one-command install, testing (Playwright on the real page), and
+  phases, milestones and numbered line items, each with a checkable definition of done.
+
+Option for writing it: run the plan through Squad itself (Plan My Idea, then Blow it up) and review the result.
