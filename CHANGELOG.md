@@ -17,6 +17,7 @@ All notable changes to Squad will be documented in this file, following
 - **Reopened finale**: `run.json` now stores each stage's duration and the Blow it up tally (found, accepted, rejected, merged, other, sections patched). A reopened plan's finale reads them; folders without them say "earlier session" instead of a made-up duration and omit the counts.
 - **Approval choice** uses the same inverse-video bar as every other menu instead of a ">" prefix.
 - **Combine-start and v2-landing cues** get a blank five-row band of their own above the live view, so the title card stands clear of the status rows.
+- **Review fixes**: a reopened plan keeps its stored stage durations (a later save no longer blanks them to "earlier session"), and a retry times only the retried writer. A 400 or 422 that wraps a temporary upstream fault (429 or 5xx in the provider's raw error, or "rate limit", "overloaded", "temporarily unavailable" wording) is retried instead of skipped. Tab chips with wide characters (CJK, emoji) are measured by display width. An attacker's live line starts over on each new attempt or fallback. The muted pane drops reverse video so reversed cells stay readable.
 
 ### Plan My Idea: Round 7
 

@@ -295,13 +295,18 @@ pub(crate) fn effective_code(top: Option<u16>, error: &Value) -> Option<u16> {
         other => other.clone(),
     };
     let nested = |v: &Value| -> Option<u16> {
-        [&v["error"]["code"], &v["code"], &v["error"]["status"], &v["status"]]
-            .into_iter()
-            .find_map(|c| {
-                c.as_u64()
-                    .or_else(|| c.as_str().and_then(|s| s.parse().ok()))
-                    .and_then(|c| u16::try_from(c).ok())
-            })
+        [
+            &v["error"]["code"],
+            &v["code"],
+            &v["error"]["status"],
+            &v["status"],
+        ]
+        .into_iter()
+        .find_map(|c| {
+            c.as_u64()
+                .or_else(|| c.as_str().and_then(|s| s.parse().ok()))
+                .and_then(|c| u16::try_from(c).ok())
+        })
     };
     if let Some(code) = nested(&raw)
         && (code == 429 || (500..=599).contains(&code))
@@ -312,7 +317,12 @@ pub(crate) fn effective_code(top: Option<u16>, error: &Value) -> Option<u16> {
     match &raw {
         Value::String(s) => text.push_str(&s.to_lowercase()),
         other => {
-            text.push_str(&other["error"]["message"].as_str().unwrap_or("").to_lowercase());
+            text.push_str(
+                &other["error"]["message"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_lowercase(),
+            );
             text.push_str(&other["message"].as_str().unwrap_or("").to_lowercase());
         }
     }

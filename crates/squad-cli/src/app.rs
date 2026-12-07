@@ -37,9 +37,9 @@ use squad_ui::{
     text,
     theme::Theme,
 };
-use unicode_width::UnicodeWidthStr;
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::mpsc::UnboundedSender;
+use unicode_width::UnicodeWidthStr;
 
 pub const QUESTION: &str = "What do you want to plan?";
 
@@ -5984,17 +5984,29 @@ mod review_tests {
 
     #[test]
     fn chips_with_wide_character_names_are_found_with_their_full_width() {
-        use crate::{config::Member, files::{OutputDir, SavedFile, SavedRun}};
+        use crate::{
+            config::Member,
+            files::{OutputDir, SavedFile, SavedRun},
+        };
         let nicks = ["日本語", "bee🐝", "plain"];
         let members: Vec<Member> = nicks
             .iter()
-            .map(|n| Member { nick: (*n).into(), model: format!("~v/{n}") })
+            .map(|n| Member {
+                nick: (*n).into(),
+                model: format!("~v/{n}"),
+            })
             .collect();
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), members, tx);
-        let file = |n: &str| SavedFile { text: "# P\n\nbody".into(), path: format!("/tmp/x/a-{n}.prd.md").into() };
+        let file = |n: &str| SavedFile {
+            text: "# P\n\nbody".into(),
+            path: format!("/tmp/x/a-{n}.prd.md").into(),
+        };
         app.load(&SavedRun {
-            dir: OutputDir { path: "/tmp/x".into(), name: "x".into() },
+            dir: OutputDir {
+                path: "/tmp/x".into(),
+                name: "x".into(),
+            },
             idea: "idea".into(),
             plans: nicks.iter().map(|n| Some(file(n))).collect(),
             ultimate: None,
@@ -6010,7 +6022,10 @@ mod review_tests {
         for i in 0..3 {
             let chip = at.chips[i].unwrap_or_else(|| panic!("chip {i} not found"));
             let name = app.tab_label(i).0;
-            let name = name.split_once(' ').map_or(name.as_str(), |(_, n)| n).to_owned();
+            let name = name
+                .split_once(' ')
+                .map_or(name.as_str(), |(_, n)| n)
+                .to_owned();
             let w = UnicodeWidthStr::width(name.as_str()) as u16;
             // The chip reaches one cell past the last cell of the name.
             let last = (chip.x..chip.right())
@@ -6020,5 +6035,36 @@ mod review_tests {
             assert!(chip.right() >= last + 1, "{name}: {chip:?}");
             assert!(chip.width >= w + 1, "{name}: {chip:?} width {w}");
         }
+    }
+
+    #[test]
+    fn an_attackers_live_line_starts_over_on_a_new_attempt() {
+        use crate::config::Member;
+        let members = vec![Member {
+            nick: "a".into(),
+            model: "~v/a".into(),
+        }];
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), members, tx);
+        let chars = |app: &App| match &app.members[0].attack {
+            Attack::Running { progress, .. } => progress.chars,
+            _ => usize::MAX,
+        };
+        app.attack_state(0, MemberEv::Running);
+        app.attack_state(0, MemberEv::Text("hello".into()));
+        assert_eq!(chars(&app), 5);
+        app.attack_state(0, MemberEv::Fallback("~v/b".into()));
+        assert_eq!(chars(&app), 0);
+        app.attack_state(0, MemberEv::Text("hi".into()));
+        app.attack_state(
+            0,
+            MemberEv::Prompt {
+                label: "x".into(),
+                model: "m".into(),
+                system: None,
+                user: "u".into(),
+            },
+        );
+        assert_eq!(chars(&app), 0);
     }
 }

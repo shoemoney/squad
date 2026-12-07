@@ -266,3 +266,25 @@ pub mod legacy {
     pub const BANNER_BACKGROUND: Color = Color::Rgb(12, 15, 22);
     pub const BANNER_ERROR: Color = Color::Rgb(235, 65, 54);
 }
+
+#[cfg(test)]
+mod dim_tests {
+    use super::*;
+    use crate::fx::{ColorTier, ThemeMode};
+    use ratatui::style::Modifier;
+
+    #[test]
+    fn dimming_drops_reversed_in_dark_and_light() {
+        for mode in [ThemeMode::Dark, ThemeMode::Light] {
+            let theme = Theme::with_mode(ColorTier::TrueColor, mode);
+            let area = Rect::new(0, 0, 4, 1);
+            let mut buf = Buffer::empty(area);
+            buf.set_style(area, Style::default().add_modifier(Modifier::REVERSED));
+            theme.dim_outside(&mut buf, area, Rect::default());
+            assert!(
+                !buf[(1, 0)].modifier.contains(Modifier::REVERSED),
+                "{mode:?}"
+            );
+        }
+    }
+}
