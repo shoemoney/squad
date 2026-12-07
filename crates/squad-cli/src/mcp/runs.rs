@@ -265,6 +265,10 @@ pub enum Wait {
     Cancelled,
     Closed,
 }
+/// The longest an engine may go without a single event (a streaming call sends many; the
+/// engine's own idle limit is five minutes) before the run is failed.
+const RECV_IDLE: Duration = Duration::from_secs(600);
+
 impl Session {
     pub fn spawn(
         cfg: Config,
@@ -287,10 +291,11 @@ impl Session {
             return Wait::Cancelled;
         }
         tokio::select! {
-            ev = self.ev.recv() => match ev {
-                Some(Ev::Debate(DebateEv::For(_, inner))) => Wait::Got(Ev::Debate(*inner)),
-                Some(ev) => Wait::Got(ev),
-                None => Wait::Closed,
+            ev = tokio::time::timeout(RECV_IDLE, self.ev.recv()) => match ev {
+                Ok(Some(Ev::Debate(DebateEv::For(_, inner)))) => Wait::Got(Ev::Debate(*inner)),
+                Ok(Some(ev)) => Wait::Got(ev),
+                // No event at all for ten minutes: the engine is stuck, so free the slot.
+                Ok(None) | Err(_) => Wait::Closed,
             },
             _ = cancel.wait_for(|c| *c) => Wait::Cancelled,
         }
@@ -396,6 +401,7 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
                 s.send(Cmd::SkipMember(i));
             }
             s.send(Cmd::Decline);
+            drain_after_cancel(&run, &mut s, &plan, &mut found).await;
             (
                 Status::Cancelled,
                 Some("Cancelled by the client.".to_owned()),
@@ -407,6 +413,48 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
     let result = prd_result(&run, &plan, &found, status);
     run.finish(status, result, error);
     drop(lock);
+}
+
+/// After a cancel the engine is still settling calls that were already out. Read its events until
+/// it has been quiet for a few seconds, so what those calls cost is counted before the run ends.
+async fn drain_after_cancel(run: &RunHandle, s: &mut Session, plan: &PrdDrive, found: &mut Found) {
+    let n = plan.cfg.members.len();
+    let end = tokio::time::Instant::now() + Duration::from_secs(60);
+    while tokio::time::Instant::now() < end {
+        let ev = match tokio::time::timeout(Duration::from_secs(4), s.ev.recv()).await {
+            Ok(Some(ev)) => ev,
+            _ => break,
+        };
+        match ev {
+            Ev::Member(i, MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. })
+                if i < n && !found.member_ended[i] =>
+            {
+                found.member_ended[i] = true;
+                found.member_cost[i] = cost.micros;
+                found.member_unknown[i] = cost.unknown;
+                run.add_spent(cost.micros);
+            }
+            Ev::Attack(i, MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. })
+                if i < n && found.attack_cost[i].is_none() =>
+            {
+                run.add_spent(cost.micros);
+                found.attack_cost[i] = Some(cost);
+            }
+            Ev::Combine(CombineEv::Done { cost, .. } | CombineEv::Failed { cost, .. })
+                if found.combine_cost.is_none() =>
+            {
+                run.add_spent(cost.micros);
+                found.combine_cost = Some(cost);
+            }
+            Ev::Rule(RuleEv::Done { cost, .. } | RuleEv::Failed { cost, .. })
+                if found.blow_cost.is_none() =>
+            {
+                run.add_spent(cost.micros);
+                found.blow_cost = Some(cost);
+            }
+            _ => {}
+        }
+    }
 }
 
 fn over_budget(run: &RunHandle, stage: &str, need: Micros) -> Result<(), Stop> {

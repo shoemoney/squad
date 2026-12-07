@@ -223,7 +223,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review or squad_debate) and its args. Returns the exact complete worst case (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
         annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
@@ -281,7 +281,7 @@ impl ServerHandler for SquadMcp {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
             .with_instructions(format!(
-                "Squad asks a team of models to plan an idea, plan a feature or review a repository, or runs a model debate. Always call squad_quote first: it is read-only and exact. {MONEY} Repo paths must be inside the folders squad_roster lists. Results are proposals, not evidence that code was built or tested. Never send credentials in an idea or question."
+                "Squad asks a team of models to plan an idea, plan a feature or review a repository, or runs a model debate. Always call squad_quote first: it is read-only and an upper bound, not a price. {MONEY} Repo paths must be inside the folders squad_roster lists. Results are proposals, not evidence that code was built or tested. Never send credentials in an idea or question."
             ))
     }
 }

@@ -1722,3 +1722,150 @@ fn help_names_the_server_the_tools_and_the_money_rules() {
         assert!(text.contains(needle), "`{needle}` missing from:\n{text}");
     }
 }
+
+// ---- money fix round ----
+
+#[tokio::test]
+async fn the_worst_case_covers_maximum_length_prds_and_a_run_of_them_stays_inside_it() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "A habit tracker"}))
+        .await;
+    // At $1/M in and $4/M out: six PRDs of 64,000 tokens go into the combine, which may write
+    // 128,000 tokens back: 6 * 0.064 + 0.512 = $0.896. Every attacker reads a 128,000-token
+    // Ultimate PRD and writes 64,000: 6 * (0.128 + 0.256) = $2.304.
+    let combine = q["stages"]["combineWorstCaseUsd"].as_f64().unwrap();
+    let blow = q["stages"]["blowItUpWorstCaseUsd"].as_f64().unwrap();
+    assert!(combine >= 0.896, "combine bound {combine}");
+    assert!(blow >= 2.304, "blow bound {blow}");
+    let note = q["stages"]["note"].as_str().unwrap();
+    assert!(note.contains("64,000"), "{note}");
+    assert!(!note.contains("16,000"), "{note}");
+    let worst = q["worstCaseUsd"].as_f64().unwrap();
+    // A run whose writers all return a maximum-length PRD (about 190,000 characters) is priced
+    // stage by stage from the real text, and none of its stages is stopped by the quoted ceiling.
+    for (nick, model) in MODELS {
+        rig.server
+            .behave(model, Reply::Text(full_prd(nick, 38_000)), 0, Some(0.2));
+    }
+    let (_, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A habit tracker", "max_usd": worst}),
+        )
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert!(result["costUsd"].as_f64().unwrap_or(0.0) <= worst, "{result}");
+}
+
+#[tokio::test]
+async fn a_free_quote_without_max_usd_runs_with_a_zero_ceiling() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, entry| {
+        entry["pricing"]["prompt"] = json!("0");
+        entry["pricing"]["completion"] = json!("0");
+        entry["pricing"]["input_cache_read"] = json!("0");
+        entry["pricing"]["input_cache_write"] = json!("0");
+    });
+    let rig = rig_on(server, &[], |_| {});
+    plan_server(&rig.server, 0);
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "free"}))
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    let status = rig.backend.run_status(&run.id).unwrap();
+    assert_eq!(status["maxUsd"], 0.0, "a $0 quote is a $0 ceiling: {status}");
+    rig.finished(&run.id).await;
+}
+
+#[tokio::test]
+async fn without_self_confirm_the_ceiling_never_passes_the_confirm_threshold() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, entry| {
+        entry["pricing"]["prompt"] = json!("0.0000001");
+        entry["pricing"]["completion"] = json!("0.0000004");
+    });
+    let rig = rig_on(server, &[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = 5.0;
+    });
+    plan_server(&rig.server, 0);
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    let status = rig.backend.run_status(&run.id).unwrap();
+    assert_eq!(status["maxUsd"], 5.0, "min(max_usd, confirm): {status}");
+    rig.finished(&run.id).await;
+}
+
+#[tokio::test]
+async fn a_combine_that_does_not_fit_is_swapped_in_the_estimate() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == LEADER {
+            // Holds a writer's prompt but not six 64,000-token PRDs.
+            entry["context_length"] = json!(300_000);
+            entry["top_provider"]["context_length"] = json!(300_000);
+        }
+    });
+    let rig = rig_on(server, &[], |_| {});
+    plan_server(&rig.server, 0);
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "x", "fit": "swap"}))
+        .await;
+    assert_eq!(q["fit"]["applied"], "swap", "{q}");
+    assert_eq!(q["fit"]["swaps"][0]["from"], LEADER, "{q}");
+    assert!(q["worstCaseUsd"].as_f64().unwrap() > 0.0);
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn one_receipt_starts_only_one_of_two_simultaneous_calls() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let q = rig.quote("squad_plan_idea", json!({"idea": "A"})).await;
+    let receipt = q["receiptId"].as_str().unwrap().to_owned();
+    let args = json!({"idea": "A", "max_usd": 100, "receipt_id": receipt});
+    let (a, b) = tokio::join!(
+        rig.start(Tool::PlanIdea, args.clone()),
+        rig.start(Tool::PlanIdea, args.clone())
+    );
+    assert_eq!(
+        [a.is_ok(), b.is_ok()].iter().filter(|ok| **ok).count(),
+        1,
+        "exactly one start may use a one-use receipt"
+    );
+    let ok = a.or(b).unwrap();
+    rig.finished(&ok.1.unwrap().id).await;
+}
+
+#[tokio::test]
+async fn the_roster_shows_todays_spend_after_midnight() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    // Yesterday's spend is on disk; a long-running server must read today as empty.
+    std::fs::write(
+        dir.path().join("spend.json"),
+        json!({"day": "2001-01-01", "micros": 149_000_000}).to_string(),
+    )
+    .unwrap();
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(dir.path())));
+    assert_eq!(ledger.lock().unwrap().spent(), 0);
+    let cwd = tempfile::tempdir().unwrap();
+    let backend = Backend::new(
+        config(&server, &[]),
+        cwd.path().to_path_buf(),
+        ledger,
+        Options::default(),
+    )
+    .unwrap();
+    let roster = backend.roster().await.unwrap();
+    assert_eq!(roster["dailyBudget"]["remainingUsd"], 150.0, "{roster}");
+}

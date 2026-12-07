@@ -131,7 +131,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
 `squad_plan_feature`, `squad_code_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
-(read-only exact price, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
+(read-only worst-case upper bound, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
 `squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster`.
 
 ```sh

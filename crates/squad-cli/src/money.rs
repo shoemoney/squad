@@ -132,7 +132,7 @@ pub fn plan_call_packed(
         ));
     }
     let usd = input as f64 * info.prompt
-        + pack_tokens as f64 * (info.cached_input_rate() - info.prompt)
+        + pack_tokens as f64 * (info.pack_write_rate() - info.prompt)
         + max_tokens as f64 * info.output_rate()
         + info.request;
     Ok(CallPlan {
@@ -232,31 +232,47 @@ impl std::fmt::Display for Refusal {
 }
 
 /// The day's counted spend, kept in `spend.json` in the data directory.
+///
+/// File-backed ledgers are a locked authority shared by every Squad process: each reserve and
+/// settle takes an exclusive lock on the sidecar `spend.lock`, re-reads `spend.json`, applies its
+/// change, and writes a process-unique temp file that is renamed over `spend.json`. The held
+/// amounts are part of the file's total, so a crash leaves unresolved holds counted as spent.
 #[derive(Debug)]
 pub struct Ledger {
     path: Option<PathBuf>,
+    /// The day of the last reserve: a settle applies to that day's record only.
     day: String,
+    /// In-memory ledgers only (no path).
     spent: Micros,
+    day_override: Option<String>,
 }
 pub type SharedLedger = Arc<Mutex<Ledger>>;
+
+/// What `spend.json` holds right now.
+enum Disk {
+    Missing,
+    Day(String, Micros),
+    Corrupt,
+}
 
 impl Ledger {
     pub fn today() -> String {
         chrono::Local::now().format("%Y-%m-%d").to_string()
     }
+    fn now(&self) -> String {
+        self.day_override.clone().unwrap_or_else(Self::today)
+    }
+    /// Pretend it is another day (tests only).
+    #[cfg(test)]
+    pub(crate) fn set_day(&mut self, day: &str) {
+        self.day_override = Some(day.to_owned());
+    }
     pub fn open(data_dir: &Path) -> Self {
-        let path = data_dir.join("spend.json");
-        let day = Self::today();
-        let spent = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-            .filter(|v| v["day"].as_str() == Some(day.as_str()))
-            .and_then(|v| v["micros"].as_u64())
-            .unwrap_or(0);
         Self {
-            path: Some(path),
-            day,
-            spent,
+            path: Some(data_dir.join("spend.json")),
+            day: Self::today(),
+            spent: 0,
+            day_override: None,
         }
     }
     /// A ledger that never touches disk, for tests.
@@ -265,53 +281,116 @@ impl Ledger {
             path: None,
             day: Self::today(),
             spent: 0,
+            day_override: None,
         }
     }
-    pub fn spent(&self) -> Micros {
-        self.spent
-    }
-    fn save(&self) -> Result<(), Refusal> {
-        let Some(path) = &self.path else {
-            return Ok(());
+    fn read_disk(path: &Path) -> Disk {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Disk::Missing,
+            Err(_) => return Disk::Corrupt,
         };
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|_| Refusal::Storage)?;
+        let parsed = serde_json::from_str::<serde_json::Value>(&text).ok();
+        match parsed
+            .as_ref()
+            .and_then(|v| Some((v["day"].as_str()?.to_owned(), v["micros"].as_u64()?)))
+        {
+            Some((day, micros)) => Disk::Day(day, micros),
+            None => Disk::Corrupt,
         }
-        let text = serde_json::json!({"day": self.day, "micros": self.spent}).to_string();
-        let temp = path.with_extension("tmp");
-        std::fs::write(&temp, text)
-            .and_then(|()| std::fs::rename(&temp, path))
-            .map_err(|_| Refusal::Storage)
+    }
+    /// Today's counted spend as the file holds it; a corrupt file counts as the cap (unknown).
+    pub fn spent(&self) -> Micros {
+        let Some(path) = &self.path else {
+            return if self.day == self.now() { self.spent } else { 0 };
+        };
+        match Self::read_disk(path) {
+            Disk::Day(day, micros) if day == self.now() => micros,
+            Disk::Corrupt => Micros::MAX,
+            _ => 0,
+        }
+    }
+    /// Run `change(day_total) -> new_total` under the exclusive lock and persist it atomically.
+    /// Returns what `change` returned.
+    fn locked<T>(
+        &mut self,
+        change: impl FnOnce(&str, Micros) -> Result<(Micros, T), Refusal>,
+    ) -> Result<T, Refusal> {
+        let now = self.now();
+        let Some(path) = self.path.clone() else {
+            if self.day != now {
+                self.day = now.clone();
+                self.spent = 0;
+            }
+            let (total, out) = change(&now, self.spent)?;
+            self.spent = total;
+            return Ok(out);
+        };
+        let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        std::fs::create_dir_all(&dir).map_err(|_| Refusal::Storage)?;
+        let lock = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(path.with_file_name("spend.lock"))
+            .map_err(|_| Refusal::Storage)?;
+        lock.lock().map_err(|_| Refusal::Storage)?;
+        let before = match Self::read_disk(&path) {
+            Disk::Missing => 0,
+            Disk::Day(day, micros) if day == now => micros,
+            Disk::Day(..) => 0,
+            Disk::Corrupt => return Err(Refusal::Storage),
+        };
+        let (total, out) = change(&now, before)?;
+        if total != before || !path.exists() {
+            let text = serde_json::json!({"day": now, "micros": total}).to_string();
+            let temp = path.with_extension(format!("tmp{}", std::process::id()));
+            std::fs::write(&temp, text)
+                .and_then(|()| std::fs::rename(&temp, &path))
+                .map_err(|_| {
+                    let _ = std::fs::remove_file(&temp);
+                    Refusal::Storage
+                })?;
+        }
+        Ok(out)
+        // the lock is released when `lock` drops
     }
     /// Hold `micros` against the day, refusing when the cap would pass. Zero always passes.
     pub fn reserve(&mut self, micros: Micros, cap: Micros) -> Result<(), Refusal> {
         if micros == 0 {
             return Ok(());
         }
-        if self.day != Self::today() {
-            self.day = Self::today();
-            self.spent = 0;
-        }
-        if self.spent.saturating_add(micros) > cap {
-            return Err(Refusal::DailyCap {
-                spent: self.spent,
-                cap,
-                needs: micros,
-            });
-        }
-        self.spent += micros;
-        self.save().inspect_err(|_| self.spent -= micros)
+        self.locked(|_, spent| {
+            if spent.saturating_add(micros) > cap {
+                return Err(Refusal::DailyCap {
+                    spent,
+                    cap,
+                    needs: micros,
+                });
+            }
+            Ok((spent + micros, ()))
+        })?;
+        self.day = self.now();
+        Ok(())
     }
-    /// Replace a held bound with what was actually billed (or keep the bound).
+    /// Replace a held bound with what was actually billed (or keep the bound). A failed write
+    /// leaves the file at the held bound: it overcounts, never undercounts. A hold taken on an
+    /// earlier day belongs to that day's record, so it does not touch today's total.
     pub fn settle(&mut self, held: Micros, actual: Micros) {
-        self.spent = self.spent.saturating_sub(held).saturating_add(actual);
-        let _ = self.save();
+        let hold_day = self.day.clone();
+        let _ = self.locked(|today, spent| {
+            if hold_day != today {
+                return Ok((spent, ()));
+            }
+            Ok((spent.saturating_sub(held).saturating_add(actual), ()))
+        });
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn the_total_is_lines_plus_contingent_plus_extra_for_every_shape() {
@@ -500,5 +579,203 @@ mod tests {
         assert!(huge.unwrap_err().contains("cannot hold this prompt"));
         let tight = plan_call_packed(&info(), 0, 1_200_000, 960_000, 64_000, "low");
         assert!(tight.is_err());
+    }
+
+    // ---- the ledger across processes, days and disk faults ----
+
+    fn file_micros(dir: &Path) -> Micros {
+        let v: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("spend.json")).unwrap()).unwrap();
+        v["micros"].as_u64().unwrap()
+    }
+
+    /// Spends 150 reserves of 10,000 micros against a 2,000,000 cap and writes how many passed.
+    /// Runs only when a parent test launched it with the environment set.
+    #[test]
+    fn ledger_child() {
+        let (Ok(dir), Ok(out)) = (
+            std::env::var("SQUAD_LEDGER_CHILD_DIR"),
+            std::env::var("SQUAD_LEDGER_CHILD_OUT"),
+        ) else {
+            return;
+        };
+        let mut ledger = Ledger::open(Path::new(&dir));
+        let mut passed = 0;
+        for _ in 0..150 {
+            if ledger.reserve(10_000, 2_000_000).is_ok() {
+                passed += 1;
+            }
+        }
+        std::fs::write(out, passed.to_string()).unwrap();
+    }
+
+    #[test]
+    fn two_processes_share_one_cap_and_the_file_ends_with_the_true_total() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = std::env::current_exe().unwrap();
+        let children: Vec<_> = (0..3)
+            .map(|i| {
+                std::process::Command::new(&exe)
+                    .args(["--exact", "money::tests::ledger_child", "--test-threads=1"])
+                    .env("SQUAD_LEDGER_CHILD_DIR", dir.path())
+                    .env("SQUAD_LEDGER_CHILD_OUT", dir.path().join(format!("out{i}")))
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                    .unwrap()
+            })
+            .collect();
+        for mut child in children {
+            assert!(child.wait().unwrap().success());
+        }
+        let passed: u64 = (0..3)
+            .map(|i| {
+                std::fs::read_to_string(dir.path().join(format!("out{i}")))
+                    .unwrap()
+                    .parse::<u64>()
+                    .unwrap()
+            })
+            .sum();
+        // 450 attempts of 10,000 against 2,000,000: exactly 200 fit, however they interleave.
+        assert_eq!(passed, 200);
+        assert_eq!(file_micros(dir.path()), 2_000_000);
+        assert_eq!(Ledger::open(dir.path()).spent(), 2_000_000);
+    }
+
+    #[test]
+    fn concurrent_ledgers_in_one_process_never_pass_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let path = dir.path().to_path_buf();
+                std::thread::spawn(move || {
+                    let mut ledger = Ledger::open(&path);
+                    (0..50)
+                        .filter(|_| ledger.reserve(7_000, 1_000_000).is_ok())
+                        .count() as u64
+                })
+            })
+            .collect();
+        let passed: u64 = threads.into_iter().map(|t| t.join().unwrap()).sum();
+        assert_eq!(passed, 142, "1,000,000 / 7,000 rounded down");
+        assert_eq!(file_micros(dir.path()), 142 * 7_000);
+    }
+
+    #[test]
+    fn a_settle_from_one_ledger_is_seen_by_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut a, mut b) = (Ledger::open(dir.path()), Ledger::open(dir.path()));
+        a.reserve(600_000, 1_000_000).unwrap();
+        assert!(b.reserve(500_000, 1_000_000).is_err());
+        a.settle(600_000, 100_000);
+        assert_eq!(b.spent(), 100_000);
+        b.reserve(500_000, 1_000_000).unwrap();
+        assert_eq!(file_micros(dir.path()), 600_000);
+    }
+
+    #[test]
+    fn a_new_day_reads_as_zero_without_a_reserve_and_a_late_settle_keeps_its_own_day() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut ledger = Ledger::open(dir.path());
+        ledger.set_day("2030-01-01");
+        ledger.reserve(400_000, 1_000_000).unwrap();
+        assert_eq!(ledger.spent(), 400_000);
+        // Past midnight: the server's spent() (what squad_roster shows) is today's, not yesterday's.
+        ledger.set_day("2030-01-02");
+        assert_eq!(ledger.spent(), 0);
+        // A hold taken yesterday settles against yesterday: today's record is not touched.
+        ledger.settle(400_000, 100_000);
+        ledger.reserve(900_000, 1_000_000).unwrap();
+        assert_eq!(ledger.spent(), 900_000);
+        assert_eq!(file_micros(dir.path()), 900_000);
+    }
+
+    #[test]
+    fn a_corrupt_file_refuses_paid_work_and_is_never_reset() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("spend.json"), "{\"day\": \"20").unwrap();
+        let mut ledger = Ledger::open(dir.path());
+        assert_eq!(ledger.reserve(1, 1_000_000), Err(Refusal::Storage));
+        ledger.settle(1, 0);
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("spend.json")).unwrap(),
+            "{\"day\": \"20",
+            "the broken file is left for the user"
+        );
+        // A different-typed field is corrupt too, not zero.
+        std::fs::write(dir.path().join("spend.json"), "{\"day\":\"x\",\"micros\":\"a\"}").unwrap();
+        assert_eq!(ledger.reserve(1, 1_000_000), Err(Refusal::Storage));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unwritable_directory_refuses_paid_work() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        std::fs::create_dir(&data).unwrap();
+        let mut ledger = Ledger::open(&data);
+        ledger.reserve(10, 1_000).unwrap();
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o500)).unwrap();
+        // Root can still write: only assert when the directory really refuses.
+        let writable = std::fs::write(data.join("probe"), "x").is_ok();
+        let result = ledger.reserve(10, 1_000);
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o700)).unwrap();
+        if !writable {
+            assert_eq!(result, Err(Refusal::Storage));
+            assert_eq!(file_micros(&data), 10, "the file is unchanged");
+        }
+    }
+
+    #[test]
+    fn an_unsettled_hold_stays_counted_after_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        Ledger::open(dir.path()).reserve(300_000, 1_000_000).unwrap();
+        // The first process died holding 300,000: its successor still counts it.
+        let mut next = Ledger::open(dir.path());
+        assert_eq!(next.spent(), 300_000);
+        assert!(next.reserve(800_000, 1_000_000).is_err());
+    }
+
+    // ---- the one-hour cache ----
+
+    fn anthropic() -> ModelInfo {
+        let mut m = info();
+        m.id = "anthropic/claude-opus-5".into();
+        m.cache_write = Some(0.000_001_25);
+        m
+    }
+
+    #[test]
+    fn an_anthropic_pack_is_priced_at_the_one_hour_write_in_the_worst_case() {
+        let pack = 100_000;
+        let plain = plan_call_packed(&info(), 0, pack, pack, 1024, "low").unwrap();
+        let claude = plan_call_packed(&anthropic(), 0, pack, pack, 1024, "low").unwrap();
+        // The pack is written at 2x the $1/M input price, not the listed 1.25x: $1.00 extra.
+        let extra = claude.max_micros - plain.max_micros;
+        assert!((99_998..=100_002).contains(&extra), "{extra}");
+        // Even when the catalogue lists no cache write at all, 2x applies to Anthropic.
+        let mut bare = anthropic();
+        bare.cache_write = None;
+        let bare = plan_call_packed(&bare, 0, pack, pack, 1024, "low").unwrap();
+        assert_eq!(bare.max_micros, claude.max_micros);
+        // The 5-minute 1.25x listing is lower than the 1-hour price.
+        assert!(anthropic().pack_write_rate() > anthropic().cached_input_rate());
+        assert_eq!(anthropic().cache_lifetime(), Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn other_models_keep_their_price_and_a_five_minute_lifetime() {
+        let mut gemini = info();
+        gemini.id = "google/gemini-3-pro".into();
+        gemini.cache_write = Some(0.000_001_25);
+        assert_eq!(gemini.pack_write_rate(), gemini.cached_input_rate());
+        assert_eq!(gemini.cache_lifetime(), Duration::from_secs(300));
+        let mut gpt = info();
+        gpt.id = "openai/gpt-6".into();
+        assert_eq!(gpt.pack_write_rate(), gpt.prompt);
+        let a = plan_call_packed(&gemini, 0, 100_000, 100_000, 1024, "low").unwrap();
+        let b = plan_call_packed(&gpt, 0, 100_000, 100_000, 1024, "low").unwrap();
+        assert!(a.max_micros > b.max_micros, "the listed write premium still applies");
     }
 }

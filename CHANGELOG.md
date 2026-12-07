@@ -6,6 +6,16 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Money fixes
+
+- **The daily cap is shared across processes.** `spend.json` is a locked authority: each reserve and settle takes an exclusive lock on `spend.lock`, re-reads the file, applies its change and writes a process-unique temp file renamed into place, so the TUI and any number of MCP servers share one `SQUAD_DAILY_MAX_USD`. A corrupt file or an unwritable folder refuses paid work (`Refusal::Storage`) instead of resetting the day; unsettled holds stay counted after a restart; a hold from an earlier day never touches today's total. Tests run two threads, two ledgers and three processes against one file.
+- **Past midnight a long-running server works.** `spent()` and the roster apply the same date roll as `reserve`.
+- **MCP ceiling.** A run with no `max_usd` gets its quote as the ceiling (a $0 quote is a $0 ceiling, so a swap cannot pick a paid model), and without `--allow-self-confirm` the ceiling is also `min(max_usd, SQUAD_CONFIRM_USD)` for stages priced at run time.
+- **MCP worst case is a true upper bound.** The combine and Blow it up are estimated at the real output ceilings (64,000-token PRDs, a 128,000-token Ultimate PRD) instead of 16,000; `fit: "swap"` now fixes a combine or Blow it up fit problem in the estimate; the docs say "upper bound", not "exact".
+- **MCP robustness.** A receipt is checked and marked used under one lock; the active-run count is re-checked when a run is pushed; the engine session fails after ten minutes without any event, freeing its slot; a cancelled run drains the engine's last events so in-flight spend is counted.
+- **One-hour prompt cache on Anthropic.** The code pack is sent with `cache_control: {"type":"ephemeral","ttl":"1h"}` for `anthropic/` models (OpenRouter documents the 1-hour TTL for Claude only; Gemini keeps a fixed 5 minutes and has no TTL setting). The worst case prices the pack write at 2x the input price (the 1-hour premium), other models are unchanged, and the "with caching, likely" figure treats a pack as warm for an hour on Anthropic and five minutes elsewhere.
+- **A skip before dispatch costs $0.** `stream_chat_flagged` sets a flag just before the HTTP request is first polled; a writer skipped before that settles as not sent, one skipped after stays counted at its worst case.
+
 ### MCP server
 
 - **`squad mcp`: every mode for coding agents.** Stdio, or Streamable HTTP with `--http 127.0.0.1:8790 --token-file <0600 file>` (loopback only; `--allow-remote` with an HTTPS `--public-url` behind a TLS proxy). Ported from the old server's transport and money rules, rewired to this engine; its old modes (Negative Nancy, grill, forge, tournament) and OAuth and tasks were not ported.

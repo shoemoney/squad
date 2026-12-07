@@ -1939,10 +1939,12 @@ async fn skipping_a_running_writer_cancels_it_and_counts_only_what_it_spent() {
             settled.insert(i, ev);
         }
     }
-    let MemberEv::Failed { reason, .. } = &settled[&4] else {
+    let MemberEv::Failed { reason, cost } = &settled[&4] else {
         panic!("the skipped writer is not done: {:?}", settled[&4])
     };
     assert_eq!(reason, "Skipped by you.");
+    // The request was already out, so its worst case still counts (it may have been billed).
+    assert!(cost.micros > 0 && cost.unknown, "a dispatched skip still counts");
     assert_eq!(
         settled
             .values()
@@ -1984,4 +1986,62 @@ async fn the_blow_worst_case_covers_every_attack_retry_and_the_leaders_retries()
     );
     let extra = quote.extra.expect("retries are priced");
     assert!(extra.micros >= attacks * 2 + leader * 2, "{extra:?}");
+}
+
+#[tokio::test]
+async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
+    use squad::openrouter::{ChatRequest, Sent, http_client, stream_chat_flagged};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    // A server that accepts connections and never answers.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = listener.accept().await {
+            held.push(socket);
+        }
+    });
+    let server = OfflineServer::start(&ids()).await;
+    let mut cfg = config(&server, &[]);
+    cfg.base_url = format!("http://{addr}/");
+    let http = http_client().unwrap();
+    let request = ChatRequest {
+        model: "openai/gpt-6.1".into(),
+        system: None,
+        user: "hi".into(),
+        prefix: None,
+        max_tokens: 1024,
+        reasoning: None,
+        max_price: None,
+    };
+    let flag = AtomicBool::new(false);
+    // A skip that wins before the call is first polled: nothing was sent, so nothing is billed.
+    {
+        let call = stream_chat_flagged(
+            &http,
+            &cfg,
+            &request,
+            Duration::from_secs(5),
+            Some(&flag),
+            |_| {},
+        );
+        tokio::select! {
+            biased;
+            () = std::future::ready(()) => {}
+            _ = call => panic!("the call must not run"),
+        }
+    }
+    assert!(!flag.load(Ordering::SeqCst), "an unstarted skip costs nothing");
+    // A call that went out and waits for headers may be billed: the flag is set.
+    let result = stream_chat_flagged(
+        &http,
+        &cfg,
+        &request,
+        Duration::from_millis(300),
+        Some(&flag),
+        |_| {},
+    )
+    .await;
+    assert!(flag.load(Ordering::SeqCst));
+    assert!(matches!(result, Err(e) if e.sent == Sent::Unknown));
 }

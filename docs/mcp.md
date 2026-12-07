@@ -64,7 +64,7 @@ opens in `squad --open`.
 
 Prices a call without sending anything or writing anything. It returns:
 
-- `worstCaseUsd`: the complete worst case, retries included (`stages` shows writers, combine, Blow it up).
+- `worstCaseUsd`: an upper bound, not a price: the complete worst case, retries included (`stages` shows writers, combine, Blow it up). Real cost is usually far lower.
 - `withCachingLikelyUsd`: the "with caching, likely" figure, and the plain-words `notes`.
 - `pack`: files, lines, tokens, SHA-256 (code tools).
 - `fit`: whether every model's window holds the pack; if not, who is too small, the proposed swap and the
@@ -105,21 +105,26 @@ These are the rules the old server proved, applied to the new engine.
    `started: false`, and sends nothing. (A run whose worst case is $0 starts.)
 2. **A run starts only if its complete worst case is at or below `max_usd`.** The worst case covers the
    writers with their retries, the combine and Blow it up (or the debate turns, ruling and summary).
-   The combine and Blow it up cannot be priced exactly before their inputs exist, so before the run they
-   are bounded by assuming each PRD is 16,000 tokens. At run time each stage is priced again from the real
+   The combine and Blow it up cannot be priced before their inputs exist, so before the run they are bounded
+   at the output ceilings: every PRD is assumed to be the 64,000 tokens a writer may produce and the Ultimate
+   PRD the 128,000 tokens the combine may produce, so the quote is a true upper bound. With `fit: "swap"` a
+   combine or Blow it up stage whose window cannot hold that is priced with the proposed swap. At run time each stage is priced again from the real
    text, and a stage whose worst case plus what was already spent would pass `max_usd` does not start
-   (the run ends `failed`, and everything written so far is saved). A run therefore never spends more than
-   `max_usd`.
+   (the run ends `failed`, and everything written so far is saved). Without `--allow-self-confirm` the run's ceiling is also never above `SQUAD_CONFIRM_USD`. A run therefore never spends more than
+   `max_usd`. A cancelled run reads the engine's last events, so what its in-flight calls cost is counted.
 3. **Above `SQUAD_CONFIRM_USD` (default $2)** a run needs the server flag `--allow-self-confirm`.
    Without it the call fails with `NEEDS_SELF_CONFIRM` and the quote. Squad does not offer human
    approval of a receipt in the TUI over MCP: a client either may start large runs or it may not.
 4. **`SQUAD_DAILY_MAX_USD` always applies** (`DAILY_CAP`), counting everything already spent today.
-   Daily spend is kept per process: run one MCP server and let several clients share it over HTTP.
+   Daily spend lives in `spend.json` under an exclusive lock, so the TUI and every MCP server share one cap
+   (a corrupt or unwritable file refuses paid work). A run holds its whole worst case at the start and
+   returns the unused part as stages settle. Past midnight the day rolls over for `squad_roster` as well.
 5. **MCP runs never use YOLO.** The gate is `max_usd`.
 6. **`request_id`** makes a retry idempotent: the same id with the same arguments returns the same run
    (`idempotentReplay: true`) and sends nothing; the same id with other arguments is `REQUEST_ID_REUSED`.
 7. **`receipt_id`** (optional) ties a start to a quote: unknown, used, expired (15 minutes), other-argument
-   and price-rose receipts are `RECEIPT_INVALID`.
+   and price-rose receipts are `RECEIPT_INVALID`. A receipt is checked and marked used under one lock, so two
+   simultaneous starts cannot both use it.
 
 Error codes: `INVALID_ARGUMENT`, `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
 `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,

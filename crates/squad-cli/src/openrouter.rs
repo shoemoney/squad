@@ -19,6 +19,15 @@ pub fn entry_generation_timeout_ms(visible_tokens: u64) -> u64 {
 /// A call with no bytes at all (not even a keep-alive) for this long has stalled.
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(300);
 
+/// Anthropic bills a 1-hour cache write at twice the input price (5 minutes: 1.25x).
+/// Source: https://openrouter.ai/docs/guides/best-practices/prompt-caching
+pub const ANTHROPIC_1H_WRITE_MULTIPLIER: f64 = 2.0;
+
+/// Whether `cache_control` may carry `"ttl": "1h"` for this model id.
+pub fn takes_cache_ttl(model: &str) -> bool {
+    model.trim_start_matches('~').starts_with("anthropic/")
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModelInfo {
     pub id: String,
@@ -42,6 +51,31 @@ impl ModelInfo {
     /// than a plain input token, and a worst case must cover it.
     pub fn cached_input_rate(&self) -> f64 {
         self.prompt.max(self.cache_write.unwrap_or(0.0))
+    }
+    /// Whether OpenRouter takes `cache_control.ttl` for this model: Anthropic Claude (an
+    /// `anthropic/` id, or a `~anthropic/` alias). Gemini caches for a fixed five minutes with
+    /// no TTL setting; other providers cache on their own terms.
+    pub fn takes_cache_ttl(&self) -> bool {
+        takes_cache_ttl(&self.id)
+    }
+    /// The highest rate a token of the cached pack can be billed at. The pack is sent with a
+    /// one-hour TTL on Anthropic, whose 1-hour write costs 2x the input price (the listed
+    /// `input_cache_write` is the 5-minute 1.25x price), so that is the floor there.
+    pub fn pack_write_rate(&self) -> f64 {
+        let listed = self.cached_input_rate();
+        if self.takes_cache_ttl() {
+            listed.max(self.prompt * ANTHROPIC_1H_WRITE_MULTIPLIER)
+        } else {
+            listed
+        }
+    }
+    /// How long the pack stays cached after a call that wrote it.
+    pub fn cache_lifetime(&self) -> Duration {
+        if self.takes_cache_ttl() {
+            Duration::from_secs(3600)
+        } else {
+            Duration::from_secs(300)
+        }
     }
     /// What a prompt token read back from the cache costs; never more than a plain one.
     pub fn cache_read_rate(&self) -> Option<f64> {
@@ -205,10 +239,17 @@ impl ChatRequest {
         let mut messages = Vec::new();
         match (&self.prefix, &self.system) {
             (Some(prefix), system) => {
+                // Anthropic's default cache lives five minutes; a run re-reads the pack for longer
+                // than that, so ask for the one-hour cache there. Gemini has no TTL setting.
+                let control = if takes_cache_ttl(&self.model) {
+                    json!({"type": "ephemeral", "ttl": "1h"})
+                } else {
+                    json!({"type": "ephemeral"})
+                };
                 let mut parts = vec![json!({
                     "type": "text",
                     "text": prefix.as_str(),
-                    "cache_control": {"type": "ephemeral"},
+                    "cache_control": control,
                 })];
                 if let Some(system) = system {
                     parts.push(json!({"type":"text","text":system}));
@@ -436,6 +477,20 @@ pub async fn stream_chat(
     config: &Config,
     request: &ChatRequest,
     total: Duration,
+    on_delta: impl FnMut(Delta),
+) -> Result<Completion, CallError> {
+    stream_chat_flagged(http, config, request, total, None, on_delta).await
+}
+
+/// [`stream_chat`] that sets `dispatched` immediately before the HTTP request is first polled.
+/// A call dropped while the flag is still false never opened a connection, so it cost nothing;
+/// once it is set the request may be billable, and response headers are never the boundary.
+pub async fn stream_chat_flagged(
+    http: &reqwest::Client,
+    config: &Config,
+    request: &ChatRequest,
+    total: Duration,
+    dispatched: Option<&std::sync::atomic::AtomicBool>,
     mut on_delta: impl FnMut(Delta),
 ) -> Result<Completion, CallError> {
     let started = tokio::time::Instant::now();
@@ -445,6 +500,12 @@ pub async fn stream_chat(
         .header(reqwest::header::AUTHORIZATION, auth)
         .json(&request.body())
         .send();
+    let send = async {
+        if let Some(flag) = dispatched {
+            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        send.await
+    };
     let response = match tokio::time::timeout(total, send).await {
         Err(_) => {
             return Err(CallError::new(
@@ -647,5 +708,42 @@ mod tests {
         let code = effective_code(error_code(&e), &e);
         assert_eq!(code, Some(400));
         assert!(crate::engine::retry_cannot_help(code));
+    }
+
+    fn packed(model: &str) -> ChatRequest {
+        ChatRequest {
+            model: model.into(),
+            system: Some("sys".into()),
+            user: "u".into(),
+            prefix: Some(std::sync::Arc::new("PACK".into())),
+            max_tokens: 1024,
+            reasoning: None,
+            max_price: None,
+        }
+    }
+
+    #[test]
+    fn the_pack_asks_for_a_one_hour_cache_on_anthropic_only() {
+        for model in ["anthropic/claude-opus-5", "~anthropic/claude-opus-latest"] {
+            let body = packed(model).body();
+            let control = &body["messages"][0]["content"][0]["cache_control"];
+            assert_eq!(control, &json!({"type": "ephemeral", "ttl": "1h"}), "{model}");
+        }
+        for model in [
+            "google/gemini-3-pro",
+            "~google/gemini-pro-latest",
+            "openai/gpt-6.1",
+            "x-ai/grok-5",
+            "deepseek/deepseek-v4",
+            "~v/m-latest",
+        ] {
+            let body = packed(model).body();
+            let control = &body["messages"][0]["content"][0]["cache_control"];
+            assert_eq!(control, &json!({"type": "ephemeral"}), "{model} has no ttl");
+        }
+        // No pack, no cache marker at all.
+        let mut plain = packed("anthropic/claude-opus-5");
+        plain.prefix = None;
+        assert!(!plain.body().to_string().contains("cache_control"));
     }
 }

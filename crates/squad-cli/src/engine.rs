@@ -76,7 +76,9 @@ pub enum Cmd {
     /// Bound what the stages after the writers would cost (the combine, and with `blow` the
     /// attack and ruling), from PRDs of an assumed worst-case length. Sends nothing to a model,
     /// leaves the pending quote alone and answers with [`Ev::Estimate`]. For the MCP server.
-    Estimate { blow: bool },
+    /// With `swap`, a combine or blow stage whose window cannot hold the PRDs is re-priced with
+    /// the proposed model swap (applied for the rest of the session), not reported as a failure.
+    Estimate { blow: bool, swap: bool },
 }
 
 /// What a code mode needs to start: which mode, which repository, and the feature text.
@@ -161,8 +163,6 @@ pub(crate) struct CodeCtx {
 
 /// Tokens a code-mode call must keep free for its answer.
 const FIT_OUTPUT_TOKENS: u64 = 32_000;
-/// How long a provider keeps a cached prompt (Anthropic's ephemeral cache; others differ).
-const CACHE_WARM: Duration = Duration::from_secs(300);
 
 /// An earlier run, loaded from its folder.
 #[derive(Debug)]
@@ -303,6 +303,8 @@ pub enum Ev {
     Estimate {
         combine: Micros,
         blow: Micros,
+        /// Model swaps applied to make the later stages fit (`from`, `to`).
+        swapped: Vec<(String, String)>,
     },
 }
 
@@ -379,8 +381,9 @@ struct PendingCombine {
     sources: Vec<String>,
 }
 
-/// How long a PRD is assumed to be when the later stages are bounded before it exists.
-const ESTIMATE_PRD_TOKENS: usize = 16_000;
+/// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
+/// a writer is allowed to produce, so the estimate is a true upper bound.
+const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;
 /// Output ceiling for the combine: the leader writes analysis, master PRD and audit in one answer.
 const COMBINE_MAX_OUTPUT_TOKENS: u64 = 128_000;
 struct PendingBlow {
@@ -634,10 +637,10 @@ pub fn spawn_tuned(
                                 }
                             }
                         }
-                        Cmd::Estimate { blow: with_blow } => {
-                            match shared.estimate_rest(&idea, with_blow).await {
-                                Ok((combine, blow)) => {
-                                    let _ = shared.tx.send(Ev::Estimate { combine, blow });
+                        Cmd::Estimate { blow: with_blow, swap } => {
+                            match shared.estimate_rest(&idea, with_blow, swap).await {
+                                Ok((combine, blow, swapped)) => {
+                                    let _ = shared.tx.send(Ev::Estimate { combine, blow, swapped });
                                 }
                                 Err(message) => {
                                     let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
@@ -1122,10 +1125,11 @@ impl Shared {
         let mut saved = 0.0_f64;
         for (info, _) in calls {
             let hot = seen.contains(&info.id.as_str())
-                || warm.get(&info.id).is_some_and(|t| t.elapsed() < CACHE_WARM);
+                || warm.get(&info.id)
+                    .is_some_and(|t| t.elapsed() < info.cache_lifetime());
             seen.push(&info.id);
             if let (true, Some(read)) = (hot, info.cache_read_rate()) {
-                saved += ctx.pack.tokens as f64 * (info.cached_input_rate() - read);
+                saved += ctx.pack.tokens as f64 * (info.pack_write_rate() - read);
             }
         }
         let saved = money::usd_up(saved).min(base);
@@ -1482,17 +1486,21 @@ impl Shared {
         }
     }
 
-    async fn call(
+    /// One call. With `dispatched`, the flag is set just before the HTTP request is first polled.
+    async fn call_flagged(
         &self,
         plan: &CallPlan,
         system: Option<String>,
         user: String,
+        dispatched: Option<&std::sync::atomic::AtomicBool>,
         on_delta: impl FnMut(Delta),
     ) -> Result<Completion, CallError> {
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
-        let result =
-            openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await;
+        let result = openrouter::stream_chat_flagged(
+            &self.http, &self.cfg, &request, total, dispatched, on_delta,
+        )
+        .await;
         if plan.prefix.is_some()
             && result.is_ok()
             && let Ok(mut warm) = self.warm.lock()
@@ -1610,13 +1618,25 @@ impl Shared {
                     errors.push(SKIPPED.to_owned());
                     return Chain::failed(errors, cost);
                 }
-                let call = self.call(&step.plan, system.clone(), user.clone(), &mut on_delta);
+                let dispatched = std::sync::atomic::AtomicBool::new(false);
+                let call = self.call_flagged(
+                    &step.plan,
+                    system.clone(),
+                    user.clone(),
+                    Some(&dispatched),
+                    &mut on_delta,
+                );
                 let result = match skip.as_mut() {
                     Some(rx) => tokio::select! {
                         r = call => r,
                         () = skipped(rx) => Err(CallError {
                             message: SKIPPED.to_owned(),
-                            sent: Sent::Unknown,
+                            // Never polled: nothing left the machine, so it costs nothing.
+                            sent: if dispatched.load(std::sync::atomic::Ordering::SeqCst) {
+                                Sent::Unknown
+                            } else {
+                                Sent::No
+                            },
                             usage: None,
                             status: None,
                             retry_after: None,
@@ -1934,7 +1954,12 @@ impl Shared {
     /// An upper bound for the stages after the writers, before any PRD exists: each writer's
     /// PRD is assumed to be [`ESTIMATE_PRD_TOKENS`] long, and so is the Ultimate PRD. Nothing is
     /// sent, and no pending quote changes. A real stage is priced again from the real text.
-    async fn estimate_rest(&self, idea: &str, with_blow: bool) -> Result<(Micros, Micros), String> {
+    async fn estimate_rest(
+        &self,
+        idea: &str,
+        with_blow: bool,
+        swap: bool,
+    ) -> Result<(Micros, Micros, Vec<(String, String)>), String> {
         let text = "x".repeat(ESTIMATE_PRD_TOKENS * 3);
         let finished: Vec<(String, String)> = self
             .cfg
@@ -1949,13 +1974,53 @@ impl Shared {
                 report.needed
             ),
         };
-        let (combine, _) = self.quote_combine(idea, finished).await.map_err(says)?;
-        let blow = if with_blow {
-            self.quote_blow(idea, &text).await.map_err(says)?.0.total()
-        } else {
-            0
-        };
-        Ok((combine.total(), blow))
+        let mut swapped: Vec<(String, String)> = Vec::new();
+        let mut combine = None;
+        for _ in 0..3 {
+            match self.quote_combine(idea, finished.clone()).await {
+                Ok((q, _)) => {
+                    combine = Some(q.total());
+                    break;
+                }
+                Err(QuoteErr::Fit(report)) if swap && !report.swap_to.is_empty() => {
+                    swapped.extend(report.swap_to.clone());
+                    if !self.apply_swaps() {
+                        return Err(says(QuoteErr::Fit(report)));
+                    }
+                }
+                Err(e) => return Err(says(e)),
+            }
+        }
+        let combine = combine.ok_or_else(|| {
+            "A model's context window cannot hold the later stages even after swapping.".to_owned()
+        })?;
+        let mut blow = 0;
+        if with_blow {
+            // The Ultimate PRD can be as long as the combine's whole output.
+            let ultimate = "x".repeat(COMBINE_MAX_OUTPUT_TOKENS as usize * 3);
+            for _ in 0..3 {
+                match self.quote_blow(idea, &ultimate).await {
+                    Ok((q, _, _)) => {
+                        blow = q.total();
+                        break;
+                    }
+                    Err(QuoteErr::Fit(report)) if swap && !report.swap_to.is_empty() => {
+                        swapped.extend(report.swap_to.clone());
+                        if !self.apply_swaps() {
+                            return Err(says(QuoteErr::Fit(report)));
+                        }
+                    }
+                    Err(e) => return Err(says(e)),
+                }
+            }
+            if blow == 0 {
+                return Err(
+                    "A model's context window cannot hold the later stages even after swapping."
+                        .to_owned(),
+                );
+            }
+        }
+        Ok((combine, blow, swapped))
     }
 
     async fn quote_combine(

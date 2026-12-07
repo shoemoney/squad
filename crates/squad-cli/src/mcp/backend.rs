@@ -681,14 +681,21 @@ impl Backend {
                 _ => {}
             }
         };
-        s.send(Cmd::Estimate { blow: req.blow() });
-        let (combine, blow) = loop {
+        s.send(Cmd::Estimate {
+            blow: req.blow(),
+            swap: req.fit() == FitChoice::Swap,
+        });
+        let (combine, blow, later_swaps) = loop {
             match s
                 .next()
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
-                Ev::Estimate { combine, blow } => break (combine, blow),
+                Ev::Estimate {
+                    combine,
+                    blow,
+                    swapped,
+                } => break (combine, blow, swapped),
                 Ev::Failed { message, .. } => {
                     return Err(McpError::new(
                         "PRICING_FAILED",
@@ -711,7 +718,7 @@ impl Backend {
                 "writers": Self::quote_lines(&writers),
                 "combineWorstCaseUsd": usd(combine),
                 "blowItUpWorstCaseUsd": usd(blow),
-                "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed up to 16,000 tokens); each is priced again from the real text and a stage that would pass max_usd does not start.",
+                "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
             },
             "notes": notes,
             "pack": pack.as_ref().map(Self::pack_json),
@@ -719,7 +726,8 @@ impl Backend {
             "skippedWriters": skipped.iter().map(|(n, r)| json!({"nick": n, "reason": r})).collect::<Vec<_>>(),
             "blowItUp": req.blow(),
             "fit": match applied {
-                Some(how) => json!({"ok": true, "applied": how, "swaps": swaps.iter().map(|(f, t)| json!({"from": f, "to": t})).collect::<Vec<_>>()}),
+                Some(how) => json!({"ok": true, "applied": how, "swaps": swaps.iter().chain(&later_swaps).map(|(f, t)| json!({"from": f, "to": t})).collect::<Vec<_>>()}),
+                None if !later_swaps.is_empty() => json!({"ok": true, "applied": "swap", "swaps": later_swaps.iter().map(|(f, t)| json!({"from": f, "to": t})).collect::<Vec<_>>()}),
                 None => json!({"ok": true, "applied": null}),
             },
         });
@@ -900,6 +908,57 @@ impl Backend {
         id
     }
 
+    fn too_many() -> McpError {
+        McpError::new(
+            "TOO_MANY_RUNS",
+            format!(
+                "{MAX_ACTIVE_RUNS} runs are already in progress. Wait for one to end or cancel one."
+            ),
+        )
+    }
+
+    fn check_slots(&self) -> Result<(), McpError> {
+        let active = lock(&self.runs).iter().filter(|r| !r.is_terminal()).count();
+        if active >= MAX_ACTIVE_RUNS {
+            return Err(Self::too_many());
+        }
+        Ok(())
+    }
+
+    /// Validate and mark a receipt used under one lock.
+    fn take_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
+        let mut receipts = lock(&self.receipts);
+        let bad = |why: &str| {
+            McpError::new(
+                "RECEIPT_INVALID",
+                format!("receipt_id {id}: {why}. Ask squad_quote for a new one."),
+            )
+        };
+        let r = receipts.get_mut(id).ok_or_else(|| bad("unknown or expired"))?;
+        if r.used {
+            return Err(bad("already used"));
+        }
+        if r.made.elapsed() >= RECEIPT_TTL {
+            return Err(bad("expired"));
+        }
+        if r.fingerprint != req.fingerprint() {
+            return Err(bad("it was issued for different arguments"));
+        }
+        if worst > r.worst {
+            return Err(bad("the price rose since the quote"));
+        }
+        r.used = true;
+        Ok(())
+    }
+
+    fn untake_receipt(&self, id: Option<&str>) {
+        if let Some(id) = id
+            && let Some(r) = lock(&self.receipts).get_mut(id)
+        {
+            r.used = false;
+        }
+    }
+
     fn check_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
         let receipts = lock(&self.receipts);
         let bad = |why: &str| {
@@ -1018,15 +1077,7 @@ impl Backend {
             }
             Err(e) => return Err(e),
         };
-        let active = lock(&self.runs).iter().filter(|r| !r.is_terminal()).count();
-        if active >= MAX_ACTIVE_RUNS {
-            return Err(McpError::new(
-                "TOO_MANY_RUNS",
-                format!(
-                    "{MAX_ACTIVE_RUNS} runs are already in progress. Wait for one to end or cancel one."
-                ),
-            ));
-        }
+        self.check_slots()?;
         let priced = match self.price(&req).await? {
             Err(view) => {
                 return Err(McpError::new(
@@ -1059,12 +1110,18 @@ impl Backend {
             let code: &'static str = code;
             return Err(McpError::new(code, message.clone()).with(json!({"quote": view})));
         }
-        if let Some(id) = &req.receipt_id
-            && let Some(r) = lock(&self.receipts).get_mut(id)
-        {
-            r.used = true;
+        // Check and mark the receipt under one lock, so two starts cannot both use it.
+        if let Some(id) = &req.receipt_id {
+            self.take_receipt(id, &req, worst)?;
         }
-        let max_micros = req.max_usd.map(money::usd_up);
+        // The run's ceiling: max_usd, else the quote itself (never none), and without
+        // --allow-self-confirm never above SQUAD_CONFIRM_USD, which stages priced at run time
+        // must also respect.
+        let mut ceiling = req.max_usd.map_or(worst, money::usd_up);
+        if !self.opts.allow_self_confirm {
+            ceiling = ceiling.min(money::usd_up(self.opts.confirm_usd));
+        }
+        let max_micros = Some(ceiling);
         let run_id = format!("run-{}", hex(6));
         let lanes: Vec<Lane> = match &req.spec {
             Spec::Debate { .. } => Vec::new(),
@@ -1080,7 +1137,17 @@ impl Backend {
                 .collect(),
         };
         let handle = RunHandle::new(run_id.clone(), tool.name(), max_micros, worst, lanes);
-        lock(&self.runs).push(handle.clone());
+        {
+            // Count and push under one lock: the early check is only a quick refusal.
+            let mut runs = lock(&self.runs);
+            let active = runs.iter().filter(|r| !r.is_terminal()).count();
+            if active >= MAX_ACTIVE_RUNS {
+                drop(runs);
+                self.untake_receipt(req.receipt_id.as_deref());
+                return Err(Self::too_many());
+            }
+            runs.push(handle.clone());
+        }
         handle.note(
             "started",
             format!("Run started; worst case {}.", money::fmt_usd(worst)),

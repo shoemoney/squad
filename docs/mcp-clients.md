@@ -137,7 +137,8 @@ non-loopback address needs `--allow-remote` and an HTTPS `--public-url`.
 
 Ask the agent to call `squad_roster`, then `squad_quote` with
 `{"tool": "squad_plan_idea", "args": {"idea": "A habit tracker"}}`. Neither spends anything. To run it for
-real, pass the quote's `worstCaseUsd` (rounded up) as `max_usd`.
+real, pass the quote's `worstCaseUsd` (rounded up) as `max_usd`. That figure is an upper bound (every PRD at its
+64,000-token ceiling, the combine at 128,000), not a price; the real cost is usually much lower.
 
 Or by hand over stdio (one JSON object per line):
 
