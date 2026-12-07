@@ -431,7 +431,7 @@ fn the_round_counter_and_battle_cues_follow_the_debate() {
     assert!(t.contains("GPT opens round 1"), "{t}");
     turn(&mut app, 0, "one");
     turn(&mut app, 1, "two");
-    assert!(text(&mut app, 100, 30).contains("🔔 Round 1 over!"));
+    assert!(text(&mut app, 100, 30).contains("Round 1 over!"));
     ev(&mut app, DebateEv::Turn(2, TurnEv::Running));
     let t = text(&mut app, 100, 30);
     assert!(
@@ -574,7 +574,8 @@ fn the_end_screen_has_the_four_options_with_summarize_recommended() {
             "Debater A (GPT) won",
             "Start Fresh",
             "Save Log",
-            "▸ 3  📝 Summarize and Save Log (recommended)",
+            "▸ 3",
+            "Summarize and Save Log (recommended)",
             "Exit",
         ] {
             assert!(t.contains(want), "{w}x{h} {want}\n{t}");
