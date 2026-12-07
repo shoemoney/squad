@@ -5,10 +5,10 @@ use squad::{
     app::{App, Look, Msg, Screen},
     codepack::PackOptions,
     config::Member,
-    engine::{Cmd, Ev, FitReport, FitRow, Kind},
+    engine::{Cmd, Ev, FitReport, FitRow, Kind, MemberEv},
     files::{self, CodeInfo, RunCosts},
     modes::Mode,
-    money::{Quote, QuoteLine},
+    money::{Cost, Quote, QuoteLine},
 };
 use squad_ui::{
     fx::{ColorTier, FxLevel, ThemeMode},
@@ -1160,4 +1160,38 @@ fn the_handoff_prompt_names_the_same_file_the_finale_shows_as_the_final_plan() {
     );
     assert!(!saved[0].contains("demo-code-run.prd.md"), "{}", saved[0]);
     assert!(saved[0].contains("Work only inside `/work/demo`"), "{}", saved[0]);
+}
+
+#[test]
+fn a_writer_skipped_before_any_call_does_not_claim_every_attempt_was_tried() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    to_price(&mut app);
+    app.update(price_quote("Six PRDs", &["gemini"]));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Failed {
+            reason: "x/y is not in OpenRouter's model list, so its price is unknown and no call was made.".into(),
+            cost: Cost::default(),
+        },
+    )));
+    app.update(Msg::Engine(Ev::Member(
+        1,
+        MemberEv::Failed {
+            reason: "HTTP 500 after 3 attempts".into(),
+            cost: Cost::default(),
+        },
+    )));
+    for (w, h) in SIZES {
+        app.tab = 0;
+        let skipped = screen(&mut app, w, h);
+        assert!(skipped.contains("Skipped before any call"), "{w}x{h}\n{skipped}");
+        assert!(skipped.contains("Nothing was sent"), "{skipped}");
+        assert!(!skipped.contains("Every attempt and fallback"), "{skipped}");
+        app.tab = 1;
+        let failed = screen(&mut app, w, h);
+        assert!(failed.contains("Every attempt and fallback was tried first"), "{failed}");
+    }
 }
