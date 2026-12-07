@@ -848,29 +848,41 @@ mod tests {
             "top_provider": {"max_completion_tokens": 128_000},
             "pricing": pricing,
         }]});
-        crate::openrouter::parse_catalog(&listing).0.remove(id).unwrap()
+        crate::openrouter::parse_catalog(&listing)
+            .0
+            .remove(id)
+            .unwrap()
     }
     fn haiku() -> ModelInfo {
-        catalog_entry("~anthropic/claude-haiku-latest", serde_json::json!({
+        catalog_entry(
+            "~anthropic/claude-haiku-latest",
+            serde_json::json!({
             "prompt":"0.0000001","completion":"0.0000005","input_cache_read":"0.00000001",
             "input_cache_write":"0.000000125","input_cache_write_1h":"0.0000002",
             "overrides":[{"min_prompt_tokens":100000,"prompt":"0.0000005","completion":"0.0000025",
                 "input_cache_read":"0.00000005","input_cache_write":"0.000000625",
-                "input_cache_write_1h":"0.000001"}]}))
+                "input_cache_write_1h":"0.000001"}]}),
+        )
     }
     fn gpt_sol() -> ModelInfo {
-        catalog_entry("~openai/gpt-sol-latest", serde_json::json!({
+        catalog_entry(
+            "~openai/gpt-sol-latest",
+            serde_json::json!({
             "prompt":"0.000002","completion":"0.00001","input_cache_read":"0.0000001",
             "input_cache_write":"0.0000025",
             "overrides":[{"min_prompt_tokens":272000,"prompt":"0.000004","completion":"0.000015",
-                "input_cache_read":"0.0000002","input_cache_write":"0.000005"}]}))
+                "input_cache_read":"0.0000002","input_cache_write":"0.000005"}]}),
+        )
     }
     fn grok() -> ModelInfo {
-        catalog_entry("~x-ai/grok-latest", serde_json::json!({
+        catalog_entry(
+            "~x-ai/grok-latest",
+            serde_json::json!({
             "prompt":"0.000002","completion":"0.000006","input_cache_read":"0.0000005",
             "input_cache_write":"0",
             "overrides":[{"min_prompt_tokens":200000,"prompt":"0.000004","completion":"0.000012",
-                "input_cache_read":"0.000001","input_cache_write":"0"}]}))
+                "input_cache_read":"0.000001","input_cache_write":"0"}]}),
+        )
     }
 
     #[test]
@@ -918,7 +930,10 @@ mod tests {
         assert_eq!(r.cache_write, Some(0.0));
         assert_eq!(r.pack_write_rate(), 4e-6);
         let plan = plan_call_packed(&grok(), 0, 500_000, 500_000, 10_000, "low").unwrap();
-        assert_eq!(plan.max_micros, usd_up(500_064.0 * 4e-6 + 10_000.0 * 1.2e-5));
+        assert_eq!(
+            plan.max_micros,
+            usd_up(500_064.0 * 4e-6 + 10_000.0 * 1.2e-5)
+        );
     }
 
     #[test]
