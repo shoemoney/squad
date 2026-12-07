@@ -1834,43 +1834,45 @@ fn the_judging_cue_is_not_painted_in_a_debaters_colour() {
     assert!(found, "the deliberating cue is on screen");
 }
 
-/// The debate screen with every effect running, at every size: no panic, and the screen's
-/// outer ring is never overwritten by an effect.
+/// The debate screen with every effect running, at every size: no panic, and no effect writes
+/// on the outer ring (compared with the same screen at the same clock under Lite, which has no
+/// particles).
 #[test]
 fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
-    for stage in ["judging", "ruling"] {
+    let build = |level: FxLevel, ruling: bool| {
+        let (mut app, rx) = debate_app(level);
+        to_live(&mut app);
+        for i in 0..6 {
+            turn(&mut app, i, &format!("argument {i}"));
+        }
+        ev(&mut app, DebateEv::Judge(TurnEv::Running));
+        if ruling {
+            ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+            app.set_clock(Duration::from_secs(10));
+            ev(&mut app, DebateEv::Finished);
+        }
+        (app, rx)
+    };
+    for ruling in [false, true] {
+        let (mut full, _r1) = build(FxLevel::Full, ruling);
+        let (mut lite, _r2) = build(FxLevel::Lite, ruling);
         for w in 10..=60u16 {
             for h in 5..=30u16 {
-                let (mut app, _rx) = debate_app(FxLevel::Full);
-                to_live(&mut app);
-                for i in 0..6 {
-                    turn(&mut app, i, &format!("argument {i}"));
-                }
-                ev(&mut app, DebateEv::Judge(TurnEv::Running));
-                if stage == "ruling" {
-                    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
-                    app.set_clock(Duration::from_secs(10));
-                    ev(&mut app, DebateEv::Finished);
-                }
                 let area = Rect::new(0, 0, w, h);
-                let mut quiet = Buffer::empty(area);
-                app.set_clock(Duration::from_secs(5000));
-                app.render(area, &mut quiet);
                 for ms in [10_000u64, 10_400, 11_500, 12_300, 13_100] {
-                    app.set_clock(Duration::from_millis(ms));
-                    let mut buf = Buffer::empty(area);
-                    app.render(area, &mut buf);
+                    let (mut a, mut b) = (Buffer::empty(area), Buffer::empty(area));
+                    full.set_clock(Duration::from_millis(ms));
+                    lite.set_clock(Duration::from_millis(ms));
+                    full.render(area, &mut a);
+                    lite.render(area, &mut b);
                     for y in 0..h {
                         for x in 0..w {
                             if x == 0 || y == 0 || x == w - 1 || y == h - 1 {
-                                let (a, b) = (buf[(x, y)].symbol(), quiet[(x, y)].symbol());
-                                // The clock moved, so only a bare border cell compared with
-                                // a drawn effect glyph counts as a clash.
-                                if a != b && matches!(a, "*" | "+" | "." | "'" | "`") {
-                                    panic!(
-                                        "{stage} {w}x{h} at {ms} ms drew {a:?} (quiet {b:?}) on the border ({x},{y})"
-                                    );
-                                }
+                                assert_eq!(
+                                    a[(x, y)].symbol(),
+                                    b[(x, y)].symbol(),
+                                    "ruling={ruling} {w}x{h} at {ms} ms: an effect wrote the ring at ({x},{y})"
+                                );
                             }
                         }
                     }
