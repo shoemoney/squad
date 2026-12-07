@@ -1743,6 +1743,20 @@ impl App {
                             self.screen = Screen::Menu;
                         }
                         debate::Out::Quit => self.quit = true,
+                        debate::Out::Saved => {
+                            self.debate = None;
+                            self.picker = start::Picker::open(&self.base);
+                            self.screen = Screen::Saved;
+                        }
+                        debate::Out::Yolo => {
+                            self.toggle_yolo();
+                            if let Some(debate) = &mut self.debate {
+                                debate.set_yolo(self.yolo);
+                            }
+                        }
+                        debate::Out::Again(question) => {
+                            self.open_debate(true, Some(&question));
+                        }
                     }
                 }
             }
@@ -2029,15 +2043,46 @@ impl App {
         self.base = base;
     }
 
+    /// Opens the debate screens: the quick path (defaults, then the question box) or the pickers.
+    fn open_debate(&mut self, quick: bool, question: Option<&str>) {
+        let defaults = debate::rules::Defaults::from_env(&self.base);
+        let mut debate = Debate::open(
+            self.cmd.clone(),
+            self.base.clone(),
+            self.yolo,
+            defaults,
+            quick,
+        );
+        debate.still = Debate::motion(&self.look) == Motion::Still;
+        if let Some(q) = question {
+            debate.set_question(q);
+        }
+        self.debate = Some(debate);
+        self.screen = Screen::Debate;
+    }
+
     fn start_act(&mut self, act: start::Act) {
         match act {
             start::Act::None => {}
             start::Act::Plan => self.screen = Screen::Idea,
-            start::Act::Debate => {
-                let mut debate = Debate::open(self.cmd.clone(), self.base.clone(), self.yolo);
-                debate.still = Debate::motion(&self.look) == Motion::Still;
-                self.debate = Some(debate);
-                self.screen = Screen::Debate;
+            start::Act::QuickDebate => self.open_debate(true, None),
+            start::Act::Debate => self.open_debate(false, None),
+            start::Act::OpenDebate(dir) => {
+                let defaults = debate::rules::Defaults::from_env(&self.base);
+                match Debate::open_saved(
+                    self.cmd.clone(),
+                    self.base.clone(),
+                    self.yolo,
+                    defaults,
+                    dir,
+                ) {
+                    Ok(mut debate) => {
+                        debate.still = Debate::motion(&self.look) == Motion::Still;
+                        self.debate = Some(debate);
+                        self.screen = Screen::Debate;
+                    }
+                    Err(message) => self.picker.fail(message),
+                }
             }
             start::Act::Saved => {
                 self.picker = start::Picker::open(&self.base);

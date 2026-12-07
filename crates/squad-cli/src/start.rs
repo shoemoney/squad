@@ -17,19 +17,25 @@ use std::path::{Path, PathBuf};
 pub enum Act {
     None,
     Plan,
+    /// Start Debate: straight to the question box with the default models.
+    QuickDebate,
+    /// Custom debate: pick the models and the rounds first.
     Debate,
     Saved,
     Quit,
     Back,
     Open(PathBuf),
+    /// A folder under `./squad-debates/`.
+    OpenDebate(PathBuf),
 }
 
 pub const PLAN_LABEL: &str = "💡 Plan My Idea (recommended)";
-pub const DEBATE_LABEL: &str = "🥊 Model Debate";
+pub const QUICK_LABEL: &str = "🥊 Start Debate";
+pub const DEBATE_LABEL: &str = "🔧 Custom debate";
 const SAVED_LABEL: &str = "📂 Open a saved plan";
 const QUIT_LABEL: &str = "🚪 Quit";
 
-/// The four start options.
+/// The five start options.
 #[derive(Debug, Default)]
 pub struct Menu {
     pub selected: usize,
@@ -39,21 +45,28 @@ impl Menu {
     pub fn key(&mut self, key: KeyEvent) -> Act {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = (self.selected + 3) % 4;
+                self.selected = (self.selected + 4) % 5;
                 Act::None
             }
             KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
-                self.selected = (self.selected + 1) % 4;
+                self.selected = (self.selected + 1) % 5;
                 Act::None
             }
             KeyCode::Char('1') => Act::Plan,
-            KeyCode::Char('2') => Act::Debate,
-            KeyCode::Char('3') => Act::Saved,
-            KeyCode::Char('4') | KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
-            KeyCode::Enter => [Act::Plan, Act::Debate, Act::Saved, Act::Quit]
-                .into_iter()
-                .nth(self.selected)
-                .unwrap_or(Act::None),
+            KeyCode::Char('2') => Act::QuickDebate,
+            KeyCode::Char('3') => Act::Debate,
+            KeyCode::Char('4') => Act::Saved,
+            KeyCode::Char('5') | KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
+            KeyCode::Enter => [
+                Act::Plan,
+                Act::QuickDebate,
+                Act::Debate,
+                Act::Saved,
+                Act::Quit,
+            ]
+            .into_iter()
+            .nth(self.selected)
+            .unwrap_or(Act::None),
             _ => Act::None,
         }
     }
@@ -68,6 +81,10 @@ pub struct RunRow {
     pub writers: usize,
     pub ultimate: bool,
     pub v2: bool,
+    /// A saved debate (`./squad-debates/`), not a plan.
+    pub debate: bool,
+    /// For a debate: whether its summary file exists.
+    pub summary: bool,
 }
 
 impl RunRow {
@@ -77,6 +94,13 @@ impl RunRow {
             .to_string()
     }
     fn summary(&self) -> String {
+        if self.debate {
+            return format!(
+                "{}  debate  summary {}",
+                self.date(),
+                if self.summary { "yes" } else { "no" }
+            );
+        }
         let yes = |b: bool| if b { "yes" } else { "no" };
         format!(
             "{}  {} writer PRDs  Ultimate {}  v2 {}",
@@ -120,11 +144,47 @@ pub fn scan(base: &Path) -> Vec<RunRow> {
                 writers,
                 ultimate,
                 v2,
+                debate: false,
+                summary: false,
             })
         })
         .collect();
+    rows.extend(scan_debates(base));
     rows.sort_by(|a, b| b.modified.cmp(&a.modified).then(a.name.cmp(&b.name)));
     rows
+}
+
+/// Debate folders under `base/squad-debates`: each holds a `…-debate-log.md`.
+fn scan_debates(base: &Path) -> Vec<RunRow> {
+    let Ok(read) = std::fs::read_dir(base.join("squad-debates")) else {
+        return Vec::new();
+    };
+    read.flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| {
+            let name = e.file_name().to_str()?.to_owned();
+            let (mut log, mut summary) = (false, false);
+            let mut newest = e.metadata().ok()?.modified().ok()?;
+            for f in std::fs::read_dir(e.path()).ok()?.flatten() {
+                let file = f.file_name().to_string_lossy().into_owned();
+                if let Some(t) = f.metadata().ok().and_then(|m| m.modified().ok()) {
+                    newest = newest.max(t);
+                }
+                log |= file.ends_with("-debate-log.md");
+                summary |= file.ends_with("-debate-summary.md");
+            }
+            log.then(|| RunRow {
+                name,
+                path: e.path(),
+                modified: newest,
+                writers: 0,
+                ultimate: false,
+                v2: false,
+                debate: true,
+                summary,
+            })
+        })
+        .collect()
 }
 
 /// The saved-plan picker with type-ahead filtering.
@@ -185,6 +245,7 @@ impl Picker {
                 Act::None
             }
             KeyCode::Enter => match self.shown().get(self.selected) {
+                Some(row) if row.debate => Act::OpenDebate(row.path.clone()),
                 Some(row) => Act::Open(row.path.clone()),
                 None => Act::None,
             },
@@ -247,7 +308,7 @@ pub(crate) fn draw_options(
 pub const MENU_HINTS: &[(&str, &str)] = &[
     ("↑/↓", "Move"),
     ("Enter", "Choose"),
-    ("1-4", "Jump"),
+    ("1-5", "Jump"),
     ("Esc", "Quit"),
 ];
 pub const PICKER_HINTS: &[(&str, &str)] = &[
@@ -272,7 +333,7 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
         body,
         buf,
         y + 2,
-        &[PLAN_LABEL, DEBATE_LABEL, SAVED_LABEL, QUIT_LABEL],
+        &[PLAN_LABEL, QUICK_LABEL, DEBATE_LABEL, SAVED_LABEL, QUIT_LABEL],
         menu.selected,
     )
 }
@@ -287,7 +348,7 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
     let mut y = y;
     if picker.is_empty() {
         centered(
-            "No saved plans yet in ./squad-prds/.",
+            "No saved plans or debates yet in ./squad-prds/ or ./squad-debates/.",
             theme.chrome(),
             y,
             buf,
@@ -303,7 +364,7 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         );
         return;
     }
-    centered("Open a saved plan", theme.chrome(), y, buf);
+    centered("Open a saved plan or debate", theme.chrome(), y, buf);
     y += 1;
     let filter = if picker.filter.is_empty() {
         Line::styled("Type to filter by name", theme.quiet_chrome())
@@ -325,7 +386,7 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
     if shown.is_empty() {
         centered(
             &format!(
-                "No saved plan matches “{}”. Backspace to widen it.",
+                "No saved plan or debate matches “{}”. Backspace to widen it.",
                 picker.filter
             ),
             theme.quiet_chrome(),
@@ -341,11 +402,16 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         let chosen = i == picker.selected;
         let summary = row.summary();
         let name_room = usize::from(width).saturating_sub(display_width(&summary) + 5);
-        let name: String = row.name.chars().take(name_room.max(8)).collect();
+        let shown_name = if row.debate {
+            format!("🥊 {}", row.name)
+        } else {
+            row.name.clone()
+        };
+        let name: String = shown_name.chars().take(name_room.max(8).saturating_sub(usize::from(row.debate))).collect();
+        let pad = " ".repeat(name_room.max(8).saturating_sub(display_width(&name)));
         let text = format!(
-            " {} {name:<w$}  {summary} ",
+            " {} {name}{pad}  {summary} ",
             if chosen { "▸" } else { " " },
-            w = name_room.max(8)
         );
         let style = if chosen {
             theme

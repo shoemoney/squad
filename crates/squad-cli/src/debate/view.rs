@@ -45,6 +45,33 @@ pub fn draw(d: &mut Debate, look: &Look, area: Rect, buf: &mut Buffer) {
         Phase::Ruling => ruling(d, look, motion, area, buf),
         Phase::End => end(d, &theme, area, buf),
         Phase::Summarizing => summarizing(d, &theme, area, buf),
+        Phase::Saved => super::saved::draw(d, &theme, area, buf),
+    }
+}
+
+/// Greedy word wrap by display width.
+fn wrap_words(line: &str, width: usize) -> Vec<String> {
+    let mut out = vec![String::new()];
+    for word in line.split_whitespace() {
+        let cur = out.last_mut().expect("one row");
+        if !cur.is_empty() && text::display_width(cur) + 1 + text::display_width(word) > width {
+            out.push(word.to_owned());
+        } else {
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(word);
+        }
+    }
+    out
+}
+
+/// The frame title, with the YOLO state beside it so it is never hidden.
+pub(super) fn title(d: &Debate, base: &str) -> String {
+    if d.yolo {
+        format!("{base} · 🎲 YOLO on")
+    } else {
+        base.to_owned()
     }
 }
 
@@ -60,7 +87,7 @@ fn dots(clock: Duration) -> &'static str {
 }
 
 fn loading(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
-    let body = frame(theme, area, buf, TITLE, &[("Esc", "Back to menu")]);
+    let body = frame(theme, area, buf, &title(d, TITLE), &[("Esc", "Back to menu")]);
     centered(
         buf,
         body,
@@ -82,7 +109,7 @@ fn catalog_failed(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        TITLE,
+        &title(d, TITLE),
         &[("↑/↓", "Move"), ("Enter", "Choose"), ("1/2", "Jump")],
     );
     centered(
@@ -163,7 +190,7 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
         theme,
         area,
         buf,
-        TITLE,
+        &title(d, TITLE),
         &[
             ("Type", "Filter"),
             ("↑/↓", "Move"),
@@ -171,10 +198,18 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
             ("Esc", "Back"),
         ],
     );
+    let rec_visible = d
+        .rows(slot)
+        .first()
+        .is_some_and(|r| r.id == d.default_id(slot));
     let (title, sub) = match slot {
         0 => (
             "Pick model 1 of 3: it argues side A".to_owned(),
-            "Type to filter by name or company. The recommended model is first.".to_owned(),
+            if rec_visible {
+                "Type to filter by name or company. The recommended model is first.".to_owned()
+            } else {
+                "Type to filter by name or company.".to_owned()
+            },
         ),
         1 => (
             "Pick model 2 of 3: it argues side B".to_owned(),
@@ -187,6 +222,14 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
             "Pick the judge (3 of 3)".to_owned(),
             "Pick a model from a third company so the judge has no family bias.".to_owned(),
         ),
+    };
+    let sub = if d.missing.contains(&slot) && d.filter.is_empty() {
+        format!(
+            "⚠ {} is not on OpenRouter right now. Pick a replacement.",
+            d.pick_label(slot)
+        )
+    } else {
+        sub
     };
     centered(buf, body, body.y, &title, theme.chrome());
     centered(
@@ -228,7 +271,7 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
         );
         return;
     }
-    let default = Debate::default_id(slot);
+    let default = d.default_id(slot).to_owned();
     let width = usize::from(list.width);
     let items: Vec<String> = rows
         .iter()
@@ -250,7 +293,7 @@ fn rounds(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        TITLE,
+        &title(d, TITLE),
         &[
             ("Type", "Number"),
             ("↑/↓", "Move"),
@@ -305,7 +348,7 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        TITLE,
+        &title(d, TITLE),
         &[
             ("Enter", enter),
             ("Shift+Enter", "New line"),
@@ -315,31 +358,47 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     let mut y = body.y + 1;
     centered(buf, body, y, "What should they debate?", theme.chrome());
     y += 1;
-    let names = rules::names(&d.picks[0], &d.picks[1]);
-    centered(
-        buf,
-        body,
-        y,
-        &plain::ellipsize(
-            &format!(
-                "{} (A) vs {} (B) · judge {} · {} round{}",
-                names[0],
-                names[1],
-                rules::label(&d.picks[2]),
-                d.rounds,
-                if d.rounds == 1 { "" } else { "s" }
+    let who = if d.quick {
+        format!("🥊 {}", d.who_line())
+    } else {
+        let names = rules::names(&d.picks[0], &d.picks[1]);
+        format!(
+            "{} (A) vs {} (B) · judge {} · {} round{}",
+            names[0],
+            names[1],
+            rules::label(&d.picks[2]),
+            d.rounds,
+            if d.rounds == 1 { "" } else { "s" }
+        )
+    };
+    for line in wrap_words(&who, usize::from(body.width.saturating_sub(2)).max(10))
+        .into_iter()
+        .take(2)
+    {
+        centered(buf, body, y, &line, theme.quiet_chrome());
+        y += 1;
+    }
+    for slot in &d.missing {
+        let role = ["Model 1", "Model 2", "The judge"][*slot];
+        centered(
+            buf,
+            body,
+            y,
+            &plain::ellipsize(
+                &format!("⚠ {role} ({}) is not on OpenRouter right now.", d.pick_label(*slot)),
+                usize::from(body.width),
             ),
-            usize::from(body.width),
-        ),
-        theme.quiet_chrome(),
-    );
-    y += 2;
+            theme.error(),
+        );
+        y += 1;
+    }
+    y += 1;
     if y + 3 > body.bottom() {
         return;
     }
     let width = body.width.saturating_sub(4).clamp(10, 100);
     let x = body.x + body.width.saturating_sub(width) / 2;
-    let available = body.bottom().saturating_sub(y + 3);
+    let available = body.bottom().saturating_sub(y + 3 + if d.quick { 4 } else { 0 });
     let inner_width = usize::from(width.saturating_sub(4));
     let rows = text::wrap(&d.prompt, inner_width.max(1));
     let shown = (rows.len() as u16).clamp(1, available.clamp(1, 6));
@@ -378,7 +437,44 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     if cx < inner.right() && cy < inner.bottom() {
         buf[(cx, cy)].modifier.insert(Modifier::REVERSED);
     }
-    let mut below = input.bottom() + 1;
+    let mut below = input.bottom();
+    if d.quick {
+        let missing = !d.missing.is_empty();
+        let rows: [(&str, &str); 3] = [
+            (
+                "Enter",
+                if missing {
+                    "Pick a replacement model (recommended)"
+                } else {
+                    "Start the debate (recommended)"
+                },
+            ),
+            (
+                "Ctrl+O",
+                if missing {
+                    "Change models or rounds"
+                } else {
+                    "Change models or rounds (keeps your question)"
+                },
+            ),
+            ("Esc", "Back to the start menu"),
+        ];
+        for (i, (key, label)) in rows.iter().enumerate() {
+            if below < body.bottom() {
+                let style = if i == 0 { theme.chrome() } else { theme.body() };
+                Paragraph::new(Line::styled(
+                    plain::ellipsize(
+                        &format!(" {} {key:<7} {label}", if i == 0 { "▸" } else { " " }),
+                        usize::from(width),
+                    ),
+                    style,
+                ))
+                .render(Rect::new(x, below, width, 1), buf);
+                below += 1;
+            }
+        }
+    }
+    below += 1;
     if d.yolo && below < body.bottom() {
         centered(
             buf,
@@ -403,7 +499,7 @@ fn pricing(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         theme,
         area,
         buf,
-        "Squad · Checking prices",
+        &title(d, "Squad · Checking prices"),
         &[("Esc", "Cancel")],
     );
     centered(
@@ -446,11 +542,14 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         theme,
         area,
         buf,
-        if summary {
-            "Squad · Before the summary is spent"
-        } else {
-            "Squad · Before the debate is spent"
-        },
+        &title(
+            d,
+            if summary {
+                "Squad · Before the summary is spent"
+            } else {
+                "Squad · Before the debate is spent"
+            },
+        ),
         &[
             ("Enter", "Approve and start"),
             ("Esc", "Cancel; nothing is sent"),
@@ -632,7 +731,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
             ("Esc", "Stop…"),
         ]
     };
-    let body = frame(&theme, area, buf, TITLE, &hints);
+    let body = frame(&theme, area, buf, &title(d, TITLE), &hints);
     let st = styles(&theme, d);
     let clock = d.clock;
     let Some(live) = d.live.as_mut() else { return };
@@ -825,7 +924,7 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             ("↑/↓", "Scroll"),
         ]
     };
-    let body = frame(&theme, area, buf, "Squad · The ruling", &hints);
+    let body = frame(&theme, area, buf, &title(d, "Squad · The ruling"), &hints);
     let st = styles(&theme, d);
     let age = if d.still {
         Duration::from_secs(3600)
@@ -973,7 +1072,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        "Squad · Debate over",
+        &title(d, "Squad · Debate over"),
         &[
             ("↑/↓", "Move"),
             ("Enter", "Choose"),
@@ -1038,7 +1137,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
 }
 
 /// A long path is broken after a `/`, never in the middle of a name, so it can be read and copied.
-fn wrap_path(line: &str, width: usize) -> Vec<String> {
+pub(super) fn wrap_path(line: &str, width: usize) -> Vec<String> {
     if !line.starts_with('/') || line.chars().count() <= width || width < 8 {
         return vec![line.to_owned()];
     }
@@ -1059,7 +1158,7 @@ fn summarizing(d: &mut Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        TITLE,
+        &title(d, TITLE),
         &[("p", "Prompt"), ("↑/↓", "Scroll"), ("Esc", "Cancel")],
     );
     let st = styles(theme, d);

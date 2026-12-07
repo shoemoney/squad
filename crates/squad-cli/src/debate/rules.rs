@@ -499,6 +499,141 @@ pub fn summary_user(
     )
 }
 
+// ---- defaults and saved logs ----
+
+/// The three models and the rounds a debate starts with: the built-in defaults, or what
+/// `SQUAD_DEBATE_MODEL_A`, `SQUAD_DEBATE_MODEL_B`, `SQUAD_DEBATE_JUDGE` and `SQUAD_DEBATE_ROUNDS`
+/// say. Everything runs on low reasoning.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Defaults {
+    pub ids: [String; 3],
+    pub rounds: usize,
+}
+
+impl Default for Defaults {
+    fn default() -> Self {
+        Self {
+            ids: [MODEL_A.to_owned(), MODEL_B.to_owned(), JUDGE.to_owned()],
+            rounds: DEFAULT_ROUNDS,
+        }
+    }
+}
+
+impl Defaults {
+    /// Reads the overrides through `get`; blank or unreadable values keep the built-in default.
+    pub fn resolve(get: impl Fn(&str) -> Option<String>) -> Self {
+        let mut out = Self::default();
+        let pick = |key: &str| get(key).map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+        for (slot, key) in [
+            "SQUAD_DEBATE_MODEL_A",
+            "SQUAD_DEBATE_MODEL_B",
+            "SQUAD_DEBATE_JUDGE",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if let Some(v) = pick(key) {
+                out.ids[slot] = v;
+            }
+        }
+        if let Some(n) = pick("SQUAD_DEBATE_ROUNDS").and_then(|v| v.parse::<usize>().ok())
+            && (1..=MAX_ROUNDS).contains(&n)
+        {
+            out.rounds = n;
+        }
+        out
+    }
+
+    /// The process environment, with a `.env` file in the working folder behind it.
+    pub fn from_env(base: &std::path::Path) -> Self {
+        let file = std::fs::read_to_string(base.join(".env")).unwrap_or_default();
+        let from_file = |key: &str| {
+            file.lines().find_map(|l| {
+                let (k, v) = l.trim().split_once('=')?;
+                (k.trim() == key).then(|| v.trim().trim_matches(['"', '\'']).to_owned())
+            })
+        };
+        Self::resolve(|key| std::env::var(key).ok().or_else(|| from_file(key)))
+    }
+}
+
+/// `Claude Opus` is `Opus` on a banner; other labels stay whole.
+pub fn short_label(id: &str) -> String {
+    let full = label(id);
+    full.strip_prefix("Claude ").map(str::to_owned).unwrap_or(full)
+}
+
+/// A saved log read back: enough to summarize it again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavedLog {
+    pub question: String,
+    pub rounds: usize,
+    pub transcript: Vec<Turn>,
+    pub ruling: String,
+}
+
+/// Reads a `…-debate-log.md` written by [`log_markdown`].
+pub fn parse_log(md: &str) -> Option<SavedLog> {
+    let question = md
+        .lines()
+        .next()?
+        .strip_prefix("# Model Debate:")?
+        .trim()
+        .to_owned();
+    let (body, ruling) = match md.rfind("\n## The judge's ruling") {
+        Some(at) => (&md[..at], &md[at..]),
+        None => (md, ""),
+    };
+    let ruling = ruling
+        .split_once("The judge's full answer, as written:")
+        .map(|(_, raw)| raw.trim().to_owned())
+        .unwrap_or_default();
+    let mut rounds = 0usize;
+    let mut round = 0usize;
+    let mut transcript: Vec<Turn> = Vec::new();
+    let mut open: Option<(usize, Side, String)> = None;
+    let close = |open: &mut Option<(usize, Side, String)>, out: &mut Vec<Turn>| {
+        if let Some((round, side, text)) = open.take() {
+            out.push(Turn {
+                round,
+                side,
+                text: text.trim().to_owned(),
+            });
+        }
+    };
+    for line in body.lines() {
+        if let Some(n) = line.strip_prefix("- Rounds:") {
+            rounds = n.trim().parse().unwrap_or(0);
+        } else if let Some(n) = line
+            .strip_prefix("## Round ")
+            .and_then(|n| n.trim().parse::<usize>().ok())
+        {
+            close(&mut open, &mut transcript);
+            round = n;
+        } else if let Some(rest) = line.strip_prefix("### Debater ")
+            && round > 0
+        {
+            close(&mut open, &mut transcript);
+            let side = if rest.starts_with('A') { Side::A } else { Side::B };
+            open = Some((round, side, String::new()));
+        } else if let Some((_, _, text)) = &mut open {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    close(&mut open, &mut transcript);
+    if transcript.is_empty() {
+        return None;
+    }
+    let rounds = rounds.max(transcript.last().map_or(0, |t| t.round));
+    Some(SavedLog {
+        question,
+        rounds,
+        transcript,
+        ruling,
+    })
+}
+
 // ---- names, hints, files ----
 
 /// `~openai/gpt-sol-latest` is `GPT Sol`; `anthropic/claude-opus-5` is `Claude Opus 5`.
@@ -853,5 +988,48 @@ mod tests {
         assert!(
             log_markdown("q", [MODEL_A, MODEL_B], &p, JUDGE, 1, &t, None).contains("No ruling")
         );
+    }
+
+    #[test]
+    fn defaults_read_overrides_and_ignore_junk() {
+        let none = Defaults::resolve(|_| None);
+        assert_eq!(none, Defaults::default());
+        assert_eq!(none.ids[2], JUDGE);
+        let env = |k: &str| match k {
+            "SQUAD_DEBATE_MODEL_A" => Some(" ~x-ai/grok-latest ".to_owned()),
+            "SQUAD_DEBATE_JUDGE" => Some(String::new()),
+            "SQUAD_DEBATE_ROUNDS" => Some("5".to_owned()),
+            _ => None,
+        };
+        let got = Defaults::resolve(env);
+        assert_eq!(got.ids[0], "~x-ai/grok-latest");
+        assert_eq!(got.ids[1], MODEL_B);
+        assert_eq!(got.ids[2], JUDGE);
+        assert_eq!(got.rounds, 5);
+        for bad in ["0", "11", "many", "-2"] {
+            let d = Defaults::resolve(|k| (k == "SQUAD_DEBATE_ROUNDS").then(|| bad.to_owned()));
+            assert_eq!(d.rounds, DEFAULT_ROUNDS, "{bad}");
+        }
+        assert_eq!(short_label(JUDGE), "Opus");
+        assert_eq!(short_label(MODEL_A), "GPT Sol");
+    }
+
+    #[test]
+    fn a_saved_log_reads_back() {
+        let q = "Tabs or spaces?";
+        let turns: Vec<Turn> = (0..4)
+            .map(|i| Turn {
+                round: round_of(i),
+                side: speaker(i),
+                text: format!("Point {i}.\n\nMore on {i}."),
+            })
+            .collect();
+        let md = log_markdown(q, [MODEL_A, MODEL_B], &positions(q), JUDGE, 2, &turns, None);
+        let got = parse_log(&md).expect("parses");
+        assert_eq!(got.question, q);
+        assert_eq!(got.rounds, 2);
+        assert_eq!(got.transcript, turns);
+        assert!(got.ruling.is_empty());
+        assert!(parse_log("# not a debate").is_none());
     }
 }

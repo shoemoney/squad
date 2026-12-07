@@ -4,6 +4,7 @@
 //! rules and prompts in [`rules`].
 pub mod rules;
 pub mod runner;
+pub mod saved;
 mod view;
 
 use crate::{
@@ -30,6 +31,12 @@ pub enum Out {
     /// Back to the start menu.
     Menu,
     Quit,
+    /// Back to the saved-plan list.
+    Saved,
+    /// Shift+Y: the app flips YOLO and hands the new state back with [`Debate::set_yolo`].
+    Yolo,
+    /// A new debate on this question, from the start menu's quick path.
+    Again(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,6 +59,8 @@ pub enum Phase {
     Ruling,
     End,
     Summarizing,
+    /// A saved debate in the reader.
+    Saved,
 }
 
 /// One live text: what was sent and what came back.
@@ -139,6 +148,15 @@ pub struct Debate {
     pub notice: Option<String>,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
+    /// What a debate starts with: the built-in models, or the `.env` overrides.
+    pub defaults: rules::Defaults,
+    /// Started from "Start Debate": the question box shows the defaults and a way to change them.
+    pub quick: bool,
+    /// The pick flow was opened from the question box, so it ends there.
+    from_prompt: bool,
+    /// Which of the three default models (0, 1, 2) the catalog does not list.
+    pub missing: Vec<usize>,
+    pub saved_view: Option<saved::SavedView>,
     pub picks: [String; 3],
     pub filter: String,
     pub selected: usize,
@@ -176,7 +194,6 @@ pub const END_LABELS: [&str; 4] = [
     "📝 Summarize and Save Log (recommended)",
     "🚪 Exit",
 ];
-const DEFAULTS: [&str; 3] = [rules::MODEL_A, rules::MODEL_B, rules::JUDGE];
 
 /// Where the winner reveal begins to build, and when each beat lands.
 pub const BEAT_WINNER: Duration = Duration::from_millis(900);
@@ -184,7 +201,13 @@ pub const BEAT_NAMES: Duration = Duration::from_millis(2600);
 
 impl Debate {
     /// Open the debate screens and ask the engine for the model list.
-    pub fn open(cmd: UnboundedSender<Cmd>, base: PathBuf, yolo: bool) -> Self {
+    pub fn open(
+        cmd: UnboundedSender<Cmd>,
+        base: PathBuf,
+        yolo: bool,
+        defaults: rules::Defaults,
+        quick: bool,
+    ) -> Self {
         let base = std::path::absolute(&base).unwrap_or(base);
         let d = Self {
             cmd,
@@ -195,10 +218,15 @@ impl Debate {
             notice: None,
             catalog: Vec::new(),
             catalog_error: None,
+            rounds: defaults.rounds,
+            defaults,
+            quick,
+            from_prompt: false,
+            missing: Vec::new(),
+            saved_view: None,
             picks: Default::default(),
             filter: String::new(),
             selected: 0,
-            rounds: rules::DEFAULT_ROUNDS,
             prompt: String::new(),
             cursor: 0,
             hint_seed: rand::random_range(0..rules::HINTS.len()),
@@ -222,6 +250,46 @@ impl Debate {
         };
         d.send(DebateCmd::Catalog);
         d
+    }
+
+    /// A saved debate, read from `dir`, for the reader. No model is called.
+    pub fn open_saved(
+        cmd: UnboundedSender<Cmd>,
+        base: PathBuf,
+        yolo: bool,
+        defaults: rules::Defaults,
+        dir: PathBuf,
+    ) -> Result<Self, String> {
+        let view = saved::SavedView::load(dir)?;
+        let mut d = Self::open_idle(cmd, base, yolo, defaults);
+        d.out_dir = Some((view.dir.clone(), view.stem.clone()));
+        d.saved_view = Some(view);
+        d.phase = Phase::Saved;
+        Ok(d)
+    }
+
+    fn open_idle(
+        cmd: UnboundedSender<Cmd>,
+        base: PathBuf,
+        yolo: bool,
+        defaults: rules::Defaults,
+    ) -> Self {
+        // `open` asks the engine for the model list; the reader does not need it.
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Self::open(tx, base, yolo, defaults, false);
+        d.cmd = cmd;
+        d
+    }
+
+    /// Fill the question box (a new debate on a saved question).
+    pub fn set_question(&mut self, question: &str) {
+        self.prompt = question.to_owned();
+        self.cursor = self.prompt.len();
+    }
+
+    /// The app flipped YOLO.
+    pub fn set_yolo(&mut self, on: bool) {
+        self.yolo = on;
     }
 
     /// Drop the price in flight or on screen; its late events no longer count.
@@ -252,8 +320,39 @@ impl Debate {
     pub fn prompt_cursor(&self) -> usize {
         self.cursor
     }
-    pub fn default_id(slot: usize) -> &'static str {
-        DEFAULTS[slot.min(2)]
+    pub fn default_id(&self, slot: usize) -> &str {
+        &self.defaults.ids[slot.min(2)]
+    }
+
+    /// The models in the debate now, by display name: `GPT Sol vs Gemini Neon, judged by Opus`.
+    pub fn who_line(&self) -> String {
+        let label = |id: &str| {
+            self.catalog
+                .iter()
+                .find(|r| r.id == id)
+                .map_or_else(|| rules::label(id), |r| r.label.clone())
+        };
+        format!(
+            "{} vs {} · 🔨 judged by {} · {} round{} · all on low reasoning",
+            label(&self.picks[0]),
+            label(&self.picks[1]),
+            label(&self.picks[2])
+                .strip_prefix("Claude ")
+                .map_or_else(|| label(&self.picks[2]), str::to_owned),
+            self.rounds,
+            if self.rounds == 1 { "" } else { "s" }
+        )
+    }
+
+    /// The label of one pick, for "not available" lines.
+    pub fn pick_label(&self, slot: usize) -> String {
+        rules::short_label(&self.picks[slot.min(2)])
+    }
+
+    fn check_missing(&mut self) {
+        self.missing = (0..3)
+            .filter(|s| !self.catalog.iter().any(|r| r.id == self.picks[*s]))
+            .collect();
     }
     pub fn set_hint_seed(&mut self, seed: usize) {
         self.hint_seed = seed;
@@ -266,6 +365,7 @@ impl Debate {
         }
         match self.phase {
             Phase::Loading | Phase::Pricing { .. } | Phase::Summarizing => true,
+            Phase::Saved => false,
             Phase::Prompt => self.prompt.is_empty(),
             Phase::Live => self.live.as_ref().is_some_and(|l| {
                 l.current.is_some()
@@ -296,7 +396,7 @@ impl Debate {
                 words.iter().all(|w| hay.contains(w.as_str()))
             })
             .collect();
-        let default = Self::default_id(slot);
+        let default = self.default_id(slot);
         rows.sort_by_key(|r| {
             (
                 r.id != default,
@@ -321,7 +421,15 @@ impl Debate {
             DebateEv::Catalog(rows) => {
                 self.catalog = rows;
                 if self.phase == Phase::Loading {
-                    self.go_pick(0);
+                    if self.quick {
+                        if self.picks[0].is_empty() {
+                            self.picks = self.defaults.ids.clone();
+                        }
+                        self.check_missing();
+                        self.phase = Phase::Prompt;
+                    } else {
+                        self.go_pick(0);
+                    }
                 }
             }
             DebateEv::CatalogFailed(e) => {
@@ -351,7 +459,7 @@ impl Debate {
                     | Phase::Consent { summary: true }
                     | Phase::Summarizing => {
                         self.notice = Some(message);
-                        self.phase = Phase::End;
+                        self.phase = self.after_summary();
                     }
                     _ => {
                         self.notice = Some(message);
@@ -556,6 +664,10 @@ impl Debate {
                     self.summary_pane.transcript.note(false, w);
                 }
                 self.summary_text = Some(text.clone());
+                if self.live.is_none() && self.saved_view.is_some() {
+                    self.save_saved_summary(text);
+                    return;
+                }
                 match self.save_all(text) {
                     Ok(paths) => {
                         self.notice = Some(format!(
@@ -581,12 +693,33 @@ impl Debate {
                     "The summary could not be written: {}",
                     plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160))
                 ));
-                self.phase = Phase::End;
+                self.phase = self.after_summary();
             }
             other => {
                 stream_into(&mut self.summary_pane, other);
             }
         }
+    }
+
+    /// The summary of a reopened debate goes beside its log; the log is left as it is.
+    fn save_saved_summary(&mut self, text: &str) {
+        let Some(view) = &mut self.saved_view else {
+            return;
+        };
+        let path = view.summary_path();
+        let body = if text.trim_start().starts_with('#') {
+            text.to_owned()
+        } else {
+            format!("# Debate summary: {}\n\n{text}", view.question)
+        };
+        match Self::write(&path, &body) {
+            Ok(()) => {
+                view.set_summary(body);
+                self.notice = Some(format!("Saved the summary:\n{}", path.display()));
+            }
+            Err(e) => self.notice = Some(e),
+        }
+        self.phase = Phase::Saved;
     }
 
     // ---- moving between steps ----
@@ -665,12 +798,23 @@ impl Debate {
             return Out::None;
         }
         self.clock = clock;
+        // Shift+Y flips YOLO wherever a capital Y is not text; the pick lists and the question
+        // box take it from Ctrl+Y (and Tab on the question box, as Plan My Idea does).
+        let typing = matches!(self.phase, Phase::Pick(_) | Phase::Prompt | Phase::Rounds);
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        if (key.code == KeyCode::Char('Y') && !typing)
+            || (ctrl && key.code == KeyCode::Char('y') && typing)
+            || (key.code == KeyCode::Tab && self.phase == Phase::Prompt)
+        {
+            return Out::Yolo;
+        }
         match self.phase {
             Phase::Loading => {
                 if key.code == KeyCode::Esc {
                     return Out::Menu;
                 }
             }
+            Phase::Saved => return self.key_saved(key),
             Phase::CatalogFailed => match key.code {
                 KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
                     self.selected = 1 - self.selected.min(1)
@@ -735,7 +879,52 @@ impl Debate {
     }
 
     fn back_from_price(&mut self, summary: bool) {
-        self.phase = if summary { Phase::End } else { Phase::Prompt };
+        self.phase = if summary {
+            self.after_summary()
+        } else {
+            Phase::Prompt
+        };
+    }
+
+    /// Where a summary that was cancelled or failed goes back to.
+    fn after_summary(&self) -> Phase {
+        if self.live.is_none() && self.saved_view.is_some() {
+            Phase::Saved
+        } else {
+            Phase::End
+        }
+    }
+
+    fn key_saved(&mut self, key: KeyEvent) -> Out {
+        let Some(view) = &mut self.saved_view else {
+            return Out::Saved;
+        };
+        let Some(act) = view.key(key) else {
+            return Out::None;
+        };
+        self.notice = None;
+        match act {
+            saved::SavedAct::Back => Out::Saved,
+            saved::SavedAct::Again => Out::Again(view.question.clone()),
+            saved::SavedAct::Summarize => {
+                let parsed = rules::parse_log(&view.log);
+                let Some(log) = parsed else {
+                    self.notice =
+                        Some("This log has no turns Squad can read, so it cannot be summarized.".into());
+                    return Out::None;
+                };
+                let job = runner::SummaryJob {
+                    prompt: log.question,
+                    rounds: log.rounds,
+                    transcript: log.transcript,
+                    ruling: log.ruling,
+                };
+                self.id = runner::next_id();
+                self.send(DebateCmd::PrepareSummary(job, self.id));
+                self.phase = Phase::Pricing { summary: true };
+                Out::None
+            }
+        }
     }
 
     fn list_nav(&mut self, key: KeyEvent, count: usize) -> bool {
@@ -783,6 +972,11 @@ impl Debate {
                     }
                 }
             }
+            KeyCode::Esc if slot == 0 && self.from_prompt => {
+                self.from_prompt = false;
+                self.check_missing();
+                self.phase = Phase::Prompt;
+            }
             KeyCode::Esc if slot == 0 => return Out::Menu,
             KeyCode::Esc => self.go_pick(slot - 1),
             _ => {}
@@ -807,6 +1001,8 @@ impl Debate {
             KeyCode::Enter => {
                 if let Some(n) = self.round_rows().get(self.selected) {
                     self.rounds = *n;
+                    self.from_prompt = false;
+                    self.check_missing();
                     self.phase = Phase::Prompt;
                 }
             }
@@ -827,6 +1023,8 @@ impl Debate {
                 self.prompt.insert(self.cursor, '\n');
                 self.cursor += 1;
             }
+            KeyCode::Char('o') if ctrl && self.quick => self.change_models(0),
+            KeyCode::Enter if !self.missing.is_empty() => self.change_models(self.missing[0]),
             KeyCode::Enter => self.submit_prompt(),
             KeyCode::Char('u') if ctrl => {
                 self.prompt.clear();
@@ -859,10 +1057,17 @@ impl Debate {
             }
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.prompt.len(),
+            KeyCode::Esc if self.quick => return Out::Menu,
             KeyCode::Esc => self.go_rounds(),
             _ => {}
         }
         Out::None
+    }
+
+    /// The question box's "change models or rounds": the pick flow, prefilled, ending back here.
+    fn change_models(&mut self, slot: usize) {
+        self.from_prompt = true;
+        self.go_pick(slot);
     }
 
     fn key_live(&mut self, key: KeyEvent) -> Out {

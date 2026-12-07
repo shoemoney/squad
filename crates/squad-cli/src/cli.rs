@@ -2,27 +2,30 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Model Debate, Open a saved plan, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
+const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Start Debate, Custom debate, Open a saved plan, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
-Every PRD is saved under ./squad-prds/<idea>/. Model Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
+Every PRD is saved under ./squad-prds/<idea>/. Start Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
 
 const AFTER: &str = "\
 How it works:
   1. Run `squad`. Pick 💡 Plan My Idea (recommended; Enter or 1), type your idea, Enter sends it.
-     🥊 Model Debate (2) is described below. 📂 Open a saved plan (3) lists ./squad-prds/ newest first; type to filter, Enter opens, Esc goes back.
+     🥊 Start Debate (2) and 🔧 Custom debate (3) are described below. 📂 Open a saved plan (4) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 5 or Esc.
   2. Squad shows the worst-case price and asks before spending anything.
   3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When every model has finished or failed (and at least two exist), pick the Combine tab.
   5. Once the Ultimate PRD exists, the 💥 Blow it up tab (price shown first) has every member attack it, then the
      Squad Leader rules on each defect and writes Ultimate v2 (the original is never overwritten).
 
-Model Debate (menu item 2):
-  Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
+Model Debate (menu items 2 and 3):
+  🥊 Start Debate (2) goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus,
+  3 rounds, all on low reasoning. Ctrl+O there changes the models or rounds and keeps your question. Override the
+  defaults with SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE and SQUAD_DEBATE_ROUNDS in .env.
+  🔧 Custom debate (3) starts with the pickers. Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
   marked), choose 1-10 rounds (3 recommended), type the question, and approve the worst-case price. Both models
   stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
   the judge, who sees only Debater A and Debater B, names a winner and the reveal shows who was who. The end
   screen offers Start Fresh, Save Log, Summarize and Save Log (recommended) and Exit; files go to
-  ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. YOLO skips the price screens.
+  ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. Shift+Y turns YOLO on or off inside a debate (Ctrl+Y on the pickers and the question box); with YOLO on the price screens are skipped and the daily cap still applies. A saved debate opens from 📂 Open a saved plan with its log and summary.
 
 Blow it up on a run you already have, with no new PRDs to pay for:
   squad --open ./squad-prds/<idea> --idea \"What you typed\"
