@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Round 3: one Enter rule, clean 80x24, YOLO that cannot stall
+
+- **One Enter rule.** Enter always takes the Next list's recommended step; `o` opens the focused PRD. The footer, status lines and the Next header ("Enter takes 1 · or press 1-N") agree. One "(recommended)" tag per option.
+- **Completion menus.** The plan is already saved, so nothing says Save: after the Ultimate, Blow it up (recommended), Build it with your coding agent, Read, Exit; after v2, Build (recommended), Read v2 / findings, Exit. A fallback writer also offers "Skip this writer and continue with the others".
+- **Fits and wording.** Status and hint lines are clipped to the width (tests render every state at 80x24 and 160x45); "Esc Back" everywhere except cancel and quit points; the idea box gets "Next: Enter gets the price"; the price wait gets its own Next list; a run opened from disk says "cost not recorded" instead of $0.00.
+- **Battle.** Writer checkmarks give way to attack state on the chips; the log reads "All attackers done: 12 hits landed · 1 deflected"; sparks and fireworks stay out of rows and columns near text and the terminal repaints once when they stop; the strip is tighter. Reduced motion gets the tally and K.O. as plain text.
+- **Finale and YOLO.** Any key skips the finale reveal and still acts; its cost counts every spend. YOLO is no longer paused by Esc: `x` pauses (with a banner) and Shift+Y resumes and advances at once; the run is re-checked on every event and clock tick, so Blow it up and the finale follow even with a reader open. Shift+Y repaints the screen.
+
 ### Round 2: fluid decisions, finale, YOLO, blue accent
 
 - **Blow it up is a battle.** While the attacks and the ruling run, a battle log narrates real events ("Gemini FIRES! 8 hits", "DeepSeek misses (HTTP 429)... Haiku steps in!", "Opus takes the bench", the real tally, "K.O.!"), a scoreboard fills the main pane, strikes flash chips and the screen edge, fire and explosion rings burn in blank cells, and an auto-camera cuts between attackers (any Tab, arrow or Enter takes over; `c` gives it back). v2 landing sets off fireworks behind the finale. `SQUAD_FX=off`/`lite` and mono keep the log and follow the big beats, with no flashes, fire or fireworks.

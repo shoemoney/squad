@@ -107,6 +107,9 @@ pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
         if (dirty || app.animating()) && last_draw.elapsed() >= FRAME {
             last_draw = Instant::now();
             app.set_clock(started.elapsed());
+            if app.take_repaint() {
+                terminal.clear().map_err(|e| format!("Cannot draw: {e}"))?;
+            }
             terminal
                 .draw(|frame| {
                     let area = frame.area();

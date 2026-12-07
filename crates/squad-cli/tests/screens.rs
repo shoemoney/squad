@@ -193,7 +193,7 @@ fn a_member_opens_only_once_its_prd_landed_and_esc_goes_back() {
     assert_eq!(app.screen, Screen::Results);
     app.update(Msg::Engine(Ev::Member(0, done("# Title\n\nHello reader"))));
     app.tab = 0;
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 100, 30).contains("Hello reader"));
     app.update(key(KeyCode::Esc));
@@ -206,7 +206,7 @@ fn the_reader_scrolls_a_long_prd() {
     to_results(&mut app, &mut rx);
     let long: String = (1..=200).map(|i| format!("line number {i}\n\n")).collect();
     app.update(Msg::Engine(Ev::Member(0, done(&long))));
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     let top = screen(&mut app, 100, 30);
     assert!(top.contains("line number 1") && !top.contains("line number 150"));
     for _ in 0..4 {
@@ -236,8 +236,11 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
         app.update(Msg::Engine(Ev::Member(i, fail())));
     }
     assert!(!app.combine_unlocked(), "one member is still unsettled");
-    app.update(key(KeyCode::Enter));
-    assert!(rx.try_recv().is_err(), "locked: Enter sends nothing");
+    app.update(key(KeyCode::Char('o')));
+    assert!(
+        rx.try_recv().is_err(),
+        "locked: nothing to open, nothing sent"
+    );
     assert!(screen(&mut app, 100, 30).contains("Locked"));
     app.update(Msg::Engine(Ev::Member(5, fail())));
     assert!(app.combine_unlocked());
@@ -534,10 +537,10 @@ fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
     // Focus starts on the first model, which is the finished one: Enter reads it.
     let text = screen(&mut app, 110, 40);
     assert!(
-        text.contains("Enter: open this PRD"),
-        "what Enter does is stated: {text}"
+        text.contains("o opens this PRD") && text.contains("Enter: the recommended step below"),
+        "what o and Enter do is stated: {text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
     // The others keep coming in behind the reader.
     say(&mut app, 1, " and more");
@@ -547,10 +550,10 @@ fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
     let text = screen(&mut app, 110, 40);
     assert!(text.contains("still streaming and more"), "{text}");
     assert!(
-        text.contains("Still writing") && text.contains("Enter opens this one when it lands"),
+        text.contains("Still writing") && text.contains("o opens this PRD when it lands"),
         "{text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Results, "not finished: nothing to open");
 }
 
@@ -961,9 +964,9 @@ fn the_blow_tab_is_locked_until_the_ultimate_prd_exists() {
         text.contains("Blow it up") && text.contains("Locked until the Ultimate PRD exists"),
         "{text}"
     );
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert!(rx.try_recv().is_err(), "a locked item sends nothing");
-    assert!(screen(&mut app, 130, 40).contains("unlocks when the Ultimate PRD exists"));
+    assert!(screen(&mut app, 130, 40).contains("Nothing to open on this tab yet"));
 }
 
 #[test]
@@ -1177,7 +1180,7 @@ fn an_earlier_round_in_the_folder_is_loaded_with_its_v2_and_findings() {
     assert_eq!(
         app.screen,
         Screen::Finale,
-        "Enter takes the recommended Save"
+        "Enter takes the recommended Build"
     );
     app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
@@ -1546,7 +1549,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         for o in [
             "Blow it up",
             "(recommended)",
-            "Save and build it with your coding agent",
+            "Build it with your coding agent",
             "Read the Ultimate",
             "Exit (the plan is saved)",
         ] {
@@ -1573,7 +1576,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         app.tab = 0;
         let text = next_text(&mut app, w, h);
         for o in [
-            "Save and build it with your coding agent (recommended)",
+            "Build it with your coding agent (recommended)",
             "Read v2",
             "Read findings",
             "Exit (the plans are saved)",
@@ -1718,17 +1721,17 @@ fn recommended_row(text: &str) -> String {
 }
 
 #[test]
-fn the_ultimate_lands_on_save_blow_it_up_exit_with_blow_it_up_recommended() {
+fn the_ultimate_lands_on_blow_it_up_build_read_exit_with_blow_it_up_recommended() {
     let (mut app, mut rx) = app();
     to_decide(&mut app, &mut rx);
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
         for needle in [
-            "Save",
             "Blow it up",
+            "Build it with your coding agent",
+            "Read",
             "Exit",
-            "Read the Ultimate PRD",
             "Saved at /tmp/u.prd.md",
             "already saved",
         ] {
@@ -1737,6 +1740,10 @@ fn the_ultimate_lands_on_save_blow_it_up_exit_with_blow_it_up_recommended() {
         assert!(
             recommended_row(&text).contains("Blow it up"),
             "{w}x{h}:\n{text}"
+        );
+        assert!(
+            !text.contains(" Save ") && !text.contains("Save and"),
+            "the plan is already saved, so nothing is called Save: {text}"
         );
     }
 }
@@ -1748,19 +1755,22 @@ fn decision_keys_after_the_ultimate() {
     to_decide(&mut app, &mut rx);
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
-    // 1 saves: the hand-off panel opens, and Esc comes back to the decision.
+    // 2 builds: the hand-off panel opens, and Esc comes back to the decision.
     let (mut app, mut rx) = app_decide();
-    app.update(key(KeyCode::Char('1')));
+    app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Finale);
     assert!(screen(&mut app, 100, 30).contains("/tmp/u.prd.md"));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Decide);
-    // 2 blows it up.
-    app.update(key(KeyCode::Char('2')));
+    // 1 blows it up.
+    app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
-    // 3 exits.
+    // 3 reads, 4 exits.
     let (mut app, _rx) = app_decide();
     app.update(key(KeyCode::Char('3')));
+    assert_eq!(app.screen, Screen::Reader);
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('4')));
     assert!(app.quit);
     // First letters.
     let (mut app, _rx) = app_decide();
@@ -1774,9 +1784,9 @@ fn decision_keys_after_the_ultimate() {
     assert!(app.quit);
     // Arrows move the selection; Enter takes it.
     let (mut app, _rx) = app_decide();
-    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Up));
     app.update(key(KeyCode::Enter));
-    assert!(app.quit, "Down from Blow it up lands on Exit");
+    assert!(app.quit, "Up from Blow it up wraps to Exit");
     // r reads the Ultimate and Esc returns to the decision; Esc again goes to the results.
     let (mut app, _rx) = app_decide();
     app.update(key(KeyCode::Char('r')));
@@ -1794,9 +1804,9 @@ fn app_decide() -> (App, UnboundedReceiver<Cmd>) {
 }
 
 #[test]
-fn v2_lands_on_save_read_exit_with_save_recommended() {
+fn v2_lands_on_build_read_exit_with_build_recommended() {
     let (mut app, mut rx) = app_decide();
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
     app.update(Msg::Engine(Ev::Quote {
         kind: Kind::Blow,
@@ -1812,17 +1822,24 @@ fn v2_lands_on_save_read_exit_with_save_recommended() {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
         for needle in [
-            "Save",
-            "Read v2",
+            "Build it with your coding agent",
+            "Read v2 / findings",
             "Exit",
             "/tmp/x/a-game-ultimate-v2.prd.md",
         ] {
             assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
         }
-        assert!(recommended_row(&text).contains("Save"), "{w}x{h}:\n{text}");
+        assert!(
+            recommended_row(&text).contains("Build it"),
+            "{w}x{h}:\n{text}"
+        );
     }
     app.update(key(KeyCode::Enter));
-    assert_eq!(app.screen, Screen::Finale, "Enter takes Save");
+    assert_eq!(
+        app.screen,
+        Screen::Finale,
+        "Enter takes the recommended Build"
+    );
     app.update(key(KeyCode::Esc));
     app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Reader);
@@ -1904,20 +1921,90 @@ fn a_full_yolo_run_rolls_through_with_no_price_screen_and_no_key() {
 }
 
 #[test]
-fn esc_pauses_yolo_and_the_normal_price_screen_returns() {
+fn esc_never_pauses_yolo_and_the_run_still_combines() {
     let (mut app, mut rx, path) = yolo_app("esc");
     yolo_start(&mut app, &mut rx);
     app.update(key(KeyCode::Esc));
-    assert!(screen(&mut app, 100, 30).contains("YOLO paused"));
+    assert!(app.yolo_run, "Esc on the results does not stop YOLO");
+    app.update(Msg::Engine(Ev::Member(0, done("# Plan"))));
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+    app.update(key(KeyCode::Esc));
+    assert!(app.yolo_run, "coming back from a reader does not stop YOLO");
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn x_pauses_yolo_with_a_banner_and_shift_y_resumes_and_advances_at_once() {
+    let (mut app, mut rx, path) = yolo_app("pause");
+    yolo_start(&mut app, &mut rx);
+    assert!(screen(&mut app, 100, 30).contains("x Pause"));
+    app.update(key(KeyCode::Char('x')));
+    assert!(!app.yolo_run);
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("YOLO paused") && text.contains("Shift+Y"),
+        "{text}"
+    );
     for i in 0..6 {
         app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
     }
     assert!(rx.try_recv().is_err(), "paused: no automatic combine");
-    app.tab = app.combine_tab();
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('Y')));
+    assert!(app.yolo_run);
+    assert!(
+        matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)),
+        "a settled run moves on at once"
+    );
+    assert!(!screen(&mut app, 100, 30).contains("YOLO paused"));
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_clock_tick_advances_a_settled_yolo_run() {
+    let (mut app, mut rx, path) = yolo_app("tick");
+    yolo_start(&mut app, &mut rx);
+    app.yolo_run = false;
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(rx.try_recv().is_err());
+    app.yolo_run = true;
+    app.set_clock(std::time::Duration::from_millis(50));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.set_clock(std::time::Duration::from_millis(90));
+    assert!(rx.try_recv().is_err(), "sent once");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_yolo_run_with_a_format_repair_and_an_open_reader_still_reaches_the_finale() {
+    let (mut app, mut rx, path) = yolo_app("repair");
+    yolo_start(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("# Plan"))));
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+    app.update(Msg::Engine(Ev::Member(2, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(2, MemberEv::Repairing)));
+    for i in [1, 3, 4, 5] {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(rx.try_recv().is_err(), "waits for the repair");
+    app.update(Msg::Engine(Ev::Member(2, done("# Plan"))));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(quote_msg(Kind::Combine));
-    assert!(matches!(app.screen, Screen::Consent(Kind::Combine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+    app.update(combine_done());
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    app.update(quote_msg(Kind::Blow));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(rule_done());
+    assert_eq!(app.screen, Screen::Finale);
     let _ = std::fs::remove_file(path);
 }
 
@@ -2204,4 +2291,248 @@ fn reduced_motion_shows_the_whole_finale_at_once() {
         text.contains("Start fresh") && text.contains("found 3 issues, accepted 2"),
         "{text}"
     );
+}
+
+// ---- round 3 polish ----
+
+fn full_look_app() -> (App, UnboundedReceiver<Cmd>) {
+    use squad_ui::fx::{ColorTier, FxLevel, ThemeMode};
+    let (tx, rx) = unbounded_channel();
+    let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec();
+    let look = Look {
+        theme: squad_ui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark),
+        level: FxLevel::Full,
+        no_color: false,
+        ansi16: false,
+    };
+    (App::new(look, members, tx), rx)
+}
+
+#[test]
+fn enter_takes_the_next_step_and_o_opens_the_prd_and_every_hint_agrees() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
+    app.tab = 0;
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("Enter takes 1"), "Next header: {text}");
+        assert!(text.contains("Enter Next"), "footer: {text}");
+        assert!(text.contains("o Open"), "footer: {text}");
+        assert!(!text.contains("Enter Open"), "no second Enter rule: {text}");
+        assert!(!text.contains("Enter opens"), "{text}");
+    }
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Results, "Enter does not open the PRD");
+    app.tab = 0;
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+}
+
+#[test]
+fn the_fallback_state_offers_skip_and_tags_one_option_recommended() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("Skip this writer and continue with the others"),
+            "{text}"
+        );
+        assert_eq!(text.matches("(recommended)").count(), 1, "{text}");
+    }
+    app.update(key(KeyCode::Char('2')));
+    assert!(rx.try_recv().is_err(), "skipping sends nothing");
+    assert!(screen(&mut app, 100, 30).contains("Not waiting on"));
+}
+
+#[test]
+fn a_run_opened_from_disk_says_cost_not_recorded_never_a_fake_zero() {
+    let (mut app, _rx) = app();
+    app.load(&run_on_disk(true, false));
+    for tab in [0, app.combine_tab()] {
+        app.tab = tab;
+        let text = screen(&mut app, 130, 40);
+        assert!(text.contains("not recorded"), "{text}");
+        assert!(!text.contains("$0.00"), "{text}");
+    }
+}
+
+#[test]
+fn the_price_check_wait_has_a_next_list_that_says_what_follows() {
+    let (mut app, mut rx) = app();
+    type_text(&mut app, "idea");
+    app.update(key(KeyCode::Enter));
+    rx.try_recv().unwrap();
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("Wait for the price (recommended)")
+                && text.contains("usually a few seconds")
+                && text.contains("Cancel (Esc)")
+                && text.contains("approve it"),
+            "{text}"
+        );
+    }
+    app.update(key(KeyCode::Enter));
+    assert!(
+        matches!(app.screen, Screen::Pricing(_)),
+        "Enter keeps waiting"
+    );
+    app.update(key(KeyCode::Char('2')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    assert_eq!(app.screen, Screen::Idea);
+}
+
+#[test]
+fn the_idea_box_has_a_next_line_and_esc_says_back() {
+    let (mut app, _rx) = app();
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("Next: Enter gets the price (nothing is spent yet)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Esc Back") && !text.contains("Back to menu"),
+            "{text}"
+        );
+        assert_fits(&text, w, h);
+    }
+}
+
+#[test]
+fn the_finale_obeys_any_key_during_its_reveal_and_esc_goes_back() {
+    let (mut app, mut rx) = full_look_app();
+    app.update(key(KeyCode::Enter));
+    to_decide(&mut app, &mut rx);
+    app.set_clock(std::time::Duration::from_millis(10));
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Finale);
+    app.set_clock(std::time::Duration::from_millis(100));
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide, "Esc acts mid-reveal");
+    app.update(key(KeyCode::Char('2')));
+    app.set_clock(std::time::Duration::from_millis(200));
+    app.update(key(KeyCode::Char('r')));
+    assert_eq!(app.screen, Screen::Reader, "r acts mid-reveal");
+}
+
+#[test]
+fn the_finale_cost_counts_every_spend_including_blow_it_up() {
+    let (mut app, mut rx) = app_decide();
+    app.update(key(KeyCode::Char('2')));
+    let before = screen(&mut app, 120, 40);
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Char('1')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.tab = app.blow_tab();
+    app.update(rule_done());
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Char('1')));
+    assert_eq!(app.screen, Screen::Finale);
+    let after = screen(&mut app, 120, 40);
+    let spent = format!("cost {}", squad::money::fmt_usd(app.spent()));
+    assert!(after.contains(&spent), "{spent}\n{after}");
+    assert_ne!(
+        before.lines().find(|l| l.contains("cost")),
+        after.lines().find(|l| l.contains("cost")),
+        "the second finale includes the Blow it up spend"
+    );
+}
+
+#[test]
+fn shift_y_marks_the_screen_for_a_full_repaint() {
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Char('Y')));
+    assert!(app.take_repaint());
+    assert!(!app.take_repaint());
+}
+
+#[test]
+fn no_status_or_hint_line_is_cut_mid_word_at_80x24() {
+    // Every row, outside the nested streaming panels, ends in a space, a border or an ellipsis.
+    fn check(text: &str, label: &str) {
+        for row in text.lines() {
+            let chars: Vec<char> = row.chars().collect();
+            let n = chars.len();
+            if n < 4 || chars[n - 2] == '│' {
+                continue;
+            }
+            let (a, b) = (chars[n - 2], chars[n - 3]);
+            assert!(
+                !(a.is_alphanumeric() && b.is_alphanumeric()),
+                "{label}: cut mid-word at the right border: {row}\n{text}"
+            );
+        }
+    }
+    let (mut app, mut rx) = app();
+    check(&screen(&mut app, 80, 24), "idea");
+    type_text(&mut app, "a game about bees");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    check(&screen(&mut app, 80, 24), "pricing");
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    check(&screen(&mut app, 80, 24), "consent");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game".into(),
+    }));
+    prompt_events(&mut app);
+    for tab in 0..app.combine_tab() + 2 {
+        app.tab = tab;
+        check(&screen(&mut app, 80, 24), "writing");
+    }
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Fallback("claude-haiku-latest".into()),
+    )));
+    app.tab = 0;
+    check(&screen(&mut app, 80, 24), "fallback");
+    app.update(Msg::Engine(Ev::Member(1, fail())));
+    app.tab = 1;
+    check(&screen(&mut app, 80, 24), "failed");
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    for tab in 0..app.combine_tab() + 2 {
+        app.tab = tab;
+        check(&screen(&mut app, 80, 24), "done");
+    }
+    app.update(combine_done());
+    check(&screen(&mut app, 80, 24), "decide");
+    app.update(key(KeyCode::Char('2')));
+    check(&screen(&mut app, 80, 24), "finale");
+}
+
+#[test]
+fn the_known_clipped_status_line_now_fits_80x24() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    prompt_events(&mut app);
+    let text = screen(&mut app, 80, 24);
+    assert!(text.contains("o opens this PRD when it lands"), "{text}");
+    assert_fits(&text, 80, 24);
 }
