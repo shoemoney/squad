@@ -4644,18 +4644,22 @@ impl App {
                     } else {
                         ", and wrote the result as v2".to_owned()
                     };
-                    let mut split = format!("rejected {}", count(st.rejected));
+                    let mut split = format!("{} rejected", count(st.rejected));
                     if st.merged > 0 {
-                        split.push_str(&format!(", merged {}", count(st.merged)));
+                        split.push_str(&format!(", {} merged as duplicates", count(st.merged)));
                     }
                     if st.other > 0 {
-                        split.push_str(&format!(", other {}", count(st.other)));
+                        split.push_str(&format!(", {} other", count(st.other)));
                     }
                     facts.push(format!(
-                        "Blow it up found {} issues, accepted {}, {split}{patched}.",
+                        "Blow it up found {} issues, accepted {}{patched}.",
                         count(st.found),
                         count(st.accepted)
                     ));
+                    // Every finding is accounted for: accepted + the other states = found.
+                    if st.accepted != st.found {
+                        facts.push(format!("Of those, {split}."));
+                    }
                 }
                 (_, Doc::V2) => facts.push("Blow it up reviewed the plan and wrote v2.".to_owned()),
                 _ => {}

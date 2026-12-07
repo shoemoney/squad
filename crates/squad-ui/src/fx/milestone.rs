@@ -234,10 +234,11 @@ impl MilestoneFx {
             _ => 2,
         };
         let top = self.running.iter().map(|r| weight(r.milestone)).max();
+        // The latest of the biggest wins: the end of the story is what the user is looking at.
         let owner = self
             .running
             .iter()
-            .position(|r| Some(weight(r.milestone)) == top);
+            .rposition(|r| Some(weight(r.milestone)) == top);
         for (i, run) in self.running.clone().into_iter().enumerate() {
             let t = now.saturating_sub(run.start).as_secs_f32()
                 / run.milestone.duration().as_secs_f32();
@@ -642,7 +643,8 @@ impl Frame<'_> {
     /// A centred title on the blank row nearest the middle; it types out from the centre,
     /// holds, and flanks itself with twinkling stars. No blank row: the top banner carries it.
     fn title(&self, buf: &mut Buffer, free: &Free, milestone: Milestone, color: Color) {
-        let (Some(text), Some(y)) = (milestone.title(), free.title_row) else {
+        let (Some(text), Some(y)) = (milestone.title().filter(|_| self.banner), free.title_row)
+        else {
             return;
         };
         let a = free.area;

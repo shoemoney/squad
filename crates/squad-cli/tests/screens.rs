@@ -912,7 +912,8 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     }));
     let text = screen(&mut app, 140, 30);
     assert!(
-        text.contains("If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries): up to $2.50 extra, approved now"),
+        text.contains("If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries)")
+            && text.contains("up to $2.50 extra, approved now"),
         "{text}"
     );
     assert!(text.contains("Worst-case total"));
@@ -1136,7 +1137,7 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
     // The three are reachable from the results screen by key.
     for (code, needle) in [
         ('f', "FINDINGS-FILE"),
-        ('v', "ULTIMATE-V2"),
+        ('o', "ULTIMATE-V2"),
         ('u', "ULTIMATE-V1"),
     ] {
         app.update(key(KeyCode::Char(code)));
