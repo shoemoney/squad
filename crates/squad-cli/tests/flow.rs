@@ -2096,6 +2096,7 @@ async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
         max_tokens: 1024,
         reasoning: None,
         max_price: None,
+        image_price: 0.0,
         images: None,
     };
     let flag = AtomicBool::new(false);
