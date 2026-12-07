@@ -897,7 +897,8 @@ impl WebHub {
                 if prompt.is_empty() {
                     return Err(HubError::Bad("Type the question first.".into()));
                 }
-                let defaults = rules::Defaults::from_env(&self.cfg.base, self.cfg.env_file.as_deref());
+                let defaults =
+                    rules::Defaults::from_env(&self.cfg.base, self.cfg.env_file.as_deref());
                 let setup = Setup {
                     prompt,
                     a: a.unwrap_or_else(|| defaults.ids[0].clone()),
