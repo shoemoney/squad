@@ -272,3 +272,6 @@ Ultimate vs GPT, the best writer: 23 to 3, and it won from both positions.
 The control was GPT's PRD cut to sections 1-6 (1,755 of 6,300 words, with no phases, milestones or done criteria). Judges still scored it 8.09. The 0-10 scale is compressed and cannot rank good against great, so **head-to-heads are the scoreboard from now on.**
 
 Step 1 is met on this idea. Before calling it proven, the next idea gets the same treatment. Grok and Gemini (at low effort) are clearly the weakest writers, which backs the queued GLM 5.4 swap.
+
+## Fallback: Haiku only (Jeremy, 2026-12-06: "why wouldnt we just do claude-haiku-latest and call it good")
+`SQUAD_FALLBACK_MODELS=~anthropic/claude-haiku-latest`. MiniMax M4 was dropped as a second fallback because it ignores low reasoning effort and took 20 minutes. If Haiku is down, Anthropic is likely down too, and then the Opus leader cannot run either. A run needs only 2 finished writers.
