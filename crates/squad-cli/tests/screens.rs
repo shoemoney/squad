@@ -237,7 +237,10 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
     }
     assert!(!app.combine_unlocked(), "one member is still unsettled");
     app.update(key(KeyCode::Char('o')));
-    assert!(rx.try_recv().is_err(), "locked: nothing to open, nothing sent");
+    assert!(
+        rx.try_recv().is_err(),
+        "locked: nothing to open, nothing sent"
+    );
     assert!(screen(&mut app, 100, 30).contains("Locked"));
     app.update(Msg::Engine(Ev::Member(5, fail())));
     assert!(app.combine_unlocked());
@@ -1832,7 +1835,11 @@ fn v2_lands_on_build_read_exit_with_build_recommended() {
         );
     }
     app.update(key(KeyCode::Enter));
-    assert_eq!(app.screen, Screen::Finale, "Enter takes the recommended Build");
+    assert_eq!(
+        app.screen,
+        Screen::Finale,
+        "Enter takes the recommended Build"
+    );
     app.update(key(KeyCode::Esc));
     app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Reader);
@@ -2379,7 +2386,10 @@ fn the_price_check_wait_has_a_next_list_that_says_what_follows() {
         );
     }
     app.update(key(KeyCode::Enter));
-    assert!(matches!(app.screen, Screen::Pricing(_)), "Enter keeps waiting");
+    assert!(
+        matches!(app.screen, Screen::Pricing(_)),
+        "Enter keeps waiting"
+    );
     app.update(key(KeyCode::Char('2')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
     assert_eq!(app.screen, Screen::Idea);
@@ -2394,7 +2404,10 @@ fn the_idea_box_has_a_next_line_and_esc_says_back() {
             text.contains("Next: Enter gets the price (nothing is spent yet)"),
             "{text}"
         );
-        assert!(text.contains("Esc Back") && !text.contains("Back to menu"), "{text}");
+        assert!(
+            text.contains("Esc Back") && !text.contains("Back to menu"),
+            "{text}"
+        );
         assert_fits(&text, w, h);
     }
 }

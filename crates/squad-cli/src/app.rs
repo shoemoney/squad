@@ -259,9 +259,6 @@ const NOT_RECORDED: Cost = Cost {
     unknown: true,
 };
 
-/// The staged reveal of the finale is complete this many milliseconds in.
-const FINALE_MS: u128 = 2600;
-
 /// What Blow it up did, counted from the leader's rulings and the two plans.
 #[derive(Clone, Copy, Debug, Default)]
 struct RuleStats {
@@ -1857,7 +1854,11 @@ impl App {
                 BlowState::Done { .. } => {
                     self.yolo_run = false;
                     self.yolo_total = Some(self.spent());
-                    let doc = if self.v2.is_some() { Doc::V2 } else { Doc::Ultimate };
+                    let doc = if self.v2.is_some() {
+                        Doc::V2
+                    } else {
+                        Doc::Ultimate
+                    };
                     self.open_finale(doc);
                 }
                 _ => {}
@@ -2634,7 +2635,11 @@ impl App {
             area,
             buf,
             "Squad · Checking prices",
-            &[("Enter", "Keep waiting"), ("1-2", "Pick"), ("Esc", "Cancel")],
+            &[
+                ("Enter", "Keep waiting"),
+                ("1-2", "Pick"),
+                ("Esc", "Cancel"),
+            ],
         );
         let spinner = self
             .look
@@ -2647,7 +2652,9 @@ impl App {
             Kind::Blow => "Pricing Blow it up…",
         };
         let then = match kind {
-            Kind::Members => "Next: you see the exact price and approve it before any writer starts.",
+            Kind::Members => {
+                "Next: you see the exact price and approve it before any writer starts."
+            }
             Kind::Combine => "Next: you see the price and approve it before the combine starts.",
             Kind::Retry(_) => "Next: you see the price and approve it before the retry starts.",
             Kind::Blow => "Next: you see the price and approve it before the attack starts.",
@@ -2666,14 +2673,19 @@ impl App {
         ];
         if body.height >= 8 {
             lines.push(Line::raw(""));
-            lines.push(Line::styled("Next · Enter takes 1 · or press 1-2", theme.chrome()));
+            lines.push(Line::styled(
+                "Next · Enter takes 1 · or press 1-2",
+                theme.chrome(),
+            ));
             lines.push(Line::styled(
                 "▸ 1  Wait for the price (recommended) · usually a few seconds",
                 theme.selected(),
             ));
             lines.push(Line::styled("  2  Cancel (Esc)", theme.body()));
         }
-        Paragraph::new(lines).wrap(Wrap { trim: false }).render(body, buf);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(body, buf);
     }
 
     fn draw_consent(&mut self, area: Rect, buf: &mut Buffer) {
@@ -2692,10 +2704,7 @@ impl App {
             area,
             buf,
             title,
-            &[
-                ("Enter", "Approve and start"),
-                ("Esc", "Cancel"),
-            ],
+            &[("Enter", "Approve and start"), ("Esc", "Cancel")],
         );
         let mut lines: Vec<Line> = vec![
             Line::styled(quote.title.clone(), theme.chrome()),
@@ -2823,7 +2832,9 @@ impl App {
             // The writers' ✓ marks are history: show where each attacker stands instead.
             let (glyph, style) = match &view.attack {
                 Attack::Idle => ("·", theme.quiet_chrome()),
-                Attack::Running { .. } => (if self.look.no_color { "~" } else { "⚔" }, theme.accent()),
+                Attack::Running { .. } => {
+                    (if self.look.no_color { "~" } else { "⚔" }, theme.accent())
+                }
                 Attack::Done { .. } => ("✓", theme.quiet_chrome()),
                 Attack::Failed { .. } => ("×", theme.error()),
             };
@@ -2925,7 +2936,9 @@ impl App {
                 return set;
             }
         }
-        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1'));
+        short.retain(|(k, _)| {
+            matches!(*k, "Tab" | "Enter" | "q" | "o" | "x" | "Shift+Y") || k.starts_with('1')
+        });
         short
     }
 
@@ -3991,10 +4004,6 @@ impl App {
             return u128::MAX / 2;
         }
         self.clock.saturating_sub(self.finale_since).as_millis()
-    }
-
-    fn finale_done(&self) -> bool {
-        self.finale_ms() >= FINALE_MS
     }
 
     fn key_finale(&mut self, key: KeyEvent) {

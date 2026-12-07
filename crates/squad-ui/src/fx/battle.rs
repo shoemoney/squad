@@ -948,7 +948,8 @@ impl Battle {
                 && y >= region.y
                 && y < region.bottom()
                 && x >= free_from[usize::from(y - region.y)]
-                && !blocked[usize::from(y - region.y) * usize::from(region.width) + usize::from(x - region.x)]
+                && !blocked[usize::from(y - region.y) * usize::from(region.width)
+                    + usize::from(x - region.x)]
                 && buf[(x, y)].symbol() == " "
         };
         let put = |buf: &mut Buffer, x: u16, y: u16, ch: char, colour: Color| {
@@ -1080,8 +1081,8 @@ impl Battle {
             if x < region.right()
                 && y < region.bottom()
                 && x >= free_from[usize::from(y - region.y)]
-                && !blocked
-                    [usize::from(y - region.y) * usize::from(region.width) + usize::from(x - region.x)]
+                && !blocked[usize::from(y - region.y) * usize::from(region.width)
+                    + usize::from(x - region.x)]
                 && buf[(x, y)].symbol() == " "
             {
                 buf[(x, y)].set_char(ch).set_fg(colour);

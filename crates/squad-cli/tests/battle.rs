@@ -202,7 +202,11 @@ fn fight(app: &mut App, w: u16, h: u16) -> Vec<String> {
     }
     app.set_clock(Duration::from_millis(2600));
     atk(app, 4, done(defects(&[GOOD, GOOD])));
-    check(app, 2610, &["All attackers done: 12 hits landed · 1 deflected"]);
+    check(
+        app,
+        2610,
+        &["All attackers done: 12 hits landed · 1 deflected"],
+    );
     app.set_clock(Duration::from_millis(3000));
     app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
     app.update(Msg::Engine(Ev::Rule(RuleEv::Prompt {
