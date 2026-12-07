@@ -1,0 +1,6 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 1.5rem; max-width: 60rem; margin-inline: auto; }
+small { font-weight: normal; opacity: .6; }
+pre { background: color-mix(in srgb, currentColor 8%, transparent); padding: .75rem; max-height: 24rem; overflow: auto; white-space: pre-wrap; }
+input { font: inherit; padding: .4rem; min-width: 20rem; }
+button { font: inherit; padding: .4rem .9rem; }

@@ -1,5 +1,5 @@
 use clap::Parser;
-use squad::{cli::*, config, doctor, setup, tui};
+use squad::{cli::*, config, doctor, setup, tui, web};
 use std::{io::IsTerminal, process::ExitCode};
 
 fn main() -> ExitCode {
@@ -28,9 +28,44 @@ fn runtime() -> Result<tokio::runtime::Runtime, String> {
         .map_err(|_| "Cannot start the async runtime.".to_owned())
 }
 
+/// `squad -w` and `squad web`: check every option first, so a refusal names everything missing.
+fn run_web(
+    cli: &Cli,
+    scope: web::WebBind,
+    env: &std::collections::BTreeMap<String, String>,
+) -> Result<u8, String> {
+    let validated = web::validate_options(&cli.web_options(), env).map_err(|problems| {
+        let name = match scope {
+            web::WebBind::Local => "-w local",
+            web::WebBind::All => "-w all",
+        };
+        let mut text = format!("Squad web: `{name}` cannot start. Fix these and run it again:\n");
+        for problem in problems {
+            text.push_str(&format!("  - {problem}\n"));
+        }
+        text.trim_end().to_owned()
+    })?;
+    let config = config::load(&options(cli)?, env).map_err(render_errors)?;
+    runtime()?.block_on(web::run(config, validated, cli.open.clone()))
+}
+
 fn run(cli: Cli) -> Result<u8, String> {
     let env = config::process_env();
+    if cli.web.is_some() && cli.command.is_some() {
+        return Err(
+            "-w starts the web front end by itself; it cannot be combined with another command."
+                .to_owned(),
+        );
+    }
+    match cli.web_scope() {
+        Some(scope) => return run_web(&cli, scope, &env),
+        None if cli.web_args.any() => {
+            return Err("--port, --no-open, --web-allow-path, --tls-cert, --tls-key, --public-origin and --web-token-file only work with -w (or `squad web`).".to_owned());
+        }
+        None => {}
+    }
     match &cli.command {
+        Some(Command::Web { .. }) => unreachable!("handled by web_scope"),
         Some(Command::Theme { command }) => {
             let dir = squad_ui::theme::data::config_dir();
             match command {
