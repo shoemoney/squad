@@ -843,7 +843,8 @@ mod tests {
             assert!(is_context_overflow(m), "{m}");
         }
         assert!(!is_context_overflow("Invalid parameter: max_tokens"));
-        let e = json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"});
+        let e =
+            json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"});
         assert_eq!(effective_code(error_code(&e), &e), Some(400));
     }
 

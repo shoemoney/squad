@@ -660,8 +660,14 @@ mod tests {
         assert!(pack_window_tokens(claude, strict, est, chars) >= strict);
         assert!(pack_window_tokens(claude, strict, est, chars) > 1_000_000 - 45_000);
         assert!(pack_window_tokens("anthropic/claude-opus-5", strict, est, chars) >= strict);
-        assert_eq!(pack_window_tokens("~openai/gpt-sol-latest", strict, est, chars), est);
-        assert_eq!(pack_window_tokens("~google/gemini-neon-latest", strict, est, chars), est);
+        assert_eq!(
+            pack_window_tokens("~openai/gpt-sol-latest", strict, est, chars),
+            est
+        );
+        assert_eq!(
+            pack_window_tokens("~google/gemini-neon-latest", strict, est, chars),
+            est
+        );
         let mut window = info();
         window.id = claude.into();
         window.context_length = 1_000_000;
