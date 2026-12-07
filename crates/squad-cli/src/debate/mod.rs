@@ -253,7 +253,9 @@ impl Debate {
             Phase::Prompt => self.prompt.is_empty(),
             Phase::Live => self.live.as_ref().is_some_and(|l| {
                 l.current.is_some()
-                    || l.cue.as_ref().is_some_and(|c| clock < c.1 + Duration::from_secs(2))
+                    || l.cue
+                        .as_ref()
+                        .is_some_and(|c| clock < c.1 + Duration::from_secs(2))
             }),
             Phase::Ruling => clock < self.reveal_at + BEAT_NAMES + Duration::from_secs(5),
             _ => false,
@@ -432,8 +434,7 @@ impl Debate {
                 options.push(("Stop and go back to the start menu".to_owned(), Act::Leave));
                 live.overlay = Some(Overlay {
                     title: format!("{name} could not answer"),
-                    note: plain::summarize(reason)
-                        .unwrap_or_else(|| plain::ellipsize(reason, 160)),
+                    note: plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160)),
                     options,
                     selected: 0,
                     failure: true,
@@ -458,7 +459,10 @@ impl Debate {
                 live.cue = Some(("⚖️ The judge is deliberating…".into(), clock));
             }
             TurnEv::Done {
-                text, cost, warning, ..
+                text,
+                cost,
+                warning,
+                ..
             } => {
                 if let Some(w) = warning {
                     live.judge_pane.transcript.note(false, w);
@@ -517,7 +521,10 @@ impl Debate {
     fn summary_event(&mut self, ev: TurnEv) {
         match &ev {
             TurnEv::Done {
-                text, cost, warning, ..
+                text,
+                cost,
+                warning,
+                ..
             } => {
                 if let Some(live) = &mut self.live {
                     live.cost.micros += cost.micros;
@@ -642,7 +649,9 @@ impl Debate {
                 }
             }
             Phase::CatalogFailed => match key.code {
-                KeyCode::Up | KeyCode::Down | KeyCode::Tab => self.selected = 1 - self.selected.min(1),
+                KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
+                    self.selected = 1 - self.selected.min(1)
+                }
                 KeyCode::Char('1') => self.retry_catalog(),
                 KeyCode::Char('2') | KeyCode::Esc => return Out::Menu,
                 KeyCode::Enter if self.selected == 0 => self.retry_catalog(),
@@ -892,7 +901,11 @@ impl Debate {
                     failure: false,
                 });
             }
-            KeyCode::Up | KeyCode::Down | KeyCode::PageUp | KeyCode::PageDown | KeyCode::Home
+            KeyCode::Up
+            | KeyCode::Down
+            | KeyCode::PageUp
+            | KeyCode::PageDown
+            | KeyCode::Home
             | KeyCode::End => {
                 let pane = match focus {
                     Some(side) => &mut live.panes[side],
@@ -972,7 +985,9 @@ impl Debate {
     fn key_end(&mut self, key: KeyEvent) -> Out {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => self.end_sel = (self.end_sel + 3) % 4,
-            KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => self.end_sel = (self.end_sel + 1) % 4,
+            KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                self.end_sel = (self.end_sel + 1) % 4
+            }
             KeyCode::Char(c @ '1'..='4') => return self.end_act(c as usize - '1' as usize),
             KeyCode::Enter => return self.end_act(self.end_sel),
             KeyCode::Esc => return Out::Menu,
@@ -1002,7 +1017,8 @@ impl Debate {
                     return Out::None;
                 };
                 if live.transcript.is_empty() {
-                    self.notice = Some("Nothing was argued, so there is nothing to summarize.".into());
+                    self.notice =
+                        Some("Nothing was argued, so there is nothing to summarize.".into());
                     return Out::None;
                 }
                 let job = runner::SummaryJob {
@@ -1037,7 +1053,12 @@ impl Debate {
             .ok_or("There is no debate to save.")?;
         let slug = rules::debate_slug(&question);
         let root = self.base.join("squad-debates");
-        let fail = |e: std::io::Error| format!("Squad cannot create {}: {e}. Nothing was saved.", root.display());
+        let fail = |e: std::io::Error| {
+            format!(
+                "Squad cannot create {}: {e}. Nothing was saved.",
+                root.display()
+            )
+        };
         std::fs::create_dir_all(&root).map_err(fail)?;
         let mut n = 1u32;
         loop {
@@ -1061,8 +1082,12 @@ impl Debate {
     fn write(path: &Path, text: &str) -> Result<(), String> {
         let mut body = text.trim_end().to_owned();
         body.push('\n');
-        std::fs::write(path, body)
-            .map_err(|e| format!("Squad cannot write {}: {e}. Nothing was saved.", path.display()))
+        std::fs::write(path, body).map_err(|e| {
+            format!(
+                "Squad cannot write {}: {e}. Nothing was saved.",
+                path.display()
+            )
+        })
     }
 
     /// The raw back-and-forth and the ruling.
@@ -1179,8 +1204,7 @@ fn stream_into(pane: &mut Pane, ev: &TurnEv) {
             system,
             user,
         } => {
-            pane.transcript
-                .begin(label, model, system.as_deref(), user);
+            pane.transcript.begin(label, model, system.as_deref(), user);
             if let Some(seg) = pane.transcript.segments.last_mut() {
                 seg.header = StreamText::new(&format!(
                     "Sent to {model} at {}. The debate so far is inside this message; nothing else is added.",

@@ -111,8 +111,13 @@ impl Positions {
 }
 
 fn clean_word(word: &str) -> String {
-    word.trim_matches(|c: char| matches!(c, '?' | '!' | ',' | '.' | ';' | ':' | '"' | '\'' | '(' | ')'))
-        .to_owned()
+    word.trim_matches(|c: char| {
+        matches!(
+            c,
+            '?' | '!' | ',' | '.' | ';' | ':' | '"' | '\'' | '(' | ')'
+        )
+    })
+    .to_owned()
 }
 
 const STOP_LEFT: [&str; 34] = [
@@ -260,7 +265,12 @@ pub fn judge_system() -> String {
         .to_owned()
 }
 
-pub fn judge_user(question: &str, positions: &Positions, rounds: usize, transcript: &[Turn]) -> String {
+pub fn judge_user(
+    question: &str,
+    positions: &Positions,
+    rounds: usize,
+    transcript: &[Turn],
+) -> String {
     format!(
         "{JUDGE_MARK}\n\nDEBATE QUESTION:\n{question}\n\nDebater A defended: {}\nDebater B defended: {}\n\nTHE DEBATE:\n{}\n\nGive {rounds} ROUND line{} and the rest of the format.",
         positions.of(Side::A),
@@ -526,14 +536,14 @@ pub fn vendor(id: &str) -> String {
 pub fn names(a: &str, b: &str) -> [String; 2] {
     let short = |id: &str| {
         let n = squad_ui::fx::battle::model_name(id);
-        if n == "The Squad Leader" { label(id) } else { n }
+        if n == "The Squad Leader" {
+            label(id)
+        } else {
+            n
+        }
     };
     let (x, y) = (short(a), short(b));
-    if x == y {
-        [label(a), label(b)]
-    } else {
-        [x, y]
-    }
+    if x == y { [label(a), label(b)] } else { [x, y] }
 }
 
 pub const HINTS: [&str; 20] = [
@@ -632,7 +642,10 @@ pub fn log_markdown(
                 let (x, y) = v.totals();
                 out.push_str(&format!("- Total: A {x}, B {y}\n\n"));
             }
-            out.push_str(&format!("The judge's full answer, as written:\n\n{}\n", v.raw));
+            out.push_str(&format!(
+                "The judge's full answer, as written:\n\n{}\n",
+                v.raw
+            ));
         }
         None => out.push_str("No ruling: the debate ended before a judge ruled.\n"),
     }
@@ -646,10 +659,22 @@ mod tests {
     #[test]
     fn x_or_y_questions_give_each_model_one_option() {
         for (q, a, b) in [
-            ("Is WebGPU or Three.js better for web 3D?", "WebGPU", "Three.js"),
+            (
+                "Is WebGPU or Three.js better for web 3D?",
+                "WebGPU",
+                "Three.js",
+            ),
             ("Tabs or spaces?", "Tabs", "spaces"),
-            ("Should a startup use Rust or Go for its backend?", "Rust", "Go"),
-            ("Postgres or SQLite for a single-server app?", "Postgres", "SQLite"),
+            (
+                "Should a startup use Rust or Go for its backend?",
+                "Rust",
+                "Go",
+            ),
+            (
+                "Postgres or SQLite for a single-server app?",
+                "Postgres",
+                "SQLite",
+            ),
             ("vim vs emacs", "vim", "emacs"),
         ] {
             let p = positions(q);
@@ -677,15 +702,26 @@ mod tests {
     fn the_opener_alternates_each_round() {
         let order: Vec<char> = (0..6).map(|t| speaker(t).letter()).collect();
         assert_eq!(order, ['A', 'B', 'B', 'A', 'A', 'B']);
-        assert_eq!((round_of(0), round_of(1), round_of(2), round_of(5)), (1, 1, 2, 3));
+        assert_eq!(
+            (round_of(0), round_of(1), round_of(2), round_of(5)),
+            (1, 1, 2, 3)
+        );
     }
 
     #[test]
     fn the_judge_never_sees_model_names() {
         let p = positions("Tabs or spaces?");
         let t = vec![
-            Turn { round: 1, side: Side::A, text: "Tabs win.".into() },
-            Turn { round: 1, side: Side::B, text: "Spaces win.".into() },
+            Turn {
+                round: 1,
+                side: Side::A,
+                text: "Tabs win.".into(),
+            },
+            Turn {
+                round: 1,
+                side: Side::B,
+                text: "Spaces win.".into(),
+            },
         ];
         let all = format!(
             "{}\n{}",
@@ -719,13 +755,19 @@ mod tests {
         assert_eq!(v.scores, vec![(6, 7), (5, 8)]);
         assert_eq!(v.totals(), (11, 15));
         assert_eq!(v.best_a, "Tabs are accessible.");
-        assert!(v.reason.ends_with("It also stayed concrete."), "{}", v.reason);
+        assert!(
+            v.reason.ends_with("It also stayed concrete."),
+            "{}",
+            v.reason
+        );
         assert_eq!(v.winner(), Some(Side::B));
     }
 
     #[test]
     fn a_messy_ruling_is_still_read() {
-        let v = parse_verdict("**WINNER:** Debater A\n- Round 1: A = 8, B = 5\n**Round 2**: A: 7 B: 7\n### STRONGEST_A: x");
+        let v = parse_verdict(
+            "**WINNER:** Debater A\n- Round 1: A = 8, B = 5\n**Round 2**: A: 7 B: 7\n### STRONGEST_A: x",
+        );
         assert_eq!(v.outcome, Outcome::A);
         assert_eq!(v.scores, vec![(8, 5), (7, 7)]);
         assert_eq!(v.best_a, "x");
@@ -764,7 +806,10 @@ mod tests {
         assert_eq!(label(MODEL_B), "Gemini Neon");
         assert_eq!(label("anthropic/claude-opus-5"), "Claude Opus 5");
         assert_eq!(vendor(MODEL_A), "openai");
-        assert_eq!(names(MODEL_A, MODEL_B), ["GPT".to_owned(), "Gemini".to_owned()]);
+        assert_eq!(
+            names(MODEL_A, MODEL_B),
+            ["GPT".to_owned(), "Gemini".to_owned()]
+        );
         assert_eq!(
             names("~openai/gpt-sol-latest", "~openai/gpt-luna-latest"),
             ["GPT Sol".to_owned(), "GPT Luna".to_owned()]
@@ -775,14 +820,38 @@ mod tests {
     fn the_log_holds_every_turn_and_the_ruling() {
         let p = positions("Tabs or spaces?");
         let t = vec![
-            Turn { round: 1, side: Side::A, text: "Tabs it is.".into() },
-            Turn { round: 1, side: Side::B, text: "Spaces it is.".into() },
+            Turn {
+                round: 1,
+                side: Side::A,
+                text: "Tabs it is.".into(),
+            },
+            Turn {
+                round: 1,
+                side: Side::B,
+                text: "Spaces it is.".into(),
+            },
         ];
         let v = parse_verdict("WINNER: A\nROUND 1: A=8 B=6\nREASON: ok");
-        let log = log_markdown("Tabs or spaces?", [MODEL_A, MODEL_B], &p, JUDGE, 1, &t, Some(&v));
-        for want in ["Tabs it is.", "Spaces it is.", "Winner: Debater A (GPT)", "A 8, B 6", "REASON: ok"] {
+        let log = log_markdown(
+            "Tabs or spaces?",
+            [MODEL_A, MODEL_B],
+            &p,
+            JUDGE,
+            1,
+            &t,
+            Some(&v),
+        );
+        for want in [
+            "Tabs it is.",
+            "Spaces it is.",
+            "Winner: Debater A (GPT)",
+            "A 8, B 6",
+            "REASON: ok",
+        ] {
             assert!(log.contains(want), "{want}\n{log}");
         }
-        assert!(log_markdown("q", [MODEL_A, MODEL_B], &p, JUDGE, 1, &t, None).contains("No ruling"));
+        assert!(
+            log_markdown("q", [MODEL_A, MODEL_B], &p, JUDGE, 1, &t, None).contains("No ruling")
+        );
     }
 }

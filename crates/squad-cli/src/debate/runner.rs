@@ -111,7 +111,10 @@ pub enum DebateEv {
     Catalog(Vec<ModelRow>),
     CatalogFailed(String),
     Pricing,
-    Quote { quote: Quote, summary: bool },
+    Quote {
+        quote: Quote,
+        summary: bool,
+    },
     Failed(String),
     Started,
     Turn(usize, TurnEv),
@@ -251,7 +254,10 @@ pub fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
 }
 
 fn release_pool(s: &Shared, pool: &Mutex<Micros>) {
-    let left = pool.lock().map(|mut p| std::mem::take(&mut *p)).unwrap_or(0);
+    let left = pool
+        .lock()
+        .map(|mut p| std::mem::take(&mut *p))
+        .unwrap_or(0);
     s.release(left);
 }
 
@@ -282,12 +288,7 @@ async fn catalog_rows(s: &Shared) -> Result<Vec<ModelRow>, String> {
         .collect())
 }
 
-fn plan_for(
-    catalog: &Catalog,
-    model: &str,
-    chars: usize,
-    cap: u64,
-) -> Result<CallPlan, String> {
+fn plan_for(catalog: &Catalog, model: &str, chars: usize, cap: u64) -> Result<CallPlan, String> {
     catalog
         .priced(model)
         .and_then(|info| money::plan_call_capped(info, chars, cap, money::MEMBER_EFFORT))
@@ -444,9 +445,9 @@ impl Call<'_> {
             .await;
         match chain.result {
             Ok((completion, step)) => {
-                let warning = completion
-                    .truncated()
-                    .then(|| "The model hit its output limit, so this turn may be cut off.".to_owned());
+                let warning = completion.truncated().then(|| {
+                    "The model hit its output limit, so this turn may be cut off.".to_owned()
+                });
                 Ok((
                     completion.text.trim().to_owned(),
                     self.steps[step].model.clone(),
@@ -524,7 +525,8 @@ async fn run_debate(
                     .await
                 }
                 Ok(_) => Err((
-                    "None of the fallback models is listed and priced, so none was called.".to_owned(),
+                    "None of the fallback models is listed and priced, so none was called."
+                        .to_owned(),
                     Cost::default(),
                 )),
                 Err(reason) => Err((reason, Cost::default())),

@@ -125,7 +125,11 @@ fn price_text(row: &ModelRow) -> String {
     if row.prompt_m == 0.0 && row.output_m == 0.0 {
         "free".to_owned()
     } else {
-        format!("{} in / {} out per M", money(row.prompt_m), money(row.output_m))
+        format!(
+            "{} in / {} out per M",
+            money(row.prompt_m),
+            money(row.output_m)
+        )
     }
 }
 
@@ -230,7 +234,11 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
     let items: Vec<String> = rows
         .iter()
         .map(|r| {
-            let rec = if r.id == default { " (recommended)" } else { "" };
+            let rec = if r.id == default {
+                " (recommended)"
+            } else {
+                ""
+            };
             let text = format!("{}{rec}  {}  {}", r.label, price_text(r), r.id);
             plain::ellipsize(&text, width.saturating_sub(4))
         })
@@ -289,7 +297,11 @@ fn rounds(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
 }
 
 fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
-    let enter = if d.yolo { "Start (YOLO)" } else { "Get the price" };
+    let enter = if d.yolo {
+        "Start (YOLO)"
+    } else {
+        "Get the price"
+    };
     let body = frame(
         theme,
         area,
@@ -470,7 +482,10 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
     if let Some(extra) = &quote.extra {
         lines.push(Line::from(vec![
             Span::styled(extra.label.clone(), theme.accent()),
-            Span::raw(format!(" — {} extra, approved now", money_or_free(extra.micros))),
+            Span::raw(format!(
+                " — {} extra, approved now",
+                money_or_free(extra.micros)
+            )),
         ]));
         lines.push(Line::styled(
             "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
@@ -553,7 +568,10 @@ fn pane_panel(
         writing,
         st,
     );
-    Paragraph::new(lines).render(Rect::new(inner.x, inner.y, inner.width, inner.height - 1), buf);
+    Paragraph::new(lines).render(
+        Rect::new(inner.x, inner.y, inner.width, inner.height - 1),
+        buf,
+    );
     let v = &pane.view;
     let status = if let Some(retry) = &pane.retry {
         Line::styled(
@@ -564,10 +582,17 @@ fn pane_panel(
             theme.warning(),
         )
     } else if v.follow {
-        Line::styled("following the newest text · ↑ to scroll back", theme.success())
+        Line::styled(
+            "following the newest text · ↑ to scroll back",
+            theme.success(),
+        )
     } else {
         Line::styled(
-            format!("paused at row {} of {} · End jumps to the newest", v.top + 1, v.total),
+            format!(
+                "paused at row {} of {} · End jumps to the newest",
+                v.top + 1,
+                v.total
+            ),
             theme.warning(),
         )
     };
@@ -651,7 +676,10 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     if let Some((text, at)) = &live.cue {
         let age = clock.saturating_sub(*at);
         let mut style = theme.accent().add_modifier(Modifier::BOLD);
-        if motion != Motion::Still && age < Duration::from_millis(1500) && (age.as_millis() / 150) % 2 == 0 {
+        if motion != Motion::Still
+            && age < Duration::from_millis(1500)
+            && (age.as_millis() / 150) % 2 == 0
+        {
             style = style.add_modifier(Modifier::REVERSED);
         }
         Paragraph::new(Line::styled(
@@ -663,24 +691,50 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
     if live.stage == Stage::Judging {
         let title = format!(" ⚖️ The judge · {} ", rules::label(&live.judge));
-        pane_panel(&theme, &st, &mut live.judge_pane, panels, buf, &title, true, true);
+        pane_panel(
+            &theme,
+            &st,
+            &mut live.judge_pane,
+            panels,
+            buf,
+            &title,
+            true,
+            true,
+        );
     } else if wide {
         let half = panels.width / 2;
         for side in [Side::A, Side::B] {
             let rect = if side == Side::A {
                 Rect::new(panels.x, panels.y, half, panels.height)
             } else {
-                Rect::new(panels.x + half, panels.y, panels.width - half, panels.height)
+                Rect::new(
+                    panels.x + half,
+                    panels.y,
+                    panels.width - half,
+                    panels.height,
+                )
             };
             let speaking = live.speaker() == Some(side);
             let title = side_title(live, side, speaking);
             let writing = speaking;
-            pane_panel(&theme, &st, &mut live.panes[side.index()], rect, buf, &title, speaking, writing);
+            pane_panel(
+                &theme,
+                &st,
+                &mut live.panes[side.index()],
+                rect,
+                buf,
+                &title,
+                speaking,
+                writing,
+            );
         }
     } else {
         let side = Side::from_index(live.focus);
         let speaking = live.speaker() == Some(side);
-        let title = format!("{} · Tab for the other side ", side_title(live, side, speaking).trim_end());
+        let title = format!(
+            "{} · Tab for the other side ",
+            side_title(live, side, speaking).trim_end()
+        );
         pane_panel(
             &theme,
             &st,
@@ -721,7 +775,10 @@ fn draw_overlay(theme: &Theme, overlay: &super::Overlay, body: Rect, buf: &mut B
     let block = theme.overlay(&overlay.title);
     let inner = block.inner(rect);
     block.render(rect, buf);
-    let mut lines = vec![Line::styled(overlay.note.clone(), theme.quiet_chrome()), Line::raw("")];
+    let mut lines = vec![
+        Line::styled(overlay.note.clone(), theme.quiet_chrome()),
+        Line::raw(""),
+    ];
     for (i, label) in overlay.labels().enumerate() {
         let chosen = i == overlay.selected;
         let style = if chosen {
@@ -755,7 +812,14 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
         ]
     } else {
         vec![
-            ("Enter", if revealed_all { "Continue" } else { "Skip the reveal" }),
+            (
+                "Enter",
+                if revealed_all {
+                    "Continue"
+                } else {
+                    "Skip the reveal"
+                },
+            ),
             ("t", "Judge's call"),
             ("↑/↓", "Scroll"),
         ]
@@ -836,14 +900,24 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             }
         };
         if verdict.scores.is_empty() {
-            lines.push(Line::styled("The judge gave no round scores.", theme.quiet_chrome()));
+            lines.push(Line::styled(
+                "The judge gave no round scores.",
+                theme.quiet_chrome(),
+            ));
         } else {
             lines.push(Line::styled(
-                format!("Scores out of 10      Debater {:<14}Debater {}", who(Side::A), who(Side::B)),
+                format!(
+                    "Scores out of 10      Debater {:<14}Debater {}",
+                    who(Side::A),
+                    who(Side::B)
+                ),
                 theme.chrome(),
             ));
             for (i, (a, b)) in verdict.scores.iter().enumerate() {
-                lines.push(Line::raw(format!("  Round {:<2}                   {a:<22}{b}", i + 1)));
+                lines.push(Line::raw(format!(
+                    "  Round {:<2}                   {a:<22}{b}",
+                    i + 1
+                )));
             }
             let (a, b) = verdict.totals();
             lines.push(Line::styled(
@@ -864,10 +938,7 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
         section("What would change the outcome", &verdict.change);
         section("Why", &verdict.reason);
         if verdict.outcome == Outcome::Unclear {
-            lines.push(Line::styled(
-                "The judge's full answer:",
-                theme.warning(),
-            ));
+            lines.push(Line::styled("The judge's full answer:", theme.warning()));
             lines.push(Line::raw(verdict.raw.clone()));
         }
         let rect = Rect::new(body.x, body.y + 4, body.width, body.height - 4);
@@ -900,11 +971,22 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         area,
         buf,
         "Squad · Debate over",
-        &[("↑/↓", "Move"), ("Enter", "Choose"), ("1-4", "Jump"), ("Esc", "Start fresh")],
+        &[
+            ("↑/↓", "Move"),
+            ("Enter", "Choose"),
+            ("1-4", "Jump"),
+            ("Esc", "Start fresh"),
+        ],
     );
     let mut y = body.y + 1;
     if let Some(live) = &d.live {
-        centered(buf, body, y, &outcome_line(live, true), theme.chrome().add_modifier(Modifier::BOLD));
+        centered(
+            buf,
+            body,
+            y,
+            &outcome_line(live, true),
+            theme.chrome().add_modifier(Modifier::BOLD),
+        );
         y += 1;
         centered(
             buf,
@@ -915,7 +997,13 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         );
         y += 1;
         if live.verdict.is_some() {
-            centered(buf, body, y, "r reads the ruling again", theme.quiet_chrome());
+            centered(
+                buf,
+                body,
+                y,
+                "r reads the ruling again",
+                theme.quiet_chrome(),
+            );
         }
     }
     y += 2;
@@ -936,7 +1024,12 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         )
         .wrap(Wrap { trim: false })
         .render(
-            Rect::new(body.x + 1, after + 1, body.width.saturating_sub(2), body.bottom() - after - 1),
+            Rect::new(
+                body.x + 1,
+                after + 1,
+                body.width.saturating_sub(2),
+                body.bottom() - after - 1,
+            ),
             buf,
         );
     }
