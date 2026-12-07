@@ -289,6 +289,11 @@ Squad now does one thing. You type what you want to build; six models write a PR
 - **Kept.** Themes, banner, colours, motion effects and layout; `setup`, `doctor`, `theme`, `--version`, `--help`.
 - **Smaller.** Two crates instead of seven, about 10,000 lines of Rust instead of about 500,000, and no SQLite or syntax-highlighting dependencies.
 
+### Changed
+
+- **Dead code removed from `squad-ui`.** Six modules nothing used (`fx/bubble`, `fx/governor`, `fx/meter`, `fx/banner`, `human_money`, `theme/filter`; 1,362 lines) and the unused `serde` dependency are gone. History keeps them.
+- **Render-grid tests are cheaper.** The four size sweeps (milestone and battle effects, code and debate screens) now run the boundary sizes, including 80x24 and 160x45, by default. The full 10..=60 by 5..=30 grid is an `#[ignore]`d twin test run nightly by `.github/workflows/nightly-sweeps.yml`. No assertion changed.
+
 ## [1.0.0] - 2026-12-05
 
 Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from 0.9.0-beta.1 plus the money-safety work below.
