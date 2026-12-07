@@ -1,7 +1,7 @@
 //! What the tools do: parse and confine arguments, price a run, apply the money gates, start it
 //! and report on it. The protocol layer (`mod.rs`) only translates; every rule lives here.
 use super::{
-    runs::{self, DebateDrive, Lane, PrdDrive, RunHandle, Session, Status, usd},
+    runs::{self, DebateDrive, Lane, PrdDrive, RunHandle, Session, usd},
     types::*,
 };
 use crate::{

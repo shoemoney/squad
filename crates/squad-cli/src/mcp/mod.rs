@@ -132,7 +132,7 @@ impl SquadMcp {
     ) -> CallToolResult {
         let wait = args.get("wait").and_then(Value::as_bool).unwrap_or(false);
         match self.backend.start(tool, args).await {
-            Ok((value, Some(run))) if wait => reply(self.follow(run, &ctx).await),
+            Ok((_, Some(run))) if wait => reply(self.follow(run, &ctx).await),
             Ok((value, _)) => reply(Ok(value)),
             Err(error) => reply(Err(error)),
         }

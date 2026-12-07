@@ -897,7 +897,7 @@ async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
 
     // A call: the roster.
     let roster = c.call(3, "tools/call", json!({"name": "squad_roster", "arguments": {}})).await;
-    assert_eq!(roster["result"]["isError"], json!(null).as_bool().map_or(roster["result"]["isError"].clone(), |_| json!(null)));
+    assert_ne!(roster["result"]["isError"], true, "{roster}");
     assert!(roster["result"]["structuredContent"]["models"].as_array().unwrap().len() >= 6, "{roster}");
 
     // A quote is read-only.
