@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Build it with your coding agent
+
+- When the Ultimate PRD lands, and again when v2 lands, Esc from the reader opens a **Build it with your coding agent** panel: a ready-to-paste 8-step prompt with the plan's absolute path and the idea slug filled in. `c` copies it (pbcopy, wl-copy, xclip, then an OSC 52 escape; the result is reported honestly), `s` saves `<idea>-agent-prompt.md` (`-v2` for v2) next to the plan, `o` opens the folder, Esc goes back. Press `a` on the Combine or Blow it up tab, or in the Ultimate and v2 readers, to open it later. Nothing is sent to any model.
+
 ### Step 2: Blow it up (light, one round)
 
 - **💥 Blow it up** is a new tab on the results screen, locked until the Ultimate PRD exists. Enter shows the worst-case price (the six attacks, the leader's ruling and rewrite, and the retry and fallback worst case) and asks; Esc sends nothing.
