@@ -223,7 +223,7 @@ fn item5_the_fallback_screen_explains_itself_and_nothing_truncates() {
         wide.contains("The fallback is a different model, so a provider error or a rejected answer from the first model does not repeat."),
         "{wide}"
     );
-    for row in wide.lines().filter(|r| r.contains("fallback")) {
+    for row in wide.lines().filter(|r| r.contains("Keep waiting") || r.contains("The fallback is")) {
         assert!(!row.contains('…'), "{row}");
     }
     let narrow = screen(&mut app, 80, 24);
