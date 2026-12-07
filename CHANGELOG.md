@@ -6,6 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Model Debate: Start Debate round 1
+
+- **Start menu is now 1 Plan My Idea, 2 🥊 Start Debate, 3 🔧 Custom debate, 4 Open a saved plan, 5 Quit.** Start Debate goes straight to the question box with GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning, named on a line above the box. Ctrl+O changes models or rounds (prefilled, question kept). `SQUAD_DEBATE_MODEL_A`, `SQUAD_DEBATE_MODEL_B`, `SQUAD_DEBATE_JUDGE` and `SQUAD_DEBATE_ROUNDS` override the defaults. All three default ids exist in OpenRouter's catalog; one that does not is named on the box and Enter opens the replacement picker.
+- **Saved debates reopen.** Open a saved plan lists `./squad-debates/` folders tagged 🥊 with the plans, newest first. A reader shows the log and the summary (Tab), with Summarize and save (priced first), Start a new debate on the same question, and Back.
+- **YOLO inside a debate:** Shift+Y (Ctrl+Y or Tab on text screens), shown in the header; off means the summary shows its price.
+- **End screen:** saved items show "✓ saved" and the recommendation moves on; the cost line splits Debate, Summary and Total; `r Read the ruling` is in the key bar.
+- **Better debates:** A always opens each round (no back-to-back turns by one side); turns must not repeat earlier points; the judge weighs factual accuracy and names wrong claims; reasoning is folded to "💭 thinking…" in the live panes (`t` shows it); the judge's wait screen shows what it is weighing; full display names everywhere (GPT Sol, Gemini Neon).
+- **No em dashes in the UI**; the picker no longer says the recommended model is first when a filter hides it.
+
 ### Round 4: review fixes
 
 - **The view follows the combine.** Approving the combine (or YOLO approving it) now switches to the combine tab. Before, the writer you were reading stayed on screen, so a YOLO run looked stuck on a PRD while the combine ran.
