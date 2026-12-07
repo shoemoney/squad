@@ -1768,6 +1768,7 @@ impl App {
             Screen::Results if key.code == KeyCode::Char('Y') && self.yolo_paused => {
                 self.resume_yolo()
             }
+            Screen::Results if self.keys_open => self.keys_open = false,
             Screen::Results if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
             // Esc never pauses YOLO (it only goes back); pausing has its own key.
             Screen::Results if key.code == KeyCode::Char('x') && self.yolo_run => {
@@ -1806,6 +1807,9 @@ impl App {
                     }
                 }
             }
+        }
+        if self.screen != Screen::Results {
+            self.keys_open = false;
         }
     }
 
@@ -2064,14 +2068,38 @@ impl App {
     fn approve(&mut self, kind: Kind) {
         self.send(Cmd::Approve);
         if let Some((_, quote, _)) = &self.quote {
-            self.phase_run = Some(PhaseRun {
-                kind,
-                since: self.clock,
-                ceiling: quote.total(),
-                base: self.spent(),
-            });
-            if matches!(kind, Kind::Members | Kind::Blow) {
-                self.fallback_allowance = quote.extra.as_ref().map_or(0, |l| l.micros);
+            let extra = quote.extra.as_ref().map_or(0, |l| l.micros);
+            let live_before = self.live_status().is_some();
+            // A retried writer's old failed cost leaves the total once it runs again.
+            let old_cost = match kind {
+                Kind::Retry(i) => match self.members.get(i).map(|m| &m.state) {
+                    Some(State::Failed { cost, .. }) => cost.micros,
+                    _ => 0,
+                },
+                _ => 0,
+            };
+            let previous = self.phase_run;
+            match (kind, previous) {
+                // A retry while writers still run adds to their line instead of replacing it.
+                (Kind::Retry(_), Some(run)) if live_before => {
+                    self.phase_run = Some(PhaseRun {
+                        ceiling: run.ceiling + quote.total(),
+                        base: run.base.saturating_sub(old_cost),
+                        ..run
+                    });
+                    self.fallback_allowance += extra;
+                }
+                _ => {
+                    self.phase_run = Some(PhaseRun {
+                        kind,
+                        since: self.clock,
+                        ceiling: quote.total(),
+                        base: self.spent().saturating_sub(old_cost),
+                    });
+                    if matches!(kind, Kind::Members | Kind::Blow | Kind::Retry(_)) {
+                        self.fallback_allowance = extra;
+                    }
+                }
             }
         }
         // YOLO approves from wherever you are; a reader or decision you have open stays open.
@@ -2193,11 +2221,9 @@ impl App {
     fn key_results(&mut self, key: KeyEvent) {
         let count = self.tab_count();
         if self.keys_open {
-            // Any key closes the list; Esc and ? only close it.
+            // The key that closes the list does nothing else.
             self.keys_open = false;
-            if matches!(key.code, KeyCode::Esc | KeyCode::Char('?')) {
-                return;
-            }
+            return;
         } else if key.code == KeyCode::Char('?') {
             self.keys_open = true;
             return;
@@ -2442,7 +2468,7 @@ impl App {
                 opt(
                     &if self.fallback_allowance > 0 {
                         format!(
-                            "Keep waiting for the fallback, {model} · up to {} extra for fallbacks is inside the price you approved",
+                            "Keep waiting for the fallback, {model} · up to {} extra for retries and fallbacks is inside the price you approved",
                             fmt_usd(self.fallback_allowance)
                         )
                     } else {
@@ -3164,13 +3190,26 @@ impl App {
             }
         }
         // Narrow: the few keys that matter, then a pointer to the rest.
-        let mut keys: Vec<_> = short
+        let keep: Vec<_> = short
             .into_iter()
             .filter(|(k, _)| {
                 matches!(*k, "Tab" | "Enter" | "q" | "o" | "r" | "x" | "Shift+Y")
                     || k.starts_with('1')
             })
-            .take(5)
+            .collect();
+        // Pause and Resume YOLO are never the ones dropped.
+        let pinned = |k: &str| matches!(k, "x" | "Shift+Y");
+        let room = 5usize.saturating_sub(keep.iter().filter(|(k, _)| pinned(k)).count());
+        let mut seen = 0;
+        let mut keys: Vec<_> = keep
+            .into_iter()
+            .filter(|(k, _)| {
+                if pinned(k) {
+                    return true;
+                }
+                seen += 1;
+                seen <= room
+            })
             .collect();
         keys.retain(|(k, _)| *k != "q");
         keys.push(("?", "More keys"));
@@ -4556,7 +4595,7 @@ impl App {
                     "1. Press c to copy the build prompt (recommended).",
                     "2. Open your coding agent (Claude Code, Codex, Cursor...) in a new empty folder.",
                     "3. Paste the prompt and press Enter; it reads the plan and starts building.",
-                    "4. Come back here any time: Open a saved plan, then this run.",
+                    "4. Come back here any time: Open a saved plan or debate, then this run.",
                 ]
                 .iter()
                 .take(steps_shown)
@@ -4570,7 +4609,7 @@ impl App {
                 )));
                 if steps_shown >= 3 {
                     lines.push(Line::raw(plain::ellipsize(
-                        "  3. Paste and press Enter.  4. Come back via Open a saved plan.",
+                        "  3. Paste and press Enter.  4. Come back via Open a saved plan or debate.",
                         width,
                     )));
                 }
@@ -5228,8 +5267,13 @@ fn display_path(path: &std::path::Path) -> String {
 }
 /// A label and a path, wrapped after a `/` so no filename is cut; continuation rows are
 /// indented under the path start.
+/// Terminal columns a string takes (wide characters count twice).
+fn text_width(s: &str) -> usize {
+    Line::raw(s.to_owned()).width()
+}
+
 fn path_lines(label: &str, path: &str, width: usize) -> Vec<Line<'static>> {
-    let indent = label.chars().count();
+    let indent = text_width(label);
     let width = width.max(indent + 8);
     let mut parts: Vec<String> = Vec::new();
     let mut cur = String::new();
@@ -5245,8 +5289,8 @@ fn path_lines(label: &str, path: &str, width: usize) -> Vec<Line<'static>> {
     let mut rows: Vec<String> = vec![String::new()];
     for part in parts {
         let row = rows.last_mut().expect("one row");
-        let used = indent + row.chars().count();
-        if !row.is_empty() && used + part.chars().count() > width {
+        let used = indent + text_width(row);
+        if !row.is_empty() && used + text_width(&part) > width {
             rows.push(part);
         } else {
             row.push_str(&part);

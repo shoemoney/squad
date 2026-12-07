@@ -2934,3 +2934,71 @@ fn a_saved_path_wraps_after_a_slash_and_the_footer_offers_more_keys() {
     app.update(key(KeyCode::Char('x')));
     app.update(combine_done());
 }
+
+
+#[test]
+fn the_key_that_closes_the_help_does_nothing_else() {
+    for code in [
+        KeyCode::Enter,
+        KeyCode::Char('1'),
+        KeyCode::Char('n'),
+        KeyCode::Char('Y'),
+        KeyCode::Char('x'),
+        KeyCode::Char('q'),
+        KeyCode::Char('r'),
+    ] {
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        for i in 0..6 {
+            app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+        }
+        while rx.try_recv().is_ok() {}
+        app.update(key(KeyCode::Char('?')));
+        assert!(screen(&mut app, 100, 40).contains("Show/hide prompt"));
+        app.update(key(code));
+        assert!(rx.try_recv().is_err(), "{code:?} sent a command");
+        assert!(!app.quit, "{code:?} quit");
+        let text = screen(&mut app, 100, 40);
+        assert!(!text.contains("Show/hide prompt"), "{code:?} left help open");
+    }
+}
+
+#[test]
+fn a_retry_while_writers_run_extends_the_live_ceiling() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(
+        1,
+        MemberEv::Failed {
+            reason: "HTTP 500".into(),
+            cost: Cost { micros: 1_200_000, unknown: false },
+        },
+    )));
+    app.update(key(KeyCode::Char('r')));
+    app.tab = 1;
+    app.update(key(KeyCode::Char('r')));
+    while rx.try_recv().is_ok() {}
+    let mut small = quote();
+    small.lines[0].micros = 300_000;
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Retry(1),
+        quote: small,
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Member(1, MemberEv::Running)));
+    let text = screen(&mut app, 130, 40);
+    assert!(text.contains("of up to $1.80"), "{text}");
+    assert!(!text.contains("of up to $0.30"), "{text}");
+    assert!(text.contains("spent $0.00"), "old failed cost left the line: {text}");
+}
+
+#[test]
+fn the_narrow_footer_always_keeps_pause_yolo() {
+    let (mut app, mut rx, _path) = yolo_app("footer");
+    yolo_start(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(2, fail())));
+    app.tab = 2;
+    let text = screen(&mut app, 80, 24);
+    assert!(text.contains("Pause"), "{text}");
+}

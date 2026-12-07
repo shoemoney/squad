@@ -627,7 +627,14 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         .sum::<Micros>();
     lines.push(Line::from(vec![
         Span::styled("Worst-case total  ", theme.chrome()),
-        Span::styled(money_or_free(shown_total), theme.chrome()),
+        Span::styled(
+            if shown_total == 0 {
+                "free".to_owned()
+            } else {
+                format!("up to {}", super::fmt_shown(shown_total))
+            },
+            theme.chrome(),
+        ),
     ]));
     lines.push(Line::raw(""));
     lines.push(Line::styled(
@@ -787,6 +794,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     };
     let body = frame(&theme, area, buf, &title(d, TITLE), &hints);
     let st = styles(&theme, d);
+    let raw_ruling = d.show_raw_ruling;
     let clock = d.clock;
     let Some(live) = d.live.as_mut() else { return };
     for pane in live.panes.iter_mut().chain([&mut live.judge_pane]) {
@@ -848,7 +856,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     if live.stage == Stage::Judging {
         // The judge's raw answer is the machine format and gives the winner away: it stays
         // hidden until asked for with t (or the prompt and details toggles).
-        let raw = st.show_thinking || st.show_prompt || st.show_details;
+        let raw = raw_ruling;
         if raw {
             let title = format!(
                 " 🔨 The judge · {} · raw ruling, spoilers ",
@@ -984,6 +992,16 @@ fn weighing(theme: &Theme, live: &Live, rect: Rect, buf: &mut Buffer, title: &st
             theme.quiet_chrome(),
         ),
     ];
+    if let Some(retry) = &live.judge_pane.retry {
+        lines.push(Line::raw(""));
+        lines.push(Line::styled(
+            plain::ellipsize(
+                &plain::summarize(retry).unwrap_or_else(|| retry.clone()),
+                usize::from(inner.width),
+            ),
+            theme.warning(),
+        ));
+    }
     if live
         .judge_pane
         .transcript

@@ -1475,6 +1475,20 @@ impl Shared {
             chars,
             true,
         );
+        // The leader's ruling is tried up to ATTEMPTS times, each holding its full ceiling.
+        let leader_retries = leader.max_micros * (ATTEMPTS as u64 - 1);
+        quote.extra = Some(match quote.extra.take() {
+            Some(mut line) => {
+                line.micros += leader_retries;
+                line.label.push_str("; the Squad Leader's ruling may also retry");
+                line
+            }
+            None => QuoteLine {
+                label: "If the Squad Leader fails: up to 3 tries, same model".into(),
+                model: String::new(),
+                micros: leader_retries,
+            },
+        });
         let total = quote.base_total();
         Ok((
             quote,

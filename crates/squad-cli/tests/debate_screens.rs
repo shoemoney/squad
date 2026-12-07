@@ -1533,3 +1533,41 @@ fn a_env_file_with_the_same_model_twice_keeps_the_built_in_model_two() {
     let d = rules::Defaults::from_env(tmp.path());
     assert_ne!(d.ids[0], d.ids[1]);
 }
+
+
+#[test]
+fn toggles_from_the_turns_never_reveal_the_judges_raw_ruling() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    for c in ['t', 'p', 'd'] {
+        app.update(key(KeyCode::Char(c)));
+    }
+    ev(&mut app, DebateEv::Judge(TurnEv::Running));
+    ev(&mut app, DebateEv::Judge(TurnEv::Text("WINNER: B secret".into())));
+    let t = text(&mut app, 100, 30);
+    assert!(!t.contains("WINNER: B secret") && !t.contains("raw ruling"), "{t}");
+    // p never opens it; only t does, while judging.
+    app.update(key(KeyCode::Char('p')));
+    assert!(!text(&mut app, 100, 30).contains("raw ruling"));
+    app.update(key(KeyCode::Char('t')));
+    assert!(text(&mut app, 100, 30).contains("raw ruling"));
+}
+
+#[test]
+fn the_judges_retry_note_shows_while_it_weighs() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(TurnEv::Running));
+    ev(
+        &mut app,
+        DebateEv::Judge(TurnEv::Retrying("Rate limited, retrying in 7 s, attempt 2 of 3".into())),
+    );
+    let t = text(&mut app, 100, 30);
+    assert!(t.contains("attempt 2 of 3"), "{t}");
+}

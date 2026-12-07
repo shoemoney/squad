@@ -183,6 +183,8 @@ pub struct Debate {
     pub show_details: bool,
     /// Show the models' reasoning in the live panes (folded to "thinking…" by default).
     pub show_thinking: bool,
+    /// The judge's raw ruling (a spoiler) while it is still weighing: only `t` opens it.
+    pub show_raw_ruling: bool,
     /// What the end screen has already done, so it can mark it and move the recommendation on.
     pub log_saved: bool,
     pub summary_saved: bool,
@@ -237,12 +239,27 @@ impl Debate {
             micros: shown_micros(debate.micros) + shown_micros(self.summary_cost.micros),
             unknown: debate.unknown || self.summary_cost.unknown,
         };
+        let total_label = if total.unknown {
+            format!("up to {} (cost not reported)", fmt_shown(total.micros))
+        } else {
+            fmt_shown(total.micros)
+        };
         format!(
             "Debate {} · Summary {} · Total {}",
             debate.label(),
             self.summary_cost.label(),
-            total.label()
+            total_label
         )
+    }
+}
+
+/// A total summed from `shown_micros` parts, written exactly (4 decimals unless it is whole
+/// cents), so a total over $1 never rounds away from what its parts add up to.
+pub fn fmt_shown(micros: crate::money::Micros) -> String {
+    if micros == 0 || micros % 10_000 == 0 {
+        crate::money::fmt_usd(micros)
+    } else {
+        format!("${:.4}", micros as f64 / 1_000_000.0)
     }
 }
 
@@ -303,6 +320,7 @@ impl Debate {
             show_prompt: false,
             show_details: false,
             show_thinking: false,
+            show_raw_ruling: false,
             log_saved: false,
             summary_saved: false,
             summary_cost: Cost::default(),
@@ -689,6 +707,7 @@ impl Debate {
         match &ev {
             TurnEv::Running => {
                 live.stage = Stage::Judging;
+                self.show_raw_ruling = false;
                 live.judge_pane.since = Some(clock);
                 live.overlay = None;
                 live.current = None;
@@ -1235,6 +1254,9 @@ impl Debate {
         match key.code {
             KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
             KeyCode::Char('d') => self.show_details = !self.show_details,
+            KeyCode::Char('t') if stage == Stage::Judging => {
+                self.show_raw_ruling = !self.show_raw_ruling;
+            }
             KeyCode::Char('t') => self.show_thinking = !self.show_thinking,
             KeyCode::Tab | KeyCode::Left | KeyCode::Right if focus.is_some() => {
                 live.focus = 1 - live.focus;
