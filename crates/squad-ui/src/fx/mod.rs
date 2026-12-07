@@ -7,6 +7,7 @@ pub mod clock;
 pub mod governor;
 pub mod level;
 pub mod meter;
+pub mod milestone;
 pub mod palette;
 pub mod particles;
 pub mod status;

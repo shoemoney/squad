@@ -22,7 +22,12 @@ use ratatui::{
 use squad_ui::{
     figlet::{self, BannerMode},
     frame::{self, frame},
-    fx::{ColorTier, FxLevel, TerminalCaps, ThemeMode, chrome::Chrome, status::StatusStyle},
+    fx::{
+        ColorTier, FxLevel, TerminalCaps, ThemeMode,
+        chrome::Chrome,
+        milestone::{Cues, MilestoneFx, Motion, Progress as Reached, Targets},
+        status::StatusStyle,
+    },
     markdown::MarkdownRenderer,
     text,
     theme::Theme,
@@ -269,6 +274,10 @@ pub struct App {
     /// A plan just landed: the hand-off panel follows the reader.
     handoff_next: Option<Doc>,
     clock: Duration,
+    /// Milestone effects: triggered by engine events, drawn over the finished screen.
+    fx: MilestoneFx,
+    /// The milestones already counted, so loading a saved run starts no effect.
+    seen: Reached,
     menu: start::Menu,
     picker: start::Picker,
     base: PathBuf,
@@ -312,6 +321,8 @@ impl App {
             handoff: None,
             handoff_next: None,
             clock: Duration::ZERO,
+            fx: MilestoneFx::default(),
+            seen: Reached::default(),
             quit: false,
         }
     }
@@ -394,8 +405,9 @@ impl App {
     }
 
     pub fn animating(&self) -> bool {
-        self.look.level != FxLevel::Off
-            && (self.busy()
+        self.fx.active()
+            || self.look.level != FxLevel::Off
+                && (self.busy()
                 || matches!(self.screen, Screen::Pricing(_))
                 || (matches!(self.screen, Screen::Idea | Screen::Menu)
                     && self.clock < Duration::from_millis(1400)))
@@ -415,8 +427,8 @@ impl App {
                     self.cursor += clean.len();
                 }
             }
-            Msg::Key(key) => self.key(key),
-            Msg::Engine(ev) => self.engine(ev),
+            Msg::Key(key) => self.with_fx(|app| app.key(key)),
+            Msg::Engine(ev) => self.with_fx(|app| app.engine(ev)),
         }
     }
 
@@ -427,6 +439,89 @@ impl App {
 
     fn send(&self, cmd: Cmd) {
         let _ = self.cmd.send(cmd);
+    }
+
+    // ---- milestone effects ----
+
+    /// What has happened so far, as flags the effects diff.
+    fn reached(&self) -> Reached {
+        Reached {
+            writers: self
+                .members
+                .iter()
+                .map(|m| matches!(m.state, State::Done { .. }))
+                .collect(),
+            all_done: self.combine_unlocked(),
+            combining: matches!(self.combine, CombineState::Running { .. }),
+            ultimate: self.blow_unlocked(),
+            blowing: matches!(
+                self.blow,
+                BlowState::Attacking { .. } | BlowState::Ruling { .. }
+            ),
+            v2: self.v2.is_some(),
+        }
+    }
+
+    /// Run an engine event or a key, then start the effect for every milestone it crossed.
+    fn with_fx(&mut self, step: impl FnOnce(&mut Self)) {
+        step(self);
+        let now = self.reached();
+        for milestone in self.seen.crossed(&now) {
+            self.fx.trigger(milestone);
+        }
+        self.seen = now;
+    }
+
+    /// Draw the live effects over the finished screen: tab chips, border and free rows only.
+    fn draw_milestone_fx(&mut self, area: Rect, buf: &mut Buffer) {
+        if !self.fx.active() {
+            return;
+        }
+        let theme = &self.look.theme;
+        let colour = |style: Style| style.fg.unwrap_or(ratatui::style::Color::Reset);
+        let cues = Cues {
+            motion: Motion::resolve(self.look.level, self.look.no_color),
+            color: !self.look.no_color,
+            success: colour(theme.success()),
+            accent: colour(theme.accent()),
+            warning: colour(theme.warning()),
+            gold: theme.palette.chrome(),
+        };
+        let writers = self.members.len();
+        let mut at = Targets {
+            area,
+            writers,
+            ..Targets::default()
+        };
+        // Find the tab chips by their labels on the "Watching:" row; layout-independent.
+        let row = (area.y..area.bottom()).find(|&y| {
+            (area.x..area.right())
+                .map(|x| buf[(x, y)].symbol())
+                .collect::<String>()
+                .contains("Watching:")
+        });
+        if let Some(y) = row {
+            let cells: Vec<(u16, &str)> = (area.x..area.right())
+                .map(|x| (x, buf[(x, y)].symbol()))
+                .collect();
+            let mut from = 0;
+            at.tab_row = Some(y);
+            for i in 0..self.tab_count() {
+                let label = self.tab_label(i).0;
+                let name = label.split_once(' ').map_or(label.as_str(), |(_, n)| n);
+                let found = (from..cells.len()).find(|&s| {
+                    name.chars().enumerate().all(|(k, ch)| {
+                        cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch))
+                    })
+                });
+                at.chips.push(found.map(|s| {
+                    from = s + name.chars().count();
+                    let x = cells[s].0.saturating_sub(3).max(area.x);
+                    Rect::new(x, y, cells[s].0 + name.chars().count() as u16 + 1 - x, 1)
+                }));
+            }
+        }
+        self.fx.draw(self.clock, &cues, &at, buf);
     }
 
     // ---- engine events ----
@@ -855,6 +950,7 @@ impl App {
         } else {
             0
         };
+        self.seen = self.reached();
     }
 
     fn reset_members(&mut self) {
@@ -1271,6 +1367,7 @@ impl App {
             Screen::Reader => self.draw_reader(area, buf),
             Screen::Handoff => self.draw_handoff(area, buf),
         }
+        self.draw_milestone_fx(area, buf);
         squad_ui::markdown::sanitize_buffer(buf);
     }
 
