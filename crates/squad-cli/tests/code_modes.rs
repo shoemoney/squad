@@ -835,3 +835,94 @@ async fn an_estimate_with_swap_never_changes_the_models_the_real_run_uses() {
         "the real combine kept the leader the real PRDs fit"
     );
 }
+
+#[tokio::test]
+async fn a_claude_model_is_fit_checked_with_the_dense_count_and_others_keep_the_estimate() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == MODELS[1].1 {
+            // Holds the estimate (about 66k tokens plus an answer) but not Claude's dense count.
+            entry["context_length"] = json!(130_000);
+            entry["top_provider"]["context_length"] = json!(130_000);
+        } else if id == MODELS[0].1 {
+            // A non-Claude model with the same window still fits by the estimate.
+            entry["context_length"] = json!(130_000);
+            entry["top_provider"]["context_length"] = json!(130_000);
+        }
+    });
+    review_server(&server);
+    let (_tmp, root) = repo(0, 160);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    let events = rig.priced(Kind::Members).await;
+    let report = fit_of(&events);
+    let who: Vec<&str> = report.too_small.iter().map(|r| r.model.as_str()).collect();
+    assert_eq!(who, [MODELS[1].1], "only the Claude seat is too small");
+    assert!(!report.swap_to.is_empty());
+    assert!(server.chat_bodies().is_empty(), "caught before any call");
+}
+
+#[tokio::test]
+async fn a_combine_for_a_claude_leader_that_cannot_hold_the_dense_count_offers_a_swap() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, entry| {
+        if id == LEADER {
+            // Fits the writers' estimate of the pack, not the dense count plus six PRDs.
+            entry["context_length"] = json!(140_000);
+            entry["top_provider"]["context_length"] = json!(140_000);
+        }
+    });
+    review_server(&server);
+    let (_tmp, root) = repo(0, 160);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.writers(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let events = rig.priced(Kind::Combine).await;
+    let report = fit_of(&events);
+    assert_eq!(report.kind, Kind::Combine);
+    assert_eq!(report.too_small[0].model, LEADER);
+    assert_ne!(report.swap_to[0].1, LEADER);
+    assert_eq!(server.chat_requests(LEADER), 0);
+}
+
+#[tokio::test]
+async fn a_too_long_prompt_400_is_never_retried_and_leads_to_the_fit_choices() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    review_server(&server);
+    server.behave(
+        LEADER,
+        Reply::Http(
+            400,
+            json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
+        ),
+        0,
+        None,
+    );
+    let (_tmp, root) = repo(0, 0);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.writers(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    rig.priced(Kind::Combine).await;
+    rig.cmd.send(Cmd::Approve).unwrap();
+    let events = rig
+        .until(|e| matches!(e, Ev::Combine(CombineEv::Failed { .. })))
+        .await;
+    let Some(Ev::Combine(CombineEv::Failed { reason, .. })) = events.last() else {
+        panic!()
+    };
+    assert!(engine::is_prompt_too_big(reason), "{reason}");
+    assert!(reason.contains("Trying again cannot help"), "{reason}");
+    assert_eq!(server.chat_requests(LEADER), 1, "a 400 is sent once");
+    // Pricing again no longer treats that model as fitting: the fit screen offers a swap.
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let events = rig.priced(Kind::Combine).await;
+    let report = fit_of(&events);
+    assert_eq!(report.kind, Kind::Combine);
+    assert_eq!(report.too_small[0].model, LEADER);
+    assert_ne!(report.swap_to[0].1, LEADER);
+}

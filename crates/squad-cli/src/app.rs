@@ -3231,9 +3231,13 @@ impl App {
                 ),
             ];
         }
-        if matches!(self.combine, CombineState::Failed { .. }) {
+        if let CombineState::Failed { reason, .. } = &self.combine {
             let mut v = vec![opt(
-                "Try the combine again (price shown first)",
+                if crate::engine::is_prompt_too_big(reason) {
+                    "Pick a model whose window holds it (recommended, price shown first)"
+                } else {
+                    "Try the combine again (price shown first)"
+                },
                 NextAct::RetryCombine,
             )];
             if any_done {
@@ -4775,7 +4779,7 @@ impl App {
                         },
                     )
                 }
-                CombineState::Failed { cost, .. } => (
+                CombineState::Failed { cost, reason } => (
                     Line::from(vec![
                         Span::styled("× The combine failed", theme.error()),
                         Span::raw(if cost.micros > 0 {
@@ -4784,7 +4788,11 @@ impl App {
                             String::new()
                         }),
                     ]),
-                    "Enter prices a new attempt (it was already tried 3 times).",
+                    if crate::engine::is_prompt_too_big(reason) {
+                        "Too big for that model's window: Enter shows the models that fit, with prices."
+                    } else {
+                        "Enter prices a new attempt (it was already tried 3 times)."
+                    },
                 ),
             };
             lines.push(status);
@@ -5125,9 +5133,11 @@ impl App {
                         lines.push(Line::raw(format!("Counted cost: {}", cost_text(cost))));
                     }
                     lines.push(Line::raw(""));
-                    lines.push(Line::raw(
-                        "It was already tried 3 times. Press Enter to price a new attempt.",
-                    ));
+                    lines.push(Line::raw(if crate::engine::is_prompt_too_big(reason) {
+                        "Nothing was retried: the prompt cannot fit. Press Enter to pick a model whose window holds it (recommended, with its price), leave out tests, limit to paths, or stop."
+                    } else {
+                        "It was already tried 3 times. Press Enter to price a new attempt."
+                    }));
                 }
             }
             return lines;

@@ -157,6 +157,8 @@ pub(crate) struct CodeCtx {
     pub(crate) tokens: u64,
     /// The realistic token count, used for the fit check and the window.
     pub(crate) est_tokens: u64,
+    /// The pack's character count, for the Claude window rule (`money::pack_window_tokens`).
+    pub(crate) chars: usize,
     /// The one line that stands for the request in prompts: the feature, or what is reviewed.
     pub(crate) idea: String,
 }
@@ -318,6 +320,14 @@ pub(crate) fn retry_cannot_help(status: Option<u16>) -> bool {
     matches!(status, Some(400 | 401 | 403 | 404 | 422))
 }
 
+/// The plain-words start of a failure whose prompt was refused as too big for the model's window.
+pub const PROMPT_TOO_BIG: &str = "The prompt was too big for";
+
+/// True when a failure reason says the prompt did not fit the model's window.
+pub fn is_prompt_too_big(reason: &str) -> bool {
+    reason.contains(PROMPT_TOO_BIG)
+}
+
 /// One model a call may be sent to, with its worst-case plan.
 #[derive(Clone)]
 pub(crate) struct Step {
@@ -445,6 +455,9 @@ pub(crate) struct Shared {
     warm: Mutex<std::collections::HashMap<String, std::time::Instant>>,
     /// Why a reopened code run cannot go on (its saved pack is missing or changed).
     unusable: Mutex<Option<String>>,
+    /// Models whose provider refused a prompt as too big for the window. Whatever Squad's
+    /// estimate said, they never count as fitting again, so the fit screen offers a way out.
+    overflowed: Mutex<Vec<String>>,
 }
 
 /// Start the engine task. `cwd` is where `squad-prds/` is created.
@@ -479,6 +492,7 @@ pub fn spawn_tuned(
         proposed: Mutex::new(Vec::new()),
         warm: Mutex::new(Default::default()),
         unusable: Mutex::new(None),
+        overflowed: Mutex::new(Vec::new()),
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -796,6 +810,7 @@ impl Shared {
         let ctx = CodeCtx {
             tokens: pack.tokens,
             est_tokens: pack.est_tokens,
+            chars: pack.chars(),
             text: Arc::new(pack.text.clone()),
             pack: Arc::new(pack),
             job,
@@ -943,6 +958,12 @@ impl Shared {
         }
     }
 
+    pub(crate) fn overflowed(&self, model: &str) -> bool {
+        self.overflowed
+            .lock()
+            .is_ok_and(|o| o.iter().any(|m| m == model))
+    }
+
     pub(crate) fn ctx(&self) -> Option<Arc<CodeCtx>> {
         self.code.lock().ok().and_then(|c| c.clone())
     }
@@ -997,8 +1018,16 @@ impl Shared {
         let ctx = self.ctx();
         let pack_tokens = ctx.as_ref().map_or(0, |c| c.tokens);
         let pack_est = ctx.as_ref().map_or(0, |c| c.est_tokens);
-        let mut plan =
-            money::plan_call_packed(info, rest_chars, pack_tokens, pack_est, cap, effort)?;
+        let pack_chars = ctx.as_ref().map_or(0, |c| c.chars);
+        let mut plan = money::plan_call_for_pack(
+            info,
+            rest_chars,
+            pack_tokens,
+            pack_est,
+            pack_chars,
+            cap,
+            effort,
+        )?;
         plan.prefix = ctx.map(|c| c.text.clone());
         Ok(plan)
     }
@@ -1020,14 +1049,19 @@ impl Shared {
     }
 
     /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
-    fn needed_tokens(&self, rest_chars: usize) -> u64 {
-        let pack = self.ctx().map_or(0, |c| c.est_tokens);
-        money::input_tokens(rest_chars) + pack + FIT_OUTPUT_TOKENS
+    fn needed_tokens(&self, model: &str, rest_chars: usize) -> u64 {
+        money::input_tokens(rest_chars) + self.pack_window(model) + FIT_OUTPUT_TOKENS
+    }
+    /// The pack's tokens in `model`'s window, by that model's tokenizer family.
+    fn pack_window(&self, model: &str) -> u64 {
+        self.ctx().map_or(0, |c| {
+            money::pack_window_tokens(model, c.tokens, c.est_tokens, c.chars)
+        })
     }
     /// The most prompt characters a call to `info` may carry: what is left of its window after
     /// the pack, the reserve for an answer and the safety margin. None when nothing is left.
     fn bound_rest(&self, info: &ModelInfo, rest_chars: usize) -> Option<usize> {
-        let pack = self.ctx().map_or(0, |c| c.est_tokens);
+        let pack = self.pack_window(&info.id);
         let room = info
             .context_length
             .checked_sub(1024.max(info.context_length / 20) + pack + FIT_OUTPUT_TOKENS + 64)?;
@@ -1036,8 +1070,10 @@ impl Shared {
     /// True when `info`'s context window holds the pack, the prompt and an answer.
     pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
         self.ctx().is_none()
-            || info.context_length
-                >= self.needed_tokens(rest_chars) + 1024.max(info.context_length / 20)
+            || (!self.overflowed(&info.id)
+                && info.context_length
+                    >= self.needed_tokens(&info.id, rest_chars)
+                        + 1024.max(info.context_length / 20))
     }
     /// A model that fits in place of a too-small one: a listed fallback first, else the
     /// cheapest paid model whose window holds the pack.
@@ -1093,10 +1129,15 @@ impl Shared {
             *p = swap_to.clone();
         }
         let ctx = self.ctx();
+        let needed = rows
+            .iter()
+            .map(|r| self.needed_tokens(&r.model, rest_chars))
+            .max()
+            .unwrap_or_default();
         FitReport {
             kind,
             too_small: rows,
-            needed: self.needed_tokens(rest_chars),
+            needed,
             pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.est_tokens),
             swap_to,
             can_trim: kind == Kind::Members,
@@ -1665,13 +1706,26 @@ impl Shared {
                     }
                     Err(error) => error,
                 };
-                let message = self.cfg.api_key.redact(&error.message);
+                let mut message = self.cfg.api_key.redact(&error.message);
+                let too_big = openrouter::is_context_overflow(&message);
+                if too_big {
+                    if let Ok(mut o) = self.overflowed.lock()
+                        && !o.contains(&step.model)
+                    {
+                        o.push(step.model.clone());
+                    }
+                    message = format!(
+                        "{PROMPT_TOO_BIG} {}'s window. Trying again cannot help. ({})",
+                        step.model,
+                        crate::plain::ellipsize(&message, 200)
+                    );
+                }
                 errors.push(format!("{} attempt {attempt}: {message}", step.model));
                 let lead = match error.status {
                     Some(status) => format!("OpenRouter returned HTTP {status}: {message}"),
                     None => message.clone(),
                 };
-                if retry_cannot_help(error.status) {
+                if too_big || retry_cannot_help(error.status) {
                     if let Some(next) = steps.get(si + 1) {
                         let detail = crate::plain::ellipsize(&message, 140);
                         on_wait(format!(

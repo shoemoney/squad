@@ -463,6 +463,26 @@ fn error_code(error: &Value) -> Option<u16> {
         .and_then(|c| u16::try_from(c).ok())
 }
 
+/// True when an error message says the prompt did not fit the model's context window: Anthropic
+/// ("prompt is too long: N tokens > M maximum"), OpenAI ("context_length_exceeded", "maximum
+/// context length"), and OpenRouter's generic wording. A retry cannot fix any of these.
+pub(crate) fn is_context_overflow(message: &str) -> bool {
+    let m = message.to_lowercase();
+    [
+        "prompt is too long",
+        "context_length_exceeded",
+        "maximum context length",
+        "context length exceeded",
+        "exceeds the context window",
+        "exceeds the maximum context",
+        "input is too long",
+        "input length and `max_tokens` exceed context limit",
+        "context window exceeded",
+    ]
+    .iter()
+    .any(|t| m.contains(t))
+}
+
 /// The code that decides whether a retry can help. OpenRouter sometimes wraps a temporary
 /// upstream fault (rate limit, overload) in a top-level 400 or 422; when the provider's own
 /// raw error, or the message, says it was temporary, report that instead (429 or 503).
@@ -810,6 +830,21 @@ mod tests {
         let code = effective_code(error_code(&e), &e);
         assert_eq!(code, Some(400));
         assert!(crate::engine::retry_cannot_help(code));
+    }
+
+    #[test]
+    fn every_provider_wording_of_a_too_long_prompt_is_recognised() {
+        for m in [
+            "HTTP 400 {\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 1089427 tokens > 1000000 maximum\"}",
+            "{\"code\":\"context_length_exceeded\"}",
+            "This model's maximum context length is 1000000 tokens",
+            "Input is too long for requested model",
+        ] {
+            assert!(is_context_overflow(m), "{m}");
+        }
+        assert!(!is_context_overflow("Invalid parameter: max_tokens"));
+        let e = json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"});
+        assert_eq!(effective_code(error_code(&e), &e), Some(400));
     }
 
     fn packed(model: &str) -> ChatRequest {

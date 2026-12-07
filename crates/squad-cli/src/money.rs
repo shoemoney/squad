@@ -72,6 +72,25 @@ pub fn pack_tokens_est(chars: usize, lines: usize) -> u64 {
     chars as u64 * 10 / 35 + lines as u64
 }
 
+/// True for Claude models (`anthropic/...` and `~anthropic/...`): their tokenizer counts numbered
+/// code far denser than the common ones (a live 1.9 MB pack was 1.09M tokens against an estimate
+/// of 738.5k), so the context-window check must use a count that cannot be lower than reality.
+pub fn is_anthropic(model: &str) -> bool {
+    model.starts_with("anthropic/") || model.starts_with("~anthropic/")
+}
+
+/// The pack's token count for the context-window check of `model`, the one place the tokenizer
+/// family rule lives. Claude gets the larger of the strict bound ([`pack_tokens`]) and
+/// `chars / 1.7`; every other family keeps the realistic estimate (`est`, see
+/// [`pack_tokens_est`]), which Gemini and GPT read successfully at 1M-token windows.
+pub fn pack_window_tokens(model: &str, strict: u64, est: u64, chars: usize) -> u64 {
+    if is_anthropic(model) {
+        strict.max(chars as u64 * 10 / 17)
+    } else {
+        est.min(strict)
+    }
+}
+
 /// Members write their PRDs (and attacks, and format repairs) at low reasoning effort.
 pub const MEMBER_EFFORT: &str = "low";
 /// The Squad Leader combines and rules at low effort too: the combine prompt makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking.
@@ -109,8 +128,23 @@ pub fn plan_call_packed(
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
+    plan_call_for_pack(info, rest_chars, pack_tokens, pack_est, 0, cap, effort)
+}
+
+/// [`plan_call_packed`] that also knows the pack's character count, which the Claude window rule
+/// ([`pack_window_tokens`]) needs.
+pub fn plan_call_for_pack(
+    info: &ModelInfo,
+    rest_chars: usize,
+    pack_tokens: u64,
+    pack_est: u64,
+    pack_chars: usize,
+    cap: u64,
+    effort: &'static str,
+) -> Result<CallPlan, String> {
     let input = input_tokens(rest_chars) + pack_tokens;
-    let window_input = input_tokens(rest_chars) + pack_est.min(pack_tokens);
+    let window_input =
+        input_tokens(rest_chars) + pack_window_tokens(&info.id, pack_tokens, pack_est, pack_chars);
     let safety = 1024.max(info.context_length / 20);
     let available = info
         .context_length
@@ -615,6 +649,26 @@ mod tests {
         assert!(huge.unwrap_err().contains("cannot hold this prompt"));
         let tight = plan_call_packed(&info(), 0, 1_200_000, 960_000, 64_000, "low");
         assert!(tight.is_err());
+    }
+
+    #[test]
+    fn a_claude_window_check_uses_the_dense_count_and_other_families_the_estimate() {
+        // The live failure: 1.9 MB, 55,708 lines; Claude counted 1.09M with the prompt.
+        let (chars, lines) = (1_900_000, 55_708);
+        let (strict, est) = (pack_tokens(chars, lines), pack_tokens_est(chars, lines));
+        let claude = "~anthropic/claude-opus-latest";
+        assert!(pack_window_tokens(claude, strict, est, chars) >= strict);
+        assert!(pack_window_tokens(claude, strict, est, chars) > 1_000_000 - 45_000);
+        assert!(pack_window_tokens("anthropic/claude-opus-5", strict, est, chars) >= strict);
+        assert_eq!(pack_window_tokens("~openai/gpt-sol-latest", strict, est, chars), est);
+        assert_eq!(pack_window_tokens("~google/gemini-neon-latest", strict, est, chars), est);
+        let mut window = info();
+        window.id = claude.into();
+        window.context_length = 1_000_000;
+        let refused = plan_call_for_pack(&window, 0, strict, est, chars, 64_000, "low");
+        assert!(refused.unwrap_err().contains("cannot hold this prompt"));
+        window.id = "~openai/gpt-sol-latest".into();
+        assert!(plan_call_for_pack(&window, 0, strict, est, chars, 64_000, "low").is_ok());
     }
 
     // ---- the ledger across processes, days and disk faults ----
