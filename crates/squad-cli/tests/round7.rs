@@ -768,6 +768,10 @@ fn r8_the_combine_start_card_stands_in_its_own_blank_band() {
     for i in 0..6 {
         app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
     }
+    // Let the "squad assembled" cue play out before the combine starts.
+    let _ = screen(&mut app, 120, 45);
+    app.set_clock(std::time::Duration::from_millis(4000));
+    let _ = screen(&mut app, 120, 45);
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
     let _ = rx.try_recv();
