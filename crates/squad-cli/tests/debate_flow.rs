@@ -5,7 +5,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifi
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad::{
     app::{App, Look, Msg, Screen},
-    config::{self, Config, Member},
+    config::{self, Config},
     debate::{
         Phase,
         rules::{self, JUDGE, JUDGE_MARK, MODEL_A, MODEL_B, SUMMARY_MARK},
@@ -317,6 +317,7 @@ async fn exit_quits_from_the_end_screen() {
     let mut rig = rig(&[], true).await;
     rig.to_price().await;
     rig.phase_is(Phase::Ruling).await;
+    rig.screen();
     rig.press(KeyCode::Enter);
     rig.press(KeyCode::Char('4'));
     assert!(rig.app.quit);
