@@ -14,6 +14,10 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - **Code pack file reads are pinned to the earlier lstat.** The opened file must be a regular file with the same device and inode as the lstat taken before the checks (a file renamed over it or a swapped parent is skipped), and the open is non-blocking so a swapped-in FIFO cannot hang the read.
+- **Code-mode citations are full repository paths.** Writers, combine, attackers and the ruling are told to cite the exact path from the pack header `=== path (N lines) ===`, never a bare file name (26% of cited lines were bare in the first measured runs). `Pack::qualify_citations` rewrites a bare `name.ext:line` to the full path when exactly one pack file has that name and lists the ambiguous ones.
+- **Documented-but-missing mechanisms are NOT IN CODE findings.** The review prompts now treat anything the README, docs or comments promise that the code does not implement (a rate limiter, a logout route) as a finding with the documentation citation and a `Missing:` line.
+- **MCP start tools share one description per parameter.** `max_usd`, `request_id`, `receipt_id`, `wait` and `fit` are described identically in every start tool's schema (`SHARED_PARAMS`), and a test checks every property of every tool has a description.
+- **MCP errors end with what to do next.** A missing or bad `repo_path` lists the allowed folders; an unknown run id points to `squad_runs_list`; every error code carries a `Next:` step.
 - **`--env-file` now feeds the debate defaults** (Start Debate and opening a saved debate), not only the main config.
 - **Locale files no longer trip the password check.** A literal password assignment needs a value with a digit or symbol, and `locales/`, `i18n/`, `*.po` and translation paths skip that check.
 - **Short API keys are no longer redacted from error text**, so a 1-3 character key cannot blank ordinary words; keys of 8 characters or more still are.
