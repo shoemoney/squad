@@ -30,7 +30,7 @@ use squad_ui::{
             tally_rulings,
         },
         chrome::Chrome,
-        milestone::{Cues, MilestoneFx, Motion, Progress as Reached, Targets},
+        milestone::{Cues, Milestone, MilestoneFx, Motion, Progress as Reached, Targets},
         status::StatusStyle,
     },
     markdown::MarkdownRenderer,
@@ -4437,6 +4437,8 @@ impl App {
         self.finale_flash = None;
         self.yolo_total = Some(self.spent());
         self.screen = Screen::Finale;
+        // Fireworks in the blank cells while the plan is revealed.
+        self.fx.trigger(Milestone::PlanReady);
     }
 
     fn finale_doc(&self) -> Doc {

@@ -32,6 +32,8 @@ pub enum Milestone {
     BlowStart,
     /// Ultimate v2 landed.
     V2Lands,
+    /// The finale opened: "Your plan is ready".
+    PlanReady,
 }
 
 impl Milestone {
@@ -42,6 +44,7 @@ impl Milestone {
             Self::AllDone => 2200,
             Self::CombineStart => 2200,
             Self::UltimateDone | Self::V2Lands => 2800,
+            Self::PlanReady => 3000,
             Self::BlowStart => 1500,
         })
     }
@@ -61,6 +64,7 @@ impl Milestone {
             Self::UltimateDone => Some(("Ultimate PRD ready", "PRD ready")),
             Self::BlowStart => Some(("Blow it up started", "Blowing up")),
             Self::V2Lands => Some(("v2 ready", "v2")),
+            Self::PlanReady => Some(("Your plan is ready", "Plan ready")),
             Self::WriterLands(_) => Some(("A writer finished", "Writer in")),
             Self::CombineStart => Some(("Combine started", "Combining")),
         }
@@ -346,7 +350,7 @@ impl MilestoneFx {
                         );
                     }
                 }
-                Milestone::UltimateDone | Milestone::V2Lands => {
+                Milestone::UltimateDone | Milestone::V2Lands | Milestone::PlanReady => {
                     // Fireworks around the title card, one after another.
                     let (cx, cy) = free.centre();
                     let shots = [
@@ -420,7 +424,7 @@ impl MilestoneFx {
                     8.0,
                 ),
                 // Timed waves in `waves` carry these.
-                Milestone::AllDone | Milestone::CombineStart => return,
+                Milestone::AllDone | Milestone::CombineStart | Milestone::PlanReady => return,
             };
         let Some(chip) = chip else { return };
         self.pool.spawn(Burst {
@@ -586,6 +590,10 @@ impl Frame<'_> {
                     self.pop(buf, chip, c.success);
                 }
                 self.title(buf, free, milestone, c.success);
+                self.pulse(buf, c.gold);
+                self.banner(buf, milestone, c.success);
+            }
+            Milestone::PlanReady => {
                 self.pulse(buf, c.gold);
                 self.banner(buf, milestone, c.success);
             }
@@ -910,13 +918,14 @@ mod tests {
         }
         (buf, fx)
     }
-    const ALL: [Milestone; 6] = [
+    const ALL: [Milestone; 7] = [
         Milestone::WriterLands(1),
         Milestone::AllDone,
         Milestone::CombineStart,
         Milestone::UltimateDone,
         Milestone::BlowStart,
         Milestone::V2Lands,
+        Milestone::PlanReady,
     ];
 
     #[test]
@@ -1188,6 +1197,7 @@ mod tests {
             Milestone::AllDone,
             Milestone::CombineStart,
             Milestone::UltimateDone,
+            Milestone::PlanReady,
         ] {
             let full = frames(m, Motion::Full).iter().map(|(_, f)| sparks(f)).max();
             assert!(full > Some(0), "{m:?} has no sparks in Full");
