@@ -43,14 +43,101 @@ pub struct ModelInfo {
     pub cache_read: Option<f64>,
     /// USD per input token written to the cache (`input_cache_write`), when the model lists one.
     pub cache_write: Option<f64>,
+    /// USD per input token for a one-hour cache write (`input_cache_write_1h`), when listed.
+    pub cache_write_1h: Option<f64>,
+    /// Long-prompt price tiers (`pricing.overrides`), sorted by `min_prompt_tokens`.
+    pub overrides: Vec<PriceTier>,
     /// The model accepts images as input.
     pub vision: bool,
 }
+
+/// One `pricing.overrides` entry: rates that apply once a prompt reaches `min_prompt_tokens`.
+/// A field the entry leaves out inherits the base rate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PriceTier {
+    pub min_prompt_tokens: u64,
+    pub prompt: Option<f64>,
+    pub completion: Option<f64>,
+    pub cache_read: Option<f64>,
+    pub cache_write: Option<f64>,
+    pub cache_write_1h: Option<f64>,
+    pub request: Option<f64>,
+}
+
+/// The rates one call is billed at, after choosing the tier for its input size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rates {
+    pub prompt: f64,
+    pub completion: f64,
+    pub reasoning: Option<f64>,
+    pub request: f64,
+    pub cache_read: Option<f64>,
+    pub cache_write: Option<f64>,
+    pub cache_write_1h: Option<f64>,
+    ttl: bool,
+}
+impl Rates {
+    /// The highest rate a cached prompt token can be billed at. A cache write of 0 (or a
+    /// missing one) never lowers it below the plain prompt price.
+    pub fn cached_input_rate(&self) -> f64 {
+        self.prompt.max(self.cache_write.unwrap_or(0.0))
+    }
+    /// The highest rate a token of the cached pack can be billed at. Anthropic gets a
+    /// one-hour TTL: its listed 1-hour write rate when present, else 2x input (the listed
+    /// `input_cache_write` is the 5-minute 1.25x price).
+    pub fn pack_write_rate(&self) -> f64 {
+        let listed = self.cached_input_rate();
+        if self.ttl {
+            match self.cache_write_1h {
+                Some(w) => listed.max(w),
+                None => listed.max(self.prompt * ANTHROPIC_1H_WRITE_MULTIPLIER),
+            }
+        } else {
+            listed
+        }
+    }
+    /// What a prompt token read back from the cache costs; never more than a plain one.
+    pub fn cache_read_rate(&self) -> Option<f64> {
+        self.rates_for(0).cache_read_rate()
+    }
+    /// Highest per-token rate an output token can be billed at (base tier).
+    pub fn output_rate(&self) -> f64 {
+        self.rates_for(0).output_rate()
+    }
+}
 impl ModelInfo {
+    /// The rates for a call with this many input tokens: the tier with the largest
+    /// `min_prompt_tokens` not above it, else the base rates. Nothing is mutated.
+    pub fn rates_for(&self, input_tokens: u64) -> Rates {
+        let mut r = Rates {
+            prompt: self.prompt,
+            completion: self.completion,
+            reasoning: self.reasoning,
+            request: self.request,
+            cache_read: self.cache_read,
+            cache_write: self.cache_write,
+            cache_write_1h: self.cache_write_1h,
+            ttl: self.takes_cache_ttl(),
+        };
+        if let Some(t) = self
+            .overrides
+            .iter()
+            .filter(|t| t.min_prompt_tokens <= input_tokens)
+            .max_by_key(|t| t.min_prompt_tokens)
+        {
+            r.prompt = t.prompt.unwrap_or(r.prompt);
+            r.completion = t.completion.unwrap_or(r.completion);
+            r.request = t.request.unwrap_or(r.request);
+            r.cache_read = t.cache_read.or(r.cache_read);
+            r.cache_write = t.cache_write.or(r.cache_write);
+            r.cache_write_1h = t.cache_write_1h.or(r.cache_write_1h);
+        }
+        r
+    }
     /// The highest rate a cached prompt token can be billed at: a cache write may cost more
     /// than a plain input token, and a worst case must cover it.
     pub fn cached_input_rate(&self) -> f64 {
-        self.prompt.max(self.cache_write.unwrap_or(0.0))
+        self.rates_for(0).cached_input_rate()
     }
     /// Whether OpenRouter takes `cache_control.ttl` for this model: Anthropic Claude (an
     /// `anthropic/` id, or a `~anthropic/` alias). Gemini caches for a fixed five minutes with
@@ -58,16 +145,9 @@ impl ModelInfo {
     pub fn takes_cache_ttl(&self) -> bool {
         takes_cache_ttl(&self.id)
     }
-    /// The highest rate a token of the cached pack can be billed at. The pack is sent with a
-    /// one-hour TTL on Anthropic, whose 1-hour write costs 2x the input price (the listed
-    /// `input_cache_write` is the 5-minute 1.25x price), so that is the floor there.
+    /// [`Rates::pack_write_rate`] at the base tier.
     pub fn pack_write_rate(&self) -> f64 {
-        let listed = self.cached_input_rate();
-        if self.takes_cache_ttl() {
-            listed.max(self.prompt * ANTHROPIC_1H_WRITE_MULTIPLIER)
-        } else {
-            listed
-        }
+        self.rates_for(0).pack_write_rate()
     }
     /// How long the pack stays cached after a call that wrote it.
     pub fn cache_lifetime(&self) -> Duration {
@@ -79,11 +159,11 @@ impl ModelInfo {
     }
     /// What a prompt token read back from the cache costs; never more than a plain one.
     pub fn cache_read_rate(&self) -> Option<f64> {
-        self.cache_read.map(|r| r.min(self.prompt))
+        self.rates_for(0).cache_read_rate()
     }
-    /// Highest per-token rate an output token can be billed at.
+    /// Highest per-token rate an output token can be billed at (base tier).
     pub fn output_rate(&self) -> f64 {
-        self.completion.max(self.reasoning.unwrap_or(0.0))
+        self.rates_for(0).output_rate()
     }
     pub fn is_free(&self) -> bool {
         self.prompt == 0.0 && self.output_rate() == 0.0 && self.request == 0.0
@@ -147,6 +227,24 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
         let supports_reasoning = entry["supported_parameters"]
             .as_array()
             .is_some_and(|p| p.iter().any(|v| v == "reasoning"));
+        let mut overrides: Vec<PriceTier> = pricing["overrides"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|o| {
+                let field = |k: &str| o.get(k).and_then(|v| price(Some(v)));
+                Some(PriceTier {
+                    min_prompt_tokens: o["min_prompt_tokens"].as_u64()?,
+                    prompt: field("prompt"),
+                    completion: field("completion"),
+                    cache_read: field("input_cache_read"),
+                    cache_write: field("input_cache_write"),
+                    cache_write_1h: field("input_cache_write_1h"),
+                    request: field("request"),
+                })
+            })
+            .collect();
+        overrides.sort_by_key(|t| t.min_prompt_tokens);
         map.insert(
             id.to_owned(),
             ModelInfo {
@@ -162,6 +260,10 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
                 cache_write: pricing
                     .get("input_cache_write")
                     .and_then(|v| price(Some(v))),
+                cache_write_1h: pricing
+                    .get("input_cache_write_1h")
+                    .and_then(|v| price(Some(v))),
+                overrides,
                 vision: entry["architecture"]["input_modalities"]
                     .as_array()
                     .is_some_and(|m| m.iter().any(|v| v == "image")),

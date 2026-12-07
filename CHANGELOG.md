@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Money fixes
 
+- Long-prompt price tiers: the catalogue's `pricing.overrides` (prompt, completion, cache read and write rates that apply from `min_prompt_tokens`) are now read, and every worst case and "with caching, likely" figure uses the tier for the call's input size, so a 700k-token pack is no longer quoted at the base rates. The one-hour pack write uses the listed `input_cache_write_1h` (2x input only when none is listed), and a cache write of 0 never lowers the bound below the plain prompt price.
 - **The daily cap is shared across processes.** `spend.json` is a locked authority: each reserve and settle takes an exclusive lock on `spend.lock`, re-reads the file, applies its change and writes a process-unique temp file renamed into place, so the TUI and any number of MCP servers share one `SQUAD_DAILY_MAX_USD`. A corrupt file or an unwritable folder refuses paid work (`Refusal::Storage`) instead of resetting the day; unsettled holds stay counted after a restart; a hold from an earlier day never touches today's total. Tests run two threads, two ledgers and three processes against one file.
 - **Past midnight a long-running server works.** `spent()` and the roster apply the same date roll as `reserve`.
 - **MCP ceiling.** A run with no `max_usd` gets its quote as the ceiling (a $0 quote is a $0 ceiling, so a swap cannot pick a paid model), and without `--allow-self-confirm` the ceiling is also `min(max_usd, SQUAD_CONFIRM_USD)` for stages priced at run time.

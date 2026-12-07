@@ -1140,8 +1140,9 @@ impl Shared {
                     .get(&info.id)
                     .is_some_and(|t| t.elapsed() < info.cache_lifetime());
             seen.push(&info.id);
-            if let (true, Some(read)) = (hot, info.cache_read_rate()) {
-                saved += ctx.pack.tokens as f64 * (info.pack_write_rate() - read);
+            let rates = info.rates_for(ctx.pack.tokens);
+            if let (true, Some(read)) = (hot, rates.cache_read_rate()) {
+                saved += ctx.pack.tokens as f64 * (rates.pack_write_rate() - read);
             }
         }
         let saved = money::usd_up(saved).min(base);

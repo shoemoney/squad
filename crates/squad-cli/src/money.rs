@@ -131,10 +131,11 @@ pub fn plan_call_packed(
             info.id
         ));
     }
-    let usd = input as f64 * info.prompt
-        + pack_tokens as f64 * (info.pack_write_rate() - info.prompt)
-        + max_tokens as f64 * info.output_rate()
-        + info.request;
+    let rates = info.rates_for(input);
+    let usd = input as f64 * rates.prompt
+        + pack_tokens as f64 * (rates.pack_write_rate() - rates.prompt)
+        + max_tokens as f64 * rates.output_rate()
+        + rates.request;
     Ok(CallPlan {
         model: info.id.clone(),
         max_tokens,
@@ -142,9 +143,9 @@ pub fn plan_call_packed(
         free: info.is_free(),
         reasoning: info.supports_reasoning.then_some(effort),
         max_price: (
-            per_million(info.prompt),
-            per_million(info.output_rate()),
-            info.request,
+            per_million(rates.prompt),
+            per_million(rates.output_rate()),
+            rates.request,
         ),
         prefix: None,
     })
@@ -463,6 +464,8 @@ mod tests {
             supports_reasoning: true,
             cache_read: None,
             cache_write: None,
+            cache_write_1h: None,
+            overrides: Vec::new(),
             vision: false,
         }
     }
@@ -835,5 +838,96 @@ mod tests {
             a.max_micros > b.max_micros,
             "the listed write premium still applies"
         );
+    }
+
+    // ---- long-prompt price tiers ----
+
+    fn catalog_entry(id: &str, pricing: serde_json::Value) -> ModelInfo {
+        let listing = serde_json::json!({"data": [{
+            "id": id, "context_length": 1_000_000,
+            "top_provider": {"max_completion_tokens": 128_000},
+            "pricing": pricing,
+        }]});
+        crate::openrouter::parse_catalog(&listing).0.remove(id).unwrap()
+    }
+    fn haiku() -> ModelInfo {
+        catalog_entry("~anthropic/claude-haiku-latest", serde_json::json!({
+            "prompt":"0.0000001","completion":"0.0000005","input_cache_read":"0.00000001",
+            "input_cache_write":"0.000000125","input_cache_write_1h":"0.0000002",
+            "overrides":[{"min_prompt_tokens":100000,"prompt":"0.0000005","completion":"0.0000025",
+                "input_cache_read":"0.00000005","input_cache_write":"0.000000625",
+                "input_cache_write_1h":"0.000001"}]}))
+    }
+    fn gpt_sol() -> ModelInfo {
+        catalog_entry("~openai/gpt-sol-latest", serde_json::json!({
+            "prompt":"0.000002","completion":"0.00001","input_cache_read":"0.0000001",
+            "input_cache_write":"0.0000025",
+            "overrides":[{"min_prompt_tokens":272000,"prompt":"0.000004","completion":"0.000015",
+                "input_cache_read":"0.0000002","input_cache_write":"0.000005"}]}))
+    }
+    fn grok() -> ModelInfo {
+        catalog_entry("~x-ai/grok-latest", serde_json::json!({
+            "prompt":"0.000002","completion":"0.000006","input_cache_read":"0.0000005",
+            "input_cache_write":"0",
+            "overrides":[{"min_prompt_tokens":200000,"prompt":"0.000004","completion":"0.000012",
+                "input_cache_read":"0.000001","input_cache_write":"0"}]}))
+    }
+
+    #[test]
+    fn catalogue_overrides_and_the_one_hour_write_parse() {
+        let h = haiku();
+        assert_eq!(h.cache_write_1h, Some(0.000_000_2));
+        assert_eq!(h.overrides.len(), 1);
+        assert_eq!(h.overrides[0].min_prompt_tokens, 100_000);
+        assert_eq!(h.overrides[0].completion, Some(0.000_002_5));
+        assert_eq!(h.overrides[0].request, None);
+    }
+
+    #[test]
+    fn a_700k_haiku_pack_is_priced_at_the_100k_tier() {
+        let plan = plan_call_packed(&haiku(), 0, 700_000, 700_000, 64_000, "low").unwrap();
+        // input 700,064: $0.5/M prompt, 1h write $1/M on the pack, 64,000 out at $2.5/M.
+        let usd = 700_064.0 * 5e-7 + 700_000.0 * 5e-7 + 64_000.0 * 2.5e-6;
+        assert_eq!(plan.max_micros, usd_up(usd));
+        assert_eq!(plan.max_micros, 860_032);
+        assert_eq!(plan.max_price.0, 0.5);
+        assert_eq!(plan.max_price.1, 2.5);
+    }
+
+    #[test]
+    fn a_50k_prompt_uses_the_base_tier() {
+        let plan = plan_call_packed(&haiku(), 0, 50_000, 50_000, 8_000, "low").unwrap();
+        let usd = 50_064.0 * 1e-7 + 50_000.0 * 1e-7 + 8_000.0 * 5e-7;
+        assert_eq!(plan.max_micros, usd_up(usd));
+        assert_eq!(plan.max_price.0, 0.1);
+    }
+
+    #[test]
+    fn gpt_300k_uses_the_272k_tier_for_prompt_and_completion() {
+        let g = gpt_sol();
+        let plan = plan_call_packed(&g, 0, 300_000, 300_000, 10_000, "low").unwrap();
+        let usd = 300_064.0 * 4e-6 + 300_000.0 * (5e-6 - 4e-6) + 10_000.0 * 1.5e-5;
+        assert_eq!(plan.max_micros, usd_up(usd));
+        assert_eq!(g.rates_for(271_999).prompt, 2e-6);
+        assert_eq!(g.rates_for(272_000).completion, 1.5e-5);
+    }
+
+    #[test]
+    fn a_zero_cache_write_never_lowers_the_bound_below_plain_input() {
+        let r = grok().rates_for(500_000);
+        assert_eq!(r.cache_write, Some(0.0));
+        assert_eq!(r.pack_write_rate(), 4e-6);
+        let plan = plan_call_packed(&grok(), 0, 500_000, 500_000, 10_000, "low").unwrap();
+        assert_eq!(plan.max_micros, usd_up(500_064.0 * 4e-6 + 10_000.0 * 1.2e-5));
+    }
+
+    #[test]
+    fn the_one_hour_write_rate_is_used_when_listed_else_twice_input() {
+        assert_eq!(haiku().rates_for(0).pack_write_rate(), 2e-7);
+        let mut no1h = haiku();
+        no1h.cache_write_1h = None;
+        no1h.overrides[0].cache_write_1h = None;
+        assert_eq!(no1h.rates_for(0).pack_write_rate(), 2e-7);
+        assert_eq!(no1h.rates_for(200_000).pack_write_rate(), 1e-6);
     }
 }
