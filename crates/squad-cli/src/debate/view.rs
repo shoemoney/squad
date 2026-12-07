@@ -361,9 +361,7 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     };
     // The way to change models stays in the footer so a short screen never loses it.
     let mut footer: Vec<(&str, &str)> = vec![("Enter", enter)];
-    if d.quick {
-        footer.push(("Ctrl+O", "Models"));
-    }
+    footer.push(("Ctrl+O", "Models"));
     footer.push(("Esc", "Back"));
     let inner_width = usize::from(area.width.saturating_sub(2));
     let mut with_newline = footer.clone();
@@ -421,9 +419,7 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     }
     let width = body.width.saturating_sub(4).clamp(10, 100);
     let x = body.x + body.width.saturating_sub(width) / 2;
-    let available = body
-        .bottom()
-        .saturating_sub(y + 3 + if d.quick { 4 } else { 0 });
+    let available = body.bottom().saturating_sub(y + 3 + 4);
     let inner_width = usize::from(width.saturating_sub(4));
     let rows = text::wrap(&d.prompt, inner_width.max(1));
     let shown = (rows.len() as u16).clamp(1, available.clamp(1, 6));
@@ -463,7 +459,7 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         buf[(cx, cy)].modifier.insert(Modifier::REVERSED);
     }
     let mut below = input.bottom();
-    if d.quick {
+    {
         let missing = !d.missing.is_empty();
         let rows: [(&str, &str); 3] = [
             (
@@ -484,7 +480,14 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
                     "Change models or rounds (keeps your question)"
                 },
             ),
-            ("Esc", "Back to the start menu"),
+            (
+                "Esc",
+                if d.quick {
+                    "Back to the start menu"
+                } else {
+                    "Back to the rounds"
+                },
+            ),
         ];
         for (i, (key, label)) in rows.iter().enumerate() {
             if below < body.bottom() {
@@ -626,7 +629,7 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         .map(|l| super::shown_micros(l.micros))
         .sum::<Micros>();
     lines.push(Line::from(vec![
-        Span::styled("Worst-case total  ", theme.chrome()),
+        Span::styled("Worst-case total, retries included  ", theme.chrome()),
         Span::styled(
             if shown_total == 0 {
                 "free".to_owned()
@@ -678,6 +681,9 @@ fn styles(theme: &Theme, d: &Debate) -> ViewStyles {
         thinking_secs: None,
     }
 }
+
+/// The cue on the last visible row of anything that can scroll further down.
+pub(super) const MORE_BELOW: &str = "↓ more below · ↑/↓ scroll";
 
 /// One framed text with a status row under it.
 #[allow(clippy::too_many_arguments)]
@@ -731,6 +737,18 @@ fn pane_panel(
         Line::styled(
             "following the newest text · ↑ to scroll back",
             theme.success(),
+        )
+    } else if v.top + text_h < v.total {
+        Line::styled(
+            plain::ellipsize(
+                &format!(
+                    "{MORE_BELOW} · row {} of {} · End: newest",
+                    v.top + 1,
+                    v.total
+                ),
+                usize::from(inner.width),
+            ),
+            theme.warning(),
         )
     } else {
         Line::styled(
@@ -1101,6 +1119,7 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
         d.clock.saturating_sub(d.reveal_at)
     };
     let (clock, scroll, call) = (d.clock, d.ruling_scroll, d.ruling_call);
+    let mut clamped: Option<u16> = None;
     let Some(live) = d.live.as_mut() else { return };
     if call {
         pane_panel(
@@ -1224,16 +1243,32 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             lines.push(Line::styled("The judge's full answer:", theme.warning()));
             lines.push(Line::raw(verdict.raw.clone()));
         }
-        let rect = Rect::new(
+        let full = Rect::new(
             body.x,
             body.y + table_top,
             body.width,
             body.height.saturating_sub(table_top),
         );
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .scroll((scroll, 0))
-            .render(rect, buf);
+        let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let total = paragraph.line_count(full.width);
+        let height = usize::from(full.height);
+        let max = total.saturating_sub(height) as u16;
+        let scroll = scroll.min(max);
+        clamped = Some(scroll);
+        let more = height > 1 && usize::from(scroll) + height < total;
+        let rect = if more {
+            Rect::new(full.x, full.y, full.width, full.height - 1)
+        } else {
+            full
+        };
+        paragraph.scroll((scroll, 0)).render(rect, buf);
+        if more {
+            Paragraph::new(Line::styled(MORE_BELOW, theme.warning()))
+                .render(Rect::new(full.x, full.bottom() - 1, full.width, 1), buf);
+        }
+    }
+    if let Some(scroll) = clamped {
+        d.ruling_scroll = scroll;
     }
     let cues = BattleCues {
         motion,
@@ -1314,7 +1349,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         ("Esc", "Start fresh"),
     ];
     let room = usize::from(area.width.saturating_sub(2));
-    for drop in ["↑/↓", "1-4", "Shift+Y"] {
+    for drop in ["1-4", "Shift+Y", "r"] {
         if squad_ui::frame::hint_line(theme, &footer).width() <= room {
             break;
         }

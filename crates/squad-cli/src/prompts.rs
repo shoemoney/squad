@@ -571,6 +571,11 @@ pub fn repair_keeps_content(original: &str, repaired: &str) -> bool {
 
 /// Short lowercase slug of the idea: letters and digits joined by single dashes.
 pub fn slug(idea: &str) -> String {
+    slug_max(idea, 40)
+}
+
+/// `slug` cut at a word boundary to at most `max` characters.
+pub fn slug_max(idea: &str, max: usize) -> String {
     let mut out = String::new();
     let mut dash = false;
     for ch in idea.chars() {
@@ -587,13 +592,13 @@ pub fn slug(idea: &str) -> String {
     let ascii: String = out.chars().filter(char::is_ascii).collect();
     let mut cut = String::new();
     for word in ascii.split('-').filter(|w| !w.is_empty()) {
-        if cut.len() + word.len() + 1 > 40 && !cut.is_empty() {
+        if cut.len() + word.len() + 1 > max && !cut.is_empty() {
             break;
         }
         if !cut.is_empty() {
             cut.push('-');
         }
-        cut.push_str(&word[..word.len().min(40)]);
+        cut.push_str(&word[..word.len().min(max)]);
     }
     if cut.is_empty() {
         "prd".to_owned()

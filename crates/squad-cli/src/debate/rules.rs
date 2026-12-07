@@ -1,6 +1,6 @@
 //! The rules of a Model Debate with no I/O: who argues what, the exact prompts, the judge's
 //! answer format and how it is read back, the hints in the prompt box and the saved files.
-use crate::prompts::slug;
+use crate::prompts::slug_max;
 use std::time::Duration;
 
 /// Defaults (Jeremy, 2026-12-06): GPT Sol, Gemini Neon, judged by Opus.
@@ -815,7 +815,7 @@ pub fn hint_at(seed: usize, clock: Duration) -> &'static str {
 
 /// `squad-debates/<slug>` and the two file stems share one slug.
 pub fn debate_slug(question: &str) -> String {
-    slug(question)
+    slug_max(question, 60)
 }
 
 /// The raw back-and-forth and the ruling, as Markdown.

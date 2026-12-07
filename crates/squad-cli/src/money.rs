@@ -274,6 +274,32 @@ impl Ledger {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_total_is_lines_plus_contingent_plus_extra_for_every_shape() {
+        let line = |micros| QuoteLine {
+            label: "x".into(),
+            model: "m".into(),
+            micros,
+        };
+        for (contingent, extra) in [
+            (vec![], None),
+            (vec![line(30)], None),
+            (vec![], Some(line(7))),
+            (vec![line(30), line(5)], Some(line(7))),
+        ] {
+            let q = Quote {
+                title: String::new(),
+                lines: vec![line(100), line(200)],
+                contingent: contingent.clone(),
+                extra: extra.clone(),
+            };
+            let want: Micros = 300
+                + contingent.iter().map(|l| l.micros).sum::<Micros>()
+                + extra.as_ref().map_or(0, |l| l.micros);
+            assert_eq!(q.total(), want);
+        }
+    }
+
     fn info() -> ModelInfo {
         ModelInfo {
             id: "~v/m-latest".into(),

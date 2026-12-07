@@ -1169,7 +1169,7 @@ impl Debate {
                 self.prompt.insert(self.cursor, '\n');
                 self.cursor += 1;
             }
-            KeyCode::Char('o') if ctrl && self.quick => self.change_models(0),
+            KeyCode::Char('o') if ctrl => self.change_models(0),
             KeyCode::Enter if !self.missing.is_empty() => self.change_models(self.missing[0]),
             KeyCode::Enter => self.submit_prompt(),
             KeyCode::Char('u') if ctrl => {

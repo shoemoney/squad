@@ -219,15 +219,26 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
     Paragraph::new(text).render(text_area, buf);
     let percent = (v.scroll * 100).checked_div(max).unwrap_or(100);
     let status_y = text_area.bottom();
+    let more = end < v.rows;
+    let status = format!(
+        "{}{} · lines {}-{} of {} · {percent}%",
+        if more {
+            "↓ more below · ↑/↓ scroll · "
+        } else {
+            ""
+        },
+        if v.tab == 1 { "summary" } else { "log" },
+        v.scroll + 1,
+        end.max(v.scroll + 1),
+        v.rows
+    );
     Paragraph::new(Line::styled(
-        format!(
-            "{} · lines {}-{} of {} · {percent}%",
-            if v.tab == 1 { "summary" } else { "log" },
-            v.scroll + 1,
-            end.max(v.scroll + 1),
-            v.rows
-        ),
-        theme.quiet_chrome(),
+        status,
+        if more {
+            theme.warning()
+        } else {
+            theme.quiet_chrome()
+        },
     ))
     .render(Rect::new(body.x, status_y, body.width, 1), buf);
     let mut y = status_y + 1;

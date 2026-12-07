@@ -3073,7 +3073,7 @@ impl App {
         lines.push(Line::raw(""));
         let total = quote.total();
         lines.push(Line::from(vec![
-            Span::styled("Worst-case total  ", theme.chrome()),
+            Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ]));
         lines.push(Line::raw(""));

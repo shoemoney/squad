@@ -1578,3 +1578,150 @@ fn the_judges_retry_note_shows_while_it_weighs() {
     let t = text(&mut app, 100, 30);
     assert!(t.contains("attempt 2 of 3"), "{t}");
 }
+
+#[test]
+fn the_custom_path_question_box_lists_the_options_and_reopens_the_pickers() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_prompt(&mut app);
+    type_text(&mut app, "Tabs or spaces?");
+    for (w, h) in SIZES {
+        let t = text(&mut app, w, h);
+        for want in [
+            "Get the price, then start (recommended)",
+            "Ctrl+O",
+            "Change models or rounds",
+            "Back to the rounds",
+        ] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+    }
+    app.update(ctrl('o'));
+    assert_eq!(phase(&app), Phase::Pick(0));
+    let t = text(&mut app, 80, 24);
+    assert!(t.contains("▸ GPT Sol"), "prefilled\n{t}");
+    app.update(key(KeyCode::Esc));
+    assert_eq!(phase(&app), Phase::Prompt);
+    let t = text(&mut app, 80, 24);
+    assert!(t.contains("Tabs or spaces?"), "{t}");
+}
+
+#[test]
+fn the_start_debate_question_box_keeps_its_option_list_at_80x24() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    type_text(&mut app, "Tabs or spaces?");
+    let t = text(&mut app, 80, 24);
+    for want in [
+        "Get the price, then start (recommended)",
+        "Ctrl+O",
+        "Change models or rounds",
+        "Back to the start menu",
+    ] {
+        assert!(t.contains(want), "{want}\n{t}");
+    }
+}
+
+fn save_log_for(tmp: &std::path::Path, question: &str) -> std::path::PathBuf {
+    let (mut app, _rx) = quick_app(tmp);
+    ev(&mut app, catalog());
+    type_text(&mut app, question);
+    app.update(key(KeyCode::Enter));
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    app.update(key(KeyCode::Enter));
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('2')));
+    app.debate().unwrap().saved[0].clone()
+}
+
+#[test]
+fn a_long_question_keeps_about_sixty_characters_and_collisions_get_a_suffix() {
+    let tmp = tempfile::tempdir().unwrap();
+    let q = "Should a small team use Postgres or MongoDB for its first product?";
+    let first = save_log_for(tmp.path(), q);
+    let second = save_log_for(tmp.path(), q);
+    let a = first
+        .parent()
+        .unwrap()
+        .file_name()
+        .unwrap()
+        .to_string_lossy();
+    let b = second
+        .parent()
+        .unwrap()
+        .file_name()
+        .unwrap()
+        .to_string_lossy();
+    assert_eq!(
+        a,
+        "should-a-small-team-use-postgres-or-mongodb-for-its-first"
+    );
+    assert_eq!(b, format!("{a}-2"));
+}
+
+#[test]
+fn the_compact_end_screen_footer_keeps_move() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    app.update(key(KeyCode::Enter));
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    app.update(key(KeyCode::Enter));
+    let t = text(&mut app, 80, 24);
+    assert!(
+        t.contains("↑/↓ Move") && t.contains("Esc Start fresh"),
+        "{t}"
+    );
+}
+
+#[test]
+fn a_ruling_that_runs_past_the_screen_says_more_is_below_and_scrolls() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    let long = VERDICT.replace(
+        "REASON: A answered each rebuttal.",
+        &format!(
+            "REASON: {}",
+            "A answered each rebuttal in detail. ".repeat(12)
+        ),
+    );
+    ev(&mut app, DebateEv::Judge(done(&long, JUDGE)));
+    app.set_clock(Duration::from_secs(10));
+    ev(&mut app, DebateEv::Finished);
+    assert_eq!(phase(&app), Phase::Ruling);
+    app.set_clock(Duration::from_millis(13_100));
+    let t = text(&mut app, 80, 24);
+    assert!(t.contains("↓ more below · ↑/↓ scroll"), "{t}");
+    for _ in 0..30 {
+        app.update(key(KeyCode::Down));
+    }
+    let t = text(&mut app, 80, 24);
+    assert!(!t.contains("↓ more below"), "{t}");
+}
