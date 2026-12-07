@@ -482,7 +482,8 @@ pub fn summary_user(
 ) -> String {
     format!(
         "{SUMMARY_MARK}\n\nDEBATE QUESTION:\n{question}\n\nSide A defended: {}\nSide B defended: {}\nRounds: {rounds}\n\nTHE DEBATE:\n{}\n\nTHE JUDGE'S RULING:\n{}\n\n\
-         Write the summary with these headings: Question and positions; Strongest arguments for A; Strongest arguments for B; Where they agree and where they truly disagree; Claims worth checking (facts, numbers or sources someone should verify); The ruling and what would change it; Questions for further research. \
+         Write the summary with these headings: Question and positions; Strongest arguments for A; Strongest arguments for B; Points both sides accepted; Still disputed; Claims worth checking (facts, numbers or sources someone should verify); The ruling and what would change it; Questions for further research. \
+         Under \"Points both sides accepted\" list only claims that BOTH sides explicitly conceded in their own words; do not infer agreement from similar wording, and write \"None\" if there are none. Every contested point, and every point only one side conceded, goes under \"Still disputed\". \
          Keep it under 700 words.",
         positions.of(Side::A),
         positions.of(Side::B),
@@ -986,6 +987,16 @@ mod tests {
         let p = positions("Tabs or spaces?");
         let text = summary_user("Tabs or spaces?", &p, 1, &[], "WINNER: A");
         assert!(text.starts_with(SUMMARY_MARK) && text.contains("WINNER: A"));
+    }
+
+    #[test]
+    fn the_summary_prompt_never_invents_a_consensus() {
+        let p = positions("Tabs or spaces?");
+        let text = summary_user("Tabs or spaces?", &p, 1, &[], "WINNER: A");
+        assert!(text.contains("Points both sides accepted") && text.contains("Still disputed"));
+        assert!(text.contains("BOTH sides explicitly conceded"));
+        assert!(text.contains("do not infer agreement"));
+        assert!(!text.contains("where they agree"));
     }
 
     #[test]

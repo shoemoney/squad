@@ -284,8 +284,18 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
             } else {
                 ""
             };
-            let text = format!("{}{rec}  {}  {}", r.label, price_text(r), r.id);
-            plain::ellipsize(&text, width.saturating_sub(4))
+            let room = width.saturating_sub(4);
+            // The id goes last and only whole: a cut id cannot be read or searched for.
+            let head = format!("{}{rec}", r.label);
+            let with_price = format!("{head}  {}", price_text(r));
+            let full = format!("{with_price}  {}", r.id);
+            if text::display_width(&full) <= room {
+                full
+            } else if text::display_width(&with_price) <= room {
+                with_price
+            } else {
+                plain::ellipsize(&head, room)
+            }
         })
         .collect();
     draw_rows(theme, buf, list, &items, d.selected);
@@ -342,22 +352,26 @@ fn rounds(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
 }
 
 fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
-    let enter = if d.yolo {
-        "Start (YOLO)"
+    let enter = if !d.missing.is_empty() {
+        "Pick a replacement"
+    } else if d.yolo {
+        "Start at once (YOLO)"
     } else {
-        "Get the price"
+        "Get the price, then start"
     };
-    let body = frame(
-        theme,
-        area,
-        buf,
-        &title(d, TITLE),
-        &[
-            ("Enter", enter),
-            ("Shift+Enter", "New line"),
-            ("Esc", "Back"),
-        ],
-    );
+    // The way to change models stays in the footer so a short screen never loses it.
+    let mut footer: Vec<(&str, &str)> = vec![("Enter", enter)];
+    if d.quick {
+        footer.push(("Ctrl+O", "Models"));
+    }
+    footer.push(("Esc", "Back"));
+    let inner_width = usize::from(area.width.saturating_sub(2));
+    let mut with_newline = footer.clone();
+    with_newline.insert(1, ("Shift+Enter", "New line"));
+    if squad_ui::frame::hint_line(theme, &with_newline).width() <= inner_width {
+        footer = with_newline;
+    }
+    let body = frame(theme, area, buf, &title(d, TITLE), &footer);
     let mut y = body.y + 1;
     centered(buf, body, y, "What should they debate?", theme.chrome());
     y += 1;
@@ -456,8 +470,10 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
                 "Enter",
                 if missing {
                     "Pick a replacement model (recommended)"
+                } else if d.yolo {
+                    "Start the debate at once (YOLO, recommended)"
                 } else {
-                    "Start the debate (recommended)"
+                    "Get the price, then start (recommended)"
                 },
             ),
             (
@@ -602,9 +618,16 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         ));
     }
     lines.push(Line::raw(""));
+    let shown_total = quote
+        .lines
+        .iter()
+        .chain(quote.contingent.iter())
+        .chain(quote.extra.iter())
+        .map(|l| super::shown_micros(l.micros))
+        .sum::<Micros>();
     lines.push(Line::from(vec![
         Span::styled("Worst-case total  ", theme.chrome()),
-        Span::styled(money_or_free(quote.total()), theme.chrome()),
+        Span::styled(money_or_free(shown_total), theme.chrome()),
     ]));
     lines.push(Line::raw(""));
     lines.push(Line::styled(
@@ -738,7 +761,15 @@ fn pips(live: &Live) -> String {
 fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffer) {
     let theme = look.theme.clone();
     let wide = area.width >= WIDE + 2;
-    let hints: Vec<(&str, &str)> = if wide {
+    let judging = d.live.as_ref().is_some_and(|l| l.stage == Stage::Judging);
+    let hints: Vec<(&str, &str)> = if judging {
+        vec![
+            ("t", "Raw ruling (spoilers)"),
+            ("p", "Prompts"),
+            ("↑/↓", "Scroll"),
+            ("Esc", "Stop…"),
+        ]
+    } else if wide {
         vec![
             ("p", "Prompts"),
             ("t", "Reasoning"),
@@ -815,17 +846,14 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     }
     let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
     if live.stage == Stage::Judging {
-        let title = format!(" 🔨 The judge · {} ", rules::label(&live.judge));
-        if live.judge_pane.transcript.latest_answer().is_empty()
-            && live
-                .judge_pane
-                .transcript
-                .segments
-                .last()
-                .is_none_or(|s| s.note.is_none())
-        {
-            weighing(&theme, live, panels, buf, &title);
-        } else {
+        // The judge's raw answer is the machine format and gives the winner away: it stays
+        // hidden until asked for with t (or the prompt and details toggles).
+        let raw = st.show_thinking || st.show_prompt || st.show_details;
+        if raw {
+            let title = format!(
+                " 🔨 The judge · {} · raw ruling, spoilers ",
+                rules::label(&live.judge)
+            );
             pane_panel(
                 &theme,
                 &st,
@@ -836,6 +864,9 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
                 true,
                 true,
             );
+        } else {
+            let title = format!(" 🔨 The judge · {} ", rules::label(&live.judge));
+            weighing(&theme, live, panels, buf, &title);
         }
     } else if wide {
         let half = panels.width / 2;
@@ -887,7 +918,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     }
 }
 
-/// What the judge is weighing, shown until its first words arrive. No scores: none exist yet.
+/// What the judge is weighing, shown for the whole ruling. No scores: the reveal comes after.
 fn weighing(theme: &Theme, live: &Live, rect: Rect, buf: &mut Buffer, title: &str) {
     let block = theme.panel_focused(title);
     let inner = block.inner(rect);
@@ -896,13 +927,27 @@ fn weighing(theme: &Theme, live: &Live, rect: Rect, buf: &mut Buffer, title: &st
         .judge_pane
         .since
         .map(|at| live.judge_pane.now.saturating_sub(at).as_secs());
+    let words = live
+        .judge_pane
+        .transcript
+        .latest_answer()
+        .split_whitespace()
+        .count();
     let turns = |side: Side| live.transcript.iter().filter(|t| t.side == side).count();
     let mut lines: Vec<Line> = vec![
         Line::styled(
-            format!(
-                "🔨 The judge is weighing the whole debate{}",
-                secs.map_or(String::new(), |s| format!(" · {s} s"))
-            ),
+            if words == 0 {
+                format!(
+                    "🔨 The judge is weighing the whole debate{}",
+                    secs.map_or(String::new(), |s| format!(" · {s} s"))
+                )
+            } else {
+                format!(
+                    "🔨 The judge is writing its ruling… {words} word{}{}",
+                    if words == 1 { "" } else { "s" },
+                    secs.map_or(String::new(), |s| format!(" · {s} s"))
+                )
+            },
             theme.chrome().add_modifier(Modifier::BOLD),
         ),
         Line::raw(""),
@@ -1075,61 +1120,75 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
     let (name_a, name_b) = (live.names[0].clone(), live.names[1].clone());
     let named = age >= BEAT_NAMES;
     if age >= BEAT_WINNER {
-        centered(
-            buf,
-            body,
-            body.y + 2,
-            &if named {
+        let (text, style) = if named {
+            let one = format!(
+                "Debater A was {name_a} ({}) · Debater B was {name_b} ({})",
+                live.positions.a, live.positions.b
+            );
+            let width = usize::from(body.width);
+            let text = if text::display_width(&one) <= width {
+                one
+            } else {
+                // Two rows, each cut at a whole word if it still does not fit.
                 format!(
-                    "Debater A was {name_a} ({}) · Debater B was {name_b} ({})",
-                    live.positions.a, live.positions.b
+                    "{}\n{}",
+                    plain::ellipsize(
+                        &format!("Debater A was {name_a} ({})", live.positions.a),
+                        width
+                    ),
+                    plain::ellipsize(
+                        &format!("Debater B was {name_b} ({})", live.positions.b),
+                        width
+                    )
                 )
-            } else {
-                "Who were they? Revealing…".to_owned()
-            },
-            if named {
-                theme.success()
-            } else {
-                theme.quiet_chrome()
-            },
-        );
+            };
+            (text, theme.success())
+        } else {
+            ("Who were they? Revealing…".to_owned(), theme.quiet_chrome())
+        };
+        for (i, row) in text.lines().enumerate() {
+            centered(buf, body, body.y + 2 + i as u16, row, style);
+        }
     }
+    let table_top = if named
+        && age >= BEAT_WINNER
+        && text::display_width(&format!(
+            "Debater A was {name_a} ({}) · Debater B was {name_b} ({})",
+            live.positions.a, live.positions.b
+        )) > usize::from(body.width)
+    {
+        5
+    } else {
+        4
+    };
     if age >= BEAT_WINNER && body.height > 6 {
         let mut lines: Vec<Line> = Vec::new();
-        let who = |s: Side| {
-            if named {
-                format!("{} ({})", s.letter(), live.names[s.index()])
-            } else {
-                s.letter().to_string()
-            }
-        };
         if verdict.scores.is_empty() {
             lines.push(Line::styled(
                 "The judge gave no round scores.",
                 theme.quiet_chrome(),
             ));
         } else {
-            let row = |a: String, b: String, c: String| format!("  {a:<22}{b:<24}{c}");
-            lines.push(Line::styled(
-                row(
-                    "Scores out of 10".into(),
-                    format!("Debater {}", who(Side::A)),
-                    format!("Debater {}", who(Side::B)),
-                ),
-                theme.chrome(),
-            ));
-            for (i, (a, b)) in verdict.scores.iter().enumerate() {
-                lines.push(Line::raw(row(
-                    format!("Round {}", i + 1),
-                    a.to_string(),
-                    b.to_string(),
-                )));
-            }
+            let names = named.then_some([name_a.as_str(), name_b.as_str()]);
             let (a, b) = verdict.totals();
-            lines.push(Line::styled(
-                row("Total".into(), a.to_string(), b.to_string()),
-                theme.accent().add_modifier(Modifier::BOLD),
-            ));
+            let mut body_rows: Vec<[String; 3]> = verdict
+                .scores
+                .iter()
+                .enumerate()
+                .map(|(i, (a, b))| [format!("Round {}", i + 1), a.to_string(), b.to_string()])
+                .collect();
+            body_rows.push(["Total".into(), a.to_string(), b.to_string()]);
+            let table = score_table(names, &body_rows, usize::from(body.width));
+            let last = table.len() - 1;
+            for (i, row) in table.into_iter().enumerate() {
+                lines.push(if i == 0 {
+                    Line::styled(row, theme.chrome())
+                } else if i == last {
+                    Line::styled(row, theme.accent().add_modifier(Modifier::BOLD))
+                } else {
+                    Line::raw(row)
+                });
+            }
         }
         lines.push(Line::raw(""));
         let mut section = |title: &str, text: &str| {
@@ -1147,7 +1206,12 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             lines.push(Line::styled("The judge's full answer:", theme.warning()));
             lines.push(Line::raw(verdict.raw.clone()));
         }
-        let rect = Rect::new(body.x, body.y + 4, body.width, body.height - 4);
+        let rect = Rect::new(
+            body.x,
+            body.y + table_top,
+            body.width,
+            body.height.saturating_sub(table_top),
+        );
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .scroll((scroll, 0))
@@ -1165,6 +1229,56 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
     d.battle().draw_victory(clock, &cues, area, buf);
 }
 
+/// The score table as aligned rows (header first). Columns are sized by display width with at
+/// least two spaces between them; narrow screens fall back to short headers, then bare letters.
+fn score_table(names: Option<[&str; 2]>, rows: &[[String; 3]], width: usize) -> Vec<String> {
+    let title = "Scores out of 10";
+    let first = rows
+        .iter()
+        .map(|r| text::display_width(&r[0]))
+        .chain([text::display_width(title)])
+        .max()
+        .unwrap_or(0)
+        + 2;
+    let mut options: Vec<[String; 2]> = Vec::new();
+    if let Some([a, b]) = names {
+        options.push([format!("Debater A ({a})"), format!("Debater B ({b})")]);
+        options.push([format!("A · {a}"), format!("B · {b}")]);
+    } else {
+        options.push(["Debater A".into(), "Debater B".into()]);
+    }
+    options.push(["A".into(), "B".into()]);
+    let pad = |s: &str, w: usize| {
+        format!(
+            "{s}{}",
+            " ".repeat(w.saturating_sub(text::display_width(s)))
+        )
+    };
+    let build = |head: &[String; 2]| {
+        let col = |i: usize| {
+            rows.iter()
+                .map(|r| text::display_width(&r[i + 1]))
+                .chain([text::display_width(&head[i])])
+                .max()
+                .unwrap_or(0)
+                + 2
+        };
+        let (wa, wb) = (col(0), col(1));
+        let line =
+            |c0: &str, c1: &str, c2: &str| format!("  {}{}{c2}", pad(c0, first), pad(c1, wa));
+        let mut out = vec![line(title, &head[0], &head[1])];
+        out.extend(rows.iter().map(|r| line(&r[0], &r[1], &r[2])));
+        (out, 2 + first + wa + wb - 2)
+    };
+    for head in &options {
+        let (out, used) = build(head);
+        if used <= width {
+            return out;
+        }
+    }
+    build(options.last().expect("letters")).0
+}
+
 fn color(style: Style) -> ratatui::style::Color {
     style.fg.unwrap_or(ratatui::style::Color::Reset)
 }
@@ -1172,20 +1286,23 @@ fn color(style: Style) -> ratatui::style::Color {
 // ---- the end ----
 
 fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
-    let body = frame(
-        theme,
-        area,
-        buf,
-        &title(d, "Squad · Debate over"),
-        &[
-            ("↑/↓", "Move"),
-            ("Enter", "Choose"),
-            ("1-4", "Jump"),
-            ("r", "Read the ruling"),
-            ("Shift+Y", "YOLO"),
-            ("Esc", "Start fresh"),
-        ],
-    );
+    // One footer row: the least important hint goes first when the screen is narrow.
+    let mut footer: Vec<(&str, &str)> = vec![
+        ("↑/↓", "Move"),
+        ("Enter", "Choose"),
+        ("1-4", "Jump"),
+        ("r", "Read the ruling"),
+        ("Shift+Y", "YOLO"),
+        ("Esc", "Start fresh"),
+    ];
+    let room = usize::from(area.width.saturating_sub(2));
+    for drop in ["↑/↓", "1-4", "Shift+Y"] {
+        if squad_ui::frame::hint_line(theme, &footer).width() <= room {
+            break;
+        }
+        footer.retain(|(k, _)| *k != drop);
+    }
+    let body = frame(theme, area, buf, &title(d, "Squad · Debate over"), &footer);
     let mut y = body.y + 1;
     if let Some(live) = &d.live {
         centered(

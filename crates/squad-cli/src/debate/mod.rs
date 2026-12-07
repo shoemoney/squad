@@ -234,7 +234,7 @@ impl Debate {
             return format!("{} spent on this debate", debate.label());
         }
         let total = Cost {
-            micros: debate.micros + self.summary_cost.micros,
+            micros: shown_micros(debate.micros) + shown_micros(self.summary_cost.micros),
             unknown: debate.unknown || self.summary_cost.unknown,
         };
         format!(
@@ -243,6 +243,16 @@ impl Debate {
             self.summary_cost.label(),
             total.label()
         )
+    }
+}
+
+/// The amount `fmt_usd` actually shows for `micros` (it always rounds up). Totals are summed from
+/// these, so the parts on screen add up to the total on screen.
+pub fn shown_micros(micros: crate::money::Micros) -> crate::money::Micros {
+    if micros < 1_000_000 {
+        micros.div_ceil(100) * 100
+    } else {
+        micros.div_ceil(10_000) * 10_000
     }
 }
 

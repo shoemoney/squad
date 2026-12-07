@@ -32,7 +32,7 @@ pub enum Act {
 pub const PLAN_LABEL: &str = "💡 Plan My Idea (recommended)";
 pub const QUICK_LABEL: &str = "🥊 Start Debate";
 pub const DEBATE_LABEL: &str = "🔧 Custom debate";
-const SAVED_LABEL: &str = "📂 Open a saved plan";
+const SAVED_LABEL: &str = "📂 Open a saved plan or debate";
 const QUIT_LABEL: &str = "🚪 Quit";
 
 /// The five start options.

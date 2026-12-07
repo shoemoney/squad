@@ -2,14 +2,14 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Start Debate, Custom debate, Open a saved plan, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
+const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
 Every PRD is saved under ./squad-prds/<idea>/. Start Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
 
 const AFTER: &str = "\
 How it works:
   1. Run `squad`. Pick 💡 Plan My Idea (recommended; Enter or 1), type your idea, Enter sends it.
-     🥊 Start Debate (2) and 🔧 Custom debate (3) are described below. 📂 Open a saved plan (4) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 5 or Esc.
+     🥊 Start Debate (2) and 🔧 Custom debate (3) are described below. 📂 Open a saved plan or debate (4) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 5 or Esc.
   2. Squad shows the worst-case price and asks before spending anything.
   3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When every model has finished or failed (and at least two exist), pick the Combine tab.
@@ -25,7 +25,7 @@ Model Debate (menu items 2 and 3):
   stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
   the judge, who sees only Debater A and Debater B, names a winner and the reveal shows who was who. The end
   screen offers Start Fresh, Save Log, Summarize and Save Log (recommended) and Exit; files go to
-  ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. Shift+Y turns YOLO on or off inside a debate (Ctrl+Y on the pickers and the question box); with YOLO on the price screens are skipped and the daily cap still applies. A saved debate opens from 📂 Open a saved plan with its log and summary.
+  ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. Shift+Y turns YOLO on or off inside a debate (Ctrl+Y on the pickers and the question box); with YOLO on the price screens are skipped and the daily cap still applies. A saved debate opens from 📂 Open a saved plan or debate with its log and summary.
 
 Blow it up on a run you already have, with no new PRDs to pay for:
   squad --open ./squad-prds/<idea> --idea \"What you typed\"

@@ -816,7 +816,7 @@ fn start_debate_opens_the_question_box_with_the_defaults_at_both_sizes() {
             "GPT Sol vs Gemini Neon",
             "judged by Opus",
             "3 rounds · all on low reasoning",
-            "Start the debate (recommended)",
+            "Get the price, then start (recommended)",
             "Ctrl+O",
             "Change models or rounds",
             "Back to the start menu",

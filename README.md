@@ -9,7 +9,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
 2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
-4. Run `squad`. The start menu offers **💡 Plan My Idea** (recommended, preselected; or press 1), **🥊 Start Debate** (2: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (3: pick the models and rounds first), **📂 Open a saved plan** (4: a type-ahead list of your `./squad-prds/` plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (5 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
+4. Run `squad`. The start menu offers **💡 Plan My Idea** (recommended, preselected; or press 1), **🥊 Start Debate** (2: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (3: pick the models and rounds first), **📂 Open a saved plan or debate** (4: a type-ahead list of your `./squad-prds/` plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (5 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the six PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
@@ -49,7 +49,7 @@ A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PR
 
 Override the defaults in `.env` (or the environment): `SQUAD_DEBATE_MODEL_A`, `SQUAD_DEBATE_MODEL_B`, `SQUAD_DEBATE_JUDGE` (model ids, for example `~openai/gpt-sol-latest`) and `SQUAD_DEBATE_ROUNDS` (1 to 10). Blank or invalid values keep the built-in default.
 
-**Saved debates.** 📂 Open a saved plan also lists the folders in `./squad-debates/`, tagged 🥊. Opening one shows its log in a reader (Tab switches to the summary when one exists, Esc goes back) with the options **Summarize and save (recommended)** (priced first unless YOLO is on; the summary is written beside the log and the log is not touched), **Start a new debate on the same question** and **Back**.
+**Saved debates.** 📂 Open a saved plan or debate also lists the folders in `./squad-debates/`, tagged 🥊. Opening one shows its log in a reader (Tab switches to the summary when one exists, Esc goes back) with the options **Summarize and save (recommended)** (priced first unless YOLO is on; the summary is written beside the log and the log is not touched), **Start a new debate on the same question** and **Back**.
 
 1. **Pick the models.** Model 1 argues side A, model 2 side B, then the judge. Each is a type-ahead list of OpenRouter's models with price and a short label; the recommended default is first and marked (GPT Sol, Gemini Neon, judge Claude Opus). Model 2's list never offers model 1; pick a judge from a third company so it has no family bias.
 2. **Rounds.** 3 is recommended; 1 to 10 are offered (type a number to jump).
