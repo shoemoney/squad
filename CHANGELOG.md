@@ -16,6 +16,19 @@ All notable changes to Squad will be documented in this file, following
 - **Better debates:** A always opens each round (no back-to-back turns by one side); turns must not repeat earlier points; the judge weighs factual accuracy and names wrong claims; reasoning is folded to "💭 thinking…" in the live panes (`t` shows it); the judge's wait screen shows what it is weighing; full display names everywhere (GPT Sol, Gemini Neon).
 - **No em dashes in the UI**; the picker no longer says the recommended model is first when a filter hides it.
 
+### Round 5: Plan My Idea polish
+
+- **Writer and combine cues.** A writer landing and the combine starting now get a top-right banner ("A writer finished", "Combine started"), a frame pulse and a tab flash, like the other milestones. One banner owns the top border at a time, and no cue writes over text.
+- **First strike.** The strike counter already updates as each attacker lands; the 20 frames reviewed were taken before any attacker finished.
+- **One live status line.** While writers, the combine or Blow it up run, the footer shows "⏱ 1m 12s · spent $0.0310 of up to $0.42" (elapsed, spend of the approved ceiling).
+- **Blow it up price screen** now has the same "If a model fails: up to 3 tries, then ..." line and fallback allowance as the writers' price.
+- **Fallback menu** says "Keep waiting for the fallback, <model>" and shows the extra worst case already approved.
+- **Hand-off screen:** Enter does the recommended action; the footer says "Enter Do it (copy)" and the list says "Enter does this".
+- **Reopened run** shows one recommended step (the Next list), not two.
+- **Saved paths** wrap after a `/` with continuation rows indented under the path.
+- **Narrow footer:** at under 100 columns the key bar shows the few keys that matter plus "? More keys", which opens the full list.
+- **Width sweep tests** render every Plan screen at 80x24, 100x30 and 160x45 and fail on a row cut mid-word or two text runs touching.
+
 ### Round 4: review fixes
 
 - **The view follows the combine.** Approving the combine (or YOLO approving it) now switches to the combine tab. Before, the writer you were reading stayed on screen, so a YOLO run looked stuck on a PRD while the combine ran.
