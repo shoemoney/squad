@@ -2366,18 +2366,18 @@ fn finale_keys_and_zero_approvals_after_yolo() {
 }
 
 #[test]
-fn the_staged_reveal_counts_up_then_reaches_the_full_screen_and_a_key_skips_it() {
+fn the_staged_reveal_never_counts_up_and_reaches_the_full_screen_and_a_key_skips_it() {
     let (mut app, _rx) = to_finale(staged_look());
     let t0 = std::time::Duration::from_secs(7 * 60);
     app.set_clock(t0 + std::time::Duration::from_millis(100));
     let early = screen(&mut app, 160, 45);
     assert!(!early.contains("What to do now"), "{early}");
     assert!(!early.contains("Start fresh"), "{early}");
-    // Mid count-up: not yet the final numbers.
+    // Mid reveal: the lines are typed in, but the numbers are already the real ones.
     app.set_clock(t0 + std::time::Duration::from_millis(1200));
     let mid = screen(&mut app, 160, 45);
     assert!(mid.contains("writers drafted"), "{mid}");
-    assert!(!mid.contains("found 3 issues, accepted 2"), "{mid}");
+    assert!(mid.contains("found 3 issues, accepted 2"), "{mid}");
     // The steps arrive one by one.
     app.set_clock(t0 + std::time::Duration::from_millis(2000));
     let steps = screen(&mut app, 160, 45);
