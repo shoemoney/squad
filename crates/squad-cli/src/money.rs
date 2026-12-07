@@ -63,6 +63,54 @@ pub fn input_tokens(chars: usize) -> u64 {
     chars as u64 / 3 + 64
 }
 
+// Typical output sizes, for the "Typical cost" line only. They are display numbers: never used
+// for approval, holds, max_usd or the daily cap, which all stay on the worst case.
+// Source: the PRDs and replies of the evidence runs under docs/notes (code-review-squad,
+// feature-web-squad, cook r0 runs) are 2k-9k tokens for a writer, 3k-12k for a combine or ruling,
+// 1k-3k for an attack; these are round upper-middle values. Retries are not part of "typical".
+/// A writer's PRD.
+pub const TYPICAL_WRITER_OUT: u64 = 8_000;
+/// The combine into the Ultimate PRD.
+pub const TYPICAL_COMBINE_OUT: u64 = 10_000;
+/// One attack (the defect list).
+pub const TYPICAL_ATTACK_OUT: u64 = 3_000;
+/// The ruling plus the v2 PRD.
+pub const TYPICAL_RULING_OUT: u64 = 12_000;
+/// Hidden reasoning a reasoning model adds at the low effort Squad asks for.
+pub const TYPICAL_REASONING_OUT: u64 = 2_000;
+/// System prompt, idea and framing around the pack or the PRDs.
+pub const TYPICAL_PROMPT_TOKENS: u64 = 3_000;
+/// A PRD read back by a later stage.
+pub const TYPICAL_PRD_TOKENS: u64 = 8_000;
+
+/// What one call typically costs, in dollars: `rest_tokens` of prompt, `pack_tokens` of cached
+/// pack (read at the cache-read price when `hot`, else written at the cache-write price), and
+/// `out_tokens` of answer plus a modest reasoning allowance. Always at the tier its input size
+/// picks.
+pub fn typical_call_usd(
+    info: &ModelInfo,
+    rest_tokens: u64,
+    pack_tokens: u64,
+    hot: bool,
+    out_tokens: u64,
+) -> f64 {
+    let rates = info.rates_for(rest_tokens + pack_tokens);
+    let pack_rate = match (hot, rates.cache_read_rate()) {
+        (true, Some(read)) => read,
+        _ => rates.pack_write_rate(),
+    };
+    let out = out_tokens
+        + if info.supports_reasoning {
+            TYPICAL_REASONING_OUT
+        } else {
+            0
+        };
+    rest_tokens as f64 * rates.prompt
+        + pack_tokens as f64 * pack_rate
+        + out as f64 * rates.output_rate()
+        + rates.request
+}
+
 /// Upper bound of prompt tokens for packed code: `{:>5}| ` prefixes and indentation tokenise at
 /// about 2.5 characters per token or worse, and every line costs a few tokens of its own.
 pub fn pack_tokens(chars: usize, lines: usize) -> u64 {

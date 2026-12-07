@@ -318,6 +318,9 @@ pub enum Ev {
     Estimate {
         combine: Micros,
         blow: Micros,
+        /// What the combine and Blow it up typically cost together (display only; the
+        /// worst cases above are what is held).
+        typical: Micros,
         /// Model swaps applied to make the later stages fit (`from`, `to`).
         swapped: Vec<(String, String)>,
     },
@@ -677,7 +680,8 @@ pub fn spawn_tuned(
                         Cmd::Estimate { blow: with_blow, swap } => {
                             match shared.estimate_rest(&idea, with_blow, swap).await {
                                 Ok((combine, blow, swapped)) => {
-                                    let _ = shared.tx.send(Ev::Estimate { combine, blow, swapped });
+                                    let typical = shared.typical_later(with_blow, combine + blow).await;
+                                    let _ = shared.tx.send(Ev::Estimate { combine, blow, typical, swapped });
                                 }
                                 Err(message) => {
                                     let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
@@ -1315,7 +1319,7 @@ impl Shared {
     /// models that each read the pack once in the priced step, with the worst case of that call.
     fn cache_notes(
         &self,
-        calls: &[(&ModelInfo, Micros)],
+        calls: &[(&ModelInfo, Micros, u64)],
         base: Micros,
         rest_chars: usize,
     ) -> Vec<String> {
@@ -1344,33 +1348,28 @@ impl Shared {
         }
         let warm = self.warm.lock().map(|w| w.clone()).unwrap_or_default();
         let mut seen: Vec<&str> = Vec::new();
-        let mut saved = 0.0_f64;
-        for (info, _) in calls {
+        let mut typical = 0.0_f64;
+        for (info, worst, out) in calls {
             let hot = seen.contains(&info.id.as_str())
                 || warm
                     .get(&info.id)
                     .is_some_and(|t| t.elapsed() < info.cache_lifetime());
             seen.push(&info.id);
-            let rates = info.rates_for(
-                money::input_tokens(rest_chars) + self.pack_window(&info.id).max(ctx.pack.tokens),
-            );
-            if let (true, Some(read)) = (hot, rates.cache_read_rate()) {
-                saved += ctx.pack.tokens as f64 * (rates.pack_write_rate() - read);
-            }
-        }
-        let saved = money::usd_up(saved).min(base);
-        if saved == 0 {
-            notes.push(
-                "With caching, likely the same: none of these calls is expected to re-read a cached pack at a listed cache price."
-                    .to_owned(),
-            );
-        } else {
-            notes.push(format!(
-                "With caching, likely {} instead of {} (a model that reads the pack again is billed at its cache-read price; the worst case counts none and pays a cache write where one costs extra).",
-                money::fmt_usd(base - saved),
-                money::fmt_usd(base)
+            let one = money::usd_up(money::typical_call_usd(
+                info,
+                money::input_tokens(rest_chars),
+                ctx.pack.tokens,
+                hot,
+                *out,
             ));
+            // Display only: a call never typically costs more than its own worst case.
+            typical += one.min(*worst) as f64;
         }
+        let typical = (typical as u64).min(base);
+        notes.push(format!(
+            "Typical cost: about {} (most runs land near this; the worst case above is the most it can cost).",
+            money::fmt_usd(typical)
+        ));
         notes
     }
     fn send_notes(&self, notes: Vec<String>) {
@@ -1436,7 +1435,7 @@ impl Shared {
             ),
             ..Quote::default()
         };
-        let mut readers: Vec<(&ModelInfo, Micros)> = Vec::new();
+        let mut readers: Vec<(&ModelInfo, Micros, u64)> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
             let mut member = member.clone();
             member.model = self.swapped(&member.model);
@@ -1444,7 +1443,7 @@ impl Shared {
                 .priced(&member.model)
                 .and_then(|info| self.plan_member(info, chars));
             if let (Ok(plan), Ok(info)) = (&planned, catalog.priced(&member.model)) {
-                readers.push((info, plan.max_micros));
+                readers.push((info, plan.max_micros, money::TYPICAL_WRITER_OUT));
             }
             match planned {
                 Ok(plan) => {
@@ -2285,6 +2284,56 @@ impl Shared {
         Ok((combine, blow, swapped))
     }
 
+    /// Typical cost of the combine and (with `blow`) Blow it up, for display only. The members
+    /// have all read the pack already, so their caches are warm; the leader's is when it is a
+    /// member too. Capped at `worst`.
+    async fn typical_later(&self, with_blow: bool, worst: Micros) -> Micros {
+        let Ok(catalog) = self.catalog().await else {
+            return worst;
+        };
+        let pack = self.ctx().map_or(0, |c| c.pack.tokens);
+        let n = self.cfg.members.len() as u64;
+        let leader_model = self.leader_model();
+        let Ok(leader) = catalog.priced(&leader_model) else {
+            return worst;
+        };
+        let member_infos: Vec<&ModelInfo> = self
+            .cfg
+            .members
+            .iter()
+            .filter_map(|m| catalog.priced(&self.swapped(&m.model)).ok())
+            .collect();
+        let leader_hot = member_infos.iter().any(|i| i.id == leader.id);
+        let prompt = money::TYPICAL_PROMPT_TOKENS;
+        let prd = money::TYPICAL_PRD_TOKENS;
+        let mut usd = money::typical_call_usd(
+            leader,
+            prompt + n * prd,
+            pack,
+            leader_hot,
+            money::TYPICAL_COMBINE_OUT,
+        );
+        if with_blow {
+            for info in &member_infos {
+                usd += money::typical_call_usd(
+                    info,
+                    prompt + money::TYPICAL_COMBINE_OUT,
+                    pack,
+                    true,
+                    money::TYPICAL_ATTACK_OUT,
+                );
+            }
+            usd += money::typical_call_usd(
+                leader,
+                prompt + money::TYPICAL_COMBINE_OUT + n * money::TYPICAL_ATTACK_OUT,
+                pack,
+                true,
+                money::TYPICAL_RULING_OUT,
+            );
+        }
+        money::usd_up(usd).min(worst)
+    }
+
     fn stand_ins(&self) -> Vec<(String, String)> {
         let text = "x".repeat(ESTIMATE_PRD_TOKENS * PRD_CHARS_PER_TOKEN);
         self.cfg
@@ -2412,7 +2461,11 @@ impl Shared {
             ))));
         }
         let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
-        self.send_notes(self.cache_notes(&[(info, plan.max_micros)], plan.max_micros, rest));
+        self.send_notes(self.cache_notes(
+            &[(info, plan.max_micros, money::TYPICAL_COMBINE_OUT)],
+            plan.max_micros,
+            rest,
+        ));
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
             lines: vec![QuoteLine {
@@ -2661,11 +2714,15 @@ impl Shared {
         }
         let leader = self.plan_leader(leader_info, leader_chars)?;
         {
-            let mut readers: Vec<(&ModelInfo, Micros)> = attackers
+            let mut readers: Vec<(&ModelInfo, Micros, u64)> = attackers
                 .iter()
-                .filter_map(|a| Some((catalog.priced(&a.member.model).ok()?, a.plan.max_micros)))
+                .filter_map(|a| Some((
+                        catalog.priced(&a.member.model).ok()?,
+                        a.plan.max_micros,
+                        money::TYPICAL_ATTACK_OUT,
+                    )))
                 .collect();
-            readers.push((leader_info, leader.max_micros));
+            readers.push((leader_info, leader.max_micros, money::TYPICAL_RULING_OUT));
             let base =
                 attackers.iter().map(|a| a.plan.max_micros).sum::<Micros>() + leader.max_micros;
             self.send_notes(self.cache_notes(&readers, base, chars.max(leader_chars)));

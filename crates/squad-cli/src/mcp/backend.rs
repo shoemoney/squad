@@ -604,24 +604,16 @@ impl Backend {
         })
     }
 
-    /// The "with caching, likely" saving, read back from the engine's plain-words note.
-    fn likely_saving(notes: &[String]) -> Micros {
-        let dollars = |text: &str| -> Option<Micros> {
-            let rest = text.split('$').nth(1)?;
+    /// The typical cost of the writers, read back from the engine's plain-words note.
+    fn typical_writers(notes: &[String]) -> Option<Micros> {
+        notes.iter().find_map(|n| {
+            let rest = n.split("Typical cost: about $").nth(1)?;
             let number: String = rest
                 .chars()
                 .take_while(|c| c.is_ascii_digit() || *c == '.')
                 .collect();
             number.parse::<f64>().ok().map(money::usd_up)
-        };
-        notes
-            .iter()
-            .filter_map(|n| {
-                let after = n.split("likely ").nth(1)?;
-                let (likely, base) = after.split_once(" instead of ")?;
-                Some(dollars(base)?.saturating_sub(dollars(likely)?))
-            })
-            .sum()
+        })
     }
 
     /// Price a request without spending anything. For a fit problem that was not answered the
@@ -743,7 +735,7 @@ impl Backend {
             blow: req.blow(),
             swap: req.fit() == FitChoice::Swap,
         });
-        let (combine, blow, later_swaps) = loop {
+        let (combine, blow, later_typical, later_swaps) = loop {
             match s
                 .next()
                 .await
@@ -752,8 +744,9 @@ impl Backend {
                 Ev::Estimate {
                     combine,
                     blow,
+                    typical,
                     swapped,
-                } => break (combine, blow, swapped),
+                } => break (combine, blow, typical, swapped),
                 Ev::Failed { message, .. } => {
                     return Err(McpError::new(
                         "PRICING_FAILED",
@@ -766,12 +759,16 @@ impl Backend {
         let expected = writers.lines.len();
         let writers_total = writers.total();
         let worst = writers_total + combine + blow;
-        let saving = Self::likely_saving(&notes);
+        // Display only: the typical writers plus the typical later stages, never above the worst case.
+        let typical = Self::typical_writers(&notes)
+            .map_or(worst, |w| w.min(writers_total) + later_typical)
+            .min(worst);
         let mut view = json!({
             "tool": req.tool.name(),
             "worstCaseMicros": worst,
             "worstCaseUsd": usd(worst),
-            "withCachingLikelyUsd": usd(worst.saturating_sub(saving.min(writers_total))),
+            "withCachingLikelyUsd": usd(typical),
+            "typicalUsd": usd(typical),
             "stages": {
                 "writers": Self::quote_lines(&writers),
                 "combineWorstCaseUsd": usd(combine),
@@ -858,6 +855,7 @@ impl Backend {
             "worstCaseMicros": worst,
             "worstCaseUsd": usd(worst),
             "withCachingLikelyUsd": usd(worst),
+            "typicalUsd": usd(worst),
             "stages": {
                 "debate": Self::quote_lines(&quote),
                 "summaryWorstCaseUsd": usd(summary_total),

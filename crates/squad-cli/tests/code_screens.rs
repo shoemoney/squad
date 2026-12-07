@@ -512,7 +512,7 @@ fn the_price_screen_names_the_pack_and_what_caching_changes() {
     settle(&mut app);
     app.update(Msg::Engine(Ev::QuoteNote(vec![
         "Code pack: 5 files, 8 lines, about 400 tokens; read by 6 calls in this step, sent first so it can be cached.".into(),
-        "With caching, likely $0.0100 instead of $0.0200 (a model that reads the pack again is billed at its cache-read price).".into(),
+        "Typical cost: about $0.0100 (most runs land near this; the worst case above is the most it can cost).".into(),
     ])));
     app.update(Msg::Engine(Ev::Quote {
         kind: Kind::Members,
@@ -531,7 +531,7 @@ fn the_price_screen_names_the_pack_and_what_caching_changes() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert!(text.contains("Code pack: 5 files"), "{w}x{h}\n{text}");
-        assert!(text.contains("With caching, likely $0.0100"), "{text}");
+        assert!(text.contains("Typical cost: about $0.0100"), "{text}");
         assert!(text.contains("Worst-case total"), "{text}");
         clean(&text, "price screen");
     }

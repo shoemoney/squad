@@ -329,9 +329,25 @@ async fn a_code_review_reads_the_pack_everywhere_and_prices_it_for_every_reader(
     assert!(quote.total() >= 6 * floor, "pack tokens times six readers");
     assert!(notes[0].contains("read by 6 calls"), "{notes:?}");
     assert!(
-        notes.iter().any(|n| n.contains("With caching, likely")),
+        notes.iter().any(|n| n.contains("Typical cost: about")),
         "{notes:?}"
     );
+    // The typical figure is display only: above zero, well below the worst case, never above it.
+    let typical = notes
+        .iter()
+        .find_map(|n| n.split("Typical cost: about $").nth(1))
+        .and_then(|r| {
+            r.chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect::<String>()
+                .parse::<f64>()
+                .ok()
+        })
+        .expect("a typical cost note");
+    let worst = quote.total() as f64 / 1e6;
+    assert!(typical > 0.0, "{notes:?}");
+    assert!(typical <= worst, "typical {typical} vs worst {worst}");
+    assert!(typical < worst / 2.0, "typical {typical} vs worst {worst}");
     assert!(server.chat_bodies().is_empty(), "pricing sends nothing");
 
     let folder = rig.writers(6).await;
