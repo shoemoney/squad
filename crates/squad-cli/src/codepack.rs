@@ -904,7 +904,10 @@ mod tests {
         std::fs::write(r.join("big.rs"), "// x\n".repeat(60 * 1024)).unwrap();
         std::fs::write(r.join("CHANGELOG.md"), "x".repeat(210 * 1024)).unwrap();
         let pack = build(r, &PackOptions::default()).unwrap();
-        assert!(pack.files.iter().any(|f| f.path == "big.rs"), "the core file is read");
+        assert!(
+            pack.files.iter().any(|f| f.path == "big.rs"),
+            "the core file is read"
+        );
         assert!(why(&pack, "CHANGELOG.md").starts_with("over 200 KB"));
     }
 
