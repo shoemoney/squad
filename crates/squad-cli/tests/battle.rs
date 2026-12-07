@@ -394,7 +394,12 @@ fn effects_only_use_blank_cells_and_reduced_motion_has_no_flashes_or_fire() {
 /// them within three columns. Sparks never sit on, between or against lines of text.
 fn assert_sparks_stay_clear(full: &Buffer, lite: &Buffer, label: &str) {
     let (w, h) = (lite.area.width, lite.area.height);
-    for y in 0..h {
+    // The milestone banners above the first panel have their own guard; this is the Live area.
+    let first_panel = text(lite)
+        .lines()
+        .position(|l| l.starts_with("│ ╭"))
+        .unwrap_or(0) as u16;
+    for y in first_panel..h {
         for x in 0..w {
             if full[(x, y)].symbol() == lite[(x, y)].symbol() {
                 continue;
@@ -442,7 +447,7 @@ fn sparks_never_sit_on_or_between_the_live_text_during_and_after_the_battle() {
             )))));
             app.tab = app.blow_tab();
         }
-        for ms in (3000..4000).step_by(40) {
+        for ms in (1000..4000).step_by(40) {
             let a = render(&mut full, ms, w, h);
             let b = render(&mut lite, ms, w, h);
             sparks += (0..h)
