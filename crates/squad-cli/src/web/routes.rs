@@ -154,9 +154,9 @@ async fn events(State(app): State<Shared>, headers: HeaderMap) -> impl IntoRespo
                     .data(event.data.to_string()),
             )
         });
-    let sse: Sse<std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>>> =
-        Sse::new(Box::pin(body))
-            .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
+    let boxed: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> = Box::pin(body);
+    let sse = Sse::new(boxed)
+        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
     (
         [
             ("x-accel-buffering", HeaderValue::from_static("no")),

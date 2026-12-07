@@ -642,7 +642,7 @@ impl WebHub {
     /// Stop taking actions, drop any pending price, and stop what is running.
     pub fn shutdown(&self) {
         self.closing.store(true, std::sync::atomic::Ordering::SeqCst);
-        let mut s = self.lock();
+        let s = self.lock();
         s.send(Cmd::Decline);
         s.send(Cmd::Debate(DebateCmd::Decline));
         s.send(Cmd::Debate(DebateCmd::Stop));
