@@ -101,7 +101,7 @@ pub struct Targets {
     pub writers: usize,
 }
 impl Targets {
-    fn chip(&self, tab: usize) -> Option<Rect> {
+    pub fn chip(&self, tab: usize) -> Option<Rect> {
         self.chips.get(tab).copied().flatten()
     }
     fn star(&self) -> Option<Rect> {

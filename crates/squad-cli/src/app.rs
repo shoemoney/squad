@@ -523,34 +523,37 @@ impl App {
             writers,
             ..Targets::default()
         };
-        // Find the tab chips by their labels on the "Watching:" row; layout-independent.
-        let row = (area.y..area.bottom()).find(|&y| {
-            (area.x..area.right())
-                .map(|x| buf[(x, y)].symbol())
-                .collect::<String>()
-                .contains("Watching:")
-        });
-        if let Some(y) = row {
-            let cells: Vec<(u16, &str)> = (area.x..area.right())
-                .map(|x| (x, buf[(x, y)].symbol()))
-                .collect();
-            let mut from = 0;
-            at.tab_row = Some(y);
-            for i in 0..self.tab_count() {
-                let label = self.tab_label(i).0;
-                let name = label.split_once(' ').map_or(label.as_str(), |(_, n)| n);
-                let found = (from..cells.len()).find(|&s| {
-                    name.chars()
-                        .enumerate()
-                        .all(|(k, ch)| cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch)))
-                });
-                at.chips.push(found.map(|s| {
-                    from = s + name.chars().count();
-                    let x = cells[s].0.saturating_sub(3).max(area.x);
-                    Rect::new(x, y, cells[s].0 + name.chars().count() as u16 + 1 - x, 1)
-                }));
+        // Find the tab chips by their labels, in reading order below the top border; this holds
+        // for any strip layout (one row, wrapped, or the overflow fallback).
+        let mut cursor = (area.y + 1, 0usize);
+        for i in 0..self.tab_count() {
+            let label = self.tab_label(i).0;
+            let name = label.split_once(' ').map_or(label.as_str(), |(_, n)| n);
+            let len = name.chars().count();
+            let mut hit = None;
+            'rows: for y in cursor.0..area.bottom().min(area.y + 14) {
+                let cells: Vec<(u16, &str)> = (area.x..area.right())
+                    .map(|x| (x, buf[(x, y)].symbol()))
+                    .collect();
+                let start = if y == cursor.0 { cursor.1 } else { 0 };
+                for s in start..cells.len() {
+                    let fits = name.chars().enumerate().all(|(k, ch)| {
+                        cells.get(s + k).is_some_and(|(_, sym)| sym.starts_with(ch))
+                    });
+                    if fits && (s == 0 || cells[s - 1].1 == " ") {
+                        let x = cells[s].0.saturating_sub(3).max(area.x);
+                        hit = Some(Rect::new(x, y, cells[s].0 + len as u16 + 1 - x, 1));
+                        cursor = (y, s + len);
+                        break 'rows;
+                    }
+                }
             }
+            at.chips.push(hit);
         }
+        at.tab_row = at
+            .chip(writers)
+            .or_else(|| at.chips.iter().flatten().next().copied())
+            .map(|c| c.y);
         self.fx.draw(self.clock, &cues, &at, buf);
     }
 
