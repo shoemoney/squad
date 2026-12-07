@@ -2322,6 +2322,26 @@ fn the_finale_shows_real_numbers_walkthrough_and_options_at_both_sizes() {
 }
 
 #[test]
+fn a_frame_caught_mid_reveal_shows_the_final_numbers_not_a_count_up() {
+    // The first real Code Review's finale read $19.57 and 34 found while run.json said $22.27
+    // and 39: a frame caught 88 percent of the way through a count-up. Numbers never animate.
+    let (mut app, _rx) = to_finale(Look::plain());
+    let opened = std::time::Duration::from_secs(7 * 60);
+    for extra in [1000u64, 1400, 1700, 1850] {
+        app.set_clock(opened + std::time::Duration::from_millis(extra));
+        let text = screen(&mut app, 160, 45);
+        if text.contains("writers drafted") {
+            assert!(text.contains("6 writers drafted"), "{extra}: {text}");
+            assert!(
+                text.contains("found 3 issues, accepted 2"),
+                "{extra}: {text}"
+            );
+            assert!(text.contains("about 7 min"), "{extra}: {text}");
+        }
+    }
+}
+
+#[test]
 fn finale_keys_and_zero_approvals_after_yolo() {
     let (mut app, mut rx) = to_finale(Look::plain());
     app.update(key(KeyCode::Char('r')));
@@ -2346,18 +2366,18 @@ fn finale_keys_and_zero_approvals_after_yolo() {
 }
 
 #[test]
-fn the_staged_reveal_counts_up_then_reaches_the_full_screen_and_a_key_skips_it() {
+fn the_staged_reveal_never_counts_up_and_reaches_the_full_screen_and_a_key_skips_it() {
     let (mut app, _rx) = to_finale(staged_look());
     let t0 = std::time::Duration::from_secs(7 * 60);
     app.set_clock(t0 + std::time::Duration::from_millis(100));
     let early = screen(&mut app, 160, 45);
     assert!(!early.contains("What to do now"), "{early}");
     assert!(!early.contains("Start fresh"), "{early}");
-    // Mid count-up: not yet the final numbers.
+    // Mid reveal: the lines are typed in, but the numbers are already the real ones.
     app.set_clock(t0 + std::time::Duration::from_millis(1200));
     let mid = screen(&mut app, 160, 45);
     assert!(mid.contains("writers drafted"), "{mid}");
-    assert!(!mid.contains("found 3 issues, accepted 2"), "{mid}");
+    assert!(mid.contains("found 3 issues, accepted 2"), "{mid}");
     // The steps arrive one by one.
     app.set_clock(t0 + std::time::Duration::from_millis(2000));
     let steps = screen(&mut app, 160, 45);
