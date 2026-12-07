@@ -123,3 +123,23 @@ Negative Nancy (a second round) stays parked until this one round proves its wor
 - The leader outputs `# Rulings` and `# Changed sections` (only the sections it changed, each starting with its original heading). Squad splices them into v1 by number (16-section master or 13-section member structure, detected as `guard_v2` does); everything else stays byte for byte. Unknown section numbers are skipped and reported. `guard_v2` and the truncation check still apply.
 - The findings file records each replaced section with its word count before and after.
 - Not yet proven live; the blind head-to-head in the Definition of done still applies.
+
+## Live run 2 (revised Blow it up, SHOE Ultimate from revision B, 2026-12-06): passed
+Run:
+- Cost $1.41 (attacks $0.49), about 9 minutes.
+- 42 findings: 32 WRONG, 8 EXPAND, 2 CLARIFY. All 42 quotes were found in the PRD, so none were dropped.
+- Leader rulings: 33 after merging duplicates, all ACCEPT. Many issues were found independently by 3-4 reviewers.
+- Splice: sections 1, 3, 6, 7 and 8 replaced, the rest unchanged byte for byte. v2 has 19,208 words against v1's 16,891.
+
+Verdict (Jeremy, with an outside review): **v2 is better.**
+- It is honest about billing: chain-clock time, not verified CPU time.
+- It names the risk of a seller delaying `completeJob`, with mitigations.
+- The refund claim now carries its real condition (the token has no pause or blocklist).
+- Metrics are measurable: a p95 dispatch target and a completion-delay target.
+- §7 has concrete non-functional numbers, such as the cold-image pickup math and a restore drill.
+
+Cost of the change: sections grew 30-40% and are harder to skim, and the stricter targets mean more work.
+
+Still open:
+- The leader rejected nothing. Cross-examination is the next lever if findings turn out to be junk.
+- The price screen still lacks the fallback cost line.
