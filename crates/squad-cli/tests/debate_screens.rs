@@ -1848,7 +1848,10 @@ fn sweep_axes(full: bool) -> (Vec<u16>, Vec<u16>) {
     }
 }
 
-fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_at(ws: &[u16], hs: &[u16]) {
+fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_at(
+    ws: &[u16],
+    hs: &[u16],
+) {
     let build = |level: FxLevel, ruling: bool| {
         let (mut app, rx) = debate_app(level);
         to_live(&mut app);

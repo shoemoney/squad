@@ -2483,7 +2483,6 @@ dependencies = [
  "figlet-rs",
  "pulldown-cmark",
  "ratatui",
- "serde",
  "toml",
  "unicode-segmentation",
  "unicode-width",
