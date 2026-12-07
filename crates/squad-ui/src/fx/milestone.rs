@@ -248,6 +248,7 @@ impl MilestoneFx {
                 still: cues.motion == Motion::Still,
                 banner: owner == Some(i),
                 tick: now.as_millis() as u64 / 120,
+                secs: run.milestone.duration().as_secs_f32(),
             };
             ctx.draw(run.milestone, &free, buf);
         }
@@ -543,6 +544,8 @@ struct Frame<'a> {
     banner: bool,
     /// Coarse clock for twinkles.
     tick: u64,
+    /// How long the whole cue lasts, so typing speeds do not stretch with it.
+    secs: f32,
 }
 impl Frame<'_> {
     fn paint(&self, color: Color, extra: Modifier) -> Style {
@@ -650,7 +653,7 @@ impl Frame<'_> {
         let reveal = if self.still {
             1.0
         } else {
-            (self.t / 0.15).min(1.0)
+            (self.t * self.secs / 0.3).min(1.0)
         };
         let x0 = a.x + (a.width - len) / 2;
         let shown = ((f32::from(len) * reveal).ceil() as u16).min(len);
@@ -771,7 +774,7 @@ impl Frame<'_> {
         let shown = if self.still {
             text.chars().count()
         } else {
-            ((text.chars().count() as f32) * (self.t / 0.25).min(1.0)).ceil() as usize
+            ((text.chars().count() as f32) * (self.t * self.secs / 0.3).min(1.0)).ceil() as usize
         };
         if shown == 0 {
             return;
