@@ -108,7 +108,13 @@ pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
             last_draw = Instant::now();
             app.set_clock(started.elapsed());
             if app.take_repaint() {
-                terminal.clear().map_err(|e| format!("Cannot draw: {e}"))?;
+                // Not terminal.clear(): it asks the terminal for the cursor position, and the key
+                // thread's event::read() eats the reply, so it times out and the app exits.
+                // A fullscreen resize clears the screen and forces a full redraw without asking.
+                let size = terminal.size().map_err(|e| format!("Cannot draw: {e}"))?;
+                terminal
+                    .resize(ratatui::layout::Rect::new(0, 0, size.width, size.height))
+                    .map_err(|e| format!("Cannot draw: {e}"))?;
             }
             terminal
                 .draw(|frame| {
