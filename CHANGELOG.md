@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Round 2: fluid decisions, finale, YOLO, blue accent
+
+- **Decision panel.** When the Ultimate PRD lands you get "The Squad Leader has spoken" with Save, Blow it up (preselected, recommended) and Exit, plus `r` to read it in full. After v2: Save (recommended), Read v2 and findings, Exit. Arrows, Enter, 1-3 and first letters work; Esc goes back to the results.
+- **Finale.** Saving (or finishing a YOLO run, or v2 in any mode) lands on "Your plan is ready": the real numbers (writers, issues found and accepted, sections patched, minutes, dollars) count up, the plan and findings paths, a numbered "What to do now" walkthrough, then Copy build prompt (recommended), Save prompt, Open folder, Read, Start fresh, Exit. Any key skips the reveal; reduced motion and mono show it all at once.
+- **YOLO mode.** Shift+Y on the start menu and results (Tab on the idea box) toggles it; remembered as `SET_YOLO=1` or `SET_YOLO=0` in `.env`, and `SET_YOLO` in the environment wins. After you send an idea, writers, combine, Blow it up and the finale run by themselves with no price screens. The daily cap (`SQUAD_DAILY_MAX_USD`) still stops it. Esc pauses; a failed combine or fewer than 2 writers stops it.
+- **Blue accent.** The gold chrome and accent is now `#4A9EF5` (7.5:1 on the dark background). Warning is amber (`#FFC400`) so it never looks like the accent; the light theme uses a darker blue (`#0054B8`) and a dark amber.
+- **Fixes.** Blow it up now attacks with the fallback model that really wrote a member's PRD, not the dead original. One recommended action per state: Enter does what the Next list marks, and the Next list ends with an Exit. The footer shows the real range (`1-3`, not `1-9`). The idea box says "Get the price"; price screens give timing and the next step. A running fallback gets its own Keep going option.
+
 ### Milestone effects
 
 - Six short, non-blocking cues mark real events: a writer lands (its tab sweeps and the check pops), all drafts in (border pulse and "All drafts in, ready to combine"), Combine starts (plans converge on the star tab), Ultimate ready (star sweep, spark burst, "Ultimate PRD ready"), Blow it up starts (burst around its tab, "Blow it up started"), and v2 ready ("v2 ready"). They run 0.8 to 1.5 s on the app clock, touch only tab chips, the frame border and blank cells, and never cover text. Reduced motion, `SQUAD_FX=off` and mono get a static cue instead. Opening a saved run starts none.

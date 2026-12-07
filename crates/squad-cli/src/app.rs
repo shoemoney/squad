@@ -319,6 +319,8 @@ enum NextAct {
     Combine,
     Blow,
     Handoff(Doc),
+    /// Keep going as things are (a fallback model is already writing).
+    Stay,
     Read(Doc),
     NewPlan,
     Quit,
@@ -1542,15 +1544,8 @@ impl App {
     fn enter_tab(&mut self) -> bool {
         if self.tab == self.blow_tab() {
             match &self.blow {
-                BlowState::Done { .. } => {
-                    let doc = if self.v2.is_some() {
-                        Doc::V2
-                    } else {
-                        Doc::Findings
-                    };
-                    self.open_reader(doc);
-                    true
-                }
+                // Done: Enter takes the recommended step of the Next list.
+                BlowState::Done { .. } => false,
                 BlowState::Idle | BlowState::Failed { .. } => {
                     if self.blow_unlocked() {
                         self.send(Cmd::PrepareBlow);
@@ -1564,10 +1559,7 @@ impl App {
             }
         } else if self.tab == self.combine_tab() {
             match &self.combine {
-                CombineState::Done { .. } => {
-                    self.open_reader(Doc::Ultimate);
-                    true
-                }
+                CombineState::Done { .. } => false,
                 CombineState::Idle | CombineState::Failed { .. } => {
                     if self.combine_unlocked() {
                         self.send(Cmd::PrepareCombine);
@@ -1644,7 +1636,12 @@ impl App {
             };
         }
         if let BlowState::Done { .. } = self.blow {
-            let build = |doc| opt("Build it with your coding agent", NextAct::Handoff(doc));
+            let build = |doc| {
+                opt(
+                    "Save and build it with your coding agent",
+                    NextAct::Handoff(doc),
+                )
+            };
             return if self.v2.is_some() {
                 let mut v = vec![build(Doc::V2), opt("Read v2", NextAct::Read(Doc::V2))];
                 if self.findings.is_some() {
@@ -1660,6 +1657,27 @@ impl App {
                 v.push(opt("New plan", NextAct::NewPlan));
                 v
             };
+        }
+        if let Some(MemberView {
+            state: State::Running { .. } | State::Repairing,
+            via: Some(model),
+            member,
+            ..
+        }) = self.members.get(self.tab)
+        {
+            return vec![
+                opt(
+                    &format!(
+                        "Keep going with {model} (recommended) · its worst case is already in the price you approved"
+                    ),
+                    NextAct::Stay,
+                ),
+                opt(
+                    &format!("Watch another writer while {} finishes", member.nick),
+                    NextAct::WatchOther,
+                ),
+                opt("Quit", NextAct::Quit),
+            ];
         }
         let running = self.blow_busy()
             || matches!(
@@ -1747,7 +1765,8 @@ impl App {
             },
             NextAct::Combine | NextAct::RetryCombine => self.send(Cmd::PrepareCombine),
             NextAct::Blow => self.send(Cmd::PrepareBlow),
-            NextAct::Handoff(doc) => self.open_handoff(doc),
+            NextAct::Handoff(doc) => self.open_finale(doc),
+            NextAct::Stay => {}
             NextAct::Read(doc) => self.open_reader(doc),
             NextAct::NewPlan => {
                 if !self.busy() {
@@ -1976,7 +1995,7 @@ impl App {
             buf,
             "Squad",
             &[
-                ("Enter", "Send idea"),
+                ("Enter", "Get the price"),
                 ("Shift+Enter", "New line"),
                 ("Esc", "Back to menu"),
             ],
@@ -2161,6 +2180,15 @@ impl App {
             Span::styled(money_or_free(total), theme.chrome()),
         ]));
         lines.push(Line::raw(""));
+        lines.push(Line::styled(
+            match kind {
+                Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
+                Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Save, Blow it up or Exit.",
+                Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
+                Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
+            },
+            theme.quiet_chrome(),
+        ));
         lines.push(Line::from(vec![
             Span::styled("> [Enter] ", theme.chrome()),
             Span::raw(match (kind, total == 0) {
@@ -2242,16 +2270,24 @@ impl App {
         let agent = self.blow_unlocked();
         let details = self.pane_has_details();
         let paused = !self.pane_follow();
+        let range = match self.next_options().len() {
+            0 | 1 => "1",
+            2 => "1-2",
+            3 => "1-3",
+            4 => "1-4",
+            5 => "1-5",
+            _ => "1-6",
+        };
         let mut full = vec![
             ("Tab/←/→", "Choose model"),
             ("Enter", "Open PRD"),
-            ("1-9", "Next step"),
+            (range, "Next step"),
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
         ];
         let mut short = vec![
             ("Tab", "Model"),
             ("Enter", "Open"),
-            ("1-9", "Next"),
+            (range, "Next"),
             ("↑/↓", "Scroll"),
         ];
         if paused {
@@ -2283,7 +2319,7 @@ impl App {
                 return set;
             }
         }
-        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "1-9" | "q"));
+        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q") || k.starts_with('1'));
         short
     }
 
@@ -3194,10 +3230,10 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::raw("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten."));
                 lines.push(Line::raw(""));
-                lines.push(Line::from(vec![
-                    Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw("Price it and blow it up (recommended)"),
-                ]));
+                lines.push(Line::styled(
+                    "Pick it from the Next list below; the price is shown first.",
+                    theme.quiet_chrome(),
+                ));
             }
             BlowState::Done { .. } => {
                 if let Some(v2) = &self.v2
@@ -3213,11 +3249,7 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::from(vec![
                     Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw(if self.v2.is_some() {
-                        "Read v2 (recommended)"
-                    } else {
-                        "Read the findings (recommended)"
-                    }),
+                    Span::raw("Save and build it with your coding agent (recommended)"),
                 ]));
                 lines.push(Line::raw(
                     "  [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",

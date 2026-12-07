@@ -39,6 +39,10 @@ squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 
 A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
 
+## YOLO mode
+
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. Esc pauses it. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
+
 ## Blow it up
 
 Once the Ultimate PRD exists, the **💥 Blow it up** tab becomes available. Enter shows the worst-case price and asks. Then every member reads the Ultimate PRD and lists its worst defects at the same time, and the Squad Leader rules ACCEPT or REJECT on each (reviewers are labelled A, B, C in random order, never by model) and writes **Ultimate v2** with the accepted fixes. If v2 lost a section or under 80% of v1's words, v1 stays and the screen says why; v1 is never overwritten.

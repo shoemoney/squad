@@ -283,6 +283,8 @@ struct Shared {
     tx: UnboundedSender<Ev>,
     cwd: PathBuf,
     catalog: Mutex<Option<Catalog>>,
+    /// The fallback model that actually wrote a member's PRD, by member index.
+    used: Mutex<std::collections::HashMap<usize, String>>,
 }
 
 /// Start the engine task. `cwd` is where `squad-prds/` is created.
@@ -310,6 +312,7 @@ pub fn spawn_tuned(
         tx,
         cwd,
         catalog: Mutex::new(None),
+        used: Mutex::new(Default::default()),
     });
     tokio::spawn(async move {
         let mut idea = String::new();
@@ -980,10 +983,20 @@ impl Shared {
             .await;
         let mut cost = chain.cost;
         let (completion, via) = match chain.result {
-            Ok((completion, step)) => (
-                completion,
-                (step > 0).then(|| short_model(&steps[step].model).to_owned()),
-            ),
+            Ok((completion, step)) => {
+                // Remember which model really wrote this PRD, so Blow it up attacks with that one.
+                if let Ok(mut used) = self.used.lock() {
+                    if step > 0 {
+                        used.insert(index, steps[step].model.clone());
+                    } else {
+                        used.remove(&index);
+                    }
+                }
+                (
+                    completion,
+                    (step > 0).then(|| short_model(&steps[step].model).to_owned()),
+                )
+            }
             Err(reason) => {
                 // The repair hold was never needed.
                 self.release(repair_hold);
@@ -1286,6 +1299,11 @@ impl Shared {
         };
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         for (index, member) in self.cfg.members.iter().enumerate() {
+            // A member whose PRD came from a fallback attacks with that same working model.
+            let mut member = member.clone();
+            if let Some(model) = self.used.lock().ok().and_then(|u| u.get(&index).cloned()) {
+                member.model = model;
+            }
             match catalog
                 .priced(&member.model)
                 .and_then(|info| money::plan_call(info, chars))

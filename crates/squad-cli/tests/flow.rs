@@ -1820,3 +1820,58 @@ async fn the_leader_ruling_is_tried_three_times_without_a_fallback() {
             .contains("Findings that quote the PRD, by reviewer")
     );
 }
+
+#[tokio::test]
+async fn blow_it_up_attacks_with_the_fallback_model_that_actually_wrote_the_prd() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let grok = "~x-ai/grok-latest";
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(full_prd(nick, 130)), 0, Some(0.01));
+    }
+    // grok never answers; its PRD comes from the first fallback.
+    server.behave(grok, Reply::Status(500), 0, None);
+    server.behave(
+        FB1,
+        Reply::Text(full_prd("grok-via-fb", 130)),
+        0,
+        Some(0.01),
+    );
+    server.behave(
+        LEADER,
+        Reply::Text(full_prd("Ultimate", 130)),
+        0,
+        Some(0.05),
+    );
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    loop {
+        if let Ev::Quote {
+            kind: Kind::Combine,
+            ..
+        } = rig.next().await
+        {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::Combine(CombineEv::Done { .. }) = rig.next().await {
+            break;
+        }
+    }
+    let Ev::Quote { quote, .. } = rig.blow_quote().await else {
+        panic!("a blow quote")
+    };
+    let line = quote
+        .lines
+        .iter()
+        .find(|l| l.label.starts_with("grok"))
+        .expect("grok attack is priced");
+    assert_eq!(line.model, FB1, "priced with the model that worked");
+    assert!(
+        !quote.lines.iter().any(|l| l.model == grok),
+        "the dead original is not quoted"
+    );
+}
