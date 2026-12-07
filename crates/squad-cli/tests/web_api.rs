@@ -963,6 +963,11 @@ async fn yolo_is_per_run_and_turning_it_on_mid_run_does_not_approve_anything() {
 #[tokio::test(flavor = "multi_thread")]
 async fn yolo_off_revokes_auto_approval_and_pause_stops_the_roll() {
     let web = boot_with(&[], true, Vec::new()).await;
+    // Slow writers, so there is time to pause while they work.
+    for (nick, model) in MODELS {
+        web.server
+            .behave(model, Reply::Text(full_prd(nick, 260)), 700, Some(0.01));
+    }
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
     // YOLO approves the writers' price by itself; pause once they are under way.
     web.wait("writers started", |s| {
