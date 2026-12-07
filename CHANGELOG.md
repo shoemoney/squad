@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Plan My Idea: Round 9
 
+- **Review fixes.** Combine-tab hints no longer promise Enter while a step runs; the summary drops "Enter watches"; in YOLO a failed writer or a fallback choice shows its list instead of the YOLO line; `-y` help says retries still ask and plans you start skip the price screens.
 - **One compact line while a step runs**: the numbered Next list (with its filler "Watch" step) is gone whenever nothing needs deciding. Writers running: "While you wait: Tab another model · o read a draft · q quit" (the `o` part appears once a draft is open-able). Combine running: "While you wait: Tab read a draft · q quit". Blow it up running: "While you wait: Tab follow another attacker · c auto-camera · q quit". Waiting for a price: "Getting the price… q quit". YOLO: "YOLO: rolling on its own · x pause · q quit". The line shortens to fit narrow screens.
 - **Nothing paid by accident**: Enter and the digits do nothing while a step runs; they work again at decision points.
 - **Decision points keep the numbered list** with one recommended step and a way out: drafts ready / Squad assembled, a failed writer, a fallback choice, Ultimate ready, v2 ready, the finale and the hand-off, a failed combine or Blow it up. The fallback option "Watch another writer" is now "Look at another writer".

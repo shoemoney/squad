@@ -3218,6 +3218,9 @@ fn r9_pricing_and_yolo_use_the_compact_line_and_decisions_keep_the_list() {
             MemberEv::Fallback("claude-haiku-latest".into()),
         )));
         next_text(&mut app, w, h);
+        // Even in YOLO, a fallback choice keeps its list instead of the YOLO line.
+        app.yolo_run = true;
+        next_text(&mut app, w, h);
     }
 }
 

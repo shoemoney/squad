@@ -2742,12 +2742,6 @@ impl App {
         };
         let end = matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. })
             || matches!(self.combine, CombineState::Failed { .. });
-        if self.yolo_run && !end {
-            return Some(tails(
-                "",
-                &["YOLO: rolling on its own", "x pause", "q quit"],
-            ));
-        }
         let failed_here = matches!(
             self.members.get(self.tab).map(|m| &m.state),
             Some(State::Failed { .. })
@@ -2766,6 +2760,13 @@ impl App {
             || matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. })
         {
             return None;
+        }
+        // A failed writer or a fallback choice is a decision even in YOLO: its list wins.
+        if self.yolo_run && !end {
+            return Some(tails(
+                "",
+                &["YOLO: rolling on its own", "x pause", "q quit"],
+            ));
         }
         let wait = "While you wait: ";
         if matches!(self.combine, CombineState::Pricing) || matches!(self.blow, BlowState::Pricing)
@@ -4384,7 +4385,11 @@ impl App {
                                 )
                             )),
                         ]),
-                        "o opens the Ultimate PRD (Esc comes back here) · Enter: the recommended step below",
+                        if self.compact_variants().is_some() {
+                            "o opens the Ultimate PRD (Esc comes back here)"
+                        } else {
+                            "o opens the Ultimate PRD (Esc comes back here) · Enter: the recommended step below"
+                        },
                     )
                 }
                 CombineState::Failed { cost, .. } => (
@@ -4653,7 +4658,7 @@ impl App {
         lines.push(Line::from(vec![
             Span::styled("Next: ", theme.chrome()),
             Span::raw(if pricing || self.yolo_run {
-                "Enter watches · Tab moves to a draft · o opens the selected draft"
+                "Tab moves to a draft · o opens the selected draft"
             } else {
                 "Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"
             }),
@@ -4723,7 +4728,11 @@ impl App {
                     lines.push(Line::raw(""));
                     lines.push(Line::from(vec![
                         Span::styled("> [o] ", theme.chrome()),
-                        Span::raw("Open it · Enter takes the recommended step in the Next list"),
+                        Span::raw(if self.compact_variants().is_some() {
+                            "Open it"
+                        } else {
+                            "Open it · Enter takes the recommended step in the Next list"
+                        }),
                     ]));
                 }
                 CombineState::Failed { reason, cost } => {
