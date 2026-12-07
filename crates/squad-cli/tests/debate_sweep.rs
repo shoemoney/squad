@@ -122,7 +122,6 @@ fn to_prompt(app: &mut App) {
     app.update(key(KeyCode::Enter));
     app.update(key(KeyCode::Enter));
     assert_eq!(phase(app), Phase::Prompt);
-    println!("PICKS {:?}", app.debate().unwrap().picks);
 }
 
 fn quote() -> Quote {
@@ -164,9 +163,9 @@ fn done(text: &str, model: &str) -> TurnEv {
 
 fn turn(app: &mut App, i: usize, body: &str) {
     let model = if rules::speaker(i) == rules::Side::A {
-        MODEL_A
+        LONG_A
     } else {
-        MODEL_B
+        LONG_B
     };
     ev(app, DebateEv::Turn(i, TurnEv::Running));
     ev(
