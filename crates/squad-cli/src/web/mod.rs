@@ -100,7 +100,12 @@ pub async fn start(p: Params) -> Result<Running, String> {
     if let Ok(root) = crate::codepack::find_root(&cwd).canonicalize() {
         allow.push(root);
     }
-    allow.extend(web.allow_paths.iter().cloned());
+    // Resolved like the paths they are compared with (on macOS /var is /private/var).
+    allow.extend(
+        web.allow_paths
+            .iter()
+            .map(|p| p.canonicalize().unwrap_or_else(|_| p.clone())),
+    );
     allow.sort();
     allow.dedup();
 
