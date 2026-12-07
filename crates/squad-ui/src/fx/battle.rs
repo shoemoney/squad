@@ -667,7 +667,10 @@ impl Battle {
         } else {
             "writing rulings and patches"
         };
-        self.set_live(RULING_KEY, format!("{name}: {verb} · {}", chars_phrase(total)));
+        self.set_live(
+            RULING_KEY,
+            format!("{name}: {verb} · {}", chars_phrase(total)),
+        );
     }
     /// The rulings arrived: flash the real tally.
     pub fn tally(&mut self, now: Duration, t: Tally) {
@@ -1334,12 +1337,20 @@ mod tests {
         assert!(live[0].starts_with("Mini: ") && live[0].ends_with(" · 6.0k chars"));
         assert!(live[1].starts_with("Grok: ") && live[1].ends_with(" · 1.6k chars"));
         b.strike(ms(5), 0, "Mini", 3);
-        assert_eq!(b.live_lines().len(), 1, "a strike ends that attacker's line");
+        assert_eq!(
+            b.live_lines().len(),
+            1,
+            "a strike ends that attacker's line"
+        );
         assert_eq!(b.lines().len(), 1);
         b.leader = Some("Opus".into());
         b.ruling_beat(ms(6), 2500, true);
         b.ruling_beat(ms(7), 4000, true);
-        assert!(b.live_lines().iter().any(|l| l == &"Opus: weighing the evidence · 4.0k chars"));
+        assert!(
+            b.live_lines()
+                .iter()
+                .any(|l| l == &"Opus: weighing the evidence · 4.0k chars")
+        );
         b.v2_ready(ms(8));
         assert_eq!(b.live_lines().len(), 1);
     }

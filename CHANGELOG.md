@@ -6,6 +6,18 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Plan My Idea: Round 8
+
+- **Whole-chip tab effects**: the all-done sweep, the combine comet and every chip flash light a whole tab chip or nothing, never a fragment of a label; a test checks every cue at every frame.
+- **Battle feed**: progress ticks no longer fill the log. Each attacker (and the leader) gets one live line, updated in place ("Mini: studying the weak spots · 6.0k chars"); the log keeps the narrative events (aim, FIRES, hits, misses, bench, K.O.).
+- **Transcript dimming**: while attackers strike, the transcript uses the muted chrome colour instead of terminal DIM, so it stays readable while the Battle panel stays the focus.
+- **Hand-off label says which version**: "Build from the Ultimate (v1) now" while Blow it up runs, "(Ultimate)" before it, "(v2)" after it.
+- **No retries for errors a retry cannot change**: HTTP 400, 401, 403, 404 and 422 go straight to the fallback model, with "<model> rejected the request (HTTP 400: ...), which retrying will not fix, so <fallback> takes over." 429, 5xx and timeouts keep their 3 tries. The price screen's worst case is unchanged and still an upper bound.
+- **Summary**: the yellow "Nothing to open on this tab yet." is gone from the Squad assembled view, and its Next line names the three actions: Enter gets the combine price, Tab moves to a draft, o opens the selected draft.
+- **Reopened finale**: `run.json` now stores each stage's duration and the Blow it up tally (found, accepted, rejected, merged, other, sections patched). A reopened plan's finale reads them; folders without them say "earlier session" instead of a made-up duration and omit the counts.
+- **Approval choice** uses the same inverse-video bar as every other menu instead of a ">" prefix.
+- **Combine-start and v2-landing cues** get a blank five-row band of their own above the live view, so the title card stands clear of the status rows.
+
 ### Plan My Idea: Round 7
 
 - **"Squad assembled" summary**: when every writer settles the main view switches to a short summary (each writer with a check or cross, words and cost, the combine price hint, the Next step). It shows before any combine starts and through YOLO's brief auto-advance; Tab still reads any draft. The "SQUAD ASSEMBLED" card and sweep play in its blank space.

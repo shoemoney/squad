@@ -536,7 +536,10 @@ fn review5_the_summary_wording_follows_the_combine_state() {
     let (mut app, mut rx) = summary_with_one_failed();
     app.tab = app.combine_tab();
     let text = screen(&mut app, 160, 45);
-    assert!(text.contains("Enter gets the combine price (recommended)"), "{text}");
+    assert!(
+        text.contains("Enter gets the combine price (recommended)"),
+        "{text}"
+    );
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
@@ -624,7 +627,12 @@ fn r8_the_approval_choice_is_the_same_inverse_bar_as_every_menu() {
     assert!(!text.contains("> [Enter]"), "{text}");
     let buf = buffer(&mut app, 100, 30);
     let y = row_of(&text, "[Enter] Approve this price").expect("the approve row") as u16;
-    let x = text.lines().nth(y as usize).unwrap().find("[Enter]").unwrap() as u16;
+    let x = text
+        .lines()
+        .nth(y as usize)
+        .unwrap()
+        .find("[Enter]")
+        .unwrap() as u16;
     assert!(
         buf[(x, y)].modifier.contains(Modifier::REVERSED),
         "the preselected row is an inverse bar"
@@ -671,7 +679,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
         (text, app)
     };
     let (text, _) = finale(&run);
-    assert!(text.contains("about 8 min"), "{text}");
+    assert!(text.contains("about 9 min"), "{text}");
     assert!(
         text.contains("found 26 issues, accepted 20, and patched 8 sections"),
         "{text}"
@@ -685,7 +693,10 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
     });
     let (text, _) = finale(&run);
     assert!(text.contains("earlier session"), "{text}");
-    assert!(!text.contains("under a minute") && !text.contains("min"), "{text}");
+    assert!(
+        !text.contains("under a minute") && !text.contains("min"),
+        "{text}"
+    );
     assert!(!text.contains("found "), "{text}");
 }
 
@@ -727,5 +738,41 @@ fn r8_stage_times_and_the_blow_tally_are_written_to_run_json() {
         serde_json::from_str(&std::fs::read_to_string(dir.path().join("run.json")).unwrap())
             .unwrap();
     assert_eq!(saved.stage("combine").unwrap().secs, Some(120), "{saved:?}");
-    assert!(saved.stage("writer:gemini").unwrap().secs.is_some(), "{saved:?}");
+    assert!(
+        saved.stage("writer:gemini").unwrap().secs.is_some(),
+        "{saved:?}"
+    );
+}
+
+#[test]
+fn r8_the_combine_start_card_stands_in_its_own_blank_band() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.set_clock(std::time::Duration::from_millis(5000));
+    app.update(Msg::Engine(Ev::Combine(squad::engine::CombineEv::Running)));
+    let _ = screen(&mut app, 120, 45);
+    app.set_clock(std::time::Duration::from_millis(6200));
+    let text = screen(&mut app, 120, 45);
+    let at = row_of(&text, "COMBINING").expect("the title card shows");
+    let lines: Vec<&str> = text.lines().collect();
+    let inner_blank = |l: &str| {
+        l.trim_matches(|c: char| c == '│' || c == ' ').is_empty()
+            || l.trim_start_matches('│').trim().is_empty()
+    };
+    assert!(
+        inner_blank(lines[at - 1]) && inner_blank(lines[at + 1]),
+        "blank rows above and below the card:\n{text}"
+    );
 }

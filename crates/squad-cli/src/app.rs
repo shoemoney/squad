@@ -801,7 +801,10 @@ impl App {
         let mut stages = Vec::new();
         let stage_secs = &self.stage_secs;
         let mut add = |stage: String, cost: &Cost| {
-            let secs = stage_secs.iter().find(|(n, _)| *n == stage).map(|(_, s)| *s);
+            let secs = stage_secs
+                .iter()
+                .find(|(n, _)| *n == stage)
+                .map(|(_, s)| *s);
             stages.push(StageCost {
                 stage,
                 micros: cost.micros,
@@ -1144,11 +1147,8 @@ impl App {
         let live_start = live.len() - live_rows;
         for (k, text) in live[live_start..].iter().enumerate() {
             let y = inner.y + log_rows - live_rows as u16 + k as u16;
-            Paragraph::new(Line::styled(
-                plain::ellipsize(text, width),
-                theme.accent(),
-            ))
-            .render(Rect::new(inner.x, y, inner.width, 1), buf);
+            Paragraph::new(Line::styled(plain::ellipsize(text, width), theme.accent()))
+                .render(Rect::new(inner.x, y, inner.width, 1), buf);
         }
         let log_rows = log_rows - live_rows as u16;
         for (y, line) in (inner.y..).zip(self.battle.tail(usize::from(log_rows))) {
@@ -1908,7 +1908,10 @@ impl App {
             };
         }
         self.from_disk = true;
-        self.earlier_secs = run.costs.as_ref().and_then(crate::files::RunCosts::total_secs);
+        self.earlier_secs = run
+            .costs
+            .as_ref()
+            .and_then(crate::files::RunCosts::total_secs);
         self.rule_stats = run.costs.as_ref().and_then(|c| c.blow).map(|t| RuleStats {
             found: t.found,
             accepted: t.accepted,
@@ -5079,7 +5082,9 @@ impl App {
                                 m => format!("about {} min", count(m as usize)),
                             }
                         ),
-                        None => format!("The run happened in an earlier session ({cost} spent then)."),
+                        None => {
+                            format!("The run happened in an earlier session ({cost} spent then).")
+                        }
                     }
                 } else if self.earlier > 0 {
                     let fresh = fmt_usd((self.session_spent() as f64 * ease) as Micros);

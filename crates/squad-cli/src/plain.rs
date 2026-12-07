@@ -55,7 +55,8 @@ fn after<'a>(raw: &'a str, marker: &str) -> Option<&'a str> {
 /// One plain line for a retry or failure note from the engine, or `None` when the text
 /// is not a provider error at all (a warning, say), which is shown as it is.
 pub fn summarize(raw: &str) -> Option<String> {
-    if let Some(at) = raw.find(", which retrying will not fix, so the fallback model takes over: ") {
+    if let Some(at) = raw.find(", which retrying will not fix, so the fallback model takes over: ")
+    {
         let head = &raw[..at];
         let model = raw[at..].rsplit(": ").next().unwrap_or("").trim();
         return Some(format!(

@@ -588,7 +588,10 @@ fn r8_progress_ticks_collapse_into_one_live_line_per_attacker() {
         let mine: Vec<&str> = t.lines().filter(|l| l.contains("Gemini: ")).collect();
         assert_eq!(mine.len(), 1, "{w}x{h}: one live line\n{t}");
         assert!(mine[0].contains("· 6.0k chars"), "{}", mine[0]);
-        assert!(!t.contains("is sizing up") && !t.contains("is drafting"), "{t}");
+        assert!(
+            !t.contains("is sizing up") && !t.contains("is drafting"),
+            "{t}"
+        );
         // A strike ends the live line and adds one narrative line.
         atk(&mut app, 0, done(defects(&[GOOD])));
         let t = text(&render(&mut app, 1000, w, h));
@@ -607,7 +610,10 @@ fn r8_the_transcript_is_dimmed_less_than_terminal_dim_so_it_stays_readable() {
         .iter()
         .filter(|c| c.modifier.contains(ratatui::style::Modifier::DIM))
         .count();
-    assert_eq!(dimmed, 0, "no cell uses the terminal DIM while attackers run");
+    assert_eq!(
+        dimmed, 0,
+        "no cell uses the terminal DIM while attackers run"
+    );
 }
 
 #[test]

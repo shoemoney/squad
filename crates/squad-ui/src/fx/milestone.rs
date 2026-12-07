@@ -861,7 +861,9 @@ impl Frame<'_> {
             if inside {
                 // A chip lights whole while the comet passes it, never in part.
                 let lit = chips.iter().any(|r| {
-                    x >= r.x && x < r.right() && head >= f32::from(r.x)
+                    x >= r.x
+                        && x < r.right()
+                        && head >= f32::from(r.x)
                         && head < f32::from(r.right()) + 5.0
                 });
                 if lit {
