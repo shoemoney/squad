@@ -1383,7 +1383,14 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         ("Enter", "Choose"),
         ("1-4", "Jump"),
         ("r", "Read the ruling"),
-        ("Shift+Y", if d.yolo { "YOLO on: turn off" } else { "YOLO off: turn on" }),
+        (
+            "Shift+Y",
+            if d.yolo {
+                "YOLO on: turn off"
+            } else {
+                "YOLO off: turn on"
+            },
+        ),
         ("Esc", "Start fresh"),
     ];
     let room = usize::from(area.width.saturating_sub(2));

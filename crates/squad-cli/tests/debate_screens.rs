@@ -414,7 +414,7 @@ fn every_prompt_is_folded_and_p_shows_it() {
         to_live(&mut app);
         turn(&mut app, 0, "Tabs are accessible to everyone.");
         let t = text(&mut app, w, h);
-        assert!(t.contains("<prompt>") && t.contains("p to show"), "{t}");
+        assert!(t.contains("prompt: ") && t.contains("p to show") && !t.contains("</prompt>"), "{t}");
         assert!(!t.contains("THE DEBATE SO FAR: turn 0"));
         app.update(key(KeyCode::Char('p')));
         let t = text(&mut app, w, h);
