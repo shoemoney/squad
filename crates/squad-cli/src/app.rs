@@ -4783,7 +4783,11 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::from(vec![
                     Span::styled("> [o] ", theme.chrome()),
-                    Span::raw("Open it · Enter takes the recommended step in the Next list"),
+                    Span::raw(if self.compact_variants().is_some() {
+                        "Open it"
+                    } else {
+                        "Open it · Enter takes the recommended step in the Next list"
+                    }),
                 ]));
             }
             State::Failed { reason, cost } => {

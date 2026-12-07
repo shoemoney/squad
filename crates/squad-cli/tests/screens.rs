@@ -534,8 +534,8 @@ fn selecting_a_ready_prd_and_enter_reads_it_while_others_keep_streaming() {
     // Focus starts on the first model, which is the finished one: Enter reads it.
     let text = screen(&mut app, 110, 40);
     assert!(
-        text.contains("o opens this PRD") && text.contains("Enter: the recommended step below"),
-        "what o and Enter do is stated: {text}"
+        text.contains("o opens this PRD") && !text.contains("recommended step"),
+        "what o does is stated, with no Enter rule while writers run: {text}"
     );
     app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
