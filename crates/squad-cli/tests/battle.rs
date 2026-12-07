@@ -556,3 +556,65 @@ fn during_the_battle_the_chips_show_the_attack_not_the_writers_checkmarks() {
         "writers are not shown as done during the attack: {chips}"
     );
 }
+
+// ---- Round 8 ----
+
+fn attackers_running(app: &mut App) {
+    for (i, n) in NICKS.iter().enumerate() {
+        app.set_clock(Duration::from_millis(100 + i as u64));
+        atk(app, i, MemberEv::Running);
+        atk(
+            app,
+            i,
+            MemberEv::Prompt {
+                label: format!("{n} attack"),
+                model: format!("~v/{}-latest", n.to_lowercase()),
+                system: None,
+                user: "attack".into(),
+            },
+        );
+    }
+}
+
+#[test]
+fn r8_progress_ticks_collapse_into_one_live_line_per_attacker() {
+    for (w, h) in [(100, 30), (160, 45)] {
+        let (mut app, _rx) = arena(FxLevel::Full, false);
+        attackers_running(&mut app);
+        for (k, chars) in [1500, 3000, 6000].into_iter().enumerate() {
+            atk(&mut app, 0, MemberEv::Text("x".repeat(chars)));
+            let _ = k;
+        }
+        let t = text(&render(&mut app, 900, w, h));
+        let mine: Vec<&str> = t.lines().filter(|l| l.contains("Gemini: ")).collect();
+        assert_eq!(mine.len(), 1, "{w}x{h}: one live line\n{t}");
+        assert!(mine[0].contains("· 6.0k chars"), "{}", mine[0]);
+        assert!(!t.contains("is sizing up") && !t.contains("is drafting"), "{t}");
+        // A strike ends the live line and adds one narrative line.
+        atk(&mut app, 0, done(defects(&[GOOD])));
+        let t = text(&render(&mut app, 1000, w, h));
+        assert!(!t.contains("Gemini: "), "{w}x{h}: {t}");
+        assert!(t.contains("Gemini") && t.contains("1 hit"), "{t}");
+    }
+}
+
+#[test]
+fn r8_the_transcript_is_dimmed_less_than_terminal_dim_so_it_stays_readable() {
+    let (mut app, _rx) = arena(FxLevel::Full, false);
+    attackers_running(&mut app);
+    let buf = render(&mut app, 900, 160, 45);
+    let dimmed = buf
+        .content()
+        .iter()
+        .filter(|c| c.modifier.contains(ratatui::style::Modifier::DIM))
+        .count();
+    assert_eq!(dimmed, 0, "no cell uses the terminal DIM while attackers run");
+}
+
+#[test]
+fn r8_the_hand_off_says_which_version_it_builds() {
+    let (mut app, _rx) = arena(FxLevel::Full, false);
+    attackers_running(&mut app);
+    let t = text(&render(&mut app, 900, 160, 45));
+    assert!(t.contains("Build from the Ultimate (v1) now"), "{t}");
+}

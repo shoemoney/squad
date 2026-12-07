@@ -936,7 +936,7 @@ async fn a_400_goes_straight_to_the_fallback_without_retrying() {
     assert_eq!(server.chat_requests(deepseek), 1, "a 400 is not retried");
     assert_eq!(server.chat_requests(FB1), 1);
     assert_eq!(notes.len(), 1, "{notes:?}");
-    assert!(notes[0].contains("HTTP 400: invalid argument"), "{}", notes[0]);
+    assert!(notes[0].contains("HTTP 400:") && notes[0].contains("invalid argument"), "{}", notes[0]);
     assert!(
         notes[0].contains("which retrying will not fix, so the fallback model takes over"),
         "{}",

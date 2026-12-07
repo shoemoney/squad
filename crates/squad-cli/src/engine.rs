@@ -1923,3 +1923,23 @@ fn join_warning(existing: Option<String>, more: String) -> String {
         None => more,
     }
 }
+
+#[cfg(test)]
+mod retry_policy_tests {
+    use super::retry_cannot_help;
+
+    #[test]
+    fn client_errors_that_cannot_change_are_not_retried() {
+        for status in [400, 401, 403, 404, 422] {
+            assert!(retry_cannot_help(Some(status)), "{status}");
+        }
+    }
+
+    #[test]
+    fn rate_limits_server_errors_timeouts_and_unknowns_keep_their_retries() {
+        for status in [402, 408, 429, 500, 502, 503, 529] {
+            assert!(!retry_cannot_help(Some(status)), "{status}");
+        }
+        assert!(!retry_cannot_help(None), "a dropped connection is retried");
+    }
+}

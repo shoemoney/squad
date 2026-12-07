@@ -5073,13 +5073,13 @@ impl App {
                     // happened in an earlier session. Never a made-up duration.
                     match self.earlier_secs {
                         Some(secs) => format!(
-                            "The run took {} and cost {cost}.",
+                            "The earlier session took {} ({cost} spent then).",
                             match (secs + 30) / 60 {
                                 0 => "under a minute".to_owned(),
                                 m => format!("about {} min", count(m as usize)),
                             }
                         ),
-                        None => format!("The run was in an earlier session and cost {cost}."),
+                        None => format!("The run happened in an earlier session ({cost} spent then)."),
                     }
                 } else if self.earlier > 0 {
                     let fresh = fmt_usd((self.session_spent() as f64 * ease) as Micros);

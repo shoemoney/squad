@@ -1612,7 +1612,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         app.tab = 0;
         let text = next_text(&mut app, w, h);
         for o in [
-            "Build it with your coding agent (recommended)",
+            "Build it with your coding agent (v2) (recommended)",
             "Read v2",
             "Read findings",
             "Quit (the plans are saved)",

@@ -590,3 +590,142 @@ fn review4_the_fallback_money_note_survives_short_screens() {
         );
     }
 }
+
+// ---- Round 8 ----
+
+#[test]
+fn r8_the_summary_has_no_nothing_to_open_warning_and_names_the_three_actions() {
+    let (mut app, _rx) = summary_with_one_failed();
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Char('o')));
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(!text.contains("Nothing to open"), "{w}x{h}: {text}");
+    }
+    let text = screen(&mut app, 160, 45);
+    assert!(
+        text.contains("Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"),
+        "{text}"
+    );
+}
+
+#[test]
+fn r8_the_approval_choice_is_the_same_inverse_bar_as_every_menu() {
+    let (mut app, mut rx) = summary_with_one_failed();
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    let text = screen(&mut app, 100, 30);
+    assert!(!text.contains("> [Enter]"), "{text}");
+    let buf = buffer(&mut app, 100, 30);
+    let y = row_of(&text, "[Enter] Approve this price").expect("the approve row") as u16;
+    let x = text.lines().nth(y as usize).unwrap().find("[Enter]").unwrap() as u16;
+    assert!(
+        buf[(x, y)].modifier.contains(Modifier::REVERSED),
+        "the preselected row is an inverse bar"
+    );
+    let esc = row_of(&text, "[Esc]").unwrap() as u16;
+    assert!(!buf[(x, esc)].modifier.contains(Modifier::REVERSED));
+}
+
+#[test]
+fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() {
+    use squad::files::{BlowTally, StageCost};
+    let stage = |name: &str, secs: Option<u64>| StageCost {
+        stage: name.into(),
+        micros: 10,
+        unknown: false,
+        secs,
+    };
+    let mut run = run_on_disk(185_100);
+    run.v2 = Some(saved("# V2\n\nrevised", "a-ultimate-v2.prd.md"));
+    run.findings = Some(saved("# F", "a-blow-it-up.md"));
+    run.costs = Some(RunCosts {
+        stages: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+            .iter()
+            .map(|n| stage(&format!("writer:{n}"), Some(90)))
+            .chain([stage("combine", Some(120)), stage("blow", Some(300))])
+            .collect(),
+        total_micros: 185_100,
+        blow: Some(BlowTally {
+            found: 26,
+            accepted: 20,
+            rejected: 4,
+            merged: 2,
+            other: 0,
+            patched: 8,
+        }),
+    });
+    let finale = |run: &SavedRun| {
+        let (mut app, mut rx) = app();
+        app.load(run);
+        while rx.try_recv().is_ok() {}
+        app.update(key(KeyCode::Char('2')));
+        app.update(key(KeyCode::Char(' ')));
+        let text = screen(&mut app, 130, 45);
+        (text, app)
+    };
+    let (text, _) = finale(&run);
+    assert!(text.contains("about 8 min"), "{text}");
+    assert!(
+        text.contains("found 26 issues, accepted 20, and patched 8 sections"),
+        "{text}"
+    );
+    assert!(!text.contains("under a minute"), "{text}");
+    // An old folder: no times, no counts.
+    run.costs = Some(RunCosts {
+        stages: vec![],
+        total_micros: 185_100,
+        ..Default::default()
+    });
+    let (text, _) = finale(&run);
+    assert!(text.contains("earlier session"), "{text}");
+    assert!(!text.contains("under a minute") && !text.contains("min"), "{text}");
+    assert!(!text.contains("found "), "{text}");
+}
+
+#[test]
+fn r8_stage_times_and_the_blow_tally_are_written_to_run_json() {
+    use squad::engine::CombineEv;
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Started {
+        folder: dir.path().to_path_buf(),
+    }));
+    app.set_clock(std::time::Duration::from_secs(100));
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
+    }
+    app.set_clock(std::time::Duration::from_secs(250));
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.set_clock(std::time::Duration::from_secs(260));
+    app.update(key(KeyCode::Enter));
+    app.set_clock(std::time::Duration::from_secs(380));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: "# U\n\nbody".into(),
+        warning: None,
+        cost: Cost {
+            micros: 5_000,
+            unknown: false,
+        },
+        path: dir.path().join("u.prd.md"),
+    })));
+    let saved: RunCosts =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("run.json")).unwrap())
+            .unwrap();
+    assert_eq!(saved.stage("combine").unwrap().secs, Some(120), "{saved:?}");
+    assert!(saved.stage("writer:gemini").unwrap().secs.is_some(), "{saved:?}");
+}
