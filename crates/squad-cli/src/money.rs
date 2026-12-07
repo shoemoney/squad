@@ -142,7 +142,13 @@ pub fn plan_call_for_pack(
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
-    let input = input_tokens(rest_chars) + pack_tokens;
+    // Claude counts more than the strict bound: bill (and pick the tier at) the larger count.
+    let billed_pack = if is_anthropic(&info.id) {
+        pack_window_tokens(&info.id, pack_tokens, pack_est, pack_chars)
+    } else {
+        pack_tokens
+    };
+    let input = input_tokens(rest_chars) + billed_pack;
     let window_input =
         input_tokens(rest_chars) + pack_window_tokens(&info.id, pack_tokens, pack_est, pack_chars);
     let safety = 1024.max(info.context_length / 20);
@@ -167,7 +173,7 @@ pub fn plan_call_for_pack(
     }
     let rates = info.rates_for(input);
     let usd = input as f64 * rates.prompt
-        + pack_tokens as f64 * (rates.pack_write_rate() - rates.prompt)
+        + billed_pack as f64 * (rates.pack_write_rate() - rates.prompt)
         + max_tokens as f64 * rates.output_rate()
         + rates.request;
     Ok(CallPlan {
@@ -1004,5 +1010,61 @@ mod tests {
         no1h.overrides[0].cache_write_1h = None;
         assert_eq!(no1h.rates_for(0).pack_write_rate(), 2e-7);
         assert_eq!(no1h.rates_for(200_000).pack_write_rate(), 1e-6);
+    }
+
+    #[test]
+    fn a_claude_pack_is_priced_at_the_tier_its_dense_count_reaches() {
+        // Strict count is under 100k, chars / 1.7 is over it.
+        let (chars, lines) = (185_000, 500);
+        let strict = pack_tokens(chars, lines);
+        assert!(strict < 100_000);
+        let est = pack_tokens_est(chars, lines);
+        let plan =
+            plan_call_for_pack(&haiku(), 0, strict, est, chars, 8_000, "low").unwrap();
+        assert_eq!(plan.max_price.0, 0.5);
+        let dense = chars as u64 * 10 / 17;
+        let usd = (input_tokens(0) + dense) as f64 * 5e-7 + dense as f64 * 5e-7 + 8_000.0 * 2.5e-6;
+        assert_eq!(plan.max_micros, usd_up(usd));
+    }
+
+    #[test]
+    fn a_tier_missing_a_cache_write_field_scales_the_base_instead_of_copying_it() {
+        let h = catalog_entry(
+            "~anthropic/claude-haiku-latest",
+            serde_json::json!({
+            "prompt":"0.0000001","completion":"0.0000005","input_cache_write":"0.000000125",
+            "input_cache_write_1h":"0.0000002",
+            "overrides":[{"min_prompt_tokens":100000,"prompt":"0.0000005",
+                "input_cache_write":"0.000000625"}]}),
+        );
+        assert!((h.rates_for(200_000).pack_write_rate() - 1e-6).abs() < 1e-12);
+        // A listed "0" one-hour write falls back to twice the tier prompt price.
+        let z = catalog_entry(
+            "~anthropic/claude-haiku-latest",
+            serde_json::json!({
+            "prompt":"0.0000001","completion":"0.0000005","input_cache_write_1h":"0",
+            "overrides":[{"min_prompt_tokens":100000,"prompt":"0.0000005"}]}),
+        );
+        assert!((z.rates_for(0).pack_write_rate() - 2e-7).abs() < 1e-12);
+        assert!((z.rates_for(200_000).pack_write_rate() - 1e-6).abs() < 1e-12);
+    }
+
+    #[test]
+    fn overrides_accept_numeric_strings_and_floats_and_a_broken_tier_leaves_the_model_unpriced() {
+        let ok = catalog_entry(
+            "~v/a",
+            serde_json::json!({"prompt":"0.000001","completion":"0.000002",
+            "overrides":[{"min_prompt_tokens":"100000","prompt":0.000002,"internal_reasoning":"0.00001"},
+                         {"min_prompt_tokens":200000.0,"prompt":"0.000003"}]}),
+        );
+        assert_eq!(ok.overrides.len(), 2);
+        assert_eq!(ok.rates_for(150_000).prompt, 2e-6);
+        assert_eq!(ok.rates_for(150_000).reasoning, Some(1e-5));
+        assert_eq!(ok.rates_for(250_000).prompt, 3e-6);
+        let listing = serde_json::json!({"data": [{
+            "id": "~v/b", "context_length": 1_000_000,
+            "pricing": {"prompt":"0.000001","completion":"0.000002",
+                "overrides":[{"min_prompt_tokens":100000,"prompt":"cheap"}]}}]});
+        assert!(crate::openrouter::parse_catalog(&listing).0.is_empty());
     }
 }
