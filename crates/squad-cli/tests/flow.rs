@@ -1855,6 +1855,35 @@ async fn the_leader_ruling_is_tried_three_times_without_a_fallback() {
 }
 
 #[tokio::test]
+async fn a_fallback_repeating_the_writers_own_model_is_skipped_and_the_winner_is_named() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let grok = "~x-ai/grok-latest";
+    server.behave(grok, Reply::Status(500), 0, None);
+    server.behave(
+        FB1,
+        Reply::Text(full_prd("grok-via-fb", 260)),
+        0,
+        Some(0.01),
+    );
+    let list = format!("{grok},{FB1}");
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", list.as_str())]));
+    rig.quote().await;
+    let member = until_member_settles(&mut rig, 3).await;
+    assert!(matches!(member.last(), Some(MemberEv::Done { .. })));
+    assert_eq!(
+        server.chat_requests(grok),
+        3,
+        "the repeat is not tried again"
+    );
+    let dir = rig
+        .cwd
+        .path()
+        .join("squad-prds/a-tiny-habit-tracker-for-night-owls");
+    let name = "a-tiny-habit-tracker-for-night-owls-grok-via-minimax-m4.prd.md";
+    assert!(dir.join(name).exists(), "saved as {name}");
+}
+
+#[tokio::test]
 async fn blow_it_up_attacks_with_the_fallback_model_that_actually_wrote_the_prd() {
     let server = OfflineServer::start(&ids_fb()).await;
     let grok = "~x-ai/grok-latest";
@@ -1907,6 +1936,57 @@ async fn blow_it_up_attacks_with_the_fallback_model_that_actually_wrote_the_prd(
         !quote.lines.iter().any(|l| l.model == grok),
         "the dead original is not quoted"
     );
+}
+
+#[tokio::test]
+async fn the_blow_it_up_extra_has_no_format_repair_chain() {
+    let server = OfflineServer::start(&ids()).await;
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(full_prd(nick, 130)), 0, Some(0.01));
+    }
+    server.behave(
+        LEADER,
+        Reply::Text(full_prd("Ultimate", 130)),
+        0,
+        Some(0.05),
+    );
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", "")]));
+    rig.quote().await;
+    rig.run_members(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    loop {
+        if let Ev::Quote {
+            kind: Kind::Combine,
+            ..
+        } = rig.next().await
+        {
+            break;
+        }
+    }
+    rig.cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if let Ev::Combine(CombineEv::Done { .. }) = rig.next().await {
+            break;
+        }
+    }
+    let Ev::Quote { quote, .. } = rig.blow_quote().await else {
+        panic!("a blow quote")
+    };
+    let leader = quote
+        .lines
+        .iter()
+        .find(|l| l.label.starts_with("Squad Leader ruling"))
+        .expect("the ruling line")
+        .micros;
+    let attackers: u64 = quote
+        .lines
+        .iter()
+        .filter(|l| !l.label.starts_with("Squad Leader ruling"))
+        .map(|l| l.micros)
+        .sum();
+    let extra = quote.extra.expect("retries are quoted").micros;
+    // Two more tries of every attacker and of the ruling; attacks never repair their format.
+    assert_eq!(extra, attackers * 2 + leader * 2);
 }
 
 #[tokio::test]
@@ -2016,6 +2096,7 @@ async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
         max_tokens: 1024,
         reasoning: None,
         max_price: None,
+        image_price: 0.0,
         images: None,
     };
     let flag = AtomicBool::new(false);

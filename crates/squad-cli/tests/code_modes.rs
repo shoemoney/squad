@@ -767,6 +767,32 @@ async fn the_fit_check_can_be_cancelled_and_nothing_is_sent() {
 }
 
 #[tokio::test]
+async fn a_replacement_model_must_be_able_to_write_the_whole_stage() {
+    let server = OfflineServer::start(&ids()).await;
+    // Every model is too small to hold the pack; the leader is the only one with room, but its
+    // output cap is 4k, so it cannot be proposed as a replacement.
+    priced_listing(&server, |id, entry| {
+        entry["context_length"] = json!(40_000);
+        entry["top_provider"]["context_length"] = json!(40_000);
+        if id == LEADER {
+            entry["context_length"] = json!(400_000);
+            entry["top_provider"]["context_length"] = json!(400_000);
+            entry["top_provider"]["max_completion_tokens"] = json!(4_000);
+        }
+    });
+    let (_tmp, root) = repo(0, 160);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    let events = rig.priced(Kind::Members).await;
+    let report = fit_of(&events);
+    assert!(
+        report.swap_to.is_empty(),
+        "a 4k-output model is no replacement: {:?}",
+        report.swap_to
+    );
+}
+
+#[tokio::test]
 async fn plan_my_idea_never_carries_a_pack_even_after_a_code_run() {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server, |_, _| {});

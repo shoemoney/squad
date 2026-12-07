@@ -1205,8 +1205,13 @@ impl Shared {
         stage_min: u64,
         avoid: &[String],
     ) -> Option<String> {
-        let usable =
-            |info: &ModelInfo| !avoid.contains(&info.id) && self.fits(info, rest_chars, stage_min);
+        // A replacement must be able to write the whole stage; only the model already in place
+        // gets the lower allowance (see `fits`).
+        let usable = |info: &ModelInfo| {
+            !avoid.contains(&info.id)
+                && info.max_completion.is_none_or(|m| m >= stage_min)
+                && self.fits(info, rest_chars, stage_min)
+        };
         self.cfg
             .fallback_models
             .iter()
@@ -1487,6 +1492,7 @@ impl Shared {
             &runs.iter().map(|r| r.plan.clone()).collect::<Vec<_>>(),
             chars,
             true,
+            true,
         );
         let total = quote.base_total();
         self.send_notes(self.cache_notes(
@@ -1514,6 +1520,7 @@ impl Shared {
         plans: &[CallPlan],
         chars: usize,
         fallbacks: bool,
+        repairs: bool,
     ) -> Option<QuoteLine> {
         let mut micros: Micros = plans.iter().map(|p| p.max_micros * 2).sum();
         let mut names = Vec::new();
@@ -1521,7 +1528,7 @@ impl Shared {
             // The format-repair chain a writer may walk: two more tries of the repair model and
             // up to ATTEMPTS tries on each distinct fallback, all with the large repair prompt.
             // Its first try is the contingent line.
-            if let Some(repair) = self.repair_plan(catalog) {
+            if let Some(repair) = self.repair_plan(catalog).filter(|_| repairs) {
                 micros += plans.len() as u64 * repair.max_micros * (ATTEMPTS as u64 - 1);
                 let repair_chars =
                     openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
@@ -1637,7 +1644,7 @@ impl Shared {
                 micros: repair.max_micros,
             });
         }
-        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true);
+        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true, true);
         let total = quote.base_total();
         Ok((
             quote,
@@ -1841,6 +1848,13 @@ impl Shared {
     ) -> Chain {
         // A fallback that is the model already tried is not a fallback: drop it.
         let keep = distinct_models(steps.iter().map(|s| s.model.as_str()));
+        // The winning index handed back is the step's place in the caller's list, not the kept one.
+        let origin: Vec<usize> = keep
+            .iter()
+            .enumerate()
+            .filter(|(_, keep)| **keep)
+            .map(|(i, _)| i)
+            .collect();
         let steps: Vec<Step> = steps
             .iter()
             .zip(keep)
@@ -1923,7 +1937,7 @@ impl Shared {
                 let error = match result {
                     Ok(completion) => {
                         return Chain {
-                            result: Ok((completion, si)),
+                            result: Ok((completion, origin[si])),
                             cost,
                         };
                     }
@@ -2410,7 +2424,7 @@ impl Shared {
             extra: None,
         };
         let mut quote = quote;
-        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), 0, false);
+        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), 0, false, false);
         Ok((
             quote,
             PendingCombine {
@@ -2666,6 +2680,7 @@ impl Shared {
             &attackers.iter().map(|a| a.plan.clone()).collect::<Vec<_>>(),
             chars,
             true,
+            false,
         );
         // The leader's ruling is tried up to ATTEMPTS times, each holding its full ceiling.
         let leader_retries = leader.max_micros * (ATTEMPTS as u64 - 1);
