@@ -98,11 +98,11 @@ impl Rates {
     }
     /// What a prompt token read back from the cache costs; never more than a plain one.
     pub fn cache_read_rate(&self) -> Option<f64> {
-        self.rates_for(0).cache_read_rate()
+        self.cache_read.map(|r| r.min(self.prompt))
     }
-    /// Highest per-token rate an output token can be billed at (base tier).
+    /// Highest per-token rate an output token can be billed at.
     pub fn output_rate(&self) -> f64 {
-        self.rates_for(0).output_rate()
+        self.completion.max(self.reasoning.unwrap_or(0.0))
     }
 }
 impl ModelInfo {
