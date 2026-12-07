@@ -479,3 +479,13 @@ fn the_consent_total_adds_up_to_its_listed_lines() {
         "{t}"
     );
 }
+
+#[test]
+fn zz_debug() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    ev(&mut app, catalog());
+    type_text(&mut app, "hydrogen");
+    println!("{}", text(&mut app, 100, 20));
+    app.update(key(KeyCode::Enter));
+    println!("{:?}", app.debate().unwrap().picks);
+}
