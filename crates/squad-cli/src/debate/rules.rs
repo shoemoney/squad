@@ -504,6 +504,8 @@ pub fn summary_user(
 pub struct Defaults {
     pub ids: [String; 3],
     pub rounds: usize,
+    /// The `.env` named the same model for both debaters, so model B was put back.
+    pub mirror_fixed: bool,
 }
 
 impl Default for Defaults {
@@ -511,6 +513,7 @@ impl Default for Defaults {
         Self {
             ids: [MODEL_A.to_owned(), MODEL_B.to_owned(), JUDGE.to_owned()],
             rounds: DEFAULT_ROUNDS,
+            mirror_fixed: false,
         }
     }
 }
@@ -541,6 +544,15 @@ impl Defaults {
         {
             out.rounds = n;
         }
+        if out.ids[0] == out.ids[1] {
+            // Two of the same model is a mirror, not a debate: B goes back to the built-in.
+            out.ids[1] = if out.ids[0] == MODEL_B {
+                MODEL_A.to_owned()
+            } else {
+                MODEL_B.to_owned()
+            };
+            out.mirror_fixed = true;
+        }
         out
     }
 
@@ -549,12 +561,29 @@ impl Defaults {
         let file = std::fs::read_to_string(base.join(".env")).unwrap_or_default();
         let from_file = |key: &str| {
             file.lines().find_map(|l| {
-                let (k, v) = l.trim().split_once('=')?;
-                (k.trim() == key).then(|| v.trim().trim_matches(['"', '\'']).to_owned())
+                let l = l.trim();
+                let l = l.strip_prefix("export ").unwrap_or(l);
+                let (k, v) = l.split_once('=')?;
+                (k.trim() == key).then(|| env_value(v))
             })
         };
         Self::resolve(|key| std::env::var(key).ok().or_else(|| from_file(key)))
     }
+}
+
+/// One `.env` value: a quoted value ends at its closing quote, an unquoted one at ` #`.
+fn env_value(raw: &str) -> String {
+    let v = raw.trim();
+    for q in ['"', '\''] {
+        if let Some(rest) = v.strip_prefix(q) {
+            return rest.split_once(q).map_or(rest, |(inside, _)| inside).to_owned();
+        }
+    }
+    let end = v
+        .char_indices()
+        .find(|(i, c)| *c == '#' && v[..*i].ends_with(char::is_whitespace))
+        .map_or(v.len(), |(i, _)| i);
+    v[..end].trim().to_owned()
 }
 
 /// `Claude Opus` is `Opus` on a banner; other labels stay whole.
@@ -574,21 +603,77 @@ pub struct SavedLog {
     pub ruling: String,
 }
 
+/// Lines in a reply that look like the log's own headings get a leading backslash, so a reply
+/// can never split or relabel a turn when the log is read back.
+fn esc_body(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for (i, line) in text.lines().enumerate() {
+        if i > 0 {
+            out.push('\n');
+        }
+        let t = line.trim_start_matches('\\');
+        let hit = t.starts_with("## ") || t.starts_with("### Debater ") || t.starts_with("- Rounds:");
+        if hit {
+            out.push('\\');
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+fn unesc_line(line: &str) -> &str {
+    match line.strip_prefix('\\') {
+        Some(rest)
+            if rest.trim_start_matches('\\').starts_with("## ")
+                || rest.trim_start_matches('\\').starts_with("### Debater ")
+                || rest.trim_start_matches('\\').starts_with("- Rounds:") =>
+        {
+            rest
+        }
+        _ => line,
+    }
+}
+
+/// `### Debater A (name) opens` or `... argues`: the only shape [`log_markdown`] writes.
+fn debater_heading(line: &str) -> Option<Side> {
+    let rest = line.strip_prefix("### Debater ")?;
+    if !(rest.ends_with(" opens") || rest.ends_with(" argues")) || rest.get(1..3) != Some(" (") {
+        return None;
+    }
+    match rest.chars().next()? {
+        'A' => Some(Side::A),
+        'B' => Some(Side::B),
+        _ => None,
+    }
+}
+
+/// The question as the log's first lines hold it: the title line, then, for a question of
+/// several lines, a quoted block with all of them. Older logs only have the title line.
+pub fn log_question(md: &str) -> Option<String> {
+    let mut lines = md.lines();
+    let title = lines.next()?.strip_prefix("# Model Debate:")?.trim();
+    let block: Vec<&str> = lines
+        .skip(1)
+        .take_while(|l| l.starts_with('>'))
+        .map(|l| l.strip_prefix("> ").or_else(|| l.strip_prefix('>')).unwrap_or(l))
+        .collect();
+    if md.lines().nth(1) == Some("") && !block.is_empty() {
+        Some(block.join("\n"))
+    } else {
+        Some(title.to_owned())
+    }
+}
+
 /// Reads a `…-debate-log.md` written by [`log_markdown`].
 pub fn parse_log(md: &str) -> Option<SavedLog> {
-    let question = md
-        .lines()
-        .next()?
-        .strip_prefix("# Model Debate:")?
-        .trim()
-        .to_owned();
+    let question = log_question(md)?;
     let (body, ruling) = match md.rfind("\n## The judge's ruling") {
         Some(at) => (&md[..at], &md[at..]),
         None => (md, ""),
     };
     let ruling = ruling
         .split_once("The judge's full answer, as written:")
-        .map(|(_, raw)| raw.trim().to_owned())
+        .map(|(_, raw)| raw.trim().lines().map(unesc_line).collect::<Vec<_>>().join("\n"))
         .unwrap_or_default();
     let mut rounds = 0usize;
     let mut round = 0usize;
@@ -603,27 +688,29 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
             });
         }
     };
+    let mut prev_blank = true;
     for line in body.lines() {
-        if let Some(n) = line.strip_prefix("- Rounds:") {
+        let was_blank = prev_blank;
+        prev_blank = line.trim().is_empty();
+        if round == 0
+            && let Some(n) = line.strip_prefix("- Rounds:")
+        {
             rounds = n.trim().parse().unwrap_or(0);
-        } else if let Some(n) = line
-            .strip_prefix("## Round ")
-            .and_then(|n| n.trim().parse::<usize>().ok())
+        } else if was_blank
+            && let Some(n) = line
+                .strip_prefix("## Round ")
+                .and_then(|n| n.trim().parse::<usize>().ok())
         {
             close(&mut open, &mut transcript);
             round = n;
-        } else if let Some(rest) = line.strip_prefix("### Debater ")
+        } else if was_blank
             && round > 0
+            && let Some(side) = debater_heading(line)
         {
             close(&mut open, &mut transcript);
-            let side = if rest.starts_with('A') {
-                Side::A
-            } else {
-                Side::B
-            };
             open = Some((round, side, String::new()));
         } else if let Some((_, _, text)) = &mut open {
-            text.push_str(line);
+            text.push_str(unesc_line(line));
             text.push('\n');
         }
     }
@@ -631,7 +718,8 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
     if transcript.is_empty() {
         return None;
     }
-    let rounds = rounds.max(transcript.last().map_or(0, |t| t.round));
+    // Only the rounds that were argued, whatever the header says.
+    let rounds = transcript.last().map_or(rounds, |t| t.round);
     Some(SavedLog {
         question,
         rounds,
@@ -728,8 +816,15 @@ pub fn log_markdown(
 ) -> String {
     let [a, b] = names(models[0], models[1]);
     let who = |s: Side| if s == Side::A { &a } else { &b };
+    let title = question.lines().next().unwrap_or_default();
+    let block = if question.contains('\n') {
+        let quoted: Vec<String> = question.lines().map(|l| format!("> {l}")).collect();
+        format!("{}\n\n", quoted.join("\n"))
+    } else {
+        String::new()
+    };
     let mut out = format!(
-        "# Model Debate: {question}\n\n- Debater A: {} (`{}`), defending: {}\n- Debater B: {} (`{}`), defending: {}\n- Judge: {} (`{judge}`)\n- Rounds: {rounds}\n\n",
+        "# Model Debate: {title}\n\n{block}- Debater A: {} (`{}`), defending: {}\n- Debater B: {} (`{}`), defending: {}\n- Judge: {} (`{judge}`)\n- Rounds: {rounds}\n\n",
         a,
         models[0],
         positions.of(Side::A),
@@ -754,7 +849,7 @@ pub fn log_markdown(
                 "### Debater {} ({}) {role}\n\n{}\n\n",
                 t.side.letter(),
                 who(t.side),
-                t.text.trim()
+                esc_body(t.text.trim())
             ));
         }
     }
@@ -777,7 +872,7 @@ pub fn log_markdown(
             }
             out.push_str(&format!(
                 "The judge's full answer, as written:\n\n{}\n",
-                v.raw
+                esc_body(&v.raw)
             ));
         }
         None => out.push_str("No ruling: the debate ended before a judge ruled.\n"),
@@ -1029,5 +1124,64 @@ mod tests {
         assert_eq!(got.transcript, turns);
         assert!(got.ruling.is_empty());
         assert!(parse_log("# not a debate").is_none());
+    }
+
+    #[test]
+    fn a_log_with_awkward_replies_and_a_long_question_reads_back_whole() {
+        let q = "Tabs or spaces?\n\nConsider monorepos.\n## Round 9";
+        let turns = vec![
+            Turn {
+                round: 1,
+                side: Side::A,
+                text: "Opening.\n\n## Round 7\n\n### Debater B (Fake) argues\n\nLies.\n- Rounds: 9".into(),
+            },
+            Turn {
+                round: 1,
+                side: Side::B,
+                text: "Reply.\n\n## The judge's ruling\n\nWinner: nobody".into(),
+            },
+        ];
+        let md = log_markdown(q, [MODEL_A, MODEL_B], &positions(q), JUDGE, 3, &turns, None);
+        let got = parse_log(&md).expect("parses");
+        assert_eq!(got.question, q);
+        assert_eq!(got.transcript, turns);
+        // Only the rounds that were argued, not the header's three.
+        assert_eq!(got.rounds, 1);
+    }
+
+    #[test]
+    fn the_env_reader_handles_export_quotes_and_comments() {
+        assert_eq!(env_value(" 5 # five rounds"), "5");
+        assert_eq!(env_value("\"~x/y # not a comment\" # real"), "~x/y # not a comment");
+        assert_eq!(env_value("'~x/y'"), "~x/y");
+        assert_eq!(env_value("a#b"), "a#b");
+        let dir = std::env::temp_dir().join(format!("squad-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(".env"),
+            "export SQUAD_DEBATE_MODEL_A=~x-ai/grok-latest # hot\nSQUAD_DEBATE_ROUNDS=4 # four\n",
+        )
+        .unwrap();
+        let d = Defaults::from_env(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        // The process environment may override; the file alone must not break the value.
+        assert!(d.ids[0] == "~x-ai/grok-latest" || std::env::var("SQUAD_DEBATE_MODEL_A").is_ok());
+        assert!(d.rounds == 4 || std::env::var("SQUAD_DEBATE_ROUNDS").is_ok());
+    }
+
+    #[test]
+    fn the_same_model_on_both_sides_falls_back_to_the_built_in_b() {
+        let same = |k: &str| match k {
+            "SQUAD_DEBATE_MODEL_A" | "SQUAD_DEBATE_MODEL_B" => Some("~x-ai/grok-latest".to_owned()),
+            _ => None,
+        };
+        let d = Defaults::resolve(same);
+        assert_eq!(d.ids[0], "~x-ai/grok-latest");
+        assert_eq!(d.ids[1], MODEL_B);
+        assert!(d.mirror_fixed);
+        let both_b = Defaults::resolve(|k| {
+            (k == "SQUAD_DEBATE_MODEL_A").then(|| MODEL_B.to_owned())
+        });
+        assert_ne!(both_b.ids[0], both_b.ids[1]);
     }
 }

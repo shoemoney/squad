@@ -230,10 +230,7 @@ fn pick(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, slot: usize) {
         ),
     };
     let sub = if d.missing.contains(&slot) && d.filter.is_empty() {
-        format!(
-            "⚠ {} is not on OpenRouter right now. Pick a replacement.",
-            d.pick_label(slot)
-        )
+        format!("⚠ {} Pick a replacement.", d.pick_problem(slot))
     } else {
         sub
     };
@@ -392,16 +389,12 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         y += 1;
     }
     for slot in &d.missing {
-        let role = ["Model 1", "Model 2", "The judge"][*slot];
         centered(
             buf,
             body,
             y,
             &plain::ellipsize(
-                &format!(
-                    "⚠ {role} ({}) is not on OpenRouter right now.",
-                    d.pick_label(*slot)
-                ),
+                &format!("⚠ {}", d.pick_problem(*slot)),
                 usize::from(body.width),
             ),
             theme.error(),

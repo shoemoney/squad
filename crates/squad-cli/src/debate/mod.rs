@@ -145,6 +145,9 @@ pub struct Debate {
     cmd: UnboundedSender<Cmd>,
     base: PathBuf,
     pub yolo: bool,
+    /// The debate or summary now running (or about to) was started with YOLO on and the user has
+    /// not opted out since. Only then may a paid step skip its price screen.
+    yolo_run: bool,
     pub phase: Phase,
     /// The id of the price and run the screen is waiting on; 0 when none.
     id: u64,
@@ -261,6 +264,7 @@ impl Debate {
             cmd,
             base,
             yolo,
+            yolo_run: false,
             phase: Phase::Loading,
             id: 0,
             notice: None,
@@ -342,6 +346,14 @@ impl Debate {
     /// The app flipped YOLO.
     pub fn set_yolo(&mut self, on: bool) {
         self.yolo = on;
+        if !on {
+            self.yolo_run = false;
+        }
+    }
+
+    /// Whether a quote may be approved without its price screen.
+    pub fn auto_approves(&self) -> bool {
+        self.yolo && self.yolo_run
     }
 
     /// Drop the price in flight or on screen; its late events no longer count.
@@ -408,8 +420,27 @@ impl Debate {
 
     fn check_missing(&mut self) {
         self.missing = (0..3)
-            .filter(|s| !self.catalog.iter().any(|r| r.id == self.picks[*s]))
+            .filter(|s| {
+                !self.catalog.iter().any(|r| r.id == self.picks[*s])
+                    || (*s == 1 && self.picks[1] == self.picks[0])
+            })
             .collect();
+    }
+
+    /// The plain line for a pick that needs changing.
+    pub fn pick_problem(&self, slot: usize) -> String {
+        let role = ["Model 1", "Model 2", "The judge"][slot.min(2)];
+        if slot == 1 && self.picks[1] == self.picks[0] {
+            format!(
+                "{role} is the same as Model 1 ({}). Pick a different one.",
+                self.pick_label(1)
+            )
+        } else {
+            format!(
+                "{role} ({}) is not on OpenRouter right now.",
+                self.pick_label(slot)
+            )
+        }
     }
     pub fn set_hint_seed(&mut self, seed: usize) {
         self.hint_seed = seed;
@@ -483,6 +514,12 @@ impl Debate {
                             self.picks = self.defaults.ids.clone();
                         }
                         self.check_missing();
+                        if self.defaults.mirror_fixed {
+                            self.notice = Some(
+                                "The .env gave both debaters the same model, so Model 2 is back to the built-in one."
+                                    .into(),
+                            );
+                        }
                         self.phase = Phase::Prompt;
                     } else {
                         self.go_pick(0);
@@ -500,7 +537,7 @@ impl Debate {
                     self.send(DebateCmd::Decline);
                     return;
                 }
-                if self.yolo {
+                if self.auto_approves() {
                     self.quote = Some(quote);
                     self.approve(summary);
                 } else {
@@ -836,6 +873,7 @@ impl Debate {
         self.summary_saved = false;
         self.summary_cost = Cost::default();
         self.id = runner::next_id();
+        self.yolo_run = self.yolo;
         self.send(DebateCmd::Prepare(setup, self.id));
         self.phase = Phase::Pricing { summary: false };
     }
@@ -863,6 +901,13 @@ impl Debate {
         // Shift+Y flips YOLO wherever a capital Y is not text; the pick lists and the question
         // box take it from Ctrl+Y (and Tab on the question box, as Plan My Idea does).
         let typing = matches!(self.phase, Phase::Pick(_) | Phase::Prompt | Phase::Rounds);
+        // On the price screen a capital Y is "yes, spend it", never the YOLO switch.
+        if matches!(self.phase, Phase::Consent { .. }) && key.code == KeyCode::Char('Y') {
+            if let Phase::Consent { summary } = self.phase {
+                self.approve(summary);
+            }
+            return Out::None;
+        }
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         if (key.code == KeyCode::Char('Y') && !typing)
             || (ctrl && key.code == KeyCode::Char('y') && typing)
@@ -925,8 +970,16 @@ impl Debate {
                 KeyCode::End => self.summary_pane.view.end(),
                 KeyCode::Esc => {
                     self.stop_run();
-                    self.notice = Some("Cancelled the summary. The log is not saved yet.".into());
-                    self.phase = Phase::End;
+                    let saved_case = self.after_summary() == Phase::Saved;
+                    self.notice = Some(
+                        if saved_case {
+                            "Cancelled the summary. Nothing was sent or changed."
+                        } else {
+                            "Cancelled the summary. The log is not saved yet."
+                        }
+                        .into(),
+                    );
+                    self.phase = self.after_summary();
                 }
                 _ => {}
             },
@@ -983,6 +1036,7 @@ impl Debate {
                     ruling: log.ruling,
                 };
                 self.id = runner::next_id();
+                self.yolo_run = self.yolo;
                 self.send(DebateCmd::PrepareSummary(job, self.id));
                 self.phase = Phase::Pricing { summary: true };
                 Out::None
@@ -1267,7 +1321,7 @@ impl Debate {
                     self.skip_reveal = true;
                 } else {
                     self.phase = Phase::End;
-                    self.end_sel = 2;
+                    self.end_sel = self.end_recommended();
                 }
             }
             _ => {}
@@ -1282,6 +1336,7 @@ impl Debate {
             }
             KeyCode::Char(c @ '1'..='4') => return self.end_act(c as usize - '1' as usize),
             KeyCode::Enter => return self.end_act(self.end_sel),
+            KeyCode::Char('S') if self.summary_saved => return self.start_summary(),
             KeyCode::Esc => return Out::Menu,
             KeyCode::Char('r') if self.live.as_ref().is_some_and(|l| l.verdict.is_some()) => {
                 self.ruling_call = false;
@@ -1310,32 +1365,47 @@ impl Debate {
                     Err(e) => e,
                 });
             }
-            2 => {
-                let Some(live) = &self.live else {
-                    return Out::None;
-                };
-                if live.transcript.is_empty() {
-                    self.notice =
-                        Some("Nothing was argued, so there is nothing to summarize.".into());
-                    return Out::None;
-                }
-                let job = runner::SummaryJob {
-                    prompt: live.question.clone(),
-                    // Only the rounds that were argued.
-                    rounds: live.transcript.last().map_or(live.rounds, |t| t.round),
-                    transcript: live.transcript.clone(),
-                    ruling: live
-                        .verdict
-                        .as_ref()
-                        .map(|v| v.raw.clone())
-                        .unwrap_or_default(),
-                };
-                self.id = runner::next_id();
-                self.send(DebateCmd::PrepareSummary(job, self.id));
-                self.phase = Phase::Pricing { summary: true };
+            2 if self.summary_saved => {
+                let at = self
+                    .saved
+                    .iter()
+                    .find(|p| p.to_string_lossy().ends_with("-debate-summary.md"))
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| "the debate folder".into());
+                self.notice = Some(format!(
+                    "Summary already saved at {at}\nPress S to summarize again (a new price, and it overwrites that file)."
+                ));
             }
+            2 => return self.start_summary(),
             _ => return Out::Quit,
         }
+        Out::None
+    }
+
+    /// The paid summary of the live debate. Only ever reached by a deliberate choice.
+    fn start_summary(&mut self) -> Out {
+        let Some(live) = &self.live else {
+            return Out::None;
+        };
+        if live.transcript.is_empty() {
+            self.notice = Some("Nothing was argued, so there is nothing to summarize.".into());
+            return Out::None;
+        }
+        let job = runner::SummaryJob {
+            prompt: live.question.clone(),
+            // Only the rounds that were argued.
+            rounds: live.transcript.last().map_or(live.rounds, |t| t.round),
+            transcript: live.transcript.clone(),
+            ruling: live
+                .verdict
+                .as_ref()
+                .map(|v| v.raw.clone())
+                .unwrap_or_default(),
+        };
+        self.id = runner::next_id();
+        self.yolo_run = self.yolo;
+        self.send(DebateCmd::PrepareSummary(job, self.id));
+        self.phase = Phase::Pricing { summary: true };
         Out::None
     }
 

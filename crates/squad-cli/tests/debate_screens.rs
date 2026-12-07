@@ -1355,3 +1355,182 @@ fn no_debate_screen_draws_an_em_dash_or_fe0f() {
         no_glitches(&text(&mut app, w, h), "consent");
     }
 }
+
+// ---- round 1 review fixes ----
+
+/// A quick debate on the prompt screen, priced and at its consent screen (YOLO off).
+fn to_consent(app: &mut App) {
+    ev(app, catalog());
+    type_text(app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    ev(
+        app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    assert_eq!(phase(app), Phase::Consent { summary: false });
+}
+
+fn drain(rx: &mut UnboundedReceiver<Cmd>) -> Vec<Cmd> {
+    let mut out = Vec::new();
+    while let Ok(c) = rx.try_recv() {
+        out.push(c);
+    }
+    out
+}
+
+fn summaries_asked(cmds: &[Cmd]) -> usize {
+    cmds.iter()
+        .filter(|c| matches!(c, Cmd::Debate(DebateCmd::PrepareSummary(..))))
+        .count()
+}
+
+#[test]
+fn esc_during_a_summary_of_a_saved_debate_returns_to_the_reader() {
+    let tmp = tempfile::tempdir().unwrap();
+    saved_debate(tmp.path(), "tabs-or-spaces", false);
+    let (tx, _rx) = unbounded_channel();
+    let mut app = App::new(look(FxLevel::Off), vec![], tx);
+    app.set_base(tmp.path().to_path_buf());
+    app.update(key(KeyCode::Char('4')));
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Enter));
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: true,
+        },
+    );
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::Summarizing);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(phase(&app), Phase::Saved);
+    let t = text(&mut app, 100, 30);
+    assert!(!t.contains("The log is not saved yet"), "{t}");
+}
+
+#[test]
+fn capital_y_on_the_price_screen_approves_and_never_flips_yolo() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, mut rx) = quick_app(tmp.path());
+    to_consent(&mut app);
+    let _ = drain(&mut rx);
+    app.update(shift_y());
+    assert_eq!(phase(&app), Phase::Live);
+    assert!(!app.debate().unwrap().yolo, "YOLO stays off");
+    assert!(
+        drain(&mut rx)
+            .iter()
+            .any(|c| matches!(c, Cmd::Debate(DebateCmd::Approve)))
+    );
+}
+
+#[test]
+fn yolo_switched_on_after_a_run_started_does_not_skip_its_price_screen() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::Pricing { summary: false });
+    app.update(shift_y());
+    assert!(app.debate().unwrap().yolo);
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    assert_eq!(phase(&app), Phase::Consent { summary: false });
+}
+
+#[test]
+fn a_second_paid_summary_is_never_started_by_a_plain_enter() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, mut rx) = quick_app(tmp.path());
+    to_consent(&mut app);
+    app.update(key(KeyCode::Enter));
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('3')));
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: true,
+        },
+    );
+    app.update(key(KeyCode::Enter));
+    ev(
+        &mut app,
+        DebateEv::Summary(done("# Summary\n\nBody.", JUDGE)),
+    );
+    assert_eq!(phase(&app), Phase::End);
+    let _ = drain(&mut rx);
+    // Read the ruling, come back, and press Enter and 3: nothing is asked for.
+    app.update(key(KeyCode::Char('r')));
+    assert_eq!(phase(&app), Phase::Ruling);
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::End);
+    assert_eq!(app.debate().unwrap().end_sel, 0, "Start Fresh is selected");
+    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('3')));
+    assert_eq!(phase(&app), Phase::End);
+    assert_eq!(summaries_asked(&drain(&mut rx)), 0);
+    let t = text(&mut app, 100, 30);
+    assert!(t.contains("Summary already saved at"), "{t}");
+    // Only the explicit choice asks again, and it still shows a price.
+    app.update(key(KeyCode::Char('S')));
+    assert_eq!(summaries_asked(&drain(&mut rx)), 1);
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: true,
+        },
+    );
+    assert_eq!(phase(&app), Phase::Consent { summary: true });
+}
+
+#[test]
+fn the_same_model_on_both_sides_asks_for_a_different_model_two() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, mut rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    app.update(ctrl('o'));
+    type_text(&mut app, "Gemini");
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Esc));
+    assert_eq!(phase(&app), Phase::Prompt);
+    let t = text(&mut app, 100, 30);
+    assert!(t.contains("same as Model 1"), "{t}");
+    type_text(&mut app, "Tabs or spaces?");
+    let _ = drain(&mut rx);
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::Pick(1), "no mirror debate starts");
+    assert!(drain(&mut rx).is_empty());
+}
+
+#[test]
+fn a_env_file_with_the_same_model_twice_keeps_the_built_in_model_two() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        tmp.path().join(".env"),
+        "export SQUAD_DEBATE_MODEL_A=~x-ai/grok-latest\nSQUAD_DEBATE_MODEL_B=~x-ai/grok-latest # same\n",
+    )
+    .unwrap();
+    let d = rules::Defaults::from_env(tmp.path());
+    assert_ne!(d.ids[0], d.ids[1]);
+}
+

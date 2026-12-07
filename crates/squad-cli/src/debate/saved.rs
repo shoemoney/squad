@@ -52,26 +52,26 @@ impl SavedView {
     pub fn load(dir: PathBuf) -> Result<Self, String> {
         let dir = std::path::absolute(&dir).unwrap_or(dir);
         let mut log: Option<(String, String)> = None;
-        let mut summary: Option<String> = None;
         let read = std::fs::read_dir(&dir)
             .map_err(|e| format!("Squad cannot open {}: {e}", dir.display()))?;
-        for f in read.flatten() {
-            let file = f.file_name().to_string_lossy().into_owned();
+        let mut names: Vec<String> = read
+            .flatten()
+            .map(|f| f.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        for file in &names {
             if let Some(stem) = file.strip_suffix("-debate-log.md") {
-                let text = std::fs::read_to_string(f.path())
-                    .map_err(|e| format!("Squad cannot read {}: {e}", f.path().display()))?;
+                let path = dir.join(file);
+                let text = std::fs::read_to_string(&path)
+                    .map_err(|e| format!("Squad cannot read {}: {e}", path.display()))?;
                 log = Some((stem.to_owned(), text));
-            } else if file.ends_with("-debate-summary.md") {
-                summary = std::fs::read_to_string(f.path()).ok();
             }
         }
         let (stem, log) =
             log.ok_or_else(|| format!("No debate log found in {}.", dir.display()))?;
-        let question = log
-            .lines()
-            .next()
-            .and_then(|l| l.strip_prefix("# Model Debate:"))
-            .map_or_else(|| stem.clone(), |q| q.trim().to_owned());
+        // Only the summary that carries this log's own name belongs to it.
+        let summary = std::fs::read_to_string(dir.join(format!("{stem}-debate-summary.md"))).ok();
+        let question = super::rules::log_question(&log).unwrap_or_else(|| stem.clone());
         Ok(Self {
             dir,
             stem,
@@ -250,4 +250,22 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
     }
     let labels: Vec<&str> = options.iter().map(|o| o.0).collect();
     crate::start::draw_options(theme, body, buf, y, &labels, v.selected);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_summary_with_the_logs_own_name_belongs_to_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let md = "# Model Debate: Q?\n\n- Rounds: 1\n\n## Round 1\n\n### Debater A (x) opens\n\nHi\n";
+        std::fs::write(dir.path().join("q-debate-log.md"), md).unwrap();
+        std::fs::write(dir.path().join("other-debate-summary.md"), "# Not mine").unwrap();
+        let v = SavedView::load(dir.path().to_path_buf()).unwrap();
+        assert!(v.summary.is_none());
+        std::fs::write(dir.path().join("q-debate-summary.md"), "# Mine").unwrap();
+        let v = SavedView::load(dir.path().to_path_buf()).unwrap();
+        assert_eq!(v.summary.as_deref(), Some("# Mine"));
+    }
 }
