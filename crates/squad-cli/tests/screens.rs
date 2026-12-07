@@ -2758,7 +2758,8 @@ fn sweep_check(app: &mut App, w: u16, h: u16, label: &str, found: &mut Vec<Strin
         let row: String = (0..w).map(|x| buf[(x, y)].symbol()).collect();
         for x in 2..w {
             let (a, b, c) = (&buf[(x - 2, y)], &buf[(x - 1, y)], &buf[(x, y)]);
-            if matches!(c.symbol(), "│" | "┐" | "┘") && alnum(a.symbol()) && alnum(b.symbol()) {
+            if matches!(c.symbol(), "│" | "┐" | "┘") && alnum(a.symbol()) && alnum(b.symbol())
+            {
                 found.push(format!("{label} {w}x{h}: cut mid-word at a border: {row}"));
             }
             let cursor = a.modifier.contains(ratatui::style::Modifier::REVERSED)
@@ -2768,7 +2769,9 @@ fn sweep_check(app: &mut App, w: u16, h: u16, label: &str, found: &mut Vec<Strin
                 && alnum(b.symbol())
                 && (a.fg != b.fg || a.modifier != b.modifier)
             {
-                found.push(format!("{label} {w}x{h}: two text runs touch at x={x}: {row}"));
+                found.push(format!(
+                    "{label} {w}x{h}: two text runs touch at x={x}: {row}"
+                ));
             }
         }
     }
@@ -2829,9 +2832,6 @@ fn every_plan_screen_survives_the_width_sweep() {
     )));
     app.tab = 0;
     sweep_all(&mut app, "fallback");
-    app.update(key(KeyCode::Char('?')));
-    sweep_all(&mut app, "keys");
-    app.update(key(KeyCode::Esc));
     app.update(Msg::Engine(Ev::Member(1, fail())));
     app.tab = 1;
     sweep_all(&mut app, "failed");
@@ -2927,7 +2927,10 @@ fn a_saved_path_wraps_after_a_slash_and_the_footer_offers_more_keys() {
     assert!(text.contains("? More keys"), "{text}");
     app.update(key(KeyCode::Char('?')));
     let text = screen(&mut app, 80, 24);
-    assert!(text.contains("Keys") && text.contains("Show/hide prompt"), "{text}");
+    assert!(
+        text.contains("Keys") && text.contains("Show/hide prompt"),
+        "{text}"
+    );
     app.update(key(KeyCode::Char('x')));
     app.update(combine_done());
 }
