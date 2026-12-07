@@ -24,11 +24,12 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 const LEADER: &str = "~anthropic/claude-fable-latest";
 const FALLBACK: &str = "~v/fallback-latest";
+const FALLBACK2: &str = "~v/fallback2-latest";
 const QUESTION: &str = "Tabs or spaces?";
 const VERDICT: &str = "WINNER: B\nROUND 1: A=6 B=7\nROUND 2: A=5 B=8\nROUND 3: A=6 B=7\nSTRONGEST_A: Tabs let each reader pick a width.\nSTRONGEST_B: Spaces render the same everywhere.\nWOULD_CHANGE: Evidence on screen-reader behaviour.\nREASON: B answered every point.";
 
 fn ids() -> Vec<&'static str> {
-    vec![MODEL_A, MODEL_B, JUDGE, LEADER, FALLBACK]
+    vec![MODEL_A, MODEL_B, JUDGE, LEADER, FALLBACK, FALLBACK2]
 }
 
 fn config(server: &OfflineServer, extra: &[(&str, &str)]) -> Config {
@@ -479,6 +480,37 @@ async fn swapping_in_the_fallback_keeps_the_debate_going() {
     assert!(
         log.iter()
             .any(|t| t.text == "The fallback argues for spaces.")
+    );
+}
+
+#[tokio::test]
+async fn a_repeated_fallback_is_skipped_and_the_model_that_answered_is_named() {
+    let fallbacks = format!("{FALLBACK},{FALLBACK},{FALLBACK2}");
+    let mut rig = rig(&[("SQUAD_FALLBACK_MODELS", fallbacks.as_str())], false).await;
+    rig.server.behave(MODEL_B, Reply::Status(500), 0, None);
+    rig.server.behave(FALLBACK, Reply::Status(500), 0, None);
+    rig.server.behave(
+        FALLBACK2,
+        Reply::Text("The second fallback argues for spaces.".into()),
+        0,
+        Some(0.01),
+    );
+    rig.walk_to_price().await;
+    rig.phase_is(Phase::Consent { summary: false }).await;
+    rig.press(KeyCode::Enter);
+    rig.until("the failure options", |r| {
+        r.app
+            .debate()
+            .and_then(|d| d.live.as_ref())
+            .is_some_and(|l| l.overlay.is_some())
+    })
+    .await;
+    rig.press(KeyCode::Char('2'));
+    rig.phase_is(Phase::Ruling).await;
+    let live = rig.app.debate().unwrap().live.as_ref().unwrap();
+    assert_eq!(
+        live.models[1], FALLBACK2,
+        "the model that answered, not the repeat"
     );
 }
 

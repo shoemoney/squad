@@ -379,6 +379,8 @@ pub struct ChatRequest {
     pub reasoning: Option<&'static str>,
     /// Per-million-token ceiling sent as `provider.max_price`.
     pub max_price: Option<(f64, f64, f64)>,
+    /// USD per image the model charges; capped in `max_price` when the request carries images.
+    pub image_price: f64,
     /// Screenshots (base64 data URLs) sent with the user message as `image_url` parts.
     pub images: Option<std::sync::Arc<Vec<String>>>,
 }
@@ -431,8 +433,12 @@ impl ChatRequest {
             body["reasoning"] = json!({ "effort": effort });
         }
         if let Some((prompt, completion, request)) = self.max_price {
-            body["provider"] =
-                json!({"max_price":{"prompt":prompt,"completion":completion,"request":request}});
+            let mut cap = json!({"prompt":prompt,"completion":completion,"request":request});
+            if self.image_price > 0.0 && self.images.as_deref().is_some_and(|i| !i.is_empty()) {
+                // OpenRouter's documented `max_price.image` (USD per image).
+                cap["image"] = json!(self.image_price);
+            }
+            body["provider"] = json!({ "max_price": cap });
         }
         body
     }
@@ -979,8 +985,21 @@ mod tests {
             max_tokens: 1024,
             reasoning: None,
             max_price: None,
+            image_price: 0.0,
             images: None,
         }
+    }
+
+    #[test]
+    fn max_price_caps_the_image_price_only_when_images_go_out() {
+        let mut r = packed("a/seeing");
+        r.max_price = Some((1.0, 2.0, 0.0));
+        r.image_price = 0.0048;
+        assert!(r.body()["provider"]["max_price"].get("image").is_none());
+        r.images = Some(std::sync::Arc::new(vec![
+            "data:image/png;base64,AAA".into(),
+        ]));
+        assert_eq!(r.body()["provider"]["max_price"]["image"], 0.0048);
     }
 
     #[test]

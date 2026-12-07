@@ -35,6 +35,8 @@ pub struct CallPlan {
     pub free: bool,
     pub reasoning: Option<&'static str>,
     pub max_price: (f64, f64, f64),
+    /// USD per image the model charges, capped as `provider.max_price.image` when images go out.
+    pub image_price: f64,
     /// The code pack this call carries as its cached first block, if any.
     pub prefix: Option<Arc<String>>,
     /// Screenshots this call carries (Design Review), as base64 data URLs.
@@ -50,6 +52,7 @@ impl CallPlan {
             max_tokens: self.max_tokens,
             reasoning: self.reasoning,
             max_price: Some(self.max_price),
+            image_price: self.image_price,
             images: self.images.clone(),
         }
     }
@@ -190,6 +193,7 @@ pub fn plan_call_for_pack(
             per_million(rates.output_rate()),
             rates.request,
         ),
+        image_price: info.image,
         prefix: None,
         images: None,
     })
