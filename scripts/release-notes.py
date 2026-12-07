@@ -32,5 +32,5 @@ if __name__ == "__main__":
         root = Path(__file__).resolve().parents[1]
         print(release_notes(sys.argv[1], (root / "CHANGELOG.md").read_text(),
                             (root / "Cargo.toml").read_text()), end="")
-    except ValueError as error:
+    except (ValueError, OSError) as error:
         sys.exit(f"Release blocked: {error}. Fix the source and rerun; no release was created.")

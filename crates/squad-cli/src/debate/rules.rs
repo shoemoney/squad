@@ -557,37 +557,43 @@ impl Defaults {
         out
     }
 
-    /// The process environment, with a `.env` file in the working folder behind it.
+    /// The process environment, with the env file Squad reads behind it (`./.env`, else the
+    /// config directory's `.env`).
     pub fn from_env(base: &std::path::Path) -> Self {
-        let file = std::fs::read_to_string(base.join(".env")).unwrap_or_default();
-        let from_file = |key: &str| {
-            file.lines().find_map(|l| {
-                let l = l.trim();
-                let l = l.strip_prefix("export ").unwrap_or(l);
-                let (k, v) = l.split_once('=')?;
-                (k.trim() == key).then(|| env_value(v))
-            })
+        let env = crate::config::process_env();
+        let options = crate::config::LoadOptions {
+            env_file: None,
+            working_dir: base.to_owned(),
         };
-        Self::resolve(|key| std::env::var(key).ok().or_else(|| from_file(key)))
+        let selected = crate::config::select_file(&options, &env).ok().flatten();
+        Self::from_file(selected.as_deref())
     }
-}
 
-/// One `.env` value: a quoted value ends at its closing quote, an unquoted one at ` #`.
-fn env_value(raw: &str) -> String {
-    let v = raw.trim();
-    for q in ['"', '\''] {
-        if let Some(rest) = v.strip_prefix(q) {
-            return rest
-                .split_once(q)
-                .map_or(rest, |(inside, _)| inside)
-                .to_owned();
-        }
+    /// The process environment, with one named env file behind it (`--env-file`).
+    pub fn from_file(file: Option<&std::path::Path>) -> Self {
+        let entries = file
+            .and_then(|p| {
+                let text = std::fs::read_to_string(p).ok()?;
+                crate::config::parse_env(&text, p).ok()
+            })
+            .unwrap_or_default();
+        Self::from_entries(&entries, |key| std::env::var(key).ok())
     }
-    let end = v
-        .char_indices()
-        .find(|(i, c)| *c == '#' && v[..*i].ends_with(char::is_whitespace))
-        .map_or(v.len(), |(i, _)| i);
-    v[..end].trim().to_owned()
+
+    /// Env-file entries behind an injected process getter; the process value wins.
+    pub fn from_entries(
+        entries: &[(String, String)],
+        process: impl Fn(&str) -> Option<String>,
+    ) -> Self {
+        Self::resolve(|key| {
+            process(key).or_else(|| {
+                entries
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .map(|(_, v)| v.clone())
+            })
+        })
+    }
 }
 
 /// `Claude Opus` is `Opus` on a banner; other labels stay whole.
@@ -1177,25 +1183,41 @@ mod tests {
 
     #[test]
     fn the_env_reader_handles_export_quotes_and_comments() {
-        assert_eq!(env_value(" 5 # five rounds"), "5");
-        assert_eq!(
-            env_value("\"~x/y # not a comment\" # real"),
-            "~x/y # not a comment"
-        );
-        assert_eq!(env_value("'~x/y'"), "~x/y");
-        assert_eq!(env_value("a#b"), "a#b");
         let dir = std::env::temp_dir().join(format!("squad-env-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("custom.env");
         std::fs::write(
-            dir.join(".env"),
+            &file,
             "export SQUAD_DEBATE_MODEL_A=~x-ai/grok-latest # hot\nSQUAD_DEBATE_ROUNDS=4 # four\n",
         )
         .unwrap();
-        let d = Defaults::from_env(&dir);
+        let entries =
+            crate::config::parse_env(&std::fs::read_to_string(&file).unwrap(), &file).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
-        // The process environment may override; the file alone must not break the value.
-        assert!(d.ids[0] == "~x-ai/grok-latest" || std::env::var("SQUAD_DEBATE_MODEL_A").is_ok());
-        assert!(d.rounds == 4 || std::env::var("SQUAD_DEBATE_ROUNDS").is_ok());
+        // No process environment: the file alone decides, exactly.
+        let d = Defaults::from_entries(&entries, |_| None);
+        assert_eq!(d.ids[0], "~x-ai/grok-latest");
+        assert_eq!(d.rounds, 4);
+        // The process environment wins over the file.
+        let d = Defaults::from_entries(&entries, |k| {
+            (k == "SQUAD_DEBATE_ROUNDS").then(|| "2".to_owned())
+        });
+        assert_eq!(d.rounds, 2);
+        assert_eq!(d.ids[0], "~x-ai/grok-latest");
+    }
+
+    #[test]
+    fn an_explicit_env_file_feeds_the_debate_defaults() {
+        let dir = std::env::temp_dir().join(format!("squad-envf-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("picked.env");
+        std::fs::write(&file, "SQUAD_DEBATE_ROUNDS=3\n").unwrap();
+        let from_file = Defaults::from_file(Some(&file));
+        std::fs::remove_dir_all(&dir).unwrap();
+        // Only assert when the process has no override of its own.
+        if std::env::var("SQUAD_DEBATE_ROUNDS").is_err() {
+            assert_eq!(from_file.rounds, 3);
+        }
     }
 
     #[test]
