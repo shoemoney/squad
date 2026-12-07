@@ -49,12 +49,12 @@ pub struct Open {
 }
 
 /// Run the interactive app until the user quits. Returns the process exit code.
-pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
+pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<u8, String> {
     let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let members = config.members.clone();
     let env = crate::config::process_env();
-    let yolo_on = crate::config::yolo_setting(config.env_file.as_deref(), &env);
+    let yolo_on = crate::config::yolo_at_start(yolo_flag, config.env_file.as_deref(), &env);
     let yolo_file = config
         .env_file
         .clone()

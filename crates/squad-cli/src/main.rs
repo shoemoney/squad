@@ -81,7 +81,7 @@ fn run(cli: Cli) -> Result<u8, String> {
                 folder,
                 idea: cli.idea.clone(),
             });
-            runtime()?.block_on(tui::run(config, open))
+            runtime()?.block_on(tui::run(config, open, cli.yolo))
         }
     }
 }

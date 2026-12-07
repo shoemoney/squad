@@ -3220,3 +3220,39 @@ fn r9_pricing_and_yolo_use_the_compact_line_and_decisions_keep_the_list() {
         next_text(&mut app, w, h);
     }
 }
+
+#[test]
+fn r9_the_yolo_flag_parses_and_beats_the_settings_without_touching_env() {
+    use clap::Parser;
+    assert!(
+        squad::cli::Cli::try_parse_from(["squad", "-y"])
+            .unwrap()
+            .yolo
+    );
+    assert!(
+        squad::cli::Cli::try_parse_from(["squad", "--yolo"])
+            .unwrap()
+            .yolo
+    );
+    assert!(!squad::cli::Cli::try_parse_from(["squad"]).unwrap().yolo);
+    let dir = std::env::temp_dir().join(format!("squad-r9-yolo-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(".env");
+    std::fs::write(&path, "SET_YOLO=0\n").unwrap();
+    let mut env = std::collections::BTreeMap::new();
+    assert!(squad::config::yolo_at_start(true, Some(&path), &env));
+    env.insert("SET_YOLO".to_owned(), "0".to_owned());
+    assert!(
+        squad::config::yolo_at_start(true, Some(&path), &env),
+        "flag beats env"
+    );
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "SET_YOLO=0\n");
+    // Plain `squad` still follows the settings.
+    assert!(!squad::config::yolo_at_start(false, Some(&path), &env));
+    env.insert("SET_YOLO".to_owned(), "1".to_owned());
+    assert!(squad::config::yolo_at_start(false, Some(&path), &env));
+    env.clear();
+    std::fs::write(&path, "SET_YOLO=1\n").unwrap();
+    assert!(squad::config::yolo_at_start(false, Some(&path), &env));
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -120,6 +120,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 - `squad doctor [--online]`: show the configuration; with `--online`, check every model is listed with a price.
 - `squad setup`: enter your key and write the configuration file.
 - `squad theme list` / `squad theme new <name> --from dracula`, and `--theme <name>`: see [THEMES.md](THEMES.md).
+- `squad -y` / `squad --yolo`: start with YOLO on for this session (no price screens; the daily cap still applies). It beats `SET_YOLO`, is never written to `.env`, and Shift+Y still toggles in the app.
 - `squad --help`, `squad --version`.
 
 ## Building

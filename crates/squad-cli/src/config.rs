@@ -445,6 +445,11 @@ pub fn yolo_setting(env_file: Option<&Path>, env: &BTreeMap<String, String>) -> 
         .is_some_and(|(_, v)| truthy(&v))
 }
 
+/// YOLO at start: the `-y` flag beats `SET_YOLO` in the environment, which beats the env file.
+pub fn yolo_at_start(flag: bool, env_file: Option<&Path>, env: &BTreeMap<String, String>) -> bool {
+    flag || yolo_setting(env_file, env)
+}
+
 /// Remember the YOLO toggle as `SET_YOLO=1` or `SET_YOLO=0` in the env file, keeping every other line.
 pub fn save_yolo(path: &Path, on: bool) -> std::io::Result<()> {
     let line = format!("SET_YOLO={}", u8::from(on));

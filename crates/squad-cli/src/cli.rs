@@ -52,6 +52,10 @@ pub struct Cli {
     /// else the folder name (which loses capitals and punctuation).
     #[arg(long, value_name = "TEXT", requires = "open")]
     pub idea: Option<String>,
+    /// Start in YOLO mode: no price screens this session; the daily cap still applies.
+    /// Beats SET_YOLO; never written to .env.
+    #[arg(short = 'y', long)]
+    pub yolo: bool,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
