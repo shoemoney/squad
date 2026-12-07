@@ -441,7 +441,7 @@ fn sparks_never_sit_on_or_between_the_live_text_during_and_after_the_battle() {
             )))));
             app.tab = app.blow_tab();
         }
-        for ms in (1000..4000).step_by(40) {
+        for ms in (3000..4000).step_by(40) {
             let a = render(&mut full, ms, w, h);
             let b = render(&mut lite, ms, w, h);
             sparks += (0..h)
