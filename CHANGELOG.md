@@ -6,6 +6,20 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Plan My Idea: Round 7
+
+- **"Squad assembled" summary**: when every writer settles the main view switches to a short summary (each writer with a check or cross, words and cost, the combine price hint, the Next step). It shows before any combine starts and through YOLO's brief auto-advance; Tab still reads any draft. The "SQUAD ASSEMBLED" card and sweep play in its blank space.
+- **Battle focus**: while attackers strike, the Battle panel takes about three fifths of the live area and the transcript is dimmed; both return to normal when the battle ends.
+- **Bigger milestone cues**: the top-border callout is now a solid chip, "WRITER IN" and "COMBINING" title cards join "SQUAD ASSEMBLED" and "V2 READY", and a title card grows to three rows where the rows around it are blank. Still only blank cells.
+- **Reopened plans**: "Spent on this plan earlier $X · this session $Y", and the top border says "nothing called yet this session" until money is spent.
+- **Fallback screen**: a short option label ("Keep waiting for the fallback, X (recommended)"), one plain line on why a different model helps, and the money detail on its own wrapped lines under the list.
+- **Narrow writer header** drops the model name and shortens progress before the elapsed time is cut.
+- **"Thinking" labels** are bold in the chrome colour instead of dim.
+- **Idea form and saved picker** show a labelled option list (Enter recommended, Esc back to the menu).
+- **Footer matches the Next list**: no `a Agent prompt` line (the coding agent is a Next option wherever `a` works), `n New idea` only where the list offers it, and one word for leaving: Quit.
+- **The SQUAD logo is never rainbow**: the entrance sweep ended in a rainbow wash, so a screen captured in the first second looked different; it now settles to the chrome blue.
+- A combine-ready list also offers "Retry <writer> first" when a writer failed.
+
 ### Plan My Idea: Round 6
 
 - **Milestones got real effects** (1.5 to 3 s each, only in blank cells with two cells of margin from any text; `SQUAD_FX=lite`/`off`, mono and reduced motion keep static cues):

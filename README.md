@@ -24,7 +24,7 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 | Esc | Go back (or cancel a price) |
 | c | While Blow it up runs: give the auto-camera back (Tab, arrows or Enter take it over) |
 | f, v, u | On the Blow it up tab: findings, v2, the original Ultimate PRD |
-| a | Agent prompt: copy, save or open a ready-to-paste build prompt for the Ultimate PRD or v2 (Combine and Blow it up tabs, and their readers) |
+| a | Agent prompt: copy, save or open a ready-to-paste build prompt for the Ultimate PRD or v2 (also the "Build it with your coding agent" step of the Next list; not repeated in the footer) |
 | p | Show or hide the prompt Squad sent (folded to one line by default) |
 | r | Retry a failed member (price first) |
 | n | New idea (when nothing is running) |

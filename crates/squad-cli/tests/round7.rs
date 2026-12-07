@@ -342,15 +342,25 @@ fn item8_the_populated_saved_picker_lists_open_and_the_way_out() {
     for name in ["bee-game", "tax-tool"] {
         let dir = tmp.path().join("squad-prds").join(name);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(format!("{name}-gemini.prd.md")), "# plan\n\nbody\n").unwrap();
+        std::fs::write(
+            dir.join(format!("{name}-gemini.prd.md")),
+            "# plan\n\nbody\n",
+        )
+        .unwrap();
         std::fs::write(dir.join("idea.txt"), format!("Idea for {name}\n")).unwrap();
     }
     let (mut app, _rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
     app.update(key(KeyCode::Char('4')));
     let text = screen(&mut app, 160, 45);
-    assert!(text.contains("bee-game") && text.contains("tax-tool"), "{text}");
-    assert!(text.contains("Open the highlighted one (recommended)"), "{text}");
+    assert!(
+        text.contains("bee-game") && text.contains("tax-tool"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Open the highlighted one (recommended)"),
+        "{text}"
+    );
     assert!(text.contains("Back to the menu"), "{text}");
     for row in screen(&mut app, 80, 24).lines() {
         assert_eq!(row.chars().count(), 80, "{row}");
