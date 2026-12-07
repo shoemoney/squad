@@ -967,7 +967,7 @@ mod tests {
         for want in [
             "Tabs it is.",
             "Spaces it is.",
-            "Winner: Debater A (GPT)",
+            "Winner: Debater A (GPT Sol)",
             "A 8, B 6",
             "REASON: ok",
         ] {

@@ -57,14 +57,14 @@ fn after<'a>(raw: &'a str, marker: &str) -> Option<&'a str> {
 pub fn summarize(raw: &str) -> Option<String> {
     let status = last_status(raw);
     let retry =
-        raw.contains("retrying in") || raw.contains("attempts failed") || status.is_some();
+        raw.contains(": retrying in") || raw.contains("attempts failed") || status.is_some();
     if !retry {
         return None;
     }
     let mut line = cause(status);
     if let Some(rest) = after(raw, "attempt ") {
         let n: String = rest.chars().take_while(char::is_ascii_digit).collect();
-        if raw.contains("retrying in") && !n.is_empty() {
+        if raw.contains(": retrying in") && !n.is_empty() {
             line.push_str(&format!(". Retrying {n} of 3"));
             if let Some(next) =
                 after(raw, "falls back to ").or_else(|| after(raw, "next fallback "))

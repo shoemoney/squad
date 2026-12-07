@@ -197,7 +197,7 @@ async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
     rig.press(KeyCode::Enter);
     rig.phase_is(Phase::Ruling).await;
 
-    // Six turns then the judge; the opener alternates by round; every call is low effort.
+    // Six turns then the judge; A always opens; every call is low effort.
     let a = MODEL_A.to_owned();
     let b = MODEL_B.to_owned();
     assert_eq!(
@@ -205,8 +205,8 @@ async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
         vec![
             a.clone(),
             b.clone(),
-            b.clone(),
             a.clone(),
+            b.clone(),
             a.clone(),
             b.clone(),
             JUDGE.to_owned()
@@ -248,7 +248,7 @@ async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
     for want in [
         "Debater B wins",
         "Debater A was GPT",
-        "Debater B was Gemini",
+        "Debater B was Gemini Neon",
         "Strongest argument",
     ] {
         assert!(text.contains(want), "{want}\n{text}");
@@ -272,7 +272,7 @@ async fn a_full_three_round_debate_is_priced_run_judged_and_saved() {
     for want in [
         "Tabs are accessible and flexible.",
         "Spaces look identical everywhere.",
-        "Winner: Debater B (Gemini)",
+        "Winner: Debater B (Gemini Neon)",
         "WINNER: B",
         "## Round 3",
     ] {

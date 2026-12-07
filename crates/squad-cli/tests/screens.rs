@@ -1215,17 +1215,19 @@ fn runs_dir(runs: &[(&str, &[&str])]) -> tempfile::TempDir {
 }
 
 #[test]
-fn the_start_menu_shows_four_options_with_the_recommended_one_marked() {
+fn the_start_menu_shows_five_options_with_the_recommended_one_marked() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         assert_eq!(app.screen, Screen::Menu);
         let text = screen(&mut app, w, h);
         for want in [
             "Plan My Idea (recommended)",
-            "Model Debate",
+            "Start Debate",
+            "Custom debate",
             "Open a saved plan",
             "Quit",
             "Esc",
+            "1-5",
         ] {
             assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
         }
@@ -1244,11 +1246,16 @@ fn menu_keys_choose_and_esc_quits() {
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('2')));
     assert_eq!(app.screen, Screen::Debate);
+    assert!(app.debate().unwrap().quick, "2 is Start Debate");
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('3')));
-    assert_eq!(app.screen, Screen::Saved);
+    assert_eq!(app.screen, Screen::Debate);
+    assert!(!app.debate().unwrap().quick, "3 is Custom debate");
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('4')));
+    assert_eq!(app.screen, Screen::Saved);
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Char('5')));
     assert!(app.quit);
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Esc));
@@ -1276,7 +1283,7 @@ fn the_picker_lists_runs_newest_first_and_filters_by_typing() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         app.set_base(tmp.path().to_path_buf());
-        app.update(key(KeyCode::Char('3')));
+        app.update(key(KeyCode::Char('4')));
         let text = screen(&mut app, w, h);
         assert!(
             text.contains("bee-game") && text.contains("tax-tool"),
@@ -1301,7 +1308,7 @@ fn the_picker_lists_runs_newest_first_and_filters_by_typing() {
             "{text}"
         );
         type_text(&mut app, "zzz");
-        assert!(screen(&mut app, w, h).contains("No saved plan matches"));
+        assert!(screen(&mut app, w, h).contains("No saved plan or debate matches"));
     }
 }
 
@@ -1310,10 +1317,10 @@ fn opening_a_run_uses_its_saved_idea_and_esc_goes_back() {
     let tmp = runs_dir(&[("bee-game", &["gemini.prd.md", "opus.prd.md"])]);
     let (mut app, mut rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('4')));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Menu);
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('4')));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Results);
     assert_eq!(app.submitted, "Idea for bee-game");
@@ -1326,9 +1333,9 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         app.set_base(tmp.path().to_path_buf());
-        app.update(key(KeyCode::Char('3')));
+        app.update(key(KeyCode::Char('4')));
         let text = screen(&mut app, w, h);
-        assert!(text.contains("No saved plans yet"), "{text}");
+        assert!(text.contains("No saved plans or debates yet"), "{text}");
         assert!(
             text.contains("Plan My Idea (recommended)") && text.contains("Back"),
             "{text}"
@@ -1336,11 +1343,11 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     }
     let (mut app, _rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('4')));
     app.update(key(KeyCode::Down));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Menu);
-    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('4')));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Idea);
 }
@@ -2735,5 +2742,5 @@ fn the_picker_and_menu_size_emoji_labels_by_columns() {
     for line in text.lines() {
         assert!(!line.contains("\u{fe0f}"));
     }
-    assert!(text.contains("Model Debate"));
+    assert!(text.contains("Start Debate") && text.contains("Custom debate"));
 }

@@ -54,7 +54,7 @@ fn debate_app(level: FxLevel) -> (App, UnboundedReceiver<Cmd>) {
         model: MODEL_A.into(),
     }];
     let mut app = App::new(look(level), members, tx);
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('3')));
     assert_eq!(app.screen, Screen::Debate);
     (app, rx)
 }
@@ -351,7 +351,7 @@ fn the_question_is_priced_then_approved_and_yolo_skips_the_screen() {
     let (tx, mut rx) = unbounded_channel();
     let mut app = App::new(look(FxLevel::Off), vec![], tx);
     app.set_yolo(true, None, 150.0);
-    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('3')));
     let _ = rx.try_recv();
     to_prompt(&mut app);
     type_text(&mut app, "Tabs or spaces?");
@@ -384,8 +384,8 @@ fn the_live_debate_shows_both_sides_wide_and_one_side_narrow() {
     let wide = text(&mut app, 160, 45);
     for want in [
         "Round 1 of 3",
-        "A · GPT · Tabs",
-        "B · Gemini · spaces",
+        "A · GPT Sol · Tabs",
+        "B · Gemini Neon · spaces",
         "Tabs are accessible to everyone.",
         "Spaces never drift.",
         "fires back",
@@ -431,14 +431,14 @@ fn the_round_counter_and_battle_cues_follow_the_debate() {
     to_live(&mut app);
     ev(&mut app, DebateEv::Turn(0, TurnEv::Running));
     let t = text(&mut app, 100, 30);
-    assert!(t.contains("GPT opens round 1"), "{t}");
+    assert!(t.contains("GPT Sol opens round 1"), "{t}");
     turn(&mut app, 0, "one");
     turn(&mut app, 1, "two");
     assert!(text(&mut app, 100, 30).contains("Round 1 over!"));
     ev(&mut app, DebateEv::Turn(2, TurnEv::Running));
     let t = text(&mut app, 100, 30);
     assert!(
-        t.contains("Round 2 of 3") && t.contains("Gemini opens round 2"),
+        t.contains("Round 2 of 3") && t.contains("GPT Sol opens round 2"),
         "{t}"
     );
 }
@@ -521,7 +521,7 @@ fn the_verdict_reveals_the_winner_then_who_they_were_then_the_end_options() {
     app.set_clock(Duration::from_millis(13_100));
     for (w, h) in SIZES {
         let t = text(&mut app, w, h);
-        for want in ["Debater A was GPT", "Debater B was Gemini", "Total"] {
+        for want in ["Debater A was GPT Sol", "Debater B was Gemini Neon", "Total"] {
             assert!(t.contains(want), "{w}x{h} {want}\n{t}");
         }
     }
@@ -574,7 +574,7 @@ fn the_end_screen_has_the_four_options_with_summarize_recommended() {
         assert_eq!(phase(&app), Phase::End);
         let t = text(&mut app, w, h);
         for want in [
-            "Debater A (GPT) won",
+            "Debater A (GPT Sol) won",
             "Start Fresh",
             "Save Log",
             "▸ 3",
@@ -761,4 +761,486 @@ fn a_failure_overlay_goes_away_when_the_judge_starts() {
             .is_none(),
         "a stale failure panel must not stay up over the judge"
     );
+}
+
+// ---- Start Debate, the question box, saved debates, YOLO, the end screen ----
+
+fn ctrl(c: char) -> Msg {
+    Msg::Key(KeyEvent {
+        code: KeyCode::Char(c),
+        modifiers: KeyModifiers::CONTROL,
+        kind: KeyEventKind::Press,
+        state: KeyEventState::NONE,
+    })
+}
+
+fn shift_y() -> Msg {
+    Msg::Key(KeyEvent {
+        code: KeyCode::Char('Y'),
+        modifiers: KeyModifiers::SHIFT,
+        kind: KeyEventKind::Press,
+        state: KeyEventState::NONE,
+    })
+}
+
+/// The app on the menu with a private working folder, so no real `.env` or saved debate leaks in.
+fn quick_app(base: &std::path::Path) -> (App, UnboundedReceiver<Cmd>) {
+    let (tx, rx) = unbounded_channel();
+    let mut app = App::new(look(FxLevel::Off), vec![], tx);
+    app.set_base(base.to_path_buf());
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Debate);
+    (app, rx)
+}
+
+fn no_glitches(t: &str, ctx: &str) {
+    assert!(!t.contains('\u{fe0f}'), "{ctx}: FE0F\n{t}");
+    assert!(!t.contains('—'), "{ctx}: em dash\n{t}");
+}
+
+#[test]
+fn start_debate_opens_the_question_box_with_the_defaults_at_both_sizes() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        assert_eq!(phase(&app), Phase::Loading);
+        ev(&mut app, catalog());
+        assert_eq!(phase(&app), Phase::Prompt);
+        let t = text(&mut app, w, h);
+        for want in [
+            "What should they debate?",
+            "GPT Sol vs Gemini Neon",
+            "judged by Opus",
+            "3 rounds",
+            "all on low reasoning",
+            "Start the debate (recommended)",
+            "Ctrl+O",
+            "Change models or rounds",
+            "Back to the start menu",
+        ] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+        // The faded rotating example is still there while the box is empty.
+        let hint = app.debate().unwrap().hint();
+        assert!(t.contains(&hint[..hint.len().min(20)]), "{w}x{h} hint\n{t}");
+        no_glitches(&t, "question box");
+        assert_eq!(
+            app.debate().unwrap().picks,
+            [MODEL_A.to_owned(), MODEL_B.to_owned(), JUDGE.to_owned()]
+        );
+    }
+}
+
+#[test]
+fn the_env_file_overrides_the_defaults() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        tmp.path().join(".env"),
+        "SQUAD_DEBATE_ROUNDS=5\nSQUAD_DEBATE_MODEL_A=~x-ai/grok-latest\n",
+    )
+    .unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    let t = text(&mut app, 160, 45);
+    assert!(t.contains("Grok vs Gemini Neon") && t.contains("5 rounds"), "{t}");
+}
+
+#[test]
+fn change_models_is_prefilled_and_returns_to_the_box_with_the_question_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        ev(&mut app, catalog());
+        type_text(&mut app, "Tabs or spaces?");
+        app.update(ctrl('o'));
+        assert_eq!(phase(&app), Phase::Pick(0));
+        let t = text(&mut app, w, h);
+        assert!(t.contains("▸ GPT Sol (recommended)"), "prefilled\n{t}");
+        // Pick Grok as model 1, keep the rest, rounds 3.
+        type_text(&mut app, "grok");
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Pick(1));
+        app.update(key(KeyCode::Enter));
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Rounds);
+        app.update(key(KeyCode::Down));
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Prompt);
+        let t = text(&mut app, w, h);
+        assert!(
+            t.contains("Tabs or spaces?")
+                && t.contains("Grok vs Gemini Neon")
+                && t.contains("4 rounds"),
+            "{w}x{h}\n{t}"
+        );
+        // Esc on the first pick goes back to the box, not the menu.
+        app.update(ctrl('o'));
+        app.update(key(KeyCode::Esc));
+        assert_eq!(phase(&app), Phase::Prompt);
+        assert_eq!(app.screen, Screen::Debate);
+    }
+}
+
+#[test]
+fn a_default_missing_from_the_catalog_never_dead_ends() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        // Gemini Neon is not listed.
+        ev(
+            &mut app,
+            DebateEv::Catalog(vec![
+                row(MODEL_A, 2.5, 10.0),
+                row(JUDGE, 5.0, 25.0),
+                row("~google/gemini-flash-latest", 0.3, 2.0),
+            ]),
+        );
+        assert_eq!(phase(&app), Phase::Prompt);
+        type_text(&mut app, "Tabs or spaces?");
+        let t = text(&mut app, w, h);
+        for want in [
+            "Model 2 (Gemini Neon) is not on OpenRouter right now",
+            "Pick a replacement model (recommended)",
+            "Change models or rounds",
+        ] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+        no_glitches(&t, "missing default");
+        // Enter does not start a debate; it opens the replacement picker on model 2.
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Pick(1));
+        let t = text(&mut app, w, h);
+        assert!(t.contains("not on OpenRouter right now. Pick a replacement"), "{t}");
+        app.update(key(KeyCode::Enter)); // Gemini Flash
+        app.update(key(KeyCode::Enter)); // judge
+        app.update(key(KeyCode::Enter)); // rounds
+        assert_eq!(phase(&app), Phase::Prompt);
+        let t = text(&mut app, w, h);
+        assert!(
+            t.contains("Gemini Flash") && !t.contains("is not on OpenRouter"),
+            "{t}"
+        );
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Pricing { summary: false });
+    }
+}
+
+#[test]
+fn the_picker_filter_only_says_recommended_first_when_it_is_visible() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    app.update(ctrl('o'));
+    assert!(text(&mut app, 100, 30).contains("recommended model is first"));
+    type_text(&mut app, "grok");
+    let t = text(&mut app, 100, 30);
+    assert!(!t.contains("recommended model is first"), "{t}");
+}
+
+fn saved_debate(base: &std::path::Path, name: &str, summary: bool) -> std::path::PathBuf {
+    let dir = base.join("squad-debates").join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    let q = "Tabs or spaces?";
+    let turns: Vec<rules::Turn> = (0..6)
+        .map(|i| rules::Turn {
+            round: rules::round_of(i),
+            side: rules::speaker(i),
+            text: format!("Argument number {i}."),
+        })
+        .collect();
+    let md = rules::log_markdown(
+        q,
+        [MODEL_A, MODEL_B],
+        &rules::positions(q),
+        JUDGE,
+        3,
+        &turns,
+        Some(&rules::parse_verdict(VERDICT)),
+    );
+    std::fs::write(dir.join(format!("{name}-debate-log.md")), md).unwrap();
+    if summary {
+        std::fs::write(
+            dir.join(format!("{name}-debate-summary.md")),
+            "# Debate summary\n\nThe short version.\n",
+        )
+        .unwrap();
+    }
+    dir
+}
+
+#[test]
+fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = saved_debate(tmp.path(), "tabs-or-spaces", false);
+    for (w, h) in SIZES {
+        let (tx, mut rx) = unbounded_channel();
+        let mut app = App::new(look(FxLevel::Off), vec![], tx);
+        app.set_base(tmp.path().to_path_buf());
+        app.update(key(KeyCode::Char('4')));
+        assert_eq!(app.screen, Screen::Saved);
+        let t = text(&mut app, w, h);
+        assert!(t.contains("🥊 tabs-or-spaces") && t.contains("debate"), "{t}");
+        no_glitches(&t, "picker");
+        app.update(key(KeyCode::Enter));
+        assert_eq!(app.screen, Screen::Debate);
+        assert_eq!(phase(&app), Phase::Saved);
+        let t = text(&mut app, w, h);
+        for want in [
+            "📜 Log",
+            "no summary yet",
+            "Argument number 0.",
+            "Summarize and save (recommended)",
+            "Start a new debate on the same question",
+            "Back",
+        ] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+        no_glitches(&t, "saved reader");
+        // Summarize is priced first.
+        app.update(key(KeyCode::Enter));
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(Cmd::Debate(DebateCmd::PrepareSummary(job, _))) if job.transcript.len() == 6 && job.rounds == 3
+        ));
+        assert_eq!(phase(&app), Phase::Pricing { summary: true });
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        assert_eq!(phase(&app), Phase::Consent { summary: true });
+        assert!(text(&mut app, w, h).contains("Before the summary is spent"));
+        // Esc cancels back to the reader.
+        app.update(key(KeyCode::Esc));
+        assert_eq!(phase(&app), Phase::Saved);
+        // Approve for real, then the summary lands beside the log.
+        app.update(key(KeyCode::Enter));
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        app.update(key(KeyCode::Enter));
+        assert_eq!(phase(&app), Phase::Summarizing);
+        let log_before = std::fs::read_to_string(dir.join("tabs-or-spaces-debate-log.md")).unwrap();
+        ev(&mut app, DebateEv::Summary(done("# Summary\n\nWhat was argued.", JUDGE)));
+        assert_eq!(phase(&app), Phase::Saved);
+        let summary = dir.join("tabs-or-spaces-debate-summary.md");
+        assert!(std::fs::read_to_string(&summary).unwrap().contains("What was argued."));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("tabs-or-spaces-debate-log.md")).unwrap(),
+            log_before,
+            "the log is not rewritten"
+        );
+        let t = text(&mut app, w, h);
+        assert!(
+            t.contains("Saved the summary") && t.contains("What was argued."),
+            "{w}x{h}\n{t}"
+        );
+        assert!(!t.contains("Summarize and save"), "{t}");
+        assert!(
+            t.contains("Start a new debate on the same question (recommended)"),
+            "{t}"
+        );
+        // Tab flips between the summary and the log.
+        app.update(key(KeyCode::Tab));
+        assert!(text(&mut app, w, h).contains("Argument number 0."));
+        // Esc goes back to the list.
+        app.update(key(KeyCode::Esc));
+        assert_eq!(app.screen, Screen::Saved);
+        std::fs::remove_file(summary).unwrap();
+    }
+}
+
+#[test]
+fn a_saved_debate_can_start_again_on_the_same_question() {
+    let tmp = tempfile::tempdir().unwrap();
+    saved_debate(tmp.path(), "tabs-or-spaces", true);
+    let (mut app, _rx) = quick_app(tmp.path());
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Char('4')));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::Saved);
+    let t = text(&mut app, 80, 24);
+    assert!(t.contains("📝 Summary") && !t.contains("no summary yet"), "{t}");
+    app.update(key(KeyCode::Char('1')));
+    assert_eq!(phase(&app), Phase::Loading);
+    ev(&mut app, catalog());
+    let t = text(&mut app, 160, 45);
+    assert!(t.contains("Tabs or spaces?") && t.contains("GPT Sol vs Gemini Neon"), "{t}");
+}
+
+#[test]
+fn yolo_flips_on_every_debate_screen_and_shows_in_the_header() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    ev(&mut app, catalog());
+    assert!(!text(&mut app, 100, 30).contains("YOLO on"));
+    // On the question box a capital Y is text; Ctrl+Y and Tab flip it.
+    app.update(shift_y());
+    assert!(!app.debate().unwrap().yolo);
+    assert_eq!(app.debate().unwrap().prompt, "Y");
+    app.update(key(KeyCode::Backspace));
+    app.update(ctrl('y'));
+    assert!(app.debate().unwrap().yolo);
+    assert!(text(&mut app, 100, 30).contains("YOLO on"));
+    app.update(key(KeyCode::Tab));
+    assert!(!app.debate().unwrap().yolo);
+    // Shift+Y on a price screen: off means the next price is shown.
+    app.update(ctrl('y'));
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+    assert_eq!(phase(&app), Phase::Live, "YOLO approved its own price screen");
+    for (w, h) in SIZES {
+        assert!(text(&mut app, w, h).contains("YOLO on"));
+    }
+    app.update(shift_y());
+    assert!(!app.debate().unwrap().yolo);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::End);
+    assert!(!text(&mut app, 100, 30).contains("YOLO on"));
+    // YOLO is off, so the summary shows its price.
+    app.update(key(KeyCode::Char('3')));
+    ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+    assert_eq!(phase(&app), Phase::Consent { summary: true });
+}
+
+#[test]
+fn the_end_screen_marks_what_is_saved_and_moves_the_recommendation() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        ev(&mut app, catalog());
+        type_text(&mut app, "Tabs or spaces?");
+        app.update(key(KeyCode::Enter));
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        app.update(key(KeyCode::Enter));
+        for i in 0..6 {
+            turn(&mut app, i, &format!("argument {i}"));
+        }
+        ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+        ev(&mut app, DebateEv::Finished);
+        app.update(key(KeyCode::Enter));
+        let t = text(&mut app, w, h);
+        for want in ["Start Fresh", "Save Log", "Summarize and Save Log (recommended)", "Exit", "r Read the ruling"] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+        assert!(t.contains("▸ 3"), "{t}");
+        // Save Log: the path is absolute, Save Log is ticked, Summarize stays recommended.
+        app.update(key(KeyCode::Char('2')));
+        let t = text(&mut app, w, h);
+        assert!(t.contains("Save Log ✓ saved"), "{t}");
+        assert!(t.contains("Summarize and Save Log (recommended)"), "{t}");
+        let root = tmp.path().to_str().unwrap();
+        let folder = app.debate().unwrap().saved[0].clone();
+        assert!(folder.is_absolute() && folder.starts_with(root), "{folder:?}");
+        // Summarize reuses the same folder and does not copy the log.
+        app.update(key(KeyCode::Char('3')));
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        app.update(key(KeyCode::Enter));
+        ev(
+            &mut app,
+            DebateEv::Summary(TurnEv::Done {
+                text: "# Summary\n\nBody.".into(),
+                model: JUDGE.into(),
+                cost: Cost { micros: 5000, unknown: false },
+                warning: None,
+            }),
+        );
+        assert_eq!(phase(&app), Phase::End);
+        let t = text(&mut app, w, h);
+        assert!(t.contains("Summarize and Save Log ✓ saved"), "{t}");
+        assert!(!t.contains("Summarize and Save Log (recommended)"), "{t}");
+        assert!(t.contains("Start Fresh (recommended)") && t.contains("▸ 1"), "{t}");
+        assert!(t.contains("Debate $") && t.contains("Summary $") && t.contains("Total $"), "{t}");
+        no_glitches(&t, "end screen");
+        let dir = folder.parent().unwrap().to_path_buf();
+        let files: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|f| f.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(files.len(), 2, "{files:?}");
+        std::fs::remove_dir_all(dir).unwrap();
+        // Start Fresh goes back to the start menu.
+        app.update(key(KeyCode::Char('1')));
+        assert_eq!(app.screen, Screen::Menu);
+    }
+}
+
+#[test]
+fn reasoning_is_folded_in_the_live_panes_and_t_shows_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        ev(&mut app, catalog());
+        type_text(&mut app, "Tabs or spaces?");
+        app.update(key(KeyCode::Enter));
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        app.update(key(KeyCode::Enter));
+        ev(&mut app, DebateEv::Turn(0, TurnEv::Running));
+        ev(
+            &mut app,
+            DebateEv::Turn(
+                0,
+                TurnEv::Prompt {
+                    label: "Round 1".into(),
+                    model: MODEL_A.into(),
+                    system: None,
+                    user: "x".into(),
+                },
+            ),
+        );
+        ev(&mut app, DebateEv::Turn(0, TurnEv::Think("I am now solidifying my plan".into())));
+        let t = text(&mut app, w, h);
+        assert!(t.contains("💭 thinking…") && !t.contains("solidifying"), "{w}x{h}\n{t}");
+        app.update(key(KeyCode::Char('t')));
+        assert!(text(&mut app, w, h).contains("solidifying"));
+    }
+}
+
+#[test]
+fn the_judges_wait_screen_shows_what_it_is_weighing() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (w, h) in SIZES {
+        let (mut app, _rx) = quick_app(tmp.path());
+        ev(&mut app, catalog());
+        type_text(&mut app, "Tabs or spaces?");
+        app.update(key(KeyCode::Enter));
+        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        app.update(key(KeyCode::Enter));
+        for i in 0..6 {
+            turn(&mut app, i, &format!("argument {i}"));
+        }
+        ev(&mut app, DebateEv::Judge(TurnEv::Running));
+        let t = text(&mut app, w, h);
+        for want in [
+            "The judge is weighing the whole debate",
+            "Question",
+            "Debater A defended",
+            "3 turns from A, 3 from B, over 3 rounds",
+            "only Debater A and Debater B",
+        ] {
+            assert!(t.contains(want), "{w}x{h} {want}\n{t}");
+        }
+        assert!(!t.contains("GPT Sol is") && !t.contains("waiting for the first words"), "{t}");
+        no_glitches(&t, "judge wait");
+    }
+}
+
+#[test]
+fn no_debate_screen_draws_an_em_dash_or_fe0f() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut app, _rx) = quick_app(tmp.path());
+    for (w, h) in SIZES {
+        no_glitches(&text(&mut app, w, h), "loading");
+    }
+    ev(&mut app, catalog());
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    for (w, h) in SIZES {
+        no_glitches(&text(&mut app, w, h), "pricing");
+    }
+    ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+    for (w, h) in SIZES {
+        no_glitches(&text(&mut app, w, h), "consent");
+    }
 }
