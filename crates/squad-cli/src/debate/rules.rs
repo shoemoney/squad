@@ -559,10 +559,10 @@ impl Defaults {
 
     /// The process environment, with the env file Squad reads behind it (`./.env`, else the
     /// config directory's `.env`).
-    pub fn from_env(base: &std::path::Path) -> Self {
+    pub fn from_env(base: &std::path::Path, env_file: Option<&std::path::Path>) -> Self {
         let env = crate::config::process_env();
         let options = crate::config::LoadOptions {
-            env_file: None,
+            env_file: env_file.map(std::path::Path::to_path_buf),
             working_dir: base.to_owned(),
         };
         let selected = crate::config::select_file(&options, &env).ok().flatten();
@@ -1217,6 +1217,19 @@ mod tests {
         // Only assert when the process has no override of its own.
         if std::env::var("SQUAD_DEBATE_ROUNDS").is_err() {
             assert_eq!(from_file.rounds, 3);
+        }
+    }
+
+    #[test]
+    fn from_env_honours_the_env_file_argument() {
+        let dir = std::env::temp_dir().join(format!("squad-envg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("picked.env");
+        std::fs::write(&file, "SQUAD_DEBATE_ROUNDS=3\n").unwrap();
+        let d = Defaults::from_env(&dir, Some(&file));
+        std::fs::remove_dir_all(&dir).unwrap();
+        if std::env::var("SQUAD_DEBATE_ROUNDS").is_err() {
+            assert_eq!(d.rounds, 3);
         }
     }
 

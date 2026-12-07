@@ -481,6 +481,8 @@ pub struct App {
     menu: start::Menu,
     picker: start::Picker,
     base: PathBuf,
+    /// The `--env-file` the run was started with, so debate defaults read the same file.
+    env_file: Option<PathBuf>,
     debate: Option<Debate>,
     /// How this run is made: from an idea, a code review, or a new feature on a repository.
     pub mode: Mode,
@@ -507,6 +509,7 @@ impl App {
             menu: start::Menu::default(),
             picker: start::Picker::default(),
             base: PathBuf::from("."),
+            env_file: None,
             idea: String::new(),
             cursor: 0,
             submitted: String::new(),
@@ -2774,9 +2777,14 @@ impl App {
         self.base = base;
     }
 
+    /// The `--env-file` named on the command line, if any.
+    pub fn set_env_file(&mut self, file: Option<PathBuf>) {
+        self.env_file = file;
+    }
+
     /// Opens the debate screens: the quick path (defaults, then the question box) or the pickers.
     fn open_debate(&mut self, quick: bool, question: Option<&str>) {
-        let defaults = debate::rules::Defaults::from_env(&self.base);
+        let defaults = debate::rules::Defaults::from_env(&self.base, self.env_file.as_deref());
         let mut debate = Debate::open(
             self.cmd.clone(),
             self.base.clone(),
@@ -2806,7 +2814,7 @@ impl App {
             start::Act::QuickDebate => self.open_debate(true, None),
             start::Act::Debate => self.open_debate(false, None),
             start::Act::OpenDebate(dir) => {
-                let defaults = debate::rules::Defaults::from_env(&self.base);
+                let defaults = debate::rules::Defaults::from_env(&self.base, self.env_file.as_deref());
                 match Debate::open_saved(
                     self.cmd.clone(),
                     self.base.clone(),

@@ -22,6 +22,8 @@ pub const DEFAULT_BASE_URL: &str = "https://openrouter.ai/api/v1/";
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
 pub const MAX_MEMBERS: usize = 12;
 
+const MIN_REDACT_LEN: usize = 8;
+
 /// The key never prints: Debug and Display are redacted.
 #[derive(Clone)]
 pub struct ApiKey(String);
@@ -34,7 +36,8 @@ impl ApiKey {
     }
     /// Remove the key from text that may echo it.
     pub fn redact(&self, text: &str) -> String {
-        if self.0.is_empty() {
+        // A 1-3 character "key" would blank ordinary words; real keys are long.
+        if self.0.len() < MIN_REDACT_LEN {
             return text.to_owned();
         }
         text.replace(&self.0, "[redacted key]")
@@ -664,9 +667,13 @@ mod tests {
     }
 
     #[test]
-    fn a_short_key_is_still_redacted() {
+    fn a_short_key_does_not_blank_ordinary_words() {
         let key = ApiKey::new("abc".into());
-        assert_eq!(key.redact("my abc key"), "my [redacted key] key");
+        assert_eq!(key.redact("my abc key, abcdef"), "my abc key, abcdef");
+        assert_eq!(
+            ApiKey::new("12345678".into()).redact("is 12345678"),
+            "is [redacted key]"
+        );
         assert_eq!(ApiKey::new(String::new()).redact("same"), "same");
     }
 
