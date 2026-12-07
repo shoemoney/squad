@@ -324,6 +324,14 @@ pub(crate) fn retry_cannot_help(status: Option<u16>) -> bool {
 pub const PROMPT_TOO_BIG: &str = "The prompt was too big for";
 
 /// True when a failure reason says the prompt did not fit the model's window.
+/// How many calls a failure reason reports (`Chain::failed` writes the count of a multi-attempt one).
+pub fn attempts_made(reason: &str) -> usize {
+    reason
+        .split_once(" attempts failed:")
+        .and_then(|(n, _)| n.trim().parse().ok())
+        .unwrap_or(1)
+}
+
 pub fn is_prompt_too_big(reason: &str) -> bool {
     reason.contains(PROMPT_TOO_BIG)
 }
@@ -457,7 +465,7 @@ pub(crate) struct Shared {
     unusable: Mutex<Option<String>>,
     /// Models whose provider refused a prompt as too big for the window. Whatever Squad's
     /// estimate said, they never count as fitting again, so the fit screen offers a way out.
-    overflowed: Mutex<Vec<String>>,
+    overflowed: Mutex<std::collections::HashMap<String, u64>>,
 }
 
 /// Start the engine task. `cwd` is where `squad-prds/` is created.
@@ -492,7 +500,7 @@ pub fn spawn_tuned(
         proposed: Mutex::new(Vec::new()),
         warm: Mutex::new(Default::default()),
         unusable: Mutex::new(None),
-        overflowed: Mutex::new(Vec::new()),
+        overflowed: Mutex::new(std::collections::HashMap::new()),
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -724,7 +732,15 @@ pub fn spawn_tuned(
                                     retry = Some(prepared);
                                     let _ = shared.tx.send(Ev::Quote { kind, quote, skipped: vec![] });
                                 }
-                                Err(message) => {
+                                Err(QuoteErr::Msg(message)) => {
+                                    let _ = shared.tx.send(Ev::Failed { kind, message });
+                                }
+                                Err(QuoteErr::Fit(report)) => {
+                                    let message = format!(
+                                        "{} cannot hold this code and the answer (about {} tokens needed), so nothing was sent. Price the members again to pick a model that fits.",
+                                        report.too_small.first().map_or("That model", |r| r.model.as_str()),
+                                        report.needed
+                                    );
                                     let _ = shared.tx.send(Ev::Failed { kind, message });
                                 }
                             }
@@ -771,6 +787,9 @@ impl Shared {
         }
         if let Ok(mut u) = self.unusable.lock() {
             *u = None;
+        }
+        if let Ok(mut o) = self.overflowed.lock() {
+            o.clear();
         }
     }
     fn unusable_reason(&self) -> Option<String> {
@@ -958,10 +977,13 @@ impl Shared {
         }
     }
 
+    /// True when `model` refused a pack at least as big as the current one. A smaller pack
+    /// (after trimming) gets a fresh chance.
     pub(crate) fn overflowed(&self, model: &str) -> bool {
+        let now = self.pack_window(model);
         self.overflowed
             .lock()
-            .is_ok_and(|o| o.iter().any(|m| m == model))
+            .is_ok_and(|o| o.get(model).is_some_and(|at| now >= *at))
     }
 
     pub(crate) fn ctx(&self) -> Option<Arc<CodeCtx>> {
@@ -1094,7 +1116,11 @@ impl Shared {
                     .values()
                     .filter(|i| !i.is_free() && usable(i))
                     .min_by(|a, b| {
-                        (a.prompt + a.output_rate()).total_cmp(&(b.prompt + b.output_rate()))
+                        let rank = |i: &ModelInfo| {
+                            let r = i.rates_for(self.needed_tokens(&i.id, rest_chars));
+                            r.prompt + r.output_rate()
+                        };
+                        rank(a).total_cmp(&rank(b))
                     })
                     .map(|i| i.id.clone())
             })
@@ -1134,11 +1160,17 @@ impl Shared {
             .map(|r| self.needed_tokens(&r.model, rest_chars))
             .max()
             .unwrap_or_default();
+        let pack_tokens = rows
+            .iter()
+            .map(|r| self.pack_window(&r.model))
+            .max()
+            .filter(|_| ctx.is_some())
+            .unwrap_or_else(|| ctx.as_ref().map_or(0, |c| c.pack.est_tokens));
         FitReport {
             kind,
             too_small: rows,
             needed,
-            pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.est_tokens),
+            pack_tokens,
             swap_to,
             can_trim: kind == Kind::Members,
             has_tests: ctx.as_ref().is_some_and(|c| {
@@ -1160,7 +1192,12 @@ impl Shared {
 
     /// Lines for the price screen about the pack and what caching changes. `calls` are the
     /// models that each read the pack once in the priced step, with the worst case of that call.
-    fn cache_notes(&self, calls: &[(&ModelInfo, Micros)], base: Micros) -> Vec<String> {
+    fn cache_notes(
+        &self,
+        calls: &[(&ModelInfo, Micros)],
+        base: Micros,
+        rest_chars: usize,
+    ) -> Vec<String> {
         let Some(ctx) = self.ctx() else {
             return Vec::new();
         };
@@ -1181,7 +1218,9 @@ impl Shared {
                     .get(&info.id)
                     .is_some_and(|t| t.elapsed() < info.cache_lifetime());
             seen.push(&info.id);
-            let rates = info.rates_for(ctx.pack.tokens);
+            let rates = info.rates_for(
+                money::input_tokens(rest_chars) + self.pack_window(&info.id).max(ctx.pack.tokens),
+            );
             if let (true, Some(read)) = (hot, rates.cache_read_rate()) {
                 saved += ctx.pack.tokens as f64 * (rates.pack_write_rate() - read);
             }
@@ -1322,7 +1361,11 @@ impl Shared {
             true,
         );
         let total = quote.base_total();
-        self.send_notes(self.cache_notes(&readers, quote.lines.iter().map(|l| l.micros).sum()));
+        self.send_notes(self.cache_notes(
+            &readers,
+            quote.lines.iter().map(|l| l.micros).sum(),
+            chars,
+        ));
         Ok((
             quote,
             skipped,
@@ -1397,7 +1440,7 @@ impl Shared {
         index: usize,
         idea: &str,
         started: bool,
-    ) -> Result<(Quote, PendingRetry), String> {
+    ) -> Result<(Quote, PendingRetry), QuoteErr> {
         if !started {
             return Err("There is nothing to retry yet.".into());
         }
@@ -1412,9 +1455,21 @@ impl Shared {
         let system = self.system_for();
         let user = self.member_user(idea);
         let chars = system.chars().count() + user.chars().count();
-        let plan = catalog
-            .priced(&member.model)
-            .and_then(|info| self.plan_member(info, chars))?;
+        let info = catalog.priced(&member.model)?;
+        if !self.fits(info, chars) {
+            let rows = vec![FitRow {
+                who: member.nick.clone(),
+                model: member.model.clone(),
+                context: info.context_length,
+            }];
+            return Err(QuoteErr::Fit(Box::new(self.fit_report(
+                Kind::Members,
+                &catalog,
+                rows,
+                chars,
+            ))));
+        }
+        let plan = self.plan_member(info, chars)?;
         let repair = self.repair_plan(&catalog);
         let mut quote = Quote {
             title: format!("Call {} again", member.nick),
@@ -1709,10 +1764,10 @@ impl Shared {
                 let mut message = self.cfg.api_key.redact(&error.message);
                 let too_big = openrouter::is_context_overflow(&message);
                 if too_big {
-                    if let Ok(mut o) = self.overflowed.lock()
-                        && !o.contains(&step.model)
-                    {
-                        o.push(step.model.clone());
+                    let at = self.pack_window(&step.model);
+                    if let Ok(mut o) = self.overflowed.lock() {
+                        let slot = o.entry(step.model.clone()).or_insert(at);
+                        *slot = (*slot).min(at);
                     }
                     message = format!(
                         "{PROMPT_TOO_BIG} {}'s window. Trying again cannot help. ({})",
@@ -2173,7 +2228,7 @@ impl Shared {
             ))));
         }
         let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
-        self.send_notes(self.cache_notes(&[(info, plan.max_micros)], plan.max_micros));
+        self.send_notes(self.cache_notes(&[(info, plan.max_micros)], plan.max_micros, rest));
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
             lines: vec![QuoteLine {
@@ -2428,7 +2483,7 @@ impl Shared {
             readers.push((leader_info, leader.max_micros));
             let base =
                 attackers.iter().map(|a| a.plan.max_micros).sum::<Micros>() + leader.max_micros;
-            self.send_notes(self.cache_notes(&readers, base));
+            self.send_notes(self.cache_notes(&readers, base, chars.max(leader_chars)));
         }
         quote.lines.push(QuoteLine {
             label: "Squad Leader ruling + v2".into(),

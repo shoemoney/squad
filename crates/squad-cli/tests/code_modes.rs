@@ -928,3 +928,80 @@ async fn a_too_long_prompt_400_is_never_retried_and_leads_to_the_fit_choices() {
     assert_eq!(report.too_small[0].model, LEADER);
     assert_ne!(report.swap_to[0].1, LEADER);
 }
+
+#[tokio::test]
+async fn an_overflow_is_forgotten_when_a_new_pack_replaces_it() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(review_prd(nick)), 0, Some(0.01));
+    }
+    server.answer_when(
+        Some(LEADER),
+        "ONE complete, extremely detailed ultimate code review",
+        Reply::Http(
+            400,
+            json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
+        ),
+        None,
+    );
+    let (_tmp, root) = repo(0, 0);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.writers(6).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    rig.priced(Kind::Combine).await;
+    rig.cmd.send(Cmd::Approve).unwrap();
+    rig.until(|e| matches!(e, Ev::Combine(CombineEv::Failed { .. })))
+        .await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let events = rig.priced(Kind::Combine).await;
+    assert!(events.iter().any(|e| matches!(e, Ev::Fit(_))));
+    // A new code run (the pack was read again) gives the model a fresh chance.
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.cmd.send(Cmd::PrepareCombine).unwrap();
+    let events = rig.priced(Kind::Combine).await;
+    assert!(
+        events.iter().any(|e| matches!(e, Ev::Quote { .. })),
+        "the old overflow no longer blocks the model"
+    );
+}
+
+#[tokio::test]
+async fn pricing_a_retry_runs_the_fit_check_and_sends_nothing() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(review_prd(nick)), 0, Some(0.01));
+    }
+    server.behave(
+        MODELS[0].1,
+        Reply::Http(
+            400,
+            json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
+        ),
+        0,
+        None,
+    );
+    let (_tmp, root) = repo(0, 0);
+    let mut rig = new_rig(&server);
+    rig.cmd.send(Cmd::SubmitCode(review_job(&root))).unwrap();
+    rig.priced(Kind::Members).await;
+    rig.writers(6).await;
+    assert_eq!(server.chat_requests(MODELS[0].1), 1);
+    rig.cmd.send(Cmd::PrepareRetry(0)).unwrap();
+    let events = rig
+        .until(|e| matches!(e, Ev::Quote { .. } | Ev::Failed { .. }))
+        .await;
+    assert!(
+        matches!(events.last(), Some(Ev::Failed { .. })),
+        "no quote for a member that cannot hold the pack"
+    );
+    assert_eq!(
+        server.chat_requests(MODELS[0].1),
+        1,
+        "nothing was sent again"
+    );
+}

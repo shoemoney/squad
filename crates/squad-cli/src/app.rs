@@ -4791,7 +4791,11 @@ impl App {
                     if crate::engine::is_prompt_too_big(reason) {
                         "Too big for that model's window: Enter shows the models that fit, with prices."
                     } else {
-                        "Enter prices a new attempt (it was already tried 3 times)."
+                        if crate::engine::attempts_made(reason) >= 3 {
+                            "Enter prices a new attempt (it was already tried 3 times)."
+                        } else {
+                            "Enter prices a new attempt."
+                        }
                     },
                 ),
             };
@@ -5134,9 +5138,11 @@ impl App {
                     }
                     lines.push(Line::raw(""));
                     lines.push(Line::raw(if crate::engine::is_prompt_too_big(reason) {
-                        "Nothing was retried: the prompt cannot fit. Press Enter to pick a model whose window holds it (recommended, with its price), leave out tests, limit to paths, or stop."
-                    } else {
+                        "Nothing was retried: the prompt cannot fit. Press Enter to pick a model whose window holds it (recommended, with its price), or stop."
+                    } else if crate::engine::attempts_made(reason) >= 3 {
                         "It was already tried 3 times. Press Enter to price a new attempt."
+                    } else {
+                        "Press Enter to price a new attempt."
                     }));
                 }
             }

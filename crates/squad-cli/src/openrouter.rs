@@ -62,6 +62,7 @@ pub struct PriceTier {
     pub cache_write: Option<f64>,
     pub cache_write_1h: Option<f64>,
     pub request: Option<f64>,
+    pub reasoning: Option<f64>,
 }
 
 /// The rates one call is billed at, after choosing the tier for its input size.
@@ -89,8 +90,8 @@ impl Rates {
         let listed = self.cached_input_rate();
         if self.ttl {
             match self.cache_write_1h {
-                Some(w) => listed.max(w),
-                None => listed.max(self.prompt * ANTHROPIC_1H_WRITE_MULTIPLIER),
+                Some(w) if w > 0.0 => listed.max(w),
+                _ => listed.max(self.prompt * ANTHROPIC_1H_WRITE_MULTIPLIER),
             }
         } else {
             listed
@@ -128,9 +129,19 @@ impl ModelInfo {
             r.prompt = t.prompt.unwrap_or(r.prompt);
             r.completion = t.completion.unwrap_or(r.completion);
             r.request = t.request.unwrap_or(r.request);
-            r.cache_read = t.cache_read.or(r.cache_read);
-            r.cache_write = t.cache_write.or(r.cache_write);
-            r.cache_write_1h = t.cache_write_1h.or(r.cache_write_1h);
+            if let Some(x) = t.reasoning {
+                r.reasoning = Some(x);
+            }
+            // A cache field the tier omits scales with the tier's prompt price instead of
+            // keeping the (lower) base value.
+            let scale = if self.prompt > 0.0 && r.prompt > self.prompt {
+                r.prompt / self.prompt
+            } else {
+                1.0
+            };
+            r.cache_read = t.cache_read.or(self.cache_read.map(|v| v * scale));
+            r.cache_write = t.cache_write.or(self.cache_write.map(|v| v * scale));
+            r.cache_write_1h = t.cache_write_1h.or(self.cache_write_1h.map(|v| v * scale));
         }
         r
     }
@@ -192,6 +203,38 @@ fn price(value: Option<&Value>) -> Option<f64> {
     (n.is_finite() && n >= 0.0).then_some(n)
 }
 
+fn tier_threshold(v: Option<&Value>) -> Option<u64> {
+    match v? {
+        Value::Number(n) => n.as_u64().or_else(|| {
+            let f = n.as_f64()?;
+            (f.is_finite() && f >= 0.0).then(|| f.ceil() as u64)
+        }),
+        Value::String(s) => {
+            let f = s.trim().parse::<f64>().ok()?;
+            (f.is_finite() && f >= 0.0).then(|| f.ceil() as u64)
+        }
+        _ => None,
+    }
+}
+
+/// One override entry; `None` when the threshold or any listed price cannot be read.
+fn parse_tier(o: &Value) -> Option<PriceTier> {
+    let field = |k: &str| match o.get(k) {
+        None | Some(Value::Null) => Some(None),
+        v => price(v).map(Some),
+    };
+    Some(PriceTier {
+        min_prompt_tokens: tier_threshold(o.get("min_prompt_tokens"))?,
+        prompt: field("prompt")?,
+        completion: field("completion")?,
+        cache_read: field("input_cache_read")?,
+        cache_write: field("input_cache_write")?,
+        cache_write_1h: field("input_cache_write_1h")?,
+        request: field("request")?,
+        reasoning: field("internal_reasoning")?,
+    })
+}
+
 /// Parse `GET /models`. An entry with a missing or malformed price is left out: unknown is
 /// never treated as free.
 pub fn parse_catalog(listing: &Value) -> Catalog {
@@ -227,23 +270,18 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
         let supports_reasoning = entry["supported_parameters"]
             .as_array()
             .is_some_and(|p| p.iter().any(|v| v == "reasoning"));
-        let mut overrides: Vec<PriceTier> = pricing["overrides"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|o| {
-                let field = |k: &str| o.get(k).and_then(|v| price(Some(v)));
-                Some(PriceTier {
-                    min_prompt_tokens: o["min_prompt_tokens"].as_u64()?,
-                    prompt: field("prompt"),
-                    completion: field("completion"),
-                    cache_read: field("input_cache_read"),
-                    cache_write: field("input_cache_write"),
-                    cache_write_1h: field("input_cache_write_1h"),
-                    request: field("request"),
-                })
-            })
-            .collect();
+        // A tier that cannot be read makes the whole model unpriced (never free, never base).
+        let mut overrides: Vec<PriceTier> = Vec::new();
+        let mut bad_tier = false;
+        for o in pricing["overrides"].as_array().into_iter().flatten() {
+            match parse_tier(o) {
+                Some(t) => overrides.push(t),
+                None => bad_tier = true,
+            }
+        }
+        if bad_tier {
+            continue;
+        }
         overrides.sort_by_key(|t| t.min_prompt_tokens);
         map.insert(
             id.to_owned(),
