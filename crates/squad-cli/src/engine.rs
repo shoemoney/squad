@@ -298,7 +298,10 @@ pub enum Ev {
     /// Some model cannot hold the pack: the screen asks which way out to take.
     Fit(FitReport),
     /// The answer to [`Cmd::Estimate`]: the worst case of the combine and of Blow it up.
-    Estimate { combine: Micros, blow: Micros },
+    Estimate {
+        combine: Micros,
+        blow: Micros,
+    },
 }
 
 /// Attempts on each model before moving on.

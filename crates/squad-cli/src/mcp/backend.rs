@@ -12,7 +12,8 @@ use crate::{
         runner::{DebateCmd, DebateEv, Setup},
     },
     engine::{self, Cmd, CodeJob, Ev, FitReport, Kind, PackInfo},
-    files, modes::Mode,
+    files,
+    modes::Mode,
     money::{self, Ledger, Micros, Quote, SharedLedger},
     openrouter,
 };
@@ -92,9 +93,14 @@ impl Tool {
         }
     }
     pub fn from_name(name: &str) -> Option<Self> {
-        [Tool::PlanIdea, Tool::PlanFeature, Tool::CodeReview, Tool::Debate]
-            .into_iter()
-            .find(|t| t.name() == name)
+        [
+            Tool::PlanIdea,
+            Tool::PlanFeature,
+            Tool::CodeReview,
+            Tool::Debate,
+        ]
+        .into_iter()
+        .find(|t| t.name() == name)
     }
 }
 
@@ -142,7 +148,9 @@ impl Req {
     }
     fn blow(&self) -> bool {
         match &self.spec {
-            Spec::Idea { blow, .. } | Spec::Feature { blow, .. } | Spec::Review { blow, .. } => *blow,
+            Spec::Idea { blow, .. } | Spec::Feature { blow, .. } | Spec::Review { blow, .. } => {
+                *blow
+            }
             Spec::Debate { .. } => false,
         }
     }
@@ -151,11 +159,22 @@ impl Req {
     fn fingerprint(&self) -> String {
         let body = match &self.spec {
             Spec::Idea { idea, blow } => json!({"idea": idea, "blow": blow}),
-            Spec::Feature { repo, feature, include_review, blow, fit } => json!({
+            Spec::Feature {
+                repo,
+                feature,
+                include_review,
+                blow,
+                fit,
+            } => json!({
                 "repo": repo, "feature": feature, "include_review": include_review,
                 "blow": blow, "fit": format!("{fit:?}"),
             }),
-            Spec::Review { repo, focus, blow, fit } => json!({
+            Spec::Review {
+                repo,
+                focus,
+                blow,
+                fit,
+            } => json!({
                 "repo": repo, "focus": focus, "blow": blow, "fit": format!("{fit:?}"),
             }),
             Spec::Debate { setup, summarize } => json!({
@@ -205,7 +224,9 @@ pub struct Backend {
 fn hex(bytes: usize) -> String {
     use rand::Rng;
     let mut rng = rand::rng();
-    (0..bytes).map(|_| format!("{:02x}", rng.random::<u8>())).collect()
+    (0..bytes)
+        .map(|_| format!("{:02x}", rng.random::<u8>()))
+        .collect()
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -214,16 +235,19 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// A key from the process environment, else the configuration file.
 fn setting(cfg: &Config, key: &str) -> Option<String> {
-    std::env::var(key).ok().filter(|v| !v.trim().is_empty()).or_else(|| {
-        let path = cfg.env_file.as_ref()?;
-        let text = std::fs::read_to_string(path).ok()?;
-        config::parse_env(&text, path)
-            .ok()?
-            .into_iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v)
-            .filter(|v| !v.trim().is_empty())
-    })
+    std::env::var(key)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            let path = cfg.env_file.as_ref()?;
+            let text = std::fs::read_to_string(path).ok()?;
+            config::parse_env(&text, path)
+                .ok()?
+                .into_iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v)
+                .filter(|v| !v.trim().is_empty())
+        })
 }
 
 pub fn confirm_usd(cfg: &Config) -> f64 {
@@ -234,7 +258,12 @@ pub fn confirm_usd(cfg: &Config) -> f64 {
 }
 
 impl Backend {
-    pub fn new(cfg: Config, cwd: PathBuf, ledger: SharedLedger, mut opts: Options) -> Result<Self, String> {
+    pub fn new(
+        cfg: Config,
+        cwd: PathBuf,
+        ledger: SharedLedger,
+        mut opts: Options,
+    ) -> Result<Self, String> {
         let cwd = cwd
             .canonicalize()
             .map_err(|_| "Cannot resolve the working directory.".to_owned())?;
@@ -286,7 +315,10 @@ impl Backend {
             )
         })?;
         if !canon.is_dir() {
-            return Err(McpError::new("INVALID_ARGUMENT", "repo_path must be a folder."));
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "repo_path must be a folder.",
+            ));
         }
         if !self.allow.iter().any(|root| canon.starts_with(root)) {
             return Err(McpError::new(
@@ -294,7 +326,11 @@ impl Backend {
                 format!(
                     "{} is outside the folders this server may read. Allowed: {}. Restart the server with --allow-path to add one.",
                     canon.display(),
-                    self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")
+                    self.allow
+                        .iter()
+                        .map(|p| p.display().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
             ));
         }
@@ -310,18 +346,26 @@ impl Backend {
                 || item.contains('\0')
                 || path.is_absolute()
                 || path.components().any(|c| {
-                    matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir)
+                    matches!(
+                        c,
+                        std::path::Component::ParentDir | std::path::Component::RootDir
+                    )
                 });
             if bad {
                 return Err(McpError::new(
                     "INVALID_ARGUMENT",
-                    format!("focus entries must be repo-relative paths without `..`; got {item:?}."),
+                    format!(
+                        "focus entries must be repo-relative paths without `..`; got {item:?}."
+                    ),
                 ));
             }
             out.push(item);
         }
         if out.len() > 200 {
-            return Err(McpError::new("INVALID_ARGUMENT", "focus has more than 200 entries."));
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "focus has more than 200 entries.",
+            ));
         }
         Ok(out)
     }
@@ -333,12 +377,17 @@ impl Backend {
         if let Some(m) = max_usd
             && (!m.is_finite() || m < 0.0)
         {
-            return Err(McpError::new("INVALID_ARGUMENT", "max_usd must be a non-negative amount."));
+            return Err(McpError::new(
+                "INVALID_ARGUMENT",
+                "max_usd must be a non-negative amount.",
+            ));
         }
         if let Some(id) = &request_id
             && (id.is_empty()
                 || id.len() > 128
-                || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:-".contains(&b)))
+                || !id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._:-".contains(&b)))
         {
             return Err(McpError::new(
                 "INVALID_ARGUMENT",
@@ -361,7 +410,9 @@ impl Backend {
 
     /// Turn a tool name and its JSON arguments into a request.
     pub fn parse(&self, tool: Tool, args: Value) -> Result<Req, McpError> {
-        let bad = |e: serde_json::Error| McpError::new("INVALID_ARGUMENT", format!("Invalid arguments: {e}"));
+        let bad = |e: serde_json::Error| {
+            McpError::new("INVALID_ARGUMENT", format!("Invalid arguments: {e}"))
+        };
         match tool {
             Tool::PlanIdea => {
                 let a: PlanIdeaArgs = serde_json::from_value(args).map_err(bad)?;
@@ -461,8 +512,13 @@ impl Backend {
     // ---- pricing ----
 
     fn session(&self, cfg: &Config) -> Result<Session, McpError> {
-        Session::spawn(cfg.clone(), self.cwd.clone(), self.ledger.clone(), self.opts.tuning)
-            .map_err(|e| McpError::new("INTERNAL", e))
+        Session::spawn(
+            cfg.clone(),
+            self.cwd.clone(),
+            self.ledger.clone(),
+            self.opts.tuning,
+        )
+        .map_err(|e| McpError::new("INTERNAL", e))
     }
 
     fn quote_lines(quote: &Quote) -> Value {
@@ -527,7 +583,9 @@ impl Backend {
     /// error carries the report.
     async fn price(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
         match &req.spec {
-            Spec::Debate { setup, summarize } => self.price_debate(req, setup, *summarize).await.map(Ok),
+            Spec::Debate { setup, summarize } => {
+                self.price_debate(req, setup, *summarize).await.map(Ok)
+            }
             _ => self.price_prd(req).await,
         }
     }
@@ -537,7 +595,12 @@ impl Backend {
         let mut s = self.session(&cfg)?;
         let (first, repo_context) = match &req.spec {
             Spec::Idea { idea, .. } => (Cmd::Submit(idea.clone()), None),
-            Spec::Feature { repo, feature, include_review, .. } => {
+            Spec::Feature {
+                repo,
+                feature,
+                include_review,
+                ..
+            } => {
                 let context = include_review
                     .then(|| codepack::find_review_prd(&self.cwd, repo))
                     .flatten()
@@ -569,13 +632,25 @@ impl Backend {
             Spec::Debate { .. } => unreachable!("debates are priced elsewhere"),
         };
         s.send(first);
-        let (mut notes, mut pack, mut applied, mut swaps) = (Vec::new(), None, None::<&str>, Vec::new());
+        let (mut notes, mut pack, mut applied, mut swaps) =
+            (Vec::new(), None, None::<&str>, Vec::new());
         let (writers, skipped) = loop {
-            match s.next().await.map_err(|e| McpError::new("PRICING_FAILED", e))? {
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
                 Ev::QuoteNote(n) => notes = n,
                 Ev::Pack(p) => pack = Some(p),
-                Ev::Quote { kind: Kind::Members, quote, skipped } => break (quote, skipped),
-                Ev::Failed { kind: Kind::Members, message } => {
+                Ev::Quote {
+                    kind: Kind::Members,
+                    quote,
+                    skipped,
+                } => break (quote, skipped),
+                Ev::Failed {
+                    kind: Kind::Members,
+                    message,
+                } => {
                     return Err(McpError::new("PRICING_FAILED", message));
                 }
                 Ev::Fit(report) => {
@@ -608,7 +683,11 @@ impl Backend {
         };
         s.send(Cmd::Estimate { blow: req.blow() });
         let (combine, blow) = loop {
-            match s.next().await.map_err(|e| McpError::new("PRICING_FAILED", e))? {
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
                 Ev::Estimate { combine, blow } => break (combine, blow),
                 Ev::Failed { message, .. } => {
                     return Err(McpError::new(
@@ -644,7 +723,12 @@ impl Backend {
                 None => json!({"ok": true, "applied": null}),
             },
         });
-        view["roster"] = json!(cfg.members.iter().map(|m| json!({"nick": m.nick, "model": m.model})).collect::<Vec<_>>());
+        view["roster"] = json!(
+            cfg.members
+                .iter()
+                .map(|m| json!({"nick": m.nick, "model": m.model}))
+                .collect::<Vec<_>>()
+        );
         Ok(Ok(Priced {
             session: s,
             view,
@@ -655,25 +739,49 @@ impl Backend {
         }))
     }
 
-    async fn price_debate(&self, req: &Req, setup: &Setup, summarize: bool) -> Result<Priced, McpError> {
+    async fn price_debate(
+        &self,
+        req: &Req,
+        setup: &Setup,
+        summarize: bool,
+    ) -> Result<Priced, McpError> {
         let cfg = self.cfg.clone();
         let mut s = self.session(&cfg)?;
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::Prepare(setup.clone(), id));
         let quote = loop {
-            match s.next().await.map_err(|e| McpError::new("PRICING_FAILED", e))? {
-                Ev::Debate(DebateEv::Quote { quote, summary: false }) => break quote,
+            match s
+                .next()
+                .await
+                .map_err(|e| McpError::new("PRICING_FAILED", e))?
+            {
+                Ev::Debate(DebateEv::Quote {
+                    quote,
+                    summary: false,
+                }) => break quote,
                 Ev::Debate(DebateEv::Failed(m)) => return Err(McpError::new("PRICING_FAILED", m)),
                 _ => {}
             }
         };
         let mut summary_total = 0;
         if summarize {
-            s.debate(DebateCmd::EstimateSummary(setup.clone(), crate::debate::runner::next_id()));
+            s.debate(DebateCmd::EstimateSummary(
+                setup.clone(),
+                crate::debate::runner::next_id(),
+            ));
             summary_total = loop {
-                match s.next().await.map_err(|e| McpError::new("PRICING_FAILED", e))? {
-                    Ev::Debate(DebateEv::Quote { quote, summary: true }) => break quote.total(),
-                    Ev::Debate(DebateEv::Failed(m)) => return Err(McpError::new("PRICING_FAILED", m)),
+                match s
+                    .next()
+                    .await
+                    .map_err(|e| McpError::new("PRICING_FAILED", e))?
+                {
+                    Ev::Debate(DebateEv::Quote {
+                        quote,
+                        summary: true,
+                    }) => break quote.total(),
+                    Ev::Debate(DebateEv::Failed(m)) => {
+                        return Err(McpError::new("PRICING_FAILED", m));
+                    }
                     _ => {}
                 }
             };
@@ -746,7 +854,12 @@ impl Backend {
         if spent.saturating_add(worst) > cap {
             out.push((
                 "DAILY_CAP",
-                money::Refusal::DailyCap { spent, cap, needs: worst }.to_string(),
+                money::Refusal::DailyCap {
+                    spent,
+                    cap,
+                    needs: worst,
+                }
+                .to_string(),
             ));
         }
         out
@@ -789,7 +902,12 @@ impl Backend {
 
     fn check_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
         let receipts = lock(&self.receipts);
-        let bad = |why: &str| McpError::new("RECEIPT_INVALID", format!("receipt_id {id}: {why}. Ask squad_quote for a new one."));
+        let bad = |why: &str| {
+            McpError::new(
+                "RECEIPT_INVALID",
+                format!("receipt_id {id}: {why}. Ask squad_quote for a new one."),
+            )
+        };
         let r = receipts.get(id).ok_or_else(|| bad("unknown or expired"))?;
         if r.used {
             return Err(bad("already used"));
@@ -835,7 +953,9 @@ impl Backend {
                 view["wouldStart"] = json!(blockers.is_empty());
                 view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
                 view["receiptId"] = json!(self.new_receipt(req.fingerprint(), worst));
-                view["receiptNote"] = json!("One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call.");
+                view["receiptNote"] = json!(
+                    "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
+                );
                 Ok(view)
             }
         }
@@ -875,13 +995,20 @@ impl Backend {
     }
 
     /// Start a paid tool. Returns the response value and, for a run that started, its handle.
-    pub async fn start(&self, tool: Tool, args: Value) -> Result<(Value, Option<Arc<RunHandle>>), McpError> {
+    pub async fn start(
+        &self,
+        tool: Tool,
+        args: Value,
+    ) -> Result<(Value, Option<Arc<RunHandle>>), McpError> {
         let req = self.parse(tool, args)?;
         let mut guard = match self.claim(&req) {
             Ok(g) => g,
             Err(e) if e.code == "REPLAY" => {
                 let run = self.find_run(&e.message).ok_or_else(|| {
-                    McpError::new("NOT_FOUND", "The run for this request_id is no longer held in memory.")
+                    McpError::new(
+                        "NOT_FOUND",
+                        "The run for this request_id is no longer held in memory.",
+                    )
                 })?;
                 return Ok((
                     json!({"runId": run.id, "status": run.status().word(), "tool": run.tool, "idempotentReplay": true,
@@ -895,7 +1022,9 @@ impl Backend {
         if active >= MAX_ACTIVE_RUNS {
             return Err(McpError::new(
                 "TOO_MANY_RUNS",
-                format!("{MAX_ACTIVE_RUNS} runs are already in progress. Wait for one to end or cancel one."),
+                format!(
+                    "{MAX_ACTIVE_RUNS} runs are already in progress. Wait for one to end or cancel one."
+                ),
             ));
         }
         let priced = match self.price(&req).await? {
@@ -952,11 +1081,18 @@ impl Backend {
         };
         let handle = RunHandle::new(run_id.clone(), tool.name(), max_micros, worst, lanes);
         lock(&self.runs).push(handle.clone());
-        handle.note("started", format!("Run started; worst case {}.", money::fmt_usd(worst)));
+        handle.note(
+            "started",
+            format!("Run started; worst case {}.", money::fmt_usd(worst)),
+        );
         match req.spec.clone() {
             Spec::Debate { setup, summarize } => {
                 // `price_debate` left the debate pending; the driver approves it.
-                let plan = DebateDrive { setup, summarize, base: self.cwd.clone() };
+                let plan = DebateDrive {
+                    setup,
+                    summarize,
+                    base: self.cwd.clone(),
+                };
                 tokio::spawn(runs::drive_debate(handle.clone(), priced.session, plan));
             }
             _ => {
@@ -981,7 +1117,9 @@ impl Backend {
         view["started"] = json!(true);
         view["runId"] = json!(run_id);
         view["status"] = json!("running");
-        view["next"] = json!("Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead.");
+        view["next"] = json!(
+            "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead."
+        );
         Ok((view, Some(handle)))
     }
 
@@ -1001,7 +1139,12 @@ impl Backend {
                 }
                 None => Err(McpError::new(
                     "NOT_READY",
-                    format!("Run {id} is still {}. Poll squad_run_status or call with wait.", run.status_json(false)["phase"].as_str().unwrap_or("running")),
+                    format!(
+                        "Run {id} is still {}. Poll squad_run_status or call with wait.",
+                        run.status_json(false)["phase"]
+                            .as_str()
+                            .unwrap_or("running")
+                    ),
                 )
                 .with(run.status_json(false))),
             },
@@ -1014,7 +1157,9 @@ impl Backend {
             .find_run(id)
             .ok_or_else(|| McpError::new("NOT_FOUND", format!("No run {id} in this server.")))?;
         if run.is_terminal() {
-            return Ok(json!({"runId": id, "status": run.status().word(), "note": "The run had already ended."}));
+            return Ok(
+                json!({"runId": id, "status": run.status().word(), "note": "The run had already ended."}),
+            );
         }
         run.request_cancel();
         let mut rx = run.subscribe();
@@ -1060,7 +1205,8 @@ impl Backend {
                     v["maxOutputTokens"] = json!(i.max_completion);
                     v["vision"] = json!(i.vision);
                     v["reasoning"] = json!(i.supports_reasoning);
-                    v["cacheReadUsdPerMillion"] = json!(i.cache_read_rate().map(openrouter::per_million));
+                    v["cacheReadUsdPerMillion"] =
+                        json!(i.cache_read_rate().map(openrouter::per_million));
                 }
                 None => v["priced"] = json!(false),
             }
@@ -1094,7 +1240,11 @@ impl Backend {
 
     /// Stop every run that is still going (the server is shutting down).
     pub async fn shutdown(&self) {
-        let runs: Vec<_> = lock(&self.runs).iter().filter(|r| !r.is_terminal()).cloned().collect();
+        let runs: Vec<_> = lock(&self.runs)
+            .iter()
+            .filter(|r| !r.is_terminal())
+            .cloned()
+            .collect();
         for run in &runs {
             run.request_cancel();
         }
@@ -1151,23 +1301,39 @@ fn saved_dir(base: &Path, id: &str) -> Result<(bool, PathBuf), McpError> {
     if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." {
         return Err(McpError::new("NOT_FOUND", format!("No run {id}.")));
     }
-    let dir = base.join(if debate { "squad-debates" } else { "squad-prds" }).join(name);
+    let dir = base
+        .join(if debate {
+            "squad-debates"
+        } else {
+            "squad-prds"
+        })
+        .join(name);
     if dir.is_dir() {
         Ok((debate, dir))
     } else {
-        Err(McpError::new("NOT_FOUND", format!("No saved run {id} under {}.", base.display())))
+        Err(McpError::new(
+            "NOT_FOUND",
+            format!("No saved run {id} under {}.", base.display()),
+        ))
     }
 }
 
 fn modified(path: &Path) -> Option<String> {
     let time = path.metadata().ok()?.modified().ok()?;
-    Some(chrono::DateTime::<chrono::Local>::from(time).to_rfc3339_opts(chrono::SecondsFormat::Secs, false))
+    Some(
+        chrono::DateTime::<chrono::Local>::from(time)
+            .to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
+    )
 }
 
 fn saved_list(base: &Path) -> Vec<Value> {
     let mut found: Vec<(std::time::SystemTime, Value)> = Vec::new();
     for (sub, debate) in [("squad-prds", false), ("squad-debates", true)] {
-        for entry in std::fs::read_dir(base.join(sub)).into_iter().flatten().flatten() {
+        for entry in std::fs::read_dir(base.join(sub))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             let path = entry.path();
             let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
                 continue;
@@ -1200,12 +1366,17 @@ fn saved_list(base: &Path) -> Vec<Value> {
 
 fn saved_status(base: &Path, id: &str) -> Result<Value, McpError> {
     let (debate, dir) = saved_dir(base, id)?;
-    Ok(json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result."}))
+    Ok(
+        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result."}),
+    )
 }
 
 fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
     let (debate, dir) = saved_dir(base, id)?;
-    let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let read = |p: &Path| std::fs::read_to_string(p).ok();
     if debate {
         let log = dir.join(format!("{name}-debate-log.md"));
@@ -1222,7 +1393,8 @@ fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
         dir.join(format!("{name}-ultimate.prd.md")),
     ];
     let final_path = candidates.iter().find(|p| p.is_file());
-    let costs: Option<files::RunCosts> = read(&dir.join("run.json")).and_then(|t| serde_json::from_str(&t).ok());
+    let costs: Option<files::RunCosts> =
+        read(&dir.join("run.json")).and_then(|t| serde_json::from_str(&t).ok());
     Ok(json!({
         "runId": id, "status": "saved", "mode": costs.as_ref().and_then(|c| c.code.as_ref()).map_or("plan", |c| c.mode.as_str()),
         "folder": dir.display().to_string(),

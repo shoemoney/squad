@@ -39,7 +39,10 @@ fn ids() -> Vec<&'static str> {
     MODELS.iter().map(|m| m.1).chain([LEADER]).collect()
 }
 
-fn entries(server: &OfflineServer, extra: &[(&str, &str)]) -> (Vec<(String, String)>, BTreeMap<String, String>) {
+fn entries(
+    server: &OfflineServer,
+    extra: &[(&str, &str)],
+) -> (Vec<(String, String)>, BTreeMap<String, String>) {
     let mut env: BTreeMap<String, String> = BTreeMap::new();
     env.insert("OPENROUTER_API_KEY".into(), "sk-or-test-key-123456".into());
     env.insert("OPENROUTER_BASE_URL".into(), server.base_url.clone());
@@ -53,7 +56,12 @@ fn entries(server: &OfflineServer, extra: &[(&str, &str)]) -> (Vec<(String, Stri
     }
     let file = MODELS
         .iter()
-        .map(|(nick, model)| (format!("SQUAD_MODEL_{}", nick.to_uppercase()), (*model).to_owned()))
+        .map(|(nick, model)| {
+            (
+                format!("SQUAD_MODEL_{}", nick.to_uppercase()),
+                (*model).to_owned(),
+            )
+        })
         .collect();
     (file, env)
 }
@@ -88,9 +96,20 @@ fn rig_on(server: OfflineServer, extra: &[(&str, &str)], tweak: impl FnOnce(&mut
     };
     tweak(&mut opts);
     let backend = Arc::new(
-        Backend::new(config(&server, extra), cwd.path().to_path_buf(), ledger.clone(), opts).unwrap(),
+        Backend::new(
+            config(&server, extra),
+            cwd.path().to_path_buf(),
+            ledger.clone(),
+            opts,
+        )
+        .unwrap(),
     );
-    Rig { backend, server, cwd, ledger }
+    Rig {
+        backend,
+        server,
+        cwd,
+        ledger,
+    }
 }
 
 async fn rig() -> Rig {
@@ -119,24 +138,45 @@ fn combined(prd: &str) -> String {
 }
 
 fn ruling(ids: &[String], changed: &str) -> String {
-    let rows: String = ids.iter().map(|id| format!("| {id} | ACCEPT | real |\n")).collect();
-    format!("# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}")
+    let rows: String = ids
+        .iter()
+        .map(|id| format!("| {id} | ACCEPT | real |\n"))
+        .collect();
+    format!(
+        "# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}"
+    )
 }
 
 fn kept_ids() -> Vec<String> {
-    "ABCDEF".chars().flat_map(|l| [format!("{l}-D1"), format!("{l}-D4")]).collect()
+    "ABCDEF"
+        .chars()
+        .flat_map(|l| [format!("{l}-D1"), format!("{l}-D4")])
+        .collect()
 }
 
 fn patch_3() -> String {
-    format!("## 3. Scope\n\nPatched scope section. {}\n", "fresh ".repeat(120))
+    format!(
+        "## 3. Scope\n\nPatched scope section. {}\n",
+        "fresh ".repeat(120)
+    )
 }
 
 /// Answers for a whole Plan My Idea run.
 fn plan_server(server: &OfflineServer, delay_ms: u64) {
     for (nick, model) in MODELS {
-        server.behave(model, Reply::Text(full_prd(nick, 260)), delay_ms, Some(0.01));
+        server.behave(
+            model,
+            Reply::Text(full_prd(nick, 260)),
+            delay_ms,
+            Some(0.01),
+        );
     }
-    server.behave(LEADER, Reply::Text(combined(&full_prd("Ultimate", 260))), 0, Some(0.05));
+    server.behave(
+        LEADER,
+        Reply::Text(combined(&full_prd("Ultimate", 260))),
+        0,
+        Some(0.05),
+    );
     server.answer_when(
         None,
         "Below is a PRD written for this idea.",
@@ -173,13 +213,23 @@ fn feature_prd(tag: &str) -> String {
 
 fn code_server(server: &OfflineServer, delay_ms: u64, feature: bool) {
     for (nick, model) in MODELS {
-        let body = if feature { feature_prd(nick) } else { review_prd(nick) };
+        let body = if feature {
+            feature_prd(nick)
+        } else {
+            review_prd(nick)
+        };
         server.behave(model, Reply::Text(body), delay_ms, Some(0.01));
     }
     let (marker, prd) = if feature {
-        ("ONE complete, extremely detailed ultimate feature PRD", feature_prd("Ultimate"))
+        (
+            "ONE complete, extremely detailed ultimate feature PRD",
+            feature_prd("Ultimate"),
+        )
     } else {
-        ("ONE complete, extremely detailed ultimate code review", review_prd("Ultimate"))
+        (
+            "ONE complete, extremely detailed ultimate code review",
+            review_prd("Ultimate"),
+        )
     };
     server.answer_when(None, marker, Reply::Text(combined(&prd)), Some(0.05));
     server.answer_when(
@@ -191,14 +241,22 @@ fn code_server(server: &OfflineServer, delay_ms: u64, feature: bool) {
     server.answer_when(
         None,
         "followed by the findings that independent reviewers made",
-        Reply::Text(ruling(&kept_ids(), "## 3. Bugs\n\nPatched bugs section. fresh fresh\n")),
+        Reply::Text(ruling(
+            &kept_ids(),
+            "## 3. Bugs\n\nPatched bugs section. fresh fresh\n",
+        )),
         Some(0.05),
     );
 }
 
 fn debate_server(server: &OfflineServer) {
     server.answer_when(None, JUDGE_MARK, Reply::Text(VERDICT.into()), Some(0.02));
-    server.answer_when(None, SUMMARY_MARK, Reply::Text("# Summary\nSpaces win.".into()), Some(0.02));
+    server.answer_when(
+        None,
+        SUMMARY_MARK,
+        Reply::Text("# Summary\nSpaces win.".into()),
+        Some(0.02),
+    );
 }
 
 fn repo(root: &Path, name: &str, big_src_kb: usize) -> PathBuf {
@@ -213,7 +271,10 @@ fn repo(root: &Path, name: &str, big_src_kb: usize) -> PathBuf {
     write("src/lib.rs", "pub fn run() {}\n");
     write("tests/it.rs", "#[test]\nfn works() {}\n");
     if big_src_kb > 0 {
-        write("src/big.rs", &"// padding for the source\n".repeat(big_src_kb * 1024 / 26));
+        write(
+            "src/big.rs",
+            &"// padding for the source\n".repeat(big_src_kb * 1024 / 26),
+        );
     }
     root
 }
@@ -221,7 +282,12 @@ fn repo(root: &Path, name: &str, big_src_kb: usize) -> PathBuf {
 // ---- helpers over the backend ----
 
 impl Rig {
-    async fn start(&self, tool: Tool, args: Value) -> Result<(Value, Option<Arc<squad::mcp::runs::RunHandle>>), squad::mcp::backend::McpError> {
+    async fn start(
+        &self,
+        tool: Tool,
+        args: Value,
+    ) -> Result<(Value, Option<Arc<squad::mcp::runs::RunHandle>>), squad::mcp::backend::McpError>
+    {
         self.backend.start(tool, args).await
     }
     async fn quote(&self, tool: &str, args: Value) -> Value {
@@ -238,11 +304,20 @@ impl Rig {
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        panic!("run {run_id} did not finish: {}", self.backend.run_status(run_id).unwrap());
+        panic!(
+            "run {run_id} did not finish: {}",
+            self.backend.run_status(run_id).unwrap()
+        );
     }
     fn nothing_sent(&self) {
-        assert!(self.server.chat_bodies().is_empty(), "nothing may be sent to a model");
-        assert!(!self.cwd.path().join("squad-prds").exists(), "no run folder");
+        assert!(
+            self.server.chat_bodies().is_empty(),
+            "nothing may be sent to a model"
+        );
+        assert!(
+            !self.cwd.path().join("squad-prds").exists(),
+            "no run folder"
+        );
     }
 }
 
@@ -255,7 +330,9 @@ fn err_code(e: &squad::mcp::backend::McpError) -> &'static str {
 #[tokio::test]
 async fn a_quote_is_exact_read_only_and_carries_a_receipt() {
     let rig = rig().await;
-    let q = rig.quote("squad_plan_idea", json!({"idea": "A habit tracker"})).await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "A habit tracker"}))
+        .await;
     let worst = q["worstCaseUsd"].as_f64().unwrap();
     assert!(worst > 1.0, "{q}");
     let stages = &q["stages"];
@@ -272,7 +349,10 @@ async fn a_quote_is_exact_read_only_and_carries_a_receipt() {
     rig.nothing_sent();
     // Without Blow it up the whole run is cheaper.
     let no_blow = rig
-        .quote("squad_plan_idea", json!({"idea": "A habit tracker", "blow_it_up": false}))
+        .quote(
+            "squad_plan_idea",
+            json!({"idea": "A habit tracker", "blow_it_up": false}),
+        )
         .await;
     assert!(no_blow["worstCaseUsd"].as_f64().unwrap() < worst);
     assert_eq!(no_blow["stages"]["blowItUpWorstCaseUsd"], 0.0);
@@ -282,7 +362,9 @@ async fn a_quote_is_exact_read_only_and_carries_a_receipt() {
 async fn a_code_quote_reports_the_pack_and_the_caching_figure() {
     let rig = rig().await;
     let repo = repo(rig.cwd.path(), "demo", 0);
-    let q = rig.quote("squad_code_review", json!({"repo_path": repo})).await;
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": repo}))
+        .await;
     assert_eq!(q["pack"]["files"], 4);
     assert!(q["pack"]["tokens"].as_u64().unwrap() > 0);
     assert!(!q["notes"].as_array().unwrap().is_empty());
@@ -295,7 +377,10 @@ async fn a_code_quote_reports_the_pack_and_the_caching_figure() {
 #[tokio::test]
 async fn no_ceiling_is_a_quote_only_and_sends_nothing() {
     let rig = rig().await;
-    let (value, run) = rig.start(Tool::PlanIdea, json!({"idea": "x"})).await.unwrap();
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x"}))
+        .await
+        .unwrap();
     assert!(run.is_none());
     assert_eq!(value["started"], false);
     assert!(value["message"].as_str().unwrap().contains("quote only"));
@@ -307,18 +392,30 @@ async fn no_ceiling_is_a_quote_only_and_sends_nothing() {
 #[tokio::test]
 async fn a_ceiling_below_the_complete_worst_case_refuses() {
     let rig = rig().await;
-    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"].as_f64().unwrap();
+    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
     let err = rig
         .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": worst * 0.5}))
         .await
         .unwrap_err();
     assert_eq!(err_code(&err), "OVER_MAX_USD", "{err:?}");
-    assert!(err.message.contains("above your max_usd"), "{}", err.message);
+    assert!(
+        err.message.contains("above your max_usd"),
+        "{}",
+        err.message
+    );
     // Writers alone would fit; the complete worst case does not.
-    let writers = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["stages"]["writers"]["totalUsd"].as_f64().unwrap();
+    let writers =
+        rig.quote("squad_plan_idea", json!({"idea": "x"})).await["stages"]["writers"]["totalUsd"]
+            .as_f64()
+            .unwrap();
     assert!(writers < worst);
     let err = rig
-        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": writers + 0.01}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "x", "max_usd": writers + 0.01}),
+        )
         .await
         .unwrap_err();
     assert_eq!(err_code(&err), "OVER_MAX_USD");
@@ -332,11 +429,16 @@ async fn above_the_confirm_threshold_a_run_needs_the_flag() {
         o.confirm_usd = 2.0;
     })
     .await;
-    let q = rig.quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100})).await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100}))
+        .await;
     assert!(q["worstCaseUsd"].as_f64().unwrap() > 2.0);
     assert_eq!(q["confirm"]["aboveThreshold"], true);
     assert_eq!(q["confirm"]["selfConfirmEnabled"], false);
-    let err = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100})).await.unwrap_err();
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
     assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
     assert!(err.message.contains("--allow-self-confirm"));
     assert!(err.data.as_ref().unwrap()["quote"]["worstCaseUsd"].is_number());
@@ -349,7 +451,10 @@ async fn above_the_confirm_threshold_a_run_needs_the_flag() {
     })
     .await;
     plan_server(&rig.server, 0);
-    let (value, run) = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100})).await.unwrap();
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap();
     assert_eq!(value["started"], true);
     let result = rig.finished(&run.unwrap().id).await;
     assert_eq!(result["status"], "completed", "{result}");
@@ -361,7 +466,10 @@ async fn above_the_confirm_threshold_a_run_needs_the_flag() {
     })
     .await;
     plan_server(&rig.server, 0);
-    let (value, run) = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100})).await.unwrap();
+    let (value, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap();
     assert_eq!(value["started"], true);
     assert_eq!(rig.finished(&run.unwrap().id).await["status"], "completed");
 }
@@ -369,17 +477,29 @@ async fn above_the_confirm_threshold_a_run_needs_the_flag() {
 #[tokio::test]
 async fn the_daily_cap_always_applies() {
     let rig = rig_with(&[("SQUAD_DAILY_MAX_USD", "0.5")], |_| {}).await;
-    let q = rig.quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100})).await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "x", "max_usd": 100}))
+        .await;
     assert_eq!(q["dailyCap"]["fits"], false);
     assert_eq!(q["wouldStart"], false);
-    let err = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100})).await.unwrap_err();
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
     assert_eq!(err_code(&err), "DAILY_CAP");
     assert!(err.message.contains("daily cap"), "{}", err.message);
     rig.nothing_sent();
     // Spend already counted today also counts.
     let rig = rig_with(&[("SQUAD_DAILY_MAX_USD", "150")], |_| {}).await;
-    rig.ledger.lock().unwrap().reserve(149_990_000, 150_000_000).unwrap();
-    let err = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100})).await.unwrap_err();
+    rig.ledger
+        .lock()
+        .unwrap()
+        .reserve(149_990_000, 150_000_000)
+        .unwrap();
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
     assert_eq!(err_code(&err), "DAILY_CAP");
     rig.nothing_sent();
 }
@@ -391,15 +511,34 @@ async fn a_stage_that_would_pass_the_ceiling_does_not_start() {
     let rig = rig().await;
     plan_server(&rig.server, 0);
     for (nick, model) in MODELS {
-        rig.server.behave(model, Reply::Text(full_prd(nick, 260)), 0, Some(3.0));
+        rig.server
+            .behave(model, Reply::Text(full_prd(nick, 260)), 0, Some(3.0));
     }
-    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"].as_f64().unwrap();
-    let (_, run) = rig.start(Tool::PlanIdea, json!({"idea": "x", "max_usd": worst})).await.unwrap();
+    let worst = rig.quote("squad_plan_idea", json!({"idea": "x"})).await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": worst}))
+        .await
+        .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
     assert_eq!(result["status"], "failed", "{result}");
-    assert!(result["members"].as_array().unwrap().iter().all(|m| m["path"].is_string()), "the writers' PRDs are kept");
-    let status = rig.backend.run_status(result["runId"].as_str().unwrap()).unwrap();
-    assert!(status["error"].as_str().unwrap().contains("max_usd"), "{status}");
+    assert!(
+        result["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["path"].is_string()),
+        "the writers' PRDs are kept"
+    );
+    let status = rig
+        .backend
+        .run_status(result["runId"].as_str().unwrap())
+        .unwrap();
+    assert!(
+        status["error"].as_str().unwrap().contains("max_usd"),
+        "{status}"
+    );
 }
 
 // ---- paths ----
@@ -411,19 +550,28 @@ async fn repo_paths_are_confined_and_symlinks_do_not_escape() {
     let outside_dir = tempfile::tempdir().unwrap();
     let outside = repo(outside_dir.path(), "outside", 0);
     // Allowed: absolute and relative.
-    rig.quote("squad_code_review", json!({"repo_path": inside})).await;
-    rig.quote("squad_code_review", json!({"repo_path": "inside"})).await;
+    rig.quote("squad_code_review", json!({"repo_path": inside}))
+        .await;
+    rig.quote("squad_code_review", json!({"repo_path": "inside"}))
+        .await;
     let quote = |p: Value| {
         let b = rig.backend.clone();
         async move {
-            b.quote(serde_json::from_value(json!({"tool": "squad_code_review", "args": {"repo_path": p}})).unwrap())
-                .await
+            b.quote(
+                serde_json::from_value(
+                    json!({"tool": "squad_code_review", "args": {"repo_path": p}}),
+                )
+                .unwrap(),
+            )
+            .await
         }
     };
     let e = quote(json!(outside)).await.unwrap_err();
     assert_eq!(e.code, "PATH_NOT_ALLOWED", "{e:?}");
     // `..` traversal.
-    let e = quote(json!(inside.join("../../..").to_string_lossy())).await.unwrap_err();
+    let e = quote(json!(inside.join("../../..").to_string_lossy()))
+        .await
+        .unwrap_err();
     assert_eq!(e.code, "PATH_NOT_ALLOWED");
     // A symlink inside the allowed root that points outside.
     std::os::unix::fs::symlink(&outside, rig.cwd.path().join("link")).unwrap();
@@ -431,7 +579,10 @@ async fn repo_paths_are_confined_and_symlinks_do_not_escape() {
     assert_eq!(e.code, "PATH_NOT_ALLOWED", "{e:?}");
     // A missing folder, a file, an empty string.
     assert_eq!(quote(json!("nope")).await.unwrap_err().code, "NOT_FOUND");
-    assert_eq!(quote(json!("inside/README.md")).await.unwrap_err().code, "INVALID_ARGUMENT");
+    assert_eq!(
+        quote(json!("inside/README.md")).await.unwrap_err().code,
+        "INVALID_ARGUMENT"
+    );
     assert_eq!(quote(json!("")).await.unwrap_err().code, "INVALID_ARGUMENT");
     // Focus entries are repo-relative and never climb.
     for bad in [json!(["../x"]), json!(["/etc"]), json!([""])] {
@@ -449,19 +600,36 @@ async fn repo_paths_are_confined_and_symlinks_do_not_escape() {
 async fn allow_path_adds_a_root_and_a_pack_never_reads_a_secret_or_a_link() {
     let outer = tempfile::tempdir().unwrap();
     let extra = repo(outer.path(), "extra", 0);
-    std::fs::write(extra.join(".env"), "OPENROUTER_API_KEY=sk-or-v1-abcdefabcdefabcdefabcdefabcdefabcdefabcdef\n").unwrap();
+    std::fs::write(
+        extra.join(".env"),
+        "OPENROUTER_API_KEY=sk-or-v1-abcdefabcdefabcdefabcdefabcdefabcdefabcdef\n",
+    )
+    .unwrap();
     std::fs::write(outer.path().join("secret.txt"), "top secret").unwrap();
     std::os::unix::fs::symlink(outer.path().join("secret.txt"), extra.join("alias.txt")).unwrap();
     let extra_for_opts = outer.path().to_path_buf();
     let rig = rig_with(&[], move |o| o.allow_paths = vec![extra_for_opts]).await;
-    let q = rig.quote("squad_code_review", json!({"repo_path": extra})).await;
-    assert_eq!(q["pack"]["files"], 4, "README, manifest, source and test only: {q}");
-    assert!(q["pack"]["skippedFiles"].as_u64().unwrap() >= 1, "the .env is left out: {q}");
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": extra}))
+        .await;
+    assert_eq!(
+        q["pack"]["files"], 4,
+        "README, manifest, source and test only: {q}"
+    );
+    assert!(
+        q["pack"]["skippedFiles"].as_u64().unwrap() >= 1,
+        "the .env is left out: {q}"
+    );
     // The working folder is no longer allowed on its own.
     let own = repo(rig.cwd.path(), "mine", 0);
     let e = rig
         .backend
-        .quote(serde_json::from_value(json!({"tool": "squad_code_review", "args": {"repo_path": own}})).unwrap())
+        .quote(
+            serde_json::from_value(
+                json!({"tool": "squad_code_review", "args": {"repo_path": own}}),
+            )
+            .unwrap(),
+        )
         .await
         .unwrap_err();
     assert_eq!(e.code, "PATH_NOT_ALLOWED");
@@ -483,7 +651,9 @@ async fn a_model_that_does_not_fit_is_reported_and_the_choice_decides() {
     let repo = repo(rig.cwd.path(), "big", 160);
 
     // The quote shows the problem and the proposed swap; nothing is priced past it.
-    let q = rig.quote("squad_code_review", json!({"repo_path": repo})).await;
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": repo}))
+        .await;
     assert_eq!(q["fit"]["ok"], false, "{q}");
     assert_eq!(q["fit"]["tooSmall"][0]["who"], "gemini");
     assert_eq!(q["fit"]["canSwap"], true);
@@ -492,19 +662,33 @@ async fn a_model_that_does_not_fit_is_reported_and_the_choice_decides() {
     assert!(q["fit"]["choices"].is_object());
 
     // The default is "fail" with a clear error that carries the same report.
-    let e = rig.start(Tool::CodeReview, json!({"repo_path": repo, "max_usd": 100})).await.unwrap_err();
+    let e = rig
+        .start(Tool::CodeReview, json!({"repo_path": repo, "max_usd": 100}))
+        .await
+        .unwrap_err();
     assert_eq!(e.code, "FIT_PROBLEM");
     assert!(e.message.contains("fit"), "{}", e.message);
-    assert_eq!(e.data.as_ref().unwrap()["fit"]["tooSmall"][0]["who"], "gemini");
+    assert_eq!(
+        e.data.as_ref().unwrap()["fit"]["tooSmall"][0]["who"],
+        "gemini"
+    );
     rig.nothing_sent();
 
     // "swap" prices again with the proposed model, and the run uses it.
-    let q = rig.quote("squad_code_review", json!({"repo_path": repo, "fit": "swap"})).await;
+    let q = rig
+        .quote(
+            "squad_code_review",
+            json!({"repo_path": repo, "fit": "swap"}),
+        )
+        .await;
     assert_eq!(q["fit"]["ok"], true);
     assert_eq!(q["fit"]["applied"], "swap");
     let to = q["fit"]["swaps"][0]["to"].as_str().unwrap().to_owned();
     let (_, run) = rig
-        .start(Tool::CodeReview, json!({"repo_path": repo, "fit": "swap", "max_usd": 100, "blow_it_up": false}))
+        .start(
+            Tool::CodeReview,
+            json!({"repo_path": repo, "fit": "swap", "max_usd": 100, "blow_it_up": false}),
+        )
         .await
         .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
@@ -524,12 +708,23 @@ async fn no_tests_shrinks_the_pack_and_prices_again() {
     });
     let rig = rig_on(server, &[], |_| {});
     let root = repo(rig.cwd.path(), "demo", 0);
-    std::fs::write(root.join("tests/big.rs"), "// padding for the tests\n".repeat(150 * 1024 / 25)).unwrap();
-    let q = rig.quote("squad_code_review", json!({"repo_path": root})).await;
+    std::fs::write(
+        root.join("tests/big.rs"),
+        "// padding for the tests\n".repeat(150 * 1024 / 25),
+    )
+    .unwrap();
+    let q = rig
+        .quote("squad_code_review", json!({"repo_path": root}))
+        .await;
     assert_eq!(q["fit"]["ok"], false);
     assert_eq!(q["fit"]["hasTests"], true);
     let before = q["fit"]["packTokens"].as_u64().unwrap();
-    let q = rig.quote("squad_code_review", json!({"repo_path": root, "fit": "no_tests"})).await;
+    let q = rig
+        .quote(
+            "squad_code_review",
+            json!({"repo_path": root, "fit": "no_tests"}),
+        )
+        .await;
     assert_eq!(q["fit"]["ok"], true, "{q}");
     assert_eq!(q["fit"]["applied"], "no_tests");
     assert!(q["pack"]["tokens"].as_u64().unwrap() < before / 2);
@@ -542,7 +737,10 @@ async fn plan_idea_runs_end_to_end_and_locks_its_folder_while_it_writes() {
     let rig = rig().await;
     plan_server(&rig.server, 400);
     let (value, run) = rig
-        .start(Tool::PlanIdea, json!({"idea": "A habit tracker", "max_usd": 100, "request_id": "plan-1"}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A habit tracker", "max_usd": 100, "request_id": "plan-1"}),
+        )
         .await
         .unwrap();
     let run = run.unwrap();
@@ -551,15 +749,23 @@ async fn plan_idea_runs_end_to_end_and_locks_its_folder_while_it_writes() {
     // While it runs, the run folder is held by an advisory lock.
     let mut folder = None;
     for _ in 0..100 {
-        folder = rig.backend.run_status(&run.id).unwrap()["folder"].as_str().map(PathBuf::from);
+        folder = rig.backend.run_status(&run.id).unwrap()["folder"]
+            .as_str()
+            .map(PathBuf::from);
         if folder.is_some() {
             break;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     let folder = folder.expect("a run folder");
-    let lock = std::fs::OpenOptions::new().write(true).open(folder.join(".squad-run.lock")).unwrap();
-    assert!(lock.try_lock().is_err(), "another process cannot take the run folder");
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .open(folder.join(".squad-run.lock"))
+        .unwrap();
+    assert!(
+        lock.try_lock().is_err(),
+        "another process cannot take the run folder"
+    );
     drop(lock);
 
     let result = rig.finished(&run.id).await;
@@ -567,20 +773,41 @@ async fn plan_idea_runs_end_to_end_and_locks_its_folder_while_it_writes() {
     assert_eq!(result["mode"], "plan");
     let final_path = result["finalPath"].as_str().unwrap();
     assert!(final_path.ends_with("-ultimate-v2.prd.md"), "{final_path}");
-    assert!(result["finalText"].as_str().unwrap().contains("Patched scope section"));
+    assert!(
+        result["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched scope section")
+    );
     assert_eq!(result["members"].as_array().unwrap().len(), 6);
     assert!(result["findings"]["found"].as_u64().is_some(), "{result}");
     assert!(result["costUsd"].as_f64().unwrap() > 0.1);
     assert!(result["notice"].as_str().unwrap().contains("not evidence"));
-    assert!(!folder.join(".squad-run.lock").exists(), "the lock is released");
+    assert!(
+        !folder.join(".squad-run.lock").exists(),
+        "the lock is released"
+    );
     // The idempotent replay found the run; the list shows it.
     let list = rig.backend.runs_list();
     assert_eq!(list["runs"][0]["runId"], run.id.as_str());
     assert_eq!(list["runs"][0]["status"], "completed");
     // The saved folder is also listed and readable by id after the process is gone.
-    let saved = list["runs"].as_array().unwrap().iter().find(|r| r["status"] == "saved").unwrap();
-    let again = rig.backend.run_result(saved["runId"].as_str().unwrap()).unwrap();
-    assert!(again["finalText"].as_str().unwrap().contains("Patched scope section"));
+    let saved = list["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["status"] == "saved")
+        .unwrap();
+    let again = rig
+        .backend
+        .run_result(saved["runId"].as_str().unwrap())
+        .unwrap();
+    assert!(
+        again["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched scope section")
+    );
     assert!(rig.backend.run_result("saved:prds/../../etc").is_err());
 }
 
@@ -590,17 +817,33 @@ async fn code_review_runs_end_to_end_with_the_final_file() {
     code_server(&rig.server, 0, false);
     let root = repo(rig.cwd.path(), "demo", 0);
     let (_, run) = rig
-        .start(Tool::CodeReview, json!({"repo_path": root, "focus": ["src", "README.md"], "max_usd": 100}))
+        .start(
+            Tool::CodeReview,
+            json!({"repo_path": root, "focus": ["src", "README.md"], "max_usd": 100}),
+        )
         .await
         .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
     assert_eq!(result["status"], "completed", "{result}");
     assert_eq!(result["mode"], "review");
     let final_path = result["finalPath"].as_str().unwrap();
-    assert!(final_path.ends_with("demo-code-review/demo-code-review.prd.md"), "{final_path}");
-    assert!(result["finalText"].as_str().unwrap().contains("Patched bugs section"));
-    let pack = std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md")).unwrap();
-    assert!(pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"), "focus limits the pack");
+    assert!(
+        final_path.ends_with("demo-code-review/demo-code-review.prd.md"),
+        "{final_path}"
+    );
+    assert!(
+        result["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched bugs section")
+    );
+    let pack =
+        std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
+            .unwrap();
+    assert!(
+        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        "focus limits the pack"
+    );
 }
 
 #[tokio::test]
@@ -611,9 +854,16 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
     // An earlier review exists for the repo.
     let review_dir = rig.cwd.path().join("squad-prds/demo-code-review");
     std::fs::create_dir_all(&review_dir).unwrap();
-    std::fs::write(review_dir.join("demo-code-review.prd.md"), "# Earlier review\nThe lock is global.\n").unwrap();
+    std::fs::write(
+        review_dir.join("demo-code-review.prd.md"),
+        "# Earlier review\nThe lock is global.\n",
+    )
+    .unwrap();
     let q = rig
-        .quote("squad_plan_feature", json!({"repo_path": root, "feature": "Add a dark mode", "include_review": true}))
+        .quote(
+            "squad_plan_feature",
+            json!({"repo_path": root, "feature": "Add a dark mode", "include_review": true}),
+        )
         .await;
     assert_eq!(q["usedPriorReview"], true);
     let (_, run) = rig
@@ -623,9 +873,18 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
     let result = rig.finished(&run.unwrap().id).await;
     assert_eq!(result["status"], "completed", "{result}");
     assert_eq!(result["mode"], "feature");
-    assert!(result["finalPath"].as_str().unwrap().ends_with("-newfeature.prd.md"));
+    assert!(
+        result["finalPath"]
+            .as_str()
+            .unwrap()
+            .ends_with("-newfeature.prd.md")
+    );
     let bodies = rig.server.chat_bodies();
-    assert!(bodies.iter().any(|b| b["messages"][1]["content"].as_str().is_some_and(|u| u.contains("The lock is global."))));
+    assert!(bodies.iter().any(|b| {
+        b["messages"][1]["content"]
+            .as_str()
+            .is_some_and(|u| u.contains("The lock is global."))
+    }));
 }
 
 #[tokio::test]
@@ -645,13 +904,21 @@ async fn debate_runs_end_to_end_with_log_and_summary() {
     let log = result["logPath"].as_str().unwrap();
     assert!(log.contains("squad-debates/") && log.ends_with("-debate-log.md"));
     assert!(result["logText"].as_str().unwrap().contains("Debater A"));
-    assert!(result["summaryText"].as_str().unwrap().contains("Spaces win"));
+    assert!(
+        result["summaryText"]
+            .as_str()
+            .unwrap()
+            .contains("Spaces win")
+    );
     assert!(Path::new(result["summaryPath"].as_str().unwrap()).is_file());
     // Without a summary there is no second call and no summary file.
     let rig = rig_with(&[], |_| {}).await;
     debate_server(&rig.server);
     let (_, run) = rig
-        .start(Tool::Debate, json!({"question": "Tabs or spaces?", "rounds": 1, "summarize": false, "max_usd": 50}))
+        .start(
+            Tool::Debate,
+            json!({"question": "Tabs or spaces?", "rounds": 1, "summarize": false, "max_usd": 50}),
+        )
         .await
         .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
@@ -659,7 +926,10 @@ async fn debate_runs_end_to_end_with_log_and_summary() {
     assert!(result["summaryPath"].is_null());
     // The same model twice is refused.
     let e = rig
-        .start(Tool::Debate, json!({"question": "x", "model_a": MODELS[0].1, "model_b": MODELS[0].1}))
+        .start(
+            Tool::Debate,
+            json!({"question": "x", "model_a": MODELS[0].1, "model_b": MODELS[0].1}),
+        )
         .await
         .unwrap_err();
     assert_eq!(e.code, "INVALID_ARGUMENT");
@@ -696,17 +966,36 @@ async fn a_request_id_makes_a_retry_idempotent() {
     assert_eq!(run.unwrap().id, again.unwrap().id);
     // The same id with other arguments is an error, not a second run.
     let e = rig
-        .start(Tool::PlanIdea, json!({"idea": "Something else", "max_usd": 100, "request_id": "retry-me-1"}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "Something else", "max_usd": 100, "request_id": "retry-me-1"}),
+        )
         .await
         .unwrap_err();
     assert_eq!(e.code, "REQUEST_ID_REUSED");
     rig.finished(first["runId"].as_str().unwrap()).await;
     // One run, six writers: a replay sent nothing more.
-    let live: Vec<_> = rig.backend.runs_list()["runs"].as_array().unwrap().iter().filter(|r| r["status"] != "saved").cloned().collect();
+    let live: Vec<_> = rig.backend.runs_list()["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["status"] != "saved")
+        .cloned()
+        .collect();
     assert_eq!(live.len(), 1);
-    assert_eq!(rig.server.chat_requests(MODELS[0].1), 2, "one writer call and one attack, never a second writer call");
+    assert_eq!(
+        rig.server.chat_requests(MODELS[0].1),
+        2,
+        "one writer call and one attack, never a second writer call"
+    );
     // A malformed id is refused.
-    let e = rig.start(Tool::PlanIdea, json!({"idea": "x", "request_id": "has spaces"})).await.unwrap_err();
+    let e = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "x", "request_id": "has spaces"}),
+        )
+        .await
+        .unwrap_err();
     assert_eq!(e.code, "INVALID_ARGUMENT");
 }
 
@@ -717,30 +1006,52 @@ async fn a_receipt_binds_to_its_arguments_and_works_once() {
     let q = rig.quote("squad_plan_idea", json!({"idea": "A"})).await;
     let receipt = q["receiptId"].as_str().unwrap().to_owned();
     let other = rig
-        .start(Tool::PlanIdea, json!({"idea": "B", "max_usd": 100, "receipt_id": receipt}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "B", "max_usd": 100, "receipt_id": receipt}),
+        )
         .await
         .unwrap_err();
     assert_eq!(other.code, "RECEIPT_INVALID");
     assert!(other.message.contains("different arguments"));
-    let unknown = rig.start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100, "receipt_id": "rc-nope"})).await.unwrap_err();
+    let unknown = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": "rc-nope"}),
+        )
+        .await
+        .unwrap_err();
     assert_eq!(unknown.code, "RECEIPT_INVALID");
     let (_, run) = rig
-        .start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}),
+        )
         .await
         .unwrap();
     rig.finished(&run.unwrap().id).await;
     let reused = rig
-        .start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}))
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "max_usd": 100, "receipt_id": receipt}),
+        )
         .await
         .unwrap_err();
-    assert!(reused.message.contains("already used"), "{}", reused.message);
+    assert!(
+        reused.message.contains("already used"),
+        "{}",
+        reused.message
+    );
 }
 
 #[tokio::test]
 async fn cancel_stops_the_writers_and_never_starts_the_combine() {
     let rig = rig().await;
     plan_server(&rig.server, 5000);
-    let (_, run) = rig.start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100})).await.unwrap();
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100}))
+        .await
+        .unwrap();
     let run = run.unwrap();
     for _ in 0..100 {
         if rig.server.chat_bodies().len() == 6 {
@@ -748,15 +1059,30 @@ async fn cancel_stops_the_writers_and_never_starts_the_combine() {
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    assert!(rig.backend.run_result(&run.id).is_err(), "not ready while running");
+    assert!(
+        rig.backend.run_result(&run.id).is_err(),
+        "not ready while running"
+    );
     let cancelled = rig.backend.run_cancel(&run.id).await.unwrap();
     assert_eq!(cancelled["status"], "cancelled", "{cancelled}");
     let result = rig.backend.run_result(&run.id).unwrap();
     assert_eq!(result["status"], "cancelled");
-    assert!(rig.server.chat_bodies().iter().all(|b| b["model"] != LEADER), "no combine started");
+    assert!(
+        rig.server
+            .chat_bodies()
+            .iter()
+            .all(|b| b["model"] != LEADER),
+        "no combine started"
+    );
     // A second cancel is harmless; an unknown run is an error.
-    assert_eq!(rig.backend.run_cancel(&run.id).await.unwrap()["status"], "cancelled");
-    assert_eq!(rig.backend.run_cancel("run-nope").await.unwrap_err().code, "NOT_FOUND");
+    assert_eq!(
+        rig.backend.run_cancel(&run.id).await.unwrap()["status"],
+        "cancelled"
+    );
+    assert_eq!(
+        rig.backend.run_cancel("run-nope").await.unwrap_err().code,
+        "NOT_FOUND"
+    );
 }
 
 // ---- protocol conformance: the real binary over stdio and HTTP ----
@@ -767,7 +1093,13 @@ fn write_env(dir: &Path, server: &OfflineServer) -> PathBuf {
     for (k, v) in file {
         text.push_str(&format!("{k}={v}\n"));
     }
-    for k in ["OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "SQUAD_JUDGE_MODEL", "SQUAD_FORMAT_MODEL", "SQUAD_FALLBACK_MODELS"] {
+    for k in [
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_BASE_URL",
+        "SQUAD_JUDGE_MODEL",
+        "SQUAD_FORMAT_MODEL",
+        "SQUAD_FALLBACK_MODELS",
+    ] {
         text.push_str(&format!("{k}={}\n", env[k]));
     }
     text.push_str(&format!("SQUAD_DATA_DIR={}\n", dir.join("data").display()));
@@ -811,13 +1143,23 @@ struct Stdio_ {
 }
 impl Stdio_ {
     async fn start(dir: &Path, env_file: &Path) -> Self {
-        let mut child = squad(dir, env_file, &["--allow-self-confirm"]).spawn().unwrap();
+        let mut child = squad(dir, env_file, &["--allow-self-confirm"])
+            .spawn()
+            .unwrap();
         let stdin = child.stdin.take().unwrap();
         let lines = BufReader::new(child.stdout.take().unwrap()).lines();
-        Self { child, lines, stdin, progress: Vec::new() }
+        Self {
+            child,
+            lines,
+            stdin,
+            progress: Vec::new(),
+        }
     }
     async fn send(&mut self, value: Value) {
-        self.stdin.write_all(format!("{value}\n").as_bytes()).await.unwrap();
+        self.stdin
+            .write_all(format!("{value}\n").as_bytes())
+            .await
+            .unwrap();
         self.stdin.flush().await.unwrap();
     }
     async fn read(&mut self) -> Value {
@@ -845,18 +1187,29 @@ impl Stdio_ {
     }
     async fn open(&mut self) -> Value {
         let init = self.call(1, "initialize", init_params()).await;
-        self.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).await;
+        self.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+            .await;
         init
     }
 }
 
 const TOOLS: [&str; 10] = [
-    "squad_code_review", "squad_debate", "squad_plan_feature", "squad_plan_idea", "squad_quote",
-    "squad_roster", "squad_run_cancel", "squad_run_result", "squad_run_status", "squad_runs_list",
+    "squad_code_review",
+    "squad_debate",
+    "squad_plan_feature",
+    "squad_plan_idea",
+    "squad_quote",
+    "squad_roster",
+    "squad_run_cancel",
+    "squad_run_result",
+    "squad_run_status",
+    "squad_runs_list",
 ];
 
 fn check_tools(list: &Value) {
-    let tools = list["result"]["tools"].as_array().unwrap_or_else(|| panic!("{list}"));
+    let tools = list["result"]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{list}"));
     let mut names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     names.sort_unstable();
     assert_eq!(names, TOOLS);
@@ -866,18 +1219,45 @@ fn check_tools(list: &Value) {
     }
     let by = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap();
     for (name, fields) in [
-        ("squad_plan_idea", vec!["idea", "blow_it_up", "max_usd", "request_id"]),
-        ("squad_plan_feature", vec!["repo_path", "feature", "include_review", "fit", "max_usd"]),
-        ("squad_code_review", vec!["repo_path", "focus", "fit", "max_usd"]),
-        ("squad_debate", vec!["question", "model_a", "model_b", "judge", "rounds", "summarize", "max_usd"]),
+        (
+            "squad_plan_idea",
+            vec!["idea", "blow_it_up", "max_usd", "request_id"],
+        ),
+        (
+            "squad_plan_feature",
+            vec!["repo_path", "feature", "include_review", "fit", "max_usd"],
+        ),
+        (
+            "squad_code_review",
+            vec!["repo_path", "focus", "fit", "max_usd"],
+        ),
+        (
+            "squad_debate",
+            vec![
+                "question",
+                "model_a",
+                "model_b",
+                "judge",
+                "rounds",
+                "summarize",
+                "max_usd",
+            ],
+        ),
         ("squad_quote", vec!["tool", "args"]),
         ("squad_run_status", vec!["run_id"]),
     ] {
         for field in fields {
-            assert!(by(name)["inputSchema"]["properties"][field].is_object(), "{name}.{field}");
+            assert!(
+                by(name)["inputSchema"]["properties"][field].is_object(),
+                "{name}.{field}"
+            );
         }
     }
-    assert!(by("squad_roster")["annotations"]["readOnlyHint"].as_bool().unwrap());
+    assert!(
+        by("squad_roster")["annotations"]["readOnlyHint"]
+            .as_bool()
+            .unwrap()
+    );
 }
 
 #[tokio::test]
@@ -891,31 +1271,71 @@ async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
     let init = c.open().await;
     assert_eq!(init["result"]["serverInfo"]["name"], "squad");
     assert!(init["result"]["capabilities"]["tools"].is_object());
-    assert!(init["result"]["instructions"].as_str().unwrap().contains("squad_quote"));
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("squad_quote")
+    );
     check_tools(&c.call(2, "tools/list", json!({})).await);
 
     // A call: the roster.
-    let roster = c.call(3, "tools/call", json!({"name": "squad_roster", "arguments": {}})).await;
+    let roster = c
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "squad_roster", "arguments": {}}),
+        )
+        .await;
     assert_ne!(roster["result"]["isError"], true, "{roster}");
-    assert!(roster["result"]["structuredContent"]["models"].as_array().unwrap().len() >= 6, "{roster}");
+    assert!(
+        roster["result"]["structuredContent"]["models"]
+            .as_array()
+            .unwrap()
+            .len()
+            >= 6,
+        "{roster}"
+    );
 
     // A quote is read-only.
     let quote = c
         .call(4, "tools/call", json!({"name": "squad_quote", "arguments": {"tool": "squad_plan_idea", "args": {"idea": "A habit tracker"}}}))
         .await;
-    assert!(quote["result"]["structuredContent"]["worstCaseUsd"].as_f64().unwrap() > 0.0, "{quote}");
+    assert!(
+        quote["result"]["structuredContent"]["worstCaseUsd"]
+            .as_f64()
+            .unwrap()
+            > 0.0,
+        "{quote}"
+    );
     assert!(server.chat_bodies().is_empty());
 
     // A refused start is a tool error with a code, not a protocol error.
     let refused = c
-        .call(5, "tools/call", json!({"name": "squad_plan_idea", "arguments": {"idea": "x", "max_usd": 0.01}}))
+        .call(
+            5,
+            "tools/call",
+            json!({"name": "squad_plan_idea", "arguments": {"idea": "x", "max_usd": 0.01}}),
+        )
         .await;
     assert_eq!(refused["result"]["isError"], true, "{refused}");
-    assert_eq!(refused["result"]["structuredContent"]["code"], "OVER_MAX_USD");
+    assert_eq!(
+        refused["result"]["structuredContent"]["code"],
+        "OVER_MAX_USD"
+    );
 
     // A bad argument.
-    let bad = c.call(6, "tools/call", json!({"name": "squad_plan_idea", "arguments": {"nope": 1}})).await;
-    assert!(bad["error"].is_object() || bad["result"]["isError"] == true, "{bad}");
+    let bad = c
+        .call(
+            6,
+            "tools/call",
+            json!({"name": "squad_plan_idea", "arguments": {"nope": 1}}),
+        )
+        .await;
+    assert!(
+        bad["error"].is_object() || bad["result"]["isError"] == true,
+        "{bad}"
+    );
 
     // A run with wait and a progress token: one notification per phase step, then the result.
     let done = c
@@ -927,29 +1347,71 @@ async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
         .await;
     let result = &done["result"]["structuredContent"];
     assert_eq!(result["status"], "completed", "{done}");
-    let phases: Vec<String> = c.progress.iter().map(|m| m["params"]["message"].as_str().unwrap().to_owned()).collect();
-    assert!(c.progress.iter().all(|m| m["params"]["progressToken"] == "p1"));
-    for expected in ["[writers] Writer landed", "[combine] The Squad Leader is combining", "[blow-it-up] Every writer is attacking", "[ruling]"] {
-        assert!(phases.iter().any(|p| p.starts_with(expected)), "no `{expected}` in {phases:#?}");
+    let phases: Vec<String> = c
+        .progress
+        .iter()
+        .map(|m| m["params"]["message"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        c.progress
+            .iter()
+            .all(|m| m["params"]["progressToken"] == "p1")
+    );
+    for expected in [
+        "[writers] Writer landed",
+        "[combine] The Squad Leader is combining",
+        "[blow-it-up] Every writer is attacking",
+        "[ruling]",
+    ] {
+        assert!(
+            phases.iter().any(|p| p.starts_with(expected)),
+            "no `{expected}` in {phases:#?}"
+        );
     }
-    let numbers: Vec<f64> = c.progress.iter().map(|m| m["params"]["progress"].as_f64().unwrap()).collect();
-    assert!(numbers.windows(2).all(|w| w[0] < w[1]), "progress only goes up: {numbers:?}");
+    let numbers: Vec<f64> = c
+        .progress
+        .iter()
+        .map(|m| m["params"]["progress"].as_f64().unwrap())
+        .collect();
+    assert!(
+        numbers.windows(2).all(|w| w[0] < w[1]),
+        "progress only goes up: {numbers:?}"
+    );
 
     // Cancel: start a slow run with wait, then cancel the request.
-    server.behave(MODELS[0].1, Reply::Text(full_prd("slow", 100)), 20_000, Some(0.01));
+    server.behave(
+        MODELS[0].1,
+        Reply::Text(full_prd("slow", 100)),
+        20_000,
+        Some(0.01),
+    );
     c.progress.clear();
     c.send(rpc(8, "tools/call", json!({"name": "squad_plan_idea", "arguments": {"idea": "Slow idea", "max_usd": 100, "wait": true}, "_meta": {"progressToken": "p2"}}))).await;
     loop {
         let message = c.read().await;
-        if message["method"] == "notifications/progress" && message["params"]["message"].as_str().unwrap().contains("Writers started") {
+        if message["method"] == "notifications/progress"
+            && message["params"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Writers started")
+        {
             break;
         }
     }
     c.send(json!({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 8, "reason": "test"}})).await;
     let mut cancelled = false;
     for n in 0..100 {
-        let list = c.call(100 + n, "tools/call", json!({"name": "squad_runs_list", "arguments": {}})).await;
-        let runs = list["result"]["structuredContent"]["runs"].as_array().unwrap().clone();
+        let list = c
+            .call(
+                100 + n,
+                "tools/call",
+                json!({"name": "squad_runs_list", "arguments": {}}),
+            )
+            .await;
+        let runs = list["result"]["structuredContent"]["runs"]
+            .as_array()
+            .unwrap()
+            .clone();
         if runs.iter().any(|r| r["status"] == "cancelled") {
             cancelled = true;
             break;
@@ -957,9 +1419,21 @@ async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert!(cancelled, "cancelling the request cancels the run");
-    assert!(server.chat_bodies().iter().filter(|b| b["model"] == LEADER).count() == 1, "only the first run combined");
+    // The first run's combine and ruling are the leader's only two calls; the cancelled run never combined.
+    assert_eq!(
+        server
+            .chat_bodies()
+            .iter()
+            .filter(|b| b["model"] == LEADER)
+            .count(),
+        2,
+        "only the first run reached the leader"
+    );
     drop(c.stdin);
-    let status = tokio::time::timeout(Duration::from_secs(10), c.child.wait()).await.expect("exits when stdin closes").unwrap();
+    let status = tokio::time::timeout(Duration::from_secs(10), c.child.wait())
+        .await
+        .expect("exits when stdin closes")
+        .unwrap();
     assert!(status.success(), "{status:?}");
 }
 
@@ -989,7 +1463,10 @@ impl Http {
         if let Some(s) = response.headers().get("mcp-session-id") {
             self.session = Some(s.to_str().unwrap().to_owned());
         }
-        let is_sse = response.headers().get("content-type").is_some_and(|c| c.to_str().unwrap().starts_with("text/event-stream"));
+        let is_sse = response
+            .headers()
+            .get("content-type")
+            .is_some_and(|c| c.to_str().unwrap().starts_with("text/event-stream"));
         let body = response.text().await.unwrap();
         let messages = if is_sse {
             body.lines()
@@ -1005,20 +1482,37 @@ impl Http {
     async fn call(&mut self, id: u64, method: &str, params: Value) -> (Value, Vec<Value>) {
         let (status, messages) = self.post(rpc(id, method, params), true).await;
         assert!(status.is_success(), "{status}: {messages:?}");
-        let progress: Vec<Value> = messages.iter().filter(|m| m["method"] == "notifications/progress").cloned().collect();
-        let answer = messages.into_iter().find(|m| m["id"] == id).unwrap_or_else(|| panic!("no answer to {method}"));
+        let progress: Vec<Value> = messages
+            .iter()
+            .filter(|m| m["method"] == "notifications/progress")
+            .cloned()
+            .collect();
+        let answer = messages
+            .into_iter()
+            .find(|m| m["id"] == id)
+            .unwrap_or_else(|| panic!("no answer to {method}"));
         (answer, progress)
     }
 }
 
 async fn http_server(dir: &Path, env_file: &Path, mode: u32) -> (Child, String, PathBuf) {
     use std::os::unix::fs::PermissionsExt;
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
     let token = dir.join("mcp.token");
     std::fs::write(&token, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
     std::fs::set_permissions(&token, std::fs::Permissions::from_mode(mode)).unwrap();
     let addr = format!("127.0.0.1:{port}");
-    let mut child = squad(dir, env_file, &["--http", &addr, "--token-file", token.to_str().unwrap()]).spawn().unwrap();
+    let mut child = squad(
+        dir,
+        env_file,
+        &["--http", &addr, "--token-file", token.to_str().unwrap()],
+    )
+    .spawn()
+    .unwrap();
     let mut err = BufReader::new(child.stderr.take().unwrap()).lines();
     // Wait for it to listen, or to say why not.
     let listening = tokio::time::timeout(Duration::from_secs(30), async {
@@ -1054,22 +1548,58 @@ async fn http_conformance_auth_initialize_list_call_and_progress() {
     // No token, a wrong token and a foreign Origin are refused.
     let (status, _) = h.post(rpc(1, "initialize", init_params()), false).await;
     assert_eq!(status, 401);
-    let wrong = h.client.post(&h.url).bearer_auth("0000000000000000000000000000000000000000").header("content-type", "application/json").header("accept", "application/json, text/event-stream").body(rpc(1, "initialize", init_params()).to_string()).send().await.unwrap();
+    let wrong = h
+        .client
+        .post(&h.url)
+        .bearer_auth("0000000000000000000000000000000000000000")
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .body(rpc(1, "initialize", init_params()).to_string())
+        .send()
+        .await
+        .unwrap();
     assert_eq!(wrong.status(), 401);
-    let origin = h.client.post(&h.url).bearer_auth(&h.token).header("origin", "http://evil.example").header("content-type", "application/json").header("accept", "application/json, text/event-stream").body(rpc(1, "initialize", init_params()).to_string()).send().await.unwrap();
+    let origin = h
+        .client
+        .post(&h.url)
+        .bearer_auth(&h.token)
+        .header("origin", "http://evil.example")
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .body(rpc(1, "initialize", init_params()).to_string())
+        .send()
+        .await
+        .unwrap();
     assert_eq!(origin.status(), 403);
 
     let (init, _) = h.call(1, "initialize", init_params()).await;
     assert_eq!(init["result"]["serverInfo"]["name"], "squad");
-    let (status, _) = h.post(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}), true).await;
+    let (status, _) = h
+        .post(
+            json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            true,
+        )
+        .await;
     assert!(status.is_success());
     check_tools(&h.call(2, "tools/list", json!({})).await.0);
-    let (roster, _) = h.call(3, "tools/call", json!({"name": "squad_roster", "arguments": {}})).await;
+    let (roster, _) = h
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "squad_roster", "arguments": {}}),
+        )
+        .await;
     assert!(roster["result"]["structuredContent"]["dailyBudget"]["capUsd"].is_number());
     let (quote, _) = h
         .call(4, "tools/call", json!({"name": "squad_quote", "arguments": {"tool": "squad_debate", "args": {"question": "Tabs or spaces?", "rounds": 1}}}))
         .await;
-    assert!(quote["result"]["structuredContent"]["worstCaseUsd"].as_f64().unwrap() > 0.0, "{quote}");
+    assert!(
+        quote["result"]["structuredContent"]["worstCaseUsd"]
+            .as_f64()
+            .unwrap()
+            > 0.0,
+        "{quote}"
+    );
     debate_server(&server);
     let (done, progress) = h
         .call(
@@ -1078,10 +1608,24 @@ async fn http_conformance_auth_initialize_list_call_and_progress() {
             json!({"name": "squad_debate", "arguments": {"question": "Tabs or spaces?", "rounds": 1, "max_usd": 50, "wait": true}, "_meta": {"progressToken": "h1"}}),
         )
         .await;
-    assert_eq!(done["result"]["structuredContent"]["status"], "completed", "{done}");
-    let phases: Vec<String> = progress.iter().map(|m| m["params"]["message"].as_str().unwrap().to_owned()).collect();
-    for expected in ["[debate] Turn 1/2", "[debate] Turn 2/2", "[ruling] The judge ruled", "[summary]"] {
-        assert!(phases.iter().any(|p| p.starts_with(expected)), "no `{expected}` in {phases:#?}");
+    assert_eq!(
+        done["result"]["structuredContent"]["status"], "completed",
+        "{done}"
+    );
+    let phases: Vec<String> = progress
+        .iter()
+        .map(|m| m["params"]["message"].as_str().unwrap().to_owned())
+        .collect();
+    for expected in [
+        "[debate] Turn 1/2",
+        "[debate] Turn 2/2",
+        "[ruling] The judge ruled",
+        "[summary]",
+    ] {
+        assert!(
+            phases.iter().any(|p| p.starts_with(expected)),
+            "no `{expected}` in {phases:#?}"
+        );
     }
 }
 
@@ -1094,7 +1638,19 @@ async fn http_refuses_a_group_readable_token_file_and_a_public_listener() {
     let loose = dir.path().join("loose");
     std::fs::write(&loose, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
     std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o644)).unwrap();
-    let out = squad(dir.path(), &env_file, &["--http", "127.0.0.1:0", "--token-file", loose.to_str().unwrap()]).output().await.unwrap();
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--token-file",
+            loose.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
     assert!(!out.status.success());
     let text = String::from_utf8_lossy(&out.stderr);
     assert!(text.contains("chmod 600"), "{text}");
@@ -1102,22 +1658,67 @@ async fn http_refuses_a_group_readable_token_file_and_a_public_listener() {
     let link = dir.path().join("link");
     std::os::unix::fs::symlink(&loose, &link).unwrap();
     std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let out = squad(dir.path(), &env_file, &["--http", "127.0.0.1:0", "--token-file", link.to_str().unwrap()]).output().await.unwrap();
-    assert!(String::from_utf8_lossy(&out.stderr).contains("symbolic link"), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--token-file",
+            link.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("symbolic link"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     // A non-loopback listener needs --allow-remote (and then HTTPS).
     let token = dir.path().join("t2");
     std::fs::write(&token, "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4").unwrap();
     std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let out = squad(dir.path(), &env_file, &["--http", "0.0.0.0:0", "--token-file", token.to_str().unwrap()]).output().await.unwrap();
+    let out = squad(
+        dir.path(),
+        &env_file,
+        &[
+            "--http",
+            "0.0.0.0:0",
+            "--token-file",
+            token.to_str().unwrap(),
+        ],
+    )
+    .output()
+    .await
+    .unwrap();
     assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("loopback") || String::from_utf8_lossy(&out.stderr).contains("HTTPS"), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("loopback")
+            || String::from_utf8_lossy(&out.stderr).contains("HTTPS"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]
 fn help_names_the_server_the_tools_and_the_money_rules() {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_squad")).args(["mcp", "--help"]).output().unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .args(["mcp", "--help"])
+        .output()
+        .unwrap();
     let text = String::from_utf8_lossy(&out.stdout);
-    for needle in ["--allow-path", "--allow-self-confirm", "--http", "--token-file", "squad_quote", "squad_plan_idea", "SQUAD_CONFIRM_USD", "never use YOLO"] {
+    for needle in [
+        "--allow-path",
+        "--allow-self-confirm",
+        "--http",
+        "--token-file",
+        "squad_quote",
+        "squad_plan_idea",
+        "SQUAD_CONFIRM_USD",
+        "never use YOLO",
+    ] {
         assert!(text.contains(needle), "`{needle}` missing from:\n{text}");
     }
 }

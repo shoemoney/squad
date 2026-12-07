@@ -5,7 +5,7 @@ use crate::{
     config::Config,
     debate::{
         rules::{self, Side, Turn},
-        runner::{Decision, DebateCmd, DebateEv, SummaryJob, TurnEv},
+        runner::{DebateCmd, DebateEv, Decision, SummaryJob, TurnEv},
     },
     engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv},
     files,
@@ -162,7 +162,11 @@ impl RunHandle {
     }
     fn lane(&self, attack: bool, index: usize, state: &str) {
         self.with(|i| {
-            let lanes = if attack { &mut i.attackers } else { &mut i.writers };
+            let lanes = if attack {
+                &mut i.attackers
+            } else {
+                &mut i.writers
+            };
             if let Some(lane) = lanes.get_mut(index) {
                 lane.state = state.to_owned();
             }
@@ -392,7 +396,10 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
                 s.send(Cmd::SkipMember(i));
             }
             s.send(Cmd::Decline);
-            (Status::Cancelled, Some("Cancelled by the client.".to_owned()))
+            (
+                Status::Cancelled,
+                Some("Cancelled by the client.".to_owned()),
+            )
         }
         Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
     };
@@ -437,12 +444,19 @@ async fn priced(
             Wait::Got(Ev::Fit(report)) if report.kind == kind => {
                 if fit == FitChoice::Swap && !swapped && !report.swap_to.is_empty() {
                     swapped = true;
-                    run.note("fit", "A model cannot hold this stage; swapping in models that fit.");
+                    run.note(
+                        "fit",
+                        "A model cannot hold this stage; swapping in models that fit.",
+                    );
                     s.send(Cmd::FitSwap);
                 } else {
                     return Err(Stop::Failed(format!(
                         "A model's context window cannot hold the {} stage (about {} tokens needed). Start with fit:\"swap\" or review a smaller scope.",
-                        if kind == Kind::Combine { "combine" } else { "Blow it up" },
+                        if kind == Kind::Combine {
+                            "combine"
+                        } else {
+                            "Blow it up"
+                        },
                         report.needed
                     )));
                 }
@@ -462,7 +476,10 @@ async fn prd_phases(
     let mut cancel = run.cancel_rx();
     let n = plan.cfg.members.len();
     s.send(Cmd::Approve);
-    run.note("writers", format!("Writers started ({} models).", plan.expected));
+    run.note(
+        "writers",
+        format!("Writers started ({} models).", plan.expected),
+    );
     let (mut done, mut failed, mut ended) = (0usize, 0usize, 0usize);
     while ended < plan.expected {
         match s.recv(&mut cancel).await {
@@ -479,10 +496,15 @@ async fn prd_phases(
                     let nick = plan.cfg.members[i].nick.clone();
                     match ev {
                         MemberEv::Running => run.lane(false, i, "writing"),
-                        MemberEv::Retrying(why) => run.note("writers", format!("{nick}: retrying ({why})")),
+                        MemberEv::Retrying(why) => {
+                            run.note("writers", format!("{nick}: retrying ({why})"))
+                        }
                         MemberEv::Fallback(model) => {
                             run.lane(false, i, "fallback");
-                            run.note("writers", format!("{nick}: a fallback model ({model}) took over"));
+                            run.note(
+                                "writers",
+                                format!("{nick}: a fallback model ({model}) took over"),
+                            );
                         }
                         MemberEv::Repairing => run.lane(false, i, "repairing format"),
                         MemberEv::Done { warning, cost, .. } => {
@@ -540,7 +562,9 @@ async fn prd_phases(
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Combine(ev)) => match ev {
-                CombineEv::Retrying(why) => run.note("combine", format!("Combine retrying ({why})")),
+                CombineEv::Retrying(why) => {
+                    run.note("combine", format!("Combine retrying ({why})"))
+                }
                 CombineEv::Done {
                     text,
                     warning,
@@ -562,7 +586,10 @@ async fn prd_phases(
                     run.add_spent(cost.micros);
                     found.combine_cost = Some(cost);
                     save_costs(run, plan, found);
-                    return Err(Stop::Failed(format!("The combine failed: {}", first_line(&reason))));
+                    return Err(Stop::Failed(format!(
+                        "The combine failed: {}",
+                        first_line(&reason)
+                    )));
                 }
                 _ => {}
             },
@@ -617,7 +644,9 @@ async fn prd_phases(
                 }
             }
             Wait::Got(Ev::Rule(ev)) => match ev {
-                RuleEv::Running => run.note("ruling", "The Squad Leader is ruling on every finding."),
+                RuleEv::Running => {
+                    run.note("ruling", "The Squad Leader is ruling on every finding.")
+                }
                 RuleEv::Retrying(why) => run.note("ruling", format!("Ruling retrying ({why})")),
                 RuleEv::Done {
                     rulings,
@@ -654,7 +683,10 @@ async fn prd_phases(
                     found.blow_cost = Some(cost);
                     save_costs(run, plan, found);
                     found.findings = findings.and_then(|f| f.path);
-                    return Err(Stop::Failed(format!("The ruling failed: {}", first_line(&reason))));
+                    return Err(Stop::Failed(format!(
+                        "The ruling failed: {}",
+                        first_line(&reason)
+                    )));
                 }
                 _ => {}
             },
@@ -680,7 +712,11 @@ fn save_costs(run: &RunHandle, plan: &PrdDrive, found: &Found) {
     };
     for (i, m) in plan.cfg.members.iter().enumerate() {
         if found.member_ended.get(i).copied().unwrap_or(false) {
-            add(format!("writer:{}", m.nick), found.member_cost[i], found.member_unknown[i]);
+            add(
+                format!("writer:{}", m.nick),
+                found.member_cost[i],
+                found.member_unknown[i],
+            );
         }
         if let Some(Some(cost)) = found.attack_cost.get(i) {
             add(format!("attack:{}", m.nick), cost.micros, cost.unknown);
@@ -788,7 +824,10 @@ pub async fn drive_debate(run: Arc<RunHandle>, mut s: Session, plan: DebateDrive
         Ok(()) => (Status::Completed, None),
         Err(Stop::Cancelled) => {
             s.debate(DebateCmd::Stop);
-            (Status::Cancelled, Some("Cancelled by the client.".to_owned()))
+            (
+                Status::Cancelled,
+                Some("Cancelled by the client.".to_owned()),
+            )
         }
         Err(Stop::Failed(m)) => (Status::Failed, Some(m)),
     };
@@ -830,10 +869,22 @@ async fn debate_phases(
                     match ev {
                         TurnEv::Running => run.note(
                             "debate",
-                            format!("Turn {}/{}: Debater {} ({name}) is arguing.", i + 1, total_turns, side.letter()),
+                            format!(
+                                "Turn {}/{}: Debater {} ({name}) is arguing.",
+                                i + 1,
+                                total_turns,
+                                side.letter()
+                            ),
                         ),
-                        TurnEv::Retrying(why) => run.note("debate", format!("Turn {} retrying ({why})", i + 1)),
-                        TurnEv::Done { text, model, cost, warning } => {
+                        TurnEv::Retrying(why) => {
+                            run.note("debate", format!("Turn {} retrying ({why})", i + 1))
+                        }
+                        TurnEv::Done {
+                            text,
+                            model,
+                            cost,
+                            warning,
+                        } => {
                             run.add_spent(cost.micros);
                             if let Some(w) = warning {
                                 run.warn(format!("turn {}: {w}", i + 1));
@@ -851,7 +902,12 @@ async fn debate_phases(
                             run.with(|inner| inner.turns.0 = out.transcript.len());
                             run.note(
                                 "debate",
-                                format!("Turn {}/{} landed: Debater {} ({name}).", i + 1, total_turns, side.letter()),
+                                format!(
+                                    "Turn {}/{} landed: Debater {} ({name}).",
+                                    i + 1,
+                                    total_turns,
+                                    side.letter()
+                                ),
                             );
                         }
                         TurnEv::Failed { reason, cost, .. } => {
@@ -865,7 +921,12 @@ async fn debate_phases(
                 DebateEv::Judge(ev) => match ev {
                     TurnEv::Running => run.note("ruling", "The judge is deliberating."),
                     TurnEv::Retrying(why) => run.note("ruling", format!("Judge retrying ({why})")),
-                    TurnEv::Done { text, cost, warning, .. } => {
+                    TurnEv::Done {
+                        text,
+                        cost,
+                        warning,
+                        ..
+                    } => {
                         run.add_spent(cost.micros);
                         if let Some(w) = warning {
                             run.warn(format!("judge: {w}"));
@@ -893,15 +954,24 @@ async fn debate_phases(
             prompt: setup.prompt.clone(),
             rounds: out.transcript.last().map_or(setup.rounds, |t| t.round),
             transcript: out.transcript.clone(),
-            ruling: out.verdict.as_ref().map(|v| v.raw.clone()).unwrap_or_default(),
+            ruling: out
+                .verdict
+                .as_ref()
+                .map(|v| v.raw.clone())
+                .unwrap_or_default(),
         };
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::PrepareSummary(job, id));
         let need = loop {
             match s.recv(&mut cancel).await {
                 Wait::Cancelled => return Err(Stop::Cancelled),
-                Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
-                Wait::Got(Ev::Debate(DebateEv::Quote { quote, summary: true })) => break quote.total(),
+                Wait::Closed => {
+                    return Err(Stop::Failed("The engine stopped unexpectedly.".into()));
+                }
+                Wait::Got(Ev::Debate(DebateEv::Quote {
+                    quote,
+                    summary: true,
+                })) => break quote.total(),
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not be priced: {m}"));
                     return finish_debate_files(run, plan, out);
@@ -944,28 +1014,47 @@ async fn debate_phases(
     finish_debate_files(run, plan, out)
 }
 
-fn finish_debate_files(run: &RunHandle, plan: &DebateDrive, out: &mut DebateOut) -> Result<(), Stop> {
+fn finish_debate_files(
+    run: &RunHandle,
+    plan: &DebateDrive,
+    out: &mut DebateOut,
+) -> Result<(), Stop> {
     if out.transcript.is_empty() {
-        return Err(Stop::Failed("Nothing was argued, so there is nothing to save.".into()));
+        return Err(Stop::Failed(
+            "Nothing was argued, so there is nothing to save.".into(),
+        ));
     }
     let setup = &plan.setup;
     let slug = rules::debate_slug(&setup.prompt);
     let root = plan.base.join("squad-debates");
-    std::fs::create_dir_all(&root).map_err(|e| Stop::Failed(format!("Cannot create {}: {e}", root.display())))?;
+    std::fs::create_dir_all(&root)
+        .map_err(|e| Stop::Failed(format!("Cannot create {}: {e}", root.display())))?;
     let (dir, name) = {
         let mut n = 1u32;
         loop {
-            let name = if n == 1 { slug.clone() } else { format!("{slug}-{n}") };
+            let name = if n == 1 {
+                slug.clone()
+            } else {
+                format!("{slug}-{n}")
+            };
             let path = root.join(&name);
             match std::fs::create_dir(&path) {
                 Ok(()) => break (path, name),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
-                Err(e) => return Err(Stop::Failed(format!("Cannot create {}: {e}", path.display()))),
+                Err(e) => {
+                    return Err(Stop::Failed(format!(
+                        "Cannot create {}: {e}",
+                        path.display()
+                    )));
+                }
             }
         }
     };
     run.set_folder(dir.clone());
-    let models = out.models.clone().unwrap_or([setup.a.clone(), setup.b.clone()]);
+    let models = out
+        .models
+        .clone()
+        .unwrap_or([setup.a.clone(), setup.b.clone()]);
     let log = rules::log_markdown(
         &setup.prompt,
         [&models[0], &models[1]],
@@ -978,7 +1067,8 @@ fn finish_debate_files(run: &RunHandle, plan: &DebateDrive, out: &mut DebateOut)
     let write = |path: &Path, text: &str| {
         let mut body = text.trim_end().to_owned();
         body.push('\n');
-        std::fs::write(path, body).map_err(|e| Stop::Failed(format!("Cannot write {}: {e}", path.display())))
+        std::fs::write(path, body)
+            .map_err(|e| Stop::Failed(format!("Cannot write {}: {e}", path.display())))
     };
     write(&dir.join(format!("{name}-debate-log.md")), &log)?;
     if let Some(summary) = &out.summary {
@@ -993,22 +1083,36 @@ fn finish_debate_files(run: &RunHandle, plan: &DebateDrive, out: &mut DebateOut)
     Ok(())
 }
 
-fn debate_result(run: &RunHandle, plan: &DebateDrive, out: &mut DebateOut, status: Status) -> Value {
+fn debate_result(
+    run: &RunHandle,
+    plan: &DebateDrive,
+    out: &mut DebateOut,
+    status: Status,
+) -> Value {
     let folder = run.with(|i| i.folder.clone());
     let setup = &plan.setup;
-    let models = out.models.clone().unwrap_or([setup.a.clone(), setup.b.clone()]);
+    let models = out
+        .models
+        .clone()
+        .unwrap_or([setup.a.clone(), setup.b.clone()]);
     let named = |side: Side| rules::label(&models[side.index()]);
     let (winner, reason, scores) = match &out.verdict {
         Some(v) => {
             let who = match v.winner() {
-                Some(side) => json!({"side": side.letter().to_string(), "model": models[side.index()], "name": named(side)}),
+                Some(side) => {
+                    json!({"side": side.letter().to_string(), "model": models[side.index()], "name": named(side)})
+                }
                 None => json!(match v.outcome {
                     rules::Outcome::Tie => "tie",
                     _ => "unclear",
                 }),
             };
             let (a, b) = v.totals();
-            (who, Value::String(v.reason.clone()), json!({"a": a, "b": b}))
+            (
+                who,
+                Value::String(v.reason.clone()),
+                json!({"a": a, "b": b}),
+            )
         }
         None => (Value::Null, Value::Null, Value::Null),
     };

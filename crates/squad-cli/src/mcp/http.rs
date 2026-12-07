@@ -201,7 +201,11 @@ async fn check_endpoint(
     next.run(request).await
 }
 
-async fn authorize(State(expected): State<Arc<Vec<u8>>>, mut request: Request, next: Next) -> Response {
+async fn authorize(
+    State(expected): State<Arc<Vec<u8>>>,
+    mut request: Request,
+    next: Next,
+) -> Response {
     let authenticated = bearer(request.headers())
         .is_some_and(|token| bool::from(token.as_bytes().ct_eq(expected.as_slice())));
     if !authenticated {
@@ -245,8 +249,8 @@ fn read_token_file(path: &Path) -> Result<Vec<u8>, String> {
     if link.file_type().is_symlink() {
         return Err("MCP bearer token file must not be a symbolic link".to_owned());
     }
-    let file = std::fs::File::open(path)
-        .map_err(|_| "could not open MCP bearer token file".to_owned())?;
+    let file =
+        std::fs::File::open(path).map_err(|_| "could not open MCP bearer token file".to_owned())?;
     let metadata = file
         .metadata()
         .map_err(|_| "could not inspect MCP bearer token file".to_owned())?;
@@ -286,7 +290,9 @@ pub fn ensure_token(path: &Path) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|_| "Cannot create token directory")?;
     }
     let mut rng = rand::rng();
-    let token: String = (0..32).map(|_| format!("{:02x}", rng.random::<u8>())).collect();
+    let token: String = (0..32)
+        .map(|_| format!("{:02x}", rng.random::<u8>()))
+        .collect();
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

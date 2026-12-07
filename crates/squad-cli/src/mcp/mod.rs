@@ -140,54 +140,86 @@ impl SquadMcp {
 
     #[tool(
         description = "Plan an idea: every model on the squad writes a complete PRD, the Squad Leader combines them into one Ultimate PRD, then (blow_it_up, default true) every writer attacks it and the leader rules and writes v2. ",
-        annotations(read_only_hint = false, destructive_hint = false, open_world_hint = true)
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = true
+        )
     )]
     async fn squad_plan_idea(
         &self,
         Parameters(args): Parameters<PlanIdeaArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.begin(Tool::PlanIdea, serde_json::to_value(&args).unwrap_or_default(), ctx)
-            .await
+        self.begin(
+            Tool::PlanIdea,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
         description = "Plan a new feature against a real repository: Squad reads the whole repo (secrets, binaries and symlinks are never read), every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
-        annotations(read_only_hint = false, destructive_hint = false, open_world_hint = true)
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = true
+        )
     )]
     async fn squad_plan_feature(
         &self,
         Parameters(args): Parameters<PlanFeatureArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.begin(Tool::PlanFeature, serde_json::to_value(&args).unwrap_or_default(), ctx)
-            .await
+        self.begin(
+            Tool::PlanFeature,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
         description = "Code review of a real repository: every writer writes a staff-engineer review (wasted and missed tests, speed, architecture, bugs, security; each finding has path:line, an exact quote, severity, fix and payoff), the leader merges them against the code, and Blow it up checks it, including NOT IN CODE findings. focus limits the review to repo-relative files or folders. fit works as for squad_plan_feature.",
-        annotations(read_only_hint = false, destructive_hint = false, open_world_hint = true)
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = true
+        )
     )]
     async fn squad_code_review(
         &self,
         Parameters(args): Parameters<CodeReviewArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.begin(Tool::CodeReview, serde_json::to_value(&args).unwrap_or_default(), ctx)
-            .await
+        self.begin(
+            Tool::CodeReview,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
         description = "Model Debate: two models argue a question for 1 to 10 rounds, a third judges (seeing only Debater A and Debater B), and the Squad Leader writes a summary when summarize is true (default). Models default to the TUI's defaults (SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE, SQUAD_DEBATE_ROUNDS). The log and summary are saved under ./squad-debates/<question>/.",
-        annotations(read_only_hint = false, destructive_hint = false, open_world_hint = true)
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = true
+        )
     )]
     async fn squad_debate(
         &self,
         Parameters(args): Parameters<DebateArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.begin(Tool::Debate, serde_json::to_value(&args).unwrap_or_default(), ctx)
-            .await
+        self.begin(
+            Tool::Debate,
+            serde_json::to_value(&args).unwrap_or_default(),
+            ctx,
+        )
+        .await
     }
 
     #[tool(
@@ -216,7 +248,11 @@ impl SquadMcp {
 
     #[tool(
         description = "Cancel a run: writers still running are stopped, unstarted stages never start and their reservations are released. A call already in flight finishes and is billed.",
-        annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true)
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true
+        )
     )]
     async fn squad_run_cancel(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
         reply(self.backend.run_cancel(&args.run_id).await)
