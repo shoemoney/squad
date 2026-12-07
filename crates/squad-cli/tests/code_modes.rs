@@ -361,7 +361,13 @@ async fn a_code_review_reads_the_pack_everywhere_and_prices_it_for_every_reader(
         let blocks = system_blocks(body);
         assert_eq!(blocks.len(), 2, "pack block, then the system prompt");
         assert_eq!(blocks[0]["type"], "text");
-        assert_eq!(blocks[0]["cache_control"], json!({"type": "ephemeral"}));
+        // Anthropic models ask for the one-hour cache; every other model keeps the default.
+        let want = if body["model"].as_str().unwrap().contains("anthropic/") {
+            json!({"type": "ephemeral", "ttl": "1h"})
+        } else {
+            json!({"type": "ephemeral"})
+        };
+        assert_eq!(blocks[0]["cache_control"], want, "{}", body["model"]);
         assert_eq!(blocks[0]["text"].as_str().unwrap(), saved);
         assert_eq!(blocks[1]["text"], prompts::system_message_for(Mode::Review));
         let user = body["messages"][1]["content"].as_str().unwrap();

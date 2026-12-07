@@ -1809,19 +1809,33 @@ async fn a_combine_that_does_not_fit_is_swapped_in_the_estimate() {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server, |id, entry| {
         if id == LEADER {
-            // Holds a writer's prompt but not six 64,000-token PRDs.
+            // Holds the pack and a writer's prompt, but not six 64,000-token PRDs.
             entry["context_length"] = json!(300_000);
             entry["top_provider"]["context_length"] = json!(300_000);
         }
     });
+    code_server(&server, 0, false);
     let rig = rig_on(server, &[], |_| {});
-    plan_server(&rig.server, 0);
+    let repo = repo(rig.cwd.path(), "big", 160);
+    // With fit "fail" the bound clamps the leader's prompt to its window: still priced, no error.
+    let plain = rig
+        .quote("squad_code_review", json!({"repo_path": repo}))
+        .await;
+    assert_eq!(plain["fit"]["ok"], true, "{plain}");
+    // With "swap" the combine is priced with a model whose window holds the PRDs.
     let q = rig
-        .quote("squad_plan_idea", json!({"idea": "x", "fit": "swap"}))
+        .quote(
+            "squad_code_review",
+            json!({"repo_path": repo, "fit": "swap"}),
+        )
         .await;
     assert_eq!(q["fit"]["applied"], "swap", "{q}");
     assert_eq!(q["fit"]["swaps"][0]["from"], LEADER, "{q}");
-    assert!(q["worstCaseUsd"].as_f64().unwrap() > 0.0);
+    assert!(
+        q["stages"]["combineWorstCaseUsd"].as_f64().unwrap()
+            > plain["stages"]["combineWorstCaseUsd"].as_f64().unwrap(),
+        "the bigger window can carry (and bill) more"
+    );
     rig.nothing_sent();
 }
 

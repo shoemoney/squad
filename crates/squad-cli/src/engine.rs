@@ -908,7 +908,7 @@ impl Shared {
         fit: &mut Option<Kind>,
     ) {
         let _ = self.tx.send(Ev::Pricing(Kind::Combine));
-        match self.quote_combine(idea, finished).await {
+        match self.quote_combine(idea, finished, false).await {
             Ok((quote, prepared)) => {
                 *combine = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
@@ -928,7 +928,7 @@ impl Shared {
         fit: &mut Option<Kind>,
     ) {
         let _ = self.tx.send(Ev::Pricing(Kind::Blow));
-        match self.quote_blow(idea, ultimate).await {
+        match self.quote_blow(idea, ultimate, false).await {
             Ok((quote, skipped, prepared)) => {
                 *blow = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
@@ -1021,6 +1021,15 @@ impl Shared {
     fn needed_tokens(&self, rest_chars: usize) -> u64 {
         let pack = self.ctx().map_or(0, |c| c.est_tokens);
         money::input_tokens(rest_chars) + pack + FIT_OUTPUT_TOKENS
+    }
+    /// The most prompt characters a call to `info` may carry: what is left of its window after
+    /// the pack, the reserve for an answer and the safety margin. None when nothing is left.
+    fn bound_rest(&self, info: &ModelInfo, rest_chars: usize) -> Option<usize> {
+        let pack = self.ctx().map_or(0, |c| c.est_tokens);
+        let room = info.context_length.checked_sub(
+            1024.max(info.context_length / 20) + pack + FIT_OUTPUT_TOKENS + 64,
+        )?;
+        (room > 0).then(|| rest_chars.min(room as usize * 3))
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
     pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
@@ -1977,7 +1986,7 @@ impl Shared {
         let mut swapped: Vec<(String, String)> = Vec::new();
         let mut combine = None;
         for _ in 0..3 {
-            match self.quote_combine(idea, finished.clone()).await {
+            match self.quote_combine(idea, finished.clone(), !swap).await {
                 Ok((q, _)) => {
                     combine = Some(q.total());
                     break;
@@ -1995,13 +2004,15 @@ impl Shared {
             "A model's context window cannot hold the later stages even after swapping.".to_owned()
         })?;
         let mut blow = 0;
+        let mut blow_done = false;
         if with_blow {
             // The Ultimate PRD can be as long as the combine's whole output.
             let ultimate = "x".repeat(COMBINE_MAX_OUTPUT_TOKENS as usize * 3);
             for _ in 0..3 {
-                match self.quote_blow(idea, &ultimate).await {
+                match self.quote_blow(idea, &ultimate, !swap).await {
                     Ok((q, _, _)) => {
                         blow = q.total();
+                        blow_done = true;
                         break;
                     }
                     Err(QuoteErr::Fit(report)) if swap && !report.swap_to.is_empty() => {
@@ -2013,7 +2024,7 @@ impl Shared {
                     Err(e) => return Err(says(e)),
                 }
             }
-            if blow == 0 {
+            if !blow_done {
                 return Err(
                     "A model's context window cannot hold the later stages even after swapping."
                         .to_owned(),
@@ -2023,10 +2034,14 @@ impl Shared {
         Ok((combine, blow, swapped))
     }
 
+    /// With `bound`, the prompt of a call is clamped to what the model's window admits (a
+    /// call that cannot fit is never sent, so it costs nothing beyond that), for the up-front
+    /// upper bound; the real quotes pass `false` and ask for a fit choice instead.
     async fn quote_combine(
         &self,
         idea: &str,
         finished: Vec<(String, String)>,
+        bound: bool,
     ) -> Result<(Quote, PendingCombine), QuoteErr> {
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
@@ -2041,7 +2056,12 @@ impl Shared {
             .collect();
         let user = self.leader_user(idea, &plans);
         let system = self.system_for();
-        let rest = user.chars().count() + system.chars().count();
+        let mut rest = user.chars().count() + system.chars().count();
+        if bound {
+            rest = self.bound_rest(info, rest).ok_or_else(|| {
+                format!("{leader_model} has no room for a combine prompt, so nothing was sent.")
+            })?;
+        }
         if !self.fits(info, rest) {
             let rows = vec![FitRow {
                 who: "Squad Leader".into(),
@@ -2199,6 +2219,7 @@ impl Shared {
         &self,
         idea: &str,
         ultimate: &str,
+        bound: bool,
     ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), QuoteErr> {
         let catalog = self.catalog().await?;
         let system = self.system_for();
@@ -2218,6 +2239,14 @@ impl Shared {
             if let Some(model) = self.used.lock().ok().and_then(|u| u.get(&index).cloned()) {
                 // The fallback that wrote the PRD may itself be too small: a fit swap applies to it too.
                 member.model = self.swapped(&model);
+            }
+            let mut chars = chars;
+            if bound && let Ok(info) = catalog.priced(&member.model) {
+                // Too small to ever hold the prompt: that call is never sent.
+                let Some(clamped) = self.bound_rest(info, chars) else {
+                    continue;
+                };
+                chars = clamped;
             }
             if let Ok(info) = catalog.priced(&member.model)
                 && !self.fits(info, chars)
@@ -2265,6 +2294,13 @@ impl Shared {
             + (attackers.len() + unfit.len()) * (prompts::DEFECT_CAP_CHARS + 80);
         let leader_model = self.leader_model();
         let leader_info = catalog.priced(&leader_model)?;
+        let leader_chars = if bound {
+            self.bound_rest(leader_info, leader_chars).ok_or_else(|| {
+                format!("{leader_model} has no room for a ruling prompt, so nothing was sent.")
+            })?
+        } else {
+            leader_chars
+        };
         if !self.fits(leader_info, leader_chars) {
             unfit.push(FitRow {
                 who: "Squad Leader".into(),
