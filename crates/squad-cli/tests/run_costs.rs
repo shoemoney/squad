@@ -225,7 +225,6 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
             cost: Cost {
                 micros: ruling,
                 unknown: false,
-                ..Default::default()
             },
             findings: None,
         })));
