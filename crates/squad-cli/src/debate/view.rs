@@ -905,23 +905,25 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
                 theme.quiet_chrome(),
             ));
         } else {
+            let row = |a: String, b: String, c: String| format!("  {a:<22}{b:<24}{c}");
             lines.push(Line::styled(
-                format!(
-                    "Scores out of 10      Debater {:<14}Debater {}",
-                    who(Side::A),
-                    who(Side::B)
+                row(
+                    "Scores out of 10".into(),
+                    format!("Debater {}", who(Side::A)),
+                    format!("Debater {}", who(Side::B)),
                 ),
                 theme.chrome(),
             ));
             for (i, (a, b)) in verdict.scores.iter().enumerate() {
-                lines.push(Line::raw(format!(
-                    "  Round {:<2}                   {a:<22}{b}",
-                    i + 1
+                lines.push(Line::raw(row(
+                    format!("Round {}", i + 1),
+                    a.to_string(),
+                    b.to_string(),
                 )));
             }
             let (a, b) = verdict.totals();
             lines.push(Line::styled(
-                format!("  Total                     {a:<22}{b}"),
+                row("Total".into(), a.to_string(), b.to_string()),
                 theme.accent().add_modifier(Modifier::BOLD),
             ));
         }
@@ -1016,14 +1018,13 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         } else {
             theme.warning()
         };
-        Paragraph::new(
-            notice
-                .lines()
-                .map(|l| Line::styled(l.to_owned(), style))
-                .collect::<Vec<_>>(),
-        )
-        .wrap(Wrap { trim: false })
-        .render(
+        let room = usize::from(body.width.saturating_sub(2));
+        let lines: Vec<Line> = notice
+            .lines()
+            .flat_map(|l| wrap_path(l, room))
+            .map(|l| Line::styled(l, style))
+            .collect();
+        Paragraph::new(lines).wrap(Wrap { trim: false }).render(
             Rect::new(
                 body.x + 1,
                 after + 1,
@@ -1033,6 +1034,23 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             buf,
         );
     }
+}
+
+/// A long path is broken after a `/`, never in the middle of a name, so it can be read and copied.
+fn wrap_path(line: &str, width: usize) -> Vec<String> {
+    if !line.starts_with('/') || line.chars().count() <= width || width < 8 {
+        return vec![line.to_owned()];
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for part in line.split_inclusive('/') {
+        if !cur.is_empty() && cur.chars().count() + part.chars().count() > width {
+            out.push(std::mem::take(&mut cur));
+        }
+        cur.push_str(part);
+    }
+    out.push(cur);
+    out
 }
 
 fn summarizing(d: &mut Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
@@ -1055,4 +1073,20 @@ fn summarizing(d: &mut Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         true,
         true,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wrap_path;
+
+    #[test]
+    fn long_paths_break_after_a_slash() {
+        let path = "/Users/me/work/squad-debates/tabs-or-spaces/tabs-or-spaces-debate-log.md";
+        let rows = wrap_path(path, 40);
+        assert!(rows.len() >= 2 && rows.iter().all(|r| r.chars().count() <= 40), "{rows:?}");
+        assert_eq!(rows.concat(), path);
+        assert!(rows.iter().all(|r| !r.starts_with("s/") && !r.starts_with("d/")));
+        assert_eq!(wrap_path("short", 40), ["short"]);
+        assert_eq!(wrap_path(path, 200), [path]);
+    }
 }

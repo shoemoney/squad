@@ -2,19 +2,27 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Open a saved plan, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
+const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Model Debate, Open a saved plan, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
-Every PRD is saved under ./squad-prds/<idea>/.";
+Every PRD is saved under ./squad-prds/<idea>/. Model Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
 
 const AFTER: &str = "\
 How it works:
   1. Run `squad`. Pick 💡 Plan My Idea (recommended; Enter or 1), type your idea, Enter sends it.
-     📂 Open a saved plan (2) lists ./squad-prds/ newest first; type to filter, Enter opens, Esc goes back.
+     🥊 Model Debate (2) is described below. 📂 Open a saved plan (3) lists ./squad-prds/ newest first; type to filter, Enter opens, Esc goes back.
   2. Squad shows the worst-case price and asks before spending anything.
   3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When every model has finished or failed (and at least two exist), pick the Combine tab.
   5. Once the Ultimate PRD exists, the 💥 Blow it up tab (price shown first) has every member attack it, then the
      Squad Leader rules on each defect and writes Ultimate v2 (the original is never overwritten).
+
+Model Debate (menu item 2):
+  Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
+  marked), choose 1-10 rounds (3 recommended), type the question, and approve the worst-case price. Both models
+  stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
+  the judge, who sees only "Debater A" and "Debater B", names a winner and the reveal shows who was who. The end
+  screen offers Start Fresh, Save Log, Summarize and Save Log (recommended) and Exit; files go to
+  ./squad-debates/<question>/<question>-debate-log.md and <question>-debate-summary.md. YOLO skips the price screens.
 
 Blow it up on a run you already have, with no new PRDs to pay for:
   squad --open ./squad-prds/<idea> --idea \"What you typed\"

@@ -9,7 +9,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
 2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
-4. Run `squad`. The start menu offers **💡 Plan My Idea** (recommended, preselected; or press 1), **📂 Open a saved plan** (2: a type-ahead list of your `./squad-prds/` folders, newest first) and **🚪 Quit** (3 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
+4. Run `squad`. The start menu offers **💡 Plan My Idea** (recommended, preselected; or press 1), **🥊 Model Debate** (2: two models argue a question and a third judges them, see below), **📂 Open a saved plan** (3: a type-ahead list of your `./squad-prds/` folders, newest first) and **🚪 Quit** (4 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the six PRDs and $2-4 for the combine, at today's OpenRouter prices.
 
@@ -40,9 +40,29 @@ squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 
 A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
 
+## Model Debate
+
+**🥊 Model Debate** (start menu, 2) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
+
+1. **Pick the models.** Model 1 argues side A, model 2 side B, then the judge. Each is a type-ahead list of OpenRouter's models with price and a short label; the recommended default is first and marked (GPT Sol, Gemini Neon, judge Claude Opus). Model 2's list never offers model 1; pick a judge from a third company so it has no family bias.
+2. **Rounds.** 3 is recommended; 1 to 10 are offered (type a number to jump).
+3. **The question.** "What should they debate?" with a faded example that changes every few seconds while the box is empty (for example "Is WebGPU or Three.js better for web 3D?"). For an "X or Y" question each model gets one option; any other question has side A argue for and side B against. Enter sends it for a price.
+4. **The price.** The worst case is shown first and you approve it (Enter) or cancel (Esc). With YOLO on there is no price screen, and `SQUAD_DAILY_MAX_USD` still stops it. Every call is low reasoning effort.
+5. **The debate.** Each round both sides argue, one after the other: the opener, then a rebuttal of it. Who opens alternates each round. A turn is held to about 400 words in the prompt and by a token limit. Both sides stream live: two columns on a wide terminal (100+ columns), one side at a time on a narrow one (Tab switches). `p` unfolds every prompt exactly as sent, `d` shows a provider's own error text, and the arrows, PgUp/PgDn and End scroll. Esc asks whether to keep going, finish the turn and judge what exists, or stop.
+6. **A debater that fails for good** (3 tries) stops the debate and asks: try again (recommended), swap in the fallback model (when `SQUAD_FALLBACK_MODELS` has one), or end the debate and judge what exists.
+7. **The judge** sees the transcript only as Debater A and Debater B, never the model names. It returns a winner (or a tie), a score for each round, the strongest argument of each side and what would change the outcome. Then the winner is revealed with fireworks, and then who was who. Enter skips the reveal; `t` shows the judge's own call. Reduced motion (`SQUAD_FX=off`) and mono show everything at once.
+8. **The end screen:** 🔄 **Start Fresh** (back to the menu), 💾 **Save Log**, 📝 **Summarize and Save Log** (recommended) and 🚪 **Exit**. Saved files, with their absolute paths shown afterwards:
+
+```
+squad-debates/is-webgpu-or-three-js-better/is-webgpu-or-three-js-better-debate-log.md      (the raw back-and-forth and the ruling)
+squad-debates/is-webgpu-or-three-js-better/is-webgpu-or-three-js-better-debate-summary.md  (the Squad Leader's research summary)
+```
+
+The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) from the debate and the ruling; its price is shown first, unless YOLO is on. A later debate with the same question uses `-2`, and so on.
+
 ## YOLO mode
 
-Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. Esc pauses it. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A Model Debate started with YOLO on also skips its price screens. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. Esc pauses it. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
 ## Blow it up
 
