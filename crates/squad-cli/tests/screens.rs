@@ -2322,6 +2322,26 @@ fn the_finale_shows_real_numbers_walkthrough_and_options_at_both_sizes() {
 }
 
 #[test]
+fn a_frame_caught_mid_reveal_shows_the_final_numbers_not_a_count_up() {
+    // The first real Code Review's finale read $19.57 and 34 found while run.json said $22.27
+    // and 39: a frame caught 88 percent of the way through a count-up. Numbers never animate.
+    let (mut app, _rx) = to_finale(Look::plain());
+    let opened = std::time::Duration::from_secs(7 * 60);
+    for extra in [1000u64, 1400, 1700, 1850] {
+        app.set_clock(opened + std::time::Duration::from_millis(extra));
+        let text = screen(&mut app, 160, 45);
+        if text.contains("writers drafted") {
+            assert!(text.contains("6 writers drafted"), "{extra}: {text}");
+            assert!(
+                text.contains("found 3 issues, accepted 2"),
+                "{extra}: {text}"
+            );
+            assert!(text.contains("about 7 min"), "{extra}: {text}");
+        }
+    }
+}
+
+#[test]
 fn finale_keys_and_zero_approvals_after_yolo() {
     let (mut app, mut rx) = to_finale(Look::plain());
     app.update(key(KeyCode::Char('r')));

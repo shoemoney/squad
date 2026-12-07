@@ -33,6 +33,28 @@ pub fn target_file(
 
 /// The env text setup writes: the user's own members if the file already has some.
 pub fn env_text(existing: &[(String, String)], api_key: &str) -> String {
+    env_text_keeping(existing, "", api_key)
+}
+
+/// Keys setup writes itself; every other line of the old file is copied back verbatim.
+fn is_managed(key: &str) -> bool {
+    matches!(
+        key,
+        "OPENROUTER_API_KEY" | "SQUAD_JUDGE_MODEL" | "SQUAD_FORMAT_MODEL"
+    ) || key.starts_with("SQUAD_MODEL_")
+}
+
+/// Setup's own comment headers, which `render_env` writes again.
+fn is_setup_comment(line: &str) -> bool {
+    let t = line.trim_start_matches('#').trim();
+    t.starts_with("Ultimate judge")
+        || t.starts_with("Squad members")
+        || t.starts_with("Cheap fast model used only to repair")
+}
+
+/// Like `env_text`, but every line of the old file that setup does not manage (the daily cap,
+/// fallbacks, YOLO, debate settings, the base URL, unknown keys, the user's comments) is kept.
+pub fn env_text_keeping(existing: &[(String, String)], old_text: &str, api_key: &str) -> String {
     let get = |key: &str| {
         existing
             .iter()
@@ -57,12 +79,33 @@ pub fn env_text(existing: &[(String, String)], api_key: &str) -> String {
             })
             .collect();
     }
-    config::render_env(
+    let mut text = config::render_env(
         api_key,
         &members,
         &get("SQUAD_JUDGE_MODEL").unwrap_or_else(|| DEFAULT_LEADER.to_owned()),
         &get("SQUAD_FORMAT_MODEL").unwrap_or_else(|| DEFAULT_FORMAT_MODEL.to_owned()),
-    )
+    );
+    let mut kept = String::new();
+    for raw in old_text.trim_start_matches('\u{feff}').lines() {
+        let line = raw.trim();
+        let body = line
+            .strip_prefix("export")
+            .filter(|r| r.starts_with(char::is_whitespace))
+            .map_or(line, str::trim_start);
+        let managed = body
+            .split_once('=')
+            .is_some_and(|(k, _)| is_managed(k.trim()));
+        if line.is_empty() || managed || is_setup_comment(line) {
+            continue;
+        }
+        kept.push_str(raw);
+        kept.push('\n');
+    }
+    if !kept.is_empty() {
+        text.push('\n');
+        text.push_str(&kept);
+    }
+    text
 }
 
 struct Raw;
@@ -79,10 +122,8 @@ pub fn run(
     env: &BTreeMap<String, String>,
 ) -> Result<Option<PathBuf>, String> {
     let path = target_file(options, env)?;
-    let existing = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| config::parse_env(&t, &path).ok())
-        .unwrap_or_default();
+    let old_text = std::fs::read_to_string(&path).unwrap_or_default();
+    let existing = config::parse_env(&old_text, &path).unwrap_or_default();
     enable_raw_mode().map_err(|e| e.to_string())?;
     let _raw = Raw;
     execute!(stdout(), EnterAlternateScreen).map_err(|e| e.to_string())?;
@@ -169,9 +210,39 @@ pub fn run(
         }
     };
     drop(terminal);
-    config::write_private(&path, &env_text(&existing, &key))
+    config::write_private(&path, &env_text_keeping(&existing, &old_text, &key))
         .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     drop(_raw);
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
     Ok(Some(path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_keeps_every_setting_it_does_not_manage() {
+        let old = "OPENROUTER_API_KEY=old\nSQUAD_DAILY_MAX_USD=7\nSQUAD_FALLBACK_MODELS=a/b,c/d\n\
+                   export SET_YOLO=1\n# mine\nSQUAD_DEBATE_TURNS=3\nOPENROUTER_BASE_URL=https://example.test/api\n\
+                   SOMETHING_UNKNOWN=\"x y\"\nSQUAD_MODEL_ONE=~a/b-latest\n";
+        let pairs = config::parse_env(old, std::path::Path::new(".env")).unwrap();
+        let text = env_text_keeping(&pairs, old, "sk-or-newkey1234");
+        for line in [
+            "SQUAD_DAILY_MAX_USD=7",
+            "SQUAD_FALLBACK_MODELS=a/b,c/d",
+            "export SET_YOLO=1",
+            "# mine",
+            "SQUAD_DEBATE_TURNS=3",
+            "OPENROUTER_BASE_URL=https://example.test/api",
+            "SOMETHING_UNKNOWN=\"x y\"",
+            "SQUAD_MODEL_ONE=~a/b-latest",
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line} lost in:\n{text}");
+        }
+        assert!(text.contains("OPENROUTER_API_KEY=sk-or-newkey1234") && !text.contains("=old"));
+        // A second run changes nothing more.
+        let pairs2 = config::parse_env(&text, std::path::Path::new(".env")).unwrap();
+        assert_eq!(env_text_keeping(&pairs2, &text, "sk-or-newkey1234"), text);
+    }
 }

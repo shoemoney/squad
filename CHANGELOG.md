@@ -6,6 +6,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- **Finale numbers are the run's numbers.** The first real Code Review's finale read $19.57 and "34 found, 17 accepted, 11 rejected, 6 merged, 7 patched" while run.json said $22.27 and 39/19/13/7/8. Both come from the same spend and the same tally; the finale was caught partway through its count-up animation (every figure at 88 percent). Money, tallies, writers and minutes now show exactly from the first frame.
+- **`squad setup` keeps every setting it does not manage** (daily cap, fallbacks, YOLO, debate settings, base URL, unknown keys, comments) and writes the env file atomically (temp file, then rename) at mode 0600, tightening an old loose mode.
+
 ### MCP server
 
 - **`squad mcp`: every mode for coding agents.** Stdio, or Streamable HTTP with `--http 127.0.0.1:8790 --token-file <0600 file>` (loopback only; `--allow-remote` with an HTTPS `--public-url` behind a TLS proxy). Ported from the old server's transport and money rules, rewired to this engine; its old modes (Negative Nancy, grill, forge, tournament) and OAuth and tasks were not ported.

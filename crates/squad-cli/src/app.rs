@@ -5479,12 +5479,9 @@ impl App {
         let width = usize::from(body.width);
         let roomy = body.height >= 34;
         let compact = body.height >= 16;
-        // The reveal: lead line, headline, count-up, steps, options.
-        let ease = {
-            let t = (ms.saturating_sub(900) as f64 / 1000.0).clamp(0.0, 1.0);
-            1.0 - (1.0 - t) * (1.0 - t)
-        };
-        let count = |v: usize| (v as f64 * ease).round() as usize;
+        // The reveal: lead line, headline, numbers, steps, options. Numbers are never animated:
+        // a frame caught mid-count would show money and tallies that are not the run's.
+        let count = |v: usize| v;
         let steps_shown = if ms < 1900 {
             0
         } else {
@@ -5548,7 +5545,7 @@ impl App {
             } else {
                 format!("about {minutes} min")
             };
-            let cost = fmt_usd((self.spent() as f64 * ease) as Micros);
+            let cost = fmt_usd(self.spent());
             let mut facts = vec![
                 format!("{} writers drafted plans.", count(writers)),
                 "The Squad Leader combined them into one Ultimate PRD.".to_owned(),
@@ -5602,7 +5599,7 @@ impl App {
                         }
                     }
                 } else if self.earlier > 0 {
-                    let fresh = fmt_usd((self.session_spent() as f64 * ease) as Micros);
+                    let fresh = fmt_usd(self.session_spent());
                     format!(
                         "This session took {ran} and cost {fresh}, plus {} earlier.",
                         fmt_usd(self.earlier)
