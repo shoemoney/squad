@@ -4479,7 +4479,11 @@ impl App {
                                 cost_text(cost)
                             )),
                         ]),
-                        "o opens this PRD (Esc comes back here) · Enter: the recommended step below",
+                        if self.compact_variants().is_some() {
+                            "o opens this PRD (Esc comes back here)"
+                        } else {
+                            "o opens this PRD (Esc comes back here) · Enter: the recommended step below"
+                        },
                     )
                 }
                 State::Failed { cost, reason } => (

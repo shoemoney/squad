@@ -617,9 +617,10 @@ fn r8_the_transcript_is_dimmed_less_than_terminal_dim_so_it_stays_readable() {
 }
 
 #[test]
-fn r8_the_hand_off_says_which_version_it_builds() {
+fn r9_attackers_running_show_the_compact_line_not_the_hand_off() {
     let (mut app, _rx) = arena(FxLevel::Full, false);
     attackers_running(&mut app);
     let t = text(&render(&mut app, 900, 160, 45));
-    assert!(t.contains("Build from the Ultimate (v1) now"), "{t}");
+    assert!(!t.contains("Build from the Ultimate"), "{t}");
+    assert!(t.contains("c auto-camera"), "{t}");
 }

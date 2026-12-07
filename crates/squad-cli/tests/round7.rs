@@ -193,7 +193,7 @@ fn item2_the_battle_panel_dominates_and_the_transcript_dims_while_attacks_run() 
     let live = row_of(&text, "Live")
         .or_else(|| row_of(&text, "Transcript"))
         .expect("transcript");
-    let next = row_of(&text, "Next ·").expect("next list");
+    let next = row_of(&text, "While you wait:").expect("compact line");
     assert!(
         next - battle > battle - live,
         "battle {} rows vs transcript {} rows: {text}",

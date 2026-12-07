@@ -17,7 +17,7 @@ Squad first shows the **worst-case price** and asks before spending anything. A 
 
 | Key | What it does |
 |---|---|
-| Enter | Send your idea; approve a price; on the results, the recommended step of the Next list |
+| Enter | Send your idea; approve a price; on the results, the recommended step of the Next list at a decision point (while a step runs, one plain "While you wait" line shows instead and Enter and 1-9 do nothing) |
 | o | Open the focused PRD in the reader |
 | Tab / → | Next tab |
 | Shift-Tab / ← | Previous tab |

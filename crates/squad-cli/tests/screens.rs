@@ -176,11 +176,7 @@ fn a_member_opens_only_once_its_prd_landed_and_esc_goes_back() {
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Results, "still writing: not openable");
-    assert_ne!(
-        app.tab, 0,
-        "Enter on a writer takes the Next step: watch another writer"
-    );
-    app.tab = 0;
+    assert_eq!(app.tab, 0, "Enter while writers run does nothing");
     assert!(screen(&mut app, 100, 30).contains("writing its PRD"));
     app.update(Msg::Engine(Ev::Member(1, fail())));
     app.tab = 1;
@@ -513,13 +509,14 @@ fn one_strip_names_the_phase_and_lists_every_model_once() {
         text.contains("… opus"),
         "a model still writing is in the same strip: {text}"
     );
-    for opt in [
-        "Watch another writer (recommended)",
-        "Open a finished PRD",
-        "Quit",
-    ] {
-        assert!(text.contains(opt), "{opt}: {text}");
-    }
+    assert!(
+        text.contains("While you wait: Tab another model") && text.contains("q quit"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Watch") && !text.contains("(recommended)"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -1537,22 +1534,50 @@ fn next_text(app: &mut App, w: u16, h: u16) -> String {
     text
 }
 
+/// A running state: one plain line, no numbers, no recommended tag, no Watch.
+fn compact_text(app: &mut App, w: u16, h: u16) -> String {
+    let text = screen(app, w, h);
+    assert_fits(&text, w, h);
+    assert!(
+        !text.contains("Next ·") && !text.contains("(recommended)"),
+        "{w}x{h}: {text}"
+    );
+    assert!(
+        !text.contains("Enter takes") && !text.contains("Watch"),
+        "{w}x{h}: {text}"
+    );
+    let row = lines_of(&text)
+        .into_iter()
+        .find(|r| {
+            r.contains("While you wait:")
+                || r.contains("Getting the price")
+                || r.contains("YOLO: rolling")
+        })
+        .unwrap_or_else(|| panic!("{w}x{h}: no compact line: {text}"));
+    assert!(
+        !row.chars().any(|c| c.is_ascii_digit()),
+        "no digits on the compact line: {row}"
+    );
+    text
+}
+
 #[test]
 fn the_next_list_follows_the_state_at_both_sizes() {
     for (w, h) in SIZES {
         // Writing.
         let (mut app, mut rx) = app();
         to_results(&mut app, &mut rx);
-        let text = next_text(&mut app, w, h);
-        for o in ["Watch another writer (recommended)", "Quit"] {
-            assert!(text.contains(o), "{o}: {text}");
-        }
+        let text = compact_text(&mut app, w, h);
         assert!(
-            !text.contains("Open a finished PRD"),
+            text.contains("Tab another model") && text.contains("q quit"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("o read a draft"),
             "none finished yet: {text}"
         );
         app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
-        assert!(screen(&mut app, w, h).contains("Open a finished PRD"));
+        assert!(compact_text(&mut app, w, h).contains("o read a draft"));
         // All writers done.
         for i in 1..6 {
             app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
@@ -1566,9 +1591,9 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         assert!(text.contains("Drafts ready"), "{text}");
         // Combine running.
         app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
-        let text = next_text(&mut app, w, h);
+        let text = compact_text(&mut app, w, h);
         assert!(
-            text.contains("Watch (recommended)") && text.contains("Read a PRD"),
+            text.contains("Tab read a draft") && text.contains("q quit"),
             "{text}"
         );
         assert!(text.contains("Combining… usually 3-10 min"), "{text}");
@@ -1595,7 +1620,7 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         // Blow it up running, then v2 done.
         app.update(Msg::Engine(Ev::Rule(RuleEv::Running)));
         app.screen = Screen::Results;
-        let text = next_text(&mut app, w, h);
+        let text = compact_text(&mut app, w, h);
         assert!(text.contains("Blowing it up… usually 5-10 min"), "{text}");
         app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
             rulings: "| A-D1 | ACCEPT |".into(),
@@ -1628,17 +1653,26 @@ fn digits_and_enter_act_on_the_next_list() {
     let (mut app, mut rx) = app();
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    while rx.try_recv().is_ok() {}
     app.update(key(KeyCode::Enter));
-    assert_eq!(
-        app.tab, 1,
-        "Enter takes the recommended step: watch another writer"
-    );
+    assert_eq!(app.tab, 0, "Enter while writers run does nothing");
     app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
-    app.update(key(KeyCode::Char('2')));
-    assert_eq!(app.screen, Screen::Reader, "2 opens a finished PRD");
-    app.update(key(KeyCode::Esc));
+    for d in '1'..='9' {
+        app.update(key(KeyCode::Char(d)));
+    }
+    assert_eq!(
+        app.screen,
+        Screen::Results,
+        "digits do nothing while running"
+    );
+    assert!(!app.quit);
+    assert!(rx.try_recv().is_err(), "nothing was sent");
+    // At a decision point the digits work again: the drafts are ready, 3 quits.
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+    }
     app.update(key(KeyCode::Char('3')));
-    assert!(app.quit);
+    assert!(app.quit, "a digit works at a decision point");
 }
 
 #[test]
@@ -2382,9 +2416,12 @@ fn enter_takes_the_next_step_and_o_opens_the_prd_and_every_hint_agrees() {
     app.tab = 0;
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        assert!(text.contains("Enter takes 1"), "Next header: {text}");
-        assert!(text.contains("Enter Next"), "footer: {text}");
-        assert!(text.contains("o Open"), "footer: {text}");
+        assert!(text.contains("While you wait:"), "compact line: {text}");
+        assert!(
+            !text.contains("Enter Next"),
+            "no Enter rule while running: {text}"
+        );
+        assert!(text.contains("o read a draft"), "{text}");
         assert!(!text.contains("Enter Open"), "no second Enter rule: {text}");
         assert!(!text.contains("Enter opens"), "{text}");
     }
@@ -3142,4 +3179,40 @@ fn the_fallback_menu_separates_this_writer_from_the_whole_squad() {
     to_results(&mut app, &mut rx);
     let text = screen(&mut app, 120, 40);
     assert!(!text.contains("[v] v2"), "{text}");
+}
+
+#[test]
+fn r9_pricing_and_yolo_use_the_compact_line_and_decisions_keep_the_list() {
+    for (w, h) in SIZES {
+        // Waiting for the combine price.
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        for i in 0..6 {
+            app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+        }
+        app.update(Msg::Engine(Ev::Pricing(Kind::Combine)));
+        let text = compact_text(&mut app, w, h);
+        assert!(text.contains("Getting the price"), "{w}x{h}: {text}");
+        // YOLO rolling on its own.
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+        app.yolo_run = true;
+        let text = compact_text(&mut app, w, h);
+        assert!(text.contains("YOLO: rolling on its own"), "{w}x{h}: {text}");
+        // A failed writer on its tab and a fallback are decisions: the list stays.
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        app.update(Msg::Engine(Ev::Member(1, fail())));
+        app.tab = 1;
+        next_text(&mut app, w, h);
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        prompt_events(&mut app);
+        app.update(Msg::Engine(Ev::Member(
+            0,
+            MemberEv::Fallback("claude-haiku-latest".into()),
+        )));
+        next_text(&mut app, w, h);
+    }
 }
