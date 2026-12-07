@@ -427,6 +427,46 @@ pub fn render_env(api_key: &str, members: &[Member], leader: &str, format_model:
     text
 }
 
+/// Is YOLO mode on? `SET_YOLO` in the process environment wins over the env file.
+pub fn yolo_setting(env_file: Option<&Path>, env: &BTreeMap<String, String>) -> bool {
+    let truthy = |v: &str| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "on" | "yes"
+        )
+    };
+    if let Some(v) = env.get("SET_YOLO") {
+        return truthy(v);
+    }
+    env_file
+        .and_then(|p| std::fs::read_to_string(p).ok().map(|t| (p.to_owned(), t)))
+        .and_then(|(p, t)| parse_env(&t, &p).ok())
+        .and_then(|pairs| pairs.into_iter().rev().find(|(k, _)| k == "SET_YOLO"))
+        .is_some_and(|(_, v)| truthy(&v))
+}
+
+/// Remember the YOLO toggle as `SET_YOLO=1` or `SET_YOLO=0` in the env file, keeping every other line.
+pub fn save_yolo(path: &Path, on: bool) -> std::io::Result<()> {
+    let line = format!("SET_YOLO={}", u8::from(on));
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let mut found = false;
+    let mut lines: Vec<String> = old
+        .lines()
+        .map(|l| {
+            if l.trim_start().starts_with("SET_YOLO=") {
+                found = true;
+                line.clone()
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(line);
+    }
+    write_private(path, &(lines.join("\n") + "\n"))
+}
+
 /// Write the env file privately (mode 0600), creating its folder.
 pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write;

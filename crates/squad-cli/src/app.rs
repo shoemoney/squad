@@ -318,6 +318,14 @@ pub struct App {
     handoff: Option<Handoff>,
     /// The Save / Blow it up / Exit choice shown when a plan lands.
     decide: Option<Decide>,
+    /// YOLO mode: the saved setting, and the run in flight that is rolling on by itself.
+    pub yolo: bool,
+    pub yolo_run: bool,
+    yolo_combine_sent: bool,
+    yolo_file: Option<PathBuf>,
+    yolo_cap: f64,
+    /// Shown on the final hand-off panel after a YOLO run.
+    yolo_total: Option<Micros>,
     clock: Duration,
     /// Milestone effects: triggered by engine events, drawn over the finished screen.
     fx: MilestoneFx,
@@ -367,6 +375,12 @@ impl App {
             reader: None,
             handoff: None,
             decide: None,
+            yolo: false,
+            yolo_run: false,
+            yolo_combine_sent: false,
+            yolo_file: None,
+            yolo_cap: 0.0,
+            yolo_total: None,
             clock: Duration::ZERO,
             fx: MilestoneFx::default(),
             seen: Reached::default(),
@@ -596,36 +610,53 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
+                if self.yolo_run && matches!(kind, Kind::Members | Kind::Combine | Kind::Blow) {
+                    // YOLO: no price screen. The engine still holds every call against the daily cap.
+                    self.quote = Some((kind, quote, skipped));
+                    self.approve(kind);
+                    return;
+                }
                 self.quote = Some((kind, quote, skipped));
                 self.screen = Screen::Consent(kind);
             }
-            Ev::Failed { kind, message } => match kind {
-                Kind::Members => {
-                    self.notice = Some(message);
-                    self.screen = Screen::Idea;
-                    self.reset_members();
+            Ev::Failed { kind, message } => {
+                let was_yolo = std::mem::take(&mut self.yolo_run);
+                let message = if was_yolo {
+                    format!("YOLO stopped. {message}")
+                } else {
+                    message
+                };
+                if was_yolo && !matches!(kind, Kind::Members) {
+                    self.notice = Some(message.clone());
                 }
-                Kind::Combine => {
-                    self.combine = CombineState::Failed {
-                        reason: message,
-                        cost: Cost::default(),
-                    };
-                    self.screen = Screen::Results;
-                    self.tab = self.combine_tab();
+                match kind {
+                    Kind::Members => {
+                        self.notice = Some(message);
+                        self.screen = Screen::Idea;
+                        self.reset_members();
+                    }
+                    Kind::Combine => {
+                        self.combine = CombineState::Failed {
+                            reason: message,
+                            cost: Cost::default(),
+                        };
+                        self.screen = Screen::Results;
+                        self.tab = self.combine_tab();
+                    }
+                    Kind::Blow => {
+                        self.blow = BlowState::Failed {
+                            reason: message,
+                            cost: Cost::default(),
+                        };
+                        self.screen = Screen::Results;
+                        self.tab = self.blow_tab();
+                    }
+                    Kind::Retry(_) => {
+                        self.notice = Some(message);
+                        self.screen = Screen::Results;
+                    }
                 }
-                Kind::Blow => {
-                    self.blow = BlowState::Failed {
-                        reason: message,
-                        cost: Cost::default(),
-                    };
-                    self.screen = Screen::Results;
-                    self.tab = self.blow_tab();
-                }
-                Kind::Retry(_) => {
-                    self.notice = Some(message);
-                    self.screen = Screen::Results;
-                }
-            },
+            }
             Ev::Started { folder } => {
                 self.folder = Some(folder);
                 self.screen = Screen::Results;
@@ -705,6 +736,7 @@ impl App {
                         State::Failed { reason, cost }
                     }
                 };
+                self.yolo_advance();
             }
             Ev::Attack(index, ev) => self.attack_event(index, ev),
             Ev::Rule(ev) => self.rule_event(ev),
@@ -766,6 +798,20 @@ impl App {
                         CombineState::Failed { reason, cost }
                     }
                 };
+                if self.yolo_run {
+                    match &self.combine {
+                        CombineState::Done { .. } => {
+                            self.send(Cmd::PrepareBlow);
+                            return;
+                        }
+                        CombineState::Failed { reason, .. } => {
+                            let why = format!("YOLO stopped. The combine failed: {reason}");
+                            self.yolo_stop(&why);
+                            return;
+                        }
+                        _ => {}
+                    }
+                }
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
                     self.open_decide(Doc::Ultimate);
@@ -938,6 +984,28 @@ impl App {
                 BlowState::Failed { reason, cost }
             }
         };
+        if self.yolo_run {
+            match &self.blow {
+                BlowState::Done { .. } => {
+                    // The whole chain is done: land on the hand-off with v2 (or the Ultimate if v1 stayed).
+                    self.yolo_run = false;
+                    self.yolo_total = Some(self.spent());
+                    let doc = if self.v2.is_some() {
+                        Doc::V2
+                    } else {
+                        Doc::Ultimate
+                    };
+                    self.open_handoff(doc);
+                    return;
+                }
+                BlowState::Failed { reason, .. } => {
+                    let why = format!("YOLO stopped. Blow it up failed: {reason}");
+                    self.yolo_stop(&why);
+                    return;
+                }
+                _ => {}
+            }
+        }
         // v2 (or the reason it was not kept) opens when you are waiting on this tab.
         if was_waiting && matches!(self.blow, BlowState::Done { .. }) {
             if self.v2.is_some() {
@@ -1036,6 +1104,7 @@ impl App {
             return;
         }
         match self.screen.clone() {
+            Screen::Menu if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
             Screen::Menu => {
                 let act = self.menu.key(key);
                 self.start_act(act);
@@ -1047,23 +1116,13 @@ impl App {
             Screen::Idea => self.key_idea(key),
             Screen::Pricing(_) => {
                 if key.code == KeyCode::Esc {
+                    self.yolo_run = false;
                     self.send(Cmd::Decline);
                     self.screen = Screen::Idea;
                 }
             }
             Screen::Consent(kind) => match key.code {
-                KeyCode::Enter | KeyCode::Char('y' | 'a') => {
-                    self.send(Cmd::Approve);
-                    // Members: results appear as soon as the engine confirms the folder.
-                    if kind != Kind::Members {
-                        self.screen = Screen::Results;
-                    }
-                    if kind == Kind::Blow {
-                        self.start_blow_view();
-                    }
-                    self.notice = None;
-                    self.quote = None;
-                }
+                KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(kind),
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.send(Cmd::Decline);
                     self.quote = None;
@@ -1087,6 +1146,14 @@ impl App {
                 }
                 _ => {}
             },
+            Screen::Results if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
+            Screen::Results if key.code == KeyCode::Esc && self.yolo_run => {
+                self.yolo_run = false;
+                self.notice = Some(
+                    "YOLO paused. Nothing saved is lost; pick the next step from the list below."
+                        .into(),
+                );
+            }
             Screen::Results => self.key_results(key),
             Screen::Reader => self.key_reader(key),
             Screen::Handoff => self.key_handoff(key),
@@ -1112,6 +1179,9 @@ impl App {
                     return;
                 }
                 self.notice = None;
+                self.yolo_run = self.yolo;
+                self.yolo_combine_sent = false;
+                self.yolo_total = None;
                 self.submitted = idea.clone();
                 self.send(Cmd::Submit(idea));
                 self.screen = Screen::Pricing(Kind::Members);
@@ -1148,8 +1218,105 @@ impl App {
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.idea.len(),
             KeyCode::Esc => self.screen = Screen::Menu,
+            KeyCode::Tab => self.toggle_yolo(),
+            KeyCode::Char('y') if ctrl => self.toggle_yolo(),
             _ => {}
         }
+    }
+
+    /// YOLO mode: the saved setting, where to remember it, and the daily cap shown beside it.
+    pub fn set_yolo(&mut self, on: bool, file: Option<PathBuf>, cap_usd: f64) {
+        self.yolo = on;
+        self.yolo_file = file;
+        self.yolo_cap = cap_usd;
+    }
+
+    fn toggle_yolo(&mut self) {
+        self.yolo = !self.yolo;
+        self.notice = None;
+        if let Some(file) = &self.yolo_file
+            && let Err(e) = crate::config::save_yolo(file, self.yolo)
+        {
+            self.notice = Some(format!("YOLO changed, but could not be remembered: {e}"));
+        }
+    }
+
+    /// Stop rolling on by itself. `why` is shown plainly; nothing already saved is touched.
+    fn yolo_stop(&mut self, why: &str) {
+        if self.yolo_run {
+            self.yolo_run = false;
+            self.notice = Some(why.to_owned());
+        }
+    }
+
+    fn yolo_cap_text(&self) -> String {
+        if self.yolo_cap.fract() == 0.0 {
+            format!("${:.0}", self.yolo_cap)
+        } else {
+            format!("${:.2}", self.yolo_cap)
+        }
+    }
+
+    fn yolo_line(&self, key: &str) -> String {
+        let dice = if self.look.no_color { "" } else { "🎲 " };
+        if self.yolo {
+            format!(
+                "{dice}YOLO mode: ON · skips every price screen · daily cap {} still applies · {key} to toggle",
+                self.yolo_cap_text()
+            )
+        } else {
+            format!("{dice}YOLO mode: OFF · {key} to toggle")
+        }
+    }
+
+    fn draw_yolo_line(&self, body: Rect, buf: &mut Buffer, key: &str) {
+        if body.height < 12 {
+            return;
+        }
+        let style = if self.yolo {
+            self.look.theme.warning()
+        } else {
+            self.look.theme.quiet_chrome()
+        };
+        let rect = Rect::new(body.x, body.bottom() - 2, body.width, 2);
+        Paragraph::new(Line::styled(self.yolo_line(key), style).centered())
+            .wrap(Wrap { trim: true })
+            .render(rect, buf);
+    }
+
+    /// Roll on after the writers settle: combine when two or more finished, otherwise stop.
+    fn yolo_advance(&mut self) {
+        if !self.yolo_run || self.yolo_combine_sent || self.busy() {
+            return;
+        }
+        let settled = self
+            .members
+            .iter()
+            .all(|m| matches!(m.state, State::Done { .. } | State::Failed { .. }));
+        if !settled || !matches!(self.combine, CombineState::Idle) {
+            return;
+        }
+        if self.combine_unlocked() {
+            self.yolo_combine_sent = true;
+            self.send(Cmd::PrepareCombine);
+        } else {
+            self.yolo_stop(
+                "YOLO stopped: fewer than 2 writers finished, so there is nothing to combine. Retry a writer below, or start a new plan.",
+            );
+        }
+    }
+
+    /// Approve a quote the user agreed to, or that YOLO agrees to for them.
+    fn approve(&mut self, kind: Kind) {
+        self.send(Cmd::Approve);
+        if kind != Kind::Members {
+            self.screen = Screen::Results;
+        }
+        if kind == Kind::Blow {
+            self.start_blow_view();
+        }
+        self.notice = None;
+        self.quote = None;
     }
 
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
@@ -1724,6 +1891,7 @@ impl App {
             start::draw_picker(&theme, &self.picker, body, buf, y);
         } else {
             start::draw_menu(&theme, &self.menu, body, buf, y);
+            self.draw_yolo_line(body, buf, "Shift+Y");
         }
     }
 
@@ -1796,6 +1964,7 @@ impl App {
             cell.modifier.insert(Modifier::REVERSED);
         }
         self.chrome().breath(buf, input, self.clock, &[]);
+        self.draw_yolo_line(body, buf, "Tab");
         if let Some(notice) = &self.notice {
             let ny = input.bottom() + 1;
             if ny < body.bottom() {
@@ -2223,7 +2392,16 @@ impl App {
             usize::from(area.width)
         };
         let footer = self.footer_pairs(inner_w);
-        let title = format!("Squad · {}", short(&self.submitted, 48));
+        let yolo = if self.yolo_run {
+            if self.look.no_color {
+                "YOLO · "
+            } else {
+                "🎲 YOLO · "
+            }
+        } else {
+            ""
+        };
+        let title = format!("Squad · {yolo}{}", short(&self.submitted, 48));
         let body = frame(&theme, area, buf, &title, &footer);
         if body.height < 3 {
             return;
@@ -3259,6 +3437,7 @@ impl App {
 
     fn draw_handoff(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
+        let total = self.yolo_total;
         let Some(h) = &mut self.handoff else {
             return;
         };
@@ -3323,12 +3502,18 @@ impl App {
             Constraint::Length(opt_h),
         ])
         .areas(body);
-        Paragraph::new(Line::styled(
-            format!("Your plan is saved: {}", display_path(&h.plan)),
+        let saved_line = format!("Your plan is saved: {}", display_path(&h.plan));
+        let mut intro_lines = vec![Line::styled(
+            plain::ellipsize_middle(&saved_line, usize::from(intro.width).max(12)),
             theme.chrome(),
-        ))
-        .wrap(Wrap { trim: false })
-        .render(intro, buf);
+        )];
+        if let Some(total) = total {
+            intro_lines.push(Line::styled(
+                format!("YOLO run done. Total spent this run {}", fmt_usd(total)),
+                theme.success(),
+            ));
+        }
+        Paragraph::new(intro_lines).render(intro, buf);
         let block = theme.panel("Prompt, ready to paste");
         let inner = block.inner(prompt_area);
         block.render(prompt_area, buf);
