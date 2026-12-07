@@ -3103,7 +3103,7 @@ fn the_reader_offers_a_labelled_way_back() {
     to_results(&mut app, &mut rx);
     app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
     app.tab = 0;
-    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('o')));
     assert_eq!(app.screen, Screen::Reader);
     let text = screen(&mut app, 100, 30);
     assert!(
