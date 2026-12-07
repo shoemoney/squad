@@ -707,7 +707,9 @@ pub async fn stream_chat_flagged(
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map(|s| Duration::from_secs(s.min(60)));
-        let room = total.saturating_sub(started.elapsed()).min(ERROR_BODY_TIMEOUT);
+        let room = total
+            .saturating_sub(started.elapsed())
+            .min(ERROR_BODY_TIMEOUT);
         let body = read_error_body(response, room).await;
         let body: String = body.chars().take(4000).collect();
         let mut failure = CallError::new(http_failure(status, &body, config), Sent::Refused);

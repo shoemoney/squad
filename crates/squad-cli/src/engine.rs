@@ -1094,9 +1094,9 @@ impl Shared {
     /// the pack, the reserve for an answer and the safety margin. None when nothing is left.
     fn bound_rest(&self, info: &ModelInfo, rest_chars: usize, stage_min: u64) -> Option<usize> {
         let pack = self.pack_window(&info.id);
-        let room = info
-            .context_length
-            .checked_sub(1024.max(info.context_length / 20) + pack + allowance(info, stage_min) + 64)?;
+        let room = info.context_length.checked_sub(
+            1024.max(info.context_length / 20) + pack + allowance(info, stage_min) + 64,
+        )?;
         (room > 0).then(|| rest_chars.min(room as usize * 3))
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
@@ -1116,10 +1116,8 @@ impl Shared {
         stage_min: u64,
         avoid: &[String],
     ) -> Option<String> {
-        let usable = |info: &ModelInfo| {
-            !avoid.contains(&info.id)
-                && self.fits(info, rest_chars, stage_min)
-        };
+        let usable =
+            |info: &ModelInfo| !avoid.contains(&info.id) && self.fits(info, rest_chars, stage_min);
         self.cfg
             .fallback_models
             .iter()
@@ -1132,7 +1130,11 @@ impl Shared {
                     .filter(|i| !i.is_free() && usable(i))
                     .min_by(|a, b| {
                         let rank = |i: &ModelInfo| {
-                            let r = i.rates_for(self.needed_tokens(&i.id, rest_chars, allowance(i, stage_min)));
+                            let r = i.rates_for(self.needed_tokens(
+                                &i.id,
+                                rest_chars,
+                                allowance(i, stage_min),
+                            ));
                             r.prompt + r.output_rate()
                         };
                         rank(a).total_cmp(&rank(b))
@@ -1420,7 +1422,8 @@ impl Shared {
             // Its first try is the contingent line.
             if let Some(repair) = self.repair_plan(catalog) {
                 micros += plans.len() as u64 * repair.max_micros * (ATTEMPTS as u64 - 1);
-                let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
+                let repair_chars =
+                    openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
                 let mut seen = vec![self.cfg.format_model.clone()];
                 for model in &self.cfg.fallback_models {
                     if seen.contains(model) {
@@ -2270,9 +2273,11 @@ impl Shared {
         let system = self.system_for();
         let mut rest = user.chars().count() + system.chars().count();
         if bound {
-            rest = self.bound_rest(info, rest, FIT_OUTPUT_TOKENS).ok_or_else(|| {
-                format!("{leader_model} has no room for a combine prompt, so nothing was sent.")
-            })?;
+            rest = self
+                .bound_rest(info, rest, FIT_OUTPUT_TOKENS)
+                .ok_or_else(|| {
+                    format!("{leader_model} has no room for a combine prompt, so nothing was sent.")
+                })?;
         }
         if !self.fits(info, rest, FIT_OUTPUT_TOKENS) {
             let rows = vec![FitRow {
@@ -2507,9 +2512,10 @@ impl Shared {
         let leader_model = self.leader_model();
         let leader_info = catalog.priced(&leader_model)?;
         let leader_chars = if bound {
-            self.bound_rest(leader_info, leader_chars, FIT_OUTPUT_TOKENS).ok_or_else(|| {
-                format!("{leader_model} has no room for a ruling prompt, so nothing was sent.")
-            })?
+            self.bound_rest(leader_info, leader_chars, FIT_OUTPUT_TOKENS)
+                .ok_or_else(|| {
+                    format!("{leader_model} has no room for a ruling prompt, so nothing was sent.")
+                })?
         } else {
             leader_chars
         };
@@ -3020,7 +3026,10 @@ mod fit_and_chain_tests {
         assert_eq!(allowance(&model(Some(64_000)), FIT_OUTPUT_TOKENS), 32_000);
         assert_eq!(allowance(&model(None), FIT_OUTPUT_TOKENS), 32_000);
         assert_eq!(allowance(&model(Some(8_000)), FIT_OUTPUT_TOKENS), 8_000);
-        assert_eq!(allowance(&model(Some(64_000)), MEMBER_FIT_OUTPUT_TOKENS), 16_000);
+        assert_eq!(
+            allowance(&model(Some(64_000)), MEMBER_FIT_OUTPUT_TOKENS),
+            16_000
+        );
         const { assert!(MEMBER_FIT_OUTPUT_TOKENS < FIT_OUTPUT_TOKENS) };
     }
 
