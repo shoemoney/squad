@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Model Debate: Debate round 3
+
+- **The question box keeps its options on both paths.** Start Debate and Custom debate both show "Get the price, then start (recommended) / Ctrl+O Change models or rounds / Esc Back" at 80x24, and Ctrl+O reopens the pickers prefilled and returns with the question kept.
+- **Saved debate folders keep about 60 characters** of the question, cut at a word boundary (so "MongoDB" survives); collisions still get `-2`. Plan's slugs are unchanged.
+- **"More below" cue.** The ruling, the judge's call, live panes scrolled back and the saved-debate reader show "↓ more below · ↑/↓ scroll" when they can scroll further; the ruling scroll is now clamped.
+- **Price screens say "Worst-case total, retries included"** (debate and Plan); the total is tested as lines + contingent + extra.
+- **The compact end-screen footer keeps "↑/↓ Move"**; the "r" hint drops last instead.
+
 ### Model Debate: Debate round 2
 
 - **The question box tells the truth about Enter.** The list and the footer now agree: Enter is "Get the price, then start (recommended)", or "Start at once (YOLO)" when YOLO is on. Ctrl+O (change models or rounds) moved into the footer on the Start Debate path, so a short 80x24 screen never loses it.
