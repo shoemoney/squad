@@ -43,7 +43,7 @@ How to deliver live updates, decided when this starts:
 
 Shares plumbing with items 1 to 3 (members and viewers that are not in the same process).
 
-### Next step: write the in-depth plan (added 2026-12-07)
+### Next step: write the in-depth plan (added 2026-12-07; DONE the same day, see [web-frontend/](web-frontend/README.md))
 
 Owner's words: "create in-depth plan to add a web frontend to this rust application".
 
