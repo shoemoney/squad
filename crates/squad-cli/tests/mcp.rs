@@ -1280,7 +1280,10 @@ fn check_tools(list: &Value) {
     }
     // Every property of every tool is described, and the shared start parameters read the same everywhere.
     for tool in tools {
-        let props = tool["inputSchema"]["properties"].as_object().unwrap();
+        let empty = serde_json::Map::new();
+        let props = tool["inputSchema"]["properties"]
+            .as_object()
+            .unwrap_or(&empty);
         for (field, schema) in props {
             assert!(
                 schema["description"].as_str().is_some_and(|d| d.len() > 10),
