@@ -3123,6 +3123,7 @@ mod fit_and_chain_tests {
             cache_write_1h: None,
             overrides: Vec::new(),
             vision: false,
+            image: 0.0,
         }
     }
 
