@@ -1142,6 +1142,22 @@ fn the_handoff_prompt_names_the_same_file_the_finale_shows_as_the_final_plan() {
     let text = screen(&mut app, 200, 50);
     assert!(text.contains("-ultimate-v2.prd.md"), "{text}");
     assert!(text.contains("reads the final plan above"), "{text}");
-    app.update(key(KeyCode::Char('o')));
-    let _ = app;
+    // Save the prompt next to the plan and read it back.
+    app.update(key(KeyCode::Char('s')));
+    let folder = tmp.path().join("squad-prds/demo-code-run");
+    let saved: Vec<String> = std::fs::read_dir(&folder)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.to_string_lossy().contains("prompt"))
+        .map(|p| std::fs::read_to_string(p).unwrap())
+        .collect();
+    assert_eq!(saved.len(), 1, "one saved prompt: {saved:?}");
+    assert!(
+        saved[0].contains("demo-code-run-ultimate-v2.prd.md"),
+        "{}",
+        saved[0]
+    );
+    assert!(!saved[0].contains("demo-code-run.prd.md"), "{}", saved[0]);
+    assert!(saved[0].contains("Work only inside `/work/demo`"), "{}", saved[0]);
 }
