@@ -158,10 +158,7 @@ async fn events(State(app): State<Shared>, headers: HeaderMap) -> impl IntoRespo
     let sse = Sse::new(boxed)
         .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
     (
-        [
-            ("x-accel-buffering", HeaderValue::from_static("no")),
-            (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
-        ],
+        [("x-accel-buffering", "no"), ("cache-control", "no-cache")],
         sse,
     )
 }
