@@ -167,29 +167,56 @@ pub fn model_name(model: &str) -> String {
     "The Squad Leader".to_owned()
 }
 
-/// What the ruling table says, counted from its rows.
+/// What the ruling table says, counted from its rows. Every finding is in exactly one state, so
+/// `accepted + rejected + merged + other == found()`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tally {
     pub accepted: usize,
+    /// Rejected for a reason other than being a duplicate.
     pub rejected: usize,
+    /// Duplicates folded into another finding (a merge verdict, or a rejection that says dup).
     pub merged: usize,
+    /// Any other verdict (deferred, partly accepted, unreadable).
+    pub other: usize,
+}
+impl Tally {
+    /// Every finding the table ruled on.
+    pub fn found(&self) -> usize {
+        self.accepted + self.rejected + self.merged + self.other
+    }
 }
 
-/// Count `ACCEPT` and `REJECT` verdicts and merged duplicates in the leader's ruling table.
+/// Count the verdict of every row in the leader's ruling table; header and separator rows are
+/// not findings.
 pub fn tally_rulings(rulings: &str) -> Tally {
     let mut t = Tally::default();
     for row in rulings.lines().filter(|l| l.trim_start().starts_with('|')) {
-        let upper = row.to_uppercase();
-        let verdict = row.split('|').nth(2).unwrap_or("").to_uppercase();
+        let cells: Vec<&str> = row
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        if cells.len() < 2 || cells.iter().all(|c| c.chars().all(|ch| "-: ".contains(ch))) {
+            continue;
+        }
+        let verdict = cells[1].to_uppercase();
+        if matches!(
+            verdict.as_str(),
+            "VERDICT" | "DECISION" | "RULING" | "STATUS"
+        ) {
+            continue;
+        }
+        let dup = |s: &str| s.contains("DUP") || s.contains("MERGE");
+        let rest = cells[2..].join(" ").to_uppercase();
         if verdict.contains("ACCEPT") {
             t.accepted += 1;
+        } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
+            t.merged += 1;
         } else if verdict.contains("REJECT") {
             t.rejected += 1;
         } else {
-            continue;
-        }
-        if upper.contains("DUP") || upper.contains("MERGE") {
-            t.merged += 1;
+            t.other += 1;
         }
     }
     t
@@ -612,6 +639,9 @@ impl Battle {
     /// The rulings arrived: flash the real tally.
     pub fn tally(&mut self, now: Duration, t: Tally) {
         let mut text = format!("{} accepted · {} rejected", t.accepted, t.rejected);
+        if t.other > 0 {
+            text.push_str(&format!(" · {} other", t.other));
+        }
         if t.merged > 0 {
             text.push_str(&format!(
                 " · merged {} duplicate{}",
@@ -960,7 +990,9 @@ impl Battle {
         let frame = (now.as_millis() / 90) as u64;
         let heat = self.heat(now);
         // Fire: three rows along the bottom; idle is a low ember flicker.
-        for k in 0..if self.fought() {
+        // No idle embers: a lone row of dots in empty space reads as artifacting. The fire only
+        // burns while a strike is hot, and then it is a full flame.
+        for k in 0..if self.fought() && heat > 0.25 {
             3u16.min(region.height)
         } else {
             0
@@ -1242,7 +1274,7 @@ mod tests {
         b.tally(ms(70), tally_rulings("| ID | Verdict | Reason |\n|---|---|---|\n| A-D1 | ACCEPT | ok |\n| B-D1 | REJECT | dup of A-D1 |\n| B-D2 | ACCEPT | ok |"));
         assert_eq!(
             b.lines().last().unwrap().text,
-            "2 accepted · 1 rejected · merged 1 duplicate"
+            "2 accepted · 0 rejected · merged 1 duplicate"
         );
         b.patching(ms(80), 5);
         assert_eq!(b.lines().last().unwrap().text, "Patching 5 sections…");

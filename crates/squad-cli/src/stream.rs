@@ -244,6 +244,9 @@ pub struct ViewState {
     pub top: usize,
     pub total: usize,
     pub height: usize,
+    /// Row ranges of wrapped notices: a view never starts inside one, or it would open on half
+    /// a sentence ("earlier conversation is included." with the "No" cut off).
+    pub notices: Vec<(usize, usize)>,
 }
 impl Default for ViewState {
     fn default() -> Self {
@@ -252,6 +255,7 @@ impl Default for ViewState {
             top: 0,
             total: 0,
             height: 0,
+            notices: Vec::new(),
         }
     }
 }
@@ -266,13 +270,26 @@ impl ViewState {
             self.follow = false;
         }
     }
+    /// The notice a top row would start inside of (not at its first row), if any.
+    fn inside(&self, top: usize) -> Option<(usize, usize)> {
+        self.notices
+            .iter()
+            .copied()
+            .find(|&(start, end)| top > start && top < end)
+    }
     pub fn up(&mut self, rows: usize) {
         self.pin();
         self.top = self.top.saturating_sub(rows);
+        if let Some((start, _)) = self.inside(self.top) {
+            self.top = start;
+        }
     }
     pub fn down(&mut self, rows: usize) {
         self.pin();
         self.top = (self.top + rows).min(self.max_top());
+        if let Some((_, end)) = self.inside(self.top) {
+            self.top = end.min(self.max_top().max(end));
+        }
         // Reaching the bottom picks the live edge back up.
         if self.top >= self.max_top() {
             self.follow = true;
@@ -297,8 +314,17 @@ struct Walk {
     end: usize,
     width: usize,
     lines: Vec<Line<'static>>,
+    notices: Vec<(usize, usize)>,
 }
 impl Walk {
+    /// Like `text`, remembering the rows when the notice wraps onto more than one.
+    fn notice(&mut self, text: &mut StreamText, style: Style) {
+        let count = text.layout(self.width);
+        if count > 1 {
+            self.notices.push((self.row, self.row + count));
+        }
+        self.text(text, style);
+    }
     fn visible(&self, row: usize) -> bool {
         row >= self.top && row < self.end
     }
@@ -336,7 +362,7 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
             format!("━━ {} · sent to {} ━━", seg.label, seg.model)
         };
         w.label(&head, styles.label);
-        w.text(&mut seg.header, styles.thinking);
+        w.notice(&mut seg.header, styles.thinking);
         let sent = seg.system.is_some() || !seg.user.is_empty();
         if sent && !styles.show_prompt {
             let lines = seg
@@ -410,7 +436,7 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
             };
             match plain {
                 Some(line) => {
-                    w.text(&mut StreamText::new(&line), style);
+                    w.notice(&mut StreamText::new(&line), style);
                     w.label(
                         "<details> the provider's own reply is folded · d to show </details>",
                         styles.prompt.add_modifier(ratatui::style::Modifier::ITALIC),
@@ -439,14 +465,20 @@ pub fn view(
         end: 0,
         width,
         lines: Vec::new(),
+        notices: Vec::new(),
     };
     walk(transcript, styles, &mut count, live);
     state.total = count.row;
     state.height = height;
+    state.notices = count.notices;
     let max_top = state.max_top();
     if state.follow || state.top >= max_top {
         state.top = max_top;
         state.follow = true;
+    }
+    // Never open on the tail of a wrapped notice: start after it (following) or at its top.
+    if let Some((start, end)) = state.inside(state.top) {
+        state.top = if state.follow { end } else { start };
     }
     let mut out = Walk {
         row: 0,
@@ -454,6 +486,7 @@ pub fn view(
         end: state.top + height,
         width,
         lines: Vec::new(),
+        notices: Vec::new(),
     };
     walk(transcript, styles, &mut out, live);
     out.lines
@@ -647,5 +680,46 @@ mod tests {
         assert!(!v.follow && v.top == 0);
         v.end();
         assert!(v.follow);
+    }
+
+    #[test]
+    fn a_view_never_opens_inside_a_wrapped_notice() {
+        let mut t = Transcript::default();
+        t.begin("Writing", "~v/m", Some("S"), "USER IDEA:\nbees\n\nBODY");
+        t.answer("one two three four five six seven eight nine ten");
+        // Every row of the notice after its first is a continuation.
+        let mut all = ViewState::default();
+        let rows: Vec<String> = view(&mut t, &mut all, 30, 40, false, &styles())
+            .iter()
+            .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
+            .collect();
+        let notice = all
+            .notices
+            .first()
+            .copied()
+            .expect("the notice wraps at 30");
+        let tails: Vec<&String> = rows[notice.0 + 1..notice.1].iter().collect();
+        assert!(!tails.is_empty());
+        for height in 1..12 {
+            let mut v = ViewState::default();
+            let lines = view(&mut t, &mut v, 30, height, false, &styles());
+            let first: String = lines
+                .first()
+                .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
+                .unwrap_or_default();
+            assert!(
+                !tails.contains(&&first),
+                "height {height} opened mid-notice on {first:?}"
+            );
+            // Scrolling up and down never lands inside it either.
+            for _ in 0..30 {
+                v.up(1);
+                assert!(v.inside(v.top).is_none(), "up landed in the notice");
+            }
+            for _ in 0..30 {
+                v.down(1);
+                assert!(v.inside(v.top).is_none(), "down landed in the notice");
+            }
+        }
     }
 }

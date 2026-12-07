@@ -72,6 +72,41 @@ pub struct SavedFile {
     pub path: PathBuf,
 }
 
+/// What one stage of a run cost, as saved in `run.json`.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StageCost {
+    /// `writer:<nick>`, `attack:<nick>`, `combine` or `blow`.
+    pub stage: String,
+    pub micros: u64,
+    pub unknown: bool,
+}
+
+/// The costs of a run, per stage plus the total, so a reopened run shows real money.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RunCosts {
+    pub stages: Vec<StageCost>,
+    pub total_micros: u64,
+}
+impl RunCosts {
+    pub fn stage(&self, name: &str) -> Option<&StageCost> {
+        self.stages.iter().find(|s| s.stage == name)
+    }
+}
+impl OutputDir {
+    pub fn costs_file(&self) -> PathBuf {
+        self.path.join("run.json")
+    }
+}
+/// Write `run.json` into an existing run folder. Errors are ignored: the cost file is a
+/// convenience and must never stop a run.
+pub fn write_costs(folder: &Path, costs: &RunCosts) {
+    if folder.is_dir()
+        && let Ok(text) = serde_json::to_string_pretty(costs)
+    {
+        let _ = std::fs::write(folder.join("run.json"), text + "\n");
+    }
+}
+
 /// What an earlier run left in a folder, found without any model call.
 #[derive(Clone, Debug)]
 pub struct SavedRun {
@@ -84,6 +119,8 @@ pub struct SavedRun {
     pub findings: Option<SavedFile>,
     /// The idea was rebuilt from the folder name because `--idea` was not given.
     pub idea_guessed: bool,
+    /// The costs `run.json` recorded; old folders have none.
+    pub costs: Option<RunCosts>,
 }
 
 /// `<name>-<nick>.prd.md`, or the PRD a fallback model wrote for that member.
@@ -138,7 +175,11 @@ pub fn load_run(folder: &Path, nicks: &[String], idea: Option<&str>) -> Result<S
         .or(stored.as_deref())
         .map(str::trim)
         .filter(|i| !i.is_empty());
+    let costs = std::fs::read_to_string(dir.costs_file())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok());
     Ok(SavedRun {
+        costs,
         idea: given.map_or_else(|| name.replace('-', " "), str::to_owned),
         idea_guessed: given.is_none(),
         v2: read(dir.ultimate_v2_file()),

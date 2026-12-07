@@ -42,6 +42,8 @@ squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-opus.prd.md
 squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 ```
 
+Each folder also keeps `run.json`, the cost of every stage and the total, so a reopened run shows what it really cost (folders from older versions say "not recorded"). Milestones (a writer landing, all writers done, combine starting and finishing, the finished plan) have their own short effects in blank cells of the screen; `SQUAD_FX=lite` or `off`, mono and reduced motion turn them into static cues.
+
 A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
 
 ## Model Debate

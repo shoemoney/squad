@@ -901,7 +901,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     rx.try_recv().unwrap();
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then minimax-m4, then muse-ember".into(),
+        label: "If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries)".into(),
         model: String::new(),
         micros: 2_500_000,
     });
@@ -912,7 +912,8 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
     }));
     let text = screen(&mut app, 140, 30);
     assert!(
-        text.contains("If a model fails: up to 3 tries, then minimax-m4, then muse-ember: up to $2.50 extra, included in this price"),
+        text.contains("If a model fails: up to 3 tries, then the fallback models minimax-m4, then muse-ember (each also up to 3 tries)")
+            && text.contains("up to $2.50 extra, included in this price"),
         "{text}"
     );
     assert!(text.contains("Worst-case total"));
@@ -934,6 +935,7 @@ fn run_on_disk(ultimate: bool, v2: bool) -> SavedRun {
             name: "a-game".into(),
         },
         idea: "a game about bees".into(),
+        costs: None,
         plans: ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
             .iter()
             .map(|n| {
@@ -1135,7 +1137,7 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
     // The three are reachable from the results screen by key.
     for (code, needle) in [
         ('f', "FINDINGS-FILE"),
-        ('v', "ULTIMATE-V2"),
+        ('o', "ULTIMATE-V2"),
         ('u', "ULTIMATE-V1"),
     ] {
         app.update(key(KeyCode::Char(code)));
@@ -2806,7 +2808,7 @@ fn every_plan_screen_survives_the_width_sweep() {
     sweep_all(&mut app, "pricing");
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        label: "If a model fails: up to 3 tries, then the fallback model claude-haiku-latest (also up to 3 tries)".into(),
         model: String::new(),
         micros: 700_000,
     });
@@ -2869,7 +2871,7 @@ fn the_blow_screens_survive_the_width_sweep() {
     let _ = rx.try_recv();
     let mut q = quote();
     q.extra = Some(QuoteLine {
-        label: "If a model fails: up to 3 tries, then claude-haiku-latest".into(),
+        label: "If a model fails: up to 3 tries, then the fallback model claude-haiku-latest (also up to 3 tries)".into(),
         model: String::new(),
         micros: 700_000,
     });
@@ -3012,4 +3014,108 @@ fn the_narrow_footer_always_keeps_pause_yolo() {
     app.tab = 2;
     let text = screen(&mut app, 80, 24);
     assert!(text.contains("Pause"), "{text}");
+}
+
+// ---- round 6 ----
+
+fn rendered(app: &mut App, w: u16, h: u16) -> Buffer {
+    let area = Rect::new(0, 0, w, h);
+    let mut buf = Buffer::empty(area);
+    app.render(area, &mut buf);
+    buf
+}
+
+#[test]
+fn a_long_saved_path_wraps_instead_of_being_cut_with_dots() {
+    let (mut app, mut rx) = app();
+    app.update(key(KeyCode::Enter));
+    type_text(&mut app, "a game about bees");
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Started {
+        folder: "./squad-prds/a-simple-web-app-where-a-small-team-2/with/a/deep/folder/name".into(),
+    }));
+    app.update(Msg::Engine(Ev::Member(0, done("# P"))));
+    let text = screen(&mut app, 80, 24);
+    assert!(!text.contains("p...re"), "{text}");
+    assert!(
+        text.contains("folder/name"),
+        "the end of the path shows:\n{text}"
+    );
+    assert!(text.contains("Saved in"), "{text}");
+}
+
+#[test]
+fn ruling_counts_account_for_every_finding_from_one_source() {
+    use squad_ui::fx::battle::tally_rulings;
+    let t = tally_rulings(
+        "| ID | Verdict | Reason |\n|---|---|---|\n| A-1 | ACCEPT | ok |\n| A-2 | ACCEPT | ok |\n| B-1 | REJECT | not real |\n| B-2 | REJECT | dup of A-1 |\n| C-1 | MERGED | same as A-2 |\n| C-2 | DEFER | later |\n",
+    );
+    assert_eq!(
+        (t.accepted, t.rejected, t.merged, t.other, t.found()),
+        (2, 1, 2, 1, 6)
+    );
+    assert_eq!(t.accepted + t.rejected + t.merged + t.other, t.found());
+}
+
+#[test]
+fn the_finale_counts_match_the_battle_verdict() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    let text = screen(&mut app, 160, 45);
+    assert!(text.contains("found 3 issues, accepted 2"), "{text}");
+    assert!(
+        text.contains("2 accepted · 0 rejected · merged 1 duplicate")
+            || text.contains("0 rejected, 1 merged"),
+        "{text}"
+    );
+}
+
+#[test]
+fn decision_bars_hug_their_label_instead_of_filling_the_row() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    let buf = rendered(&mut app, 160, 45);
+    let mut bars = 0;
+    for y in 0..buf.area.height {
+        let lit = (0..buf.area.width)
+            .filter(|&x| {
+                buf[(x, y)]
+                    .modifier
+                    .contains(ratatui::style::Modifier::REVERSED)
+            })
+            .count();
+        if lit > 0 {
+            bars += 1;
+            assert!(lit < 60, "row {y}: a selection bar {lit} cells wide");
+        }
+    }
+    assert!(bars > 0, "the selected option is marked");
+}
+
+#[test]
+fn the_reader_offers_a_labelled_way_back() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("# One\n\nbody"))));
+    app.tab = 0;
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("Esc  Back to results (recommended)"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_fallback_menu_separates_this_writer_from_the_whole_squad() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    let text = screen(&mut app, 120, 40);
+    assert!(!text.contains("[v] v2"), "{text}");
 }
