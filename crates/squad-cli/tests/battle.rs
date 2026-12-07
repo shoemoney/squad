@@ -581,9 +581,8 @@ fn r8_progress_ticks_collapse_into_one_live_line_per_attacker() {
     for (w, h) in [(100, 30), (160, 45)] {
         let (mut app, _rx) = arena(FxLevel::Full, false);
         attackers_running(&mut app);
-        for (k, chars) in [1500, 3000, 6000].into_iter().enumerate() {
+        for chars in [1500, 1500, 3000] {
             atk(&mut app, 0, MemberEv::Text("x".repeat(chars)));
-            let _ = k;
         }
         let t = text(&render(&mut app, 900, w, h));
         let mine: Vec<&str> = t.lines().filter(|l| l.contains("Gemini: ")).collect();

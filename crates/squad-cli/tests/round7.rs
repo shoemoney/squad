@@ -665,7 +665,7 @@ fn r8_a_reopened_finale_reads_stored_times_and_counts_or_says_earlier_session() 
         let (mut app, mut rx) = app();
         app.load(run);
         while rx.try_recv().is_ok() {}
-        app.update(key(KeyCode::Char('2')));
+        app.update(key(KeyCode::Char('1')));
         app.update(key(KeyCode::Char(' ')));
         let text = screen(&mut app, 130, 45);
         (text, app)
