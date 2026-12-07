@@ -763,7 +763,11 @@ mod blow_tests {
 
     #[test]
     fn splice_skips_unknown_sections_and_works_on_the_member_structure() {
-        let v1 = prd(&(1..=13).collect::<Vec<_>>());
+        let v1: String = SECTIONS
+            .iter()
+            .enumerate()
+            .map(|(i, (name, _))| format!("## {}. {name}\n\ntext\n\n", i + 1))
+            .collect();
         let changed = "## 5. Functional requirements\nfive\n\n## 17. Extra\njunk\n";
         let out = splice_sections(&v1, changed);
         assert_eq!(out.replaced.len(), 1);
