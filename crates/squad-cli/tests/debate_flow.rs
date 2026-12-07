@@ -481,3 +481,68 @@ async fn swapping_in_the_fallback_keeps_the_debate_going() {
             .any(|t| t.text == "The fallback argues for spaces.")
     );
 }
+
+#[tokio::test]
+async fn a_second_approve_stops_the_first_run_instead_of_orphaning_it() {
+    let server = OfflineServer::start(&ids()).await;
+    server.behave(MODEL_A, Reply::Text("Tabs.".into()), 250, Some(0.01));
+    server.behave(MODEL_B, Reply::Text("Spaces.".into()), 250, Some(0.01));
+    server.answer_when(None, JUDGE_MARK, Reply::Text(VERDICT.into()), Some(0.02));
+    let (_cwd, path) = temp_cwd();
+    let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::in_memory()));
+    let (cmd, mut ev) = engine::spawn(config(&server, &[]), path, ledger).unwrap();
+    let setup = Setup {
+        prompt: QUESTION.into(),
+        a: MODEL_A.into(),
+        b: MODEL_B.into(),
+        judge: JUDGE.into(),
+        rounds: 1,
+    };
+    let (first, second) = (
+        squad::debate::runner::next_id(),
+        squad::debate::runner::next_id(),
+    );
+    let mut finished = Vec::new();
+    for id in [first, second] {
+        cmd.send(Cmd::Debate(DebateCmd::Prepare(setup.clone(), id)))
+            .unwrap();
+        loop {
+            match tokio::time::timeout(Duration::from_secs(20), ev.recv())
+                .await
+                .expect("quote in time")
+                .unwrap()
+            {
+                Ev::Debate(DebateEv::For(got, inner))
+                    if got == id && matches!(*inner, DebateEv::Quote { .. }) =>
+                {
+                    break;
+                }
+                Ev::Debate(DebateEv::For(got, inner)) if matches!(*inner, DebateEv::Finished) => {
+                    finished.push(got)
+                }
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::Debate(DebateCmd::Approve)).unwrap();
+    }
+    // Run until the second debate finishes, then give a dropped first run time to show itself.
+    loop {
+        match tokio::time::timeout(Duration::from_secs(30), ev.recv())
+            .await
+            .expect("second run finishes")
+            .unwrap()
+        {
+            Ev::Debate(DebateEv::For(got, inner)) if matches!(*inner, DebateEv::Finished) => {
+                finished.push(got);
+                if got == second {
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        !finished.contains(&first),
+        "the replaced run kept going to the end: {finished:?}"
+    );
+}

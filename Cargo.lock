@@ -2459,6 +2459,7 @@ dependencies = [
  "clap",
  "crossterm",
  "futures-util",
+ "libc",
  "rand 0.9.5",
  "ratatui",
  "reqwest",

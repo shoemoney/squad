@@ -267,6 +267,11 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                         emit_id(&shared, id, DebateEv::Failed(refusal.to_string()));
                         continue;
                     }
+                    if let Some(old) = run.take() {
+                        // A second Approve replaces the run: stop the old one and free its money.
+                        let _ = old.stop.send(true);
+                        release_pool(&shared, &old.pool);
+                    }
                     let pool = Arc::new(Mutex::new(need));
                     let (decide, decide_rx) = unbounded_channel();
                     let s = shared.clone();
@@ -732,7 +737,7 @@ async fn run_summary(
 ) {
     let summary = |ev: TurnEv| emit_id(&s, id, DebateEv::Summary(ev));
     summary(TurnEv::Running);
-    take(&pool, plan.max_micros);
+    let prepaid = take(&pool, plan.max_micros);
     let result = Call {
         s: &s,
         steps: vec![Step {
@@ -742,7 +747,7 @@ async fn run_summary(
         system,
         user,
         label: "The Squad Leader's summary".into(),
-        prepaid: true,
+        prepaid,
         all_fallbacks: false,
         stop: stop.clone(),
     }

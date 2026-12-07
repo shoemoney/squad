@@ -228,7 +228,11 @@ fn read_member(dir: &OutputDir, nick: &str) -> Option<SavedFile> {
                     .is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".prd.md"))
             })
             .collect();
-        names.sort();
+        // Newest attempt first; equal times fall back to the name, latest last-sorted first.
+        names.sort_by_key(|p| {
+            let modified = std::fs::metadata(p).and_then(|m| m.modified()).ok();
+            std::cmp::Reverse((modified, p.clone()))
+        });
         names.into_iter().find_map(read)
     })
 }
@@ -279,4 +283,42 @@ pub fn load_run(folder: &Path, nicks: &[String], idea: Option<&str>) -> Result<S
         ultimate,
         dir,
     })
+}
+
+#[cfg(test)]
+mod fix_tests {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn a_reopened_run_prefers_the_newest_fallback_prd() {
+        let dir = std::env::temp_dir().join(format!("squad-via-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let older = dir.join("idea-grok-via-aaa.prd.md");
+        let newer = dir.join("idea-grok-via-zzz.prd.md");
+        // The alphabetically-first file is the newer one.
+        std::fs::write(&older, "old attempt").unwrap();
+        std::fs::write(&newer, "new attempt").unwrap();
+        let now = SystemTime::now();
+        std::fs::File::options()
+            .write(true)
+            .open(&older)
+            .unwrap()
+            .set_modified(now - Duration::from_secs(600))
+            .unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&newer)
+            .unwrap()
+            .set_modified(now)
+            .unwrap();
+        std::fs::rename(&newer, dir.join("idea-grok-via-0first.prd.md")).unwrap();
+        let out = OutputDir {
+            path: dir.clone(),
+            name: "idea".into(),
+        };
+        let got = read_member(&out, "grok").unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(got.text, "new attempt");
+    }
 }

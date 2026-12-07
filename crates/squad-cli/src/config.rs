@@ -34,7 +34,7 @@ impl ApiKey {
     }
     /// Remove the key from text that may echo it.
     pub fn redact(&self, text: &str) -> String {
-        if self.0.len() < 8 {
+        if self.0.is_empty() {
             return text.to_owned();
         }
         text.replace(&self.0, "[redacted key]")
@@ -80,6 +80,7 @@ pub enum ConfigError {
     InvalidModel(String),
     DailyMax,
     NoDataDir,
+    InsecureBaseUrl,
 }
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -106,6 +107,9 @@ impl fmt::Display for ConfigError {
             Self::TooManyMembers => write!(f, "Configure at most {MAX_MEMBERS} members."),
             Self::InvalidModel(v) => write!(f, "{v} must be a model id like vendor/name or ~vendor/name-latest."),
             Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a nonnegative number."),
+            Self::InsecureBaseUrl => f.write_str(
+                "OPENROUTER_BASE_URL must start with https:// (plain http:// is allowed only for localhost), or your key would cross the network unencrypted.",
+            ),
             Self::NoDataDir => f.write_str(
                 "Cannot resolve the data directory without HOME; set SQUAD_DATA_DIR.",
             ),
@@ -366,6 +370,11 @@ pub fn from_entries(
             }
         },
     };
+    if let Some(url) = get("OPENROUTER_BASE_URL")
+        && !secure_base(url)
+    {
+        errors.push(ConfigError::InsecureBaseUrl);
+    }
     let data = data_dir(env);
     if data.is_none() {
         errors.push(ConfigError::NoDataDir);
@@ -384,6 +393,28 @@ pub fn from_entries(
         data_dir: data.unwrap_or_default(),
         env_file,
     })
+}
+
+/// `https://` anywhere; `http://` only to this machine (the offline fixture and local proxies).
+fn secure_base(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    if lower.starts_with("https://") {
+        return true;
+    }
+    let Some(rest) = lower.strip_prefix("http://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("")
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    host == "localhost"
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 fn normalise_base(url: &str) -> String {
@@ -604,6 +635,36 @@ mod tests {
                 .any(|e| matches!(e, ConfigError::InvalidModel(_)))
         );
         assert!(parse_env("not a line", Path::new("x")).is_err());
+    }
+
+    #[test]
+    fn a_plain_http_base_url_is_refused_unless_it_is_this_machine() {
+        let key = ("OPENROUTER_API_KEY", "sk-or-abcdefgh");
+        let load = |url: &str| from_entries(&[], &env(&[key, ("OPENROUTER_BASE_URL", url)]), None);
+        for bad in [
+            "http://openrouter.ai/api/v1",
+            "http://127.evil.example/api",
+            "ftp://x/y",
+            "openrouter.ai/api",
+        ] {
+            let errors = load(bad).unwrap_err();
+            assert!(errors.contains(&ConfigError::InsecureBaseUrl), "{bad}");
+        }
+        for good in [
+            "https://openrouter.ai/api/v1",
+            "http://127.0.0.1:8080/api/v1/",
+            "http://localhost:9/x",
+            "http://[::1]:3000/",
+        ] {
+            assert!(load(good).is_ok(), "{good}");
+        }
+    }
+
+    #[test]
+    fn a_short_key_is_still_redacted() {
+        let key = ApiKey::new("abc".into());
+        assert_eq!(key.redact("my abc key"), "my [redacted key] key");
+        assert_eq!(ApiKey::new(String::new()).redact("same"), "same");
     }
 
     #[test]
