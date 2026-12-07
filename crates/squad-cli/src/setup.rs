@@ -121,12 +121,14 @@ impl Drop for Raw {
 fn read_existing(path: &std::path::Path) -> Result<(String, Vec<(String, String)>), String> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((String::new(), Vec::new())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((String::new(), Vec::new()));
+        }
         Err(e) => {
             return Err(format!(
                 "Cannot read {} ({e}). Setup changed nothing; fix or move the file and run it again.",
                 path.display()
-            ))
+            ));
         }
     };
     let entries = config::parse_env(&text, path)
