@@ -199,6 +199,13 @@ pub enum Ev {
 /// Attempts on each model before moving on.
 const ATTEMPTS: usize = 3;
 
+/// Client errors that a retry of the same request cannot change: bad request, refused key,
+/// forbidden, model not found, unprocessable. Rate limits (429), server errors and timeouts
+/// are not in this list and keep their retries.
+pub(crate) fn retry_cannot_help(status: Option<u16>) -> bool {
+    matches!(status, Some(400 | 401 | 403 | 404 | 422))
+}
+
 /// One model a call may be sent to, with its worst-case plan.
 #[derive(Clone)]
 pub(crate) struct Step {
@@ -983,6 +990,18 @@ impl Shared {
                     Some(status) => format!("OpenRouter returned HTTP {status}: {message}"),
                     None => message,
                 };
+                if retry_cannot_help(error.status) {
+                    if let Some(next) = steps.get(si + 1) {
+                        let detail = crate::plain::ellipsize(&message, 140);
+                        on_wait(format!(
+                            "{} rejected the request (HTTP {}: {detail}), which retrying will not fix, so the fallback model takes over: {}",
+                            step.model,
+                            error.status.unwrap_or(0),
+                            next.model
+                        ));
+                    }
+                    break;
+                }
                 if attempt < ATTEMPTS {
                     let wait = error
                         .retry_after

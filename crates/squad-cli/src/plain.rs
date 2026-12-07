@@ -55,6 +55,14 @@ fn after<'a>(raw: &'a str, marker: &str) -> Option<&'a str> {
 /// One plain line for a retry or failure note from the engine, or `None` when the text
 /// is not a provider error at all (a warning, say), which is shown as it is.
 pub fn summarize(raw: &str) -> Option<String> {
+    if let Some(at) = raw.find(", which retrying will not fix, so the fallback model takes over: ") {
+        let head = &raw[..at];
+        let model = raw[at..].rsplit(": ").next().unwrap_or("").trim();
+        return Some(format!(
+            "{head}, which retrying will not fix, so {} takes over.",
+            friendly_model(model)
+        ));
+    }
     let status = last_status(raw);
     let retry =
         raw.contains(": retrying in") || raw.contains("attempts failed") || status.is_some();
@@ -155,6 +163,15 @@ mod tests {
     fn switching_note_names_the_fallback() {
         let raw = "OpenRouter returned HTTP 404: x: 3 attempts failed, switching to fallback 1 of 1: ~anthropic/claude-haiku-latest";
         assert!(summarize(raw).unwrap().contains("Haiku is taking over"));
+    }
+
+    #[test]
+    fn unretryable_note_says_what_happened() {
+        let raw = "google/lyria-3-clip-preview rejected the request (HTTP 400: bad audio), which retrying will not fix, so the fallback model takes over: ~anthropic/claude-haiku-latest";
+        assert_eq!(
+            summarize(raw).unwrap(),
+            "google/lyria-3-clip-preview rejected the request (HTTP 400: bad audio), which retrying will not fix, so Haiku takes over."
+        );
     }
 
     #[test]

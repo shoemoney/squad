@@ -919,6 +919,32 @@ fn notes(events: &[MemberEv]) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn a_400_goes_straight_to_the_fallback_without_retrying() {
+    let server = OfflineServer::start(&ids_fb()).await;
+    let deepseek = "~deepseek/deepseek-flash-latest";
+    server.behave(
+        deepseek,
+        Reply::Http(400, serde_json::json!({"code": 400, "message": "invalid argument"})),
+        0,
+        Some(0.01),
+    );
+    server.behave(FB1, Reply::Text(full_prd("fallback", 260)), 0, Some(0.01));
+    let mut rig = new_rig(config(&server, &[("SQUAD_FALLBACK_MODELS", FALLBACKS)]));
+    rig.quote().await;
+    let member = until_member_settles(&mut rig, 4).await;
+    let notes = notes(&member);
+    assert_eq!(server.chat_requests(deepseek), 1, "a 400 is not retried");
+    assert_eq!(server.chat_requests(FB1), 1);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].contains("HTTP 400: invalid argument"), "{}", notes[0]);
+    assert!(
+        notes[0].contains("which retrying will not fix, so the fallback model takes over"),
+        "{}",
+        notes[0]
+    );
+}
+
+#[tokio::test]
 async fn a_429_is_retried_on_the_same_model_and_the_member_says_so() {
     let server = OfflineServer::start(&ids_fb()).await;
     let deepseek = "~deepseek/deepseek-flash-latest";
