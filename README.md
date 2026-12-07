@@ -127,7 +127,27 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 - An attempt whose outcome is unknown (a dropped connection) is counted at its maximum.
 - A failed call is tried again on the same model, up to 3 attempts with a 5 s wait, then on each model in `SQUAD_FALLBACK_MODELS` (default `minimax/minimax-m4,meta/muse-ember`), 3 tries each. Errors a retry cannot change (HTTP 400, 401, 403, 404, 422) are not retried: the call goes straight to the next fallback with a plain line saying so, while 429, 5xx and timeouts keep their retries. The Squad Leader is tried 3 times and never falls back. The price screen shows the worst case of all of it ("up to $X extra, approved now"), every attempt counts against the daily cap at its real cost (worst case when unknown), and retrying stops if the cap would be passed. A fallback's PRD is saved as `<idea>-<member>-via-<fallback>.prd.md`.
 
+## MCP server: every mode for coding agents
+
+`squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
+`squad_plan_feature`, `squad_code_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
+(read-only exact price, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
+`squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster`.
+
+```sh
+claude mcp add --transport stdio squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
+codex mcp add squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
+```
+
+Money stays gated: with no `max_usd` a paid call only quotes; a run starts only if its complete worst case is
+at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`;
+`SQUAD_DAILY_MAX_USD` always applies; MCP runs never use YOLO. `repo_path` is confined to `--allow-path`
+folders (default: where you start the server). Also serves Streamable HTTP on loopback with a bearer token.
+Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clients.md).
+
 ## Other commands
+
+- `squad mcp [--http ADDR] [--allow-path DIR] [--allow-self-confirm]`: the MCP server above.
 
 - `squad doctor [--online]`: show the configuration; with `--online`, check every model is listed with a price.
 - `squad setup`: enter your key and write the configuration file.
@@ -142,6 +162,6 @@ cargo build --release     # two crates: squad-ui (look and feel) and squad-cli (
 cargo nextest run --workspace
 ```
 
-Earlier versions had many more features (modes, `run plan`, MCP, sessions). They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
+Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.

@@ -1,0 +1,154 @@
+# Squad as an MCP server
+
+Squad's modes are callable by coding agents (Claude Code, Codex, Cursor, anything that speaks MCP).
+Each paid tool prices the whole run, applies the money gates, then starts a durable run on the same
+engine the terminal app uses and returns a `runId` at once.
+
+```sh
+squad --env-file ~/.config/squad/.env mcp                    # stdio
+squad mcp --http 127.0.0.1:8790 --token-file ~/.config/squad/mcp.token   # Streamable HTTP
+```
+
+Setup recipes for each client are in [mcp-clients.md](mcp-clients.md).
+
+## Start options
+
+| Option | What it does |
+|---|---|
+| (none) | Serve MCP over stdio. Print nothing else on stdout. |
+| `--http ADDR` | Serve Streamable HTTP at `http://ADDR/mcp` instead. Loopback only. |
+| `--token-file FILE` | The bearer token for HTTP: one private (`chmod 600`) regular file, 32 or more characters, never a symlink. Default: `mcp-http.token` in the data folder, created on first use. |
+| `--public-url URL` | The client-facing HTTPS `/mcp` URL when a TLS proxy fronts the server. Needed with `--allow-remote`. |
+| `--allow-remote` | Permit a non-loopback listener. Only behind a TLS proxy, with `--public-url`. |
+| `--allow-path DIR` | A folder clients may read with `repo_path` (repeatable). Default: the folder you start the server in, and nothing else. |
+| `--allow-self-confirm` | Let clients start runs above `SQUAD_CONFIRM_USD` (see Money). |
+
+Bearer tokens only. OAuth from the earlier Squad was not ported.
+
+## Tools
+
+Each start tool returns `runId`. Results use camelCase; arguments are snake_case.
+
+| Tool | Arguments |
+|---|---|
+| `squad_plan_idea` | `idea`, `blow_it_up` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_plan_feature` | `repo_path`, `feature`, `include_review` (default false), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_code_review` | `repo_path`, `focus` (repo-relative files or folders), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
+| `squad_quote` | `tool` (one of the four above), `args` (that tool's arguments). Read-only. |
+| `squad_run_status` | `run_id` |
+| `squad_run_result` | `run_id` |
+| `squad_run_cancel` | `run_id` |
+| `squad_runs_list` | none |
+| `squad_roster` | none |
+
+`squad_design_review` is not built yet. It will be added beside the others in `src/mcp/mod.rs`
+(a tool, an arguments type in `types.rs`, a `Tool` variant and a `Spec` in `backend.rs`, a driver in
+`runs.rs`) and `squad_roster` already lists it under `notYetBuilt`.
+
+### What a run does
+
+- `squad_plan_idea`: every writer writes a PRD, the Squad Leader combines them, and with `blow_it_up`
+  (default) every writer attacks the Ultimate PRD and the leader rules and writes v2.
+- `squad_plan_feature` and `squad_code_review`: the same, but every call reads a code pack of the whole
+  repository (secrets, binaries, lockfiles and symlinks are never read), saved as `code-pack.md` with its
+  SHA-256. `include_review` offers the newest earlier review of that repo to the feature writers.
+- `squad_debate`: two models argue, a third judges, and the Squad Leader summarizes. The log and summary are
+  saved under `./squad-debates/<question>/`.
+
+Files land in the same places as in the TUI (`./squad-prds/<idea>/`, `./squad-debates/<question>/`) relative
+to the folder the server was started in. A run's `run.json` is written as the TUI writes it, so any MCP run
+opens in `squad --open`.
+
+### `squad_quote`
+
+Prices a call without sending anything or writing anything. It returns:
+
+- `worstCaseUsd`: the complete worst case, retries included (`stages` shows writers, combine, Blow it up).
+- `withCachingLikelyUsd`: the "with caching, likely" figure, and the plain-words `notes`.
+- `pack`: files, lines, tokens, SHA-256 (code tools).
+- `fit`: whether every model's window holds the pack; if not, who is too small, the proposed swap and the
+  choices.
+- `confirm`, `dailyCap`, `blockers`, `wouldStart`: the money gates for this call.
+- `receiptId`: one use, 15 minutes, bound to these exact arguments.
+
+### The fit check
+
+When a model cannot hold the pack, `squad_quote` reports the problem and the proposed swap
+(`fit.proposedSwaps`). A start call takes `fit`:
+
+- `"fail"` (default): stop with error code `FIT_PROBLEM` carrying the same report.
+- `"swap"`: use the proposed models that fit, price again, and start.
+- `"no_tests"`: leave the tests out of the pack, price again, and start.
+
+Pass `fit` to `squad_quote` too to see the price after the choice. To read less, use `focus`.
+
+### Progress
+
+Each start tool takes `wait: true`: the call stays open, sends one `notifications/progress` per phase step
+(writers landing, the combine, each attacker, the ruling, each debate turn, the summary) when the client
+sent a progress token, and returns the result. Cancelling the request cancels the run.
+Without `wait`, poll `squad_run_status` (phase, per-model state, spend, recent progress lines).
+MCP tasks (`tasks/get`) from the earlier server were not ported.
+
+### Cancel
+
+`squad_run_cancel` stops writers that are still running, never starts a later stage, and releases the
+reservations that had not been used. A call already in flight finishes and is billed. A client closing a
+`wait: true` request does the same. When the server stops, every run is cancelled first.
+
+## Money
+
+These are the rules the old server proved, applied to the new engine.
+
+1. **No `max_usd` means a quote.** A paid start call without `max_usd` returns the quote and a `receiptId`,
+   `started: false`, and sends nothing. (A run whose worst case is $0 starts.)
+2. **A run starts only if its complete worst case is at or below `max_usd`.** The worst case covers the
+   writers with their retries, the combine and Blow it up (or the debate turns, ruling and summary).
+   The combine and Blow it up cannot be priced exactly before their inputs exist, so before the run they
+   are bounded by assuming each PRD is 16,000 tokens. At run time each stage is priced again from the real
+   text, and a stage whose worst case plus what was already spent would pass `max_usd` does not start
+   (the run ends `failed`, and everything written so far is saved). A run therefore never spends more than
+   `max_usd`.
+3. **Above `SQUAD_CONFIRM_USD` (default $2)** a run needs the server flag `--allow-self-confirm`.
+   Without it the call fails with `NEEDS_SELF_CONFIRM` and the quote. Squad does not offer human
+   approval of a receipt in the TUI over MCP: a client either may start large runs or it may not.
+4. **`SQUAD_DAILY_MAX_USD` always applies** (`DAILY_CAP`), counting everything already spent today.
+   Daily spend is kept per process: run one MCP server and let several clients share it over HTTP.
+5. **MCP runs never use YOLO.** The gate is `max_usd`.
+6. **`request_id`** makes a retry idempotent: the same id with the same arguments returns the same run
+   (`idempotentReplay: true`) and sends nothing; the same id with other arguments is `REQUEST_ID_REUSED`.
+7. **`receipt_id`** (optional) ties a start to a quote: unknown, used, expired (15 minutes), other-argument
+   and price-rose receipts are `RECEIPT_INVALID`.
+
+Error codes: `INVALID_ARGUMENT`, `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
+`OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
+`REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
+`isError: true`, `code`, `message` and, where useful, the quote.
+
+## Repo paths
+
+`repo_path` is resolved (relative paths against the folder the server started in), canonicalized through
+every symlink, and must sit inside an `--allow-path` folder (default: the starting folder). `..` and a
+symlink that points outside are refused with `PATH_NOT_ALLOWED`. `focus` entries must be repo-relative and
+never climb. The pack's own rules apply unchanged: `.env`, keys and secrets are left out, symlinks are
+never followed, binaries and lockfiles are skipped.
+
+## Locking
+
+While a run writes, it holds an exclusive advisory lock on `<run folder>/.squad-run.lock` (removed at the
+end), so no second Squad process writes the same folder. Run folders are new for every run. Each
+server process keeps its own daily-spend count, so run one server per machine.
+
+## Results
+
+`squad_run_result` returns, for a plan, feature or review: `status`, `finalPath` and `finalText` (the
+newest accepted version: for code runs `<folder>.prd.md`, else v2 when Blow it up kept it, else the Ultimate
+PRD), `ultimatePath`, `v2Path`, `findingsPath`, `findings` (found, accepted, rejected, merged, other,
+patched sections, kept version), `members` (path, failure and cost of each writer), `costUsd`, `warnings`.
+For a debate: `winner`, `scores`, `reason`, `ruling`, `logPath`, `logText`, `summaryPath`, `summaryText`.
+Plans, reviews and debates saved by earlier processes are listed by `squad_runs_list` as `saved:...` ids
+and readable the same way.
+
+Results are proposals written by models. They are not evidence that anything was built or tested.
+Never send credentials in an idea or a question.
