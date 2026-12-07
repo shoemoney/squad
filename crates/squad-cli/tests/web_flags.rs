@@ -650,7 +650,18 @@ async fn check_all(extra: &[&str], yolo: bool) {
             && cookie.contains("SameSite=Strict"),
         "{cookie}"
     );
+    assert!(cookie.starts_with("__Host-squad_session_"), "{cookie}");
+    assert!(!cookie.contains("Domain") && cookie.contains("Path=/"), "{cookie}");
     let session = cookie.split(';').next().unwrap().to_owned();
+    let hsts = https
+        .get(format!("{origin}/healthz"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        hsts.headers()["strict-transport-security"],
+        "max-age=31536000"
+    );
     let state: serde_json::Value = https
         .get(format!("{origin}/api/state"))
         .header("cookie", &session)
@@ -679,4 +690,32 @@ async fn binary_w_all_with_everything_serves_https_and_hides_the_token() {
 #[tokio::test(flavor = "multi_thread")]
 async fn binary_yolo_with_w_all_serves_https_in_yolo() {
     check_all(&["-y", "--no-open"], true).await;
+}
+
+#[test]
+fn binary_reads_squad_web_lines_from_the_env_file_and_the_process_env_wins() {
+    let dir = tempfile::tempdir().unwrap();
+    let file_port = free_port();
+    let env_file = dir.path().join("web.env");
+    std::fs::write(&env_file, format!("SQUAD_WEB_PORT={file_port}\n")).unwrap();
+    let from_file = spawn(
+        &["-w", "local", "--no-open", "--env-file", env_file.to_str().unwrap()],
+        &[],
+    );
+    let said = from_file.until(|l| l.contains("YOLO mode")).join("\n");
+    assert!(
+        said.contains(&format!("http://127.0.0.1:{file_port}/")),
+        "the env file's port was ignored:\n{said}"
+    );
+    drop(from_file);
+    let env_port = free_port();
+    let process = spawn(
+        &["-w", "local", "--no-open", "--env-file", env_file.to_str().unwrap()],
+        &[("SQUAD_WEB_PORT", &env_port.to_string())],
+    );
+    let said = process.until(|l| l.contains("YOLO mode")).join("\n");
+    assert!(
+        said.contains(&format!("http://127.0.0.1:{env_port}/")),
+        "the process environment must win:\n{said}"
+    );
 }

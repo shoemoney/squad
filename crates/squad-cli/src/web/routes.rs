@@ -48,11 +48,18 @@ type Shared = Arc<RouteState>;
 
 pub fn router(state: Shared) -> Router {
     let auth = state.auth.clone();
+    // Remote mode is TLS only; tell browsers to keep it that way.
+    let hsts = !state.local;
     Router::new()
         .route("/", get(index))
         .route("/assets/{file}", get(asset))
         .route("/healthz", get(healthz))
-        .route("/api/session", post(auth::session).with_state(auth.clone()))
+        .route(
+            "/api/session",
+            get(auth::session)
+                .post(auth::session)
+                .with_state(auth.clone()),
+        )
         .route("/api/logout", post(auth::logout).with_state(auth.clone()))
         .route("/api/state", get(get_state))
         .route("/api/events", get(events))
@@ -67,11 +74,13 @@ pub fn router(state: Shared) -> Router {
         .route("/api/themes", get(themes))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(middleware::from_fn_with_state(auth, auth::guard))
-        .layer(middleware::from_fn(security_headers))
+        .layer(middleware::from_fn(move |request, next| {
+            security_headers(request, next, hsts)
+        }))
         .with_state(state)
 }
 
-async fn security_headers(request: Request, next: Next) -> Response {
+async fn security_headers(request: Request, next: Next, hsts: bool) -> Response {
     let api = request.uri().path().starts_with("/api/");
     let mut response = next.run(request).await;
     let h = response.headers_mut();
@@ -90,6 +99,12 @@ async fn security_headers(request: Request, next: Next) -> Response {
             "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         ),
     );
+    if hsts {
+        h.insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000"),
+        );
+    }
     if api {
         h.entry(header::CACHE_CONTROL)
             .or_insert(HeaderValue::from_static("no-store"));
@@ -262,7 +277,6 @@ async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     };
     let base = app.base.clone();
     let result = tokio::task::spawn_blocking(move || {
-        let root = crate::codepack::find_root(&root);
         crate::codepack::build(&root, &crate::codepack::PackOptions::default()).map(|pack| {
             json!({
                 "root": root.display().to_string(),
@@ -293,7 +307,6 @@ async fn repo_files(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
         Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
     };
     let result = tokio::task::spawn_blocking(move || {
-        let root = crate::codepack::find_root(&root);
         crate::codepack::build(&root, &crate::codepack::PackOptions::default()).map(|pack| {
             json!({
                 "kept": pack.files.iter().map(|f| json!({"path": f.path, "lines": f.lines, "bytes": f.bytes})).collect::<Vec<_>>(),

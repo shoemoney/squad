@@ -854,7 +854,9 @@ impl WebHub {
             WebAction::YoloResume => {
                 if !s.state.yolo.on {
                     s.clear_yolo_run();
-                } else {
+                } else if s.state.yolo.paused {
+                    // Only a run that was paused can be resumed; a run started with YOLO off
+                    // keeps waiting for a person at every price.
                     s.state.yolo.paused = false;
                     s.state.yolo.run = true;
                     s.state.notice = None;

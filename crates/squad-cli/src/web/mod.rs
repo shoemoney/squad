@@ -32,6 +32,10 @@ use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
 const TLS_HANDSHAKE: Duration = Duration::from_secs(10);
+/// A client has this long to send each request head, or the connection is closed.
+const HEADER_READ: Duration = Duration::from_secs(15);
+/// Open connections across every listener; past this, new ones are dropped at once.
+const MAX_CONNECTIONS: usize = 256;
 
 /// Everything `start` needs, so tests can run the server in-process.
 pub struct Params {
@@ -173,7 +177,14 @@ pub async fn start(p: Params) -> Result<Running, String> {
             )
         }
     };
-    let auth = auth::AuthState::new(web.bind, tls_config.is_some(), hosts, origins, secret);
+    let auth = auth::AuthState::new(
+        web.bind,
+        tls_config.is_some(),
+        port,
+        hosts,
+        origins,
+        secret,
+    );
     let router = routes::router(Arc::new(routes::RouteState {
         hub: hub.clone(),
         auth,
@@ -183,6 +194,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
     }));
     let stop = CancellationToken::new();
     let acceptor = tls_config.map(tls::acceptor);
+    let slots = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
     let tasks = listeners
         .into_iter()
         .map(|listener| {
@@ -191,6 +203,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
                 acceptor.clone(),
                 router.clone(),
                 stop.clone(),
+                slots.clone(),
             ))
         })
         .collect();
@@ -253,6 +266,7 @@ async fn accept_loop(
     acceptor: Option<tokio_rustls::TlsAcceptor>,
     router: axum::Router,
     stop: CancellationToken,
+    slots: Arc<tokio::sync::Semaphore>,
 ) {
     loop {
         let (stream, peer) = tokio::select! {
@@ -265,8 +279,13 @@ async fn accept_loop(
                 }
             },
         };
+        // At the cap the connection is dropped before anything is read from it.
+        let Ok(permit) = slots.clone().try_acquire_owned() else {
+            continue;
+        };
         let (router, acceptor, stop) = (router.clone(), acceptor.clone(), stop.clone());
         tokio::spawn(async move {
+            let _permit = permit;
             let _ = stream.set_nodelay(true);
             match acceptor {
                 Some(acceptor) => {
@@ -304,7 +323,11 @@ async fn serve_connection<I>(
                 Ok::<_, Infallible>(response)
             }
         });
-    let connection = hyper::server::conn::http1::Builder::new().serve_connection(io, service);
+    // hyper only enforces the header timeout when it has a timer.
+    let connection = hyper::server::conn::http1::Builder::new()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(HEADER_READ)
+        .serve_connection(io, service);
     tokio::select! {
         _ = connection => {}
         () = stop.cancelled() => {}
@@ -377,16 +400,61 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     Ok(0)
 }
 
+/// Open the page without the token showing in another user's process list: a private (0600)
+/// page that redirects to the link is opened instead, then deleted after a short wait.
 fn open_browser(url: &str) {
     let program = if cfg!(target_os = "macos") {
         "open"
     } else {
         "xdg-open"
     };
+    let Some(file) = redirect_file(url) else {
+        eprintln!("Squad web: could not prepare the browser page; open the link above yourself.");
+        return;
+    };
     let _ = std::process::Command::new(program)
-        .arg(url)
+        .arg(&file)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        let _ = std::fs::remove_file(file);
+    });
+}
+
+fn redirect_file(url: &str) -> Option<PathBuf> {
+    use std::io::Write;
+    let path = std::env::temp_dir().join(format!("squad-open-{}.html", &crate::auth_token::generate()[..16]));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(&path).ok()?;
+    let page = format!(
+        "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url={url}\"><title>Squad</title><a href=\"{url}\">Open Squad</a>"
+    );
+    file.write_all(page.as_bytes()).ok()?;
+    Some(path)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_redirect_page_is_private_and_holds_the_link() {
+        let path = super::redirect_file("http://127.0.0.1:1/#token=abc").unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("url=http://127.0.0.1:1/#token=abc"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_file(path);
+    }
 }
