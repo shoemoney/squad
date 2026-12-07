@@ -256,7 +256,7 @@ impl Debate {
 /// A total summed from `shown_micros` parts, written exactly (4 decimals unless it is whole
 /// cents), so a total over $1 never rounds away from what its parts add up to.
 pub fn fmt_shown(micros: crate::money::Micros) -> String {
-    if micros == 0 || micros % 10_000 == 0 {
+    if micros == 0 || micros.is_multiple_of(10_000) {
         crate::money::fmt_usd(micros)
     } else {
         format!("${:.4}", micros as f64 / 1_000_000.0)
