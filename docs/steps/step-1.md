@@ -229,7 +229,10 @@ Revision B makes three changes:
 - It adds "build exactly what the user asked for" and "simplest design that fully works; every mechanism specified end to end".
 - Section 1 becomes "Product summary", and the leader picks the most faithful and sound plan as its base instead of the "strongest creative direction".
 
-Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy approved it the same day. Definition of done for step 1 now includes: the Ultimate beats the best plain single-model answer on the ladder.
+Test with the revised prompt, same panel: Grok scored 8.91 and Opus 9.24. Jeremy approved it the same day. Definition of done for step 1 (revised later that evening):
+- No plain-answer baselines. Jeremy: "forget the plain answers".
+- The judge prompt is only the brief, the PRD and "Score this PRD out of 10." No criteria list, and nothing about length.
+- The Ultimate must beat the best writer PRD in a blind head-to-head, run in both orders.
 
 ## Reasoning effort (Jeremy, 2026-12-06)
 Members write their PRDs at **low** reasoning effort (also their Blow it up attacks and format repairs). The Squad Leader (Opus) combines and rules at **low** too: it was set to high, then lowered the same evening before its first combine. Jeremy's combine prompt already makes it write its analysis out, and on Claude a high effort reserves most of max_tokens for hidden thinking, which would squeeze the master PRD. Before this, every call used medium. Constants `MEMBER_EFFORT` and `LEADER_EFFORT` live in `money.rs`.
