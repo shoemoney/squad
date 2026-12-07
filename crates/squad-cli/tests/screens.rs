@@ -1174,6 +1174,12 @@ fn an_earlier_round_in_the_folder_is_loaded_with_its_v2_and_findings() {
     let (mut app, _rx) = app();
     app.load(&run_on_disk(true, true));
     app.update(key(KeyCode::Enter));
+    assert_eq!(
+        app.screen,
+        Screen::Finale,
+        "Enter takes the recommended Save"
+    );
+    app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 130, 30).contains("ULTIMATE-V2"));
 }

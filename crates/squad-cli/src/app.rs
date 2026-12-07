@@ -3296,7 +3296,7 @@ impl App {
     fn finale_act(&mut self, i: usize) {
         let doc = self.finale_doc();
         match i {
-            0 | 1 | 2 => {
+            0..=2 => {
                 let now = self.clock;
                 let ok = if self.look.no_color { "" } else { "✅ " };
                 if let Some(h) = &mut self.handoff {
