@@ -746,7 +746,24 @@ fn r8_stage_times_and_the_blow_tally_are_written_to_run_json() {
 
 #[test]
 fn r8_the_combine_start_card_stands_in_its_own_blank_band() {
-    let (mut app, mut rx) = app();
+    let (tx, mut rx) = unbounded_channel();
+    let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec();
+    let look = Look {
+        theme: squad_ui::theme::Theme::with_mode(
+            squad_ui::fx::ColorTier::TrueColor,
+            squad_ui::fx::ThemeMode::Dark,
+        ),
+        level: squad_ui::fx::FxLevel::Full,
+        no_color: false,
+        ansi16: false,
+    };
+    let mut app = App::new(look, members, tx);
+    app.update(key(KeyCode::Enter));
     to_results(&mut app, &mut rx);
     for i in 0..6 {
         app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody", 2_000))));
