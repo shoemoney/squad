@@ -217,6 +217,27 @@ mod tests {
     }
 
     #[test]
+    fn a_code_prompt_names_the_repo_and_the_final_prd_and_works_on_a_branch() {
+        use crate::modes::Mode;
+        let repo = Path::new("/work/demo");
+        let plan = Path::new("/work/squad-prds/demo-code-review/demo-code-review.prd.md");
+        let review = code_prompt(Mode::Review, repo, plan);
+        assert!(
+            review.contains("`/work/demo`") && review.contains(&format!("`{}`", plan.display()))
+        );
+        assert!(review.contains("code review") && review.contains("new git branch"));
+        assert!(review.contains("re-check the finding's `path:line`"));
+        let feature = code_prompt(Mode::Feature, repo, plan);
+        assert!(feature.contains("new feature") && feature.contains("labels NEW"));
+        for text in [&review, &feature] {
+            for n in 1..=8 {
+                assert!(text.contains(&format!("\n{n}. ")), "step {n}");
+            }
+            assert!(!text.contains("\n9. "));
+        }
+    }
+
+    #[test]
     fn saves_next_to_the_plan() {
         let dir = tempfile::tempdir().unwrap();
         let plan = dir.path().join("clinic-ultimate.prd.md");

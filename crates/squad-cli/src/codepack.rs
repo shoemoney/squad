@@ -808,7 +808,7 @@ pub fn find_review_prd(base: &Path, repo: &Path) -> Option<PathBuf> {
                 Some((modified, prd))
             })
             .collect();
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|a| std::cmp::Reverse(a.0));
     found.into_iter().next().map(|(_, p)| p)
 }
 

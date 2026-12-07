@@ -6,6 +6,19 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Code Review and Plan a New Feature
+
+- **Two new modes on the start menu**: 🧩 Plan a New Feature (2) and 🔍 Code Review (3). The menu is now seven options: Plan My Idea, Plan a New Feature, Code Review, Start Debate (4), Custom debate (5), Open a saved plan or debate (6), Quit (7). The hint reads `1-7`, `--help` and the README are updated, and every test that named a menu number follows.
+- **Repository screen** with a type-ahead folder box, the repo name, files read and left out (each left-out file viewable with its reason), size and estimated tokens, and the choices Read this repo (recommended) / Change folder / Back.
+- **Code pack** (`codepack.rs`): `git ls-files` (tracked plus untracked-not-ignored) or a `.gitignore`-aware walk outside git; skips lockfiles, binaries, images, media, fonts, archives, vendored and build folders, minified files, Squad's own output folders and files over 200 KB, each with a reason; README, then manifests, then source, then tests; `=== path (N lines) ===` headers and numbered lines; saved as `code-pack.md` with `code-pack.sha256` and `code-pack-skipped.md`.
+- **Fit check**: pack tokens plus prompt plus room to answer must fit every model's catalog `context_length`. A too-small model gets a choice instead of a silent skip: swap in models that fit (recommended), leave out tests, limit to paths (type-ahead), or cancel. It is checked again for the leader at combine time and for the attackers at Blow it up. YOLO takes the swap by itself and stops when none exists.
+- **Prompt caching**: the pack is the cached first block (`cache_control: ephemeral`) of every call that carries it, ahead of the system prompt. Every worst case counts the pack for every reader, at the higher of the input and cache-write rates, so it stays a true upper bound. The price screen adds "With caching, likely $x" from the catalog's `input_cache_read` for models that already read the pack within five minutes.
+- **Code Review mode**: staff-engineer review as a PRD hunting for wins (wasted tests, missed tests, speed, architecture, plus bugs, security, maintainability); every finding has `path:line`, an exact quote, problem, severity, fix and payoff; a ranked fix plan with phases, milestones, numbered line items and a checkable definition of done. Final file `<repo>-code-review.prd.md`.
+- **Plan a New Feature mode**: repository plus a multi-line feature box with faded rotating example hints; writers ground the plan in the code (existing code touched, everything NEW labelled, integration, data and migration, tests, phases, definition of done). An earlier code review of the repo can be added as context with Ctrl+R (off by default). Final file `<feature>-newfeature.prd.md`.
+- **Blow it up with the pack**: attackers and the leader's ruling read the pack. New finding type **NOT IN CODE**; the quote check also runs against the pack (a NOT IN CODE finding whose `Missing` text is in the pack, or a `Code` quote that is not, is dropped).
+- **Shared with Plan My Idea**: writers, fallbacks, retries, skip, YOLO and `-y`, the compact "While you wait" line, decision lists, the finale and the hand-off. The hand-off prompt names the repo path and the final PRD. `run.json` records the mode, the repo and the pack hash; saved code runs are marked in the picker and reopen with the right label. Blow it up on a reopened code run re-reads `code-pack.md` and refuses it when its hash changed.
+- **Fix**: the idea box no longer indexes outside the screen on very small terminals.
+
 ### Plan My Idea: Round 9
 
 - **Review fixes.** Combine-tab hints no longer promise Enter while a step runs; the summary drops "Enter watches"; in YOLO a failed writer or a fallback choice shows its list instead of the YOLO line; `-y` help says retries still ask and plans you start skip the price screens.

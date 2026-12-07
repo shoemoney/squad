@@ -664,7 +664,7 @@ impl FitView {
             y,
             &plain::ellipsize(
                 &format!(
-                    "Each call needs about {} tokens: the code ({}), the prompt and room to answer.",
+                    "Each call needs about {} tokens (code {}, prompt, room to answer).",
                     codepack::fmt_tokens(r.needed),
                     codepack::fmt_tokens(r.pack_tokens)
                 ),

@@ -40,8 +40,8 @@ impl Mode {
     pub fn tag(self) -> &'static str {
         match self {
             Mode::Plan => "plan",
-            Mode::Review => "code review",
-            Mode::Feature => "new feature",
+            Mode::Review => "review",
+            Mode::Feature => "feature",
         }
     }
     /// The modes that read a repository.

@@ -1,0 +1,596 @@
+//! The screens of the two code modes, driven as a state machine and read back from the buffer.
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+use ratatui::{buffer::Buffer, layout::Rect};
+use squad::{
+    app::{App, Look, Msg, Screen},
+    codepack::PackOptions,
+    config::Member,
+    engine::{Cmd, Ev, FitReport, FitRow, Kind},
+    files::{self, CodeInfo, RunCosts},
+    modes::Mode,
+    money::{Quote, QuoteLine},
+};
+use squad_ui::{
+    fx::{ColorTier, FxLevel, ThemeMode},
+    theme::Theme,
+};
+use std::path::{Path, PathBuf};
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+fn key_with(code: KeyCode, modifiers: KeyModifiers) -> Msg {
+    Msg::Key(KeyEvent {
+        code,
+        modifiers,
+        kind: KeyEventKind::Press,
+        state: KeyEventState::NONE,
+    })
+}
+fn key(code: KeyCode) -> Msg {
+    key_with(code, KeyModifiers::NONE)
+}
+fn ctrl(c: char) -> Msg {
+    key_with(KeyCode::Char(c), KeyModifiers::CONTROL)
+}
+fn type_text(app: &mut App, text: &str) {
+    for c in text.chars() {
+        app.update(key(KeyCode::Char(c)));
+    }
+}
+fn members() -> Vec<Member> {
+    ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec()
+}
+fn moving_look() -> Look {
+    Look {
+        theme: Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark),
+        level: FxLevel::Full,
+        no_color: false,
+        ansi16: false,
+    }
+}
+/// A repository under `<tmp>/<name>`, with a lockfile and a test so there is something to skip and to read.
+fn repo_in(tmp: &Path, name: &str) -> PathBuf {
+    let root = tmp.join(name);
+    for (path, text) in [
+        ("README.md", "# Demo\n"),
+        ("Cargo.toml", "[package]\nname = \"demo\"\n"),
+        ("Cargo.lock", "# generated\n"),
+        ("src/lib.rs", "pub fn run() {}\n"),
+        ("tests/it.rs", "#[test]\nfn works() {}\n"),
+    ] {
+        let full = root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, text).unwrap();
+    }
+    root
+}
+fn app_in(base: &Path, look: Look) -> (App, UnboundedReceiver<Cmd>) {
+    let (tx, rx) = unbounded_channel();
+    let mut app = App::new(look, members(), tx);
+    app.set_base(base.to_path_buf());
+    (app, rx)
+}
+fn screen(app: &mut App, width: u16, height: u16) -> String {
+    let area = Rect::new(0, 0, width, height);
+    let mut buf = Buffer::empty(area);
+    app.render(area, &mut buf);
+    (0..height)
+        .map(|y| {
+            (0..width)
+                .map(|x| buf[(x, y)].symbol().to_owned())
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn clean(text: &str, ctx: &str) {
+    assert!(!text.contains('—'), "{ctx}: em dash\n{text}");
+    assert!(!text.contains('\u{fe0f}'), "{ctx}: FE0F\n{text}");
+}
+const SIZES: [(u16, u16); 2] = [(80, 24), (160, 45)];
+
+fn report(kind: Kind, swap: bool) -> FitReport {
+    FitReport {
+        kind,
+        too_small: vec![FitRow {
+            who: "gemini".into(),
+            model: "~v/gemini-latest".into(),
+            context: 200_000,
+        }],
+        needed: 410_000,
+        pack_tokens: 380_000,
+        swap_to: if swap {
+            vec![("~v/gemini-latest".into(), "~v/big-latest".into())]
+        } else {
+            vec![]
+        },
+        can_trim: kind == Kind::Members,
+        has_tests: true,
+    }
+}
+
+#[test]
+fn code_review_opens_on_the_repo_and_shows_what_reading_it_means_at_both_sizes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    assert_eq!((app.screen.clone(), app.mode), (Screen::Repo, Mode::Review));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        for want in [
+            "Code Review",
+            "Folder",
+            "demo",
+            "Files read",
+            "Left out",
+            "1 files",
+            "tokens",
+            "▸ 1  Read this repo (recommended)",
+            "Change folder",
+            "Back",
+        ] {
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+        }
+        clean(&text, "repo screen");
+    }
+}
+
+#[test]
+fn the_left_out_files_are_listed_with_their_reasons() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('s')));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(
+            text.contains("Cargo.lock") && text.contains("lockfile"),
+            "{text}"
+        );
+        clean(&text, "skipped list");
+    }
+    app.update(key(KeyCode::Esc));
+    assert_eq!(
+        app.screen,
+        Screen::Repo,
+        "Esc closes the list, not the screen"
+    );
+    assert!(screen(&mut app, 100, 30).contains("Read this repo"));
+}
+
+#[test]
+fn change_folder_completes_folders_as_you_type_and_reads_the_one_you_pick() {
+    let tmp = tempfile::tempdir().unwrap();
+    let alpha = repo_in(tmp.path(), "alpha-repo");
+    repo_in(tmp.path(), "alpine-repo");
+    let (mut app, _rx) = app_in(&alpha, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Char('2')));
+    app.update(ctrl('u'));
+    type_text(&mut app, &format!("{}/alp", tmp.path().display()));
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("alpha-repo/") && text.contains("alpine-repo/"),
+        "{text}"
+    );
+    app.update(key(KeyCode::Tab));
+    type_text(&mut app, "i");
+    app.update(key(KeyCode::Tab));
+    assert!(screen(&mut app, 100, 30).contains("alpine-repo/"));
+    app.update(key(KeyCode::Enter));
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Repository  alpine-repo"), "{text}");
+    assert!(text.contains("Read this repo (recommended)"));
+    // Esc while typing keeps the folder it had.
+    app.update(key(KeyCode::Char('2')));
+    type_text(&mut app, "zzz");
+    app.update(key(KeyCode::Esc));
+    assert!(screen(&mut app, 100, 30).contains("Repository  alpine-repo"));
+    // A folder with nothing to read says so and does not start.
+    let empty = tmp.path().join("empty");
+    std::fs::create_dir(&empty).unwrap();
+    app.update(key(KeyCode::Char('2')));
+    app.update(ctrl('u'));
+    type_text(&mut app, &empty.display().to_string());
+    app.update(key(KeyCode::Enter));
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("no text files to read"), "{text}");
+}
+
+#[test]
+fn reading_the_repo_for_a_review_asks_the_engine_for_a_price() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
+        panic!("a code job")
+    };
+    assert_eq!(job.mode, Mode::Review);
+    assert!(job.repo.ends_with("demo"), "{:?}", job.repo);
+    assert_eq!(job.opts, PackOptions::default());
+    assert!(job.feature.is_empty() && job.context.is_none());
+    assert_eq!(app.screen, Screen::Pricing(Kind::Members));
+    // Cancelling the price goes back to the repo, not to an idea box.
+    app.update(key(KeyCode::Esc));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    assert_eq!(app.screen, Screen::Repo);
+    // Back leaves for the menu.
+    app.update(key(KeyCode::Char('3')));
+    assert_eq!(app.screen, Screen::Menu);
+}
+
+#[test]
+fn plan_a_new_feature_takes_the_repo_then_the_feature_text() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(
+        (app.screen.clone(), app.mode),
+        (Screen::Repo, Mode::Feature)
+    );
+    assert!(screen(&mut app, 100, 30).contains("Plan a New Feature"));
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Idea);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("What should demo do"), "{w}x{h}\n{text}");
+        assert!(text.contains("Your feature"), "{text}");
+        assert!(
+            text.contains("e.g. "),
+            "an example hint shows while the box is empty\n{text}"
+        );
+        clean(&text, "feature box");
+    }
+    app.update(key(KeyCode::Enter));
+    assert!(rx.try_recv().is_err(), "an empty feature sends nothing");
+    type_text(&mut app, "  add a web front end ");
+    app.update(key_with(KeyCode::Enter, KeyModifiers::SHIFT));
+    type_text(&mut app, "with login");
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
+        panic!("a code job")
+    };
+    assert_eq!(job.mode, Mode::Feature);
+    assert_eq!(job.feature, "add a web front end \nwith login");
+    assert!(job.context.is_none(), "an earlier review is off by default");
+    assert_eq!(app.screen, Screen::Pricing(Kind::Members));
+    // Esc on the feature box goes back to the repo, not the menu.
+    let (mut again, _rx) = app_in(&root, Look::plain());
+    again.update(key(KeyCode::Char('2')));
+    again.update(key(KeyCode::Enter));
+    again.update(key(KeyCode::Esc));
+    assert_eq!(again.screen, Screen::Repo);
+}
+
+#[test]
+fn an_earlier_code_review_can_be_included_but_only_when_asked() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let review = tmp.path().join("squad-prds/demo-code-review");
+    std::fs::create_dir_all(&review).unwrap();
+    std::fs::write(review.join("demo-code-review.prd.md"), "REVIEW-TEXT F1").unwrap();
+    // Without an earlier review there is no such option.
+    let (mut none, _rx) = app_in(&repo_in(tmp.path(), "other"), Look::plain());
+    none.update(key(KeyCode::Char('2')));
+    none.update(key(KeyCode::Enter));
+    assert!(!screen(&mut none, 100, 30).contains("earlier code review"));
+    let (mut app, mut rx) = app_in(tmp.path(), Look::plain());
+    // The folder is the one Squad runs in: point it at the repo with the review next to it.
+    app.set_base(tmp.path().to_path_buf());
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Char('2')));
+    app.update(ctrl('u'));
+    type_text(&mut app, &root.display().to_string());
+    app.update(key(KeyCode::Enter));
+    app.update(key(KeyCode::Char('1')));
+    assert_eq!(app.screen, Screen::Idea);
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("[ ] Ctrl+R  Include your earlier code review"),
+        "{text}"
+    );
+    app.update(ctrl('r'));
+    assert!(screen(&mut app, 100, 30).contains("[x] Ctrl+R"));
+    type_text(&mut app, "dark mode");
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
+        panic!()
+    };
+    assert_eq!(job.context.as_deref(), Some("REVIEW-TEXT F1"));
+}
+
+#[test]
+fn the_feature_box_hint_rotates_and_holds_still_when_motion_is_off() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, moving_look());
+    app.update(key(KeyCode::Char('2')));
+    app.update(key(KeyCode::Enter));
+    app.set_clock(std::time::Duration::from_millis(2000));
+    let first = screen(&mut app, 120, 32);
+    app.set_clock(std::time::Duration::from_millis(6000));
+    let second = screen(&mut app, 120, 32);
+    let hint = |t: &str| {
+        t.lines()
+            .find_map(|l| l.split("e.g. ").nth(1).map(|r| r.trim().to_owned()))
+            .unwrap_or_default()
+    };
+    assert!(!hint(&first).is_empty() && !hint(&second).is_empty());
+    assert_ne!(hint(&first), hint(&second));
+    assert!(
+        app.animating(),
+        "the loop keeps redrawing while the hints rotate"
+    );
+    // Reduced motion: the first example, always.
+    let (mut still, _rx) = app_in(&root, Look::plain());
+    still.update(key(KeyCode::Char('2')));
+    still.update(key(KeyCode::Enter));
+    still.set_clock(std::time::Duration::from_millis(2000));
+    let a = screen(&mut still, 120, 32);
+    still.set_clock(std::time::Duration::from_millis(6000));
+    let b = screen(&mut still, 120, 32);
+    assert_eq!(hint(&a), hint(&b));
+    assert!(!still.animating());
+}
+
+#[test]
+fn the_fit_screen_lists_who_is_too_small_and_each_choice_does_what_it_says() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let go = |swap: bool| {
+        let (mut app, mut rx) = app_in(&root, Look::plain());
+        app.update(key(KeyCode::Char('3')));
+        app.update(key(KeyCode::Enter));
+        let _ = rx.try_recv();
+        app.update(Msg::Engine(Ev::Fit(report(Kind::Members, swap))));
+        (app, rx)
+    };
+    let (mut app, mut rx) = go(true);
+    assert_eq!(app.screen, Screen::Fit);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        for want in [
+            "too big for some models",
+            "gemini: gemini-latest holds only 200.0k tokens",
+            "Swap: gemini-latest -> big-latest",
+            "▸ 1  Swap in models that fit (recommended)",
+            "Leave out the tests",
+            "Limit to some folders or files",
+            "Cancel",
+        ] {
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
+        }
+        clean(&text, "fit screen");
+    }
+    app.update(key(KeyCode::Char('1')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::FitSwap)));
+    assert_eq!(app.screen, Screen::Pricing(Kind::Members));
+
+    let (mut app, mut rx) = go(true);
+    app.update(key(KeyCode::Char('2')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::FitNoTests)));
+
+    // Paths are typed with type-ahead from the repo.
+    let (mut app, mut rx) = go(true);
+    app.update(key(KeyCode::Char('3')));
+    type_text(&mut app, "s");
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("src/"), "{text}");
+    app.update(key(KeyCode::Tab));
+    type_text(&mut app, ", READ");
+    app.update(key(KeyCode::Tab));
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::FitPaths(paths)) = rx.try_recv() else {
+        panic!("paths")
+    };
+    assert_eq!(paths, ["src/", "README.md"]);
+
+    // Cancel sends nothing and goes back to the repo.
+    let (mut app, mut rx) = go(true);
+    app.update(key(KeyCode::Esc));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    assert_eq!(app.screen, Screen::Repo);
+
+    // With no model big enough the swap is not offered, and the first real choice is recommended.
+    let (mut app, _rx) = go(false);
+    let text = screen(&mut app, 100, 30);
+    assert!(!text.contains("Swap in models"), "{text}");
+    assert!(text.contains("Leave out the tests (recommended)"), "{text}");
+}
+
+#[test]
+fn a_fit_problem_at_the_combine_or_blow_stage_offers_a_swap_or_cancel_only() {
+    let (mut app, _rx) = {
+        let (tx, rx) = unbounded_channel();
+        (App::new(Look::plain(), members(), tx), rx)
+    };
+    app.update(Msg::Engine(Ev::Fit(report(Kind::Blow, true))));
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("Swap in models that fit") && text.contains("Cancel"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Leave out the tests") && !text.contains("Limit to some"),
+        "{text}"
+    );
+}
+
+#[test]
+fn yolo_takes_the_swap_by_itself_and_stops_when_there_is_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(&root, Look::plain());
+    app.set_yolo(true, None, 150.0);
+    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Fit(report(Kind::Members, true))));
+    assert!(
+        matches!(rx.try_recv(), Ok(Cmd::FitSwap)),
+        "YOLO swaps by itself"
+    );
+    assert_ne!(app.screen, Screen::Fit);
+    app.update(Msg::Engine(Ev::Fit(report(Kind::Members, false))));
+    assert_eq!(
+        app.screen,
+        Screen::Fit,
+        "no swap exists, so a person decides"
+    );
+    assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn the_price_screen_names_the_pack_and_what_caching_changes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, _rx) = app_in(&root, Look::plain());
+    app.update(key(KeyCode::Char('3')));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::QuoteNote(vec![
+        "Code pack: 5 files, 8 lines, about 400 tokens; read by 6 calls in this step, sent first so it can be cached.".into(),
+        "With caching, likely $0.0100 instead of $0.0200 (a model that reads the pack again is billed at its cache-read price).".into(),
+    ])));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Members,
+        quote: Quote {
+            title: "Six PRDs".into(),
+            lines: vec![QuoteLine {
+                label: "gemini".into(),
+                model: "~v/gemini-latest".into(),
+                micros: 20_000,
+            }],
+            contingent: vec![],
+            extra: None,
+        },
+        skipped: vec![],
+    }));
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("Code pack: 5 files"), "{w}x{h}\n{text}");
+        assert!(text.contains("With caching, likely $0.0100"), "{text}");
+        assert!(text.contains("Worst-case total"), "{text}");
+        clean(&text, "price screen");
+    }
+}
+
+#[test]
+fn saved_code_runs_are_tagged_and_reopen_with_their_mode() {
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("squad-prds/demo-code-review");
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, text) in [
+        ("demo-code-review-gemini.prd.md", "# a"),
+        ("demo-code-review-opus.prd.md", "# b"),
+        ("demo-code-review-ultimate.prd.md", "# u"),
+        ("demo-code-review.prd.md", "# final"),
+        ("idea.txt", "Code review of the repository `demo`"),
+    ] {
+        std::fs::write(folder.join(name), text).unwrap();
+    }
+    files::write_costs(
+        &folder,
+        &RunCosts {
+            code: Some(CodeInfo {
+                mode: "review".into(),
+                repo: "/work/demo".into(),
+                name: "demo".into(),
+                pack_sha256: "ab".repeat(32),
+                files: 5,
+                skipped: 1,
+                tokens: 400,
+            }),
+            ..RunCosts::default()
+        },
+    );
+    let (mut app, _rx) = app_in(tmp.path(), Look::plain());
+    app.update(key(KeyCode::Char('6')));
+    assert_eq!(app.screen, Screen::Saved);
+    for (w, h) in SIZES {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("demo-code-"), "{text}");
+        assert!(text.contains("🔍"), "{w}x{h} the mode mark\n{text}");
+        assert!(
+            text.contains("review 2 PRDs"),
+            "the final file is not a writer\n{text}"
+        );
+        clean(&text, "picker");
+    }
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.mode, Mode::Review);
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Code Review of demo"), "{text}");
+}
+
+#[test]
+fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let mut screens: Vec<(&str, App)> = Vec::new();
+    for (label, keys, fit) in [
+        ("repo", vec![KeyCode::Char('3')], None),
+        ("repo-feature", vec![KeyCode::Char('2')], None),
+        (
+            "skipped",
+            vec![KeyCode::Char('3'), KeyCode::Char('s')],
+            None,
+        ),
+        (
+            "editing",
+            vec![KeyCode::Char('3'), KeyCode::Char('2')],
+            None,
+        ),
+        (
+            "feature-box",
+            vec![KeyCode::Char('2'), KeyCode::Enter],
+            None,
+        ),
+        ("fit", vec![KeyCode::Char('3'), KeyCode::Enter], Some(true)),
+        (
+            "fit-nothing",
+            vec![KeyCode::Char('3'), KeyCode::Enter],
+            Some(false),
+        ),
+    ] {
+        let (mut app, _rx) = app_in(&root, moving_look());
+        for k in keys {
+            app.update(key(k));
+        }
+        if let Some(swap) = fit {
+            app.update(Msg::Engine(Ev::Fit(report(Kind::Members, swap))));
+        }
+        screens.push((label, app));
+    }
+    let mut broken = Vec::new();
+    for (label, app) in &mut screens {
+        for w in 10..=60u16 {
+            for h in 5..=30u16 {
+                let drawn =
+                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| screen(app, w, h)));
+                match drawn {
+                    Ok(text) if text.contains('—') || text.contains('\u{fe0f}') => {
+                        broken.push(format!("{label} {w}x{h}: dash or FE0F"));
+                    }
+                    Ok(_) => {}
+                    Err(_) => broken.push(format!("{label} {w}x{h}: panicked")),
+                }
+            }
+        }
+    }
+    broken.dedup();
+    assert!(
+        broken.is_empty(),
+        "{} failures, first: {:?}",
+        broken.len(),
+        &broken[..broken.len().min(12)]
+    );
+}

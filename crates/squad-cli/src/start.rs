@@ -114,13 +114,19 @@ impl RunRow {
             );
         }
         let yes = |b: bool| if b { "yes" } else { "no" };
-        let tag = if self.mode.is_code() {
-            format!("{}  ", self.mode.tag())
-        } else {
-            String::new()
-        };
+        if self.mode.is_code() {
+            // A code run's PRDs are reviews or feature plans; the word replaces "writer".
+            return format!(
+                "{}  {} {} PRDs  Ultimate {}  v2 {}",
+                self.date(),
+                self.mode.tag(),
+                self.writers,
+                yes(self.ultimate),
+                yes(self.v2)
+            );
+        }
         format!(
-            "{}  {tag}{} writer PRDs  Ultimate {}  v2 {}",
+            "{}  {} writer PRDs  Ultimate {}  v2 {}",
             self.date(),
             self.writers,
             yes(self.ultimate),

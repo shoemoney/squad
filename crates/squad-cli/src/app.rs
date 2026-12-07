@@ -717,6 +717,8 @@ impl App {
                 && (self.busy()
                     || matches!(self.screen, Screen::Finale | Screen::Decide)
                     || matches!(self.screen, Screen::Pricing(_))
+                    // The feature box's example hints fade in and out while it is empty.
+                    || (self.screen == Screen::Idea && self.mode == Mode::Feature && self.idea.is_empty())
                     || (matches!(self.screen, Screen::Idea | Screen::Menu)
                         && self.clock < Duration::from_millis(1400)))
     }
@@ -2241,7 +2243,10 @@ impl App {
                             context,
                         }));
                     }
-                    _ => self.send(Cmd::Submit(idea)),
+                    _ => {
+                        self.code_info = None;
+                        self.send(Cmd::Submit(idea));
+                    }
                 }
                 self.screen = Screen::Pricing(Kind::Members);
             }
@@ -3653,7 +3658,10 @@ impl App {
             + cursor_row
                 .saturating_sub(first)
                 .min(usize::from(inner.height.saturating_sub(1))) as u16;
-        if cx < inner.right() && cy < inner.bottom() {
+        if cx < inner.right()
+            && cy < inner.bottom()
+            && buf.area.contains(ratatui::layout::Position::new(cx, cy))
+        {
             let cell = &mut buf[(cx, cy)];
             cell.modifier.insert(Modifier::REVERSED);
         }

@@ -1164,4 +1164,157 @@ mod blow_tests {
         assert!(m.contains("--- Reviewer A ---\nfirst\n"));
         assert!(m.ends_with("--- Reviewer C ---\nthird"));
     }
+
+    // ---- the code modes ----
+
+    fn section_prd(sections: &[(&str, &str)]) -> String {
+        sections
+            .iter()
+            .enumerate()
+            .map(|(i, (name, _))| format!("## {}. {name}\n\nword word word\n\n", i + 1))
+            .collect()
+    }
+
+    #[test]
+    fn each_mode_checks_its_own_sections() {
+        let review = section_prd(&REVIEW_SECTIONS);
+        assert!(missing_sections_for(Mode::Review, &review).is_empty());
+        assert!(
+            missing_sections_for(Mode::Plan, &review).len() >= 10,
+            "a review is not a plan"
+        );
+        let feature = section_prd(&FEATURE_SECTIONS);
+        assert!(missing_sections_for(Mode::Feature, &feature).is_empty());
+        let cut = feature.split("## 10.").next().unwrap();
+        assert_eq!(missing_sections_for(Mode::Feature, cut), vec![10, 11]);
+        assert!(guard_v2_for(Mode::Feature, &feature, &feature).is_ok());
+        assert!(
+            guard_v2_for(Mode::Feature, &feature, cut)
+                .unwrap_err()
+                .contains("10, 11")
+        );
+    }
+
+    #[test]
+    fn a_review_section_is_spliced_by_its_number_and_keeps_the_rest() {
+        let v1 = section_prd(&REVIEW_SECTIONS);
+        let out = splice_sections_for(Mode::Review, &v1, "## 3. Bugs\n\nnew bugs text here\n");
+        assert_eq!(out.replaced.len(), 1);
+        assert!(out.text.contains("new bugs text here"));
+        assert!(out.text.contains("## 4. Security\n\nword word word"));
+        assert!(out.skipped.is_empty());
+        let none = splice_sections_for(Mode::Review, &v1, "## 12. Nope\nx");
+        assert!(none.replaced.is_empty() && none.skipped.len() == 1);
+    }
+
+    #[test]
+    fn the_repair_message_counts_the_sections_of_its_mode() {
+        let m = format_repair_message_for(Mode::Feature, "body");
+        assert!(
+            m.contains("exactly these 11 numbered top-level sections"),
+            "{m}"
+        );
+        assert!(m.contains("4. NEW components; 5. Integration plan"));
+        assert!(format_repair_message("body").contains("these 13 numbered"));
+    }
+
+    #[test]
+    fn code_prompts_ground_everything_in_the_pack_and_never_use_the_idea_header() {
+        let review =
+            member_user_message_for(Mode::Review, "Code review of the repository `demo`", None);
+        assert!(review.starts_with("TASK:\nCode review of the repository `demo`"));
+        for want in [
+            "WASTED tests",
+            "MISSED tests",
+            "Performance and speed",
+            "Fix plan",
+            "path:line",
+            "Payoff",
+        ] {
+            assert!(review.contains(want), "{want}");
+        }
+        let feature = member_user_message_for(Mode::Feature, "add dark mode", Some("OLD REVIEW"));
+        assert!(
+            feature.starts_with("FEATURE REQUEST (exactly as the user typed it):\nadd dark mode")
+        );
+        assert!(feature.contains("EARLIER CODE REVIEW") && feature.contains("OLD REVIEW"));
+        assert!(feature.contains("labelled NEW"));
+        let plain = member_user_message_for(Mode::Feature, "add dark mode", None);
+        assert!(!plain.contains("EARLIER CODE REVIEW"));
+        assert_eq!(
+            member_user_message_for(Mode::Plan, "x", Some("ignored")),
+            member_user_message("x")
+        );
+        assert!(system_message_for(Mode::Review).contains("CODE PACK"));
+        assert!(reviewer_system_for(Mode::Feature).contains("NOT IN CODE"));
+        assert_eq!(system_message_for(Mode::Plan), system_message());
+        let leader = leader_user_message_for(Mode::Review, "idea", &["one", "two"], None);
+        assert!(
+            leader.contains("plan-a.prd, plan-b.prd") && leader.contains("=== plan-b.prd ===\ntwo")
+        );
+        let attack = attack_user_message_for(Mode::Review, "idea", "THE PRD");
+        assert!(attack.contains("NOT IN CODE") && attack.ends_with("=== PRD ===\nTHE PRD"));
+        let ruling = ruling_user_message_for(Mode::Feature, "idea", "THE PRD", &["a", "b"]);
+        assert!(ruling.contains("labelled A to B") && ruling.contains("--- Reviewer B ---\nb"));
+    }
+
+    fn pack_with(code: &str) -> crate::codepack::Pack {
+        crate::codepack::Pack::from_saved(
+            "demo",
+            std::path::Path::new("/x"),
+            format!("=== src/lib.rs (2 lines) ===\n    1| {code}\n    2| pub fn run() {{}}\n"),
+        )
+    }
+
+    #[test]
+    fn not_in_code_is_kept_only_when_the_pack_really_lacks_the_thing() {
+        let prd = "The exclusive root lock serialises writers. See Lock::acquire.";
+        let pack = pack_with("fn other() {}");
+        let answer = "### D1. Lock\n- Type: NOT IN CODE\n- Section: 3\n- Quote: \"exclusive root lock\"\n- Missing: `acquire_root_lock`\n- Problem: none\n- Fix: relabel\n\n\
+### D2. Present\n- Type: NOT IN CODE\n- Section: 3\n- Quote: \"exclusive root lock\"\n- Missing: `fn run`\n- Problem: x\n- Fix: y\n\n\
+### D3. No term\n- Type: not in code\n- Section: 3\n- Quote: \"exclusive root lock\"\n- Problem: x\n- Fix: y\n\n\
+### D4. Two terms, one present\n- Type: NOT_IN_CODE\n- Section: 3\n- Quote: \"exclusive root lock\"\n- Missing: `acquire_root_lock` and `pub fn run()`\n- Problem: x\n- Fix: y\n";
+        let out = check_findings_with('A', answer, prd, Some(&pack));
+        assert_eq!(out.kept_count, 1, "{out:?}");
+        assert!(out.kept.contains("### D1. Lock"));
+        let why: Vec<&str> = out.dropped.iter().map(|d| d.2.as_str()).collect();
+        assert!(
+            why[0].contains("the code pack does contain: fn run"),
+            "{why:?}"
+        );
+        assert!(why[1].contains("names no Missing"), "{why:?}");
+        assert!(
+            why[2].contains("the code pack does contain: pub fn run()"),
+            "{why:?}"
+        );
+        // Without a pack (Plan My Idea) the same findings are judged by the PRD quote alone.
+        assert_eq!(check_findings('A', answer, prd).kept_count, 4);
+    }
+
+    #[test]
+    fn a_code_quote_must_be_in_the_pack_and_may_span_lines_without_their_numbers() {
+        let prd = "A claim in the PRD.";
+        let pack = pack_with("let x = 1;");
+        let good = "### D1. Real\n- Type: WRONG\n- Section: 2\n- Quote: \"A claim\"\n- Code: \"let x = 1;\\npub fn run() {}\"\n- Problem: x\n- Fix: y\n";
+        // The model may write the two lines as one quote; the numbers in the pack do not matter.
+        let multi = "### D1. Real\n- Type: WRONG\n- Section: 2\n- Quote: \"A claim\"\n- Code: let x = 1;\n  pub fn run() {}\n- Problem: x\n- Fix: y\n";
+        let bad = "### D1. Fake\n- Type: WRONG\n- Section: 2\n- Quote: \"A claim\"\n- Code: \"fn made_up() {}\"\n- Problem: x\n- Fix: y\n";
+        let none = "### D1. No code\n- Type: EXPAND\n- Section: 2\n- Quote: \"A claim\"\n- Code: none\n- Problem: x\n- Fix: y\n";
+        assert_eq!(
+            check_findings_with('B', multi, prd, Some(&pack)).kept_count,
+            1
+        );
+        assert_eq!(
+            check_findings_with('B', none, prd, Some(&pack)).kept_count,
+            1
+        );
+        let out = check_findings_with('B', bad, prd, Some(&pack));
+        assert_eq!(out.kept_count, 0);
+        assert!(
+            out.dropped[0]
+                .2
+                .contains("code quote not found in the pack")
+        );
+        let _ = good;
+    }
 }
