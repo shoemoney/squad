@@ -265,7 +265,14 @@ impl MilestoneFx {
         }
     }
 
-    fn burst(&mut self, at: (f32, f32), speed: f32, count: usize, colors: &[Color], glyphs: &[char]) {
+    fn burst(
+        &mut self,
+        at: (f32, f32),
+        speed: f32,
+        count: usize,
+        colors: &[Color],
+        glyphs: &[char],
+    ) {
         self.pool.spawn(Burst {
             count,
             origin: Point { x: at.0, y: at.1 },
@@ -302,8 +309,7 @@ impl MilestoneFx {
                 }
                 Milestone::AllDone => {
                     let n = at.writers.max(1);
-                    while usize::from(run.waves) < n
-                        && t >= all_done_at(usize::from(run.waves), n)
+                    while usize::from(run.waves) < n && t >= all_done_at(usize::from(run.waves), n)
                     {
                         if let Some(chip) = at.chip(usize::from(run.waves)) {
                             self.burst(center(chip), 8.0, 12, &[cues.success, cues.gold], &G);
@@ -313,16 +319,29 @@ impl MilestoneFx {
                     if usize::from(run.waves) == n && t >= 0.8 {
                         run.waves += 1;
                         let (cx, cy) = free.centre();
-                        self.burst((cx, cy), 16.0, 36, &[cues.success, cues.gold, cues.accent], &G);
+                        self.burst(
+                            (cx, cy),
+                            16.0,
+                            36,
+                            &[cues.success, cues.gold, cues.accent],
+                            &G,
+                        );
                     }
                 }
                 Milestone::CombineStart => {
                     // The forge: when the flow reaches the Combine tab, it throws sparks.
-                    if run.waves == 0 && t >= FLOW_END
+                    if run.waves == 0
+                        && t >= FLOW_END
                         && let Some(star) = at.star()
                     {
                         run.waves = 1;
-                        self.burst(center(star), 14.0, 30, &[cues.gold, cues.accent, cues.warning], &['*', '+', '#', '.']);
+                        self.burst(
+                            center(star),
+                            14.0,
+                            30,
+                            &[cues.gold, cues.accent, cues.warning],
+                            &['*', '+', '#', '.'],
+                        );
                     }
                 }
                 Milestone::UltimateDone | Milestone::V2Lands => {
@@ -497,7 +516,10 @@ impl Free {
     /// Middle of the open space, where fireworks go.
     fn centre(&self) -> (f32, f32) {
         let y = self.title_row.unwrap_or(self.area.y + self.area.height / 2);
-        (f32::from(self.area.x) + f32::from(self.area.width) / 2.0, f32::from(y))
+        (
+            f32::from(self.area.x) + f32::from(self.area.width) / 2.0,
+            f32::from(y),
+        )
     }
 }
 fn blank(symbol: &str) -> bool {
@@ -586,7 +608,9 @@ impl Frame<'_> {
         let c = self.cues;
         let n = self.at.writers.max(1);
         for k in 0..self.at.writers {
-            let Some(chip) = self.at.chip(k) else { continue };
+            let Some(chip) = self.at.chip(k) else {
+                continue;
+            };
             if self.still {
                 self.sweep_whole(buf, chip, c.success);
                 continue;
@@ -601,7 +625,12 @@ impl Frame<'_> {
                 if self.t - start < 0.25 {
                     local.sweep(buf, chip, c.success);
                 } else {
-                    Self::restyle(buf, chip.x + 1, chip.y, self.paint(c.success, Modifier::BOLD));
+                    Self::restyle(
+                        buf,
+                        chip.x + 1,
+                        chip.y,
+                        self.paint(c.success, Modifier::BOLD),
+                    );
                 }
             }
         }
@@ -618,7 +647,11 @@ impl Frame<'_> {
         if a.width < len + 12 {
             return;
         }
-        let reveal = if self.still { 1.0 } else { (self.t / 0.15).min(1.0) };
+        let reveal = if self.still {
+            1.0
+        } else {
+            (self.t / 0.15).min(1.0)
+        };
         let x0 = a.x + (a.width - len) / 2;
         let shown = ((f32::from(len) * reveal).ceil() as u16).min(len);
         let lo = x0 + (len - shown) / 2;
@@ -634,12 +667,19 @@ impl Frame<'_> {
             for x in [x0 - 1, x0 + len] {
                 buf[(x, y)].set_char(' ').set_style(style);
             }
-            if !self.still {
+            if self.cues.motion == Motion::Full {
                 let star = |k: u64| ['*', '+', '.', '+'][(self.tick + k) as usize % 4];
                 for k in 0..4u16 {
-                    let st = self.paint(if k % 2 == 0 { self.cues.gold } else { color }, Modifier::BOLD);
-                    buf[(x0 - 3 - k * 2, y)].set_char(star(u64::from(k))).set_style(st);
-                    buf[(x0 + len + 2 + k * 2, y)].set_char(star(u64::from(k) + 2)).set_style(st);
+                    let st = self.paint(
+                        if k % 2 == 0 { self.cues.gold } else { color },
+                        Modifier::BOLD,
+                    );
+                    buf[(x0 - 3 - k * 2, y)]
+                        .set_char(star(u64::from(k)))
+                        .set_style(st);
+                    buf[(x0 + len + 2 + k * 2, y)]
+                        .set_char(star(u64::from(k) + 2))
+                        .set_style(st);
                 }
             }
         }
@@ -1067,5 +1107,149 @@ mod tests {
         assert_eq!(Motion::resolve(FxLevel::Full, true), Motion::Still);
         assert_eq!(Motion::resolve(FxLevel::Lite, false), Motion::Lite);
         assert_eq!(Motion::resolve(FxLevel::Full, false), Motion::Full);
+    }
+
+    /// Every frame of a cue: the changed symbols against the plain screen.
+    fn frames(m: Milestone, motion: Motion) -> Vec<(u64, Buffer)> {
+        let (mut buf, at) = screen();
+        let mut fx = MilestoneFx::default();
+        fx.trigger(m);
+        let mut now = ms(1000);
+        let mut out = Vec::new();
+        fx.draw(now, &cues(motion), &at, &mut buf);
+        out.push((0, buf));
+        while now < ms(1000) + m.duration() {
+            now += ms(33);
+            let (mut fresh, _) = screen();
+            fx.draw(now, &cues(motion), &at, &mut fresh);
+            out.push(((now - ms(1000)).as_millis() as u64, fresh));
+        }
+        out
+    }
+
+    #[test]
+    fn every_milestone_lasts_between_1_5_and_3_seconds() {
+        for m in ALL {
+            let d = m.duration();
+            assert!(d >= ms(1500) && d <= ms(3000), "{m:?} lasts {d:?}");
+        }
+    }
+
+    #[test]
+    fn every_effect_fires_and_only_writes_blank_cells_or_border_banners() {
+        let (plain, _) = screen();
+        for m in ALL {
+            let mut wrote = 0;
+            for (t, f) in frames(m, Motion::Full) {
+                for y in 0..plain.area.height {
+                    for x in 0..plain.area.width {
+                        let (was, now) = (plain[(x, y)].symbol(), f[(x, y)].symbol());
+                        if was == now {
+                            continue;
+                        }
+                        wrote += 1;
+                        let banner = y == 0 && was == "\u{2500}";
+                        assert!(
+                            banner || was == " ",
+                            "{m:?} at {t} ms overwrote {was:?} with {now:?} at ({x},{y})"
+                        );
+                    }
+                }
+            }
+            assert!(wrote > 0, "{m:?} fired nothing");
+        }
+    }
+
+    #[test]
+    fn full_motion_throws_particles_and_reduced_motion_writes_no_sparks() {
+        let (plain, _) = screen();
+        let sparks = |f: &Buffer| {
+            (0..plain.area.height)
+                .flat_map(|y| (0..plain.area.width).map(move |x| (x, y)))
+                .filter(|&(x, y)| {
+                    plain[(x, y)].symbol() == " "
+                        && matches!(f[(x, y)].symbol(), "*" | "+" | "." | "#")
+                })
+                .count()
+        };
+        for m in [
+            Milestone::WriterLands(1),
+            Milestone::AllDone,
+            Milestone::CombineStart,
+            Milestone::UltimateDone,
+        ] {
+            let full = frames(m, Motion::Full).iter().map(|(_, f)| sparks(f)).max();
+            assert!(full > Some(0), "{m:?} has no sparks in Full");
+            for motion in [Motion::Lite, Motion::Still] {
+                let most = frames(m, motion).iter().map(|(_, f)| sparks(f)).max();
+                assert_eq!(most, Some(0), "{m:?} {motion:?} must have no sparks");
+            }
+        }
+    }
+
+    #[test]
+    fn the_title_card_sits_on_a_blank_row_and_holds_for_two_seconds() {
+        let (plain, _) = screen();
+        let blank_rows: Vec<u16> = (1..plain.area.height - 1)
+            .filter(|&y| (1..plain.area.width - 1).all(|x| plain[(x, y)].symbol() == " "))
+            .collect();
+        let row_text = |f: &Buffer, y: u16| -> String {
+            (0..f.area.width).map(|x| f[(x, y)].symbol()).collect()
+        };
+        for (m, want) in [
+            (Milestone::AllDone, "SQUAD ASSEMBLED"),
+            (Milestone::UltimateDone, "ULTIMATE PRD READY"),
+        ] {
+            for motion in [Motion::Full, Motion::Lite, Motion::Still] {
+                let shown: Vec<u64> = frames(m, motion)
+                    .into_iter()
+                    .filter(|(_, f)| blank_rows.iter().any(|&y| row_text(f, y).contains(want)))
+                    .map(|(t, _)| t)
+                    .collect();
+                assert!(!shown.is_empty(), "{m:?} {motion:?} has no title");
+                let held = shown.last().unwrap() - shown.first().unwrap();
+                if m == Milestone::UltimateDone {
+                    assert!(held >= 1800, "{m:?} {motion:?} holds {held} ms");
+                }
+            }
+        }
+        // The user's text row is never the title row.
+        let text_row = 5;
+        assert!(!blank_rows.contains(&text_row));
+    }
+
+    #[test]
+    fn combine_flow_runs_from_the_writers_to_the_combine_tab() {
+        let (plain, _) = screen();
+        let arrows = |f: &Buffer| (0..70u16).filter(|&x| f[(x, 3)].symbol() == ">").count();
+        let all = frames(Milestone::CombineStart, Motion::Full);
+        let early = arrows(&all[3].1);
+        let late = arrows(&all[all.len() * 6 / 10].1);
+        assert!(late > early, "the flow advances: {early} then {late}");
+        for (_, f) in &all {
+            for x in 0..70u16 {
+                if f[(x, 3)].symbol() == ">" {
+                    assert_eq!(plain[(x, 3)].symbol(), " ", "arrows only in gaps");
+                }
+            }
+        }
+        // Reduced motion: the Combine chip is lit, nothing travels.
+        let still = frames(Milestone::CombineStart, Motion::Still);
+        assert!(still.iter().all(|(_, f)| arrows(f) == 0));
+    }
+
+    #[test]
+    fn all_done_lights_the_writer_tabs_one_after_another() {
+        let all = frames(Milestone::AllDone, Motion::Full);
+        let (plain, at) = screen();
+        let lit = |f: &Buffer, k: usize| {
+            let c = at.chip(k).unwrap();
+            (c.x..c.right()).any(|x| f[(x, 3)].modifier.contains(Modifier::REVERSED))
+        };
+        let first_lit = |k: usize| all.iter().position(|(_, f)| lit(f, k));
+        let (a, b, c) = (first_lit(0), first_lit(1), first_lit(2));
+        assert!(a.is_some() && b.is_some() && c.is_some());
+        assert!(a < b && b < c, "{a:?} {b:?} {c:?}");
+        let _ = plain;
     }
 }

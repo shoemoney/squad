@@ -4356,10 +4356,7 @@ impl App {
                         Span::raw(format!(" · {why}")),
                     ]),
                 };
-                (
-                    head,
-                    "Pick the next step from the list below.".to_owned(),
-                )
+                (head, "Pick the next step from the list below.".to_owned())
             }
             BlowState::Failed { cost, .. } => (
                 Line::from(vec![
@@ -4993,11 +4990,7 @@ impl App {
                 theme.body()
             };
             let text = plain::ellipsize(&head, width);
-            put(
-                Line::from(Span::styled(text, style)),
-                &mut y,
-                buf,
-            );
+            put(Line::from(Span::styled(text, style)), &mut y, buf);
             if body.height >= 12 {
                 put(
                     Line::styled(

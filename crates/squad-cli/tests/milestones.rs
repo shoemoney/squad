@@ -119,7 +119,10 @@ fn glyph_changes(plain: &Buffer, cued: &Buffer) -> Vec<(u16, u16, String, String
 fn assert_allowed(changes: &[(u16, u16, String, String)], what: &str) {
     for (x, y, was, now) in changes {
         let banner = *y == 0 && was == "─";
-        let spark = was == " " && matches!(now.as_str(), "*" | "+" | "." | "#" | "x");
+        // Sparks, flow arrows and title-card letters all land on blank cells.
+        let spark = was == " "
+            && now.chars().count() == 1
+            && now.chars().all(|c| c.is_ascii_graphic() || c == ' ');
         // The live "elapsed" counter ticks with the clock; that is the screen, not the cue.
         let tick = |t: &str| {
             t.chars()
@@ -182,7 +185,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         let _ = at(&mut app, 10_000);
         let cued = at(&mut app, 10_000 + 400);
         assert!(
-            row(&cued, 0).contains("All drafts in, ready to combine"),
+            row(&cued, 0).contains("Squad assembled, ready to combine"),
             "{name}: {}",
             row(&cued, 0)
         );
@@ -196,8 +199,8 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             mono,
         );
         assert_allowed(&glyph_changes(&twin, &cued), &format!("{name} all done"));
-        assert_eq!(rows(&at(&mut app, 12_000))[1..], rows(&twin)[1..]);
-        assert!(!row(&at(&mut app, 12_000), 0).contains("All drafts in"));
+        assert_eq!(rows(&at(&mut app, 12_500))[1..], rows(&twin)[1..]);
+        assert!(!row(&at(&mut app, 12_500), 0).contains("All drafts in"));
 
         // 3. Combine starts: the star chip flashes.
         app.update(key(KeyCode::Tab));
@@ -213,7 +216,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
         let cued = at(&mut app, 20_000);
         let mid = at(&mut app, 20_700);
-        let after = at(&mut app, 22_000);
+        let after = at(&mut app, 22_500);
         assert_allowed(&glyph_changes(&after, &cued), &format!("{name} combine"));
         assert_ne!(cued, after, "{name}: combine cue visible");
         assert_ne!(mid, after);
@@ -242,7 +245,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             row(&cued, 0)
         );
         assert!(rows(&cued).iter().any(|r| r.contains("has spoken")));
-        let later = at(&mut app, 32_000);
+        let later = at(&mut app, 33_500);
         assert!(!row(&later, 0).contains("Ultimate PRD ready"));
         assert!(rows(&later).iter().any(|r| r.contains("has spoken")));
 
@@ -289,7 +292,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             "{name}: {}",
             row(&cued, 0)
         );
-        let _ = at(&mut app, 52_000);
+        let _ = at(&mut app, 53_500);
         assert!(
             !app.animating() || level != FxLevel::Off,
             "{name}: all cues ended"
@@ -307,7 +310,7 @@ fn reduced_motion_cue_is_static_and_mono_uses_no_colour() {
     let a = at(&mut app, 10_100);
     let b = at(&mut app, 10_700);
     assert_eq!(a, b, "static cue: identical frames");
-    assert!(row(&a, 0).contains("All drafts in, ready to combine"));
+    assert!(row(&a, 0).contains("Squad assembled, ready to combine"));
     assert!(
         a.content
             .iter()

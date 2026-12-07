@@ -191,12 +191,20 @@ impl Tally {
 pub fn tally_rulings(rulings: &str) -> Tally {
     let mut t = Tally::default();
     for row in rulings.lines().filter(|l| l.trim_start().starts_with('|')) {
-        let cells: Vec<&str> = row.trim().trim_matches('|').split('|').map(str::trim).collect();
+        let cells: Vec<&str> = row
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
         if cells.len() < 2 || cells.iter().all(|c| c.chars().all(|ch| "-: ".contains(ch))) {
             continue;
         }
         let verdict = cells[1].to_uppercase();
-        if matches!(verdict.as_str(), "VERDICT" | "DECISION" | "RULING" | "STATUS") {
+        if matches!(
+            verdict.as_str(),
+            "VERDICT" | "DECISION" | "RULING" | "STATUS"
+        ) {
             continue;
         }
         let dup = |s: &str| s.contains("DUP") || s.contains("MERGE");
