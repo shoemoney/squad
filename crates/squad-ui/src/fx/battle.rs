@@ -1607,10 +1607,20 @@ mod tests {
         assert_eq!(t.found(), 10);
     }
 
-    #[test]
-    fn battle_effects_never_panic_or_touch_the_border_at_any_size() {
-        for w in 10..=60u16 {
-            for h in 5..=30u16 {
+    /// Width and height axes for the render sweeps. The default run keeps the
+    /// boundary sizes (smallest, largest, odd, 80x24 and 160x45); the exhaustive
+    /// 10..=60 by 5..=30 grid runs from the `#[ignore]`d twin test.
+    fn sweep_axes(full: bool) -> (Vec<u16>, Vec<u16>) {
+        if full {
+            ((10..=60).collect(), (5..=30).collect())
+        } else {
+            (vec![10, 11, 33, 60, 80, 160], vec![5, 6, 17, 24, 30, 45])
+        }
+    }
+
+    fn battle_effects_never_panic_or_touch_the_border_at_any_size_at(ws: &[u16], hs: &[u16]) {
+        for &w in ws {
+            for &h in hs {
                 let area = Rect::new(0, 0, w, h);
                 let mut clean = Buffer::empty(area);
                 ratatui::widgets::Widget::render(
@@ -1650,6 +1660,19 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn battle_effects_never_panic_or_touch_the_border_at_any_size() {
+        let (ws, hs) = sweep_axes(false);
+        battle_effects_never_panic_or_touch_the_border_at_any_size_at(&ws, &hs);
+    }
+
+    #[test]
+    #[ignore = "exhaustive 10..=60 by 5..=30 sweep; run with --ignored (nightly CI)"]
+    fn battle_effects_never_panic_or_touch_the_border_at_any_size_exhaustive() {
+        let (ws, hs) = sweep_axes(true);
+        battle_effects_never_panic_or_touch_the_border_at_any_size_at(&ws, &hs);
     }
 
     #[test]

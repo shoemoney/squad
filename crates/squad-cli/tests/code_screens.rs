@@ -587,8 +587,18 @@ fn saved_code_runs_are_tagged_and_reopen_with_their_mode() {
     assert!(text.contains("Code Review of demo"), "{text}");
 }
 
-#[test]
-fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
+/// Width and height axes for the render sweeps. The default run keeps the
+/// boundary sizes (smallest, largest, odd, 80x24 and 160x45); the exhaustive
+/// 10..=60 by 5..=30 grid runs from the `#[ignore]`d twin test.
+fn sweep_axes(full: bool) -> (Vec<u16>, Vec<u16>) {
+    if full {
+        ((10..=60).collect(), (5..=30).collect())
+    } else {
+        (vec![10, 11, 33, 60, 80, 160], vec![5, 6, 17, 24, 30, 45])
+    }
+}
+
+fn every_code_screen_survives_every_small_size_without_dashes_or_panics_at(ws: &[u16], hs: &[u16]) {
     let tmp = tempfile::tempdir().unwrap();
     let root = repo_in(tmp.path(), "demo");
     let mut screens: Vec<(&str, App)> = Vec::new();
@@ -628,8 +638,8 @@ fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
     }
     let mut broken = Vec::new();
     for (label, app) in &mut screens {
-        for w in 10..=60u16 {
-            for h in 5..=30u16 {
+        for &w in ws {
+            for &h in hs {
                 let drawn =
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| screen(app, w, h)));
                 match drawn {
@@ -649,6 +659,19 @@ fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
         broken.len(),
         &broken[..broken.len().min(12)]
     );
+}
+
+#[test]
+fn every_code_screen_survives_every_small_size_without_dashes_or_panics() {
+    let (ws, hs) = sweep_axes(false);
+    every_code_screen_survives_every_small_size_without_dashes_or_panics_at(&ws, &hs);
+}
+
+#[test]
+#[ignore = "exhaustive 10..=60 by 5..=30 sweep; run with --ignored (nightly CI)"]
+fn every_code_screen_survives_every_small_size_without_dashes_or_panics_exhaustive() {
+    let (ws, hs) = sweep_axes(true);
+    every_code_screen_survives_every_small_size_without_dashes_or_panics_at(&ws, &hs);
 }
 
 #[test]

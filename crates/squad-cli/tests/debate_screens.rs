@@ -1837,8 +1837,18 @@ fn the_judging_cue_is_not_painted_in_a_debaters_colour() {
 /// The debate screen with every effect running, at every size: no panic, and no effect writes
 /// on the outer ring (compared with the same screen at the same clock under Lite, which has no
 /// particles).
-#[test]
-fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
+/// Width and height axes for the render sweeps. The default run keeps the
+/// boundary sizes (smallest, largest, odd, 80x24 and 160x45); the exhaustive
+/// 10..=60 by 5..=30 grid runs from the `#[ignore]`d twin test.
+fn sweep_axes(full: bool) -> (Vec<u16>, Vec<u16>) {
+    if full {
+        ((10..=60).collect(), (5..=30).collect())
+    } else {
+        (vec![10, 11, 33, 60, 80, 160], vec![5, 6, 17, 24, 30, 45])
+    }
+}
+
+fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_at(ws: &[u16], hs: &[u16]) {
     let build = |level: FxLevel, ruling: bool| {
         let (mut app, rx) = debate_app(level);
         to_live(&mut app);
@@ -1856,8 +1866,8 @@ fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
     for ruling in [false, true] {
         let (mut full, _r1) = build(FxLevel::Full, ruling);
         let (mut lite, _r2) = build(FxLevel::Lite, ruling);
-        for w in 10..=60u16 {
-            for h in 5..=30u16 {
+        for &w in ws {
+            for &h in hs {
                 let area = Rect::new(0, 0, w, h);
                 for ms in [10_000u64, 10_400, 11_500, 12_300, 13_100] {
                     let (mut a, mut b) = (Buffer::empty(area), Buffer::empty(area));
@@ -1880,4 +1890,17 @@ fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
             }
         }
     }
+}
+
+#[test]
+fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
+    let (ws, hs) = sweep_axes(false);
+    debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_at(&ws, &hs);
+}
+
+#[test]
+#[ignore = "exhaustive 10..=60 by 5..=30 sweep; run with --ignored (nightly CI)"]
+fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_exhaustive() {
+    let (ws, hs) = sweep_axes(true);
+    debate_effects_never_leave_their_area_or_touch_the_border_at_any_size_at(&ws, &hs);
 }

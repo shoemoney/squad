@@ -3,7 +3,6 @@ pub mod accessibility;
 pub mod figlet;
 pub mod frame;
 pub mod fx;
-pub mod human_money;
 pub mod markdown;
 pub mod text;
 pub mod theme;

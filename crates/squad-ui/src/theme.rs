@@ -1,5 +1,4 @@
 pub mod data;
-pub mod filter;
 pub mod palette;
 // Every coloured style owns its foreground and background.
 use crate::fx::{ColorTier, Palette, Role, ThemeMode};
