@@ -41,7 +41,7 @@ sha2 = "0.10"
 
 [dev-dependencies]
 tempfile.workspace = true
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process"] }
 
 [lints]
 workspace = true

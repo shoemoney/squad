@@ -91,6 +91,12 @@ pub struct RunHandle {
     cancel: watch::Sender<bool>,
 }
 
+impl std::fmt::Debug for RunHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RunHandle({})", self.id)
+    }
+}
+
 impl RunHandle {
     pub fn new(
         id: String,
