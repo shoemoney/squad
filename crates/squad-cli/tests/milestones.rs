@@ -165,10 +165,11 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         let twin = plain_twin(|a| land_writer(a, 2), level, mono);
         assert_allowed(&glyph_changes(&twin, &cued), &format!("{name} writer"));
         assert_ne!(cued, twin, "{name}: the writer cue is visible");
+        let typed = at(&mut app, 1400);
         assert!(
-            row(&cued, 0).contains("A writer finished"),
+            row(&typed, 0).contains("A writer finished"),
             "{name}: {}",
-            row(&cued, 0)
+            row(&typed, 0)
         );
         assert!(app.animating(), "{name}: keeps drawing while the cue lasts");
         assert_eq!(at(&mut app, 3000), twin, "{name}: the writer cue is over");
