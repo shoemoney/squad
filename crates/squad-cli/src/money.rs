@@ -302,7 +302,11 @@ impl Ledger {
     /// Today's counted spend as the file holds it; a corrupt file counts as the cap (unknown).
     pub fn spent(&self) -> Micros {
         let Some(path) = &self.path else {
-            return if self.day == self.now() { self.spent } else { 0 };
+            return if self.day == self.now() {
+                self.spent
+            } else {
+                0
+            };
         };
         match Self::read_disk(path) {
             Disk::Day(day, micros) if day == self.now() => micros,
@@ -585,7 +589,8 @@ mod tests {
 
     fn file_micros(dir: &Path) -> Micros {
         let v: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(dir.join("spend.json")).unwrap()).unwrap();
+            serde_json::from_str(&std::fs::read_to_string(dir.join("spend.json")).unwrap())
+                .unwrap();
         v["micros"].as_u64().unwrap()
     }
 
@@ -703,7 +708,11 @@ mod tests {
             "the broken file is left for the user"
         );
         // A different-typed field is corrupt too, not zero.
-        std::fs::write(dir.path().join("spend.json"), "{\"day\":\"x\",\"micros\":\"a\"}").unwrap();
+        std::fs::write(
+            dir.path().join("spend.json"),
+            "{\"day\":\"x\",\"micros\":\"a\"}",
+        )
+        .unwrap();
         assert_eq!(ledger.reserve(1, 1_000_000), Err(Refusal::Storage));
     }
 
@@ -730,7 +739,9 @@ mod tests {
     #[test]
     fn an_unsettled_hold_stays_counted_after_a_restart() {
         let dir = tempfile::tempdir().unwrap();
-        Ledger::open(dir.path()).reserve(300_000, 1_000_000).unwrap();
+        Ledger::open(dir.path())
+            .reserve(300_000, 1_000_000)
+            .unwrap();
         // The first process died holding 300,000: its successor still counts it.
         let mut next = Ledger::open(dir.path());
         assert_eq!(next.spent(), 300_000);
@@ -776,6 +787,9 @@ mod tests {
         assert_eq!(gpt.pack_write_rate(), gpt.prompt);
         let a = plan_call_packed(&gemini, 0, 100_000, 100_000, 1024, "low").unwrap();
         let b = plan_call_packed(&gpt, 0, 100_000, 100_000, 1024, "low").unwrap();
-        assert!(a.max_micros > b.max_micros, "the listed write premium still applies");
+        assert!(
+            a.max_micros > b.max_micros,
+            "the listed write premium still applies"
+        );
     }
 }

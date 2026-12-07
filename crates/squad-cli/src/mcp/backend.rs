@@ -934,7 +934,9 @@ impl Backend {
                 format!("receipt_id {id}: {why}. Ask squad_quote for a new one."),
             )
         };
-        let r = receipts.get_mut(id).ok_or_else(|| bad("unknown or expired"))?;
+        let r = receipts
+            .get_mut(id)
+            .ok_or_else(|| bad("unknown or expired"))?;
         if r.used {
             return Err(bad("already used"));
         }

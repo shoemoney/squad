@@ -727,7 +727,11 @@ mod tests {
         for model in ["anthropic/claude-opus-5", "~anthropic/claude-opus-latest"] {
             let body = packed(model).body();
             let control = &body["messages"][0]["content"][0]["cache_control"];
-            assert_eq!(control, &json!({"type": "ephemeral", "ttl": "1h"}), "{model}");
+            assert_eq!(
+                control,
+                &json!({"type": "ephemeral", "ttl": "1h"}),
+                "{model}"
+            );
         }
         for model in [
             "google/gemini-3-pro",

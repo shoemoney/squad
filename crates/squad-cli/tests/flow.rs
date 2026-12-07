@@ -1944,7 +1944,10 @@ async fn skipping_a_running_writer_cancels_it_and_counts_only_what_it_spent() {
     };
     assert_eq!(reason, "Skipped by you.");
     // The request was already out, so its worst case still counts (it may have been billed).
-    assert!(cost.micros > 0 && cost.unknown, "a dispatched skip still counts");
+    assert!(
+        cost.micros > 0 && cost.unknown,
+        "a dispatched skip still counts"
+    );
     assert_eq!(
         settled
             .values()
@@ -2031,7 +2034,10 @@ async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
             _ = call => panic!("the call must not run"),
         }
     }
-    assert!(!flag.load(Ordering::SeqCst), "an unstarted skip costs nothing");
+    assert!(
+        !flag.load(Ordering::SeqCst),
+        "an unstarted skip costs nothing"
+    );
     // A call that went out and waits for headers may be billed: the flag is set.
     let result = stream_chat_flagged(
         &http,

@@ -1026,9 +1026,9 @@ impl Shared {
     /// the pack, the reserve for an answer and the safety margin. None when nothing is left.
     fn bound_rest(&self, info: &ModelInfo, rest_chars: usize) -> Option<usize> {
         let pack = self.ctx().map_or(0, |c| c.est_tokens);
-        let room = info.context_length.checked_sub(
-            1024.max(info.context_length / 20) + pack + FIT_OUTPUT_TOKENS + 64,
-        )?;
+        let room = info
+            .context_length
+            .checked_sub(1024.max(info.context_length / 20) + pack + FIT_OUTPUT_TOKENS + 64)?;
         (room > 0).then(|| rest_chars.min(room as usize * 3))
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
@@ -1134,7 +1134,8 @@ impl Shared {
         let mut saved = 0.0_f64;
         for (info, _) in calls {
             let hot = seen.contains(&info.id.as_str())
-                || warm.get(&info.id)
+                || warm
+                    .get(&info.id)
                     .is_some_and(|t| t.elapsed() < info.cache_lifetime());
             seen.push(&info.id);
             if let (true, Some(read)) = (hot, info.cache_read_rate()) {

@@ -1758,7 +1758,10 @@ async fn the_worst_case_covers_maximum_length_prds_and_a_run_of_them_stays_insid
         .unwrap();
     let result = rig.finished(&run.unwrap().id).await;
     assert_eq!(result["status"], "completed", "{result}");
-    assert!(result["costUsd"].as_f64().unwrap_or(0.0) <= worst, "{result}");
+    assert!(
+        result["costUsd"].as_f64().unwrap_or(0.0) <= worst,
+        "{result}"
+    );
 }
 
 #[tokio::test]
@@ -1778,7 +1781,10 @@ async fn a_free_quote_without_max_usd_runs_with_a_zero_ceiling() {
         .unwrap();
     let run = run.unwrap();
     let status = rig.backend.run_status(&run.id).unwrap();
-    assert_eq!(status["maxUsd"], 0.0, "a $0 quote is a $0 ceiling: {status}");
+    assert_eq!(
+        status["maxUsd"], 0.0,
+        "a $0 quote is a $0 ceiling: {status}"
+    );
     rig.finished(&run.id).await;
 }
 
