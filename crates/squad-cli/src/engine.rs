@@ -2716,11 +2716,13 @@ impl Shared {
         {
             let mut readers: Vec<(&ModelInfo, Micros, u64)> = attackers
                 .iter()
-                .filter_map(|a| Some((
+                .filter_map(|a| {
+                    Some((
                         catalog.priced(&a.member.model).ok()?,
                         a.plan.max_micros,
                         money::TYPICAL_ATTACK_OUT,
-                    )))
+                    ))
+                })
                 .collect();
             readers.push((leader_info, leader.max_micros, money::TYPICAL_RULING_OUT));
             let base =
