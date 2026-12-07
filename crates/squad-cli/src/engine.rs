@@ -44,6 +44,8 @@ pub enum Cmd {
     PrepareBlow,
     /// Hand the engine a result folder loaded from disk (`squad --open`); no model is called.
     Restore(Box<Restore>),
+    /// Model Debate: everything it asks of the engine (see `crate::debate`).
+    Debate(crate::debate::runner::DebateCmd),
 }
 
 /// An earlier run, loaded from its folder.
@@ -173,6 +175,8 @@ pub enum Ev {
     /// One member's attack on the Ultimate PRD (same events as writing a PRD).
     Attack(usize, MemberEv),
     Rule(RuleEv),
+    /// Model Debate: everything the engine tells its screen.
+    Debate(crate::debate::runner::DebateEv),
 }
 
 /// Attempts on each model before moving on.
@@ -180,19 +184,19 @@ const ATTEMPTS: usize = 3;
 
 /// One model a call may be sent to, with its worst-case plan.
 #[derive(Clone)]
-struct Step {
-    model: String,
-    plan: CallPlan,
+pub(crate) struct Step {
+    pub(crate) model: String,
+    pub(crate) plan: CallPlan,
 }
-struct AttemptInfo {
-    step: usize,
-    attempt: usize,
-    model: String,
-    label: String,
+pub(crate) struct AttemptInfo {
+    pub(crate) step: usize,
+    pub(crate) attempt: usize,
+    pub(crate) model: String,
+    pub(crate) label: String,
 }
-struct Chain {
-    result: Result<(Completion, usize), String>,
-    cost: Cost,
+pub(crate) struct Chain {
+    pub(crate) result: Result<(Completion, usize), String>,
+    pub(crate) cost: Cost,
 }
 impl Chain {
     fn failed(errors: Vec<String>, cost: Cost) -> Self {
@@ -275,12 +279,12 @@ impl Default for Tuning {
     }
 }
 
-struct Shared {
+pub(crate) struct Shared {
     tuning: Tuning,
-    cfg: Config,
+    pub(crate) cfg: Config,
     http: reqwest::Client,
-    ledger: SharedLedger,
-    tx: UnboundedSender<Ev>,
+    pub(crate) ledger: SharedLedger,
+    pub(crate) tx: UnboundedSender<Ev>,
     cwd: PathBuf,
     catalog: Mutex<Option<Catalog>>,
     /// The fallback model that actually wrote a member's PRD, by member index.
@@ -314,6 +318,7 @@ pub fn spawn_tuned(
         catalog: Mutex::new(None),
         used: Mutex::new(Default::default()),
     });
+    let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
         let mut idea = String::new();
         let mut pending: Option<PendingMembers> = None;
@@ -428,6 +433,9 @@ pub fn spawn_tuned(
                                 }
                             }
                         }
+                        Cmd::Debate(command) => {
+                            let _ = debate_tx.send(command);
+                        }
                         Cmd::Decline => {
                             blow = None;
                             pending = None;
@@ -518,7 +526,7 @@ pub fn spawn_tuned(
 }
 
 impl Shared {
-    async fn catalog(&self) -> Result<Catalog, String> {
+    pub(crate) async fn catalog(&self) -> Result<Catalog, String> {
         if let Some(catalog) = self.catalog.lock().map_err(|_| "internal error")?.clone() {
             return Ok(catalog);
         }
@@ -527,10 +535,10 @@ impl Shared {
         Ok(catalog)
     }
 
-    fn cap(&self) -> Micros {
+    pub(crate) fn cap(&self) -> Micros {
         money::usd_up(self.cfg.daily_max_usd)
     }
-    fn cap_message(&self, needs: Micros) -> String {
+    pub(crate) fn cap_message(&self, needs: Micros) -> String {
         let spent = self.ledger.lock().map(|l| l.spent()).unwrap_or(0);
         money::Refusal::DailyCap {
             spent,
@@ -804,7 +812,7 @@ impl Shared {
     }
 
     /// The steps a call walks through: its own model, then each fallback that is listed and priced.
-    async fn fallback_steps(&self, chars: usize) -> Vec<Step> {
+    pub(crate) async fn fallback_steps(&self, chars: usize) -> Vec<Step> {
         let Ok(catalog) = self.catalog().await else {
             return Vec::new();
         };
@@ -829,7 +837,7 @@ impl Shared {
     /// sent and settled at its real cost (its worst case when unknown). The first attempt of
     /// the first step is already held (`prepaid`). Stops, with the reason, if the cap would be passed.
     #[allow(clippy::too_many_arguments)]
-    async fn run_chain(
+    pub(crate) async fn run_chain(
         &self,
         steps: &[Step],
         system: Option<String>,
@@ -1118,7 +1126,7 @@ impl Shared {
         });
     }
 
-    fn release(&self, held: Micros) {
+    pub(crate) fn release(&self, held: Micros) {
         if held > 0
             && let Ok(mut ledger) = self.ledger.lock()
         {
@@ -1722,7 +1730,7 @@ fn findings_text(
 }
 
 /// Pass on whichever halves of a network read have text in them.
-fn send_delta(delta: &Delta, text: impl FnOnce(String), think: impl FnOnce(String)) {
+pub(crate) fn send_delta(delta: &Delta, text: impl FnOnce(String), think: impl FnOnce(String)) {
     if !delta.reasoning.is_empty() {
         think(delta.reasoning.clone());
     }

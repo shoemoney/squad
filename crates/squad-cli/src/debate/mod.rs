@@ -1,0 +1,1242 @@
+//! Model Debate: two models argue a question you type, a third judges them blind, and you can
+//! save the whole thing. `Debate` is the screen's state machine; the app gives it keys and
+//! engine events and draws it with [`Debate::render`]. The engine side is in [`runner`], the
+//! rules and prompts in [`rules`].
+pub mod rules;
+pub mod runner;
+mod view;
+
+use crate::{
+    app::Look,
+    engine::Cmd,
+    money::{Cost, Quote},
+    plain,
+    stream::{StreamText, Transcript, ViewState},
+};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use rules::{Outcome, Positions, Side, Turn, Verdict};
+use runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, TurnEv};
+use squad_ui::fx::{battle::Battle, milestone::Motion};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
+use tokio::sync::mpsc::UnboundedSender;
+
+/// What a key asks the app to do.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Out {
+    None,
+    /// Back to the start menu.
+    Menu,
+    Quit,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    /// Fetching the model list.
+    Loading,
+    CatalogFailed,
+    /// Picking model 1, model 2, then the judge (0, 1, 2).
+    Pick(usize),
+    Rounds,
+    Prompt,
+    Pricing {
+        summary: bool,
+    },
+    Consent {
+        summary: bool,
+    },
+    Live,
+    /// The judge has ruled: the winner reveal.
+    Ruling,
+    End,
+    Summarizing,
+}
+
+/// One live text: what was sent and what came back.
+#[derive(Debug, Default)]
+pub struct Pane {
+    pub transcript: Transcript,
+    pub view: ViewState,
+    /// "rate limited, retrying in 5 s": shown until the call moves on.
+    pub retry: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Act {
+    Keep,
+    FinishAndJudge,
+    Leave,
+    Retry,
+    Fallback,
+    SkipJudge,
+}
+
+/// A small list of choices drawn over the live screen.
+#[derive(Debug)]
+pub struct Overlay {
+    pub title: String,
+    pub note: String,
+    options: Vec<(String, Act)>,
+    pub selected: usize,
+    /// A failure waiting for an answer; Esc cannot close it.
+    failure: bool,
+}
+impl Overlay {
+    pub fn labels(&self) -> impl Iterator<Item = &str> {
+        self.options.iter().map(|o| o.0.as_str())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TurnState {
+    Waiting,
+    Running,
+    Done,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Debating,
+    Judging,
+    Over,
+}
+
+/// Everything about the debate that is running or ran.
+pub struct Live {
+    pub question: String,
+    pub positions: Positions,
+    pub rounds: usize,
+    pub models: [String; 2],
+    pub judge: String,
+    pub names: [String; 2],
+    pub panes: [Pane; 2],
+    pub judge_pane: Pane,
+    pub states: Vec<TurnState>,
+    pub current: Option<usize>,
+    pub transcript: Vec<Turn>,
+    pub stage: Stage,
+    /// The side shown when the screen is too narrow for two columns.
+    pub focus: usize,
+    pub overlay: Option<Overlay>,
+    pub verdict: Option<Verdict>,
+    pub cost: Cost,
+    /// The latest battle-style line and when it started.
+    pub cue: Option<(String, Duration)>,
+    /// The round that just ended and when.
+    pub round_flash: Option<(usize, Duration)>,
+}
+
+pub struct Debate {
+    cmd: UnboundedSender<Cmd>,
+    base: PathBuf,
+    pub yolo: bool,
+    pub phase: Phase,
+    pub notice: Option<String>,
+    catalog: Vec<ModelRow>,
+    pub catalog_error: Option<String>,
+    pub picks: [String; 3],
+    pub filter: String,
+    pub selected: usize,
+    pub rounds: usize,
+    pub prompt: String,
+    cursor: usize,
+    hint_seed: usize,
+    setup: Option<Setup>,
+    pub quote: Option<Quote>,
+    pub live: Option<Live>,
+    pub end_sel: usize,
+    pub summary_pane: Pane,
+    summary_text: Option<String>,
+    /// Where this debate's files go, claimed on the first save.
+    out_dir: Option<(PathBuf, String)>,
+    pub saved: Vec<PathBuf>,
+    pub show_prompt: bool,
+    pub show_details: bool,
+    /// The judge's own call, shown instead of the ruling.
+    pub ruling_call: bool,
+    pub ruling_scroll: u16,
+    pub reveal_at: Duration,
+    /// Enter was pressed during the reveal: show everything now.
+    pub skip_reveal: bool,
+    /// Reduced motion or mono: no timed reveal.
+    pub still: bool,
+    battle: Battle,
+    pub clock: Duration,
+}
+
+/// The two ends of the choice lists.
+pub const END_LABELS: [&str; 4] = [
+    "🔄 Start Fresh",
+    "💾 Save Log",
+    "📝 Summarize and Save Log (recommended)",
+    "🚪 Exit",
+];
+const DEFAULTS: [&str; 3] = [rules::MODEL_A, rules::MODEL_B, rules::JUDGE];
+
+/// Where the winner reveal begins to build, and when each beat lands.
+pub const BEAT_WINNER: Duration = Duration::from_millis(900);
+pub const BEAT_NAMES: Duration = Duration::from_millis(2600);
+
+impl Debate {
+    /// Open the debate screens and ask the engine for the model list.
+    pub fn open(cmd: UnboundedSender<Cmd>, base: PathBuf, yolo: bool) -> Self {
+        let base = std::path::absolute(&base).unwrap_or(base);
+        let d = Self {
+            cmd,
+            base,
+            yolo,
+            phase: Phase::Loading,
+            notice: None,
+            catalog: Vec::new(),
+            catalog_error: None,
+            picks: Default::default(),
+            filter: String::new(),
+            selected: 0,
+            rounds: rules::DEFAULT_ROUNDS,
+            prompt: String::new(),
+            cursor: 0,
+            hint_seed: rand::random_range(0..rules::HINTS.len()),
+            setup: None,
+            quote: None,
+            live: None,
+            end_sel: 2,
+            summary_pane: Pane::default(),
+            summary_text: None,
+            out_dir: None,
+            saved: Vec::new(),
+            show_prompt: false,
+            show_details: false,
+            ruling_call: false,
+            ruling_scroll: 0,
+            reveal_at: Duration::ZERO,
+            skip_reveal: false,
+            still: false,
+            battle: Battle::default(),
+            clock: Duration::ZERO,
+        };
+        d.send(DebateCmd::Catalog);
+        d
+    }
+
+    fn send(&self, cmd: DebateCmd) {
+        let _ = self.cmd.send(Cmd::Debate(cmd));
+    }
+
+    pub fn motion(look: &Look) -> Motion {
+        Motion::resolve(look.level, look.no_color)
+    }
+
+    /// The faded example in the prompt box at this moment.
+    pub fn hint(&self) -> &'static str {
+        rules::hint_at(self.hint_seed, self.clock)
+    }
+    pub fn prompt_cursor(&self) -> usize {
+        self.cursor
+    }
+    pub fn default_id(slot: usize) -> &'static str {
+        DEFAULTS[slot.min(2)]
+    }
+    pub fn set_hint_seed(&mut self, seed: usize) {
+        self.hint_seed = seed;
+    }
+
+    /// Whether anything on screen moves without a key or an engine event.
+    pub fn animating(&self, look: &Look, clock: Duration) -> bool {
+        if Self::motion(look) == Motion::Still {
+            return false;
+        }
+        match self.phase {
+            Phase::Loading | Phase::Pricing { .. } | Phase::Summarizing => true,
+            Phase::Prompt => self.prompt.is_empty(),
+            Phase::Live => self.live.as_ref().is_some_and(|l| {
+                l.current.is_some()
+                    || l.cue
+                        .as_ref()
+                        .is_some_and(|c| clock < c.1 + Duration::from_secs(2))
+            }),
+            Phase::Ruling => clock < self.reveal_at + BEAT_NAMES + Duration::from_secs(5),
+            _ => false,
+        }
+    }
+
+    // ---- the model lists ----
+
+    /// The rows of the current pick list, defaults first, filtered by what was typed.
+    pub fn rows(&self, slot: usize) -> Vec<&ModelRow> {
+        let words: Vec<String> = self
+            .filter
+            .split_whitespace()
+            .map(str::to_lowercase)
+            .collect();
+        let mut rows: Vec<&ModelRow> = self
+            .catalog
+            .iter()
+            .filter(|r| slot != 1 || r.id != self.picks[0])
+            .filter(|r| {
+                let hay = format!("{} {}", r.id, r.label).to_lowercase();
+                words.iter().all(|w| hay.contains(w.as_str()))
+            })
+            .collect();
+        let default = Self::default_id(slot);
+        rows.sort_by_key(|r| {
+            (
+                r.id != default,
+                !r.id.starts_with('~'),
+                r.label.to_lowercase(),
+            )
+        });
+        rows
+    }
+
+    pub fn round_rows(&self) -> Vec<usize> {
+        (1..=rules::MAX_ROUNDS)
+            .filter(|n| n.to_string().starts_with(&self.filter))
+            .collect()
+    }
+
+    // ---- engine events ----
+
+    pub fn event(&mut self, ev: DebateEv, clock: Duration) {
+        self.clock = clock;
+        match ev {
+            DebateEv::Catalog(rows) => {
+                self.catalog = rows;
+                if self.phase == Phase::Loading {
+                    self.go_pick(0);
+                }
+            }
+            DebateEv::CatalogFailed(e) => {
+                self.catalog_error = Some(e);
+                self.phase = Phase::CatalogFailed;
+                self.selected = 0;
+            }
+            DebateEv::Pricing => {}
+            DebateEv::Quote { quote, summary } => {
+                if self.phase != (Phase::Pricing { summary }) {
+                    self.send(DebateCmd::Decline);
+                    return;
+                }
+                if self.yolo {
+                    self.quote = Some(quote);
+                    self.approve(summary);
+                } else {
+                    self.quote = Some(quote);
+                    self.phase = Phase::Consent { summary };
+                }
+            }
+            DebateEv::Failed(message) => {
+                let message = plain::summarize(&message).unwrap_or(message);
+                self.quote = None;
+                match self.phase {
+                    Phase::Pricing { summary: true }
+                    | Phase::Consent { summary: true }
+                    | Phase::Summarizing => {
+                        self.notice = Some(message);
+                        self.phase = Phase::End;
+                    }
+                    _ => {
+                        self.notice = Some(message);
+                        self.live = None;
+                        self.phase = Phase::Prompt;
+                    }
+                }
+            }
+            DebateEv::Started => {}
+            DebateEv::Turn(i, ev) => self.turn_event(i, ev),
+            DebateEv::Judge(ev) => self.judge_event(ev),
+            DebateEv::Summary(ev) => self.summary_event(ev),
+            DebateEv::Finished => self.finished(),
+        }
+    }
+
+    fn cue(&mut self, text: String) {
+        let at = self.clock;
+        if let Some(live) = &mut self.live {
+            live.cue = Some((text, at));
+        }
+    }
+
+    fn turn_event(&mut self, i: usize, ev: TurnEv) {
+        let clock = self.clock;
+        let Some(live) = &mut self.live else { return };
+        let side = rules::speaker(i);
+        let name = live.names[side.index()].clone();
+        let mut cue = None;
+        match &ev {
+            TurnEv::Running => {
+                live.current = Some(i);
+                if let Some(s) = live.states.get_mut(i) {
+                    *s = TurnState::Running;
+                }
+                live.focus = side.index();
+                cue = Some(if i.is_multiple_of(2) {
+                    format!("🎤 {name} opens round {}…", rules::round_of(i))
+                } else {
+                    format!("🔥 {name} fires back!")
+                });
+            }
+            TurnEv::Fallback(model) => {
+                cue = Some(format!("↪ {model} steps in for Debater {}", side.letter()));
+            }
+            TurnEv::Done {
+                text,
+                model,
+                cost,
+                warning,
+            } => {
+                let pane = &mut live.panes[side.index()];
+                if let Some(w) = warning {
+                    pane.transcript.note(false, w);
+                }
+                live.current = None;
+                if let Some(s) = live.states.get_mut(i) {
+                    *s = TurnState::Done;
+                }
+                live.cost.micros += cost.micros;
+                live.cost.unknown |= cost.unknown;
+                if live.models[side.index()] != *model {
+                    live.models[side.index()] = model.clone();
+                    live.names = rules::names(&live.models[0], &live.models[1]);
+                }
+                live.transcript.push(Turn {
+                    round: rules::round_of(i),
+                    side,
+                    text: text.clone(),
+                });
+                if i % 2 == 1 {
+                    live.round_flash = Some((rules::round_of(i), clock));
+                    cue = Some(format!("🔔 Round {} over!", rules::round_of(i)));
+                }
+            }
+            TurnEv::Failed {
+                reason,
+                cost,
+                can_fallback,
+            } => {
+                live.panes[side.index()].transcript.note(true, reason);
+                live.current = None;
+                if let Some(s) = live.states.get_mut(i) {
+                    *s = TurnState::Failed;
+                }
+                live.cost.micros += cost.micros;
+                live.cost.unknown |= cost.unknown;
+                let mut options = vec![("Try again (recommended)".to_owned(), Act::Retry)];
+                if *can_fallback {
+                    options.push(("Swap in the fallback model".to_owned(), Act::Fallback));
+                }
+                options.push((
+                    "End the debate and judge what exists".to_owned(),
+                    Act::FinishAndJudge,
+                ));
+                options.push(("Stop and go back to the start menu".to_owned(), Act::Leave));
+                live.overlay = Some(Overlay {
+                    title: format!("{name} could not answer"),
+                    note: plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160)),
+                    options,
+                    selected: 0,
+                    failure: true,
+                });
+            }
+            other => {
+                stream_into(&mut live.panes[side.index()], other);
+            }
+        }
+        if let Some(cue) = cue {
+            self.cue(cue);
+        }
+    }
+
+    fn judge_event(&mut self, ev: TurnEv) {
+        let clock = self.clock;
+        let Some(live) = &mut self.live else { return };
+        match &ev {
+            TurnEv::Running => {
+                live.stage = Stage::Judging;
+                live.current = None;
+                live.cue = Some(("⚖️ The judge is deliberating…".into(), clock));
+            }
+            TurnEv::Done {
+                text,
+                cost,
+                warning,
+                ..
+            } => {
+                if let Some(w) = warning {
+                    live.judge_pane.transcript.note(false, w);
+                }
+                live.cost.micros += cost.micros;
+                live.cost.unknown |= cost.unknown;
+                live.verdict = Some(rules::parse_verdict(text));
+            }
+            TurnEv::Failed { reason, cost, .. } => {
+                live.judge_pane.transcript.note(true, reason);
+                live.cost.micros += cost.micros;
+                live.cost.unknown |= cost.unknown;
+                live.overlay = Some(Overlay {
+                    title: "The judge could not rule".into(),
+                    note: plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160)),
+                    options: vec![
+                        ("Try again (recommended)".to_owned(), Act::Retry),
+                        ("Finish without a ruling".to_owned(), Act::SkipJudge),
+                    ],
+                    selected: 0,
+                    failure: true,
+                });
+            }
+            other => {
+                stream_into(&mut live.judge_pane, other);
+            }
+        }
+    }
+
+    fn finished(&mut self) {
+        let clock = self.clock;
+        let Some(live) = &mut self.live else { return };
+        live.stage = Stage::Over;
+        live.current = None;
+        live.overlay = None;
+        if live.verdict.is_some() {
+            self.reveal_at = clock;
+            self.skip_reveal = false;
+            self.ruling_call = false;
+            self.ruling_scroll = 0;
+            // Fireworks go off when the winner is named.
+            self.battle.reset();
+            self.battle.full = true;
+            self.battle.victory(clock + BEAT_WINNER, 0);
+            self.phase = Phase::Ruling;
+        } else {
+            self.notice = Some(if live.transcript.is_empty() {
+                "Nothing was argued, so there was nothing to judge.".to_owned()
+            } else {
+                "The debate ended without a ruling. You can still save the log.".to_owned()
+            });
+            self.phase = Phase::End;
+        }
+    }
+
+    fn summary_event(&mut self, ev: TurnEv) {
+        match &ev {
+            TurnEv::Done {
+                text,
+                cost,
+                warning,
+                ..
+            } => {
+                if let Some(live) = &mut self.live {
+                    live.cost.micros += cost.micros;
+                    live.cost.unknown |= cost.unknown;
+                }
+                if let Some(w) = warning {
+                    self.summary_pane.transcript.note(false, w);
+                }
+                self.summary_text = Some(text.clone());
+                match self.save_all(text) {
+                    Ok(paths) => {
+                        self.notice = Some(format!(
+                            "Saved the summary and the log:\n{}",
+                            paths
+                                .iter()
+                                .map(|p| p.display().to_string())
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        ));
+                    }
+                    Err(e) => self.notice = Some(e),
+                }
+                self.phase = Phase::End;
+            }
+            TurnEv::Failed { reason, cost, .. } => {
+                if let Some(live) = &mut self.live {
+                    live.cost.micros += cost.micros;
+                    live.cost.unknown |= cost.unknown;
+                }
+                self.summary_pane.transcript.note(true, reason);
+                self.notice = Some(format!(
+                    "The summary could not be written: {}",
+                    plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160))
+                ));
+                self.phase = Phase::End;
+            }
+            other => {
+                stream_into(&mut self.summary_pane, other);
+            }
+        }
+    }
+
+    // ---- moving between steps ----
+
+    fn go_pick(&mut self, slot: usize) {
+        self.phase = Phase::Pick(slot);
+        self.filter.clear();
+        self.selected = if self.picks[slot].is_empty() {
+            0
+        } else {
+            self.rows(slot)
+                .iter()
+                .position(|r| r.id == self.picks[slot])
+                .unwrap_or(0)
+        };
+    }
+
+    fn go_rounds(&mut self) {
+        self.phase = Phase::Rounds;
+        self.filter.clear();
+        self.selected = self.rounds - 1;
+    }
+
+    /// Spend what the last quote showed, or what YOLO agrees to.
+    fn approve(&mut self, summary: bool) {
+        self.send(DebateCmd::Approve);
+        self.quote = None;
+        self.notice = None;
+        if summary {
+            self.summary_pane = Pane::default();
+            self.phase = Phase::Summarizing;
+        } else if let Some(setup) = &self.setup {
+            self.live = Some(Live::new(setup, self.clock));
+            self.phase = Phase::Live;
+        }
+    }
+
+    fn submit_prompt(&mut self) {
+        let question = self.prompt.trim().to_owned();
+        if question.is_empty() {
+            return;
+        }
+        let setup = Setup {
+            prompt: question,
+            a: self.picks[0].clone(),
+            b: self.picks[1].clone(),
+            judge: self.picks[2].clone(),
+            rounds: self.rounds,
+        };
+        self.notice = None;
+        self.setup = Some(setup.clone());
+        self.out_dir = None;
+        self.saved.clear();
+        self.send(DebateCmd::Prepare(setup));
+        self.phase = Phase::Pricing { summary: false };
+    }
+
+    // ---- keys ----
+
+    pub fn paste(&mut self, text: &str) {
+        if self.phase != Phase::Prompt {
+            return;
+        }
+        let clean: String = text
+            .replace("\r\n", "\n")
+            .chars()
+            .filter(|c| *c == '\n' || !c.is_control())
+            .collect();
+        self.prompt.insert_str(self.cursor, &clean);
+        self.cursor += clean.len();
+    }
+
+    pub fn key(&mut self, key: KeyEvent, clock: Duration) -> Out {
+        if key.kind == KeyEventKind::Release {
+            return Out::None;
+        }
+        self.clock = clock;
+        match self.phase {
+            Phase::Loading => {
+                if key.code == KeyCode::Esc {
+                    return Out::Menu;
+                }
+            }
+            Phase::CatalogFailed => match key.code {
+                KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
+                    self.selected = 1 - self.selected.min(1)
+                }
+                KeyCode::Char('1') => self.retry_catalog(),
+                KeyCode::Char('2') | KeyCode::Esc => return Out::Menu,
+                KeyCode::Enter if self.selected == 0 => self.retry_catalog(),
+                KeyCode::Enter => return Out::Menu,
+                _ => {}
+            },
+            Phase::Pick(slot) => return self.key_pick(key, slot),
+            Phase::Rounds => self.key_rounds(key),
+            Phase::Prompt => return self.key_prompt(key),
+            Phase::Pricing { summary } => {
+                if key.code == KeyCode::Esc {
+                    self.send(DebateCmd::Decline);
+                    self.back_from_price(summary);
+                }
+            }
+            Phase::Consent { summary } => match key.code {
+                KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(summary),
+                KeyCode::Esc | KeyCode::Char('n' | 'q') => {
+                    self.send(DebateCmd::Decline);
+                    self.quote = None;
+                    self.notice = Some("Cancelled. Nothing was sent.".into());
+                    self.back_from_price(summary);
+                }
+                _ => {}
+            },
+            Phase::Live => return self.key_live(key),
+            Phase::Ruling => self.key_ruling(key),
+            Phase::End => return self.key_end(key),
+            Phase::Summarizing => match key.code {
+                KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
+                KeyCode::Char('d') => self.show_details = !self.show_details,
+                KeyCode::Up => self.summary_pane.view.up(1),
+                KeyCode::Down => self.summary_pane.view.down(1),
+                KeyCode::PageUp => {
+                    let n = self.summary_pane.view.page();
+                    self.summary_pane.view.up(n);
+                }
+                KeyCode::PageDown => {
+                    let n = self.summary_pane.view.page();
+                    self.summary_pane.view.down(n);
+                }
+                KeyCode::End => self.summary_pane.view.end(),
+                KeyCode::Esc => {
+                    self.send(DebateCmd::Stop);
+                    self.notice = Some("Cancelled the summary. The log is not saved yet.".into());
+                    self.phase = Phase::End;
+                }
+                _ => {}
+            },
+        }
+        Out::None
+    }
+
+    fn retry_catalog(&mut self) {
+        self.catalog_error = None;
+        self.phase = Phase::Loading;
+        self.send(DebateCmd::Catalog);
+    }
+
+    fn back_from_price(&mut self, summary: bool) {
+        self.phase = if summary { Phase::End } else { Phase::Prompt };
+    }
+
+    fn list_nav(&mut self, key: KeyEvent, count: usize) -> bool {
+        let last = count.saturating_sub(1);
+        match key.code {
+            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
+            KeyCode::Down => self.selected = (self.selected + 1).min(last),
+            KeyCode::PageUp => self.selected = self.selected.saturating_sub(8),
+            KeyCode::PageDown => self.selected = (self.selected + 8).min(last),
+            KeyCode::Home => self.selected = 0,
+            KeyCode::End => self.selected = last,
+            _ => return false,
+        }
+        true
+    }
+
+    fn type_ahead(&mut self, key: KeyEvent) -> bool {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Char('u') if ctrl => self.filter.clear(),
+            KeyCode::Char(c) if !ctrl => self.filter.push(c),
+            KeyCode::Backspace => {
+                self.filter.pop();
+            }
+            _ => return false,
+        }
+        self.selected = 0;
+        true
+    }
+
+    fn key_pick(&mut self, key: KeyEvent, slot: usize) -> Out {
+        let count = self.rows(slot).len();
+        if self.list_nav(key, count) || self.type_ahead(key) {
+            return Out::None;
+        }
+        match key.code {
+            KeyCode::Enter => {
+                let id = self.rows(slot).get(self.selected).map(|r| r.id.clone());
+                if let Some(id) = id {
+                    self.picks[slot] = id;
+                    if slot < 2 {
+                        self.go_pick(slot + 1);
+                    } else {
+                        self.go_rounds();
+                    }
+                }
+            }
+            KeyCode::Esc if slot == 0 => return Out::Menu,
+            KeyCode::Esc => self.go_pick(slot - 1),
+            _ => {}
+        }
+        Out::None
+    }
+
+    fn key_rounds(&mut self, key: KeyEvent) {
+        let count = self.round_rows().len();
+        if self.list_nav(key, count) {
+            return;
+        }
+        match key.code {
+            KeyCode::Char(c) if c.is_ascii_digit() => {
+                self.filter.push(c);
+                self.selected = 0;
+            }
+            KeyCode::Backspace => {
+                self.filter.pop();
+                self.selected = 0;
+            }
+            KeyCode::Enter => {
+                if let Some(n) = self.round_rows().get(self.selected) {
+                    self.rounds = *n;
+                    self.phase = Phase::Prompt;
+                }
+            }
+            KeyCode::Esc => self.go_pick(2),
+            _ => {}
+        }
+    }
+
+    fn key_prompt(&mut self, key: KeyEvent) -> Out {
+        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Enter if shift || key.modifiers.contains(KeyModifiers::ALT) => {
+                self.prompt.insert(self.cursor, '\n');
+                self.cursor += 1;
+            }
+            KeyCode::Char('j') if ctrl => {
+                self.prompt.insert(self.cursor, '\n');
+                self.cursor += 1;
+            }
+            KeyCode::Enter => self.submit_prompt(),
+            KeyCode::Char('u') if ctrl => {
+                self.prompt.clear();
+                self.cursor = 0;
+            }
+            KeyCode::Char(c) if !ctrl => {
+                self.prompt.insert(self.cursor, c);
+                self.cursor += c.len_utf8();
+            }
+            KeyCode::Backspace => {
+                if let Some(prev) = self.prompt[..self.cursor].char_indices().next_back() {
+                    self.prompt.remove(prev.0);
+                    self.cursor = prev.0;
+                }
+            }
+            KeyCode::Delete => {
+                if self.cursor < self.prompt.len() {
+                    self.prompt.remove(self.cursor);
+                }
+            }
+            KeyCode::Left => {
+                if let Some(prev) = self.prompt[..self.cursor].char_indices().next_back() {
+                    self.cursor = prev.0;
+                }
+            }
+            KeyCode::Right => {
+                if let Some(c) = self.prompt[self.cursor..].chars().next() {
+                    self.cursor += c.len_utf8();
+                }
+            }
+            KeyCode::Home => self.cursor = 0,
+            KeyCode::End => self.cursor = self.prompt.len(),
+            KeyCode::Esc => self.go_rounds(),
+            _ => {}
+        }
+        Out::None
+    }
+
+    fn key_live(&mut self, key: KeyEvent) -> Out {
+        let Some(live) = &mut self.live else {
+            return Out::None;
+        };
+        if let Some(overlay) = &mut live.overlay {
+            let count = overlay.options.len();
+            let pick = match key.code {
+                KeyCode::Up | KeyCode::Char('k') => {
+                    overlay.selected = overlay.selected.saturating_sub(1);
+                    None
+                }
+                KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                    overlay.selected = (overlay.selected + 1).min(count - 1);
+                    None
+                }
+                KeyCode::Char(c) if c.is_ascii_digit() => {
+                    let n = c.to_digit(10).unwrap_or(0) as usize;
+                    (1..=count).contains(&n).then(|| n - 1)
+                }
+                KeyCode::Enter => Some(overlay.selected),
+                KeyCode::Esc if !overlay.failure => Some(0),
+                _ => None,
+            };
+            if let Some(i) = pick {
+                let act = overlay.options[i].1;
+                return self.run_act(act);
+            }
+            return Out::None;
+        }
+        let stage = live.stage;
+        let focus = if stage == Stage::Judging {
+            None
+        } else {
+            Some(live.focus)
+        };
+        match key.code {
+            KeyCode::Char('p') => self.show_prompt = !self.show_prompt,
+            KeyCode::Char('d') => self.show_details = !self.show_details,
+            KeyCode::Tab | KeyCode::Left | KeyCode::Right if focus.is_some() => {
+                live.focus = 1 - live.focus;
+            }
+            KeyCode::Esc if stage != Stage::Over => {
+                let judging = stage == Stage::Judging;
+                let mut options = vec![("Keep going (recommended)".to_owned(), Act::Keep)];
+                if !judging {
+                    options.push((
+                        "Finish this turn, then judge what exists".to_owned(),
+                        Act::FinishAndJudge,
+                    ));
+                }
+                options.push(("Stop and go back to the start menu".to_owned(), Act::Leave));
+                live.overlay = Some(Overlay {
+                    title: "Stop the debate?".into(),
+                    note: "Every call already sent is paid for.".into(),
+                    options,
+                    selected: 0,
+                    failure: false,
+                });
+            }
+            KeyCode::Up
+            | KeyCode::Down
+            | KeyCode::PageUp
+            | KeyCode::PageDown
+            | KeyCode::Home
+            | KeyCode::End => {
+                let pane = match focus {
+                    Some(side) => &mut live.panes[side],
+                    None => &mut live.judge_pane,
+                };
+                let page = pane.view.page();
+                match key.code {
+                    KeyCode::Up => pane.view.up(1),
+                    KeyCode::Down => pane.view.down(1),
+                    KeyCode::PageUp => pane.view.up(page),
+                    KeyCode::PageDown => pane.view.down(page),
+                    KeyCode::Home => pane.view.home(),
+                    _ => pane.view.end(),
+                }
+            }
+            _ => {}
+        }
+        Out::None
+    }
+
+    fn run_act(&mut self, act: Act) -> Out {
+        if let Some(live) = &mut self.live {
+            live.overlay = None;
+        }
+        match act {
+            Act::Keep => {}
+            Act::FinishAndJudge | Act::SkipJudge => {
+                self.send(DebateCmd::Decide(Decision::EndAndJudge));
+                self.cue("⏭ Finishing up, then the judge…".into());
+            }
+            Act::Retry => self.send(DebateCmd::Decide(Decision::Retry)),
+            Act::Fallback => self.send(DebateCmd::Decide(Decision::Fallback)),
+            Act::Leave => {
+                self.send(DebateCmd::Stop);
+                return Out::Menu;
+            }
+        }
+        Out::None
+    }
+
+    fn key_ruling(&mut self, key: KeyEvent) {
+        let revealed = self.revealed();
+        match key.code {
+            KeyCode::Char('t') => {
+                self.ruling_call = !self.ruling_call;
+                self.ruling_scroll = 0;
+            }
+            KeyCode::Char('p') if self.ruling_call => self.show_prompt = !self.show_prompt,
+            KeyCode::Char('d') if self.ruling_call => self.show_details = !self.show_details,
+            KeyCode::Up => {
+                self.ruling_scroll = self.ruling_scroll.saturating_sub(1);
+                if let Some(live) = &mut self.live {
+                    live.judge_pane.view.up(1);
+                }
+            }
+            KeyCode::Down => {
+                self.ruling_scroll = self.ruling_scroll.saturating_add(1);
+                if let Some(live) = &mut self.live {
+                    live.judge_pane.view.down(1);
+                }
+            }
+            KeyCode::PageUp => self.ruling_scroll = self.ruling_scroll.saturating_sub(8),
+            KeyCode::PageDown => self.ruling_scroll = self.ruling_scroll.saturating_add(8),
+            KeyCode::Enter | KeyCode::Char(' ') | KeyCode::Esc => {
+                if !revealed && key.code != KeyCode::Esc {
+                    // The first press finishes the reveal; the next moves on.
+                    self.skip_reveal = true;
+                } else {
+                    self.phase = Phase::End;
+                    self.end_sel = 2;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn key_end(&mut self, key: KeyEvent) -> Out {
+        match key.code {
+            KeyCode::Up | KeyCode::Char('k') => self.end_sel = (self.end_sel + 3) % 4,
+            KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                self.end_sel = (self.end_sel + 1) % 4
+            }
+            KeyCode::Char(c @ '1'..='4') => return self.end_act(c as usize - '1' as usize),
+            KeyCode::Enter => return self.end_act(self.end_sel),
+            KeyCode::Esc => return Out::Menu,
+            KeyCode::Char('r') if self.live.as_ref().is_some_and(|l| l.verdict.is_some()) => {
+                self.ruling_call = false;
+                self.phase = Phase::Ruling;
+                self.skip_reveal = true;
+            }
+            _ => {}
+        }
+        Out::None
+    }
+
+    fn end_act(&mut self, i: usize) -> Out {
+        self.end_sel = i;
+        self.notice = None;
+        match i {
+            0 => return Out::Menu,
+            1 => {
+                self.notice = Some(match self.save_log() {
+                    Ok(path) => format!("Saved the log:\n{}", path.display()),
+                    Err(e) => e,
+                });
+            }
+            2 => {
+                let Some(live) = &self.live else {
+                    return Out::None;
+                };
+                if live.transcript.is_empty() {
+                    self.notice =
+                        Some("Nothing was argued, so there is nothing to summarize.".into());
+                    return Out::None;
+                }
+                let job = runner::SummaryJob {
+                    prompt: live.question.clone(),
+                    rounds: live.rounds,
+                    transcript: live.transcript.clone(),
+                    ruling: live
+                        .verdict
+                        .as_ref()
+                        .map(|v| v.raw.clone())
+                        .unwrap_or_default(),
+                };
+                self.send(DebateCmd::PrepareSummary(job));
+                self.phase = Phase::Pricing { summary: true };
+            }
+            _ => return Out::Quit,
+        }
+        Out::None
+    }
+
+    // ---- files ----
+
+    /// `squad-debates/<slug>/`, claimed once per debate and never over an older one.
+    fn folder(&mut self) -> Result<(PathBuf, String), String> {
+        if let Some(found) = &self.out_dir {
+            return Ok(found.clone());
+        }
+        let question = self
+            .live
+            .as_ref()
+            .map(|l| l.question.clone())
+            .ok_or("There is no debate to save.")?;
+        let slug = rules::debate_slug(&question);
+        let root = self.base.join("squad-debates");
+        let fail = |e: std::io::Error| {
+            format!(
+                "Squad cannot create {}: {e}. Nothing was saved.",
+                root.display()
+            )
+        };
+        std::fs::create_dir_all(&root).map_err(fail)?;
+        let mut n = 1u32;
+        loop {
+            let name = if n == 1 {
+                slug.clone()
+            } else {
+                format!("{slug}-{n}")
+            };
+            let path = root.join(&name);
+            match std::fs::create_dir(&path) {
+                Ok(()) => {
+                    self.out_dir = Some((path.clone(), name.clone()));
+                    return Ok((path, name));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+                Err(e) => return Err(fail(e)),
+            }
+        }
+    }
+
+    fn write(path: &Path, text: &str) -> Result<(), String> {
+        let mut body = text.trim_end().to_owned();
+        body.push('\n');
+        std::fs::write(path, body).map_err(|e| {
+            format!(
+                "Squad cannot write {}: {e}. Nothing was saved.",
+                path.display()
+            )
+        })
+    }
+
+    /// The raw back-and-forth and the ruling.
+    pub fn save_log(&mut self) -> Result<PathBuf, String> {
+        let (dir, name) = self.folder()?;
+        let live = self.live.as_ref().ok_or("There is no debate to save.")?;
+        let text = rules::log_markdown(
+            &live.question,
+            [&live.models[0], &live.models[1]],
+            &live.positions,
+            &live.judge,
+            live.rounds,
+            &live.transcript,
+            live.verdict.as_ref(),
+        );
+        let path = dir.join(format!("{name}-debate-log.md"));
+        Self::write(&path, &text)?;
+        if !self.saved.contains(&path) {
+            self.saved.push(path.clone());
+        }
+        Ok(path)
+    }
+
+    /// The summary and the log, together. Returns both paths.
+    fn save_all(&mut self, summary: &str) -> Result<Vec<PathBuf>, String> {
+        let log = self.save_log()?;
+        let (dir, name) = self.folder()?;
+        let question = self
+            .live
+            .as_ref()
+            .map(|l| l.question.clone())
+            .unwrap_or_default();
+        let path = dir.join(format!("{name}-debate-summary.md"));
+        let body = if summary.trim_start().starts_with('#') {
+            summary.to_owned()
+        } else {
+            format!("# Debate summary: {question}\n\n{summary}")
+        };
+        Self::write(&path, &body)?;
+        if !self.saved.contains(&path) {
+            self.saved.push(path.clone());
+        }
+        Ok(vec![path, log])
+    }
+
+    // ---- drawing ----
+
+    pub fn render(
+        &mut self,
+        look: &Look,
+        clock: Duration,
+        area: ratatui::layout::Rect,
+        buf: &mut ratatui::buffer::Buffer,
+    ) {
+        self.clock = clock;
+        view::draw(self, look, area, buf);
+    }
+
+    pub(crate) fn battle(&self) -> &Battle {
+        &self.battle
+    }
+
+    /// Whether the reveal has shown everything (or never needed to wait).
+    pub fn revealed(&self) -> bool {
+        self.still || self.skip_reveal || self.clock >= self.reveal_at + BEAT_NAMES
+    }
+}
+
+impl Live {
+    fn new(setup: &Setup, now: Duration) -> Self {
+        let models = [setup.a.clone(), setup.b.clone()];
+        Self {
+            question: setup.prompt.clone(),
+            positions: rules::positions(&setup.prompt),
+            rounds: setup.rounds,
+            names: rules::names(&models[0], &models[1]),
+            models,
+            judge: setup.judge.clone(),
+            panes: Default::default(),
+            judge_pane: Pane::default(),
+            states: vec![TurnState::Waiting; setup.rounds * 2],
+            current: None,
+            transcript: Vec::new(),
+            stage: Stage::Debating,
+            focus: 0,
+            overlay: None,
+            verdict: None,
+            cost: Cost::default(),
+            cue: Some(("🥊 The debate is on!".into(), now)),
+            round_flash: None,
+        }
+    }
+
+    /// The round the screen should show: the current turn's, else the last finished one's.
+    pub fn round(&self) -> usize {
+        let turn = self
+            .current
+            .or_else(|| self.states.iter().rposition(|s| *s != TurnState::Waiting));
+        turn.map_or(1, rules::round_of).min(self.rounds)
+    }
+
+    /// Who is speaking now, if anyone.
+    pub fn speaker(&self) -> Option<Side> {
+        self.current.map(rules::speaker)
+    }
+}
+
+/// Apply the events every kind of call shares to its pane.
+fn stream_into(pane: &mut Pane, ev: &TurnEv) {
+    match ev {
+        TurnEv::Prompt {
+            label,
+            model,
+            system,
+            user,
+        } => {
+            pane.transcript.begin(label, model, system.as_deref(), user);
+            if let Some(seg) = pane.transcript.segments.last_mut() {
+                seg.header = StreamText::new(&format!(
+                    "Sent to {model} at {}. The debate so far is inside this message; nothing else is added.",
+                    chrono::Local::now().format("%H:%M")
+                ));
+            }
+            pane.retry = None;
+        }
+        TurnEv::Text(t) => {
+            pane.transcript.answer(t);
+            pane.retry = None;
+        }
+        TurnEv::Think(t) => pane.transcript.thinking(t),
+        TurnEv::Retrying(note) => pane.retry = Some(note.clone()),
+        _ => {}
+    }
+}
+
+/// What the End screen says about the outcome.
+pub fn outcome_line(live: &Live, revealed: bool) -> String {
+    let name = |s: Side| {
+        if revealed {
+            format!("Debater {} ({})", s.letter(), live.names[s.index()])
+        } else {
+            format!("Debater {}", s.letter())
+        }
+    };
+    match live.verdict.as_ref().map(|v| v.outcome) {
+        Some(Outcome::A) => format!("🏆 {} won", name(Side::A)),
+        Some(Outcome::B) => format!("🏆 {} won", name(Side::B)),
+        Some(Outcome::Tie) => "🤝 The judge called it a tie".to_owned(),
+        Some(Outcome::Unclear) => "The judge's answer could not be read as a ruling".to_owned(),
+        None => "No ruling".to_owned(),
+    }
+}

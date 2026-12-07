@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 pub enum Act {
     None,
     Plan,
+    Debate,
     Saved,
     Quit,
     Back,
@@ -24,10 +25,11 @@ pub enum Act {
 }
 
 pub const PLAN_LABEL: &str = "💡 Plan My Idea (recommended)";
+pub const DEBATE_LABEL: &str = "🥊 Model Debate";
 const SAVED_LABEL: &str = "📂 Open a saved plan";
 const QUIT_LABEL: &str = "🚪 Quit";
 
-/// The three start options.
+/// The four start options.
 #[derive(Debug, Default)]
 pub struct Menu {
     pub selected: usize,
@@ -37,17 +39,18 @@ impl Menu {
     pub fn key(&mut self, key: KeyEvent) -> Act {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = (self.selected + 2) % 3;
+                self.selected = (self.selected + 3) % 4;
                 Act::None
             }
             KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
-                self.selected = (self.selected + 1) % 3;
+                self.selected = (self.selected + 1) % 4;
                 Act::None
             }
             KeyCode::Char('1') => Act::Plan,
-            KeyCode::Char('2') => Act::Saved,
-            KeyCode::Char('3') | KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
-            KeyCode::Enter => [Act::Plan, Act::Saved, Act::Quit]
+            KeyCode::Char('2') => Act::Debate,
+            KeyCode::Char('3') => Act::Saved,
+            KeyCode::Char('4') | KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
+            KeyCode::Enter => [Act::Plan, Act::Debate, Act::Saved, Act::Quit]
                 .into_iter()
                 .nth(self.selected)
                 .unwrap_or(Act::None),
@@ -219,7 +222,7 @@ fn option_line(theme: &Theme, chosen: bool, number: usize, label: &str) -> Line<
 }
 
 /// A short centred list of numbered options starting at row `y`; returns the row after it.
-fn draw_options(
+pub(crate) fn draw_options(
     theme: &Theme,
     body: Rect,
     buf: &mut Buffer,
@@ -244,7 +247,7 @@ fn draw_options(
 pub const MENU_HINTS: &[(&str, &str)] = &[
     ("↑/↓", "Move"),
     ("Enter", "Choose"),
-    ("1/2/3", "Jump"),
+    ("1-4", "Jump"),
     ("Esc", "Quit"),
 ];
 pub const PICKER_HINTS: &[(&str, &str)] = &[
@@ -268,7 +271,7 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
         body,
         buf,
         y + 2,
-        &[PLAN_LABEL, SAVED_LABEL, QUIT_LABEL],
+        &[PLAN_LABEL, DEBATE_LABEL, SAVED_LABEL, QUIT_LABEL],
         menu.selected,
     );
 }

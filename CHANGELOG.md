@@ -6,6 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Model Debate
+
+- **🥊 Model Debate** is a new start-menu item between Plan My Idea and Open a saved plan (the menu keys are now 1 Plan, 2 Debate, 3 Saved, 4 Quit). Pick model 1, model 2 and the judge from type-ahead lists of OpenRouter's catalog (price and a short label per row; defaults GPT Sol, Gemini Neon and Opus, marked recommended; model 2's list excludes model 1), choose 1 to 10 rounds (3 recommended), then type the question into a box with faded, rotating example hints.
+- **The debate.** A worst-case price screen and approval first (skipped by YOLO, the daily cap still applies). Model 1 argues side A and model 2 side B: an "X or Y" question gives each one option, any other question is for (A) and against (B). Each round has an opener and a rebuttal, the opener alternates by round, turns are held to about 400 words in the prompt and by `max_tokens`, and every call is low reasoning effort. Both sides stream live, in two columns on a wide terminal or one side at a time (Tab) on a narrow one. Every prompt is folded and shown with `p`. Battle-style cues mark the action ("🎤 GPT opens round 1…", "🔥 Gemini fires back!", "🔔 Round 1 over!") with a round counter that flashes; reduced motion and mono keep them static.
+- **Failures** use the existing 3-try retry, daily-cap holds and plain-error text. A debater that fails for good stops the debate and offers: try again, swap in the fallback model, or end the debate and judge what exists.
+- **The judge** sees only Debater A and Debater B, never model names, and answers in a parseable format: winner, a score per round, the strongest argument of each side and what would change the outcome. The winner reveal uses the Blow it up fireworks, then shows who was A and who was B. An answer that is not in the format is shown whole.
+- **End screen:** Start Fresh, Save Log, Summarize and Save Log (recommended) and Exit. Files go to `./squad-debates/<slug>/<slug>-debate-log.md` (the raw back-and-forth and the ruling) and `<slug>-debate-summary.md` (a research summary written by the Squad Leader at low effort, priced first unless YOLO is on); the absolute paths are shown after saving.
+- New modules `debate/rules.rs` (sides, prompts, verdict parsing, hints), `debate/runner.rs` (the engine task) and `debate/view.rs` (drawing). The engine's retry chain and ledger helpers are now `pub(crate)` so the debate can reuse them.
+
 ### Round 3: one Enter rule, clean 80x24, YOLO that cannot stall
 
 - **One Enter rule.** Enter always takes the Next list's recommended step; `o` opens the focused PRD. The footer, status lines and the Next header ("Enter takes 1 · or press 1-N") agree. One "(recommended)" tag per option.

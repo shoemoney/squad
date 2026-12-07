@@ -2,6 +2,7 @@
 pub mod app;
 pub mod cli;
 pub mod config;
+pub mod debate;
 pub mod doctor;
 pub mod engine;
 pub mod files;
