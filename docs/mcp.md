@@ -134,7 +134,11 @@ These are the rules the old server proved, applied to the new engine.
 Error codes: `INVALID_ARGUMENT`, `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
 `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
-`isError: true`, `code`, `message` and, where useful, the quote.
+`isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
+fixes it (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
+
+The start parameters `max_usd`, `request_id`, `receipt_id`, `wait` and `fit` have the same description in the
+schema of every start tool.
 
 ## Repo paths
 

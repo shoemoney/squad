@@ -28,6 +28,30 @@ use types::{
 
 const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
+/// The description of each parameter that every start tool shares, defined once.
+pub const SHARED_PARAMS: &[(&str, &str)] = &[
+    (
+        "max_usd",
+        "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+    ),
+    (
+        "request_id",
+        "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+    ),
+    (
+        "receipt_id",
+        "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+    ),
+    (
+        "wait",
+        "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+    ),
+    (
+        "fit",
+        "What to do when a model's window cannot hold the pack or a model cannot take the input: \"swap\" (use models that can), \"no_tests\" (leave tests out of the pack, code tools only) or \"fail\" (default; stop with an error).",
+    ),
+];
+
 #[derive(Clone)]
 pub struct SquadMcp {
     backend: Arc<Backend>,
@@ -62,6 +86,13 @@ impl SquadMcp {
                         .is_some_and(|f| matches!(f, "uint8" | "uint32"))
                     {
                         property.remove("format");
+                    }
+                }
+                // The start parameters every tool shares are described once, here.
+                for (name, text) in SHARED_PARAMS {
+                    if let Some(property) = properties.get_mut(*name).and_then(Value::as_object_mut)
+                    {
+                        property.insert("description".into(), json!(text));
                     }
                 }
             }

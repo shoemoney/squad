@@ -65,6 +65,15 @@ pub struct Skipped {
     pub why: String,
 }
 
+/// The result of `Pack::qualify_citations`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Qualified {
+    pub text: String,
+    pub rewritten: usize,
+    /// Bare names that several pack files share; left as written.
+    pub ambiguous: Vec<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Pack {
     /// The repository folder's name.
@@ -114,6 +123,55 @@ impl Pack {
                 .collect();
             crate::prompts::normalize_for_check(&plain.join("\n"))
         })
+    }
+    /// Rewrite each bare `name.ext:line` citation to the full repository-relative path when exactly one
+    /// pack file has that file name. Citations that already carry a directory, that match no file, or
+    /// that match several files are left alone; the several-file ones are listed in `ambiguous`.
+    pub fn qualify_citations(&self, text: &str) -> Qualified {
+        let name_char = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-');
+        let bytes = text.as_bytes();
+        let mut out = String::with_capacity(text.len());
+        let mut done = 0;
+        let mut rewritten = 0;
+        let mut ambiguous: Vec<String> = Vec::new();
+        for (i, &b) in bytes.iter().enumerate() {
+            if b != b':' || !bytes.get(i + 1).is_some_and(u8::is_ascii_digit) {
+                continue;
+            }
+            let mut start = i;
+            while start > done && name_char(bytes[start - 1]) {
+                start -= 1;
+            }
+            let name = &text[start..i];
+            let bare = start == 0 || !matches!(bytes[start - 1], b'/' | b'\\');
+            let ext = name.rsplit_once('.').map(|(_, e)| e);
+            if !bare || name.starts_with('.') || !ext.is_some_and(is_file_ext) {
+                continue;
+            }
+            let hits: Vec<&PackFile> = self
+                .files
+                .iter()
+                .filter(|f| f.path == name || f.path.ends_with(&format!("/{name}")))
+                .collect();
+            match hits.as_slice() {
+                [one] if one.path != name => {
+                    out.push_str(&text[done..start]);
+                    out.push_str(&one.path);
+                    done = i;
+                    rewritten += 1;
+                }
+                [_, _, ..] if !ambiguous.iter().any(|a| a == name) => {
+                    ambiguous.push(name.to_owned());
+                }
+                _ => {}
+            }
+        }
+        out.push_str(&text[done..]);
+        Qualified {
+            text: out,
+            rewritten,
+            ambiguous,
+        }
     }
     /// True when `term` (a path, a symbol, a snippet) is somewhere in the pack.
     pub fn contains(&self, term: &str) -> bool {
@@ -1935,5 +1993,22 @@ mod tests {
         let stop = AtomicBool::new(true);
         let err = build_cancellable(r, &PackOptions::default(), &stop).unwrap_err();
         assert!(err.contains("cancelled"));
+    }
+
+    #[test]
+    fn qualify_citations_rewrites_only_unique_bare_names() {
+        let text = "=== app/routes.py (2 lines) ===\n   1| a\n=== app/storage.py (1 lines) ===\n   1| b\n=== a/util.py (1 lines) ===\n   1| c\n=== b/util.py (1 lines) ===\n   1| d\n=== main.py (1 lines) ===\n   1| e\n";
+        let pack = Pack::from_saved("demo", Path::new("/x"), text.to_owned());
+        let q = pack.qualify_citations(
+            "See `routes.py:28`, storage.py:65-70, app/routes.py:3, util.py:9, main.py:1, ghost.py:2, v1.5:3 and routes.py: none.",
+        );
+        assert_eq!(
+            q.text,
+            "See `app/routes.py:28`, app/storage.py:65-70, app/routes.py:3, util.py:9, main.py:1, ghost.py:2, v1.5:3 and routes.py: none."
+        );
+        assert_eq!(q.rewritten, 2);
+        assert_eq!(q.ambiguous, vec!["util.py".to_owned()]);
+        // Idempotent.
+        assert_eq!(pack.qualify_citations(&q.text).rewritten, 0);
     }
 }
