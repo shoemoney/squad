@@ -2126,6 +2126,7 @@ dependencies = [
  "squad-ui",
  "tempfile",
  "tokio",
+ "unicode-width",
 ]
 
 [[package]]
