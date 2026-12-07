@@ -83,17 +83,20 @@ const WHIFF: [Template; 3] = [
     ("💨", "~", "{n} swings at air: 0 hits"),
     ("🙈", "~", "{n} finds nothing to hit: 0 hits"),
 ];
-const DRAFT: [Template; 4] = [
-    ("⚡", "~", "{n} is drafting its strike… {c}"),
-    ("🌀", "~", "{n} winds up… {c}"),
-    ("🔧", "~", "{n} is charging a combo… {c}"),
-    ("📝", "~", "{n} is lining up the next blow… {c}"),
+/// What an attacker is doing while its answer streams (the live line, one per attacker).
+const DRAFT_VERBS: [&str; 4] = [
+    "drafting its strike",
+    "winding up",
+    "charging a combo",
+    "lining up the next blow",
 ];
-const THINK: [Template; 3] = [
-    ("🧠", "~", "{n} is studying the weak spots… {c}"),
-    ("🤔", "~", "{n} is sizing up the plan… {c}"),
-    ("🔍", "~", "{n} is hunting for cracks… {c}"),
+const THINK_VERBS: [&str; 3] = [
+    "studying the weak spots",
+    "sizing up the plan",
+    "hunting for cracks",
 ];
+/// The key of the leader's live line.
+const RULING_KEY: usize = usize::MAX;
 
 /// A stable pick: the same nick and event number always give the same answer.
 pub fn pick(nick: &str, event: usize, len: usize) -> usize {
@@ -326,8 +329,10 @@ pub struct Battle {
     pub full: bool,
     /// Event number per attacker, so verbs change over a run.
     events: Vec<usize>,
-    /// The next streaming beat per attacker, in 1500-character steps.
+    /// Whether each attacker has streamed anything yet (the first stream cuts the camera).
     beats: Vec<usize>,
+    /// One live progress line per attacker (and the leader), updated in place: `(key, text)`.
+    live: Vec<(usize, String)>,
     pub strikes: usize,
     pub misses: usize,
     pub hits: usize,
@@ -335,7 +340,6 @@ pub struct Battle {
     pub deflects: usize,
     pub leader: Option<String>,
     all_in_done: bool,
-    rule_step: usize,
     bench_line: Option<usize>,
     /// Real defect count per attacker, once its strike landed.
     pub hits_by: Vec<Option<usize>>,
@@ -348,7 +352,6 @@ pub struct Battle {
 /// How long the fireworks run.
 pub const VICTORY: Duration = Duration::from_millis(3200);
 const LOG_CAP: usize = 200;
-const BEAT: usize = 1500;
 
 impl Battle {
     /// Forget the last fight and start a new one.
@@ -483,7 +486,8 @@ impl Battle {
         self.cue(now, member, Cut::Start)
     }
     /// An attacker has written `total` characters (answer plus thinking) and `thinking` says
-    /// whether the last text was reasoning. A beat is logged each time `total` crosses a step.
+    /// whether the last text was reasoning. This never adds a log line: it updates the
+    /// attacker's one live line in place.
     pub fn stream(
         &mut self,
         now: Duration,
@@ -496,26 +500,36 @@ impl Battle {
             self.beats.resize(member + 1, 0);
         }
         let first = self.beats[member] == 0 && total > 0;
-        let step = total / BEAT;
         let mut cut = None;
         if first {
             self.beats[member] = 1;
             cut = self.cue(now, member, Cut::Stream);
         }
-        if step >= self.beats[member].max(1) {
-            self.beats[member] = step + 1;
-            let pool: &[Template] = if thinking { &THINK } else { &DRAFT };
-            self.say(
-                pool,
+        if total > 0 {
+            let verbs: &[&str] = if thinking { &THINK_VERBS } else { &DRAFT_VERBS };
+            let verb = verbs[pick(nick, usize::from(thinking), verbs.len())];
+            self.set_live(
                 member,
-                nick,
-                "",
-                &chars_phrase(total),
-                Tone::Quiet,
-                now,
+                format!("{}: {verb} · {}", display_nick(nick), chars_phrase(total)),
             );
         }
         cut
+    }
+    fn set_live(&mut self, key: usize, text: String) {
+        match self.live.iter_mut().find(|(k, _)| *k == key) {
+            Some(slot) => slot.1 = text,
+            None => {
+                self.live.push((key, text));
+                self.live.sort_by_key(|(k, _)| *k);
+            }
+        }
+    }
+    fn clear_live(&mut self, key: usize) {
+        self.live.retain(|(k, _)| *k != key);
+    }
+    /// The live progress lines, one per attacker that is still working, in member order.
+    pub fn live_lines(&self) -> Vec<&str> {
+        self.live.iter().map(|(_, t)| t.as_str()).collect()
     }
     /// A strike landed with `hits` real defects.
     pub fn strike(
@@ -526,6 +540,7 @@ impl Battle {
         hits: usize,
     ) -> Option<usize> {
         self.strikes += 1;
+        self.clear_live(member);
         if self.hits_by.len() <= member {
             self.hits_by.resize(member + 1, None);
         }
@@ -565,6 +580,7 @@ impl Battle {
         stand_in: &str,
     ) -> Option<usize> {
         self.misses += 1;
+        self.clear_live(member);
         let _ = self.next_event(member);
         self.push(
             "💨",
@@ -583,6 +599,7 @@ impl Battle {
     /// A member is out of the fight.
     pub fn down(&mut self, now: Duration, member: usize, nick: &str, why: &str) -> Option<usize> {
         self.misses += 1;
+        self.clear_live(member);
         let _ = self.next_event(member);
         self.push(
             "💨",
@@ -599,6 +616,7 @@ impl Battle {
             return;
         }
         self.all_in_done = true;
+        self.live.clear();
         let deflected = if self.deflects > 0 {
             format!(" · {} deflected", self.deflects)
         } else {
@@ -634,28 +652,26 @@ impl Battle {
         self.bench_line = Some(self.log.len() - 1);
         self.cue(now, tab, Cut::Bench)
     }
-    /// The leader has written `total` characters; a beat every 2000.
+    /// The leader has written `total` characters: its one live line updates in place.
     pub fn ruling_beat(&mut self, now: Duration, total: usize, thinking: bool) {
-        let step = total / (BEAT + 500);
-        if step > self.rule_step {
-            self.rule_step = step;
-            let name = self
-                .leader
-                .clone()
-                .unwrap_or_else(|| "The Squad Leader".to_owned());
-            let text = if thinking {
-                format!("{name} is weighing the evidence… {}", chars_phrase(total))
-            } else {
-                format!(
-                    "{name} is writing rulings and patches… {}",
-                    chars_phrase(total)
-                )
-            };
-            self.push("🔨", "=", text, Tone::Bench, now);
+        let _ = now;
+        if total == 0 {
+            return;
         }
+        let name = self
+            .leader
+            .clone()
+            .unwrap_or_else(|| "The Squad Leader".to_owned());
+        let verb = if thinking {
+            "weighing the evidence"
+        } else {
+            "writing rulings and patches"
+        };
+        self.set_live(RULING_KEY, format!("{name}: {verb} · {}", chars_phrase(total)));
     }
     /// The rulings arrived: flash the real tally.
     pub fn tally(&mut self, now: Duration, t: Tally) {
+        self.clear_live(RULING_KEY);
         let mut text = format!("{} accepted · {} rejected", t.accepted, t.rejected);
         if t.other > 0 {
             text.push_str(&format!(" · {} other", t.other));
@@ -685,6 +701,7 @@ impl Battle {
     }
     /// The knockout line: the leader ruled, `stuck` hits made it into v2.
     pub fn ko(&mut self, now: Duration, stuck: usize) {
+        self.clear_live(RULING_KEY);
         let name = self
             .leader
             .clone()
@@ -701,10 +718,12 @@ impl Battle {
         );
     }
     pub fn v2_ready(&mut self, now: Duration) {
+        self.clear_live(RULING_KEY);
         self.push("🎉", "*", "v2 ready".into(), Tone::Win, now);
         self.ended = Some(now);
     }
     pub fn kept_v1(&mut self, now: Duration, why: &str) {
+        self.clear_live(RULING_KEY);
         self.push(
             "📌",
             "=",
@@ -715,6 +734,7 @@ impl Battle {
         self.ended = Some(now);
     }
     pub fn ruling_failed(&mut self, now: Duration, why: &str) {
+        self.clear_live(RULING_KEY);
         self.push(
             "💥",
             "x",
@@ -1250,11 +1270,12 @@ mod tests {
         b.aim(T0, 0, "Gemini");
         assert!(b.lines()[0].text.contains("Gemini"));
         b.stream(ms(10), 0, "Claude", 2100, false);
-        let beat = b.lines().last().unwrap().text.clone();
+        let beat = b.live_lines()[0].to_owned();
         assert!(
-            beat.contains("Claude") && beat.contains("2.1k chars"),
+            beat.starts_with("Claude: ") && beat.contains("2.1k chars"),
             "{beat}"
         );
+        assert_eq!(b.lines().len(), 1, "a tick is not a log line");
         b.strike(ms(20), 0, "Gemini", 8);
         b.deflects = 1;
         b.deflected(ms(21), "quote not found in the PRD: \"x\"");
@@ -1301,15 +1322,26 @@ mod tests {
     }
 
     #[test]
-    fn a_stream_beat_comes_only_when_real_progress_crosses_a_step() {
+    fn progress_ticks_update_one_live_line_per_attacker_and_never_the_log() {
         let mut b = full();
-        b.stream(T0, 0, "Gemini", 100, false);
-        b.stream(T0, 0, "Gemini", 900, false);
-        assert!(b.lines().is_empty());
-        b.stream(T0, 0, "Gemini", 1600, false);
+        b.stream(T0, 0, "Mini", 1600, true);
+        b.stream(T0, 0, "Mini", 3000, true);
+        b.stream(T0, 0, "Mini", 6000, true);
+        b.stream(T0, 1, "Grok", 1600, false);
+        assert!(b.lines().is_empty(), "ticks never reach the log");
+        let live = b.live_lines();
+        assert_eq!(live.len(), 2, "{live:?}");
+        assert!(live[0].starts_with("Mini: ") && live[0].ends_with(" · 6.0k chars"));
+        assert!(live[1].starts_with("Grok: ") && live[1].ends_with(" · 1.6k chars"));
+        b.strike(ms(5), 0, "Mini", 3);
+        assert_eq!(b.live_lines().len(), 1, "a strike ends that attacker's line");
         assert_eq!(b.lines().len(), 1);
-        b.stream(T0, 0, "Gemini", 2000, false);
-        assert_eq!(b.lines().len(), 1);
+        b.leader = Some("Opus".into());
+        b.ruling_beat(ms(6), 2500, true);
+        b.ruling_beat(ms(7), 4000, true);
+        assert!(b.live_lines().iter().any(|l| l == &"Opus: weighing the evidence · 4.0k chars"));
+        b.v2_ready(ms(8));
+        assert_eq!(b.live_lines().len(), 1);
     }
 
     #[test]

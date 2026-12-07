@@ -1077,6 +1077,19 @@ impl App {
         let extras = 1 + u16::from(inner.height >= 4);
         let log_rows = inner.height.saturating_sub(extras);
         let width = usize::from(inner.width);
+        // One live progress line per working attacker sits under the log, updated in place.
+        let live = self.battle.live_lines();
+        let live_rows = live.len().min(usize::from(log_rows).saturating_sub(1));
+        let live_start = live.len() - live_rows;
+        for (k, text) in live[live_start..].iter().enumerate() {
+            let y = inner.y + log_rows - live_rows as u16 + k as u16;
+            Paragraph::new(Line::styled(
+                plain::ellipsize(text, width),
+                theme.accent(),
+            ))
+            .render(Rect::new(inner.x, y, inner.width, 1), buf);
+        }
+        let log_rows = log_rows - live_rows as u16;
         for (y, line) in (inner.y..).zip(self.battle.tail(usize::from(log_rows))) {
             let style = match line.tone {
                 // Body weight, not dim: the feed must read as clearly as the transcript.
@@ -2566,10 +2579,19 @@ impl App {
         }
     }
 
+    /// True while the combine tab shows the "Squad assembled" summary.
+    fn on_assembled_summary(&self) -> bool {
+        self.tab == self.combine_tab()
+            && self.combine_unlocked()
+            && matches!(self.combine, CombineState::Idle | CombineState::Pricing)
+    }
+
     /// `o`: open what is on the focused tab in the reader.
     fn open_focused(&mut self) {
         match self.focused_doc() {
             Some(doc) => self.open_reader(doc),
+            // The Squad assembled summary explains its own keys; no warning on top of it.
+            None if self.on_assembled_summary() => {}
             None => self.notice = Some("Nothing to open on this tab yet.".into()),
         }
     }
@@ -2635,8 +2657,9 @@ impl App {
         }
         if let BlowState::Done { .. } = self.blow {
             let build = |doc| {
+                let which = if doc == Doc::V2 { "(v2)" } else { "(Ultimate)" };
                 opt(
-                    &format!("{build_glyph} Build it with your coding agent"),
+                    &format!("{build_glyph} Build it with your coding agent {which}"),
                     NextAct::Handoff(doc),
                 )
             };
@@ -2702,10 +2725,13 @@ impl App {
                 v.push(opt("Read a PRD", NextAct::ReadPrd));
             }
             if self.blow_unlocked() {
-                v.push(opt(
-                    &format!("{build_glyph} Build it with your coding agent"),
-                    NextAct::Handoff(Doc::Ultimate),
-                ));
+                // While Blow it up runs, say which version the hand-off carries.
+                let label = if self.blow_busy() {
+                    format!("{build_glyph} Build from the Ultimate (v1) now")
+                } else {
+                    format!("{build_glyph} Build it with your coding agent (Ultimate)")
+                };
+                v.push(opt(&label, NextAct::Handoff(Doc::Ultimate)));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
@@ -2717,7 +2743,7 @@ impl App {
                     NextAct::Blow,
                 ),
                 opt(
-                    &format!("{build_glyph} Build it with your coding agent"),
+                    &format!("{build_glyph} Build it with your coding agent (Ultimate)"),
                     NextAct::Handoff(Doc::Ultimate),
                 ),
                 opt(
@@ -3364,15 +3390,19 @@ impl App {
             },
             theme.quiet_chrome(),
         ));
-        lines.push(Line::from(vec![
-            Span::styled("> [Enter] ", theme.chrome()),
-            Span::raw(match (kind, total == 0) {
-                (Kind::Retry(_), true) => "Call it again (free) (recommended)",
-                (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
-                (_, true) => "Start (free) (recommended)",
-                (_, false) => "Approve this price and start (recommended)",
-            }),
-        ]));
+        // The preselected choice is the same inverse-video bar every other menu uses.
+        lines.push(Line::styled(
+            format!(
+                "▸ [Enter] {}",
+                match (kind, total == 0) {
+                    (Kind::Retry(_), true) => "Call it again (free) (recommended)",
+                    (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
+                    (_, true) => "Start (free) (recommended)",
+                    (_, false) => "Approve this price and start (recommended)",
+                }
+            ),
+            theme.selected(),
+        ));
         lines.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
             Span::raw("Cancel; nothing is sent"),
@@ -3842,7 +3872,8 @@ impl App {
         if strip.is_some() && matches!(self.blow, BlowState::Attacking { .. }) {
             // The transcript steps back while attackers strike: the Battle panel is the focus.
             if !self.look.no_color {
-                buf.set_style(live, Style::default().add_modifier(Modifier::DIM));
+                // Muted colour, not terminal DIM: still readable beside the chrome.
+                self.look.theme.dim_outside(buf, live, Rect::default());
             }
         }
         if let Some(strip) = strip {
@@ -4421,9 +4452,9 @@ impl App {
         lines.push(Line::from(vec![
             Span::styled("Next: ", theme.chrome()),
             Span::raw(if pricing || self.yolo_run {
-                "Enter watches · Tab reads any draft"
+                "Enter watches · Tab moves to a draft · o opens the selected draft"
             } else {
-                "Enter combines (recommended) · Tab reads any draft"
+                "Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"
             }),
         ]));
         lines.into_iter().map(|l| clip_line(l, width)).collect()
@@ -4437,9 +4468,7 @@ impl App {
             return self.blow_detail(width);
         }
         if self.tab == self.combine_tab() {
-            if self.combine_unlocked()
-                && matches!(self.combine, CombineState::Idle | CombineState::Pricing)
-            {
+            if self.on_assembled_summary() {
                 return self.assembled_lines(width);
             }
             lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));

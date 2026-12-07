@@ -218,7 +218,7 @@ fn fight(app: &mut App, w: u16, h: u16) -> Vec<String> {
     })));
     check(app, 3010, &["Opus takes the bench", "Next: v2 is saved"]);
     app.update(Msg::Engine(Ev::Rule(RuleEv::Think("t".repeat(3200)))));
-    check(app, 3500, &["Opus is weighing the evidence"]);
+    check(app, 3500, &["Opus: weighing the evidence"]);
     app.set_clock(Duration::from_millis(4000));
     app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
         rulings: "| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n| A-D2 | ACCEPT | ok |\n| B-D1 | ACCEPT | ok |\n| B-D2 | REJECT | dup of A-D1 |".into(),

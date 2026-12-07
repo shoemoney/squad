@@ -638,16 +638,14 @@ impl Frame<'_> {
                     t: ((self.t - start) / 0.25).min(1.0),
                     ..*self
                 };
-                // The chip stays lit once passed, dimmer: the checkmarks stay popped.
+                // Each whole chip lights in turn, then stays bold green.
                 if self.t - start < 0.25 {
-                    local.sweep(buf, chip, c.success);
+                    local.sweep_whole(buf, chip, c.success);
                 } else {
-                    Self::restyle(
-                        buf,
-                        chip.x + 1,
-                        chip.y,
-                        self.paint(c.success, Modifier::BOLD),
-                    );
+                    let style = self.paint(c.success, Modifier::BOLD);
+                    for x in chip.x..chip.right() {
+                        Self::restyle(buf, x, chip.y, style);
+                    }
                 }
             }
         }
@@ -726,33 +724,21 @@ impl Frame<'_> {
         }
     }
 
-    /// A three-cell highlight travelling along a tab chip; still: the whole chip, reversed.
+    /// The whole tab chip lights, reversed, for the first part of the cue and then not at all:
+    /// a label is never restyled in part. Still: the whole chip, reversed.
     fn sweep(&self, buf: &mut Buffer, chip: Rect, color: Color) {
-        let style = self.paint(color, Modifier::BOLD | Modifier::REVERSED);
-        if self.still {
-            for x in chip.x..chip.right() {
-                Self::restyle(buf, x, chip.y, style);
-            }
-            return;
-        }
-        let head = (self.t * f32::from(chip.width + 3)) as i32 - 2;
-        for x in chip.x..chip.right() {
-            let at = i32::from(x - chip.x);
-            if at >= head && at < head + 3 {
-                Self::restyle(buf, x, chip.y, style);
-            }
+        if self.still || self.t < 0.6 {
+            self.sweep_whole(buf, chip, color);
         }
     }
 
-    /// The chip's state glyph (✓ or ★) pops: bold and reversed, then settles.
+    /// After the flash the whole chip settles bold in the cue colour (never just its glyph).
     fn pop(&self, buf: &mut Buffer, chip: Rect, color: Color) {
-        if self.still || self.t < 0.3 {
-            Self::restyle(
-                buf,
-                chip.x + 1,
-                chip.y,
-                self.paint(color, Modifier::BOLD | Modifier::REVERSED),
-            );
+        if !self.still && self.t >= 0.6 {
+            let style = self.paint(color, Modifier::BOLD);
+            for x in chip.x..chip.right() {
+                Self::restyle(buf, x, chip.y, style);
+            }
         }
     }
 
@@ -856,9 +842,16 @@ impl Frame<'_> {
         for x in first.x..star.x {
             let inside = chips.iter().any(|r| x >= r.x && x < r.right());
             let behind = f32::from(x) <= head;
-            if inside && behind && head - f32::from(x) < 5.0 {
-                Self::restyle(buf, x, row, on);
-            } else if !inside && behind && blank(buf[(x, row)].symbol()) {
+            if inside {
+                // A chip lights whole while the comet passes it, never in part.
+                let lit = chips.iter().any(|r| {
+                    x >= r.x && x < r.right() && head >= f32::from(r.x)
+                        && head < f32::from(r.right()) + 5.0
+                });
+                if lit {
+                    Self::restyle(buf, x, row, on);
+                }
+            } else if behind && blank(buf[(x, row)].symbol()) {
                 buf[(x, row)].set_char('>').set_style(arrow);
             }
         }
@@ -1087,6 +1080,27 @@ mod tests {
             top.contains("Assembled") && !top.contains("ready to combine"),
             "{top}"
         );
+    }
+
+    #[test]
+    fn a_tab_label_is_restyled_whole_or_not_at_all() {
+        for m in ALL {
+            for motion in [Motion::Full, Motion::Lite, Motion::Still] {
+                for at_ms in (0..m.duration().as_millis() as u64).step_by(33) {
+                    let (buf, _) = run(m, motion, at_ms);
+                    let (_, targets) = screen();
+                    for chip in targets.chips.iter().flatten() {
+                        let styles: Vec<_> = (chip.x..chip.right())
+                            .map(|x| (buf[(x, chip.y)].fg, buf[(x, chip.y)].modifier))
+                            .collect();
+                        assert!(
+                            styles.windows(2).all(|w| w[0] == w[1]),
+                            "{m:?} {motion:?} at {at_ms} ms restyles part of a chip: {styles:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

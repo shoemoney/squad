@@ -535,7 +535,7 @@ fn review5_the_summary_wording_follows_the_combine_state() {
     let (mut app, mut rx) = summary_with_one_failed();
     app.tab = app.combine_tab();
     let text = screen(&mut app, 160, 45);
-    assert!(text.contains("Enter combines (recommended)"), "{text}");
+    assert!(text.contains("Enter gets the combine price (recommended)"), "{text}");
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
