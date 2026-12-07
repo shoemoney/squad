@@ -2088,8 +2088,10 @@ async fn a_design_review_runs_end_to_end_with_screenshots_and_the_code() {
         )
         .await
         .unwrap();
-    let result = rig.finished(&run.unwrap().id).await;
-    assert_eq!(result["status"], "completed", "{result}");
+    let id = run.unwrap().id.clone();
+    let result = rig.finished(&id).await;
+    let status = rig.backend.run_status(&id).unwrap();
+    assert_eq!(result["status"], "completed", "{status}");
     assert_eq!(result["mode"], "design");
     let final_path = result["finalPath"].as_str().unwrap();
     assert!(
