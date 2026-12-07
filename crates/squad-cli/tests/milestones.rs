@@ -147,7 +147,7 @@ fn plain_twin(app_state: impl Fn(&mut App), level: FxLevel, mono: bool) -> Buffe
     // Drain the cues without drawing them.
     let _ = at(&mut twin, 60_000);
     let _ = at(&mut twin, 61_000);
-    at(&mut twin, 62_000)
+    at(&mut twin, 66_000)
 }
 
 fn land_writer(app: &mut App, i: usize) {
