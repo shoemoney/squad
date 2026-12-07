@@ -1464,18 +1464,24 @@ impl Shared {
         let send = |ev: RuleEv| {
             let _ = self.tx.send(Ev::Rule(ev));
         };
-        let save_findings = |outcome: &str,
-                             rulings: Option<&str>,
-                             raw: Option<&str>,
-                             patched: &str| {
-            let text = findings_text(&idea, &reviewers, &unanswered, outcome, rulings, raw, patched);
-            let path = folder.blow_file();
-            let saved = folder.save(&path, &text).is_ok();
-            Findings {
-                text,
-                path: saved.then_some(path),
-            }
-        };
+        let save_findings =
+            |outcome: &str, rulings: Option<&str>, raw: Option<&str>, patched: &str| {
+                let text = findings_text(
+                    &idea,
+                    &reviewers,
+                    &unanswered,
+                    outcome,
+                    rulings,
+                    raw,
+                    patched,
+                );
+                let path = folder.blow_file();
+                let saved = folder.save(&path, &text).is_ok();
+                Findings {
+                    text,
+                    path: saved.then_some(path),
+                }
+            };
         if reviewers.len() < 2 {
             self.release(leader.max_micros);
             let reason = format!(
@@ -1651,7 +1657,9 @@ fn findings_text(
         .find(|l| !l.trim().is_empty())
         .unwrap_or("")
         .trim();
-    let mut text = format!("# Blow it up: {first}\n\n{outcome}\n\n## Findings that quote the PRD, by reviewer\n");
+    let mut text = format!(
+        "# Blow it up: {first}\n\n{outcome}\n\n## Findings that quote the PRD, by reviewer\n"
+    );
     for r in reviewers {
         text.push_str(&format!(
             "\n### Reviewer {} ({}, {})\n\nFinding IDs are {}-D1, {}-D2, and so on.\n\n{}\n",

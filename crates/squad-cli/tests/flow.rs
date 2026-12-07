@@ -250,14 +250,26 @@ async fn combine_sends_anonymised_plans_with_the_idea() {
     assert_eq!(bodies.len(), 7);
     let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
     assert_eq!(leader["messages"][0]["content"], prompts::system_message());
-    assert_eq!(leader["reasoning"]["effort"], "low", "the leader combines at low effort");
+    assert_eq!(
+        leader["reasoning"]["effort"], "low",
+        "the leader combines at low effort"
+    );
     let user = leader["messages"][1]["content"].as_str().unwrap();
     assert!(user.starts_with(&format!(
         "USER IDEA:\n{IDEA}\n\nYou are a principal product manager"
     )));
     assert!(user.contains("The 6 source PRDs"));
-    assert!(user.contains("plan-a.prd, plan-b.prd, plan-c.prd, plan-d.prd, plan-e.prd, plan-f.prd."));
-    for label in ["plan-a.prd", "plan-b.prd", "plan-c.prd", "plan-d.prd", "plan-e.prd", "plan-f.prd"] {
+    assert!(
+        user.contains("plan-a.prd, plan-b.prd, plan-c.prd, plan-d.prd, plan-e.prd, plan-f.prd.")
+    );
+    for label in [
+        "plan-a.prd",
+        "plan-b.prd",
+        "plan-c.prd",
+        "plan-d.prd",
+        "plan-e.prd",
+        "plan-f.prd",
+    ] {
         assert_eq!(
             user.matches(&format!("=== {label} ===")).count(),
             1,
@@ -645,7 +657,14 @@ async fn the_combine_shows_the_full_leader_prompt_then_its_output() {
     };
     assert_eq!(model, LEADER);
     assert_eq!(system.as_deref(), Some(prompts::system_message().as_str()));
-    for label in ["plan-a.prd", "plan-b.prd", "plan-c.prd", "plan-d.prd", "plan-e.prd", "plan-f.prd"] {
+    for label in [
+        "plan-a.prd",
+        "plan-b.prd",
+        "plan-c.prd",
+        "plan-d.prd",
+        "plan-e.prd",
+        "plan-f.prd",
+    ] {
         assert!(user.contains(&format!("=== {label} ===")), "{label}");
     }
     // The prompt on screen is byte for byte the one the server received.
@@ -1252,7 +1271,9 @@ fn ruling(ids: &[String], changed: &str) -> String {
         .iter()
         .map(|id| format!("| {id} | ACCEPT | real and material |\n"))
         .collect();
-    format!("# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}")
+    format!(
+        "# Rulings\n| ID | Verdict | Reason |\n|---|---|---|\n{rows}\n# Changed sections\n{changed}"
+    )
 }
 
 fn all_ids() -> Vec<String> {
@@ -1392,7 +1413,9 @@ async fn every_member_attacks_at_once_with_the_exact_prompt_and_it_streams() {
         );
         let user = body["messages"][1]["content"].as_str().unwrap();
         assert_eq!(user, prompts::attack_user_message(IDEA, &v1));
-        assert!(user.starts_with(&format!("USER IDEA:\n{IDEA}\n\nBelow is a PRD written for this idea. Review it")));
+        assert!(user.starts_with(&format!(
+            "USER IDEA:\n{IDEA}\n\nBelow is a PRD written for this idea. Review it"
+        )));
         assert!(user.contains("List at most 10, most serious first. Only real problems: fewer is fine. No praise, no summary, no questions."));
         assert!(user.contains("### D{n}. {short title}\n- Type: WRONG | EXPAND | CLARIFY\n- Section: {section number}\n- Quote: \"{exact text copied from the PRD}\"\n- Problem: {what is wrong, missing or ambiguous}\n- Fix: {the exact change to make}\n\n"));
         assert!(user.contains("\n\n=== PRD ===\n"));
@@ -1438,7 +1461,10 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         rig.blow_round().await;
         let bodies = server.chat_bodies();
         let leader = bodies.iter().find(|b| b["model"] == LEADER).unwrap();
-        assert_eq!(leader["reasoning"]["effort"], "low", "the leader rules at low effort");
+        assert_eq!(
+            leader["reasoning"]["effort"], "low",
+            "the leader rules at low effort"
+        );
         assert_eq!(leader["messages"][0]["content"], prompts::system_message());
         let user = leader["messages"][1]["content"].as_str().unwrap();
         assert!(user.starts_with(&format!(
@@ -1446,7 +1472,10 @@ async fn the_leader_gets_anonymised_reviewers_in_random_order_with_every_defect(
         )));
         assert!(user.contains("Output exactly two parts and nothing else:\n# Rulings\n| ID | Verdict | Reason |\n...\n# Changed sections\n## {N}. {section name}\n{the complete new text of that section}\n\n"));
         assert!(user.contains("\n\n=== PRD ===\n"));
-        assert!(!user.contains("bogus") && !user.contains("Invented problem"), "dropped findings never reach the leader");
+        assert!(
+            !user.contains("bogus") && !user.contains("Invented problem"),
+            "dropped findings never reach the leader"
+        );
         assert!(user.contains(&format!(
             "=== PRD ===\n{}\n\n=== DEFECTS ===\n--- Reviewer A ---\n",
             v1.trim_end()
@@ -1508,11 +1537,17 @@ async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     let dir = rig.cwd.path().join("squad-prds").join(SLUG);
     let (text, path) = saved.as_ref().unwrap();
     assert_eq!(path, &dir.join(format!("{SLUG}-ultimate-v2.prd.md")));
-    assert_eq!(std::fs::read_to_string(path).unwrap().trim_end(), text.trim_end());
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap().trim_end(),
+        text.trim_end()
+    );
     // v2 is v1 with sections 3 and 8 patched, and every other byte unchanged.
     assert_eq!(text, &prompts::splice_sections(&v1, &patch(100)).text);
     assert!(text.contains("Patched section 3 body.") && text.contains("Patched section 8 body."));
-    assert!(!text.contains("Ultimate v1 section 3 body") && !text.contains("Ultimate v1 section 8 body"));
+    assert!(
+        !text.contains("Ultimate v1 section 3 body")
+            && !text.contains("Ultimate v1 section 8 body")
+    );
     let head = &v1[..v1.find("## 3.").unwrap()];
     assert!(text.starts_with(head));
     let between = &v1[v1.find("## 4.").unwrap()..v1.find("## 8.").unwrap()];
@@ -1540,7 +1575,11 @@ async fn a_good_round_saves_v2_and_the_findings_and_never_touches_v1() {
     assert!(file.contains("| F-D2 | ACCEPT |"));
     assert!(file.contains("Ultimate v2 saved as"));
     assert!(file.contains("## Dropped: quote not found in the PRD"));
-    assert_eq!(file.matches("quote not found in the PRD: \"this sentence is nowhere in the PRD\"").count(), 6);
+    assert_eq!(
+        file.matches("quote not found in the PRD: \"this sentence is nowhere in the PRD\"")
+            .count(),
+        6
+    );
     assert!(file.contains("## Sections replaced in v1"));
     assert!(file.contains("- Section 3 replaced:") && file.contains("- Section 8 replaced:"));
 }
@@ -1663,7 +1702,13 @@ async fn the_guard_keeps_v1_when_nothing_applies_or_under_eighty_percent() {
     let v1 = restore(&mut rig, true);
     rig.blow_quote().await;
     let events = rig.blow_round().await;
-    let RuleEv::Done { v2, kept_v1, findings, .. } = rule_end(&events) else {
+    let RuleEv::Done {
+        v2,
+        kept_v1,
+        findings,
+        ..
+    } = rule_end(&events)
+    else {
         panic!()
     };
     assert!(v2.is_none());
@@ -1674,7 +1719,15 @@ async fn the_guard_keeps_v1_when_nothing_applies_or_under_eighty_percent() {
     assert!(findings.text.contains("Section 17 is not a section of v1"));
     // All 13 sections but far fewer words.
     let server = OfflineServer::start(&ids()).await;
-    blow_server_all_answer(&server, ruling(&all_ids(), &(1..=13).map(|n| format!("## {n}. {}\n\ntiny\n\n", NAMES[n - 1])).collect::<String>()));
+    blow_server_all_answer(
+        &server,
+        ruling(
+            &all_ids(),
+            &(1..=13)
+                .map(|n| format!("## {n}. {}\n\ntiny\n\n", NAMES[n - 1]))
+                .collect::<String>(),
+        ),
+    );
     let mut rig = new_rig(config(&server, &[]));
     restore(&mut rig, true);
     rig.blow_quote().await;

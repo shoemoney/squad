@@ -116,3 +116,10 @@ Negative Nancy (a second round) stays parked until this one round proves its wor
    Each finding states `Type: WRONG | EXPAND | CLARIFY`, `Section`, `Quote` (the exact PRD text), `Problem` and `Fix`.
 3. **The ruling filters.** Squad drops any finding whose quote does not appear in the PRD, before the leader sees it. The leader fixes every real WRONG and weighs EXPAND and CLARIFY against length.
 4. **Proof** is a blind head-to-head of v2 against v1, in both orders, with neutral judges ("which is better", nothing else).
+
+### Built (branch step-2/blow-revision)
+- Attack calls use their own `REVIEWER_SYSTEM` prompt (members still write PRDs with `PREPROMPT`); findings are `Type` / `Section` / `Quote` / `Problem` / `Fix`.
+- Quote check before the leader: a finding is dropped unless its quote is in the Ultimate PRD (whitespace collapsed, `*` `_` and backticks stripped, case ignored; `...` or `…` splits a quote into fragments that must appear in order). Dropped findings are listed per reviewer under "Dropped: quote not found in the PRD". With no survivor the leader is not called.
+- The leader outputs `# Rulings` and `# Changed sections` (only the sections it changed, each starting with its original heading). Squad splices them into v1 by number (16-section master or 13-section member structure, detected as `guard_v2` does); everything else stays byte for byte. Unknown section numbers are skipped and reported. `guard_v2` and the truncation check still apply.
+- The findings file records each replaced section with its word count before and after.
+- Not yet proven live; the blind head-to-head in the Definition of done still applies.

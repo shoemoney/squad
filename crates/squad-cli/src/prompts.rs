@@ -207,7 +207,11 @@ fn quote_of(block: &str) -> Option<String> {
     for line in block.lines().skip(1) {
         let t = line.trim().trim_start_matches(['-', '*']).trim_start();
         let t = t.trim_start_matches(['*', '_']);
-        let label = t.split(':').next().unwrap_or("").trim_end_matches(['*', '_']);
+        let label = t
+            .split(':')
+            .next()
+            .unwrap_or("")
+            .trim_end_matches(['*', '_']);
         let is_field = matches!(label, "Type" | "Section" | "Quote" | "Problem" | "Fix");
         match (&mut quote, is_field && label == "Quote") {
             (None, true) => {
@@ -245,17 +249,17 @@ pub fn check_findings(letter: char, answer: &str, prd: &str) -> Checked {
         let block = lines[start..end].join("\n");
         let title = lines[start].trim_start_matches('#').trim().to_owned();
         match quote_of(&block) {
-            None => out
-                .dropped
-                .push((id, title, "no Quote field".to_owned())),
+            None => out.dropped.push((id, title, "no Quote field".to_owned())),
             Some(q) if quote_in(&prd_norm, &q) => {
                 out.kept.push_str(block.trim_end());
                 out.kept.push_str("\n\n");
                 out.kept_count += 1;
             }
-            Some(q) => out
-                .dropped
-                .push((id, title, format!("quote not found in the PRD: {}", q.trim()))),
+            Some(q) => out.dropped.push((
+                id,
+                title,
+                format!("quote not found in the PRD: {}", q.trim()),
+            )),
         }
     }
     out.kept = out.kept.trim_end().to_owned();
@@ -373,8 +377,10 @@ fn section_number(line: &str, sections: &[(&str, &str)]) -> Option<usize> {
     let n: usize = digits.parse().ok()?;
     let (_, key) = sections.get(n.checked_sub(1)?)?;
     let rest = &text[digits.len()..];
-    (rest.starts_with(['.', ')', ':', ' ', '-']) && rest.len() < 200 && rest.to_lowercase().contains(key))
-        .then_some(n)
+    (rest.starts_with(['.', ')', ':', ' ', '-'])
+        && rest.len() < 200
+        && rest.to_lowercase().contains(key))
+    .then_some(n)
 }
 
 /// Headings of the leader's patches: `#` lines at the first heading's level, `N.` after the marks.
@@ -388,7 +394,9 @@ fn patch_heading(line: &str, level: Option<usize>) -> Option<(usize, usize)> {
     let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
     let rest = &text[digits.len()..];
     let separated = rest.starts_with(['.', ')', ':', ' ', '-'])
-        && !rest.strip_prefix('.').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+        && !rest
+            .strip_prefix('.')
+            .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
     (separated && !digits.is_empty()).then(|| (marks, digits.parse().unwrap_or(0)))
 }
 
@@ -445,7 +453,11 @@ pub fn splice_sections(v1: &str, changed: &str) -> Spliced {
         let old = lines[from..to].concat();
         let tail = &old[old.trim_end().len()..];
         out.push_str(text.trim());
-        out.push_str(if tail.is_empty() && to < lines.len() { "\n" } else { tail });
+        out.push_str(if tail.is_empty() && to < lines.len() {
+            "\n"
+        } else {
+            tail
+        });
         replaced.push((starts[k].1, word_count(&old), word_count(text)));
         at = to;
     }
@@ -655,7 +667,9 @@ mod tests {
     #[test]
     fn messages_match_the_contract() {
         assert!(member_user_message("x").starts_with("USER IDEA:\nx\n\nCreate the complete PRD"));
-        assert!(member_user_message("x").ends_with("its own observable, checkable definition of done."));
+        assert!(
+            member_user_message("x").ends_with("its own observable, checkable definition of done.")
+        );
         assert!(system_message().starts_with("You are a principal product manager"));
         let leader = leader_user_message("x", &["one", "two", "three"]);
         assert!(leader.contains("The 3 source PRDs"));
@@ -671,7 +685,9 @@ mod combine_tests {
 
     #[test]
     fn analysis_prd_and_audit_are_split() {
-        let p = parse_combine("# Analysis\nconflicts\n# Master PRD\n## 1. Executive summary\nbody\n### Audit\nkept\n# Audit\n1. PASS");
+        let p = parse_combine(
+            "# Analysis\nconflicts\n# Master PRD\n## 1. Executive summary\nbody\n### Audit\nkept\n# Audit\n1. PASS",
+        );
         assert_eq!(p.analysis.as_deref(), Some("conflicts"));
         assert_eq!(p.prd, "## 1. Executive summary\nbody\n### Audit\nkept");
         assert_eq!(p.audit.as_deref(), Some("1. PASS"));
@@ -686,7 +702,9 @@ mod combine_tests {
 
     #[test]
     fn a_fenced_prd_without_an_audit_is_unwrapped() {
-        let p = parse_combine("# Analysis\nx\n# Master PRD\n```markdown\n## 1. Executive summary\nbody\n```");
+        let p = parse_combine(
+            "# Analysis\nx\n# Master PRD\n```markdown\n## 1. Executive summary\nbody\n```",
+        );
         assert_eq!(p.prd, "## 1. Executive summary\nbody");
         assert!(p.audit.is_none());
     }
@@ -730,7 +748,11 @@ mod blow_tests {
     fn master_doc() -> String {
         let mut text = String::from("# Title\n\npreamble  with  odd   spacing\n\n");
         for (i, (name, _)) in MASTER_SECTIONS.iter().enumerate() {
-            text.push_str(&format!("## {}. {name}\n\nold body {}\n- a list\n\n", i + 1, i + 1));
+            text.push_str(&format!(
+                "## {}. {name}\n\nold body {}\n- a list\n\n",
+                i + 1,
+                i + 1
+            ));
         }
         text
     }
@@ -744,14 +766,19 @@ mod blow_tests {
         assert_eq!(out.replaced.iter().map(|r| r.0).collect::<Vec<_>>(), [3, 8]);
         let cut = |text: &str, n: usize| {
             let from = text.find(&format!("## {n}. ")).unwrap();
-            let to = text[from + 1..].find("\n## ").map_or(text.len(), |i| from + 1 + i + 1);
+            let to = text[from + 1..]
+                .find("\n## ")
+                .map_or(text.len(), |i| from + 1 + i + 1);
             (text[..from].to_owned(), text[to..].to_owned())
         };
         // Outside sections 3 and 8, every byte matches v1.
         let (head_v1, rest_v1) = cut(&v1, 3);
         let (head_v2, rest_v2) = cut(&out.text, 3);
         assert_eq!(head_v1, head_v2);
-        assert!(out.text.contains("new three\n\n### 3.1 Sub\nmore\n\n## 4. "));
+        assert!(
+            out.text
+                .contains("new three\n\n### 3.1 Sub\nmore\n\n## 4. ")
+        );
         assert!(!out.text.contains("old body 3\n") && !out.text.contains("old body 8\n"));
         let (mid_v1, tail_v1) = cut(&rest_v1, 8);
         let (mid_v2, tail_v2) = cut(&rest_v2, 8);
@@ -787,7 +814,9 @@ mod blow_tests {
     fn the_quote_check_normalises_and_allows_ellipses() {
         let prd = "## 8. Design\n\nThe  server **MUST** reject\nrequests over `1 MB` and log the `client_id` for audit.\n";
         let finding = |quote: &str| {
-            format!("### D1. t\n- Type: WRONG\n- Section: 8\n- Quote: \"{quote}\"\n- Problem: p\n- Fix: f\n")
+            format!(
+                "### D1. t\n- Type: WRONG\n- Section: 8\n- Quote: \"{quote}\"\n- Problem: p\n- Fix: f\n"
+            )
         };
         for ok in [
             "The server MUST reject",
@@ -798,12 +827,19 @@ mod blow_tests {
             let c = check_findings('A', &finding(ok), prd);
             assert_eq!(c.kept_count, 1, "{ok}: {c:?}");
         }
-        for bad in ["log the client_id ... The server", "The server accepts anything", "..."] {
+        for bad in [
+            "log the client_id ... The server",
+            "The server accepts anything",
+            "...",
+        ] {
             let c = check_findings('A', &finding(bad), prd);
             assert_eq!(c.kept_count, 0, "{bad}");
             assert_eq!(c.dropped[0].0, "A-D1");
         }
-        let mixed = format!("{}\n### D2. u\n- Quote: \"made up\"\n- Fix: f\n\n### D3. v\n- Problem: no quote\n", finding("must reject"));
+        let mixed = format!(
+            "{}\n### D2. u\n- Quote: \"made up\"\n- Fix: f\n\n### D3. v\n- Problem: no quote\n",
+            finding("must reject")
+        );
         let c = check_findings('B', &mixed, prd);
         assert_eq!(c.kept_count, 1);
         assert!(c.kept.starts_with("### D1. t") && !c.kept.contains("D2"));
