@@ -395,6 +395,7 @@ fn the_score_table_never_runs_names_together_at_80_columns() {
     judge_to_ruling(&mut app, VERDICT);
     app.set_clock(Duration::from_secs(20));
     let t = text(&mut app, 80, 24);
+    println!("{t}");
     assert!(
         t.contains("Gemini Hydrogen") && t.contains("Deepseek v4 Flash"),
         "{t}"
