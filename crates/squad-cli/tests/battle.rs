@@ -405,7 +405,8 @@ fn assert_sparks_stay_clear(full: &Buffer, lite: &Buffer, label: &str) {
                     assert_eq!(
                         lite[(xx, yy)].symbol(),
                         " ",
-                        "{label}: spark at ({x},{y}) sits against text at ({xx},{yy})"
+                        "{label}: spark at ({x},{y}) sits against text at ({xx},{yy})\n{}",
+                        text(full)
                     );
                 }
             }
