@@ -1841,6 +1841,11 @@ impl App {
         self.quote = None;
     }
 
+    /// The Model Debate in progress, when its screens are open.
+    pub fn debate(&self) -> Option<&Debate> {
+        self.debate.as_ref()
+    }
+
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
     pub fn set_base(&mut self, base: PathBuf) {
         self.base = base;
