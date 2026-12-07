@@ -130,7 +130,6 @@ enum Pending {
         total: Micros,
     },
     Summary {
-        job: SummaryJob,
         plan: CallPlan,
         system: String,
         user: String,
@@ -149,7 +148,7 @@ fn emit(s: &Shared, ev: DebateEv) {
 }
 
 /// Start the debate engine; the returned sender is where the main engine forwards commands.
-pub fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
+pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
     let (tx, mut rx) = unbounded_channel::<DebateCmd>();
     tokio::spawn(async move {
         let mut pending: Option<Pending> = None;
@@ -182,12 +181,7 @@ pub fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                     emit(&shared, DebateEv::Pricing);
                     match quote_summary(&shared, &job).await {
                         Ok((quote, plan, system, user)) => {
-                            pending = Some(Pending::Summary {
-                                job,
-                                plan,
-                                system,
-                                user,
-                            });
+                            pending = Some(Pending::Summary { plan, system, user });
                             emit(
                                 &shared,
                                 DebateEv::Quote {

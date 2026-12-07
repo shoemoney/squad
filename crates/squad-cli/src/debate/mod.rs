@@ -9,7 +9,7 @@ mod view;
 use crate::{
     app::Look,
     engine::Cmd,
-    money::{Cost, Micros, Quote},
+    money::{Cost, Quote},
     plain,
     stream::{StreamText, Transcript, ViewState},
 };
@@ -1239,9 +1239,4 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
         Some(Outcome::Unclear) => "The judge's answer could not be read as a ruling".to_owned(),
         None => "No ruling".to_owned(),
     }
-}
-
-/// Micros as dollars, for the screens.
-pub fn spent(micros: Micros) -> String {
-    crate::money::fmt_usd(micros)
 }

@@ -3,7 +3,6 @@ use super::{
     BEAT_NAMES, BEAT_WINNER, Debate, END_LABELS, Live, Pane, Phase, Stage, TurnState, outcome_line,
     rules::{self, Outcome, Side},
     runner::ModelRow,
-    spent,
 };
 use crate::{
     app::Look,
@@ -1055,9 +1054,4 @@ fn summarizing(d: &mut Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         true,
         true,
     );
-}
-
-/// Spent so far, for tests and other screens.
-pub fn spent_label(micros: Micros) -> String {
-    spent(micros)
 }
