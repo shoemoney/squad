@@ -230,10 +230,10 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             "{name}: {}",
             row(&cued, 0)
         );
-        assert!(rows(&cued).iter().any(|r| r.contains("The final word")));
+        assert!(rows(&cued).iter().any(|r| r.contains("has spoken")));
         let later = at(&mut app, 32_000);
         assert!(!row(&later, 0).contains("Ultimate PRD ready"));
-        assert!(rows(&later).iter().any(|r| r.contains("The final word")));
+        assert!(rows(&later).iter().any(|r| r.contains("has spoken")));
 
         // 5. Blow it up starts, 6. v2 lands.
         app.update(key(KeyCode::Esc));

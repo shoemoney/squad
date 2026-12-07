@@ -110,6 +110,10 @@ pub enum Screen {
     Reader,
     /// "Build it with your coding agent" for a saved plan.
     Handoff,
+    /// The focused decision after the Ultimate PRD or v2 lands: Save, Blow it up, Exit.
+    Decide,
+    /// The end of a run: what happened, where the plan is, and what to do with it now.
+    Finale,
 }
 
 #[derive(Clone, Debug)]
@@ -243,6 +247,66 @@ struct Handoff {
     status: Option<Result<String, String>>,
 }
 
+/// The decision panel that follows a landed plan (the Ultimate PRD or v2).
+struct Decide {
+    doc: Doc,
+    sel: usize,
+}
+
+/// The staged reveal of the finale is complete this many milliseconds in.
+const FINALE_MS: u128 = 2600;
+
+/// What Blow it up did, counted from the leader's rulings and the two plans.
+#[derive(Clone, Copy, Debug, Default)]
+struct RuleStats {
+    found: usize,
+    accepted: usize,
+    patched: usize,
+}
+
+/// Count the ruled findings (rows of the rulings table) and the sections v2 changed.
+fn rule_stats(rulings: &str, v1: Option<&str>, v2: Option<&str>) -> RuleStats {
+    let mut stats = RuleStats::default();
+    for line in rulings.lines().filter(|l| l.trim_start().starts_with('|')) {
+        let up = line.to_uppercase();
+        if up.contains("ACCEPT") {
+            stats.found += 1;
+            stats.accepted += 1;
+        } else if up.contains("REJECT") {
+            stats.found += 1;
+        }
+    }
+    if let (Some(a), Some(b)) = (v1, v2) {
+        let sections = |t: &str| {
+            let mut out: Vec<(String, String)> = Vec::new();
+            for line in t.lines() {
+                if line.starts_with("## ") {
+                    out.push((line.to_owned(), String::new()));
+                } else if let Some((_, body)) = out.last_mut() {
+                    body.push_str(line);
+                    body.push('\n');
+                }
+            }
+            out
+        };
+        let old = sections(a);
+        stats.patched = sections(b)
+            .iter()
+            .filter(|(h, body)| !old.iter().any(|(oh, ob)| oh == h && ob == body))
+            .count();
+    }
+    stats
+}
+
+/// What a decision-panel choice does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DecideAct {
+    Save,
+    Blow,
+    Read,
+    Exit,
+}
+
 /// One entry of the "Next" list: what it says, what it does, and whether it is the
 /// preselected, recommended one (always the first).
 #[derive(Clone, Debug)]
@@ -259,6 +323,8 @@ enum NextAct {
     Combine,
     Blow,
     Handoff(Doc),
+    /// Keep going as things are (a fallback model is already writing).
+    Stay,
     Read(Doc),
     NewPlan,
     Quit,
@@ -303,8 +369,24 @@ pub struct App {
     prices: Vec<(String, Micros)>,
     reader: Option<Reader>,
     handoff: Option<Handoff>,
-    /// A plan just landed: the hand-off panel follows the reader.
-    handoff_next: Option<Doc>,
+    /// The Save / Blow it up / Exit choice shown when a plan lands.
+    decide: Option<Decide>,
+    /// YOLO mode: the saved setting, and the run in flight that is rolling on by itself.
+    pub yolo: bool,
+    finale: bool,
+    finale_since: Duration,
+    finale_skipped: bool,
+    finale_flash: Option<Duration>,
+    finale_sel: usize,
+    finale_minutes: u64,
+    run_started: Duration,
+    rule_stats: Option<RuleStats>,
+    pub yolo_run: bool,
+    yolo_combine_sent: bool,
+    yolo_file: Option<PathBuf>,
+    yolo_cap: f64,
+    /// Shown on the final hand-off panel after a YOLO run.
+    yolo_total: Option<Micros>,
     clock: Duration,
     /// Milestone effects: triggered by engine events, drawn over the finished screen.
     fx: MilestoneFx,
@@ -359,7 +441,21 @@ impl App {
             prices: Vec::new(),
             reader: None,
             handoff: None,
-            handoff_next: None,
+            decide: None,
+            yolo: false,
+            finale: false,
+            finale_since: Duration::ZERO,
+            finale_skipped: false,
+            finale_flash: None,
+            finale_sel: 0,
+            finale_minutes: 0,
+            run_started: Duration::ZERO,
+            rule_stats: None,
+            yolo_run: false,
+            yolo_combine_sent: false,
+            yolo_file: None,
+            yolo_cap: 0.0,
+            yolo_total: None,
             clock: Duration::ZERO,
             fx: MilestoneFx::default(),
             battle: Battle::default(),
@@ -453,6 +549,7 @@ impl App {
             || self.battle.victory_active(self.clock)
             || self.look.level != FxLevel::Off
                 && (self.busy()
+                    || matches!(self.screen, Screen::Finale | Screen::Decide)
                     || matches!(self.screen, Screen::Pricing(_))
                     || (matches!(self.screen, Screen::Idea | Screen::Menu)
                         && self.clock < Duration::from_millis(1400)))
@@ -485,8 +582,7 @@ impl App {
         {
             self.open_after = None;
             if self.screen == Screen::Results && self.tab == self.blow_tab() {
-                self.open_reader(doc);
-                self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+                self.open_decide(doc);
             }
         }
         if self.battle_live() {
@@ -830,36 +926,53 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
+                if self.yolo_run && matches!(kind, Kind::Members | Kind::Combine | Kind::Blow) {
+                    // YOLO: no price screen. The engine still holds every call against the daily cap.
+                    self.quote = Some((kind, quote, skipped));
+                    self.approve(kind);
+                    return;
+                }
                 self.quote = Some((kind, quote, skipped));
                 self.screen = Screen::Consent(kind);
             }
-            Ev::Failed { kind, message } => match kind {
-                Kind::Members => {
-                    self.notice = Some(message);
-                    self.screen = Screen::Idea;
-                    self.reset_members();
+            Ev::Failed { kind, message } => {
+                let was_yolo = std::mem::take(&mut self.yolo_run);
+                let message = if was_yolo {
+                    format!("YOLO stopped. {message}")
+                } else {
+                    message
+                };
+                if was_yolo && !matches!(kind, Kind::Members) {
+                    self.notice = Some(message.clone());
                 }
-                Kind::Combine => {
-                    self.combine = CombineState::Failed {
-                        reason: message,
-                        cost: Cost::default(),
-                    };
-                    self.screen = Screen::Results;
-                    self.tab = self.combine_tab();
+                match kind {
+                    Kind::Members => {
+                        self.notice = Some(message);
+                        self.screen = Screen::Idea;
+                        self.reset_members();
+                    }
+                    Kind::Combine => {
+                        self.combine = CombineState::Failed {
+                            reason: message,
+                            cost: Cost::default(),
+                        };
+                        self.screen = Screen::Results;
+                        self.tab = self.combine_tab();
+                    }
+                    Kind::Blow => {
+                        self.blow = BlowState::Failed {
+                            reason: message,
+                            cost: Cost::default(),
+                        };
+                        self.screen = Screen::Results;
+                        self.tab = self.blow_tab();
+                    }
+                    Kind::Retry(_) => {
+                        self.notice = Some(message);
+                        self.screen = Screen::Results;
+                    }
                 }
-                Kind::Blow => {
-                    self.blow = BlowState::Failed {
-                        reason: message,
-                        cost: Cost::default(),
-                    };
-                    self.screen = Screen::Results;
-                    self.tab = self.blow_tab();
-                }
-                Kind::Retry(_) => {
-                    self.notice = Some(message);
-                    self.screen = Screen::Results;
-                }
-            },
+            }
             Ev::Started { folder } => {
                 self.folder = Some(folder);
                 self.screen = Screen::Results;
@@ -939,6 +1052,7 @@ impl App {
                         State::Failed { reason, cost }
                     }
                 };
+                self.yolo_advance();
             }
             Ev::Attack(index, ev) => self.attack_event(index, ev),
             Ev::Rule(ev) => self.rule_event(ev),
@@ -1000,10 +1114,23 @@ impl App {
                         CombineState::Failed { reason, cost }
                     }
                 };
+                if self.yolo_run {
+                    match &self.combine {
+                        CombineState::Done { .. } => {
+                            self.send(Cmd::PrepareBlow);
+                            return;
+                        }
+                        CombineState::Failed { reason, .. } => {
+                            let why = format!("YOLO stopped. The combine failed: {reason}");
+                            self.yolo_stop(&why);
+                            return;
+                        }
+                        _ => {}
+                    }
+                }
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
-                    self.open_reader(Doc::Ultimate);
-                    self.handoff_next = Some(Doc::Ultimate);
+                    self.open_decide(Doc::Ultimate);
                 }
             }
         }
@@ -1284,7 +1411,7 @@ impl App {
                 BlowState::Ruling { since, progress }
             }
             RuleEv::Done {
-                rulings: _,
+                rulings,
                 v2,
                 kept_v1,
                 warning,
@@ -1307,6 +1434,15 @@ impl App {
                     text: findings.text,
                     path: findings.path,
                 });
+                let v1 = match &self.combine {
+                    CombineState::Done { text, .. } => Some(text.as_str()),
+                    _ => None,
+                };
+                self.rule_stats = Some(rule_stats(
+                    &rulings,
+                    v1,
+                    self.v2.as_ref().map(|v| v.text.as_str()),
+                ));
                 BlowState::Done {
                     kept_v1,
                     warning,
@@ -1331,19 +1467,39 @@ impl App {
                 BlowState::Failed { reason, cost }
             }
         };
+        if self.yolo_run {
+            match &self.blow {
+                BlowState::Done { .. } => {
+                    // The whole chain is done: land on the hand-off with v2 (or the Ultimate if v1 stayed).
+                    self.yolo_run = false;
+                    self.yolo_total = Some(self.spent());
+                    let doc = if self.v2.is_some() {
+                        Doc::V2
+                    } else {
+                        Doc::Ultimate
+                    };
+                    self.open_finale(doc);
+                    return;
+                }
+                BlowState::Failed { reason, .. } => {
+                    let why = format!("YOLO stopped. Blow it up failed: {reason}");
+                    self.yolo_stop(&why);
+                    return;
+                }
+                _ => {}
+            }
+        }
         // v2 (or the reason it was not kept) opens when you are waiting on this tab.
         if was_waiting && matches!(self.blow, BlowState::Done { .. }) {
-            let doc = if self.v2.is_some() {
-                Doc::V2
+            if self.v2.is_some() {
+                if self.battle_motion() == Motion::Full && self.battle.fought() {
+                    // Let the closing scene play (tally, K.O., fireworks) before the decision opens.
+                    self.open_after = Some((self.clock + Duration::from_millis(2800), Doc::V2));
+                } else {
+                    self.open_decide(Doc::V2);
+                }
             } else {
-                Doc::Findings
-            };
-            if self.battle_motion() == Motion::Full && self.battle.fought() {
-                // Let the closing scene play (tally, patching, v2 ready) before the reader opens.
-                self.open_after = Some((self.clock + Duration::from_millis(2800), doc));
-            } else {
-                self.open_reader(doc);
-                self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+                self.open_reader(Doc::Findings);
             }
         }
     }
@@ -1436,6 +1592,7 @@ impl App {
             return;
         }
         match self.screen.clone() {
+            Screen::Menu if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
             Screen::Menu => {
                 let act = self.menu.key(key);
                 self.start_act(act);
@@ -1447,23 +1604,13 @@ impl App {
             Screen::Idea => self.key_idea(key),
             Screen::Pricing(_) => {
                 if key.code == KeyCode::Esc {
+                    self.yolo_run = false;
                     self.send(Cmd::Decline);
                     self.screen = Screen::Idea;
                 }
             }
             Screen::Consent(kind) => match key.code {
-                KeyCode::Enter | KeyCode::Char('y' | 'a') => {
-                    self.send(Cmd::Approve);
-                    // Members: results appear as soon as the engine confirms the folder.
-                    if kind != Kind::Members {
-                        self.screen = Screen::Results;
-                    }
-                    if kind == Kind::Blow {
-                        self.start_blow_view();
-                    }
-                    self.notice = None;
-                    self.quote = None;
-                }
+                KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(kind),
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.send(Cmd::Decline);
                     self.quote = None;
@@ -1487,9 +1634,19 @@ impl App {
                 }
                 _ => {}
             },
+            Screen::Results if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
+            Screen::Results if key.code == KeyCode::Esc && self.yolo_run => {
+                self.yolo_run = false;
+                self.notice = Some(
+                    "YOLO paused. Nothing saved is lost; pick the next step from the list below."
+                        .into(),
+                );
+            }
             Screen::Results => self.key_results(key),
             Screen::Reader => self.key_reader(key),
             Screen::Handoff => self.key_handoff(key),
+            Screen::Decide => self.key_decide(key),
+            Screen::Finale => self.key_finale(key),
         }
     }
 
@@ -1511,6 +1668,11 @@ impl App {
                     return;
                 }
                 self.notice = None;
+                self.yolo_run = self.yolo;
+                self.yolo_combine_sent = false;
+                self.run_started = self.clock;
+                self.rule_stats = None;
+                self.yolo_total = None;
                 self.submitted = idea.clone();
                 self.send(Cmd::Submit(idea));
                 self.screen = Screen::Pricing(Kind::Members);
@@ -1547,8 +1709,105 @@ impl App {
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.idea.len(),
             KeyCode::Esc => self.screen = Screen::Menu,
+            KeyCode::Tab => self.toggle_yolo(),
+            KeyCode::Char('y') if ctrl => self.toggle_yolo(),
             _ => {}
         }
+    }
+
+    /// YOLO mode: the saved setting, where to remember it, and the daily cap shown beside it.
+    pub fn set_yolo(&mut self, on: bool, file: Option<PathBuf>, cap_usd: f64) {
+        self.yolo = on;
+        self.yolo_file = file;
+        self.yolo_cap = cap_usd;
+    }
+
+    fn toggle_yolo(&mut self) {
+        self.yolo = !self.yolo;
+        self.notice = None;
+        if let Some(file) = &self.yolo_file
+            && let Err(e) = crate::config::save_yolo(file, self.yolo)
+        {
+            self.notice = Some(format!("YOLO changed, but could not be remembered: {e}"));
+        }
+    }
+
+    /// Stop rolling on by itself. `why` is shown plainly; nothing already saved is touched.
+    fn yolo_stop(&mut self, why: &str) {
+        if self.yolo_run {
+            self.yolo_run = false;
+            self.notice = Some(why.to_owned());
+        }
+    }
+
+    fn yolo_cap_text(&self) -> String {
+        if self.yolo_cap.fract() == 0.0 {
+            format!("${:.0}", self.yolo_cap)
+        } else {
+            format!("${:.2}", self.yolo_cap)
+        }
+    }
+
+    fn yolo_line(&self, key: &str) -> String {
+        let dice = if self.look.no_color { "" } else { "🎲 " };
+        if self.yolo {
+            format!(
+                "{dice}YOLO mode: ON · skips every price screen · daily cap {} still applies · {key} to toggle",
+                self.yolo_cap_text()
+            )
+        } else {
+            format!("{dice}YOLO mode: OFF · {key} to toggle")
+        }
+    }
+
+    fn draw_yolo_line(&self, body: Rect, buf: &mut Buffer, key: &str) {
+        if body.height < 12 {
+            return;
+        }
+        let style = if self.yolo {
+            self.look.theme.warning()
+        } else {
+            self.look.theme.quiet_chrome()
+        };
+        let rect = Rect::new(body.x, body.bottom() - 2, body.width, 2);
+        Paragraph::new(Line::styled(self.yolo_line(key), style).centered())
+            .wrap(Wrap { trim: true })
+            .render(rect, buf);
+    }
+
+    /// Roll on after the writers settle: combine when two or more finished, otherwise stop.
+    fn yolo_advance(&mut self) {
+        if !self.yolo_run || self.yolo_combine_sent || self.busy() {
+            return;
+        }
+        let settled = self
+            .members
+            .iter()
+            .all(|m| matches!(m.state, State::Done { .. } | State::Failed { .. }));
+        if !settled || !matches!(self.combine, CombineState::Idle) {
+            return;
+        }
+        if self.combine_unlocked() {
+            self.yolo_combine_sent = true;
+            self.send(Cmd::PrepareCombine);
+        } else {
+            self.yolo_stop(
+                "YOLO stopped: fewer than 2 writers finished, so there is nothing to combine. Retry a writer below, or start a new plan.",
+            );
+        }
+    }
+
+    /// Approve a quote the user agreed to, or that YOLO agrees to for them.
+    fn approve(&mut self, kind: Kind) {
+        self.send(Cmd::Approve);
+        if kind != Kind::Members {
+            self.screen = Screen::Results;
+        }
+        if kind == Kind::Blow {
+            self.start_blow_view();
+        }
+        self.notice = None;
+        self.quote = None;
     }
 
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
@@ -1719,15 +1978,8 @@ impl App {
     fn enter_tab(&mut self) -> bool {
         if self.tab == self.blow_tab() {
             match &self.blow {
-                BlowState::Done { .. } => {
-                    let doc = if self.v2.is_some() {
-                        Doc::V2
-                    } else {
-                        Doc::Findings
-                    };
-                    self.open_reader(doc);
-                    true
-                }
+                // Done: Enter takes the recommended step of the Next list.
+                BlowState::Done { .. } => false,
                 BlowState::Idle | BlowState::Failed { .. } => {
                     if self.blow_unlocked() {
                         self.send(Cmd::PrepareBlow);
@@ -1741,10 +1993,7 @@ impl App {
             }
         } else if self.tab == self.combine_tab() {
             match &self.combine {
-                CombineState::Done { .. } => {
-                    self.open_reader(Doc::Ultimate);
-                    true
-                }
+                CombineState::Done { .. } => false,
                 CombineState::Idle | CombineState::Failed { .. } => {
                     if self.combine_unlocked() {
                         self.send(Cmd::PrepareCombine);
@@ -1821,13 +2070,18 @@ impl App {
             };
         }
         if let BlowState::Done { .. } = self.blow {
-            let build = |doc| opt("Build it with your coding agent", NextAct::Handoff(doc));
+            let build = |doc| {
+                opt(
+                    "Save and build it with your coding agent",
+                    NextAct::Handoff(doc),
+                )
+            };
             return if self.v2.is_some() {
                 let mut v = vec![build(Doc::V2), opt("Read v2", NextAct::Read(Doc::V2))];
                 if self.findings.is_some() {
                     v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
                 }
-                v.push(opt("New plan", NextAct::NewPlan));
+                v.push(opt("Exit (the plans are saved)", NextAct::Quit));
                 v
             } else {
                 let mut v = vec![build(Doc::Ultimate)];
@@ -1837,6 +2091,27 @@ impl App {
                 v.push(opt("New plan", NextAct::NewPlan));
                 v
             };
+        }
+        if let Some(MemberView {
+            state: State::Running { .. } | State::Repairing,
+            via: Some(model),
+            member,
+            ..
+        }) = self.members.get(self.tab)
+        {
+            return vec![
+                opt(
+                    &format!(
+                        "Keep going with {model} (recommended) · its worst case is already in the price you approved"
+                    ),
+                    NextAct::Stay,
+                ),
+                opt(
+                    &format!("Watch another writer while {} finishes", member.nick),
+                    NextAct::WatchOther,
+                ),
+                opt("Quit", NextAct::Quit),
+            ];
         }
         let running = self.blow_busy()
             || matches!(
@@ -1854,15 +2129,15 @@ impl App {
         if matches!(self.combine, CombineState::Done { .. }) {
             return vec![
                 opt(
-                    "Build it with your coding agent",
-                    NextAct::Handoff(Doc::Ultimate),
-                ),
-                opt(
                     &format!("{blow_glyph} Blow it up (price shown first)"),
                     NextAct::Blow,
                 ),
+                opt(
+                    "Save and build it with your coding agent",
+                    NextAct::Handoff(Doc::Ultimate),
+                ),
                 opt("Read the Ultimate", NextAct::Read(Doc::Ultimate)),
-                opt("New plan", NextAct::NewPlan),
+                opt("Exit (the plan is saved)", NextAct::Quit),
             ];
         }
         if matches!(self.combine, CombineState::Failed { .. }) {
@@ -1924,7 +2199,8 @@ impl App {
             },
             NextAct::Combine | NextAct::RetryCombine => self.send(Cmd::PrepareCombine),
             NextAct::Blow => self.send(Cmd::PrepareBlow),
-            NextAct::Handoff(doc) => self.open_handoff(doc),
+            NextAct::Handoff(doc) => self.open_finale(doc),
+            NextAct::Stay => {}
             NextAct::Read(doc) => self.open_reader(doc),
             NextAct::NewPlan => {
                 if !self.busy() {
@@ -2016,11 +2292,8 @@ impl App {
         let max = reader.rows.saturating_sub(reader.height.max(1));
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => {
-                self.screen = Screen::Results;
                 self.reader = None;
-                if let Some(doc) = self.handoff_next.take() {
-                    self.open_handoff(doc);
-                }
+                self.screen = self.back_screen();
             }
             KeyCode::Char('a') if matches!(reader.doc, Doc::Ultimate | Doc::V2) => {
                 let doc = reader.doc;
@@ -2054,6 +2327,8 @@ impl App {
             Screen::Results => self.draw_results(area, buf),
             Screen::Reader => self.draw_reader(area, buf),
             Screen::Handoff => self.draw_handoff(area, buf),
+            Screen::Decide => self.draw_decide(area, buf),
+            Screen::Finale => self.draw_finale(area, buf),
         }
         self.draw_milestone_fx(area, buf);
         self.draw_battle_fx(area, buf);
@@ -2144,6 +2419,7 @@ impl App {
             start::draw_picker(&theme, &self.picker, body, buf, y);
         } else {
             start::draw_menu(&theme, &self.menu, body, buf, y);
+            self.draw_yolo_line(body, buf, "Shift+Y");
         }
     }
 
@@ -2155,7 +2431,7 @@ impl App {
             buf,
             "Squad",
             &[
-                ("Enter", "Send idea"),
+                ("Enter", "Get the price"),
                 ("Shift+Enter", "New line"),
                 ("Esc", "Back to menu"),
             ],
@@ -2216,6 +2492,7 @@ impl App {
             cell.modifier.insert(Modifier::REVERSED);
         }
         self.chrome().breath(buf, input, self.clock, &[]);
+        self.draw_yolo_line(body, buf, "Tab");
         if let Some(notice) = &self.notice {
             let ny = input.bottom() + 1;
             if ny < body.bottom() {
@@ -2339,6 +2616,15 @@ impl App {
             Span::styled(money_or_free(total), theme.chrome()),
         ]));
         lines.push(Line::raw(""));
+        lines.push(Line::styled(
+            match kind {
+                Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
+                Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Save, Blow it up or Exit.",
+                Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
+                Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
+            },
+            theme.quiet_chrome(),
+        ));
         lines.push(Line::from(vec![
             Span::styled("> [Enter] ", theme.chrome()),
             Span::raw(match (kind, total == 0) {
@@ -2420,16 +2706,24 @@ impl App {
         let agent = self.blow_unlocked();
         let details = self.pane_has_details();
         let paused = !self.pane_follow();
+        let range = match self.next_options().len() {
+            0 | 1 => "1",
+            2 => "1-2",
+            3 => "1-3",
+            4 => "1-4",
+            5 => "1-5",
+            _ => "1-6",
+        };
         let mut full = vec![
             ("Tab/←/→", "Choose model"),
             ("Enter", "Open PRD"),
-            ("1-9", "Next step"),
+            (range, "Next step"),
             ("↑/↓ PgUp/PgDn Home", "Scroll"),
         ];
         let mut short = vec![
             ("Tab", "Model"),
             ("Enter", "Open"),
-            ("1-9", "Next"),
+            (range, "Next"),
             ("↑/↓", "Scroll"),
         ];
         if paused {
@@ -2461,7 +2755,7 @@ impl App {
                 return set;
             }
         }
-        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "1-9" | "q"));
+        short.retain(|(k, _)| matches!(*k, "Tab" | "Enter" | "q") || k.starts_with('1'));
         short
     }
 
@@ -2643,7 +2937,16 @@ impl App {
             usize::from(area.width)
         };
         let footer = self.footer_pairs(inner_w);
-        let title = format!("Squad · {}", short(&self.submitted, 48));
+        let yolo = if self.yolo_run {
+            if self.look.no_color {
+                "YOLO · "
+            } else {
+                "🎲 YOLO · "
+            }
+        } else {
+            ""
+        };
+        let title = format!("Squad · {yolo}{}", short(&self.submitted, 48));
         let body = frame(&theme, area, buf, &title, &footer);
         if body.height < 3 {
             return;
@@ -3380,10 +3683,10 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::raw("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten."));
                 lines.push(Line::raw(""));
-                lines.push(Line::from(vec![
-                    Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw("Price it and blow it up (recommended)"),
-                ]));
+                lines.push(Line::styled(
+                    "Pick it from the Next list below; the price is shown first.",
+                    theme.quiet_chrome(),
+                ));
             }
             BlowState::Done { .. } => {
                 if let Some(v2) = &self.v2
@@ -3399,11 +3702,7 @@ impl App {
                 lines.push(Line::raw(""));
                 lines.push(Line::from(vec![
                     Span::styled("> [Enter] ", theme.chrome()),
-                    Span::raw(if self.v2.is_some() {
-                        "Read v2 (recommended)"
-                    } else {
-                        "Read the findings (recommended)"
-                    }),
+                    Span::raw("Save and build it with your coding agent (recommended)"),
                 ]));
                 lines.push(Line::raw(
                     "  [f] the findings   [v] v2   [u] the original Ultimate PRD (v1)",
@@ -3412,6 +3711,588 @@ impl App {
             _ => {}
         }
         lines
+    }
+
+    // ---- finale ----
+
+    /// Where Esc goes from the reader and the hand-off panel.
+    fn back_screen(&self) -> Screen {
+        if self.finale {
+            Screen::Finale
+        } else if self.decide.is_some() {
+            Screen::Decide
+        } else {
+            Screen::Results
+        }
+    }
+
+    fn open_finale(&mut self, doc: Doc) {
+        self.open_handoff(doc);
+        if self.handoff.is_none() {
+            return;
+        }
+        let ran = self.clock.saturating_sub(self.run_started).as_secs();
+        self.finale_minutes = (ran + 30) / 60;
+        self.finale = true;
+        self.finale_sel = 0;
+        self.finale_since = self.clock;
+        self.finale_skipped = false;
+        self.finale_flash = None;
+        self.yolo_total = self.yolo_total.or(Some(self.spent()));
+        self.screen = Screen::Finale;
+    }
+
+    fn finale_doc(&self) -> Doc {
+        self.handoff.as_ref().map_or(Doc::Ultimate, |h| h.doc)
+    }
+
+    fn finale_act(&mut self, i: usize) {
+        let doc = self.finale_doc();
+        match i {
+            0..=2 => {
+                let now = self.clock;
+                let ok = if self.look.no_color { "" } else { "✅ " };
+                if let Some(h) = &mut self.handoff {
+                    h.status = Some(match i {
+                        0 => handoff::copy_now(&h.prompt).map(|m| {
+                            if m.starts_with("Copied") {
+                                format!("{ok}Copied! Now paste it into your coding agent (step 3).")
+                            } else {
+                                m
+                            }
+                        }),
+                        1 => {
+                            let suffix = if h.doc == Doc::V2 { "-v2" } else { "" };
+                            handoff::save(&h.plan, &h.slug, suffix, &h.prompt)
+                                .map(|p| format!("Saved {}", p.display()))
+                                .map_err(|e| format!("Could not save the prompt: {e}"))
+                        }
+                        _ => {
+                            let dir = h.plan.parent().map(PathBuf::from).unwrap_or_default();
+                            handoff::open_folder(&dir)
+                        }
+                    });
+                }
+                if i == 0 {
+                    self.finale_flash = Some(now);
+                }
+            }
+            3 => self.open_reader(doc),
+            4 => {
+                if !self.busy() {
+                    self.finale = false;
+                    self.decide = None;
+                    self.handoff = None;
+                    self.reset_members();
+                    self.idea.clear();
+                    self.cursor = 0;
+                    self.screen = Screen::Idea;
+                }
+            }
+            _ => self.quit = true,
+        }
+    }
+
+    fn reduced_motion(&self) -> bool {
+        self.look.level == FxLevel::Off || self.look.no_color
+    }
+
+    /// Milliseconds into the staged reveal; the whole screen once it is over, skipped or reduced.
+    fn finale_ms(&self) -> u128 {
+        if self.reduced_motion() || self.finale_skipped {
+            return u128::MAX / 2;
+        }
+        self.clock.saturating_sub(self.finale_since).as_millis()
+    }
+
+    fn finale_done(&self) -> bool {
+        self.finale_ms() >= FINALE_MS
+    }
+
+    fn key_finale(&mut self, key: KeyEvent) {
+        if !self.finale_done() {
+            // Any key skips the reveal straight to the full screen.
+            self.finale_skipped = true;
+            return;
+        }
+        match key.code {
+            KeyCode::Esc => {
+                self.finale = false;
+                self.screen = if self.decide.is_some() {
+                    Screen::Decide
+                } else {
+                    Screen::Results
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') => self.finale_sel = (self.finale_sel + 5) % 6,
+            KeyCode::Down | KeyCode::Tab | KeyCode::Char('j') => {
+                self.finale_sel = (self.finale_sel + 1) % 6
+            }
+            KeyCode::Enter => self.finale_act(self.finale_sel),
+            KeyCode::Char(d @ '1'..='6') => self.finale_act(usize::from(d as u8 - b'1')),
+            KeyCode::Char(c) => match c.to_ascii_lowercase() {
+                'c' => self.finale_act(0),
+                's' => self.finale_act(1),
+                'o' => self.finale_act(2),
+                'r' => self.finale_act(3),
+                'n' => self.finale_act(4),
+                'e' | 'q' => self.finale_act(5),
+                'p' => {
+                    // The full prompt, to read before pasting.
+                    self.screen = Screen::Handoff;
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    fn draw_finale(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let doc = self.finale_doc();
+        let plain_look = self.look.no_color;
+        let glyph = |g: &str| {
+            if plain_look {
+                String::new()
+            } else {
+                format!("{g} ")
+            }
+        };
+        let footer: &[(&str, &str)] = &[
+            ("c", "Copy prompt"),
+            ("↑/↓", "Choose"),
+            ("Enter", "Go"),
+            ("Esc", "Results"),
+        ];
+        let body = frame(&theme, area, buf, "Squad · Your plan is ready", footer);
+        if body.height < 5 {
+            return;
+        }
+        let ms = self.finale_ms();
+        let reduced = self.reduced_motion();
+        let width = usize::from(body.width);
+        let roomy = body.height >= 34;
+        let compact = body.height >= 16;
+        // The reveal: lead line, headline, count-up, steps, options.
+        let ease = {
+            let t = (ms.saturating_sub(900) as f64 / 1000.0).clamp(0.0, 1.0);
+            1.0 - (1.0 - t) * (1.0 - t)
+        };
+        let count = |v: usize| (v as f64 * ease).round() as usize;
+        let steps_shown = if ms < 1900 {
+            0
+        } else {
+            (((ms - 1900) / 150) + 1).min(4) as usize
+        };
+        let show_options = ms >= 2500;
+        let typed = |text: &str, from: u128, to: u128| -> String {
+            let n = text.chars().count();
+            let k = if ms >= to {
+                n
+            } else if ms <= from {
+                0
+            } else {
+                n * (ms - from) as usize / (to - from) as usize
+            };
+            text.chars().take(k).collect()
+        };
+        let writers = self
+            .members
+            .iter()
+            .filter(|m| matches!(m.state, State::Done { .. }))
+            .count();
+        let plan = display_path(&self.decide_path(doc));
+        let findings = self
+            .findings
+            .as_ref()
+            .and_then(|f| f.path.as_ref())
+            .map(|p| display_path(&handoff::absolute(p)));
+        let status = self.handoff.as_ref().and_then(|h| h.status.clone());
+        let lead_text = if doc == Doc::V2 {
+            format!(
+                "{}The battle is over. The Squad Leader has ruled. {}Your plan is forged.",
+                glyph("⚔️"),
+                glyph("🏆")
+            )
+        } else {
+            format!(
+                "{}The Squad Leader has spoken: your Ultimate PRD is ready.",
+                glyph("★")
+            )
+        };
+        let mut lines: Vec<Line<'static>> = Vec::new();
+        let blank = |lines: &mut Vec<Line<'static>>, on: bool| {
+            if on {
+                lines.push(Line::raw(""));
+            }
+        };
+        lines.push(Line::styled(
+            plain::ellipsize(&typed(&lead_text, 0, 600), width),
+            theme.quiet_chrome(),
+        ));
+        lines.push(Line::styled(
+            typed(&format!("{}Your plan is ready", glyph("🎉")), 600, 900),
+            theme.success(),
+        ));
+        blank(&mut lines, roomy);
+        if ms >= 900 {
+            let minutes = count(self.finale_minutes as usize);
+            let ran = if self.finale_minutes == 0 {
+                "under a minute".to_owned()
+            } else {
+                format!("about {minutes} min")
+            };
+            let cost = fmt_usd((self.spent() as f64 * ease) as Micros);
+            let mut facts = vec![
+                format!("{} writers drafted plans.", count(writers)),
+                "The Squad Leader combined them into one Ultimate PRD.".to_owned(),
+            ];
+            match (self.rule_stats, doc) {
+                (Some(st), Doc::V2) => {
+                    let patched = if st.patched > 0 {
+                        format!(", and patched {} sections", count(st.patched))
+                    } else {
+                        ", and wrote the result as v2".to_owned()
+                    };
+                    facts.push(format!(
+                        "Blow it up found {} issues, accepted {}{patched}.",
+                        count(st.found),
+                        count(st.accepted)
+                    ));
+                }
+                (_, Doc::V2) => facts.push("Blow it up reviewed the plan and wrote v2.".to_owned()),
+                _ => {}
+            }
+            facts.push(format!("The run took {ran} and cost {cost}."));
+            if compact {
+                for f in &facts {
+                    lines.push(Line::raw(plain::ellipsize(f, width)));
+                }
+            } else if let Some(last) = facts.last() {
+                lines.push(Line::raw(plain::ellipsize(last, width)));
+            }
+            blank(&mut lines, roomy);
+            let lead = if doc == Doc::V2 {
+                "Final plan (v2): "
+            } else {
+                "Final plan: "
+            };
+            lines.push(Line::from(vec![
+                Span::styled(lead, theme.quiet_chrome()),
+                Span::styled(
+                    plain::ellipsize_middle(&plan, width.saturating_sub(lead.len()).max(8)),
+                    theme.accent(),
+                ),
+            ]));
+            if let Some(f) = findings.filter(|_| compact) {
+                let lead = "Findings:   ";
+                lines.push(Line::from(vec![
+                    Span::styled(lead, theme.quiet_chrome()),
+                    Span::styled(
+                        plain::ellipsize_middle(&f, width.saturating_sub(lead.len()).max(8)),
+                        theme.accent(),
+                    ),
+                ]));
+            }
+        }
+        if steps_shown > 0 {
+            blank(&mut lines, roomy);
+            lines.push(Line::styled("What to do now", theme.chrome()));
+            if roomy {
+                for step in [
+                    "1. Press c to copy the build prompt (recommended).",
+                    "2. Open your coding agent (Claude Code, Codex, Cursor...) in a new empty folder.",
+                    "3. Paste the prompt and press Enter; it reads the plan and starts building.",
+                    "4. Come back here any time: Open a saved plan, then this run.",
+                ]
+                .iter()
+                .take(steps_shown)
+                {
+                    lines.push(Line::raw(plain::ellipsize(&format!("  {step}"), width)));
+                }
+            } else if compact {
+                lines.push(Line::raw(plain::ellipsize(
+                    "  1. Press c to copy the prompt.  2. Open your coding agent in a new empty folder.",
+                    width,
+                )));
+                if steps_shown >= 3 {
+                    lines.push(Line::raw(plain::ellipsize(
+                        "  3. Paste and press Enter.  4. Come back via Open a saved plan.",
+                        width,
+                    )));
+                }
+            }
+        }
+        if show_options {
+            blank(&mut lines, roomy);
+            let options = [
+                ("c", format!("{}Copy build prompt", glyph("📋"))),
+                ("s", format!("{}Save prompt to file", glyph("💾"))),
+                ("o", format!("{}Open folder", glyph("📂"))),
+                ("r", format!("{}Read the final plan", glyph("📖"))),
+                ("n", format!("{}Start fresh", glyph("🔄"))),
+                ("e", format!("{}Exit", glyph("🚪"))),
+            ];
+            let phase = (self.clock.as_millis() / 450) % 2 == 1;
+            let flashing = self
+                .finale_flash
+                .is_some_and(|t| self.clock.saturating_sub(t) < Duration::from_millis(400));
+            for (i, (k, name)) in options.iter().enumerate() {
+                let tail = if i == 0 { " (recommended)" } else { "" };
+                let mark = if i == self.finale_sel { "▸" } else { " " };
+                let text = plain::ellipsize(&format!("{mark} {k}  {name}{tail}"), width);
+                let pad = width.saturating_sub(text::display_width(&text));
+                let selected = i == self.finale_sel;
+                let mut style = if selected {
+                    theme.selected()
+                } else if i == 0 && !reduced {
+                    theme.chrome()
+                } else {
+                    theme.body()
+                };
+                if i == 0 && !reduced {
+                    // The star of the screen breathes gently.
+                    if phase {
+                        style = style.remove_modifier(Modifier::BOLD);
+                    }
+                    if flashing {
+                        style = theme.success().add_modifier(Modifier::REVERSED);
+                    }
+                }
+                lines.push(Line::styled(format!("{text}{}", " ".repeat(pad)), style));
+            }
+            match status {
+                Some(Ok(m)) => {
+                    lines.push(Line::styled(plain::ellipsize(&m, width), theme.success()))
+                }
+                Some(Err(m)) => {
+                    lines.push(Line::styled(plain::ellipsize(&m, width), theme.error()))
+                }
+                None => {}
+            }
+        }
+        Paragraph::new(lines).render(body, buf);
+    }
+
+    // ---- decision panel ----
+
+    fn open_decide(&mut self, doc: Doc) {
+        // Blow it up is the recommended step after the Ultimate; Save after v2.
+        let sel = usize::from(doc == Doc::Ultimate);
+        self.reader = None;
+        self.decide = Some(Decide { doc, sel });
+        self.screen = Screen::Decide;
+    }
+
+    /// The three main choices, in order, with the index of the recommended one.
+    fn decide_items(doc: Doc) -> ([DecideAct; 3], usize) {
+        if doc == Doc::V2 {
+            ([DecideAct::Save, DecideAct::Read, DecideAct::Exit], 0)
+        } else {
+            ([DecideAct::Save, DecideAct::Blow, DecideAct::Exit], 1)
+        }
+    }
+
+    fn decide_path(&self, doc: Doc) -> PathBuf {
+        let path = match doc {
+            Doc::V2 => self.v2.as_ref().and_then(|s| s.path.clone()),
+            _ => match &self.combine {
+                CombineState::Done { path, .. } => Some(path.clone()),
+                _ => None,
+            },
+        };
+        handoff::absolute(&path.unwrap_or_default())
+    }
+
+    fn run_decide(&mut self, doc: Doc, act: DecideAct) {
+        match act {
+            DecideAct::Save => self.open_finale(doc),
+            DecideAct::Blow => {
+                self.decide = None;
+                self.screen = Screen::Results;
+                self.run_next(NextAct::Blow);
+            }
+            DecideAct::Read => self.open_reader(doc),
+            DecideAct::Exit => self.quit = true,
+        }
+    }
+
+    fn key_decide(&mut self, key: KeyEvent) {
+        let Some((doc, sel)) = self.decide.as_ref().map(|d| (d.doc, d.sel)) else {
+            self.screen = Screen::Results;
+            return;
+        };
+        let (items, _) = Self::decide_items(doc);
+        let go = |app: &mut Self, i: usize| app.run_decide(doc, items[i]);
+        match key.code {
+            KeyCode::Esc => {
+                self.decide = None;
+                self.screen = Screen::Results;
+            }
+            KeyCode::Up | KeyCode::Left | KeyCode::Char('k') => {
+                if let Some(d) = &mut self.decide {
+                    d.sel = (sel + 2) % 3;
+                }
+            }
+            KeyCode::Down | KeyCode::Right | KeyCode::Tab | KeyCode::Char('j') => {
+                if let Some(d) = &mut self.decide {
+                    d.sel = (sel + 1) % 3;
+                }
+            }
+            KeyCode::Enter => go(self, sel),
+            KeyCode::Char(d @ '1'..='3') => go(self, usize::from(d as u8 - b'1')),
+            KeyCode::Char(c) => match c.to_ascii_lowercase() {
+                's' => go(self, 0),
+                'b' if doc == Doc::Ultimate => go(self, 1),
+                'e' | 'q' => go(self, 2),
+                'r' => self.run_decide(doc, DecideAct::Read),
+                'a' => self.open_handoff(doc),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    fn draw_decide(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let Some((doc, sel)) = self.decide.as_ref().map(|d| (d.doc, d.sel)) else {
+            return;
+        };
+        let (items, rec) = Self::decide_items(doc);
+        let plain_look = self.look.no_color;
+        let v2 = doc == Doc::V2;
+        let what = if v2 { "v2" } else { "The Ultimate PRD" };
+        let path = display_path(&self.decide_path(doc));
+        let footer: &[(&str, &str)] = if v2 {
+            &[
+                ("↑/↓", "Choose"),
+                ("Enter", "Go"),
+                ("1-3", "Pick"),
+                ("r", "Read v2"),
+                ("Esc", "Results"),
+            ]
+        } else {
+            &[
+                ("↑/↓", "Choose"),
+                ("Enter", "Go"),
+                ("1-3", "Pick"),
+                ("r", "Read"),
+                ("Esc", "Results"),
+            ]
+        };
+        let body = frame(&theme, area, buf, "Squad · What next?", footer);
+        if body.height < 5 {
+            return;
+        }
+        let width = usize::from(body.width);
+        let roomy = body.height >= 15;
+        let mut y = body.y;
+        let put = |line: Line<'static>, y: &mut u16, buf: &mut Buffer| {
+            if *y < body.bottom() {
+                Paragraph::new(line).render(Rect::new(body.x, *y, body.width, 1), buf);
+            }
+            *y += 1;
+        };
+        let done = if v2 {
+            format!(
+                "{}The Squad Leader has ruled: v2 is ready and saved.",
+                if plain_look { "" } else { "★ " }
+            )
+        } else {
+            format!(
+                "{}The Squad Leader has spoken: your Ultimate PRD is ready.",
+                if plain_look { "" } else { "★ " }
+            )
+        };
+        let _ = what;
+        put(
+            Line::styled(plain::ellipsize(&done, width), theme.success()),
+            &mut y,
+            buf,
+        );
+        let lead = "Saved at ";
+        put(
+            Line::from(vec![
+                Span::styled(lead, theme.quiet_chrome()),
+                Span::styled(
+                    plain::ellipsize_middle(&path, width.saturating_sub(lead.len()).max(8)),
+                    theme.accent(),
+                ),
+            ]),
+            &mut y,
+            buf,
+        );
+        if roomy {
+            y += 1;
+        }
+        put(
+            Line::styled("What do you want to do next?", theme.chrome()),
+            &mut y,
+            buf,
+        );
+        let glyph = |g: &str| {
+            if plain_look {
+                String::new()
+            } else {
+                format!("{g} ")
+            }
+        };
+        for (i, act) in items.iter().enumerate() {
+            let (name, hint) = match act {
+                DecideAct::Save => (
+                    format!("{}Save", glyph("💾")),
+                    "Shows where the plan is saved and opens the coding-agent hand-off.",
+                ),
+                DecideAct::Blow => (
+                    format!("{}Blow it up", glyph("💥")),
+                    "Attack the plan to find its defects, then write v2. Price shown first.",
+                ),
+                DecideAct::Read => (
+                    format!("{}Read v2 and the findings", glyph("📖")),
+                    "Open v2; Tab walks the findings and the original.",
+                ),
+                DecideAct::Exit => (
+                    format!("{}Exit", glyph("🚪")),
+                    "Quit now. Your plan is already saved, nothing is lost.",
+                ),
+            };
+            let tail = if i == rec { " (recommended)" } else { "" };
+            let mark = if i == sel { "▸" } else { " " };
+            let head = format!("{mark} {}  {name}{tail}", i + 1);
+            let style = if i == sel {
+                theme.selected()
+            } else {
+                theme.body()
+            };
+            let text = plain::ellipsize(&head, width);
+            let pad = width.saturating_sub(text::display_width(&text));
+            put(
+                Line::styled(format!("{text}{}", " ".repeat(pad)), style),
+                &mut y,
+                buf,
+            );
+            if body.height >= 12 {
+                put(
+                    Line::styled(
+                        plain::ellipsize(&format!("      {hint}"), width),
+                        theme.quiet_chrome(),
+                    ),
+                    &mut y,
+                    buf,
+                );
+            }
+        }
+        if roomy {
+            y += 1;
+        }
+        if !v2 {
+            let read = format!("r  {}Read the Ultimate PRD first", glyph("📖"));
+            put(
+                Line::styled(plain::ellipsize(&read, width), theme.accent()),
+                &mut y,
+                buf,
+            );
+        }
     }
 
     // ---- hand-off panel ----
@@ -3456,7 +4337,7 @@ impl App {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => {
                 self.handoff = None;
-                self.screen = Screen::Results;
+                self.screen = self.back_screen();
             }
             KeyCode::Char('c') | KeyCode::Enter => h.status = Some(handoff::copy_now(&h.prompt)),
             KeyCode::Char('s') => {
@@ -3482,6 +4363,7 @@ impl App {
 
     fn draw_handoff(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
+        let total = self.yolo_total;
         let Some(h) = &mut self.handoff else {
             return;
         };
@@ -3546,12 +4428,18 @@ impl App {
             Constraint::Length(opt_h),
         ])
         .areas(body);
-        Paragraph::new(Line::styled(
-            format!("Your plan is saved: {}", display_path(&h.plan)),
+        let saved_line = format!("Your plan is saved: {}", display_path(&h.plan));
+        let mut intro_lines = vec![Line::styled(
+            plain::ellipsize_middle(&saved_line, usize::from(intro.width).max(12)),
             theme.chrome(),
-        ))
-        .wrap(Wrap { trim: false })
-        .render(intro, buf);
+        )];
+        if let Some(total) = total {
+            intro_lines.push(Line::styled(
+                format!("YOLO run done. Total spent this run {}", fmt_usd(total)),
+                theme.success(),
+            ));
+        }
+        Paragraph::new(intro_lines).render(intro, buf);
         let block = theme.panel("Prompt, ready to paste");
         let inner = block.inner(prompt_area);
         block.render(prompt_area, buf);

@@ -53,6 +53,13 @@ pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
     let ledger: SharedLedger = Arc::new(Mutex::new(Ledger::open(&config.data_dir)));
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let members = config.members.clone();
+    let env = crate::config::process_env();
+    let yolo_on = crate::config::yolo_setting(config.env_file.as_deref(), &env);
+    let yolo_file = config
+        .env_file
+        .clone()
+        .or_else(|| crate::config::default_env_file(&env));
+    let yolo_cap = config.daily_max_usd;
     // Read the folder before the terminal changes, so a mistake is a plain message.
     let saved = match &open {
         Some(open) => {
@@ -66,6 +73,7 @@ pub async fn run(config: Config, open: Option<Open>) -> Result<u8, String> {
     let look = Look::detect();
     let mut app = App::new(look, members, cmd_tx.clone());
     app.set_base(cwd_for_menu);
+    app.set_yolo(yolo_on, yolo_file, yolo_cap);
     if let Some(run) = &saved {
         let _ = cmd_tx.send(engine::Cmd::Restore(Box::new(engine::Restore {
             idea: run.idea.clone(),

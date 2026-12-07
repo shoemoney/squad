@@ -258,6 +258,12 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
         cost: Cost::default(),
         path: "/tmp/u.prd.md".into(),
     })));
+    assert_eq!(app.screen, Screen::Decide);
+    assert!(
+        screen(&mut app, 100, 30)
+            .contains("The Squad Leader has spoken: your Ultimate PRD is ready")
+    );
+    app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 100, 30).contains("The final word"));
 }
@@ -284,8 +290,8 @@ fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
         cost: Cost::default(),
         path: "/tmp/u.prd.md".into(),
     })));
-    assert_eq!(app.screen, Screen::Reader);
-    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Char('a')));
     assert_eq!(app.screen, Screen::Handoff);
     for (w, h) in [(80, 24), (160, 45)] {
         let text = screen(&mut app, w, h);
@@ -304,6 +310,8 @@ fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
             );
         }
     }
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Results);
     // Reachable later from the Combine tab.
@@ -1099,6 +1107,8 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
             path: Some("/tmp/x/a-game-blow-it-up.md".into()),
         },
     })));
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
     let text = screen(&mut app, 130, 30);
     assert!(
@@ -1115,8 +1125,8 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
         "{text}"
     );
     app.update(key(KeyCode::Esc));
-    // The first Esc after v2 landed continues to the agent hand-off panel; Esc again is back.
-    assert_eq!(app.screen, Screen::Handoff);
+    // Esc from the reader returns to the decision panel; Esc again is the results view.
+    assert_eq!(app.screen, Screen::Decide);
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Results);
     // The three are reachable from the results screen by key.
@@ -1164,6 +1174,12 @@ fn an_earlier_round_in_the_folder_is_loaded_with_its_v2_and_findings() {
     let (mut app, _rx) = app();
     app.load(&run_on_disk(true, true));
     app.update(key(KeyCode::Enter));
+    assert_eq!(
+        app.screen,
+        Screen::Finale,
+        "Enter takes the recommended Save"
+    );
+    app.update(key(KeyCode::Char('r')));
     assert_eq!(app.screen, Screen::Reader);
     assert!(screen(&mut app, 130, 30).contains("ULTIMATE-V2"));
 }
@@ -1528,10 +1544,11 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         app.tab = 0;
         let text = next_text(&mut app, w, h);
         for o in [
-            "Build it with your coding agent (recommended)",
             "Blow it up",
+            "(recommended)",
+            "Save and build it with your coding agent",
             "Read the Ultimate",
-            "New plan",
+            "Exit (the plan is saved)",
         ] {
             assert!(text.contains(o), "{o}: {text}");
         }
@@ -1556,10 +1573,10 @@ fn the_next_list_follows_the_state_at_both_sizes() {
         app.tab = 0;
         let text = next_text(&mut app, w, h);
         for o in [
-            "Build it with your coding agent (recommended)",
+            "Save and build it with your coding agent (recommended)",
             "Read v2",
             "Read findings",
-            "New plan",
+            "Exit (the plans are saved)",
         ] {
             assert!(text.contains(o), "{o}: {text}");
         }
@@ -1641,4 +1658,550 @@ fn opened_from_disk_is_a_plain_notice_not_an_error() {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
     }
+}
+
+// ---- decision panel after the Ultimate PRD and v2 ----
+
+fn rule_done() -> Msg {
+    Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: "| A-D1 | ACCEPT |".into(),
+        v2: Some((
+            "# ULTIMATE-V2\n\nthe rewrite".into(),
+            "/tmp/x/a-game-ultimate-v2.prd.md".into(),
+        )),
+        kept_v1: None,
+        warning: None,
+        cost: Cost {
+            micros: 9000,
+            unknown: false,
+        },
+        findings: Findings {
+            text: "# FINDINGS-FILE\n\ndefects".into(),
+            path: Some("/tmp/x/a-game-blow-it-up.md".into()),
+        },
+    }))
+}
+fn combine_done() -> Msg {
+    Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: "# Ultimate\n\nThe final word".into(),
+        warning: None,
+        cost: Cost::default(),
+        path: "/tmp/u.prd.md".into(),
+    }))
+}
+/// Writers done and the Combine tab waited on, then the Ultimate lands.
+fn to_decide(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
+    to_results(app, rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(combine_done());
+    assert_eq!(app.screen, Screen::Decide);
+}
+fn recommended_row(text: &str) -> String {
+    let rows: Vec<&str> = text
+        .lines()
+        .filter(|r| r.contains("(recommended)"))
+        .collect();
+    assert_eq!(rows.len(), 1, "exactly one recommended row: {text}");
+    rows[0].to_owned()
+}
+
+#[test]
+fn the_ultimate_lands_on_save_blow_it_up_exit_with_blow_it_up_recommended() {
+    let (mut app, mut rx) = app();
+    to_decide(&mut app, &mut rx);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        for needle in [
+            "Save",
+            "Blow it up",
+            "Exit",
+            "Read the Ultimate PRD",
+            "Saved at /tmp/u.prd.md",
+            "already saved",
+        ] {
+            assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
+        }
+        assert!(
+            recommended_row(&text).contains("Blow it up"),
+            "{w}x{h}:\n{text}"
+        );
+    }
+}
+
+#[test]
+fn decision_keys_after_the_ultimate() {
+    // Enter takes the preselected, recommended Blow it up.
+    let (mut app, mut rx) = app();
+    to_decide(&mut app, &mut rx);
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    // 1 saves: the hand-off panel opens, and Esc comes back to the decision.
+    let (mut app, mut rx) = app_decide();
+    app.update(key(KeyCode::Char('1')));
+    assert_eq!(app.screen, Screen::Finale);
+    assert!(screen(&mut app, 100, 30).contains("/tmp/u.prd.md"));
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
+    // 2 blows it up.
+    app.update(key(KeyCode::Char('2')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    // 3 exits.
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('3')));
+    assert!(app.quit);
+    // First letters.
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('s')));
+    assert_eq!(app.screen, Screen::Finale);
+    let (mut app, mut rx) = app_decide();
+    app.update(key(KeyCode::Char('b')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('e')));
+    assert!(app.quit);
+    // Arrows move the selection; Enter takes it.
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Down));
+    app.update(key(KeyCode::Enter));
+    assert!(app.quit, "Down from Blow it up lands on Exit");
+    // r reads the Ultimate and Esc returns to the decision; Esc again goes to the results.
+    let (mut app, _rx) = app_decide();
+    app.update(key(KeyCode::Char('r')));
+    assert_eq!(app.screen, Screen::Reader);
+    assert!(screen(&mut app, 100, 30).contains("The final word"));
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Results);
+}
+fn app_decide() -> (App, UnboundedReceiver<Cmd>) {
+    let (mut app, mut rx) = app();
+    to_decide(&mut app, &mut rx);
+    (app, rx)
+}
+
+#[test]
+fn v2_lands_on_save_read_exit_with_save_recommended() {
+    let (mut app, mut rx) = app_decide();
+    app.update(key(KeyCode::Char('2')));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Blow,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    assert!(matches!(app.screen, Screen::Consent(Kind::Blow)));
+    app.update(key(KeyCode::Enter));
+    app.tab = app.blow_tab();
+    app.update(rule_done());
+    assert_eq!(app.screen, Screen::Decide);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        for needle in [
+            "Save",
+            "Read v2",
+            "Exit",
+            "/tmp/x/a-game-ultimate-v2.prd.md",
+        ] {
+            assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
+        }
+        assert!(recommended_row(&text).contains("Save"), "{w}x{h}:\n{text}");
+    }
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Finale, "Enter takes Save");
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Char('2')));
+    assert_eq!(app.screen, Screen::Reader);
+    assert!(screen(&mut app, 100, 30).contains("ULTIMATE-V2"));
+    app.update(key(KeyCode::Esc));
+    app.update(key(KeyCode::Char('3')));
+    assert!(app.quit);
+}
+
+// ---- YOLO mode ----
+
+fn yolo_app(tag: &str) -> (App, UnboundedReceiver<Cmd>, std::path::PathBuf) {
+    let path = std::env::temp_dir().join(format!("squad-yolo-{tag}-{}.env", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    std::fs::write(&path, "OPENROUTER_API_KEY=sk-test\n").unwrap();
+    let (mut app, rx) = app();
+    app.set_yolo(true, Some(path.clone()), 150.0);
+    (app, rx, path)
+}
+fn no_price_screen(app: &App) {
+    assert!(
+        !matches!(app.screen, Screen::Consent(_)),
+        "YOLO shows no price screen"
+    );
+}
+fn quote_msg(kind: Kind) -> Msg {
+    Msg::Engine(Ev::Quote {
+        kind,
+        quote: quote(),
+        skipped: vec![],
+    })
+}
+/// The idea is sent and the writers are running, all by themselves.
+fn yolo_start(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
+    type_text(app, "a game about bees");
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Submit(_))));
+    app.update(quote_msg(Kind::Members));
+    no_price_screen(app);
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game".into(),
+    }));
+    assert_eq!(app.screen, Screen::Results);
+}
+
+#[test]
+fn a_full_yolo_run_rolls_through_with_no_price_screen_and_no_key() {
+    let (mut app, mut rx, path) = yolo_app("full");
+    yolo_start(&mut app, &mut rx);
+    assert!(
+        screen(&mut app, 100, 30).contains("YOLO"),
+        "header says YOLO"
+    );
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(quote_msg(Kind::Combine));
+    no_price_screen(&app);
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Running)));
+    app.update(combine_done());
+    assert_ne!(app.screen, Screen::Decide, "no decision panel in YOLO");
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
+    app.update(quote_msg(Kind::Blow));
+    no_price_screen(&app);
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
+    app.update(rule_done());
+    assert_eq!(app.screen, Screen::Finale, "ends on the finale");
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("a-game-ultimate-v2.prd.md"), "{text}");
+    assert!(
+        text.contains("Your plan is ready") && text.contains("cost"),
+        "{text}"
+    );
+    assert!(rx.try_recv().is_err(), "nothing else was sent");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn esc_pauses_yolo_and_the_normal_price_screen_returns() {
+    let (mut app, mut rx, path) = yolo_app("esc");
+    yolo_start(&mut app, &mut rx);
+    app.update(key(KeyCode::Esc));
+    assert!(screen(&mut app, 100, 30).contains("YOLO paused"));
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(rx.try_recv().is_err(), "paused: no automatic combine");
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(quote_msg(Kind::Combine));
+    assert!(matches!(app.screen, Screen::Consent(Kind::Combine)));
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn yolo_stops_when_the_combine_fails_or_too_few_writers_finish() {
+    let (mut app, mut rx, path) = yolo_app("fail");
+    yolo_start(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(quote_msg(Kind::Combine));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Failed {
+        reason: "HTTP 500".into(),
+        cost: Cost::default(),
+    })));
+    assert!(
+        rx.try_recv().is_err(),
+        "no Blow it up after a failed combine"
+    );
+    assert!(screen(&mut app, 100, 30).contains("YOLO stopped"));
+    // Fewer than two writers.
+    let (mut app, mut rx, path2) = yolo_app("few");
+    yolo_start(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("# Plan"))));
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, fail())));
+    }
+    assert!(rx.try_recv().is_err(), "nothing to combine");
+    assert!(screen(&mut app, 100, 30).contains("YOLO stopped"));
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path2);
+}
+
+#[test]
+fn the_daily_cap_still_stops_yolo_plainly() {
+    let (mut app, mut rx, path) = yolo_app("cap");
+    yolo_start(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(quote_msg(Kind::Combine));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Failed {
+        kind: Kind::Combine,
+        message: "This would pass your daily cap of $150.".into(),
+    }));
+    let text = screen(&mut app, 100, 30);
+    assert!(
+        text.contains("YOLO stopped") && text.contains("daily cap"),
+        "{text}"
+    );
+    assert!(rx.try_recv().is_err());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn the_yolo_toggle_shows_on_the_menu_and_idea_box_and_persists() {
+    let path = std::env::temp_dir().join(format!("squad-yolo-toggle-{}.env", std::process::id()));
+    std::fs::write(&path, "OPENROUTER_API_KEY=sk-test\nSQUAD_DAILY_MAX_USD=5\n").unwrap();
+    let (mut app, _rx) = menu_app();
+    app.set_yolo(false, Some(path.clone()), 150.0);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(
+            text.contains("YOLO mode: OFF · Shift+Y to toggle"),
+            "{w}x{h}:\n{text}"
+        );
+    }
+    app.update(key(KeyCode::Char('Y')));
+    assert!(app.yolo);
+    let saved = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        saved.contains("SET_YOLO=1") && saved.contains("SQUAD_DAILY_MAX_USD=5"),
+        "{saved}"
+    );
+    assert!(squad::config::yolo_setting(
+        Some(&path),
+        &Default::default()
+    ));
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(text.contains("YOLO mode: ON"), "{w}x{h}:\n{text}");
+        assert!(text.contains("daily cap $150"), "{w}x{h}:\n{text}");
+    }
+    // The idea box shows it too, and Tab toggles without typing a character.
+    app.update(key(KeyCode::Enter));
+    assert_eq!(app.screen, Screen::Idea);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        assert!(text.contains("YOLO mode: ON"), "{w}x{h}:\n{text}");
+    }
+    app.update(key(KeyCode::Tab));
+    assert!(!app.yolo);
+    assert!(
+        std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("SET_YOLO=0")
+    );
+    assert!(!squad::config::yolo_setting(
+        Some(&path),
+        &Default::default()
+    ));
+    // A capital Y still types in the idea box.
+    app.update(key(KeyCode::Char('Y')));
+    assert!(!app.yolo);
+    // The environment wins over the file.
+    let env = [("SET_YOLO".to_owned(), "1".to_owned())]
+        .into_iter()
+        .collect();
+    assert!(squad::config::yolo_setting(Some(&path), &env));
+    let _ = std::fs::remove_file(path);
+}
+
+// ---- the finale ----
+
+const SECTIONED_V1: &str = "# Ultimate\n\n## 1. Vision\nold vision\n## 2. Scope\nsame scope\n";
+const SECTIONED_V2: &str =
+    "# V2\n\n## 1. Vision\nnew vision\n## 2. Scope\nsame scope\n## 3. Risks\nnew\n";
+
+/// A run to the end of Blow it up with known numbers: 6 writers, 3 findings (2 accepted), 2 sections patched.
+fn to_finale(look: Look) -> (App, UnboundedReceiver<Cmd>) {
+    let (tx, mut rx) = unbounded_channel();
+    let members = ["gemini", "opus", "gpt", "grok", "deepseek", "kimi"]
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}-latest"),
+        })
+        .to_vec();
+    let mut app = App::new(look, members, tx);
+    app.update(key(KeyCode::Enter));
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    let _ = rx.try_recv();
+    app.update(quote_msg(Kind::Combine));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: SECTIONED_V1.into(),
+        warning: None,
+        cost: Cost::default(),
+        path: "/tmp/u.prd.md".into(),
+    })));
+    app.update(key(KeyCode::Char('2')));
+    app.update(quote_msg(Kind::Blow));
+    app.update(key(KeyCode::Enter));
+    app.set_clock(std::time::Duration::from_secs(7 * 60));
+    app.tab = app.blow_tab();
+    app.update(Msg::Engine(Ev::Rule(RuleEv::Done {
+        rulings: "| ID | Verdict | Reason |\n| A-D1 | ACCEPT | ok |\n| A-D2 | ACCEPT | ok |\n| B-D1 | REJECT | dup |\n".into(),
+        v2: Some((SECTIONED_V2.into(), "/tmp/x/a-game-ultimate-v2.prd.md".into())),
+        kept_v1: None,
+        warning: None,
+        cost: Cost::default(),
+        findings: Findings {
+            text: "# F".into(),
+            path: Some("/tmp/x/a-game-blow-it-up.md".into()),
+        },
+    })));
+    assert_eq!(app.screen, Screen::Decide);
+    app.update(key(KeyCode::Char('s')));
+    assert_eq!(app.screen, Screen::Finale);
+    (app, rx)
+}
+fn staged_look() -> Look {
+    let mut look = Look::plain();
+    look.level = squad_ui::fx::FxLevel::Full;
+    look.no_color = false;
+    look
+}
+
+#[test]
+fn the_finale_shows_real_numbers_walkthrough_and_options_at_both_sizes() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert_fits(&text, w, h);
+        for needle in [
+            "The battle is over",
+            "Your plan is ready",
+            "6 writers drafted plans",
+            "found 3 issues, accepted 2",
+            "patched 2 sections",
+            "about 7 min",
+            "/tmp/x/a-game-ultimate-v2.prd.md",
+            "What to do now",
+            "Copy build prompt (recommended)",
+            "Save prompt to file",
+            "Open folder",
+            "Read the final plan",
+            "Start fresh",
+            "Exit",
+        ] {
+            assert!(text.contains(needle), "{needle} at {w}x{h}:\n{text}");
+        }
+    }
+    let wide = screen(&mut app, 160, 45);
+    assert!(
+        wide.contains("Press c to copy the build prompt (recommended)"),
+        "{wide}"
+    );
+    assert!(wide.contains("a-game-blow-it-up.md"), "{wide}");
+}
+
+#[test]
+fn finale_keys_and_zero_approvals_after_yolo() {
+    let (mut app, mut rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('r')));
+    assert_eq!(app.screen, Screen::Reader);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Finale);
+    app.update(key(KeyCode::Char('c')));
+    let text = screen(&mut app, 100, 30);
+    assert!(text.contains("Copied") || text.contains("copy"), "{text}");
+    app.update(key(KeyCode::Char('n')));
+    assert_eq!(app.screen, Screen::Idea);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('6')));
+    assert!(app.quit);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Char('e')));
+    assert!(app.quit);
+    let (mut app, _rx) = to_finale(Look::plain());
+    app.update(key(KeyCode::Esc));
+    assert_eq!(app.screen, Screen::Decide);
+    let _ = rx.try_recv();
+}
+
+#[test]
+fn the_staged_reveal_counts_up_then_reaches_the_full_screen_and_a_key_skips_it() {
+    let (mut app, _rx) = to_finale(staged_look());
+    let t0 = std::time::Duration::from_secs(7 * 60);
+    app.set_clock(t0 + std::time::Duration::from_millis(100));
+    let early = screen(&mut app, 160, 45);
+    assert!(!early.contains("What to do now"), "{early}");
+    assert!(!early.contains("Start fresh"), "{early}");
+    // Mid count-up: not yet the final numbers.
+    app.set_clock(t0 + std::time::Duration::from_millis(1200));
+    let mid = screen(&mut app, 160, 45);
+    assert!(mid.contains("writers drafted"), "{mid}");
+    assert!(!mid.contains("found 3 issues, accepted 2"), "{mid}");
+    // The steps arrive one by one.
+    app.set_clock(t0 + std::time::Duration::from_millis(2000));
+    let steps = screen(&mut app, 160, 45);
+    assert!(steps.contains("1. Press c"), "{steps}");
+    assert!(!steps.contains("4. Come back"), "{steps}");
+    // The end of the reveal is the full screen, with the real numbers.
+    app.set_clock(t0 + std::time::Duration::from_millis(3000));
+    let end = screen(&mut app, 160, 45);
+    for needle in [
+        "found 3 issues, accepted 2",
+        "patched 2 sections",
+        "6 writers",
+        "4. Come back",
+        "Start fresh",
+    ] {
+        assert!(end.contains(needle), "{needle}:\n{end}");
+    }
+    // A key skips straight to the end.
+    let (mut app, _rx) = to_finale(staged_look());
+    app.set_clock(t0 + std::time::Duration::from_millis(50));
+    app.update(key(KeyCode::Char('x')));
+    let skipped = screen(&mut app, 160, 45);
+    assert!(
+        skipped.contains("Start fresh") && skipped.contains("found 3 issues"),
+        "{skipped}"
+    );
+    assert!(app.screen == Screen::Finale && !app.quit);
+}
+
+#[test]
+fn reduced_motion_shows_the_whole_finale_at_once() {
+    let (mut app, _rx) = to_finale(Look::plain());
+    let text = screen(&mut app, 160, 45);
+    assert!(
+        text.contains("Start fresh") && text.contains("found 3 issues, accepted 2"),
+        "{text}"
+    );
 }
