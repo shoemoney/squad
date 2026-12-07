@@ -591,6 +591,25 @@ fn is_jwt(word: &str) -> bool {
     h.starts_with("eyJ") && b64(h, 10) && p.starts_with("eyJ") && b64(p, 10) && b64(sig, 10)
 }
 
+const ASSIGNMENT_KIND: &str = "hard-coded password or secret";
+
+fn is_assignment(kind: &str) -> bool {
+    kind == ASSIGNMENT_KIND
+}
+
+/// Translation files hold words like `"password": "Passwort"`, not credentials.
+fn is_locale_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".po")
+        || lower.ends_with(".pot")
+        || lower.split('/').any(|p| {
+            matches!(
+                p,
+                "locales" | "locale" | "i18n" | "l10n" | "translations" | "lang"
+            )
+        })
+}
+
 /// Credentials in a URL, or a literal password-like assignment, on one line.
 fn line_secret(line: &str) -> Option<&'static str> {
     if let Some((_, rest)) = line.split_once("://") {
@@ -633,40 +652,40 @@ fn line_secret(line: &str) -> Option<&'static str> {
             };
             let value: String = after[1..].chars().take_while(|c| *c != quote).collect();
             if value.len() >= 8
+                && value.chars().any(|c| !c.is_ascii_alphabetic())
                 && !value.contains(char::is_whitespace)
                 && !value.contains(['$', '{', '<', '*', '%'])
             {
-                return Some("hard-coded password or secret");
+                return Some(ASSIGNMENT_KIND);
             }
         }
     }
     None
 }
 
-/// Read one file through a handle that is checked against the canonical path just verified to
-/// sit inside the repository. On Unix the open refuses a symlink in the last component, and the
-/// handle's device and inode must match the verified file, so a swap after the checks is skipped.
-fn read_pinned(full: &Path, real: &Path, limit: u64) -> Option<Vec<u8>> {
+/// Read one file through a handle checked against the lstat taken before the checks. On Unix the
+/// open refuses a symlink in the last component and never blocks on a FIFO, and the handle must
+/// be a regular file with the device and inode of that lstat, so a swap after it is skipped.
+fn read_pinned(full: &Path, meta: &std::fs::Metadata, limit: u64) -> Option<Vec<u8>> {
     use std::io::Read;
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW);
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let file = options.open(full).ok()?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         let held = file.metadata().ok()?;
-        let verified = std::fs::metadata(real).ok()?;
-        if held.dev() != verified.dev() || held.ino() != verified.ino() {
+        if !held.is_file() || held.dev() != meta.dev() || held.ino() != meta.ino() {
             return None;
         }
     }
     #[cfg(not(unix))]
-    let _ = real;
+    let _ = meta;
     let mut bytes = Vec::new();
     file.take(limit + 1).read_to_end(&mut bytes).ok()?;
     (bytes.len() as u64 <= limit).then_some(bytes)
@@ -983,8 +1002,8 @@ pub fn build_cancellable(
             skipped.push(skip("symbolic link (never followed)".to_owned()));
             continue;
         }
-        let real = match full.canonicalize() {
-            Ok(real) if real.starts_with(&canon_root) => real,
+        match full.canonicalize() {
+            Ok(real) if real.starts_with(&canon_root) => {}
             _ => {
                 skipped.push(skip("resolves outside the repository".to_owned()));
                 continue;
@@ -1010,7 +1029,7 @@ pub fn build_cancellable(
             )));
             continue;
         }
-        let Some(bytes) = read_pinned(&full, &real, limit) else {
+        let Some(bytes) = read_pinned(&full, &meta, limit) else {
             skipped.push(skip("could not be read".to_owned()));
             continue;
         };
@@ -1026,7 +1045,9 @@ pub fn build_cancellable(
             skipped.push(skip("not UTF-8 text".to_owned()));
             continue;
         };
-        if let Some(kind) = secret_in(&text) {
+        if let Some(kind) =
+            secret_in(&text).filter(|k| !(is_locale_path(&path) && is_assignment(k)))
+        {
             skipped.push(skip(format!("possible secret ({kind})")));
             continue;
         }
@@ -1797,23 +1818,56 @@ mod tests {
         write(dir.path(), "a.txt", "inside");
         write(outside.path(), "secret.txt", "outside");
         let full = dir.path().join("a.txt");
-        let real = full.canonicalize().unwrap();
+        let lstat = std::fs::symlink_metadata(&full).unwrap();
         assert_eq!(
-            read_pinned(&full, &real, 100).as_deref(),
+            read_pinned(&full, &lstat, 100).as_deref(),
             Some(&b"inside"[..])
         );
         // Swap after the checks: the path now points outside the repository.
         std::fs::remove_file(&full).unwrap();
         std::os::unix::fs::symlink(outside.path().join("secret.txt"), &full).unwrap();
-        assert_eq!(read_pinned(&full, &real, 100), None);
+        assert_eq!(read_pinned(&full, &lstat, 100), None);
         // A replaced regular file has a different inode than the verified one.
         std::fs::remove_file(&full).unwrap();
         write(dir.path(), "a.txt", "replaced");
-        let kept = dir.path().join("kept.txt");
-        std::fs::write(&kept, "other").unwrap();
-        assert_eq!(read_pinned(&full, &kept, 100), None);
+        // The file renamed over the original has another inode than the earlier lstat.
+        assert_eq!(read_pinned(&full, &lstat, 100), None);
         // Over the limit is refused.
-        assert_eq!(read_pinned(&full, &full.canonicalize().unwrap(), 3), None);
+        let fresh = std::fs::symlink_metadata(&full).unwrap();
+        assert_eq!(read_pinned(&full, &fresh, 3), None);
+        assert_eq!(
+            read_pinned(&full, &fresh, 100).as_deref(),
+            Some(&b"replaced"[..])
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fifo_swapped_in_after_the_lstat_does_not_hang_the_read() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "a.txt", "inside");
+        let full = dir.path().join("a.txt");
+        let lstat = std::fs::symlink_metadata(&full).unwrap();
+        std::fs::remove_file(&full).unwrap();
+        let made = Command::new("mkfifo").arg(&full).status().unwrap();
+        assert!(made.success());
+        assert_eq!(read_pinned(&full, &lstat, 100), None);
+    }
+
+    #[test]
+    fn locale_files_and_plain_words_are_not_password_secrets() {
+        assert_eq!(secret_in("\"password\": \"Passwort\""), None);
+        assert!(is_locale_path("src/locales/de.json"));
+        assert!(is_locale_path("app/i18n/de.json"));
+        assert!(is_locale_path("po/de.po"));
+        assert!(!is_locale_path("src/config.json"));
+        // A real secret still trips, and a locale path only excuses assignments.
+        assert_eq!(
+            secret_in("password = \"Tr0ub4dor&3xyz\""),
+            Some(ASSIGNMENT_KIND)
+        );
+        let key = format!("sk_live_{}", "a".repeat(30));
+        assert!(secret_in(&key).is_some_and(|k| !is_assignment(k)));
     }
 
     #[test]

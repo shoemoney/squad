@@ -69,10 +69,12 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
         None => None,
     };
     let cwd_for_menu = cwd.clone();
+    let env_file_flag = config.env_file.clone();
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
     let look = Look::detect();
     let mut app = App::new(look, members, cmd_tx.clone());
     app.set_base(cwd_for_menu);
+    app.set_env_file(env_file_flag);
     app.set_yolo(yolo_on, yolo_file, yolo_cap);
     if let Some(run) = &saved {
         let _ = cmd_tx.send(engine::Cmd::Restore(Box::new(engine::Restore {
