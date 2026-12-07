@@ -160,9 +160,9 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         let name = format!("{level:?}/mono={mono}");
 
         // 1. A writer lands: its chip flashes. Same state without the cue is the reference.
-        land_writer(&mut app, 0);
+        land_writer(&mut app, 2);
         let cued = at(&mut app, 1000);
-        let twin = plain_twin(|a| land_writer(a, 0), level, mono);
+        let twin = plain_twin(|a| land_writer(a, 2), level, mono);
         assert_allowed(&glyph_changes(&twin, &cued), &format!("{name} writer"));
         assert_ne!(cued, twin, "{name}: the writer cue is visible");
         assert!(app.animating(), "{name}: keeps drawing while the cue lasts");
@@ -170,7 +170,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         assert!(!app.animating() || level != FxLevel::Off);
 
         // 2. All writers done: banner in the top border.
-        for i in 1..6 {
+        for i in [0, 1, 3, 4, 5] {
             land_writer(&mut app, i);
         }
         let _ = at(&mut app, 10_000);
