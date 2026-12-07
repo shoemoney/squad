@@ -3181,11 +3181,15 @@ fn the_fallback_menu_separates_this_writer_from_the_whole_squad() {
     assert!(!text.contains("[v] v2"), "{text}");
 }
 
+fn fresh() -> (App, UnboundedReceiver<Cmd>) {
+    app()
+}
+
 #[test]
 fn r9_pricing_and_yolo_use_the_compact_line_and_decisions_keep_the_list() {
     for (w, h) in SIZES {
         // Waiting for the combine price.
-        let (mut app, mut rx) = app();
+        let (mut app, mut rx) = fresh();
         to_results(&mut app, &mut rx);
         for i in 0..6 {
             app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
@@ -3194,19 +3198,19 @@ fn r9_pricing_and_yolo_use_the_compact_line_and_decisions_keep_the_list() {
         let text = compact_text(&mut app, w, h);
         assert!(text.contains("Getting the price"), "{w}x{h}: {text}");
         // YOLO rolling on its own.
-        let (mut app, mut rx) = app();
+        let (mut app, mut rx) = fresh();
         to_results(&mut app, &mut rx);
         app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
         app.yolo_run = true;
         let text = compact_text(&mut app, w, h);
         assert!(text.contains("YOLO: rolling on its own"), "{w}x{h}: {text}");
         // A failed writer on its tab and a fallback are decisions: the list stays.
-        let (mut app, mut rx) = app();
+        let (mut app, mut rx) = fresh();
         to_results(&mut app, &mut rx);
         app.update(Msg::Engine(Ev::Member(1, fail())));
         app.tab = 1;
         next_text(&mut app, w, h);
-        let (mut app, mut rx) = app();
+        let (mut app, mut rx) = fresh();
         to_results(&mut app, &mut rx);
         prompt_events(&mut app);
         app.update(Msg::Engine(Ev::Member(
