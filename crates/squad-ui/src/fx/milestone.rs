@@ -487,6 +487,9 @@ impl Frame<'_> {
         } else {
             ((text.chars().count() as f32) * (self.t / 0.25).min(1.0)).ceil() as usize
         };
+        if shown == 0 {
+            return;
+        }
         let mut x = last + 1 - width;
         let style = self.paint(color, Modifier::BOLD);
         buf[(x, y)].set_char(' ').set_style(style);

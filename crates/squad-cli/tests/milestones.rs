@@ -164,7 +164,8 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         for i in 1..6 {
             land_writer(&mut app, i);
         }
-        let cued = at(&mut app, 10_000);
+        let _ = at(&mut app, 10_000);
+        let cued = at(&mut app, 10_000 + 400);
         assert!(
             row(&cued, 0).contains("All drafts in, ready to combine"),
             "{name}: {}",
@@ -210,7 +211,8 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             cost: Cost::default(),
             path: "/tmp/u.prd.md".into(),
         })));
-        let cued = at(&mut app, 30_000);
+        let _ = at(&mut app, 30_000);
+        let cued = at(&mut app, 30_000 + 400);
         assert!(row(&cued, 0).contains("Ultimate PRD ready"), "{name}: {}", row(&cued, 0));
         assert!(rows(&cued).iter().any(|r| r.contains("The final word")));
         let later = at(&mut app, 32_000);
@@ -229,7 +231,8 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
             skipped: vec![],
         }));
         app.update(key(KeyCode::Enter));
-        let cued = at(&mut app, 40_000);
+        let _ = at(&mut app, 40_000);
+        let cued = at(&mut app, 40_000 + 400);
         assert!(row(&cued, 0).contains("Blow it up started"), "{name}: {}", row(&cued, 0));
         let early = at(&mut app, 40_100);
         let after = at(&mut app, 42_000);
@@ -248,7 +251,8 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
                 path: None,
             },
         })));
-        let cued = at(&mut app, 50_000);
+        let _ = at(&mut app, 50_000);
+        let cued = at(&mut app, 50_000 + 400);
         assert!(row(&cued, 0).contains("v2 ready"), "{name}: {}", row(&cued, 0));
         let _ = at(&mut app, 52_000);
         assert!(!app.animating() || level != FxLevel::Off, "{name}: all cues ended");
@@ -261,7 +265,8 @@ fn reduced_motion_cue_is_static_and_mono_uses_no_colour() {
     for i in 0..6 {
         land_writer(&mut app, i);
     }
-    let a = at(&mut app, 10_000);
+    let _ = at(&mut app, 10_000);
+    let a = at(&mut app, 10_100);
     let b = at(&mut app, 10_700);
     assert_eq!(a, b, "static cue: identical frames");
     assert!(row(&a, 0).contains("All drafts in, ready to combine"));
