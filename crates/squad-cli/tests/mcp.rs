@@ -949,7 +949,14 @@ async fn roster_lists_models_prices_windows_vision_and_the_budget() {
     assert_eq!(r["dailyBudget"]["capUsd"], 150.0);
     assert_eq!(r["dailyBudget"]["remainingUsd"], 150.0);
     assert!(r["allowedPaths"].as_array().unwrap().len() == 1);
-    assert_eq!(r["notYetBuilt"][0], "squad_design_review");
+    assert!(r["notYetBuilt"].as_array().unwrap().is_empty(), "{r}");
+    assert!(
+        r["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t == "squad_design_review")
+    );
 }
 
 // ---- idempotency, receipts, cancel ----
@@ -1193,9 +1200,10 @@ impl Stdio_ {
     }
 }
 
-const TOOLS: [&str; 10] = [
+const TOOLS: [&str; 11] = [
     "squad_code_review",
     "squad_debate",
+    "squad_design_review",
     "squad_plan_feature",
     "squad_plan_idea",
     "squad_quote",
@@ -1230,6 +1238,10 @@ fn check_tools(list: &Value) {
         (
             "squad_code_review",
             vec!["repo_path", "focus", "fit", "max_usd"],
+        ),
+        (
+            "squad_design_review",
+            vec!["url", "repo_path", "blow_it_up", "fit", "max_usd"],
         ),
         (
             "squad_debate",
@@ -1888,4 +1900,247 @@ async fn the_roster_shows_todays_spend_after_midnight() {
     .unwrap();
     let roster = backend.roster().await.unwrap();
     assert_eq!(roster["dailyBudget"]["remainingUsd"], 150.0, "{roster}");
+}
+
+// ---- Design Review ----
+
+/// A browser that writes a PNG where `--screenshot=` says, so no real Chrome is needed.
+#[cfg(unix)]
+fn fake_chrome(dir: &Path) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    let path = dir.join("fake-chrome");
+    std::fs::write(
+        &path,
+        "#!/bin/bash\nfor a in \"$@\"; do case \"$a\" in --screenshot=*) f=\"${a#--screenshot=}\";; esac; done\nprintf '\\x89PNG\\r\\n\\x1a\\n' > \"$f\"; head -c 400 /dev/zero >> \"$f\"\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path.display().to_string()
+}
+
+fn design_prd(tag: &str) -> String {
+    let mut text = format!("# {tag}\n\n");
+    for (i, (name, _)) in squad::prompts_design::DESIGN_SECTIONS.iter().enumerate() {
+        text.push_str(&format!("## {}. {name}\n\n{tag} body {}. ", i + 1, i + 1));
+        text.push_str(&"word ".repeat(200));
+        text.push_str("\n\n");
+    }
+    text
+}
+
+fn design_server(server: &OfflineServer) {
+    for (nick, model) in MODELS {
+        server.behave(model, Reply::Text(design_prd(nick)), 0, Some(0.01));
+    }
+    server.answer_when(
+        None,
+        "ONE complete, extremely detailed ultimate design review",
+        Reply::Text(combined(&design_prd("Ultimate"))),
+        Some(0.05),
+    );
+    server.answer_when(
+        None,
+        "Below is a design-review PRD written for the page in the screenshots.",
+        Reply::Text("### D1. Motion claimed\n- Type: NOT IN EVIDENCE\n- Section: 3\n- Quote: \"Ultimate body 3\"\n- Evidence: no screenshot shows motion\n- Problem: stated as fact\n- Fix: move it to section 4\n".into()),
+        Some(0.01),
+    );
+    server.answer_when(
+        None,
+        "followed by the findings that independent reviewers made",
+        Reply::Text(ruling(
+            &kept_ids(),
+            "## 3. Findings\n\nPatched findings section. fresh fresh\n",
+        )),
+        Some(0.05),
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_design_quote_counts_the_screenshots_and_the_money_gates_hold() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let args = json!({"url": "localhost:3000"});
+    let plain = rig_with(&[("SQUAD_CHROME", chrome.as_str())], |_| {}).await;
+    let base = plain.quote("squad_design_review", args.clone()).await;
+    assert_eq!(base["pack"]["mode"], "design", "{base}");
+    // The same catalogue with a price per image: the worst case rises by at least the three
+    // screenshots on each of the six writers, the combine, the attackers and the ruling.
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, e| e["pricing"]["image"] = json!("0.01"));
+    let rig = rig_on(server, &[("SQUAD_CHROME", chrome.as_str())], |_| {});
+    let q = rig.quote("squad_design_review", args.clone()).await;
+    let (with, without) = (
+        q["worstCaseUsd"].as_f64().unwrap(),
+        base["worstCaseUsd"].as_f64().unwrap(),
+    );
+    assert!(with - without >= 6.0 * 3.0 * 0.01, "{with} vs {without}");
+    let writers = |v: &Value| v["stages"]["writers"]["totalUsd"].as_f64().unwrap();
+    assert!(writers(&q) - writers(&base) >= 6.0 * 3.0 * 0.01 - 1e-9);
+    let notes = q["notes"].to_string();
+    assert!(notes.contains("Screenshots: 3 images"), "{notes}");
+    assert!(notes.contains("Evidence pack"), "{notes}");
+    // Gates: no ceiling is a quote only, a low ceiling refuses, a bad address and a
+    // repo outside the allowed folders are refused before anything is priced.
+    let (value, run) = rig.start(Tool::DesignReview, args.clone()).await.unwrap();
+    assert!(run.is_none() && value["started"] == false, "{value}");
+    assert!(value["receiptId"].is_string());
+    let err = rig
+        .start(
+            Tool::DesignReview,
+            json!({"url": "localhost:3000", "max_usd": with * 0.5}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "OVER_MAX_USD", "{err:?}");
+    for bad in [
+        "file:///etc/passwd",
+        "ftp://example.com",
+        "",
+        "https://u:p@a.com",
+    ] {
+        let err = rig
+            .start(Tool::DesignReview, json!({"url": bad, "max_usd": 100}))
+            .await
+            .unwrap_err();
+        assert_eq!(err_code(&err), "INVALID_ARGUMENT", "{bad}: {err:?}");
+    }
+    let outside = tempfile::tempdir().unwrap();
+    let err = rig
+        .start(
+            Tool::DesignReview,
+            json!({"url": "localhost:3000", "repo_path": outside.path(), "max_usd": 100}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "PATH_NOT_ALLOWED", "{err:?}");
+    rig.nothing_sent();
+}
+
+#[tokio::test]
+async fn a_design_review_without_a_browser_stops_with_the_options() {
+    let rig = rig_with(&[("SQUAD_CHROME", "/no/such/chrome")], |_| {}).await;
+    let err = rig
+        .backend
+        .quote(
+            serde_json::from_value(
+                json!({"tool": "squad_design_review", "args": {"url": "https://example.com"}}),
+            )
+            .unwrap(),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "PRICING_FAILED", "{err:?}");
+    assert!(
+        err.message.contains("does not exist") && err.message.contains("(1)"),
+        "{}",
+        err.message
+    );
+    rig.nothing_sent();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_text_only_model_is_swapped_for_one_that_sees_images() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |id, e| {
+        if id.contains("grok") {
+            e["architecture"] = json!({"input_modalities": ["text"]});
+        }
+    });
+    let rig = rig_on(server, &[("SQUAD_CHROME", chrome.as_str())], |_| {});
+    let args = json!({"url": "localhost:3000"});
+    // By default the problem is reported, in plain words, with no price to approve.
+    let q = rig.quote("squad_design_review", args.clone()).await;
+    assert_eq!(q["wouldStart"], false, "{q}");
+    assert_eq!(q["blockers"][0]["code"], "FIT_PROBLEM", "{q}");
+    assert!(q["fit"].to_string().contains("grok"), "{q}");
+    // fit: swap puts a model that takes images in its place.
+    let q = rig
+        .quote(
+            "squad_design_review",
+            json!({"url": "localhost:3000", "fit": "swap"}),
+        )
+        .await;
+    assert_eq!(q["fit"]["applied"], "swap", "{q}");
+    let swaps = q["fit"]["swaps"].as_array().unwrap();
+    assert!(
+        swaps.len() == 1 && swaps[0]["from"].as_str().unwrap().contains("grok"),
+        "{q}"
+    );
+    rig.nothing_sent();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_design_review_runs_end_to_end_with_screenshots_and_the_code() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let rig = rig_with(&[("SQUAD_CHROME", chrome.as_str())], |_| {}).await;
+    design_server(&rig.server);
+    let root = repo(rig.cwd.path(), "demo", 0);
+    let (_, run) = rig
+        .start(
+            Tool::DesignReview,
+            json!({"url": "localhost:3000", "repo_path": root, "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let result = rig.finished(&run.unwrap().id).await;
+    assert_eq!(result["status"], "completed", "{result}");
+    assert_eq!(result["mode"], "design");
+    let final_path = result["finalPath"].as_str().unwrap();
+    assert!(
+        final_path.ends_with("localhost-3000-design-review/localhost-3000-design-review.prd.md"),
+        "{final_path}"
+    );
+    assert!(
+        result["finalText"]
+            .as_str()
+            .unwrap()
+            .contains("Patched findings section")
+    );
+    let folder = Path::new(result["folder"].as_str().unwrap());
+    for shot in [
+        "desktop-first-screen.png",
+        "mobile-first-screen.png",
+        "desktop-tall.png",
+    ] {
+        assert!(
+            folder.join("design-evidence").join(shot).is_file(),
+            "{shot}"
+        );
+    }
+    let pack = std::fs::read_to_string(folder.join("code-pack.md")).unwrap();
+    assert!(
+        pack.contains("=== DESIGN EVIDENCE for http://localhost:3000")
+            && pack.contains("src/lib.rs"),
+        "the evidence index and the code are both in the pack"
+    );
+    // Every writer's request carried the three screenshots as image parts, after its text.
+    let bodies = rig.server.chat_bodies();
+    let writer = bodies
+        .iter()
+        .find(|b| b["model"] == MODELS[0].1)
+        .expect("a writer request");
+    let parts = writer["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_array()
+        .expect("the user message is a list of parts");
+    assert_eq!(parts[0]["type"], "text");
+    let images: Vec<_> = parts.iter().filter(|p| p["type"] == "image_url").collect();
+    assert_eq!(images.len(), 3);
+    assert!(
+        images[0]["image_url"]["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,")
+    );
+    assert!(writer.to_string().contains("S1  desktop-first-screen.png"));
+    assert!(
+        writer.to_string().contains("Visual identity")
+            && writer.to_string().contains("Responsive and performance"),
+        "the eight criteria are in the writer prompt"
+    );
 }

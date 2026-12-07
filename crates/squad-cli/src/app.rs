@@ -7,6 +7,7 @@ use crate::{
     codeui::{self, FitAct, FitView, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
+    design,
     engine::{Cmd, CodeJob, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
     handoff,
@@ -2253,6 +2254,10 @@ impl App {
                 if idea.is_empty() {
                     return;
                 }
+                if self.mode == Mode::Design {
+                    self.submit_design(&idea);
+                    return;
+                }
                 self.notice = None;
                 self.clear_yolo_run();
                 self.yolo_run = self.yolo;
@@ -2337,6 +2342,44 @@ impl App {
             (Mode::Review, true) => Screen::Repo,
             _ => Screen::Idea,
         }
+    }
+
+    /// Design Review: the box takes the page address, and optionally the repository on line 2.
+    fn open_design(&mut self) {
+        self.mode = Mode::Design;
+        self.idea.clear();
+        self.cursor = 0;
+        self.notice = None;
+        self.use_review = false;
+        self.review_prd = None;
+        self.repo = None;
+        self.screen = Screen::Idea;
+    }
+
+    /// Check the Design Review box and ask the engine to take the screenshots and price the run.
+    fn submit_design(&mut self, text: &str) {
+        let (url, repo) = match design::parse_input(text) {
+            Ok(found) => found,
+            Err(message) => {
+                self.notice = Some(message);
+                return;
+            }
+        };
+        self.notice = None;
+        self.clear_yolo_run();
+        self.yolo_run = self.yolo;
+        self.run_started = self.clock;
+        self.rule_stats = None;
+        self.yolo_total = None;
+        self.submitted = format!("Design review of {url}");
+        self.send(Cmd::SubmitCode(CodeJob {
+            mode: Mode::Design,
+            repo: repo.unwrap_or_default(),
+            opts: codepack::PackOptions::default(),
+            feature: url,
+            context: None,
+        }));
+        self.screen = Screen::Pricing(Kind::Members);
     }
 
     /// Open the repository screen for a code mode, on the git root of where Squad runs.
@@ -2759,6 +2802,7 @@ impl App {
             }
             start::Act::Feature => self.open_repo(Mode::Feature),
             start::Act::Review => self.open_repo(Mode::Review),
+            start::Act::Design => self.open_design(),
             start::Act::QuickDebate => self.open_debate(true, None),
             start::Act::Debate => self.open_debate(false, None),
             start::Act::OpenDebate(dir) => {
@@ -3331,7 +3375,9 @@ impl App {
                     self.reset_members();
                     self.idea.clear();
                     self.cursor = 0;
-                    if self.mode.is_code() {
+                    if self.mode == Mode::Design {
+                        self.open_design();
+                    } else if self.mode.is_code() {
                         self.open_repo(self.mode);
                     } else {
                         self.screen = Screen::Idea;
@@ -3627,7 +3673,10 @@ impl App {
             .and_then(|r| r.pack())
             .map(|p| p.name.clone())
             .unwrap_or_else(|| "this repository".to_owned());
-        let question = if feature {
+        let designing = self.mode == Mode::Design;
+        let question = if designing {
+            "Which page should the squad review? Line 2 can name your repository.".to_owned()
+        } else if feature {
             format!("What should {repo_name} do that it cannot do now?")
         } else {
             QUESTION.to_owned()
@@ -3664,7 +3713,13 @@ impl App {
         let rows = text::wrap(&self.idea, inner_width.max(1));
         let shown = (rows.len() as u16).clamp(1, available.clamp(1, 8));
         let input = Rect::new(x, y, width, shown + 2);
-        let block = theme.panel_focused(if feature { "Your feature" } else { "Your idea" });
+        let block = theme.panel_focused(if designing {
+            "Page address"
+        } else if feature {
+            "Your feature"
+        } else {
+            "Your idea"
+        });
         let inner = block.inner(input);
         block.render(input, buf);
         // Keep the caret's row in view.
@@ -3694,6 +3749,12 @@ impl App {
                 };
                 Paragraph::new(Line::styled(format!("e.g. {hint}…"), style)).render(inner, buf);
             }
+        } else if self.idea.is_empty() && designing {
+            Paragraph::new(Line::styled(
+                "e.g. https://example.com or localhost:3000 (Shift+Enter, then a repo folder)",
+                theme.quiet_chrome(),
+            ))
+            .render(inner, buf);
         } else if self.idea.is_empty() {
             Paragraph::new(Line::styled(
                 "Describe it in a sentence or a page…",
@@ -3821,6 +3882,9 @@ impl App {
             .status(theme.palette.chrome())
             .thinking(self.clock);
         let what = match kind {
+            Kind::Members if self.mode == Mode::Design => {
+                "Taking screenshots of the page, then looking up what each model costs…"
+            }
             Kind::Members => "Looking up what each model costs…",
             Kind::Combine => "Pricing the combine…",
             Kind::Retry(_) => "Pricing the retry…",

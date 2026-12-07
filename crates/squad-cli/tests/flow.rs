@@ -2016,6 +2016,7 @@ async fn the_dispatch_flag_is_set_only_once_the_request_is_polled() {
         max_tokens: 1024,
         reasoning: None,
         max_price: None,
+        images: None,
     };
     let flag = AtomicBool::new(false);
     // A skip that wins before the call is first polled: nothing was sent, so nothing is billed.

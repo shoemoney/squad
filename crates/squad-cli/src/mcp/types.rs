@@ -86,6 +86,24 @@ pub struct CodeReviewArgs {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DesignReviewArgs {
+    /// The page to review: an http or https address, or localhost (for example `localhost:3000`).
+    pub url: String,
+    /// Optional repository folder (inside the server's allowed paths); findings then cite `path:line`.
+    pub repo_path: Option<String>,
+    /// Check the merged review against the screenshots (default true).
+    pub blow_it_up: Option<bool>,
+    /// What to do when a model cannot take the screenshots or its window cannot hold the pack: "swap" or "fail" (default).
+    pub fit: Option<FitChoice>,
+    #[serde(default, deserialize_with = "amount")]
+    #[schemars(with = "Option<f64>")]
+    pub max_usd: Option<f64>,
+    pub request_id: Option<String>,
+    pub receipt_id: Option<String>,
+    pub wait: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DebateArgs {
     /// The question to argue. "X or Y" gives each side one option; otherwise A argues for, B against.
     pub question: String,
@@ -109,7 +127,7 @@ pub struct DebateArgs {
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct QuoteArgs {
-    /// Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review or squad_debate.
+    /// Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate.
     pub tool: String,
     /// That tool's arguments (max_usd is optional here; it only changes `wouldStart`).
     pub args: serde_json::Value,

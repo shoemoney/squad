@@ -1235,7 +1235,7 @@ fn runs_dir(runs: &[(&str, &[&str])]) -> tempfile::TempDir {
 }
 
 #[test]
-fn the_start_menu_shows_seven_options_with_the_recommended_one_marked() {
+fn the_start_menu_shows_eight_options_with_the_recommended_one_marked() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         assert_eq!(app.screen, Screen::Menu);
@@ -1244,12 +1244,13 @@ fn the_start_menu_shows_seven_options_with_the_recommended_one_marked() {
             "Plan My Idea (recommended)",
             "Plan a New Feature",
             "Code Review",
+            "Design Review",
             "Start Debate",
             "Custom debate",
             "Open a saved plan",
             "Quit",
             "Esc",
-            "1-7",
+            "1-8",
         ] {
             assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
         }
@@ -1275,17 +1276,21 @@ fn menu_keys_choose_and_esc_quits() {
     assert_eq!(app.mode, squad::modes::Mode::Review);
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('4')));
-    assert_eq!(app.screen, Screen::Debate);
-    assert!(app.debate().unwrap().quick, "4 is Start Debate");
+    assert_eq!(app.screen, Screen::Idea, "4 is Design Review");
+    assert_eq!(app.mode, squad::modes::Mode::Design);
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('5')));
     assert_eq!(app.screen, Screen::Debate);
-    assert!(!app.debate().unwrap().quick, "5 is Custom debate");
+    assert!(app.debate().unwrap().quick, "5 is Start Debate");
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('6')));
-    assert_eq!(app.screen, Screen::Saved);
+    assert_eq!(app.screen, Screen::Debate);
+    assert!(!app.debate().unwrap().quick, "6 is Custom debate");
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Char('7')));
+    assert_eq!(app.screen, Screen::Saved);
+    let (mut app, _rx) = menu_app();
+    app.update(key(KeyCode::Char('8')));
     assert!(app.quit);
     let (mut app, _rx) = menu_app();
     app.update(key(KeyCode::Esc));
@@ -1313,7 +1318,7 @@ fn the_picker_lists_runs_newest_first_and_filters_by_typing() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         app.set_base(tmp.path().to_path_buf());
-        app.update(key(KeyCode::Char('6')));
+        app.update(key(KeyCode::Char('7')));
         let text = screen(&mut app, w, h);
         assert!(
             text.contains("bee-game") && text.contains("tax-tool"),
@@ -1347,7 +1352,7 @@ fn opening_a_run_uses_its_saved_idea_and_esc_goes_back() {
     let tmp = runs_dir(&[("bee-game", &["gemini.prd.md", "opus.prd.md"])]);
     let (mut app, mut rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     app.update(key(KeyCode::Esc));
     assert_eq!(app.screen, Screen::Menu);
     app.update(key(KeyCode::Char('6')));
@@ -1363,7 +1368,7 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, _rx) = menu_app();
         app.set_base(tmp.path().to_path_buf());
-        app.update(key(KeyCode::Char('6')));
+        app.update(key(KeyCode::Char('7')));
         let text = screen(&mut app, w, h);
         assert!(text.contains("No saved plans or debates yet"), "{text}");
         assert!(
@@ -1373,7 +1378,7 @@ fn the_picker_with_no_runs_says_so_and_offers_plan_or_back() {
     }
     let (mut app, _rx) = menu_app();
     app.set_base(tmp.path().to_path_buf());
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     app.update(key(KeyCode::Down));
     app.update(key(KeyCode::Enter));
     assert_eq!(app.screen, Screen::Menu);

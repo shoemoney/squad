@@ -11,6 +11,7 @@ use crate::{
         rules,
         runner::{DebateCmd, DebateEv, Setup},
     },
+    design,
     engine::{self, Cmd, CodeJob, Ev, FitReport, Kind, PackInfo},
     files,
     modes::Mode,
@@ -75,12 +76,13 @@ impl Default for Options {
     }
 }
 
-/// The four paid tools.
+/// The five paid tools.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tool {
     PlanIdea,
     PlanFeature,
     CodeReview,
+    DesignReview,
     Debate,
 }
 impl Tool {
@@ -89,6 +91,7 @@ impl Tool {
             Tool::PlanIdea => "squad_plan_idea",
             Tool::PlanFeature => "squad_plan_feature",
             Tool::CodeReview => "squad_code_review",
+            Tool::DesignReview => "squad_design_review",
             Tool::Debate => "squad_debate",
         }
     }
@@ -97,6 +100,7 @@ impl Tool {
             Tool::PlanIdea,
             Tool::PlanFeature,
             Tool::CodeReview,
+            Tool::DesignReview,
             Tool::Debate,
         ]
         .into_iter()
@@ -123,6 +127,13 @@ enum Spec {
         blow: bool,
         fit: FitChoice,
     },
+    Design {
+        url: String,
+        /// The repository, when given: findings then cite `path:line`.
+        repo: Option<PathBuf>,
+        blow: bool,
+        fit: FitChoice,
+    },
     Debate {
         setup: Setup,
         summarize: bool,
@@ -142,15 +153,16 @@ pub struct Req {
 impl Req {
     fn fit(&self) -> FitChoice {
         match &self.spec {
-            Spec::Feature { fit, .. } | Spec::Review { fit, .. } => *fit,
+            Spec::Feature { fit, .. } | Spec::Review { fit, .. } | Spec::Design { fit, .. } => *fit,
             _ => FitChoice::Fail,
         }
     }
     fn blow(&self) -> bool {
         match &self.spec {
-            Spec::Idea { blow, .. } | Spec::Feature { blow, .. } | Spec::Review { blow, .. } => {
-                *blow
-            }
+            Spec::Idea { blow, .. }
+            | Spec::Feature { blow, .. }
+            | Spec::Review { blow, .. }
+            | Spec::Design { blow, .. } => *blow,
             Spec::Debate { .. } => false,
         }
     }
@@ -176,6 +188,14 @@ impl Req {
                 fit,
             } => json!({
                 "repo": repo, "focus": focus, "blow": blow, "fit": format!("{fit:?}"),
+            }),
+            Spec::Design {
+                url,
+                repo,
+                blow,
+                fit,
+            } => json!({
+                "url": url, "repo": repo, "blow": blow, "fit": format!("{fit:?}"),
             }),
             Spec::Debate { setup, summarize } => json!({
                 "question": setup.prompt, "a": setup.a, "b": setup.b, "judge": setup.judge,
@@ -464,6 +484,29 @@ impl Backend {
                     wait: a.wait.unwrap_or(false),
                 })
             }
+            Tool::DesignReview => {
+                let a: DesignReviewArgs = serde_json::from_value(args).map_err(bad)?;
+                let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
+                let url = design::validate_url(&a.url)
+                    .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                let repo = match a.repo_path.as_deref().map(str::trim) {
+                    Some(path) if !path.is_empty() => Some(self.confine(path)?),
+                    _ => None,
+                };
+                Ok(Req {
+                    tool,
+                    spec: Spec::Design {
+                        url,
+                        repo,
+                        blow: a.blow_it_up.unwrap_or(true),
+                        fit: a.fit.unwrap_or_default(),
+                    },
+                    max_usd,
+                    request_id,
+                    receipt_id: a.receipt_id,
+                    wait: a.wait.unwrap_or(false),
+                })
+            }
             Tool::Debate => {
                 let a: DebateArgs = serde_json::from_value(args).map_err(bad)?;
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
@@ -629,6 +672,19 @@ impl Backend {
                 }),
                 None,
             ),
+            Spec::Design { url, repo, .. } => (
+                Cmd::SubmitCode(CodeJob {
+                    mode: Mode::Design,
+                    repo: repo.clone().unwrap_or_default(),
+                    opts: PackOptions {
+                        include_tests: true,
+                        only: Vec::new(),
+                    },
+                    feature: url.clone(),
+                    context: None,
+                }),
+                None,
+            ),
             Spec::Debate { .. } => unreachable!("debates are priced elsewhere"),
         };
         s.send(first);
@@ -671,7 +727,7 @@ impl Backend {
                                 "fit": Self::fit_json(&report),
                                 "pack": pack.as_ref().map(Self::pack_json),
                                 "wouldStart": false,
-                                "blockers": [{"code": "FIT_PROBLEM", "message": "A model's context window cannot hold the code pack. Choose fit: \"swap\", \"no_tests\" or limit the review with `focus`."}],
+                                "blockers": [{"code": "FIT_PROBLEM", "message": if req.tool == Tool::DesignReview { "A model cannot look at images, or its context window cannot hold the evidence. Choose fit: \"swap\" to put a model that takes images in its place." } else { "A model's context window cannot hold the code pack. Choose fit: \"swap\", \"no_tests\" or limit the review with `focus`." }}],
                             });
                             view["chosen"] = json!(format!("{:?}", req.fit()));
                             return Ok(Err(view));
@@ -996,7 +1052,7 @@ impl Backend {
         let tool = Tool::from_name(&args.tool).ok_or_else(|| {
             McpError::new(
                 "INVALID_ARGUMENT",
-                "tool must be one of squad_plan_idea, squad_plan_feature, squad_code_review, squad_debate.",
+                "tool must be one of squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review, squad_debate.",
             )
         })?;
         let req = self.parse(tool, args.args)?;
@@ -1170,6 +1226,7 @@ impl Backend {
                     mode: match &req.spec {
                         Spec::Feature { .. } => Mode::Feature,
                         Spec::Review { .. } => Mode::Review,
+                        Spec::Design { .. } => Mode::Design,
                         _ => Mode::Plan,
                     },
                     blow: req.blow(),
@@ -1302,8 +1359,8 @@ impl Backend {
             "confirmThresholdUsd": self.opts.confirm_usd,
             "selfConfirmEnabled": self.opts.allow_self_confirm,
             "allowedPaths": self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
-            "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_debate"],
-            "notYetBuilt": ["squad_design_review"],
+            "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_design_review", "squad_debate"],
+            "notYetBuilt": [],
         }))
     }
 
@@ -1422,7 +1479,7 @@ fn saved_list(base: &Path) -> Vec<Value> {
                 time,
                 json!({
                     "runId": format!("saved:{}/{name}", if debate { "debates" } else { "prds" }),
-                    "tool": match mode.as_str() { "review" => "squad_code_review", "feature" => "squad_plan_feature", "debate" => "squad_debate", _ => "squad_plan_idea" },
+                    "tool": match mode.as_str() { "review" => "squad_code_review", "design" => "squad_design_review", "feature" => "squad_plan_feature", "debate" => "squad_debate", _ => "squad_plan_idea" },
                     "status": "saved", "mode": mode, "folder": path.display().to_string(),
                     "startedAt": modified(&path),
                 }),

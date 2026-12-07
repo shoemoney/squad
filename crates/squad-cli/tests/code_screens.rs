@@ -567,7 +567,7 @@ fn saved_code_runs_are_tagged_and_reopen_with_their_mode() {
         },
     );
     let (mut app, _rx) = app_in(tmp.path(), Look::plain());
-    app.update(key(KeyCode::Char('6')));
+    app.update(key(KeyCode::Char('7')));
     assert_eq!(app.screen, Screen::Saved);
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
@@ -784,4 +784,51 @@ fn the_repo_read_ticks_and_finishes_without_any_key() {
     let text = screen(&mut app, 100, 30);
     assert!(!text.contains("Reading the repo\u{2026}"), "{text}");
     assert!(text.contains("tokens"), "{text}");
+}
+
+// ---- Design Review ----
+
+#[test]
+fn the_design_box_refuses_a_bad_address_and_sends_a_good_one_with_the_repo() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo_in(tmp.path(), "demo");
+    let (mut app, mut rx) = app_in(tmp.path(), Look::plain());
+    app.update(key(KeyCode::Char('4')));
+    assert_eq!(app.screen, Screen::Idea);
+    assert_eq!(app.mode, Mode::Design);
+    let text = screen(&mut app, 110, 32);
+    assert!(
+        text.contains("Which page should the squad review"),
+        "{text}"
+    );
+    assert!(text.contains("Page address"), "{text}");
+    // Not http or https: said in plain words, nothing is sent, the box stays.
+    type_text(&mut app, "ftp://example.com");
+    app.update(key(KeyCode::Enter));
+    assert!(rx.try_recv().is_err(), "nothing is sent for a bad address");
+    assert_eq!(app.screen, Screen::Idea);
+    assert!(screen(&mut app, 110, 32).contains("http and https"));
+    // A good address plus a repo folder on line 2.
+    app.update(ctrl('u'));
+    type_text(&mut app, "localhost:3000");
+    app.update(key_with(KeyCode::Enter, KeyModifiers::SHIFT));
+    type_text(&mut app, &root.display().to_string());
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
+        panic!("a design job")
+    };
+    assert_eq!(job.mode, Mode::Design);
+    assert_eq!(job.feature, "http://localhost:3000");
+    assert_eq!(job.repo, root);
+    assert_eq!(app.screen, Screen::Pricing(Kind::Members));
+    // The page alone: no repo.
+    let (mut app, mut rx) = app_in(tmp.path(), Look::plain());
+    app.update(key(KeyCode::Char('4')));
+    type_text(&mut app, "https://example.com/pricing");
+    app.update(key(KeyCode::Enter));
+    let Ok(Cmd::SubmitCode(job)) = rx.try_recv() else {
+        panic!("a design job")
+    };
+    assert!(job.repo.as_os_str().is_empty());
+    assert_eq!(job.feature, "https://example.com/pricing");
 }

@@ -763,12 +763,21 @@ impl FitView {
                 body,
                 y,
                 &plain::ellipsize(
-                    &format!(
-                        "{}: {} holds only {} tokens",
-                        row.who,
-                        crate::engine::short_model(&row.model),
-                        codepack::fmt_tokens(row.context)
-                    ),
+                    &if row.context == 0 {
+                        // A window of 0 means the model takes no images (Design Review).
+                        format!(
+                            "{}: {} cannot look at screenshots (text only)",
+                            row.who,
+                            crate::engine::short_model(&row.model)
+                        )
+                    } else {
+                        format!(
+                            "{}: {} holds only {} tokens",
+                            row.who,
+                            crate::engine::short_model(&row.model),
+                            codepack::fmt_tokens(row.context)
+                        )
+                    },
                     usize::from(body.width.saturating_sub(2)),
                 ),
                 theme.warning(),

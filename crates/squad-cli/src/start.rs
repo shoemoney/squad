@@ -21,6 +21,8 @@ pub enum Act {
     Feature,
     /// Code Review: pick a repository; every writer reads all of its code.
     Review,
+    /// Design Review: a page address, screenshots of it, and optionally a repository.
+    Design,
     /// Start Debate: straight to the question box with the default models.
     QuickDebate,
     /// Custom debate: pick the models and the rounds first.
@@ -36,30 +38,32 @@ pub enum Act {
 pub const PLAN_LABEL: &str = "💡 Plan My Idea (recommended)";
 pub const FEATURE_LABEL: &str = "🧩 Plan a New Feature";
 pub const REVIEW_LABEL: &str = "🔍 Code Review";
+pub const DESIGN_LABEL: &str = "🎨 Design Review";
 pub const QUICK_LABEL: &str = "🥊 Start Debate";
 pub const DEBATE_LABEL: &str = "🔧 Custom debate";
 const SAVED_LABEL: &str = "📂 Open a saved plan or debate";
 const QUIT_LABEL: &str = "🚪 Quit";
 
 /// How many options the menu has.
-pub const MENU_LEN: usize = 7;
+pub const MENU_LEN: usize = 8;
 
-/// The seven start options.
+/// The eight start options.
 #[derive(Debug, Default)]
 pub struct Menu {
     pub selected: usize,
 }
 
 impl Menu {
-    /// The option a number key picks, 1 to 7, in menu order.
+    /// The option a number key picks, 1 to 8, in menu order.
     fn option(index: usize) -> Act {
         match index {
             0 => Act::Plan,
             1 => Act::Feature,
             2 => Act::Review,
-            3 => Act::QuickDebate,
-            4 => Act::Debate,
-            5 => Act::Saved,
+            3 => Act::Design,
+            4 => Act::QuickDebate,
+            5 => Act::Debate,
+            6 => Act::Saved,
             _ => Act::Quit,
         }
     }
@@ -74,7 +78,7 @@ impl Menu {
                 self.selected = (self.selected + 1) % MENU_LEN;
                 Act::None
             }
-            KeyCode::Char(c @ '1'..='7') => Self::option(usize::from(c as u8 - b'1')),
+            KeyCode::Char(c @ '1'..='8') => Self::option(usize::from(c as u8 - b'1')),
             KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
             KeyCode::Enter => Self::option(self.selected),
             _ => Act::None,
@@ -381,7 +385,7 @@ pub(crate) fn draw_options(
 pub const MENU_HINTS: &[(&str, &str)] = &[
     ("↑/↓", "Move"),
     ("Enter", "Choose"),
-    ("1-7", "Jump"),
+    ("1-8", "Jump"),
     ("Esc", "Quit"),
 ];
 pub const PICKER_HINTS: &[(&str, &str)] = &[
@@ -410,6 +414,7 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
             PLAN_LABEL,
             FEATURE_LABEL,
             REVIEW_LABEL,
+            DESIGN_LABEL,
             QUICK_LABEL,
             DEBATE_LABEL,
             SAVED_LABEL,

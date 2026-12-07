@@ -6,6 +6,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **🎨 Design Review (menu 4, MCP `squad_design_review`).** Type a page address (http, https or localhost; optionally the repository on line 2) and Squad captures it with an installed headless Chrome or Chromium (`SQUAD_CHROME` overrides the search): desktop 1440x900, narrow 390x844 and a tall desktop shot, saved in `design-evidence/` with an index. Vision-capable models review the screenshots (sent as `image_url` data URLs) against Picaso's eight design criteria, with every finding tied to a screenshot region; anything a still cannot show is NOT IN EVIDENCE, and Blow it up gets a new `NOT IN EVIDENCE` finding type. With a repo path the code pack is included so fixes cite `path:line`. Text-only models are swapped for the fallback on the fit screen (or skipped by the choice you make). The output is `<site>-design-review.prd.md`. Image prices (`pricing.image`, plus a 4,000-token bound per image) are in every call's worst case, so the quote, YOLO, the daily cap and the MCP `max_usd` gates cover them. A missing browser or a page that does not load stops before anything is sent, with three options.
+- The start menu now has eight items (Design Review is 4; Start Debate 5, Custom debate 6, saved runs 7, Quit 8); the help text and README are renumbered.
+
 ### Money fixes
 
 - Long-prompt price tiers: the catalogue's `pricing.overrides` (prompt, completion, cache read and write rates that apply from `min_prompt_tokens`) are now read, and every worst case and "with caching, likely" figure uses the tier for the call's input size, so a 700k-token pack is no longer quoted at the base rates. The one-hour pack write uses the listed `input_cache_write_1h` (2x input only when none is listed), and a cache write of 0 never lowers the bound below the plain prompt price.

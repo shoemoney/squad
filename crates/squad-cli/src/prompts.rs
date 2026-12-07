@@ -4,6 +4,7 @@ use crate::prompts_code as pc;
 use crate::prompts_consts::{
     ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, REVIEWER_SYSTEM, RULING_INTRO,
 };
+use crate::prompts_design as pd;
 
 type Sections = &'static [(&'static str, &'static str)];
 
@@ -42,6 +43,7 @@ impl Mode {
             Mode::Plan => &SECTIONS,
             Mode::Review => &REVIEW_SECTIONS,
             Mode::Feature => &FEATURE_SECTIONS,
+            Mode::Design => &pd::DESIGN_SECTIONS,
         }
     }
     /// The required sections of the combined PRD.
@@ -50,6 +52,7 @@ impl Mode {
             Mode::Plan => &MASTER_SECTIONS,
             Mode::Review => &REVIEW_SECTIONS,
             Mode::Feature => &FEATURE_SECTIONS,
+            Mode::Design => &pd::DESIGN_SECTIONS,
         }
     }
 }
@@ -112,6 +115,7 @@ pub fn system_message_for(mode: Mode) -> String {
         Mode::Plan => system_message(),
         Mode::Review => pc::REVIEW_SYSTEM.to_owned(),
         Mode::Feature => pc::FEATURE_SYSTEM.to_owned(),
+        Mode::Design => pd::DESIGN_SYSTEM.to_owned(),
     }
 }
 
@@ -120,6 +124,7 @@ pub fn reviewer_system_for(mode: Mode) -> String {
     match mode {
         Mode::Plan => reviewer_system(),
         Mode::Review | Mode::Feature => pc::CODE_REVIEWER_SYSTEM.to_owned(),
+        Mode::Design => pd::DESIGN_REVIEWER_SYSTEM.to_owned(),
     }
 }
 
@@ -141,6 +146,7 @@ pub fn member_user_message_for(mode: Mode, idea: &str, context: Option<&str>) ->
         Mode::Plan => member_user_message(idea),
         Mode::Review => format!("{}\n\n{}", code_task(mode, idea, None), pc::REVIEW_POST),
         Mode::Feature => format!("{}\n\n{}", code_task(mode, idea, context), pc::FEATURE_POST),
+        Mode::Design => format!("{}\n\n{}", code_task(mode, idea, None), pd::design_post()),
     }
 }
 
@@ -177,6 +183,7 @@ pub fn leader_user_message_for(
         Mode::Plan => return leader_user_message(idea, plans),
         Mode::Review => pc::REVIEW_LEADER_INTRO,
         Mode::Feature => pc::FEATURE_LEADER_INTRO,
+        Mode::Design => pd::DESIGN_LEADER_INTRO,
     };
     let list: Vec<String> = (0..plans.len()).map(plan_label).collect();
     let intro = intro
@@ -212,7 +219,11 @@ pub fn attack_user_message_for(mode: Mode, idea: &str, prd: &str) -> String {
         _ => format!(
             "{}\n\n{}\n\n=== PRD ===\n{}",
             code_task(mode, idea, None),
-            pc::CODE_ATTACK_INTRO,
+            if mode == Mode::Design {
+                pd::DESIGN_ATTACK_INTRO
+            } else {
+                pc::CODE_ATTACK_INTRO
+            },
             prd.trim_end()
         ),
     }
@@ -227,7 +238,12 @@ pub fn ruling_user_message_for(mode: Mode, idea: &str, prd: &str, defects: &[&st
     let mut text = format!(
         "{}\n\n{}\n\n=== PRD ===\n{}\n\n=== DEFECTS ===",
         code_task(mode, idea, None),
-        pc::CODE_RULING_INTRO.replace("{last}", &last.to_string()),
+        if mode == Mode::Design {
+            pd::DESIGN_RULING_INTRO
+        } else {
+            pc::CODE_RULING_INTRO
+        }
+        .replace("{last}", &last.to_string()),
         prd.trim_end()
     );
     for (i, defect) in defects.iter().enumerate() {

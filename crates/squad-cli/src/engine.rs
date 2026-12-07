@@ -5,6 +5,7 @@
 use crate::{
     codepack::{self, Pack, PackOptions},
     config::{Config, Member},
+    design::{self, Evidence},
     files::OutputDir,
     modes::Mode,
     money::{self, CallPlan, Cost, Micros, Quote, QuoteLine, SharedLedger},
@@ -161,6 +162,10 @@ pub(crate) struct CodeCtx {
     pub(crate) chars: usize,
     /// The one line that stands for the request in prompts: the feature, or what is reviewed.
     pub(crate) idea: String,
+    /// Design Review: the screenshots (also in `images`) and what was captured.
+    pub(crate) evidence: Option<Arc<Evidence>>,
+    /// Design Review: the screenshots as data URLs, sent with the user message of every call.
+    pub(crate) images: Arc<Vec<String>>,
 }
 
 /// Tokens a code-mode call must keep free for its answer.
@@ -783,6 +788,9 @@ impl Shared {
         if job.mode == Mode::Feature && job.feature.trim().is_empty() {
             return Err("Describe the feature first. Nothing was sent.".into());
         }
+        if job.mode == Mode::Design {
+            return self.begin_design(job).await;
+        }
         let (repo, opts) = (job.repo.clone(), job.opts.clone());
         let pack = tokio::task::spawn_blocking(move || codepack::build(&repo, &opts))
             .await
@@ -791,11 +799,46 @@ impl Shared {
             Mode::Feature => job.feature.trim().to_owned(),
             _ => format!("Code review of the repository `{}`", pack.name),
         };
-        self.install(job, pack, idea.clone());
+        self.install(job, pack, idea.clone(), None);
         Ok(idea)
     }
 
-    fn install(&self, job: CodeJob, pack: Pack, idea: String) {
+    /// Design Review: take the screenshots of the page in `job.feature` and, when `job.repo`
+    /// is set, read that repository too. The evidence index (plus the code) becomes the pack.
+    async fn begin_design(&self, job: CodeJob) -> Result<String, String> {
+        let url = design::validate_url(&job.feature)?;
+        let (shoot, chrome) = (url.clone(), self.cfg.chrome.clone());
+        let evidence = tokio::task::spawn_blocking(move || {
+            design::evidence_for(&shoot, chrome.as_deref())
+        })
+            .await
+            .map_err(|_| "Squad could not take the screenshots.".to_owned())??;
+        let code = if job.repo.as_os_str().is_empty() {
+            None
+        } else {
+            let (repo, opts) = (job.repo.clone(), job.opts.clone());
+            Some(
+                tokio::task::spawn_blocking(move || codepack::build(&repo, &opts))
+                    .await
+                    .map_err(|_| "Squad could not read the repository.".to_owned())??,
+            )
+        };
+        let root = if code.is_some() {
+            job.repo.clone()
+        } else {
+            PathBuf::from(&url)
+        };
+        let pack = Pack::from_saved(
+            &design::site_name(&url),
+            &root,
+            design::pack_text(&evidence, code.as_ref()),
+        );
+        let idea = format!("Design review of {url}");
+        self.install(job, pack, idea.clone(), Some(evidence));
+        Ok(idea)
+    }
+
+    fn install(&self, job: CodeJob, pack: Pack, idea: String, evidence: Option<Evidence>) {
         let info = PackInfo {
             mode: job.mode,
             name: pack.name.clone(),
@@ -807,14 +850,23 @@ impl Shared {
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };
+        let images = Arc::new(
+            evidence
+                .as_ref()
+                .map(Evidence::data_urls)
+                .unwrap_or_default(),
+        );
+        let image_tokens = evidence.as_ref().map_or(0, Evidence::tokens);
         let ctx = CodeCtx {
-            tokens: pack.tokens,
-            est_tokens: pack.est_tokens,
+            tokens: pack.tokens + image_tokens,
+            est_tokens: pack.est_tokens + image_tokens,
             chars: pack.chars(),
             text: Arc::new(pack.text.clone()),
             pack: Arc::new(pack),
             job,
             idea,
+            evidence: evidence.map(Arc::new),
+            images,
         };
         if let Ok(mut c) = self.code.lock() {
             *c = Some(Arc::new(ctx));
@@ -828,13 +880,19 @@ impl Shared {
         change: impl FnOnce(&mut PackOptions) + Send + 'static,
     ) -> Result<(), String> {
         let ctx = self.ctx().ok_or("There is no code pack to read again.")?;
+        if ctx.job.mode == Mode::Design {
+            return Err(
+                "A design review's screenshots cannot be trimmed; pick another model or cancel."
+                    .into(),
+            );
+        }
         let mut job = ctx.job.clone();
         change(&mut job.opts);
         let (repo, opts) = (job.repo.clone(), job.opts.clone());
         let pack = tokio::task::spawn_blocking(move || codepack::build(&repo, &opts))
             .await
             .map_err(|_| "Squad could not read the repository.".to_owned())??;
-        self.install(job, pack, ctx.idea.clone());
+        self.install(job, pack, ctx.idea.clone(), None);
         Ok(())
     }
 
@@ -871,7 +929,18 @@ impl Shared {
             },
             context: None,
         };
-        self.install(job, pack, idea);
+        let evidence = if mode == Mode::Design {
+            let Some(found) = Evidence::load(folder) else {
+                if let Ok(mut u) = self.unusable.lock() {
+                    *u = Some("This run's screenshots (design-evidence/) are missing, so the models would not be looking at the same page. Nothing was sent.".into());
+                }
+                return;
+            };
+            Some(found)
+        } else {
+            None
+        };
+        self.install(job, pack, idea, evidence);
     }
 
     /// The finished writer PRDs, labelled `nick (model)`.
@@ -1028,6 +1097,14 @@ impl Shared {
             cap,
             effort,
         )?;
+        if let Some(ctx) = &ctx
+            && !ctx.images.is_empty()
+        {
+            // Screenshots ride with every call: the catalogue's per-image price goes into the
+            // worst case (their tokens are already in the pack's bound).
+            plan.max_micros += money::image_micros(info, ctx.images.len());
+            plan.images = Some(ctx.images.clone());
+        }
         plan.prefix = ctx.map(|c| c.text.clone());
         Ok(plan)
     }
@@ -1071,9 +1148,22 @@ impl Shared {
     pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
         self.ctx().is_none()
             || (!self.overflowed(&info.id)
+                && self.sees_images(info)
                 && info.context_length
                     >= self.needed_tokens(&info.id, rest_chars)
                         + 1024.max(info.context_length / 20))
+    }
+    /// True when this run sends no screenshots, or `info` takes images.
+    fn sees_images(&self, info: &ModelInfo) -> bool {
+        info.vision || self.ctx().is_none_or(|c| c.images.is_empty())
+    }
+    /// What the fit screen shows for `info`: its window, or 0 when it cannot take the screenshots.
+    fn fit_context(&self, info: &ModelInfo) -> u64 {
+        if self.sees_images(info) {
+            info.context_length
+        } else {
+            0
+        }
     }
     /// A model that fits in place of a too-small one: a listed fallback first, else the
     /// cheapest paid model whose window holds the pack.
@@ -1140,7 +1230,7 @@ impl Shared {
             needed,
             pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.est_tokens),
             swap_to,
-            can_trim: kind == Kind::Members,
+            can_trim: kind == Kind::Members && self.mode() != Mode::Design,
             has_tests: ctx.as_ref().is_some_and(|c| {
                 c.job.opts.include_tests && c.pack.count(codepack::Class::Test) > 0
             }),
@@ -1165,13 +1255,25 @@ impl Shared {
             return Vec::new();
         };
         let mut notes = vec![format!(
-            "Code pack: {} files, {} lines, about {} tokens (worst case for the price); read by {} call{} in this step, sent first so it can be cached.",
+            "{}: {} files, {} lines, about {} tokens (worst case for the price); read by {} call{} in this step, sent first so it can be cached.",
+            if ctx.job.mode == Mode::Design {
+                "Evidence pack"
+            } else {
+                "Code pack"
+            },
             ctx.pack.files.len(),
             ctx.pack.lines(),
             codepack::fmt_tokens(ctx.pack.tokens),
             calls.len(),
             if calls.len() == 1 { "" } else { "s" },
         )];
+        if !ctx.images.is_empty() {
+            notes.push(format!(
+                "Screenshots: {} images go with every call. The worst case adds each model's listed price per image, and counts up to {} prompt tokens per image.",
+                ctx.images.len(),
+                money::IMAGE_TOKENS_WORST
+            ));
+        }
         let warm = self.warm.lock().map(|w| w.clone()).unwrap_or_default();
         let mut seen: Vec<&str> = Vec::new();
         let mut saved = 0.0_f64;
@@ -1242,7 +1344,7 @@ impl Shared {
                     (!self.fits(info, chars)).then(|| FitRow {
                         who: m.nick.clone(),
                         model,
-                        context: info.context_length,
+                        context: self.fit_context(info),
                     })
                 })
                 .collect();
@@ -1466,9 +1568,11 @@ impl Shared {
                 .map_err(|e| e.to_string())?;
         }
         let slug = match self.ctx() {
-            Some(ctx) if ctx.job.mode == Mode::Review => {
-                format!("{}-code-review", prompts::slug_max(&ctx.pack.name, 30))
-            }
+            Some(ctx) if matches!(ctx.job.mode, Mode::Review | Mode::Design) => format!(
+                "{}-{}",
+                prompts::slug_max(&ctx.pack.name, 30),
+                ctx.job.mode.final_suffix()
+            ),
             Some(_) => format!("{}-newfeature", prompts::slug_max(&prepared.idea, 40)),
             None => prompts::slug(&prepared.idea),
         };
@@ -1489,6 +1593,10 @@ impl Shared {
                 format!("{}  code-pack.md\n", ctx.pack.hash),
             );
             let _ = std::fs::write(folder.pack_skipped_file(), ctx.pack.skipped_report());
+            if let Some(evidence) = &ctx.evidence {
+                // The screenshots every call looked at, next to the PRDs.
+                let _ = evidence.save(&folder.path);
+            }
         }
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
@@ -2163,7 +2271,7 @@ impl Shared {
             let rows = vec![FitRow {
                 who: "Squad Leader".into(),
                 model: leader_model.clone(),
-                context: info.context_length,
+                context: self.fit_context(info),
             }];
             return Err(QuoteErr::Fit(Box::new(self.fit_report(
                 Kind::Combine,
@@ -2351,7 +2459,7 @@ impl Shared {
                 unfit.push(FitRow {
                     who: format!("{} attack", member.nick),
                     model: member.model.clone(),
-                    context: info.context_length,
+                    context: self.fit_context(info),
                 });
                 continue;
             }
@@ -2402,7 +2510,7 @@ impl Shared {
             unfit.push(FitRow {
                 who: "Squad Leader".into(),
                 model: leader_model.clone(),
-                context: leader_info.context_length,
+                context: self.fit_context(leader_info),
             });
         }
         if !unfit.is_empty() {
