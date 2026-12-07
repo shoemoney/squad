@@ -275,7 +275,9 @@ impl ViewState {
         self.notices
             .iter()
             .copied()
-            .find(|&(start, end)| top > start && top < end)
+            // A notice taller than the pane cannot be shown whole: snapping would make its
+            // middle rows unreachable, so only snap past notices that fit.
+            .find(|&(start, end)| top > start && top < end && end - start <= self.height)
     }
     pub fn up(&mut self, rows: usize) {
         self.pin();
@@ -707,8 +709,10 @@ mod tests {
                 .first()
                 .map(|l| l.spans.iter().map(|s| s.content.to_string()).collect())
                 .unwrap_or_default();
+            // Only a notice that fits the pane is kept whole (a taller one must stay scrollable).
+            let fits = height >= notice.1 - notice.0;
             assert!(
-                !tails.contains(&&first),
+                !fits || !tails.contains(&&first),
                 "height {height} opened mid-notice on {first:?}"
             );
             // Scrolling up and down never lands inside it either.
@@ -720,6 +724,28 @@ mod tests {
                 v.down(1);
                 assert!(v.inside(v.top).is_none(), "down landed in the notice");
             }
+        }
+    }
+
+    #[test]
+    fn a_notice_taller_than_the_pane_can_be_scrolled_through_row_by_row() {
+        let mut t = Transcript::default();
+        t.begin("Writing", "~v/m", Some("S"), "USER IDEA:\nbees\n\nBODY");
+        t.answer("one two three four five six seven eight nine ten");
+        let mut v = ViewState::default();
+        view(&mut t, &mut v, 30, 40, false, &styles());
+        let (start, end) = v.notices.first().copied().expect("wraps at 30");
+        assert!(end - start >= 2);
+        let mut v = ViewState::default();
+        view(&mut t, &mut v, 30, 1, false, &styles());
+        v.home();
+        let mut seen = Vec::new();
+        for _ in 0..v.total {
+            seen.push(v.top);
+            v.down(1);
+        }
+        for row in start..end {
+            assert!(seen.contains(&row), "row {row} of the notice was skipped: {seen:?}");
         }
     }
 }

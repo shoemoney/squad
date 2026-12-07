@@ -115,3 +115,138 @@ fn a_live_run_writes_run_json_and_a_reopened_run_shows_the_same_total() {
     assert_eq!(reopened.spent(), 200_000);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Reopen, Blow it up, fail the ruling, reopen, blow again: `run.json` never shrinks, and a
+/// leftover temp file never lingers.
+#[test]
+fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+    use squad::{
+        app::{App, Look, Msg},
+        config::Member,
+        engine::{Ev, Kind, MemberEv, RuleEv},
+        files::{OutputDir, SavedFile, SavedRun},
+        money::{Cost, Quote, QuoteLine},
+    };
+    let key = |code| {
+        Msg::Key(KeyEvent {
+            code,
+            modifiers: KeyModifiers::NONE,
+            kind: KeyEventKind::Press,
+            state: KeyEventState::NONE,
+        })
+    };
+    let dir = folder("reopen-blow");
+    let nicks = ["a", "b"];
+    let members: Vec<Member> = nicks
+        .map(|n| Member {
+            nick: n.into(),
+            model: format!("~v/{n}"),
+        })
+        .to_vec();
+    let file = |name: &str| SavedFile {
+        text: format!("# PRD {name}\n\nbody"),
+        path: dir.join(name),
+    };
+    let stage = |s: &str, micros| StageCost {
+        stage: s.into(),
+        micros,
+        unknown: false,
+    };
+    // A first round already spent 300k: writers 150k, combine 50k, attackers 60k, ruling 40k.
+    write_costs(
+        &dir,
+        &RunCosts {
+            stages: vec![
+                stage("writer:a", 100_000),
+                stage("writer:b", 50_000),
+                stage("combine", 50_000),
+                stage("blow", 40_000),
+            ],
+            total_micros: 300_000,
+        },
+    );
+    let saved_run = || SavedRun {
+        dir: OutputDir {
+            path: dir.clone(),
+            name: "game".into(),
+        },
+        idea: "bees".into(),
+        costs: load_run(&dir, &["a".into(), "b".into()], None)
+            .ok()
+            .and_then(|r| r.costs),
+        plans: vec![Some(file("a.prd.md")), Some(file("b.prd.md"))],
+        ultimate: Some(file("u.prd.md")),
+        v2: None,
+        findings: None,
+        idea_guessed: false,
+    };
+    let total = || {
+        let t = std::fs::read_to_string(dir.join("run.json")).unwrap();
+        serde_json::from_str::<RunCosts>(&t).unwrap().total_micros
+    };
+    let blow_round = |app: &mut App, attack: u64, ruling: u64| {
+        app.update(key(KeyCode::Enter));
+        app.update(Msg::Engine(Ev::Quote {
+            kind: Kind::Blow,
+            quote: Quote {
+                title: "Blow".into(),
+                lines: vec![QuoteLine {
+                    label: "a".into(),
+                    model: "m".into(),
+                    micros: 1,
+                }],
+                contingent: vec![],
+                extra: None,
+            },
+            skipped: vec![],
+        }));
+        app.update(key(KeyCode::Enter));
+        for i in 0..2 {
+            app.update(Msg::Engine(Ev::Attack(
+                i,
+                MemberEv::Done {
+                    text: "x".into(),
+                    warning: None,
+                    cost: Cost {
+                        micros: attack,
+                        unknown: false,
+                    },
+                },
+            )));
+        }
+        app.update(Msg::Engine(Ev::Rule(RuleEv::Failed {
+            reason: "boom".into(),
+            cost: Cost {
+                micros: ruling,
+                unknown: false,
+            },
+            findings: None,
+        })));
+    };
+    let fresh = || {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), members.clone(), tx);
+        app.load(&saved_run());
+        app
+    };
+    let mut app = fresh();
+    assert_eq!(app.spent(), 300_000, "a reopened run keeps its full total");
+    blow_round(&mut app, 10_000, 5_000);
+    assert_eq!(total(), 325_000, "reopen then blow writes run.json again");
+    let before = total();
+    // Blow again in the same session: the attackers' money must not leave the file.
+    blow_round(&mut app, 20_000, 7_000);
+    assert!(total() >= before + 47_000, "{} < {}", total(), before);
+    // Reopen, then blow once more.
+    let mut again = fresh();
+    assert_eq!(again.spent(), total(), "reopen shows the file's total");
+    let before = total();
+    blow_round(&mut again, 1_000, 1_000);
+    assert!(total() >= before + 3_000);
+    assert!(
+        !dir.join(".run.json.tmp").exists(),
+        "no temp file is left behind"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

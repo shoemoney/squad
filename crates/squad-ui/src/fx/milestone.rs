@@ -508,7 +508,8 @@ impl Free {
         if a.width < 3 || x <= a.x || x >= a.right() - 1 || y < a.y || y >= a.bottom() {
             return false;
         }
-        if !blank(buf[(x, y)].symbol()) {
+        // A reversed blank is part of the title bar drawn this frame, not free space.
+        if !blank(buf[(x, y)].symbol()) || buf[(x, y)].modifier.contains(Modifier::REVERSED) {
             return false;
         }
         self.rows[usize::from(y - a.y)]
@@ -657,7 +658,8 @@ impl Frame<'_> {
         };
         let a = free.area;
         let len = text.chars().count() as u16;
-        if a.width < len + 12 {
+        // The stars reach 9 cells either side of the words; keep all of them inside the border.
+        if a.width < len + 20 {
             return;
         }
         let reveal = if self.still {
@@ -666,18 +668,19 @@ impl Frame<'_> {
             (self.t * self.secs / 0.3).min(1.0)
         };
         let x0 = a.x + (a.width - len) / 2;
+        let inside = |x: u16| x > a.x && x + 1 < a.right() && y > a.y && y + 1 < a.bottom();
         let shown = ((f32::from(len) * reveal).ceil() as u16).min(len);
         let lo = x0 + (len - shown) / 2;
         let style = self.paint(color, Modifier::BOLD | Modifier::REVERSED);
         for (i, ch) in text.chars().enumerate() {
             let x = x0 + i as u16;
-            if x >= lo && x < lo + shown {
+            if x >= lo && x < lo + shown && inside(x) {
                 buf[(x, y)].set_char(ch).set_style(style);
             }
         }
         if shown == len {
             // Padding either side keeps the reverse bar one cell wider than the words.
-            for x in [x0 - 1, x0 + len] {
+            for x in [x0 - 1, x0 + len].into_iter().filter(|&x| inside(x)) {
                 buf[(x, y)].set_char(' ').set_style(style);
             }
             if self.cues.motion == Motion::Full {
@@ -687,12 +690,13 @@ impl Frame<'_> {
                         if k % 2 == 0 { self.cues.gold } else { color },
                         Modifier::BOLD,
                     );
-                    buf[(x0 - 3 - k * 2, y)]
-                        .set_char(star(u64::from(k)))
-                        .set_style(st);
-                    buf[(x0 + len + 2 + k * 2, y)]
-                        .set_char(star(u64::from(k) + 2))
-                        .set_style(st);
+                    let (l, r) = (x0.saturating_sub(3 + k * 2), x0 + len + 2 + k * 2);
+                    if inside(l) {
+                        buf[(l, y)].set_char(star(u64::from(k))).set_style(st);
+                    }
+                    if inside(r) {
+                        buf[(r, y)].set_char(star(u64::from(k) + 2)).set_style(st);
+                    }
                 }
             }
         }
@@ -1152,6 +1156,72 @@ mod tests {
         for m in ALL {
             let d = m.duration();
             assert!(d >= ms(1500) && d <= ms(3000), "{m:?} lasts {d:?}");
+        }
+    }
+
+    /// A bordered WxH screen with a tab row and one chip, as the app lays it out.
+    fn sized(w: u16, h: u16) -> (Buffer, Targets) {
+        let area = Rect::new(0, 0, w, h);
+        let mut buf = Buffer::empty(area);
+        Block::bordered().render(area, &mut buf);
+        let chips = if w > 14 && h > 4 {
+            buf.set_string(2, 2, " v a ", Style::default());
+            vec![Some(Rect::new(2, 2, 5, 1)); 3]
+        } else {
+            Vec::new()
+        };
+        let at = Targets {
+            area,
+            tab_row: (h > 4).then_some(2),
+            chips,
+            writers: 1,
+        };
+        (buf, at)
+    }
+
+    #[test]
+    fn no_cue_ever_writes_on_or_outside_the_border_at_any_size() {
+        let all = [
+            Milestone::WriterLands(0),
+            Milestone::AllDone,
+            Milestone::CombineStart,
+            Milestone::UltimateDone,
+            Milestone::BlowStart,
+            Milestone::V2Lands,
+            Milestone::PlanReady,
+        ];
+        for w in 10..=60u16 {
+            for h in 5..=30u16 {
+                for m in all {
+                    for motion in [Motion::Full, Motion::Reduced, Motion::Still] {
+                        let (clean, at) = sized(w, h);
+                        let mut fx = MilestoneFx::default();
+                        fx.trigger(m);
+                        let mut now = ms(1000);
+                        let total = m.duration();
+                        let mut t = 0;
+                        while t <= total.as_millis() as u64 + 200 {
+                            let mut buf = clean.clone();
+                            fx.draw(now, &cues(motion), &at, &mut buf);
+                            for y in 0..h {
+                                for x in 0..w {
+                                    let edge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+                                    let banner = y == 0 && clean[(x, y)].symbol() == "\u{2500}";
+                                    if edge && !banner {
+                                        assert_eq!(
+                                            buf[(x, y)].symbol(),
+                                            clean[(x, y)].symbol(),
+                                            "{m:?} {motion:?} {w}x{h} t={t} wrote the border at ({x},{y})"
+                                        );
+                                    }
+                                }
+                            }
+                            t += 100;
+                            now += ms(100);
+                        }
+                    }
+                }
+            }
         }
     }
 

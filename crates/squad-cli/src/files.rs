@@ -103,7 +103,13 @@ pub fn write_costs(folder: &Path, costs: &RunCosts) {
     if folder.is_dir()
         && let Ok(text) = serde_json::to_string_pretty(costs)
     {
-        let _ = std::fs::write(folder.join("run.json"), text + "\n");
+        // Temp file then rename: a crash mid-write never leaves a truncated run.json.
+        let tmp = folder.join(".run.json.tmp");
+        if std::fs::write(&tmp, text + "\n").is_ok()
+            && std::fs::rename(&tmp, folder.join("run.json")).is_err()
+        {
+            let _ = std::fs::remove_file(&tmp);
+        }
     }
 }
 

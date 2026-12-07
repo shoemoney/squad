@@ -1802,3 +1802,80 @@ fn round_four_clarity_items_hold_at_both_sizes() {
         assert!(text(&mut app, w, h).contains("Shift+Enter New line"));
     }
 }
+
+#[test]
+fn the_judging_cue_is_not_painted_in_a_debaters_colour() {
+    let (mut app, _rx) = debate_app(FxLevel::Full);
+    to_live(&mut app);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(TurnEv::Running));
+    let (w, h) = (120, 30);
+    let area = Rect::new(0, 0, w, h);
+    let mut buf = Buffer::empty(area);
+    app.render(area, &mut buf);
+    let success = Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark)
+        .success()
+        .fg;
+    let mut found = false;
+    for y in 0..h {
+        let line: String = (0..w).map(|x| buf[(x, y)].symbol().to_owned()).collect();
+        if let Some(at) = line.find("The judge is deliberating") {
+            found = true;
+            let x = line[..at].chars().count() as u16;
+            assert_ne!(
+                buf[(x, y)].fg,
+                success.unwrap(),
+                "judging cue took a side's colour"
+            );
+        }
+    }
+    assert!(found, "the deliberating cue is on screen");
+}
+
+/// The debate screen with every effect running, at every size: no panic, and the screen's
+/// outer ring is never overwritten by an effect.
+#[test]
+fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
+    for stage in ["judging", "ruling"] {
+        for w in 10..=60u16 {
+            for h in 5..=30u16 {
+                let (mut app, _rx) = debate_app(FxLevel::Full);
+                to_live(&mut app);
+                for i in 0..6 {
+                    turn(&mut app, i, &format!("argument {i}"));
+                }
+                ev(&mut app, DebateEv::Judge(TurnEv::Running));
+                if stage == "ruling" {
+                    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+                    app.set_clock(Duration::from_secs(10));
+                    ev(&mut app, DebateEv::Finished);
+                }
+                let area = Rect::new(0, 0, w, h);
+                let mut quiet = Buffer::empty(area);
+                app.set_clock(Duration::from_secs(5000));
+                app.render(area, &mut quiet);
+                for ms in [10_000u64, 10_400, 11_500, 12_300, 13_100] {
+                    app.set_clock(Duration::from_millis(ms));
+                    let mut buf = Buffer::empty(area);
+                    app.render(area, &mut buf);
+                    for y in 0..h {
+                        for x in 0..w {
+                            if x == 0 || y == 0 || x == w - 1 || y == h - 1 {
+                                let (a, b) = (buf[(x, y)].symbol(), quiet[(x, y)].symbol());
+                                // The clock moved, so only a bare border cell compared with
+                                // a drawn effect glyph counts as a clash.
+                                if a != b && matches!(a, "*" | "+" | "." | "'" | "`") {
+                                    panic!(
+                                        "{stage} {w}x{h} at {ms} ms drew {a:?} on the border ({x},{y})"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -207,16 +207,34 @@ pub fn tally_rulings(rulings: &str) -> Tally {
         ) {
             continue;
         }
-        let dup = |s: &str| s.contains("DUP") || s.contains("MERGE");
+        let dup = |s: &str| {
+            let words: Vec<&str> = s
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .collect();
+            words.iter().enumerate().any(|(i, w)| {
+                matches!(
+                    *w,
+                    "DUP" | "DUPS" | "DUPLICATE" | "DUPLICATES" | "MERGE" | "MERGED"
+                ) && !(i >= 1 && matches!(words[i - 1], "NOT" | "NO" | "NON"))
+                    && !(i >= 2 && words[i - 2] == "NOT")
+            })
+        };
         let rest = cells[2..].join(" ").to_uppercase();
+        // "B-D3, C-D1" is two findings in one row.
+        let n = cells[0]
+            .split([',', '/', '&', ';'])
+            .filter(|id| !id.trim().is_empty())
+            .count()
+            .max(1);
         if verdict.contains("ACCEPT") {
-            t.accepted += 1;
+            t.accepted += n;
         } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
-            t.merged += 1;
+            t.merged += n;
         } else if verdict.contains("REJECT") {
-            t.rejected += 1;
+            t.rejected += n;
         } else {
-            t.other += 1;
+            t.other += n;
         }
     }
     t
@@ -1526,6 +1544,67 @@ mod tests {
                     &mut drawn,
                 );
                 assert_eq!(drawn, base, "{motion:?} at {t}: no fireworks, no flash");
+            }
+        }
+    }
+
+    #[test]
+    fn tally_matches_whole_words_and_counts_every_id_in_a_row() {
+        let t = tally_rulings(
+            "| ID | Verdict | Reason |\n|---|---|---|\n\
+             | A-D1 | REJECT | emergency access is out of scope |\n\
+             | A-D2 | REJECT | not a duplicate |\n\
+             | A-D3 | REJECT | dedup already in section 5 |\n\
+             | A-D4 | REJECT | dup of A-D1 |\n\
+             | A-D5 | REJECT | merged into A-D4 |\n\
+             | B-D3, C-D1 | ACCEPT | merged |\n\
+             | B-D4 / C-D2 / C-D3 | REJECT | out of scope |",
+        );
+        assert_eq!((t.accepted, t.rejected, t.merged), (2, 6, 2), "{t:?}");
+        assert_eq!(t.found(), 10);
+    }
+
+    #[test]
+    fn battle_effects_never_panic_or_touch_the_border_at_any_size() {
+        for w in 10..=60u16 {
+            for h in 5..=30u16 {
+                let area = Rect::new(0, 0, w, h);
+                let mut clean = Buffer::empty(area);
+                ratatui::widgets::Widget::render(
+                    ratatui::widgets::Block::bordered(),
+                    area,
+                    &mut clean,
+                );
+                clean.set_string(2, 2, "text here", Style::default());
+                let mut b = full();
+                b.aim(ms(0), 0, "A");
+                b.strike(ms(0), 0, "A", 9);
+                b.down(ms(0), 1, "B", "HTTP 500");
+                b.victory(ms(0), 6);
+                let at = Targets {
+                    area,
+                    tab_row: Some(2),
+                    chips: vec![Some(Rect::new(1, 2, 5, 1)); 3],
+                    writers: 3,
+                };
+                let inner = Rect::new(1, 1, w - 2, h - 2);
+                for t in (0..3400).step_by(100) {
+                    let mut buf = clean.clone();
+                    b.draw_background(ms(t), &cues(Motion::Full), inner, &mut buf);
+                    b.draw_victory(ms(t), &cues(Motion::Full), area, &mut buf);
+                    b.draw_flashes(ms(t), &cues(Motion::Full), &at, &mut buf);
+                    for y in 0..h {
+                        for x in 0..w {
+                            if x == 0 || y == 0 || x == w - 1 || y == h - 1 {
+                                assert_eq!(
+                                    buf[(x, y)].symbol(),
+                                    clean[(x, y)].symbol(),
+                                    "{w}x{h} t={t} wrote the border at ({x},{y})"
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
     }

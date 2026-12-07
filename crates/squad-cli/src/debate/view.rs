@@ -886,8 +886,10 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
             style = style.add_modifier(Modifier::REVERSED);
         }
         // Two columns: the cue sits over the speaking side's pane, in that side's colour.
-        let side = live.speaker().unwrap_or(Side::from_index(live.focus));
-        let (x, width) = if wide {
+        // Nobody speaking (judging, between turns): the cue spans the full width, uncoloured.
+        let speaker = live.speaker().filter(|_| live.stage != Stage::Judging);
+        let side = speaker.unwrap_or(Side::from_index(live.focus));
+        let (x, width) = if wide && speaker.is_some() {
             let half = body.width / 2;
             if side == Side::A {
                 (body.x, half)
@@ -897,11 +899,13 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
         } else {
             (body.x, body.width)
         };
-        style = style.patch(if side == Side::A {
-            theme.accent()
-        } else {
-            theme.success()
-        });
+        if speaker.is_some() {
+            style = style.patch(if side == Side::A {
+                theme.accent()
+            } else {
+                theme.success()
+            });
+        }
         Paragraph::new(Line::styled(
             plain::ellipsize(text, usize::from(width)),
             style,

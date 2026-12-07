@@ -24,6 +24,14 @@ All notable changes to Squad will be documented in this file, following
 - **One set of read actions** on the reopened v2 view: the Next list, plus o (v2), f (findings), u (v1). The duplicate `v` key and the repeated key lines are gone.
 - **Decision screens**: the selection bar hugs its label. The reader has a labelled "Esc Back to results (recommended)" row.
 - **Battle counter** reads "1 of 5 attackers done · 2 findings", and the feed is body weight instead of dim.
+- **Review fixes**:
+  - Crash fixed: the "SQUAD ASSEMBLED" title-card stars could write off the left or right edge of a 27-32 column terminal. Every effect now stays inside the border; a sweep test renders every milestone cue, the battle effects and the debate screen at widths 10 to 60 and heights 5 to 30.
+  - `run.json` never shows less than was spent: a reopened folder writes it again after Blow it up or a writer retry, a reopened run keeps the attackers' and failed writers' money, and a re-run of Blow it up, a writer retry or a redone combine carries the earlier spend forward. The file is written to a temp file and renamed.
+  - The ruling tally matches whole words ("emergency" is not a merge, "not a duplicate" is not a duplicate) and counts every ID in a row ("B-D3, C-D1" is two findings).
+  - The results footer shows the cost line first, so a long wrapped path never hides it.
+  - A wrapped notice taller than the pane no longer traps scrolling: its middle rows are reachable.
+  - The judging cue spans the full width in a neutral colour instead of sitting over one debater's half.
+  - Fireworks no longer land on the reversed title bar; the fallback estimate includes the contingent format-repair call.
 
 ### Debate round 4
 - **Last nits.** A folded prompt reads "prompt: N lines sent · p to show" with no raw tags, and the end-screen footer says whether YOLO is on ("Shift+Y YOLO on: turn off").

@@ -406,6 +406,10 @@ pub struct App {
     finale_skipped: bool,
     /// The results came from a folder on disk: no cost was saved with them.
     from_disk: bool,
+    /// Money spent that no stage shows any more: earlier Blow it up rounds, a retried writer's
+    /// failed call, a redone combine, and whatever a reopened run's `run.json` held that the
+    /// loaded stages do not carry. Only ever grows, so `run.json` never shows less than was spent.
+    carried: Micros,
     /// Ask the terminal for a full repaint (effects ended, a label changed under wide glyphs).
     repaint: bool,
     /// Whether battle effects were drawn last frame, to repaint once when they stop.
@@ -495,6 +499,7 @@ impl App {
             finale_since: Duration::ZERO,
             finale_skipped: false,
             from_disk: false,
+            carried: 0,
             repaint: false,
             fx_was_on: false,
             finale_flash: None,
@@ -616,7 +621,8 @@ impl App {
                 _ => 0,
             })
             .sum();
-        members
+        self.carried
+            + members
             + attacks
             + match &self.combine {
                 CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } => cost.micros,
@@ -1177,6 +1183,11 @@ impl App {
                 let Some(view) = self.members.get_mut(index) else {
                     return;
                 };
+                if matches!(ev, MemberEv::Running)
+                    && let State::Done { cost, .. } | State::Failed { cost, .. } = &view.state
+                {
+                    self.carried += cost.micros;
+                }
                 view.state = match ev {
                     MemberEv::Running => State::Running {
                         since: now,
@@ -1243,6 +1254,12 @@ impl App {
             Ev::Combine(ev) => {
                 let now = self.clock;
                 let was_waiting = self.screen == Screen::Results && self.tab == self.combine_tab();
+                if matches!(ev, CombineEv::Running)
+                    && let CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } =
+                        &self.combine
+                {
+                    self.carried += cost.micros;
+                }
                 let pane = &mut self.combine_pane;
                 self.combine = match ev {
                     CombineEv::Running => CombineState::Running {
@@ -1552,6 +1569,11 @@ impl App {
     fn rule_state(&mut self, ev: RuleEv) {
         let now = self.clock;
         let was_waiting = self.screen == Screen::Results && self.tab == self.blow_tab();
+        if matches!(ev, RuleEv::Running)
+            && let BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } = &self.blow
+        {
+            self.carried += cost.micros;
+        }
         let pane = &mut self.rule_pane;
         self.blow = match ev {
             RuleEv::Running => BlowState::Ruling {
@@ -1710,7 +1732,14 @@ impl App {
                 },
                 None => State::Failed {
                     reason: "No saved PRD for this member in the folder.".into(),
-                    cost: Cost::default(),
+                    cost: run
+                        .costs
+                        .as_ref()
+                        .and_then(|c| c.stage(&format!("writer:{}", view.member.nick)))
+                        .map_or(Cost::default(), |s| Cost {
+                            micros: s.micros,
+                            unknown: s.unknown,
+                        }),
                 },
             };
         }
@@ -1741,6 +1770,13 @@ impl App {
             };
         }
         self.from_disk = true;
+        // Whatever run.json totalled beyond the stages restored above (the attackers, an earlier
+        // round) stays on the books, so the reopened total is never lower than what was spent.
+        self.carried = 0;
+        self.carried = run
+            .costs
+            .as_ref()
+            .map_or(0, |c| c.total_micros.saturating_sub(self.spent()));
         self.notice = Some(if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
         } else {
@@ -1772,6 +1808,7 @@ impl App {
         self.combine_pane = Pane::default();
         self.folder = None;
         self.from_disk = false;
+        self.carried = 0;
     }
 
     // ---- keys ----
@@ -2146,29 +2183,26 @@ impl App {
     /// Approve a quote the user agreed to, or that YOLO agrees to for them.
     fn approve(&mut self, kind: Kind) {
         self.send(Cmd::Approve);
+        // New files are about to be written: a reopened folder is a live run again.
+        self.from_disk = false;
         if let Some((_, quote, _)) = &self.quote {
             let extra = quote.extra.as_ref().map_or(0, |l| l.micros);
             // One writer's share: the extra line minus the two more tries of every writer's own
             // model, spread over the writers in the quote.
             let own: Micros = quote.lines.iter().map(|l| l.micros).sum();
             let writers = quote.lines.len().max(1) as u64;
-            self.writer_fallback_worst = extra.saturating_sub(own * 2) / writers;
+            // The contingent format-repair call can follow a fallback too, so it is in the bound.
+            let repair: Micros = quote.contingent.iter().map(|l| l.micros).sum();
+            self.writer_fallback_worst =
+                extra.saturating_sub(own * 2) / writers + repair / writers;
             let live_before = self.live_status().is_some();
-            // A retried writer's old failed cost leaves the total once it runs again.
-            let old_cost = match kind {
-                Kind::Retry(i) => match self.members.get(i).map(|m| &m.state) {
-                    Some(State::Failed { cost, .. }) => cost.micros,
-                    _ => 0,
-                },
-                _ => 0,
-            };
             let previous = self.phase_run;
             match (kind, previous) {
                 // A retry while writers still run adds to their line instead of replacing it.
                 (Kind::Retry(_), Some(run)) if live_before => {
                     self.phase_run = Some(PhaseRun {
                         ceiling: run.ceiling + quote.total(),
-                        base: run.base.saturating_sub(old_cost),
+                        base: run.base,
                         ..run
                     });
                     self.fallback_allowance += extra;
@@ -2178,7 +2212,7 @@ impl App {
                         kind,
                         since: self.clock,
                         ceiling: quote.total(),
-                        base: self.spent().saturating_sub(old_cost),
+                        base: self.spent(),
                     });
                     if matches!(kind, Kind::Members | Kind::Blow | Kind::Retry(_)) {
                         self.fallback_allowance = extra;
@@ -2292,8 +2326,15 @@ impl App {
         self.v2 = None;
         self.open_after = None;
         self.camera_drove = false;
+        // The attackers were paid for; a fresh round must not erase that from the ledger.
         for member in &mut self.members {
+            if let Attack::Done { cost, .. } | Attack::Failed { cost, .. } = &member.attack {
+                self.carried += cost.micros;
+            }
             member.attack = Attack::Idle;
+        }
+        if let BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } = &self.blow {
+            self.carried += cost.micros;
         }
         self.blow = BlowState::Attacking { since: self.clock };
         self.tab = self.blow_tab();
@@ -3628,7 +3669,15 @@ impl App {
             self.draw_next(next, buf, &options);
         }
         if let Some(rows) = path_rows {
-            let mut lines: Vec<Line<'static>> = rows
+            // The cost line comes first: a long path may lose its tail rows, never the money.
+            let mut lines: Vec<Line<'static>> = Vec::new();
+            if !spent_text.is_empty() {
+                lines.push(Line::styled(
+                    spent_text.trim_start().to_owned(),
+                    theme.quiet_chrome(),
+                ));
+            }
+            lines.extend(rows
                 .into_iter()
                 .map(|l| {
                     let t: String = l.spans.iter().map(|s| s.content.as_ref()).collect();
@@ -3640,13 +3689,7 @@ impl App {
                         None => Line::styled(t, theme.accent()),
                     }
                 })
-                .collect();
-            if !spent_text.is_empty() {
-                lines.push(Line::styled(
-                    spent_text.trim_start().to_owned(),
-                    theme.quiet_chrome(),
                 ));
-            }
             Paragraph::new(lines).render(foot, buf);
         } else {
             let mut line = Vec::new();
