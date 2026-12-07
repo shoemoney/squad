@@ -9,7 +9,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Paragraph, Widget},
 };
-use squad_ui::theme::Theme;
+use squad_ui::{text::display_width, theme::Theme};
 use std::path::{Path, PathBuf};
 
 /// What a key on the menu or the picker asks the app to do.
@@ -231,8 +231,8 @@ pub(crate) fn draw_options(
     selected: usize,
 ) -> u16 {
     let width =
-        (labels.iter().map(|l| l.chars().count()).max().unwrap_or(0) as u16 + 9).min(body.width);
-    let x = body.x + (body.width - width) / 2;
+        (labels.iter().map(|l| display_width(l)).max().unwrap_or(0) as u16 + 9).min(body.width);
+    let x = body.x + body.width.saturating_sub(width) / 2;
     for (i, label) in labels.iter().enumerate() {
         if y >= body.bottom() {
             break;
@@ -263,7 +263,8 @@ pub const EMPTY_HINTS: &[(&str, &str)] = &[
     ("Esc", "Back"),
 ];
 
-pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u16) {
+/// Draws the menu; returns the row after the last option.
+pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u16) -> u16 {
     Paragraph::new(Line::styled("What would you like to do?", theme.chrome()).centered())
         .render(Rect::new(body.x, y, body.width, 1), buf);
     draw_options(
@@ -273,7 +274,7 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
         y + 2,
         &[PLAN_LABEL, DEBATE_LABEL, SAVED_LABEL, QUIT_LABEL],
         menu.selected,
-    );
+    )
 }
 
 pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer, y: u16) {
@@ -297,7 +298,7 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
             body,
             buf,
             y,
-            &[PLAN_LABEL, "↩ Back"],
+            &[PLAN_LABEL, "← Back"],
             picker.empty_choice,
         );
         return;
@@ -339,7 +340,7 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
     for (i, row) in shown.iter().enumerate().skip(first).take(room) {
         let chosen = i == picker.selected;
         let summary = row.summary();
-        let name_room = usize::from(width).saturating_sub(summary.chars().count() + 5);
+        let name_room = usize::from(width).saturating_sub(display_width(&summary) + 5);
         let name: String = row.name.chars().take(name_room.max(8)).collect();
         let text = format!(
             " {} {name:<w$}  {summary} ",

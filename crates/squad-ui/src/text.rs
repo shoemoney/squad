@@ -57,6 +57,11 @@ pub(crate) fn grapheme_width(grapheme: &str) -> usize {
     if grapheme.len() == 1 {
         return usize::from(!grapheme.as_bytes()[0].is_ascii_control());
     }
+    // An emoji followed by U+FE0F is drawn two columns wide by terminals, even where
+    // unicode-width calls the bare symbol narrow.
+    if grapheme.contains('\u{fe0f}') {
+        return grapheme.width().max(2);
+    }
     grapheme.width().saturating_add(
         grapheme
             .chars()
@@ -233,5 +238,23 @@ pub(crate) fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
         std::borrow::Cow::Owned(crate::markdown::sanitize(text).replace(['\n', '\t'], " "))
     } else {
         std::borrow::Cow::Borrowed(text)
+    }
+}
+
+#[cfg(test)]
+mod emoji_width_tests {
+    use super::display_width;
+
+    #[test]
+    fn an_emoji_with_fe0f_counts_two_columns() {
+        assert_eq!(display_width("\u{2694}\u{fe0f}"), 2);
+        assert_eq!(display_width("\u{2696}\u{fe0f} The judge"), 2 + 10);
+        assert_eq!(display_width("\u{1f5e1}\u{fe0f}x"), 3);
+    }
+
+    #[test]
+    fn default_emoji_and_plain_text_keep_their_width() {
+        assert_eq!(display_width("\u{1f94a}"), 2);
+        assert_eq!(display_width("abc"), 3);
     }
 }

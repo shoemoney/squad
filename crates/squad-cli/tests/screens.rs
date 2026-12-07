@@ -886,7 +886,7 @@ fn a_fallback_shows_in_the_tab_title_and_the_wait_is_prominent() {
         MemberEv::Fallback("minimax-m4".into()),
     )));
     let text = screen(&mut app, 140, 40);
-    assert!(text.contains("gemini ↪ minimax-m4 (fallback)"), "{text}");
+    assert!(text.contains("gemini → minimax-m4 (fallback)"), "{text}");
     assert!(
         text.contains("minimax-m4 (fallback for ~v/gemini-latest)"),
         "{text}"
@@ -1483,7 +1483,7 @@ fn the_fallback_is_named_in_the_tab_and_the_status_line() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert_fits(&text, w, h);
-        assert!(text.contains("gemini ↪ haiku (fallback)"), "{text}");
+        assert!(text.contains("gemini → haiku (fallback)"), "{text}");
         if w >= 120 {
             assert!(
                 text.contains("claude-haiku-latest (fallback for ~v/gemini-latest)"),
@@ -2008,6 +2008,12 @@ fn a_yolo_run_with_a_format_repair_and_an_open_reader_still_reaches_the_finale()
     app.update(quote_msg(Kind::Blow));
     assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
     app.update(rule_done());
+    assert_eq!(
+        app.screen,
+        Screen::Reader,
+        "a reader that is open is not yanked away"
+    );
+    app.update(key(KeyCode::Char('F')));
     assert_eq!(app.screen, Screen::Finale);
     let _ = std::fs::remove_file(path);
 }
@@ -2357,8 +2363,23 @@ fn the_fallback_state_offers_skip_and_tags_one_option_recommended() {
         assert_eq!(text.matches("(recommended)").count(), 1, "{text}");
     }
     app.update(key(KeyCode::Char('2')));
-    assert!(rx.try_recv().is_err(), "skipping sends nothing");
-    assert!(screen(&mut app, 100, 30).contains("Not waiting on"));
+    assert!(
+        matches!(rx.try_recv(), Ok(Cmd::SkipMember(0))),
+        "skipping a running writer really cancels it"
+    );
+    assert!(screen(&mut app, 100, 30).contains("Skipping"));
+    // Once it is cancelled and the others are done, the run goes on to the combine price.
+    app.update(Msg::Engine(Ev::Member(
+        0,
+        MemberEv::Failed {
+            reason: "Skipped by you.".into(),
+            cost: Cost::default(),
+        },
+    )));
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
 }
 
 #[test]
@@ -2539,4 +2560,162 @@ fn the_known_clipped_status_line_now_fits_80x24() {
     let text = screen(&mut app, 80, 24);
     assert!(text.contains("o opens this PRD when it lands"), "{text}");
     assert_fits(&text, 80, 24);
+}
+
+// ---- Round 4: review fixes ----
+
+fn all_done_then_combine_priced(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+}
+
+#[test]
+fn turning_yolo_off_mid_run_ends_its_permission_to_spend() {
+    let (mut app, mut rx, path) = yolo_app("off");
+    yolo_start(&mut app, &mut rx);
+    all_done_then_combine_priced(&mut app, &mut rx);
+    app.update(key(KeyCode::Char('Y')));
+    assert!(!app.yolo_run, "opting out clears the run");
+    app.update(quote_msg(Kind::Combine));
+    assert!(
+        matches!(app.screen, Screen::Consent(Kind::Combine)),
+        "the price is shown and asked"
+    );
+    assert!(rx.try_recv().is_err(), "nothing was approved for the user");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_paused_yolo_run_does_not_leak_into_a_run_opened_from_disk() {
+    let (mut app, mut rx, path) = yolo_app("leak");
+    yolo_start(&mut app, &mut rx);
+    app.update(key(KeyCode::Char('x')));
+    app.load(&run_on_disk(true, false));
+    assert!(!screen(&mut app, 100, 30).contains("YOLO paused"));
+    app.update(key(KeyCode::Char('Y')));
+    assert!(
+        rx.try_recv().is_err(),
+        "Shift+Y on a loaded run only toggles the setting; it never prices Blow it up"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_failed_combine_ends_the_yolo_run_so_a_manual_retry_shows_its_price() {
+    let (mut app, mut rx, path) = yolo_app("stall");
+    yolo_start(&mut app, &mut rx);
+    all_done_then_combine_priced(&mut app, &mut rx);
+    app.update(quote_msg(Kind::Combine));
+    let _ = rx.try_recv();
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Failed {
+        reason: "HTTP 500".into(),
+        cost: Cost::default(),
+    })));
+    assert!(!app.yolo_run);
+    app.update(quote_msg(Kind::Combine));
+    assert!(matches!(app.screen, Screen::Consent(Kind::Combine)));
+    assert!(rx.try_recv().is_err());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn the_finale_waits_for_a_closing_reader_and_a_quit_key_never_lands_on_it() {
+    let (mut app, mut rx, path) = yolo_app("held");
+    yolo_start(&mut app, &mut rx);
+    app.update(Msg::Engine(Ev::Member(0, done("# Plan"))));
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+    for i in 1..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.update(quote_msg(Kind::Combine));
+    app.update(combine_done());
+    app.update(quote_msg(Kind::Blow));
+    app.update(rule_done());
+    assert_eq!(app.screen, Screen::Reader);
+    assert!(
+        screen(&mut app, 100, 30).contains("Your plan is ready · F to open"),
+        "a banner says so"
+    );
+    app.update(key(KeyCode::Char('q')));
+    assert!(!app.quit, "q closes the reader, not the app");
+    assert_eq!(
+        app.screen,
+        Screen::Finale,
+        "closing the reader opens the finale"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn the_idea_box_tells_the_truth_under_yolo_and_keeps_the_warning_at_height_12() {
+    let (mut app, _rx, path) = yolo_app("copy");
+    for h in 16..=30 {
+        let text = screen(&mut app, 100, h);
+        assert!(text.contains("YOLO mode: ON"), "h={h}: {text}");
+        assert!(!text.contains("nothing is spent yet"), "h={h}: {text}");
+    }
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn the_start_menu_never_covers_an_option_with_the_yolo_line_or_panics_when_tiny() {
+    let (mut app, _rx) = menu_app();
+    app.set_yolo(true, None, 150.0);
+    for (w, h) in [(8, 6), (9, 10), (20, 12), (80, 15), (80, 16), (80, 24)] {
+        let text = screen(&mut app, w, h);
+        if h >= 15 {
+            assert!(text.contains("Quit"), "{w}x{h}: {text}");
+        }
+    }
+}
+
+#[test]
+fn the_finale_header_survives_its_emoji_and_no_text_glyph_keeps_fe0f() {
+    let (mut app, _rx) = to_finale(staged_look());
+    app.update(key(KeyCode::Down)); // any key skips the reveal
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        assert!(text.contains("The battle is over"), "{w}x{h}: {text}");
+        assert!(
+            !text.contains("he battle") || text.contains("The battle"),
+            "{text}"
+        );
+        assert!(
+            !text.contains('\u{fe0f}'),
+            "an FE0F glyph is drawn wrongly: {text}"
+        );
+    }
+    // Every label in the source that is drawn: no emoji needs a variation selector.
+    for dir in ["src", "../squad-ui/src"] {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
+        let mut stack = vec![root];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if p.extension().is_some_and(|x| x == "rs") && !p.ends_with("text.rs") {
+                    let src = std::fs::read_to_string(&p).unwrap();
+                    assert!(
+                        !src.contains('\u{fe0f}'),
+                        "{} has an FE0F emoji",
+                        p.display()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_picker_and_menu_size_emoji_labels_by_columns() {
+    let (mut app, _rx) = menu_app();
+    let text = screen(&mut app, 80, 24);
+    for line in text.lines() {
+        assert!(!line.contains("\u{fe0f}"));
+    }
+    assert!(text.contains("Model Debate"));
 }

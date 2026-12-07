@@ -315,7 +315,7 @@ fn the_question_is_priced_then_approved_and_yolo_skips_the_screen() {
     to_prompt(&mut app);
     type_text(&mut app, "  Tabs or spaces?  ");
     app.update(key(KeyCode::Enter));
-    let Ok(Cmd::Debate(DebateCmd::Prepare(setup))) = rx.try_recv() else {
+    let Ok(Cmd::Debate(DebateCmd::Prepare(setup, _))) = rx.try_recv() else {
         panic!("a price was asked for")
     };
     assert_eq!(setup.prompt, "Tabs or spaces?");
@@ -358,7 +358,7 @@ fn the_question_is_priced_then_approved_and_yolo_skips_the_screen() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(
         rx.try_recv(),
-        Ok(Cmd::Debate(DebateCmd::Prepare(_)))
+        Ok(Cmd::Debate(DebateCmd::Prepare(_, _)))
     ));
     ev(
         &mut app,
@@ -588,7 +588,7 @@ fn the_end_screen_has_the_four_options_with_summarize_recommended() {
         app.update(key(KeyCode::Enter));
         assert!(matches!(
             rx.try_recv(),
-            Ok(Cmd::Debate(DebateCmd::PrepareSummary(_)))
+            Ok(Cmd::Debate(DebateCmd::PrepareSummary(_, _)))
         ));
         assert_eq!(phase(&app), Phase::Pricing { summary: true });
         ev(
@@ -643,4 +643,122 @@ fn a_failed_model_list_says_so_plainly_and_offers_a_retry() {
     }
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::Debate(DebateCmd::Catalog))));
+}
+
+/// The id of the last price asked for.
+fn last_prepare_id(rx: &mut UnboundedReceiver<Cmd>) -> u64 {
+    let mut id = 0;
+    while let Ok(cmd) = rx.try_recv() {
+        if let Cmd::Debate(DebateCmd::Prepare(_, i) | DebateCmd::PrepareSummary(_, i)) = cmd {
+            id = i;
+        }
+    }
+    assert_ne!(id, 0, "a price was asked for");
+    id
+}
+
+fn stamped(id: u64, event: DebateEv) -> DebateEv {
+    DebateEv::For(id, Box::new(event))
+}
+
+#[test]
+fn a_late_quote_from_a_cancelled_price_is_never_shown_for_the_next_question() {
+    let (mut app, mut rx) = debate_app(FxLevel::Off);
+    to_prompt(&mut app);
+    type_text(&mut app, "Tabs or spaces?");
+    app.update(key(KeyCode::Enter));
+    let first = last_prepare_id(&mut rx);
+    app.update(key(KeyCode::Esc));
+    assert_eq!(phase(&app), Phase::Prompt);
+    app.update(key(KeyCode::Enter));
+    let second = last_prepare_id(&mut rx);
+    assert_ne!(first, second);
+    let q = |summary| DebateEv::Quote {
+        quote: quote(),
+        summary,
+    };
+    ev(&mut app, stamped(first, q(false)));
+    assert_eq!(
+        phase(&app),
+        Phase::Pricing { summary: false },
+        "the old price is dropped"
+    );
+    ev(&mut app, stamped(second, q(false)));
+    assert_eq!(phase(&app), Phase::Consent { summary: false });
+}
+
+#[test]
+fn a_summary_that_was_stopped_never_saves_and_never_leaks_into_the_screen() {
+    let (mut app, mut rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    for i in 0..6 {
+        turn(&mut app, i, &format!("argument {i}"));
+    }
+    ev(&mut app, DebateEv::Judge(done(VERDICT, JUDGE)));
+    ev(&mut app, DebateEv::Finished);
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::End);
+    app.update(key(KeyCode::Enter));
+    let id = last_prepare_id(&mut rx);
+    ev(
+        &mut app,
+        stamped(
+            id,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: true,
+            },
+        ),
+    );
+    app.update(key(KeyCode::Enter));
+    assert_eq!(phase(&app), Phase::Summarizing);
+    app.update(key(KeyCode::Esc));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Debate(DebateCmd::Approve))));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Debate(DebateCmd::Stop))));
+    assert_eq!(phase(&app), Phase::End);
+    // The summary lands after the Esc: it is dropped, nothing is saved.
+    ev(
+        &mut app,
+        stamped(id, DebateEv::Summary(done("## Late", JUDGE))),
+    );
+    assert_eq!(phase(&app), Phase::End);
+    assert!(app.debate().unwrap().saved.is_empty());
+}
+
+#[test]
+fn a_failure_overlay_goes_away_when_the_judge_starts() {
+    let (mut app, _rx) = debate_app(FxLevel::Off);
+    to_live(&mut app);
+    turn(&mut app, 0, "argument 0");
+    ev(
+        &mut app,
+        DebateEv::Turn(
+            1,
+            TurnEv::Failed {
+                reason: "HTTP 500".into(),
+                cost: Cost::default(),
+                can_fallback: false,
+            },
+        ),
+    );
+    assert!(
+        app.debate()
+            .unwrap()
+            .live
+            .as_ref()
+            .unwrap()
+            .overlay
+            .is_some()
+    );
+    ev(&mut app, DebateEv::Judge(TurnEv::Running));
+    assert!(
+        app.debate()
+            .unwrap()
+            .live
+            .as_ref()
+            .unwrap()
+            .overlay
+            .is_none(),
+        "a stale failure panel must not stay up over the judge"
+    );
 }

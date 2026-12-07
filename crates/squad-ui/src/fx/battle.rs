@@ -73,26 +73,26 @@ const STRIKE: [Template; 12] = [
     ("⚡", "!", "{n} zaps the plan: {h}"),
     ("🔨", "!", "{n} slams the hammer: {h}"),
     ("🏹", "!", "{n} looses an arrow: {h}"),
-    ("🌪️", "!", "{n} spins a roundhouse: {h}"),
+    ("🌀", "!", "{n} spins a roundhouse: {h}"),
     ("🚀", "!", "{n} launches a missile: {h}"),
-    ("🗡️", "!", "{n} slashes through: {h}"),
+    ("🔪", "!", "{n} slashes through: {h}"),
     ("🧨", "!", "{n} lights the fuse: {h}"),
 ];
 const WHIFF: [Template; 3] = [
     ("🫥", "~", "{n} whiffs: 0 hits"),
-    ("🌬️", "~", "{n} swings at air: 0 hits"),
+    ("💨", "~", "{n} swings at air: 0 hits"),
     ("🙈", "~", "{n} finds nothing to hit: 0 hits"),
 ];
 const DRAFT: [Template; 4] = [
     ("⚡", "~", "{n} is drafting its strike… {c}"),
     ("🌀", "~", "{n} winds up… {c}"),
     ("🔧", "~", "{n} is charging a combo… {c}"),
-    ("✍️", "~", "{n} is lining up the next blow… {c}"),
+    ("📝", "~", "{n} is lining up the next blow… {c}"),
 ];
 const THINK: [Template; 3] = [
     ("🧠", "~", "{n} is studying the weak spots… {c}"),
     ("🤔", "~", "{n} is sizing up the plan… {c}"),
-    ("🕵️", "~", "{n} is hunting for cracks… {c}"),
+    ("🔍", "~", "{n} is hunting for cracks… {c}"),
 ];
 
 /// A stable pick: the same nick and event number always give the same answer.
@@ -508,7 +508,7 @@ impl Battle {
             .split_once(':')
             .map_or(reason, |(head, _)| head)
             .trim();
-        self.push("🛡️", "#", format!("deflected: {why}"), Tone::Quiet, now);
+        self.push("🔰", "#", format!("deflected: {why}"), Tone::Quiet, now);
     }
     /// A fallback model stepped in for a member whose own model failed.
     pub fn fallback(
@@ -580,7 +580,7 @@ impl Battle {
             .clone()
             .unwrap_or_else(|| "The Squad Leader".to_owned());
         self.push(
-            "⚖️",
+            "🔨",
             "=",
             format!("{name} takes the bench…"),
             Tone::Bench,
@@ -606,7 +606,7 @@ impl Battle {
                     chars_phrase(total)
                 )
             };
-            self.push("⚖️", "=", text, Tone::Bench, now);
+            self.push("🔨", "=", text, Tone::Bench, now);
         }
     }
     /// The rulings arrived: flash the real tally.

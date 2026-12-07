@@ -134,6 +134,8 @@ pub struct Debate {
     base: PathBuf,
     pub yolo: bool,
     pub phase: Phase,
+    /// The id of the price and run the screen is waiting on; 0 when none.
+    id: u64,
     pub notice: Option<String>,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
@@ -189,6 +191,7 @@ impl Debate {
             base,
             yolo,
             phase: Phase::Loading,
+            id: 0,
             notice: None,
             catalog: Vec::new(),
             catalog_error: None,
@@ -219,6 +222,19 @@ impl Debate {
         };
         d.send(DebateCmd::Catalog);
         d
+    }
+
+    /// Drop the price in flight or on screen; its late events no longer count.
+    fn decline(&mut self) {
+        self.send(DebateCmd::Decline);
+        self.id = 0;
+    }
+
+    /// Stop the run: the engine settles the call in flight and releases the hold, and anything
+    /// it said that is still on its way here is ignored.
+    fn stop_run(&mut self) {
+        self.send(DebateCmd::Stop);
+        self.id = 0;
     }
 
     fn send(&self, cmd: DebateCmd) {
@@ -345,6 +361,11 @@ impl Debate {
                 }
             }
             DebateEv::Started => {}
+            DebateEv::For(id, inner) => {
+                if id == self.id {
+                    self.event(*inner, clock);
+                }
+            }
             DebateEv::Turn(i, ev) => self.turn_event(i, ev),
             DebateEv::Judge(ev) => self.judge_event(ev),
             DebateEv::Summary(ev) => self.summary_event(ev),
@@ -379,7 +400,7 @@ impl Debate {
                 });
             }
             TurnEv::Fallback(model) => {
-                cue = Some(format!("↪ {model} steps in for Debater {}", side.letter()));
+                cue = Some(format!("→ {model} steps in for Debater {}", side.letter()));
             }
             TurnEv::Done {
                 text,
@@ -455,8 +476,9 @@ impl Debate {
         match &ev {
             TurnEv::Running => {
                 live.stage = Stage::Judging;
+                live.overlay = None;
                 live.current = None;
-                live.cue = Some(("⚖️ The judge is deliberating…".into(), clock));
+                live.cue = Some(("🔨 The judge is deliberating…".into(), clock));
             }
             TurnEv::Done {
                 text,
@@ -618,7 +640,8 @@ impl Debate {
         self.setup = Some(setup.clone());
         self.out_dir = None;
         self.saved.clear();
-        self.send(DebateCmd::Prepare(setup));
+        self.id = runner::next_id();
+        self.send(DebateCmd::Prepare(setup, self.id));
         self.phase = Phase::Pricing { summary: false };
     }
 
@@ -663,14 +686,14 @@ impl Debate {
             Phase::Prompt => return self.key_prompt(key),
             Phase::Pricing { summary } => {
                 if key.code == KeyCode::Esc {
-                    self.send(DebateCmd::Decline);
+                    self.decline();
                     self.back_from_price(summary);
                 }
             }
             Phase::Consent { summary } => match key.code {
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(summary),
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
-                    self.send(DebateCmd::Decline);
+                    self.decline();
                     self.quote = None;
                     self.notice = Some("Cancelled. Nothing was sent.".into());
                     self.back_from_price(summary);
@@ -695,7 +718,7 @@ impl Debate {
                 }
                 KeyCode::End => self.summary_pane.view.end(),
                 KeyCode::Esc => {
-                    self.send(DebateCmd::Stop);
+                    self.stop_run();
                     self.notice = Some("Cancelled the summary. The log is not saved yet.".into());
                     self.phase = Phase::End;
                 }
@@ -934,12 +957,12 @@ impl Debate {
             Act::Keep => {}
             Act::FinishAndJudge | Act::SkipJudge => {
                 self.send(DebateCmd::Decide(Decision::EndAndJudge));
-                self.cue("⏭ Finishing up, then the judge…".into());
+                self.cue("⏩ Finishing up, then the judge…".into());
             }
             Act::Retry => self.send(DebateCmd::Decide(Decision::Retry)),
             Act::Fallback => self.send(DebateCmd::Decide(Decision::Fallback)),
             Act::Leave => {
-                self.send(DebateCmd::Stop);
+                self.stop_run();
                 return Out::Menu;
             }
         }
@@ -1023,7 +1046,8 @@ impl Debate {
                 }
                 let job = runner::SummaryJob {
                     prompt: live.question.clone(),
-                    rounds: live.rounds,
+                    // Only the rounds that were argued.
+                    rounds: live.transcript.last().map_or(live.rounds, |t| t.round),
                     transcript: live.transcript.clone(),
                     ruling: live
                         .verdict
@@ -1031,7 +1055,8 @@ impl Debate {
                         .map(|v| v.raw.clone())
                         .unwrap_or_default(),
                 };
-                self.send(DebateCmd::PrepareSummary(job));
+                self.id = runner::next_id();
+                self.send(DebateCmd::PrepareSummary(job, self.id));
                 self.phase = Phase::Pricing { summary: true };
             }
             _ => return Out::Quit,

@@ -15,7 +15,22 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::{
+    mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
+    watch,
+};
+
+/// The reason a writer shows when you skipped it.
+pub(crate) const SKIPPED: &str = "Skipped by you.";
+
+/// Resolves once the skip flag is set.
+pub(crate) async fn skipped(rx: &mut watch::Receiver<bool>) {
+    while !*rx.borrow_and_update() {
+        if rx.changed().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -40,6 +55,8 @@ pub enum Cmd {
     PrepareCombine,
     /// Ask what calling one failed member again would cost. Nothing is sent until `Approve`.
     PrepareRetry(usize),
+    /// Stop one writer that is still running. Its hold is released and only what it spent counts.
+    SkipMember(usize),
     /// Ask what blowing up the Ultimate PRD would cost. Nothing is sent until `Approve`.
     PrepareBlow,
     /// Hand the engine a result folder loaded from disk (`squad --open`); no model is called.
@@ -289,6 +306,8 @@ pub(crate) struct Shared {
     catalog: Mutex<Option<Catalog>>,
     /// The fallback model that actually wrote a member's PRD, by member index.
     used: Mutex<std::collections::HashMap<usize, String>>,
+    /// A skip flag for each writer that is running, by member index.
+    skips: Mutex<std::collections::HashMap<usize, watch::Sender<bool>>>,
 }
 
 /// Start the engine task. `cwd` is where `squad-prds/` is created.
@@ -317,6 +336,7 @@ pub fn spawn_tuned(
         cwd,
         catalog: Mutex::new(None),
         used: Mutex::new(Default::default()),
+        skips: Mutex::new(Default::default()),
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -435,6 +455,13 @@ pub fn spawn_tuned(
                         }
                         Cmd::Debate(command) => {
                             let _ = debate_tx.send(command);
+                        }
+                        Cmd::SkipMember(index) => {
+                            if let Ok(skips) = shared.skips.lock()
+                                && let Some(flag) = skips.get(&index)
+                            {
+                                let _ = flag.send(true);
+                            }
                         }
                         Cmd::Decline => {
                             blow = None;
@@ -844,9 +871,31 @@ impl Shared {
         user: String,
         prepaid: bool,
         base_label: &str,
+        on_delta: impl FnMut(Delta),
+        on_attempt: impl Fn(AttemptInfo),
+        on_wait: impl Fn(String),
+    ) -> Chain {
+        self.run_chain_skippable(
+            steps, system, user, prepaid, base_label, on_delta, on_attempt, on_wait, None,
+        )
+        .await
+    }
+
+    /// `run_chain` that a skip flag can stop. A skipped call that already went out is counted at
+    /// its worst case (flagged unknown, as for any call whose bill never came back); every hold
+    /// not yet used is released.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn run_chain_skippable(
+        &self,
+        steps: &[Step],
+        system: Option<String>,
+        user: String,
+        prepaid: bool,
+        base_label: &str,
         mut on_delta: impl FnMut(Delta),
         on_attempt: impl Fn(AttemptInfo),
         on_wait: impl Fn(String),
+        mut skip: Option<watch::Receiver<bool>>,
     ) -> Chain {
         let mut cost = Cost::default();
         let mut errors: Vec<String> = Vec::new();
@@ -879,12 +928,36 @@ impl Shared {
                     model: step.model.clone(),
                     label,
                 });
-                let result = self
-                    .call(&step.plan, system.clone(), user.clone(), &mut on_delta)
-                    .await;
+                if let Some(rx) = &skip
+                    && *rx.borrow()
+                {
+                    self.release(step.plan.max_micros);
+                    errors.push(SKIPPED.to_owned());
+                    return Chain::failed(errors, cost);
+                }
+                let call = self.call(&step.plan, system.clone(), user.clone(), &mut on_delta);
+                let result = match skip.as_mut() {
+                    Some(rx) => tokio::select! {
+                        r = call => r,
+                        () = skipped(rx) => Err(CallError {
+                            message: SKIPPED.to_owned(),
+                            sent: Sent::Unknown,
+                            usage: None,
+                            status: None,
+                            retry_after: None,
+                        }),
+                    },
+                    None => call.await,
+                };
+                let was_skipped = result.as_ref().is_err_and(|e| e.message == SKIPPED);
                 let spent = self.settle(step.plan.max_micros, &result);
                 cost.micros += spent.micros;
                 cost.unknown |= spent.unknown;
+                if was_skipped {
+                    cost.unknown |= spent.micros > 0;
+                    errors.push(SKIPPED.to_owned());
+                    return Chain::failed(errors, cost);
+                }
                 let error = match result {
                     Ok(completion) => {
                         return Chain {
@@ -926,7 +999,17 @@ impl Shared {
                             left.as_secs_f64().ceil() as u64,
                             attempt + 1
                         ));
-                        tokio::time::sleep(left.min(Duration::from_secs(1))).await;
+                        let nap = tokio::time::sleep(left.min(Duration::from_secs(1)));
+                        match skip.as_mut() {
+                            Some(rx) => tokio::select! {
+                                () = nap => {}
+                                () = skipped(rx) => {
+                                    errors.push(SKIPPED.to_owned());
+                                    return Chain::failed(errors, cost);
+                                }
+                            },
+                            None => nap.await,
+                        }
                     }
                 } else if let Some(next) = steps.get(si + 1) {
                     on_wait(format!(
@@ -950,6 +1033,30 @@ impl Shared {
         label: &str,
     ) {
         let index = run.index;
+        let (flag, skip) = watch::channel(false);
+        if let Ok(mut skips) = self.skips.lock() {
+            skips.insert(index, flag);
+        }
+        self.clone()
+            .run_member_inner(run, system, user, folder, done, label, skip)
+            .await;
+        if let Ok(mut skips) = self.skips.lock() {
+            skips.remove(&index);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn run_member_inner(
+        self: Arc<Self>,
+        run: MemberRun,
+        system: String,
+        user: String,
+        folder: OutputDir,
+        done: UnboundedSender<(usize, String)>,
+        label: &str,
+        skip: watch::Receiver<bool>,
+    ) {
+        let index = run.index;
         let send = |ev: MemberEv| {
             let _ = self.tx.send(Ev::Member(index, ev));
         };
@@ -962,7 +1069,7 @@ impl Shared {
         }];
         steps.extend(self.fallback_steps(chars).await);
         let chain = self
-            .run_chain(
+            .run_chain_skippable(
                 &steps,
                 Some(system.clone()),
                 user.clone(),
@@ -987,6 +1094,7 @@ impl Shared {
                     });
                 },
                 |note| send(MemberEv::Retrying(note)),
+                Some(skip.clone()),
             )
             .await;
         let mut cost = chain.cost;
@@ -1047,7 +1155,7 @@ impl Shared {
                 }];
                 repair_steps.extend(self.fallback_steps(message.chars().count()).await);
                 let chain = self
-                    .run_chain(
+                    .run_chain_skippable(
                         &repair_steps,
                         None,
                         message.clone(),
@@ -1069,6 +1177,7 @@ impl Shared {
                             });
                         },
                         |note| send(MemberEv::Retrying(note)),
+                        Some(skip.clone()),
                     )
                     .await;
                 cost.micros += chain.cost.micros;

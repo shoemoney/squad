@@ -106,7 +106,7 @@ fn catalog_failed(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         body,
         buf,
         body.y + 4,
-        &["🔁 Try again (recommended)", "↩ Back to the start menu"],
+        &["🔁 Try again (recommended)", "← Back to the start menu"],
         d.selected.min(1),
     );
 }
@@ -150,7 +150,7 @@ fn draw_rows(theme: &Theme, buf: &mut Buffer, rect: Rect, items: &[String], sele
         buf.set_stringn(rect.x, y, &text, usize::from(rect.width), style);
         // Keep the reverse bar one solid colour across the row.
         if chosen {
-            let used = text.chars().count().min(usize::from(rect.width)) as u16;
+            let used = text::display_width(&text).min(usize::from(rect.width)) as u16;
             for x in rect.x + used..rect.right() {
                 buf[(x, y)].set_style(style);
             }
@@ -287,7 +287,7 @@ fn rounds(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     }
     let width = 30.min(body.width);
     let list = Rect::new(
-        body.x + (body.width - width) / 2,
+        body.x + body.width.saturating_sub(width) / 2,
         top,
         width,
         (body.bottom() - top).min(10),
@@ -338,7 +338,7 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         return;
     }
     let width = body.width.saturating_sub(4).clamp(10, 100);
-    let x = body.x + (body.width - width) / 2;
+    let x = body.x + body.width.saturating_sub(width) / 2;
     let available = body.bottom().saturating_sub(y + 3);
     let inner_width = usize::from(width.saturating_sub(4));
     let rows = text::wrap(&d.prompt, inner_width.max(1));
@@ -467,7 +467,7 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
     let name_width = quote
         .lines
         .iter()
-        .map(|l| l.label.chars().count())
+        .map(|l| text::display_width(&l.label))
         .max()
         .unwrap_or(0)
         .max(8);
@@ -652,7 +652,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
         theme.chrome().add_modifier(Modifier::BOLD)
     };
     let status = match (live.stage, live.speaker()) {
-        (Stage::Judging, _) => "⚖️ the judge is ruling".to_owned(),
+        (Stage::Judging, _) => "🔨 the judge is ruling".to_owned(),
         (Stage::Over, _) => "the debate is over".to_owned(),
         (_, Some(side)) => format!("{} is speaking", live.names[side.index()]),
         _ => "waiting for the next turn".to_owned(),
@@ -690,7 +690,7 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
     }
     let panels = Rect::new(body.x, body.y + 3, body.width, body.height - 3);
     if live.stage == Stage::Judging {
-        let title = format!(" ⚖️ The judge · {} ", rules::label(&live.judge));
+        let title = format!(" 🔨 The judge · {} ", rules::label(&live.judge));
         pane_panel(
             &theme,
             &st,
@@ -763,7 +763,8 @@ fn side_title(live: &Live, side: Side, speaking: bool) -> String {
 
 fn draw_overlay(theme: &Theme, overlay: &super::Overlay, body: Rect, buf: &mut Buffer) {
     let width = body.width.saturating_sub(4).clamp(20, 64);
-    let note_rows = (overlay.note.chars().count() as u16 / width.saturating_sub(4).max(1)) + 1;
+    let note_rows =
+        (text::display_width(&overlay.note) as u16 / width.saturating_sub(4).max(1)) + 1;
     let height = (overlay.labels().count() as u16 + note_rows + 4).min(body.height);
     let rect = Rect::new(
         body.x + (body.width.saturating_sub(width)) / 2,
@@ -842,7 +843,7 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
             &mut live.judge_pane,
             body,
             buf,
-            " ⚖️ The judge's call, exactly as sent and answered ",
+            " 🔨 The judge's call, exactly as sent and answered ",
             true,
             false,
         );
@@ -852,13 +853,13 @@ fn ruling(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buf
         return;
     };
     let big = if age < BEAT_WINNER {
-        format!("⚖️  The judge has ruled{}", dots(clock))
+        format!("🔨 The judge has ruled{}", dots(clock))
     } else {
         match verdict.outcome {
             Outcome::A => "🏆  Debater A wins!".to_owned(),
             Outcome::B => "🏆  Debater B wins!".to_owned(),
             Outcome::Tie => "🤝  The judge calls it a tie".to_owned(),
-            Outcome::Unclear => "⚖️  The judge's answer was not in the requested format".to_owned(),
+            Outcome::Unclear => "🔨 The judge's answer was not in the requested format".to_owned(),
         }
     };
     centered(

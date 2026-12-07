@@ -63,7 +63,7 @@ The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) fro
 
 ## YOLO mode
 
-Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A Model Debate started with YOLO on also skips its price screens. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A Model Debate started with YOLO on also skips its price screens. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
 ## Blow it up
 

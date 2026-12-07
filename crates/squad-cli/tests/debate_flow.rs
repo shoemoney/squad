@@ -372,10 +372,15 @@ async fn the_quote_is_the_worst_case_and_sends_nothing() {
     };
     let mut totals = Vec::new();
     for rounds in [1, 3] {
-        cmd.send(Cmd::Debate(DebateCmd::Prepare(setup(rounds))))
-            .unwrap();
+        cmd.send(Cmd::Debate(DebateCmd::Prepare(
+            setup(rounds),
+            squad::debate::runner::next_id(),
+        )))
+        .unwrap();
         let quote = loop {
-            if let Ev::Debate(DebateEv::Quote { quote, summary }) = ev.recv().await.unwrap() {
+            if let Ev::Debate(DebateEv::For(_, inner)) = ev.recv().await.unwrap()
+                && let DebateEv::Quote { quote, summary } = *inner
+            {
                 assert!(!summary);
                 break quote;
             }
@@ -432,6 +437,10 @@ async fn a_debater_that_fails_for_good_can_be_ended_and_the_judge_rules_on_what_
     let text = judge["messages"][1]["content"].as_str().unwrap().to_owned();
     assert!(text.contains("Tabs are accessible and flexible."));
     assert!(!text.contains("Spaces look identical"));
+    assert!(
+        text.contains("Give 1 ROUND line and"),
+        "the judge scores only the rounds that were argued\n{text}"
+    );
 }
 
 #[tokio::test]

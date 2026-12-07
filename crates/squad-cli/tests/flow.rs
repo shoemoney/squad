@@ -1875,3 +1875,59 @@ async fn blow_it_up_attacks_with_the_fallback_model_that_actually_wrote_the_prd(
         "the dead original is not quoted"
     );
 }
+
+#[tokio::test]
+async fn skipping_a_running_writer_cancels_it_and_counts_only_what_it_spent() {
+    let server = OfflineServer::start(&ids()).await;
+    let deepseek = "~deepseek/deepseek-flash-latest";
+    // Too slow to ever finish inside the test: only the skip can end it.
+    server.behave(
+        deepseek,
+        Reply::Text(full_prd("deepseek", 260)),
+        60_000,
+        Some(0.01),
+    );
+    let mut rig = new_rig(config(&server, &[]));
+    rig.quote().await;
+    rig.cmd.send(Cmd::Approve).unwrap();
+    // Wait until that writer is really running, then skip it.
+    loop {
+        if let Ev::Member(4, MemberEv::Running) = rig.next().await {
+            break;
+        }
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    rig.cmd.send(Cmd::SkipMember(4)).unwrap();
+    let mut settled: BTreeMap<usize, MemberEv> = BTreeMap::new();
+    while settled.len() < 6 {
+        if let Ev::Member(i, ev @ (MemberEv::Done { .. } | MemberEv::Failed { .. })) =
+            rig.next().await
+        {
+            settled.insert(i, ev);
+        }
+    }
+    let MemberEv::Failed { reason, .. } = &settled[&4] else {
+        panic!("the skipped writer is not done: {:?}", settled[&4])
+    };
+    assert_eq!(reason, "Skipped by you.");
+    assert_eq!(
+        settled
+            .values()
+            .filter(|e| matches!(e, MemberEv::Done { .. }))
+            .count(),
+        5,
+        "the others carry on"
+    );
+    let counted: u64 = settled
+        .values()
+        .map(|e| match e {
+            MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. } => cost.micros,
+            _ => 0,
+        })
+        .sum();
+    let held = rig.ledger.lock().unwrap().spent();
+    assert_eq!(
+        held, counted,
+        "no hold is left behind by the skipped writer"
+    );
+}

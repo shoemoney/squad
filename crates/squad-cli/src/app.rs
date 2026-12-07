@@ -394,6 +394,9 @@ pub struct App {
     run_started: Duration,
     rule_stats: Option<RuleStats>,
     pub yolo_run: bool,
+    /// A writer was skipped: ask for the combine price once the others settle.
+    skip_pending: bool,
+    finale_pending: Option<Doc>,
     yolo_combine_sent: bool,
     yolo_blow_sent: bool,
     /// YOLO was paused with `x` and waits for Shift+Y.
@@ -473,6 +476,8 @@ impl App {
             run_started: Duration::ZERO,
             rule_stats: None,
             yolo_run: false,
+            skip_pending: false,
+            finale_pending: None,
             yolo_combine_sent: false,
             yolo_blow_sent: false,
             yolo_paused: false,
@@ -599,10 +604,14 @@ impl App {
                     self.cursor += clean.len();
                 }
             }
-            Msg::Key(key) => self.with_fx(|app| app.key(key)),
+            Msg::Key(key) => {
+                self.with_fx(|app| app.key(key));
+                self.flush_finale();
+            }
             Msg::Engine(ev) => self.with_fx(|app| {
                 app.engine(ev);
                 app.yolo_advance();
+                app.continue_after_skip();
             }),
         }
     }
@@ -625,6 +634,7 @@ impl App {
         }
         self.fx_was_on = fx_on;
         self.yolo_advance();
+        self.flush_finale();
         if self.battle_live() {
             self.battle.full = self.battle_motion() == Motion::Full;
             let active = self.battle_active();
@@ -870,7 +880,7 @@ impl App {
     fn draw_battle(&self, strip: Rect, buf: &mut Buffer) {
         let theme = &self.look.theme;
         let mono = self.look.no_color;
-        let block = theme.panel_focused(if mono { "Battle" } else { "⚔ Battle" });
+        let block = theme.panel_focused(if mono { "Battle" } else { "🥊 Battle" });
         let inner = block.inner(strip);
         block.render(strip, buf);
         if inner.width < 8 || inner.height == 0 {
@@ -985,7 +995,7 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
-                if self.yolo_run && matches!(kind, Kind::Members | Kind::Combine | Kind::Blow) {
+                if self.auto_approves(kind) {
                     // YOLO: no price screen. The engine still holds every call against the daily cap.
                     self.quote = Some((kind, quote, skipped));
                     self.approve(kind);
@@ -1532,14 +1542,7 @@ impl App {
             match &self.blow {
                 BlowState::Done { .. } => {
                     // The whole chain is done: land on the hand-off with v2 (or the Ultimate if v1 stayed).
-                    self.yolo_run = false;
-                    self.yolo_total = Some(self.spent());
-                    let doc = if self.v2.is_some() {
-                        Doc::V2
-                    } else {
-                        Doc::Ultimate
-                    };
-                    self.open_finale(doc);
+                    self.yolo_finish();
                     return;
                 }
                 BlowState::Failed { reason, .. } => {
@@ -1628,6 +1631,8 @@ impl App {
     }
 
     fn reset_members(&mut self) {
+        self.clear_yolo_run();
+        self.skip_pending = false;
         self.blow = BlowState::Idle;
         self.rule_pane = Pane::default();
         self.v2 = None;
@@ -1656,6 +1661,18 @@ impl App {
             self.quit = true;
             return;
         }
+        if self.finale_pending.is_some()
+            && key.code == KeyCode::Char('F')
+            && matches!(
+                self.screen,
+                Screen::Reader | Screen::Decide | Screen::Handoff
+            )
+        {
+            self.reader = None;
+            self.screen = Screen::Results;
+            self.flush_finale();
+            return;
+        }
         match self.screen.clone() {
             Screen::Menu if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
             Screen::Menu => {
@@ -1670,7 +1687,7 @@ impl App {
             Screen::Pricing(_) => {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
-                    self.yolo_run = false;
+                    self.clear_yolo_run();
                     self.send(Cmd::Decline);
                     self.screen = Screen::Idea;
                 }
@@ -1683,10 +1700,12 @@ impl App {
                     match kind {
                         Kind::Members => self.screen = Screen::Idea,
                         Kind::Combine => {
+                            self.clear_yolo_run();
                             self.combine = CombineState::Idle;
                             self.screen = Screen::Results;
                         }
                         Kind::Blow => {
+                            self.clear_yolo_run();
                             self.blow = BlowState::Idle;
                             self.notice = Some("Cancelled. Nothing was sent.".into());
                             self.screen = Screen::Results;
@@ -1748,10 +1767,8 @@ impl App {
                     return;
                 }
                 self.notice = None;
+                self.clear_yolo_run();
                 self.yolo_run = self.yolo;
-                self.yolo_combine_sent = false;
-                self.yolo_blow_sent = false;
-                self.yolo_paused = false;
                 self.run_started = self.clock;
                 self.rule_stats = None;
                 self.yolo_total = None;
@@ -1806,6 +1823,10 @@ impl App {
 
     fn toggle_yolo(&mut self) {
         self.yolo = !self.yolo;
+        if !self.yolo {
+            // Opting out ends the run's permission to spend on its own.
+            self.clear_yolo_run();
+        }
         self.notice = None;
         self.repaint = true;
         if let Some(file) = &self.yolo_file
@@ -1815,8 +1836,72 @@ impl App {
         }
     }
 
+    /// The one place that decides whether a paid step is approved without a price screen:
+    /// the user started this run in YOLO, has not opted out since, and has not paused it.
+    fn auto_approves(&self, kind: Kind) -> bool {
+        self.yolo && self.yolo_run && matches!(kind, Kind::Members | Kind::Combine | Kind::Blow)
+    }
+
+    /// Forget every trace of a YOLO run. Every reset, new run and load goes through here.
+    fn clear_yolo_run(&mut self) {
+        self.yolo_run = false;
+        self.yolo_paused = false;
+        self.yolo_combine_sent = false;
+        self.yolo_blow_sent = false;
+        self.finale_pending = None;
+    }
+
+    /// YOLO is done: the Finale opens now, unless a reader or decision is open, in which case a
+    /// banner offers it (F, or when the reader closes) so a key meant for the reader is never lost.
+    fn yolo_finish(&mut self) {
+        self.yolo_run = false;
+        self.yolo_total = Some(self.spent());
+        let doc = if self.v2.is_some() {
+            Doc::V2
+        } else {
+            Doc::Ultimate
+        };
+        if matches!(
+            self.screen,
+            Screen::Reader | Screen::Decide | Screen::Handoff
+        ) {
+            self.finale_pending = Some(doc);
+        } else {
+            self.open_finale(doc);
+        }
+    }
+
+    /// After a skip: once every other writer has settled and two or more finished, go on to the
+    /// combine price (the user still approves it).
+    fn continue_after_skip(&mut self) {
+        if self.skip_pending
+            && !self.busy()
+            && self.combine_unlocked()
+            && matches!(self.combine, CombineState::Idle)
+            && self.screen == Screen::Results
+        {
+            self.skip_pending = false;
+            self.send(Cmd::PrepareCombine);
+        }
+    }
+
+    /// Open the Finale a finished YOLO run is holding, once no reader or decision is open.
+    fn flush_finale(&mut self) {
+        if let Some(doc) = self.finale_pending
+            && !matches!(
+                self.screen,
+                Screen::Reader | Screen::Decide | Screen::Handoff | Screen::Debate
+            )
+        {
+            self.finale_pending = None;
+            self.open_finale(doc);
+        }
+    }
+
     /// Stop rolling on by itself. `why` is shown plainly; nothing already saved is touched.
     fn yolo_stop(&mut self, why: &str) {
+        self.yolo_combine_sent = false;
+        self.yolo_blow_sent = false;
         if self.yolo_run {
             self.yolo_run = false;
             self.notice = Some(why.to_owned());
@@ -1861,6 +1946,10 @@ impl App {
     /// Roll on after the writers settle: combine when two or more finished, otherwise stop.
     /// Shift+Y after a pause: roll on from wherever the run stands, at once.
     fn resume_yolo(&mut self) {
+        if !self.yolo {
+            self.clear_yolo_run();
+            return;
+        }
         self.yolo_paused = false;
         self.yolo_run = true;
         self.notice = None;
@@ -1873,26 +1962,25 @@ impl App {
         }
         // The Ultimate exists: Blow it up is next, whatever screen is open.
         if matches!(self.combine, CombineState::Done { .. }) {
-            match self.blow {
+            match &self.blow {
                 BlowState::Idle if !self.yolo_blow_sent => {
                     self.yolo_blow_sent = true;
                     self.send(Cmd::PrepareBlow);
                 }
-                BlowState::Done { .. } => {
-                    self.yolo_run = false;
-                    self.yolo_total = Some(self.spent());
-                    let doc = if self.v2.is_some() {
-                        Doc::V2
-                    } else {
-                        Doc::Ultimate
-                    };
-                    self.open_finale(doc);
+                BlowState::Done { .. } => self.yolo_finish(),
+                BlowState::Failed { reason, .. } => {
+                    let why = format!("YOLO stopped. Blow it up failed: {reason}");
+                    self.yolo_stop(&why);
                 }
                 _ => {}
             }
             return;
         }
         if self.yolo_combine_sent {
+            if let CombineState::Failed { reason, .. } = &self.combine {
+                let why = format!("YOLO stopped. The combine failed: {reason}");
+                self.yolo_stop(&why);
+            }
             return;
         }
         let settled = self
@@ -1915,7 +2003,8 @@ impl App {
     /// Approve a quote the user agreed to, or that YOLO agrees to for them.
     fn approve(&mut self, kind: Kind) {
         self.send(Cmd::Approve);
-        if kind != Kind::Members {
+        // YOLO approves from wherever you are; a reader or decision you have open stays open.
+        if kind != Kind::Members && matches!(self.screen, Screen::Consent(_) | Screen::Pricing(_)) {
             self.screen = Screen::Results;
         }
         if kind == Kind::Blow {
@@ -2356,7 +2445,17 @@ impl App {
             NextAct::Quit => self.quit = true,
             NextAct::Retry(i) => self.send(Cmd::PrepareRetry(i)),
             NextAct::Without(i) => {
-                if self.combine_unlocked() {
+                if matches!(
+                    self.members[i].state,
+                    State::Running { .. } | State::Repairing
+                ) {
+                    let nick = self.members[i].member.nick.clone();
+                    self.send(Cmd::SkipMember(i));
+                    self.skip_pending = true;
+                    self.notice = Some(format!(
+                        "Skipping {nick}. Its hold is released and only what it already spent counts."
+                    ));
+                } else if self.combine_unlocked() {
                     self.send(Cmd::PrepareCombine);
                 } else {
                     let nick = self.members[i].member.nick.clone();
@@ -2478,6 +2577,17 @@ impl App {
                 }
             }
         }
+        if self.finale_pending.is_some() && area.height > 0 {
+            let text = if self.look.no_color {
+                "Your plan is ready · F to open"
+            } else {
+                "🏆 Your plan is ready · F to open"
+            };
+            let row = Rect::new(area.x, area.y, area.width, 1);
+            buf.set_style(row, self.look.theme.warning());
+            Paragraph::new(Line::styled(text, self.look.theme.warning()).centered())
+                .render(row, buf);
+        }
         self.draw_milestone_fx(area, buf);
         self.draw_battle_fx(area, buf);
         squad_ui::markdown::sanitize_buffer(buf);
@@ -2566,8 +2676,11 @@ impl App {
         if saved {
             start::draw_picker(&theme, &self.picker, body, buf, y);
         } else {
-            start::draw_menu(&theme, &self.menu, body, buf, y);
-            self.draw_yolo_line(body, buf, "Shift+Y");
+            let end = start::draw_menu(&theme, &self.menu, body, buf, y);
+            // The two-row YOLO line never covers a menu option.
+            if end + 1 < body.bottom().saturating_sub(1) {
+                self.draw_yolo_line(body, buf, "Shift+Y");
+            }
         }
     }
 
@@ -2595,7 +2708,7 @@ impl App {
         y += 2;
         // The input box.
         let width = body.width.saturating_sub(4).clamp(10, 100);
-        let x = body.x + (body.width - width) / 2;
+        let x = body.x + body.width.saturating_sub(width) / 2;
         let available = body.bottom().saturating_sub(y + 3);
         let inner_width = usize::from(width.saturating_sub(4));
         let rows = text::wrap(&self.idea, inner_width.max(1));
@@ -2641,8 +2754,9 @@ impl App {
         }
         self.chrome().breath(buf, input, self.clock, &[]);
         let hint_y = body.bottom() - 1;
-        let hint_fits = hint_y > input.bottom() + 1;
-        let yolo_body = if hint_fits && body.height >= 12 {
+        // Under YOLO the warning line outranks the hint when only one of them fits.
+        let hint_fits = hint_y > input.bottom() + 1 && !(self.yolo && body.height < 13);
+        let yolo_body = if hint_fits && body.height >= 13 {
             Rect::new(body.x, body.y, body.width, body.height - 1)
         } else {
             body
@@ -2652,7 +2766,11 @@ impl App {
             Paragraph::new(
                 Line::styled(
                     plain::ellipsize(
-                        "Next: Enter gets the price (nothing is spent yet)",
+                        if self.yolo {
+                            "YOLO is ON: Enter starts the writers and spends money, with no price screen"
+                        } else {
+                            "Next: Enter gets the price (nothing is spent yet)"
+                        },
                         usize::from(body.width),
                     ),
                     theme.chrome(),
@@ -2695,6 +2813,9 @@ impl App {
             Kind::Blow => "Pricing Blow it up…",
         };
         let then = match kind {
+            Kind::Members if self.yolo_run => {
+                "YOLO is ON: the writers start by themselves once the price is in. Esc cancels."
+            }
             Kind::Members => {
                 "Next: you see the exact price and approve it before any writer starts."
             }
@@ -2876,14 +2997,14 @@ impl App {
             let (glyph, style) = match &view.attack {
                 Attack::Idle => ("·", theme.quiet_chrome()),
                 Attack::Running { .. } => {
-                    (if self.look.no_color { "~" } else { "⚔" }, theme.accent())
+                    (if self.look.no_color { "~" } else { "*" }, theme.accent())
                 }
                 Attack::Done { .. } => ("✓", theme.quiet_chrome()),
                 Attack::Failed { .. } => ("×", theme.error()),
             };
             let name = match &view.via {
                 Some(via) => format!(
-                    "{} ↪ {} (fallback)",
+                    "{} → {} (fallback)",
                     view.member.nick,
                     plain::friendly_model(via).to_lowercase()
                 ),
@@ -2899,7 +3020,7 @@ impl App {
         };
         let name = match &view.via {
             Some(via) => format!(
-                "{} ↪ {} (fallback)",
+                "{} → {} (fallback)",
                 view.member.nick,
                 plain::friendly_model(via).to_lowercase()
             ),
@@ -3664,7 +3785,11 @@ impl App {
 
     /// Notices about what just happened are information; only a refusal reads as a warning.
     fn notice_style(&self, notice: &str) -> Style {
-        if notice.starts_with("Opened from disk") || notice.starts_with("Carrying on") {
+        if notice.starts_with("Opened from disk")
+            || notice.starts_with("Carrying on")
+            || notice.starts_with("Not waiting on")
+            || notice.starts_with("Skipping ")
+        {
             self.look.theme.accent()
         } else {
             self.look.theme.warning()
@@ -4148,7 +4273,7 @@ impl App {
         let lead_text = if doc == Doc::V2 {
             format!(
                 "{}The battle is over. The Squad Leader has ruled. {}Your plan is forged.",
-                glyph("⚔️"),
+                glyph("🥊"),
                 glyph("🏆")
             )
         } else {

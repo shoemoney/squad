@@ -6,6 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Round 4: review fixes
+
+- **YOLO spends only with your say-so.** One helper (`auto_approves`) decides whether a paid step skips its price screen: you started this run in YOLO, have not turned it off since, and have not paused it. One `clear_yolo_run()` is called by every reset, new plan, saved-folder load and decline, so a pause or a half-finished run never leaks into the next one. Shift+Y (or Tab, Ctrl+Y) to turn YOLO off now ends the running run at once. A failed combine or failed Blow it up ends YOLO with a plain message, and a later manual retry shows its price.
+- **YOLO no longer yanks you around.** If a reader, decision panel or prompt view is open when the chain finishes, a banner says "🏆 Your plan is ready · F to open"; F opens the finale, and so does closing the reader. YOLO's own approvals no longer close an open reader either. The idea box and price wait say plainly that YOLO is on, and the YOLO warning is kept at small heights.
+- **Skip this writer really cancels it.** The engine stops that one writer: its in-flight call is settled (counted at its worst case and marked unknown, like any call whose bill never came back), every unused hold is released, and it shows "Skipped by you." The others carry on, and with two or more done the run goes on to the combine price.
+- **Model Debate.** Prices and runs carry ids; a late quote, a stopped run's events and a cancelled summary are dropped instead of being shown for the next question or saved. Stop settles the call in flight and releases the hold instead of aborting it. A "finish this turn, then judge" answer given early no longer answers a later failure, the failure panel clears when the judge starts, and the judge and the summary only score the rounds that were argued.
+- **Emoji width.** One `squad_ui::text::display_width` counts an emoji followed by U+FE0F as two columns, and every layout that measured labels with `chars().count()` (start menu, saved-plan rows, debate overlay, reverse bars) uses it. Hard-coded labels no longer use FE0F emoji or text-style glyphs: they are two-wide default emoji (🥊 🔨 🌀 🔪 💨 📝 🔍 🔰 ⏩) or plain arrows, so the finale header reads "The battle is over" with nothing overwritten. A test keeps FE0F out of the sources.
+- Smaller: the "Not waiting on" notice is no longer styled as a warning; the narrowest debate prompt box no longer underflows; the YOLO line never covers the 4th start-menu option.
+
 ### Model Debate
 
 - **🥊 Model Debate** is a new start-menu item between Plan My Idea and Open a saved plan (the menu keys are now 1 Plan, 2 Debate, 3 Saved, 4 Quit). Pick model 1, model 2 and the judge from type-ahead lists of OpenRouter's catalog (price and a short label per row; defaults GPT Sol, Gemini Neon and Opus, marked recommended; model 2's list excludes model 1), choose 1 to 10 rounds (3 recommended), then type the question into a box with faded, rotating example hints.

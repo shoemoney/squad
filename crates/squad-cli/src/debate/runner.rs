@@ -7,15 +7,26 @@
 //! stops the debate and asks what to do: try again, swap in the fallback, or judge what exists.
 use super::rules::{self, Side, Turn};
 use crate::{
-    engine::{AttemptInfo, Ev, Shared, Step, send_delta, short_model},
+    engine::{AttemptInfo, Ev, Shared, Step, send_delta, short_model, skipped},
     money::{self, CallPlan, Cost, Micros, Quote, QuoteLine},
     openrouter::{self, Catalog},
 };
-use std::sync::{Arc, Mutex};
-use tokio::{
-    sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
-    task::JoinHandle,
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicU64, Ordering},
 };
+use tokio::sync::{
+    mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
+    watch,
+};
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// A fresh id for one price-and-run. The screen makes it, the engine stamps every event with it,
+/// and the screen drops any event whose stamp is not the one it is waiting on.
+pub fn next_id() -> u64 {
+    NEXT_ID.fetch_add(1, Ordering::Relaxed)
+}
 
 /// What the user chose on the way in.
 #[derive(Clone, Debug)]
@@ -51,10 +62,10 @@ pub enum Decision {
 pub enum DebateCmd {
     /// List the models that can be picked, with their prices.
     Catalog,
-    /// Price a debate. Nothing is sent until `Approve`.
-    Prepare(Setup),
+    /// Price a debate (events come back stamped with the id). Nothing is sent until `Approve`.
+    Prepare(Setup, u64),
     /// Price the Squad Leader's summary. Nothing is sent until `Approve`.
-    PrepareSummary(SummaryJob),
+    PrepareSummary(SummaryJob, u64),
     /// Spend what the last quote showed.
     Approve,
     /// Drop the last quote.
@@ -122,22 +133,28 @@ pub enum DebateEv {
     Summary(TurnEv),
     /// The debate and its judging are over.
     Finished,
+    /// Any of the above, stamped with the id of the Prepare it belongs to. The screen drops
+    /// the ones that are not its current id (a cancelled price, a stopped run).
+    For(u64, Box<DebateEv>),
 }
 
 enum Pending {
     Debate {
         setup: Setup,
         total: Micros,
+        id: u64,
     },
     Summary {
         plan: CallPlan,
         system: String,
         user: String,
+        id: u64,
     },
 }
 
 struct Run {
-    handle: JoinHandle<()>,
+    /// Set to stop the run: the call in flight is settled and every unused hold released.
+    stop: watch::Sender<bool>,
     /// What was approved but not yet used by a call.
     pool: Arc<Mutex<Micros>>,
     decide: UnboundedSender<Decision>,
@@ -145,6 +162,10 @@ struct Run {
 
 fn emit(s: &Shared, ev: DebateEv) {
     let _ = s.tx.send(Ev::Debate(ev));
+}
+
+fn emit_id(s: &Shared, id: u64, ev: DebateEv) {
+    emit(s, DebateEv::For(id, Box::new(ev)));
 }
 
 /// Start the debate engine; the returned sender is where the main engine forwards commands.
@@ -159,46 +180,53 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                     Ok(rows) => emit(&shared, DebateEv::Catalog(rows)),
                     Err(e) => emit(&shared, DebateEv::CatalogFailed(e)),
                 },
-                DebateCmd::Prepare(setup) => {
+                DebateCmd::Prepare(setup, id) => {
                     pending = None;
-                    emit(&shared, DebateEv::Pricing);
+                    emit_id(&shared, id, DebateEv::Pricing);
                     match quote_debate(&shared, &setup).await {
                         Ok((quote, total)) => {
-                            pending = Some(Pending::Debate { setup, total });
-                            emit(
+                            pending = Some(Pending::Debate { setup, total, id });
+                            emit_id(
                                 &shared,
+                                id,
                                 DebateEv::Quote {
                                     quote,
                                     summary: false,
                                 },
                             );
                         }
-                        Err(e) => emit(&shared, DebateEv::Failed(e)),
+                        Err(e) => emit_id(&shared, id, DebateEv::Failed(e)),
                     }
                 }
-                DebateCmd::PrepareSummary(job) => {
+                DebateCmd::PrepareSummary(job, id) => {
                     pending = None;
-                    emit(&shared, DebateEv::Pricing);
+                    emit_id(&shared, id, DebateEv::Pricing);
                     match quote_summary(&shared, &job).await {
                         Ok((quote, plan, system, user)) => {
-                            pending = Some(Pending::Summary { plan, system, user });
-                            emit(
+                            pending = Some(Pending::Summary {
+                                plan,
+                                system,
+                                user,
+                                id,
+                            });
+                            emit_id(
                                 &shared,
+                                id,
                                 DebateEv::Quote {
                                     quote,
                                     summary: true,
                                 },
                             );
                         }
-                        Err(e) => emit(&shared, DebateEv::Failed(e)),
+                        Err(e) => emit_id(&shared, id, DebateEv::Failed(e)),
                     }
                 }
                 DebateCmd::Decline => pending = None,
                 DebateCmd::Approve => {
                     let Some(job) = pending.take() else { continue };
-                    let need = match &job {
-                        Pending::Debate { total, .. } => *total,
-                        Pending::Summary { plan, .. } => plan.max_micros,
+                    let (need, id) = match &job {
+                        Pending::Debate { total, id, .. } => (*total, *id),
+                        Pending::Summary { plan, id, .. } => (plan.max_micros, *id),
                     };
                     let held = shared
                         .ledger
@@ -206,28 +234,29 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                         .map_err(|_| ())
                         .and_then(|mut l| l.reserve(need, shared.cap()).map_err(|_| ()));
                     if held.is_err() {
-                        emit(&shared, DebateEv::Failed(shared.cap_message(need)));
+                        emit_id(&shared, id, DebateEv::Failed(shared.cap_message(need)));
                         continue;
                     }
                     let pool = Arc::new(Mutex::new(need));
                     let (decide, decide_rx) = unbounded_channel();
                     let s = shared.clone();
                     let p = pool.clone();
-                    let handle = match job {
+                    let (stop, stop_rx) = watch::channel(false);
+                    match job {
                         Pending::Debate { setup, .. } => {
-                            tokio::spawn(async move { run_debate(s, setup, p, decide_rx).await })
+                            tokio::spawn(async move {
+                                run_debate(s, id, setup, p, decide_rx, stop_rx).await
+                            });
                         }
                         Pending::Summary {
                             plan, system, user, ..
-                        } => tokio::spawn(async move {
-                            run_summary(s, plan, system, user, p, decide_rx).await
-                        }),
-                    };
-                    run = Some(Run {
-                        handle,
-                        pool,
-                        decide,
-                    });
+                        } => {
+                            tokio::spawn(async move {
+                                run_summary(s, id, plan, system, user, p, stop_rx).await
+                            });
+                        }
+                    }
+                    run = Some(Run { stop, pool, decide });
                 }
                 DebateCmd::Decide(decision) => {
                     if let Some(r) = &run {
@@ -237,7 +266,9 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                 DebateCmd::Stop => {
                     pending = None;
                     if let Some(r) = run.take() {
-                        r.handle.abort();
+                        // Not aborted: the call in flight is settled at what it can cost, and the
+                        // run releases whatever is left of its approved money, then goes quiet.
+                        let _ = r.stop.send(true);
                         release_pool(&shared, &r.pool);
                     }
                 }
@@ -403,6 +434,8 @@ struct Call<'a> {
     prepaid: bool,
     /// Announce every step's first attempt as a fallback (the steps are all fallbacks).
     all_fallbacks: bool,
+    /// Set when the run is stopped.
+    stop: watch::Receiver<bool>,
 }
 type Won = (String, String, Cost, Option<String>);
 impl Call<'_> {
@@ -410,7 +443,7 @@ impl Call<'_> {
     async fn run(self, emit_turn: impl Fn(TurnEv)) -> Result<Won, (String, Cost)> {
         let chain = self
             .s
-            .run_chain(
+            .run_chain_skippable(
                 &self.steps,
                 Some(self.system.clone()),
                 self.user.clone(),
@@ -435,6 +468,7 @@ impl Call<'_> {
                     });
                 },
                 |note| emit_turn(TurnEv::Retrying(note)),
+                Some(self.stop.clone()),
             )
             .await;
         match chain.result {
@@ -454,12 +488,28 @@ impl Call<'_> {
     }
 }
 
+/// Wait for the user's answer to a failure. Answers given earlier (a stale "finish and judge")
+/// are dropped first; `None` means the run was stopped or the screen went away.
+async fn ask(
+    decide: &mut UnboundedReceiver<Decision>,
+    stop: &mut watch::Receiver<bool>,
+) -> Option<Decision> {
+    while decide.try_recv().is_ok() {}
+    tokio::select! {
+        d = decide.recv() => d,
+        () = skipped(stop) => None,
+    }
+}
+
 async fn run_debate(
     s: Arc<Shared>,
+    id: u64,
     setup: Setup,
     pool: Arc<Mutex<Micros>>,
     mut decide: UnboundedReceiver<Decision>,
+    mut stop: watch::Receiver<bool>,
 ) {
+    let emit = |s: &Shared, ev: DebateEv| emit_id(s, id, ev);
     emit(&s, DebateEv::Started);
     let catalog = match s.catalog().await {
         Ok(c) => c,
@@ -473,6 +523,10 @@ async fn run_debate(
     let mut models = [setup.a.clone(), setup.b.clone()];
     let mut transcript: Vec<Turn> = Vec::new();
     'turns: for t in 0..setup.rounds * 2 {
+        if *stop.borrow() {
+            release_pool(&s, &pool);
+            return;
+        }
         // "Finish and judge" can be pressed while a turn is in flight; it waits here.
         while let Ok(decision) = decide.try_recv() {
             if decision == Decision::EndAndJudge {
@@ -514,6 +568,7 @@ async fn run_debate(
                         label: label.clone(),
                         prepaid,
                         all_fallbacks: fallback,
+                        stop: stop.clone(),
                     }
                     .run(&turn)
                     .await
@@ -526,6 +581,10 @@ async fn run_debate(
                 Err(reason) => Err((reason, Cost::default())),
             };
             first = false;
+            if *stop.borrow() {
+                release_pool(&s, &pool);
+                return;
+            }
             match result {
                 Ok((text, model, cost, warning)) => {
                     models[side.index()] = model.clone();
@@ -548,7 +607,7 @@ async fn run_debate(
                         cost,
                         can_fallback: !s.cfg.fallback_models.is_empty(),
                     });
-                    match decide.recv().await {
+                    match ask(&mut decide, &mut stop).await {
                         Some(Decision::Retry) => {}
                         Some(Decision::Fallback) => fallback = true,
                         Some(Decision::EndAndJudge) | None => break 'turns,
@@ -557,14 +616,22 @@ async fn run_debate(
             }
         }
     }
+    if *stop.borrow() {
+        release_pool(&s, &pool);
+        return;
+    }
+    // An answer given while the last turn was running belongs to that turn, not to the judge.
+    while decide.try_recv().is_ok() {}
     if transcript.is_empty() {
         release_pool(&s, &pool);
         emit(&s, DebateEv::Finished);
         return;
     }
+    // Only the rounds that were argued: an early end must not leave the judge scoring empty ones.
+    let played = transcript.last().map_or(setup.rounds, |t| t.round);
     let judge = |ev: TurnEv| emit(&s, DebateEv::Judge(ev));
     let system = rules::judge_system();
-    let user = rules::judge_user(&setup.prompt, &positions, setup.rounds, &transcript);
+    let user = rules::judge_user(&setup.prompt, &positions, played, &transcript);
     let chars = system.chars().count() + user.chars().count();
     let mut first = true;
     loop {
@@ -583,6 +650,7 @@ async fn run_debate(
                     label: "The judge's ruling".into(),
                     prepaid,
                     all_fallbacks: false,
+                    stop: stop.clone(),
                 }
                 .run(&judge)
                 .await
@@ -590,6 +658,10 @@ async fn run_debate(
             Err(reason) => Err((reason, Cost::default())),
         };
         first = false;
+        if *stop.borrow() {
+            release_pool(&s, &pool);
+            return;
+        }
         match result {
             Ok((text, model, cost, warning)) => {
                 judge(TurnEv::Done {
@@ -606,7 +678,7 @@ async fn run_debate(
                     cost,
                     can_fallback: false,
                 });
-                match decide.recv().await {
+                match ask(&mut decide, &mut stop).await {
                     Some(Decision::Retry) => {}
                     _ => break,
                 }
@@ -614,18 +686,21 @@ async fn run_debate(
         }
     }
     release_pool(&s, &pool);
-    emit(&s, DebateEv::Finished);
+    if !*stop.borrow() {
+        emit(&s, DebateEv::Finished);
+    }
 }
 
 async fn run_summary(
     s: Arc<Shared>,
+    id: u64,
     plan: CallPlan,
     system: String,
     user: String,
     pool: Arc<Mutex<Micros>>,
-    _decide: UnboundedReceiver<Decision>,
+    stop: watch::Receiver<bool>,
 ) {
-    let summary = |ev: TurnEv| emit(&s, DebateEv::Summary(ev));
+    let summary = |ev: TurnEv| emit_id(&s, id, DebateEv::Summary(ev));
     summary(TurnEv::Running);
     take(&pool, plan.max_micros);
     let result = Call {
@@ -639,6 +714,7 @@ async fn run_summary(
         label: "The Squad Leader's summary".into(),
         prepaid: true,
         all_fallbacks: false,
+        stop: stop.clone(),
     }
     .run(&summary)
     .await;
