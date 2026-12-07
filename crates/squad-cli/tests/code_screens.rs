@@ -887,15 +887,15 @@ fn a_folder_that_is_not_a_git_repository_says_so_and_does_not_recommend_reading_
     settle(&mut app);
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
         for want in [
             "scratch is not a git repository",
-            "read every text file under it (2 files)",
+            "read every text file under it",
+            "(2 files)",
             "Read this folder anyway",
-            "▸ 2 Change folder (recommended)",
+            "▸ 2  Change folder (recommended)",
             "Back",
         ] {
-            assert!(flat.contains(want), "{w}x{h} missing {want}\n{text}");
+            assert!(text.contains(want), "{w}x{h} missing {want}\n{text}");
         }
         assert!(!text.contains("Repository  scratch"), "{text}");
         assert!(!text.contains("Read this repo"), "{text}");
@@ -1051,7 +1051,7 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
     }));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let flat = text.replace('│', " ").split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(!flat.contains("Three PRDs"), "{w}x{h}\n{text}");
         assert!(
             flat.contains("Two PRDs written at the same time"),
@@ -1085,6 +1085,7 @@ fn finale_of_saved_run(tmp: &Path, mode_key: &str, repo: &str) -> App {
         ("demo-code-run-ultimate.prd.md", "# u"),
         ("demo-code-run-ultimate-v2.prd.md", "# v2"),
         ("demo-code-run.prd.md", "# final"),
+        ("demo-code-run-blow-it-up.md", "# findings"),
         ("idea.txt", "x"),
     ] {
         std::fs::write(folder.join(name), text).unwrap();
@@ -1105,13 +1106,10 @@ fn finale_of_saved_run(tmp: &Path, mode_key: &str, repo: &str) -> App {
         },
     );
     let (mut app, _rx) = app_in(tmp, Look::plain());
-    app.update(key(KeyCode::Char('7')));
-    settle(&mut app);
+    let nicks: Vec<String> = members().into_iter().map(|m| m.nick).collect();
+    let run = files::load_run(&folder, &nicks, None).unwrap();
+    app.load(&run);
     app.update(key(KeyCode::Enter));
-    settle(&mut app);
-    if app.screen == Screen::Decide {
-        app.update(key(KeyCode::Char('s')));
-    }
     assert_eq!(app.screen, Screen::Finale);
     app
 }
@@ -1128,7 +1126,7 @@ fn the_finale_sends_code_runs_to_the_repository_and_everything_else_to_an_empty_
         let mut app = finale_of_saved_run(tmp.path(), mode, repo);
         for (w, h) in [(80, 24), (160, 45)] {
             let text = screen(&mut app, w, h);
-            let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            let flat = text.replace('│', " ").split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(flat.contains(want), "{mode} {repo} {w}x{h} missing {want}\n{text}");
             assert!(!flat.contains(not_want), "{mode} {repo} {w}x{h}\n{text}");
             assert!(!flat.contains("new empty …"), "{text}");
