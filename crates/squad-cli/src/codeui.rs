@@ -434,7 +434,7 @@ impl RepoView {
                 ("Enter", "Use it"),
                 ("Esc", "Cancel"),
             ],
-            Focus::Skipped => &[("↑/↓", "Scroll"), ("Enter", "Back"), ("Esc", "Back")],
+            Focus::Skipped => &[("↑/↓", "Scroll"), ("Enter", "Back")],
         }
     }
 

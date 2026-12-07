@@ -3985,7 +3985,7 @@ impl App {
         let mut lines: Vec<Line> = vec![
             Line::styled(title, theme.chrome()),
             Line::styled(
-                if body.height < 20 {
+                if body.height < 26 {
                     "Worst case at the listed prices; you are usually charged far less."
                 } else if self.quote_notes.is_empty() {
                     "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
@@ -4016,7 +4016,11 @@ impl App {
                 Span::styled(format!("{:<name_width$}  ", "repairs"), theme.accent()),
                 Span::raw(format!("{:>9}  ", money_or_free(repair))),
                 Span::styled(
-                    "only if a PRD is missing sections; one cheap-model repair each",
+                    if body.height < 26 {
+                        "only if a PRD needs repair"
+                    } else {
+                        "only if a PRD is missing sections; one cheap-model repair each"
+                    },
                     theme.quiet_chrome(),
                 ),
             ]));
@@ -4029,7 +4033,7 @@ impl App {
                     money_or_free(extra.micros)
                 )),
             ]));
-            if body.height >= 20 {
+            if body.height >= 26 {
                 lines.push(Line::styled(
                     "Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.",
                     theme.quiet_chrome(),
