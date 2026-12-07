@@ -5808,7 +5808,7 @@ impl App {
                 ]
             } else if compact {
                 let mut v = vec![format!(
-                    "1. Press c to copy the prompt.  2. Open your coding agent in {place}."
+                    "1. Press c to copy.  2. Open your coding agent in {place}."
                 )];
                 if steps_shown >= 3 {
                     v.push("3. Paste and press Enter.  4. Come back via Open a saved plan or debate.".to_owned());

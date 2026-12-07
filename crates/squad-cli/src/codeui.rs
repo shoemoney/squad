@@ -554,7 +554,7 @@ impl RepoView {
                 buf,
                 body,
                 body.bottom().saturating_sub(1),
-                if matches!(&self.scan, Ok(_)) {
+                if self.scan.is_ok() {
                     "Enter reads this folder · c change folder · Esc back"
                 } else {
                     "c change folder (recommended) · Esc back"
