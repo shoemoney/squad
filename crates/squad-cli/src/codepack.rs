@@ -328,9 +328,10 @@ fn classify(path: &str) -> Class {
 /// often the core of the app and a review that skips it is not a review.
 fn is_code(path: &str) -> bool {
     const CODE: &[&str] = &[
-        "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "go", "java", "kt", "kts", "swift", "c", "h",
-        "cc", "cpp", "hpp", "cs", "rb", "php", "vue", "svelte", "scala", "sh", "bash", "zsh", "sql", "css",
-        "scss", "html", "lua", "zig", "ex", "exs", "dart", "m", "mm", "hs", "ml", "clj", "erl", "gd",
+        "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "go", "java", "kt", "kts", "swift",
+        "c", "h", "cc", "cpp", "hpp", "cs", "rb", "php", "vue", "svelte", "scala", "sh", "bash",
+        "zsh", "sql", "css", "scss", "html", "lua", "zig", "ex", "exs", "dart", "m", "mm", "hs",
+        "ml", "clj", "erl", "gd",
     ];
     path.rsplit_once('.')
         .map(|(_, ext)| CODE.contains(&ext.to_lowercase().as_str()))
@@ -855,7 +856,6 @@ mod tests {
         write(r, "node_modules/x/index.js", "module.exports = 1;\n");
         write(r, "app.min.js", "var a=1;\n");
         write(r, "big.txt", &"x".repeat(210 * 1024));
-        write(r, "big.rs", &"// x\n".repeat(60 * 1024));
         std::fs::write(r.join("blob.dat"), [0u8, 1, 2]).unwrap();
         std::fs::write(r.join("nul.txt"), [b'a', 0, b'b']).unwrap();
         write(r, "empty.txt", "");
@@ -880,8 +880,6 @@ mod tests {
         assert!(why(&pack, "node_modules/").contains("vendored or build directory"));
         assert!(why(&pack, "app.min.js").starts_with("minified"));
         assert!(why(&pack, "big.txt").starts_with("over 200 KB"));
-        // A big code file is still read: the core of an app is often its largest file.
-        assert!(pack.files.iter().any(|f| f.path == "big.rs"), "big.rs must be read");
         assert!(why(&pack, "blob.dat").starts_with("binary"));
         assert!(why(&pack, "nul.txt").contains("NUL"));
         assert!(why(&pack, "empty.txt").contains("empty"));
@@ -897,6 +895,17 @@ mod tests {
             ],
             "README, manifests, source, then tests"
         );
+    }
+
+    #[test]
+    fn a_big_code_file_is_read_but_a_big_doc_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        std::fs::write(r.join("big.rs"), "// x\n".repeat(60 * 1024)).unwrap();
+        std::fs::write(r.join("CHANGELOG.md"), "x".repeat(210 * 1024)).unwrap();
+        let pack = build(r, &PackOptions::default()).unwrap();
+        assert!(pack.files.iter().any(|f| f.path == "big.rs"), "the core file is read");
+        assert!(why(&pack, "CHANGELOG.md").starts_with("over 200 KB"));
     }
 
     #[test]
