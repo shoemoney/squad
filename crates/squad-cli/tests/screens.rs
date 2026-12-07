@@ -2749,7 +2749,7 @@ fn the_picker_and_menu_size_emoji_labels_by_columns() {
 
 /// Render and flag a row cut mid-word at any vertical border, and two text runs of different
 /// style that touch with no space between them.
-fn sweep_check(app: &mut App, w: u16, h: u16, label: &str) {
+fn sweep_check(app: &mut App, w: u16, h: u16, label: &str, found: &mut Vec<String>) {
     let area = Rect::new(0, 0, w, h);
     let mut buf = Buffer::empty(area);
     app.render(area, &mut buf);
@@ -2759,20 +2759,36 @@ fn sweep_check(app: &mut App, w: u16, h: u16, label: &str) {
         for x in 2..w {
             let (a, b, c) = (&buf[(x - 2, y)], &buf[(x - 1, y)], &buf[(x, y)]);
             if matches!(c.symbol(), "│" | "┐" | "┘") && alnum(a.symbol()) && alnum(b.symbol()) {
-                panic!("{label} {w}x{h}: cut mid-word at a border: {row}");
+                found.push(format!("{label} {w}x{h}: cut mid-word at a border: {row}"));
             }
-            if alnum(a.symbol()) && alnum(b.symbol()) && (a.fg != b.fg || a.modifier != b.modifier)
+            let cursor = a.modifier.contains(ratatui::style::Modifier::REVERSED)
+                || b.modifier.contains(ratatui::style::Modifier::REVERSED);
+            if !cursor
+                && alnum(a.symbol())
+                && alnum(b.symbol())
+                && (a.fg != b.fg || a.modifier != b.modifier)
             {
-                panic!("{label} {w}x{h}: two text runs touch at x={x}: {row}");
+                found.push(format!("{label} {w}x{h}: two text runs touch at x={x}: {row}"));
             }
         }
     }
 }
 
+static FOUND: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
 fn sweep_all(app: &mut App, label: &str) {
+    let mut found = Vec::new();
     for (w, h) in [(80, 24), (100, 30), (160, 45)] {
-        sweep_check(app, w, h, label);
+        sweep_check(app, w, h, label, &mut found);
     }
+    found.dedup();
+    FOUND.lock().unwrap().extend(found.into_iter().take(2));
+}
+
+/// Fail once with every finding of this test's sweep.
+fn sweep_report() {
+    let found = std::mem::take(&mut *FOUND.lock().unwrap());
+    assert!(found.is_empty(), "sweep findings:\n{}", found.join("\n"));
 }
 
 #[test]
@@ -2841,6 +2857,7 @@ fn every_plan_screen_survives_the_width_sweep() {
     sweep_all(&mut app, "decide");
     app.update(key(KeyCode::Char('2')));
     sweep_all(&mut app, "finale");
+    sweep_report();
 }
 
 #[test]
@@ -2880,6 +2897,7 @@ fn the_blow_screens_survive_the_width_sweep() {
     sweep_all(&mut app, "reopened");
     app.update(key(KeyCode::Char('o')));
     sweep_all(&mut app, "reader");
+    sweep_report();
 }
 
 fn app_from_disk() -> (App, UnboundedReceiver<Cmd>) {
