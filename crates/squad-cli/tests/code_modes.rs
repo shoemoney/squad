@@ -443,8 +443,8 @@ async fn combine_and_blow_it_up_carry_the_pack_and_not_in_code_is_checked_agains
     let (quote, notes) = quote_of(&events);
     assert_eq!(quote.lines.len(), 7, "six attacks and the leader");
     assert!(
-        notes.iter().any(|n| n.contains("instead of")),
-        "models that just read the pack are expected to hit their cache: {notes:?}"
+        notes.iter().any(|n| n.contains("Typical cost: about")),
+        "the Blow it up screen shows a typical cost: {notes:?}"
     );
     rig.cmd.send(Cmd::Approve).unwrap();
     let round = rig
