@@ -931,9 +931,18 @@ fn an_empty_repository_cannot_be_read_and_recommends_changing_folder() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert!(text.contains("no text files to read"), "{w}x{h}\n{text}");
-        assert!(text.contains("▸ 2  Change folder (recommended)"), "{w}x{h}\n{text}");
-        assert!(!text.contains("Read this repo (recommended)"), "{w}x{h}\n{text}");
-        assert!(text.contains("Read this repo (nothing to read here)"), "{w}x{h}\n{text}");
+        assert!(
+            text.contains("▸ 2  Change folder (recommended)"),
+            "{w}x{h}\n{text}"
+        );
+        assert!(
+            !text.contains("Read this repo (recommended)"),
+            "{w}x{h}\n{text}"
+        );
+        assert!(
+            text.contains("Read this repo (nothing to read here)"),
+            "{w}x{h}\n{text}"
+        );
         assert!(text.contains("Back"), "{text}");
         clean(&text, "empty repo screen");
     }
@@ -941,7 +950,10 @@ fn an_empty_repository_cannot_be_read_and_recommends_changing_folder() {
     app.update(key(KeyCode::Enter));
     assert!(rx.try_recv().is_err());
     let text = screen(&mut app, 100, 30);
-    assert!(text.contains("No folder starts like that.") || text.contains("/"), "{text}");
+    assert!(
+        text.contains("No folder starts like that.") || text.contains("/"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -954,7 +966,10 @@ fn the_left_out_list_has_a_labelled_back_option() {
     app.update(key(KeyCode::Char('s')));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        assert!(text.contains("▸ 1  ← Back (recommended)"), "{w}x{h}\n{text}");
+        assert!(
+            text.contains("▸ 1  ← Back (recommended)"),
+            "{w}x{h}\n{text}"
+        );
     }
     app.update(key(KeyCode::Enter));
     assert!(screen(&mut app, 100, 30).contains("Read this repo"));
@@ -997,7 +1012,8 @@ fn to_price(app: &mut App) {
 }
 
 #[test]
-fn the_price_screen_keeps_its_total_and_options_on_a_small_terminal_and_explains_the_token_figure() {
+fn the_price_screen_keeps_its_total_and_options_on_a_small_terminal_and_explains_the_token_figure()
+{
     let tmp = tempfile::tempdir().unwrap();
     let root = repo_in(tmp.path(), "demo");
     let (mut app, _rx) = app_in(&root, Look::plain());
@@ -1006,7 +1022,10 @@ fn the_price_screen_keeps_its_total_and_options_on_a_small_terminal_and_explains
         "Code pack: 24 files, 754 lines, about 15.6k tokens (worst case for the price); read by 3 calls in this step, sent first so it can be cached.".into(),
         "With caching, likely the same: none of these calls is expected to re-read a cached pack at a listed cache price.".into(),
     ])));
-    app.update(price_quote("Three PRDs written at the same time", &["dsflash", "gemflash", "mini"]));
+    app.update(price_quote(
+        "Three PRDs written at the same time",
+        &["dsflash", "gemflash", "mini"],
+    ));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         for want in [
@@ -1051,7 +1070,11 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
     }));
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
-        let flat = text.replace('│', " ").split_whitespace().collect::<Vec<_>>().join(" ");
+        let flat = text
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         assert!(!flat.contains("Three PRDs"), "{w}x{h}\n{text}");
         assert!(
             flat.contains("Two PRDs written at the same time"),
@@ -1117,17 +1140,44 @@ fn finale_of_saved_run(tmp: &Path, mode_key: &str, repo: &str) -> App {
 #[test]
 fn the_finale_sends_code_runs_to_the_repository_and_everything_else_to_an_empty_folder() {
     for (mode, repo, want, not_want) in [
-        ("review", "/work/demo", "in the repository /work/demo", "new empty folder"),
-        ("feature", "/work/demo", "in the repository /work/demo", "new empty folder"),
-        ("design", "/work/demo", "in the repository /work/demo", "new empty folder"),
-        ("design", "https://example.com/page", "new empty folder", "in the repository"),
+        (
+            "review",
+            "/work/demo",
+            "in the repository /work/demo",
+            "new empty folder",
+        ),
+        (
+            "feature",
+            "/work/demo",
+            "in the repository /work/demo",
+            "new empty folder",
+        ),
+        (
+            "design",
+            "/work/demo",
+            "in the repository /work/demo",
+            "new empty folder",
+        ),
+        (
+            "design",
+            "https://example.com/page",
+            "new empty folder",
+            "in the repository",
+        ),
     ] {
         let tmp = tempfile::tempdir().unwrap();
         let mut app = finale_of_saved_run(tmp.path(), mode, repo);
         for (w, h) in [(80, 24), (160, 45)] {
             let text = screen(&mut app, w, h);
-            let flat = text.replace('│', " ").split_whitespace().collect::<Vec<_>>().join(" ");
-            assert!(flat.contains(want), "{mode} {repo} {w}x{h} missing {want}\n{text}");
+            let flat = text
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(
+                flat.contains(want),
+                "{mode} {repo} {w}x{h} missing {want}\n{text}"
+            );
             assert!(!flat.contains(not_want), "{mode} {repo} {w}x{h}\n{text}");
             assert!(!flat.contains("new empty …"), "{text}");
             clean(&text, "finale");
@@ -1159,7 +1209,11 @@ fn the_handoff_prompt_names_the_same_file_the_finale_shows_as_the_final_plan() {
         saved[0]
     );
     assert!(!saved[0].contains("demo-code-run.prd.md"), "{}", saved[0]);
-    assert!(saved[0].contains("Work only inside `/work/demo`"), "{}", saved[0]);
+    assert!(
+        saved[0].contains("Work only inside `/work/demo`"),
+        "{}",
+        saved[0]
+    );
 }
 
 #[test]
@@ -1191,11 +1245,17 @@ fn a_writer_skipped_before_any_call_does_not_claim_every_attempt_was_tried() {
     for (w, h) in SIZES {
         app.tab = 0;
         let skipped = screen(&mut app, w, h);
-        assert!(skipped.contains("Skipped before any call"), "{w}x{h}\n{skipped}");
+        assert!(
+            skipped.contains("Skipped before any call"),
+            "{w}x{h}\n{skipped}"
+        );
         assert!(skipped.contains("Nothing was sent"), "{skipped}");
         assert!(!skipped.contains("Every attempt and fallback"), "{skipped}");
         app.tab = 1;
         let failed = screen(&mut app, w, h);
-        assert!(failed.contains("Every attempt and fallback was tried first"), "{failed}");
+        assert!(
+            failed.contains("Every attempt and fallback was tried first"),
+            "{failed}"
+        );
     }
 }

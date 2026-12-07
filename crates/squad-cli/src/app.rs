@@ -3962,14 +3962,17 @@ impl App {
             (Kind::Members, false) => {
                 let running = quote.lines.len();
                 let words: [&str; 13] = [
-                    "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
-                    "Nine", "Ten", "Eleven", "Twelve",
+                    "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                    "Ten", "Eleven", "Twelve",
                 ];
                 let count = words
                     .get(running)
                     .map_or_else(|| running.to_string(), |w| (*w).to_owned());
                 let who: Vec<&str> = skipped.iter().map(|(n, _)| n.as_str()).collect();
-                let why = if skipped.iter().all(|(_, r)| r.contains("not in OpenRouter's model list")) {
+                let why = if skipped
+                    .iter()
+                    .all(|(_, r)| r.contains("not in OpenRouter's model list"))
+                {
                     "not in OpenRouter's model list"
                 } else {
                     "see below"
@@ -4065,9 +4068,15 @@ impl App {
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
         let after = match kind {
-            Kind::Members => "After you approve: writers usually finish in 1-4 min; then you can combine them.",
-            Kind::Combine => "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit.",
-            Kind::Blow => "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build.",
+            Kind::Members => {
+                "After you approve: writers usually finish in 1-4 min; then you can combine them."
+            }
+            Kind::Combine => {
+                "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit."
+            }
+            Kind::Blow => {
+                "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build."
+            }
             Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
         };
         for row in wrap_words(after, width) {
@@ -5811,7 +5820,10 @@ impl App {
                     "1. Press c to copy.  2. Open your coding agent in {place}."
                 )];
                 if steps_shown >= 3 {
-                    v.push("3. Paste and press Enter.  4. Come back via Open a saved plan or debate.".to_owned());
+                    v.push(
+                        "3. Paste and press Enter.  4. Come back via Open a saved plan or debate."
+                            .to_owned(),
+                    );
                 }
                 v
             } else {
@@ -5819,8 +5831,14 @@ impl App {
             };
             let limit = if roomy { steps_shown } else { usize::MAX };
             for step in steps.iter().take(limit) {
-                for (i, row) in wrap_words(step, width.saturating_sub(5)).into_iter().enumerate() {
-                    lines.push(Line::raw(format!("{}{row}", if i == 0 { "  " } else { "     " })));
+                for (i, row) in wrap_words(step, width.saturating_sub(5))
+                    .into_iter()
+                    .enumerate()
+                {
+                    lines.push(Line::raw(format!(
+                        "{}{row}",
+                        if i == 0 { "  " } else { "     " }
+                    )));
                 }
             }
         }

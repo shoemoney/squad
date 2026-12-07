@@ -336,9 +336,7 @@ impl RepoView {
                     KeyCode::PageDown => {
                         self.scroll = (self.scroll + 10).min(total.saturating_sub(1));
                     }
-                    KeyCode::Esc
-                    | KeyCode::Enter
-                    | KeyCode::Char('1' | 's' | 'q') => {
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('1' | 's' | 'q') => {
                         self.focus = Focus::Options;
                     }
                     _ => {}
@@ -584,7 +582,14 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 /// What reading the repo would include and leave out. Returns the row after it.
-fn draw_summary(theme: &Theme, pack: &Pack, is_git: bool, body: Rect, buf: &mut Buffer, mut y: u16) -> u16 {
+fn draw_summary(
+    theme: &Theme,
+    pack: &Pack,
+    is_git: bool,
+    body: Rect,
+    buf: &mut Buffer,
+    mut y: u16,
+) -> u16 {
     let width = usize::from(body.width.saturating_sub(2));
     let mut line = |text: String, style: Style, y: &mut u16| {
         put(buf, body, *y, &plain::ellipsize(&text, width), style);
