@@ -2,25 +2,41 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
+const ABOUT: &str = "Squad opens on a start menu (Plan My Idea, Plan a New Feature, Code Review, Start Debate, Custom debate, Open a saved plan or debate, Quit). Plan a New Feature and Code Review read a whole repository first. Plan My Idea asks \"What do you want to plan?\", sends your idea to every model on your squad at the same time, \
 and has each write a complete PRD. Then the Squad Leader combines them into one Ultimate PRD. \
 Every PRD is saved under ./squad-prds/<idea>/. Start Debate makes two models argue a question while a third judges; the log and a summary are saved under ./squad-debates/<question>/.";
 
 const AFTER: &str = "\
 How it works:
   1. Run `squad`. Pick 💡 Plan My Idea (recommended; Enter or 1), type your idea, Enter sends it.
-     🥊 Start Debate (2) and 🔧 Custom debate (3) are described below. 📂 Open a saved plan or debate (4) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 5 or Esc.
+     🧩 Plan a New Feature (2) and 🔍 Code Review (3) read a repository first (see below). 🥊 Start Debate (4) and 🔧 Custom debate (5) are described below. 📂 Open a saved plan or debate (6) lists ./squad-prds/ plans and 🥊 ./squad-debates/ debates, newest first; type to filter, Enter opens, Esc goes back. 🚪 Quit is 7 or Esc.
   2. Squad shows the worst-case price and asks before spending anything.
   3. One PRD per model appears as a tab, filling in live. Tab/Shift-Tab (or the arrows) move, Enter opens one, Esc goes back.
   4. When every model has finished or failed (and at least two exist), pick the Combine tab.
   5. Once the Ultimate PRD exists, the 💥 Blow it up tab (price shown first) has every member attack it, then the
      Squad Leader rules on each defect and writes Ultimate v2 (the original is never overwritten).
 
-Model Debate (menu items 2 and 3):
-  🥊 Start Debate (2) goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus,
+Code Review and Plan a New Feature (menu items 3 and 2):
+  Both start on the git root of the folder you ran squad in; change it with a type-ahead folder box. Squad builds a
+  code pack: every text file (git ls-files, or a .gitignore-aware walk outside git) in the order README, manifests,
+  source, tests, each under a `=== path (N lines) ===` header with numbered lines. Lockfiles, binaries, images, media,
+  vendored and build folders, minified files and files over 200 KB are left out, each with its reason (s lists them).
+  The pack is saved as code-pack.md with its SHA-256 and goes first in every call, marked for prompt caching. If a
+  model's context window cannot hold it, you choose: swap in models that fit (recommended), leave out the tests,
+  limit to some paths, or cancel. The price screen shows the worst case at full input price and "with caching, likely".
+  🔍 Code Review: every writer writes a staff-engineer review as a PRD (wasted and missed tests, speed, architecture,
+  bugs, security; each finding has path:line, an exact quote, severity, fix and payoff). The Squad Leader merges them
+  against the code, and Blow it up checks the result against the pack, including NOT IN CODE findings. The final file
+  is ./squad-prds/<repo>-code-review/<repo>-code-review.prd.md.
+  🧩 Plan a New Feature: type the feature; each writer plans it against the real code, labelling everything NEW. An
+  earlier code review of the same repo can be included as context (Ctrl+R, off by default). The final file is
+  ./squad-prds/<feature>-newfeature/<feature>-newfeature.prd.md. The hand-off prompt names the repo and the final PRD.
+
+Model Debate (menu items 4 and 5):
+  🥊 Start Debate (4) goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus,
   3 rounds, all on low reasoning. Ctrl+O there changes the models or rounds and keeps your question. Override the
   defaults with SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE and SQUAD_DEBATE_ROUNDS in .env.
-  🔧 Custom debate (3) starts with the pickers. Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
+  🔧 Custom debate (5) starts with the pickers. Pick model 1 (argues side A), model 2 (side B) and the judge from type-ahead lists (recommended picks first and
   marked), choose 1-10 rounds (3 recommended), type the question, and approve the worst-case price. Both models
   stream side by side (Tab switches sides on a narrow screen, p shows every prompt, Esc asks before stopping), then
   the judge, who sees only Debater A and Debater B, names a winner and the reveal shows who was who. The end

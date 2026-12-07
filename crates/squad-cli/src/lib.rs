@@ -1,16 +1,20 @@
 //! Squad: every model on the squad writes a PRD for your idea; the Squad Leader combines them.
 pub mod app;
 pub mod cli;
+pub mod codepack;
+pub mod codeui;
 pub mod config;
 pub mod debate;
 pub mod doctor;
 pub mod engine;
 pub mod files;
 pub mod handoff;
+pub mod modes;
 pub mod money;
 pub mod openrouter;
 pub mod plain;
 pub mod prompts;
+mod prompts_code;
 mod prompts_consts;
 pub mod setup;
 pub mod start;

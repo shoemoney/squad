@@ -1,7 +1,58 @@
 //! Message builders, the section checks (13 for members, 16 for the master PRD), and names for saved files.
+use crate::modes::Mode;
+use crate::prompts_code as pc;
 use crate::prompts_consts::{
     ATTACK_INTRO, FORMAT_REPAIR, LEADER_INTRO, POSTPROMPT, PREPROMPT, REVIEWER_SYSTEM, RULING_INTRO,
 };
+
+type Sections = &'static [(&'static str, &'static str)];
+
+/// The 9 sections of a Code Review PRD (writers and the Ultimate review share them).
+pub const REVIEW_SECTIONS: [(&str, &str); 9] = [
+    ("Summary and verdict", "summary"),
+    ("Architecture as it is", "architecture"),
+    ("Bugs", "bug"),
+    ("Security", "security"),
+    ("Performance and speed", "performance"),
+    ("Maintainability and architecture", "maintainab"),
+    ("Test gaps", "test"),
+    ("Fix plan", "fix plan"),
+    ("Definition of done", "definition of done"),
+];
+
+/// The 11 sections of a Plan a New Feature PRD (writers and the Ultimate PRD share them).
+pub const FEATURE_SECTIONS: [(&str, &str); 11] = [
+    ("Feature summary", "summary"),
+    ("Decisions made", "decision"),
+    ("Existing code touched", "existing"),
+    ("NEW components", "new"),
+    ("Integration plan", "integration"),
+    ("Data and migration", "migration"),
+    ("Tests", "test"),
+    ("Phases and milestones", "phase"),
+    ("Definition of done", "definition of done"),
+    ("Risks", "risk"),
+    ("Ready-to-code checklist", "checklist"),
+];
+
+impl Mode {
+    /// The required sections of a writer's PRD.
+    pub fn writer_sections(self) -> Sections {
+        match self {
+            Mode::Plan => &SECTIONS,
+            Mode::Review => &REVIEW_SECTIONS,
+            Mode::Feature => &FEATURE_SECTIONS,
+        }
+    }
+    /// The required sections of the combined PRD.
+    pub fn master_sections(self) -> Sections {
+        match self {
+            Mode::Plan => &MASTER_SECTIONS,
+            Mode::Review => &REVIEW_SECTIONS,
+            Mode::Feature => &FEATURE_SECTIONS,
+        }
+    }
+}
 
 /// The 13 required PRD sections: number, name shown to the repair model, and a
 /// lowercase phrase that identifies its heading.
@@ -55,6 +106,44 @@ pub fn member_user_message(idea: &str) -> String {
     format!("USER IDEA:\n{idea}\n\n{}", POSTPROMPT.trim_end())
 }
 
+/// System message for writers and the leader in this mode.
+pub fn system_message_for(mode: Mode) -> String {
+    match mode {
+        Mode::Plan => system_message(),
+        Mode::Review => pc::REVIEW_SYSTEM.to_owned(),
+        Mode::Feature => pc::FEATURE_SYSTEM.to_owned(),
+    }
+}
+
+/// System message for the attack calls in this mode.
+pub fn reviewer_system_for(mode: Mode) -> String {
+    match mode {
+        Mode::Plan => reviewer_system(),
+        Mode::Review | Mode::Feature => pc::CODE_REVIEWER_SYSTEM.to_owned(),
+    }
+}
+
+/// The task line of a code mode: the feature as typed, or what is being reviewed.
+fn code_task(mode: Mode, idea: &str, context: Option<&str>) -> String {
+    let head = match mode {
+        Mode::Feature => format!("FEATURE REQUEST (exactly as the user typed it):\n{idea}"),
+        _ => format!("TASK:\n{idea}"),
+    };
+    match context {
+        Some(review) => format!("{head}\n\n{}\n{}", pc::CONTEXT_INTRO, review.trim_end()),
+        None => head,
+    }
+}
+
+/// A writer's user message in this mode. `context` is an earlier code review (Feature only).
+pub fn member_user_message_for(mode: Mode, idea: &str, context: Option<&str>) -> String {
+    match mode {
+        Mode::Plan => member_user_message(idea),
+        Mode::Review => format!("{}\n\n{}", code_task(mode, idea, None), pc::REVIEW_POST),
+        Mode::Feature => format!("{}\n\n{}", code_task(mode, idea, context), pc::FEATURE_POST),
+    }
+}
+
 pub fn plan_label(index: usize) -> String {
     // plan-a.prd .. plan-l.prd; at most 12 members.
     format!("plan-{}.prd", (b'a' + index.min(25) as u8) as char)
@@ -77,6 +166,33 @@ pub fn leader_user_message(idea: &str, plans: &[&str]) -> String {
     text
 }
 
+/// The leader's user message in this mode.
+pub fn leader_user_message_for(
+    mode: Mode,
+    idea: &str,
+    plans: &[&str],
+    context: Option<&str>,
+) -> String {
+    let intro = match mode {
+        Mode::Plan => return leader_user_message(idea, plans),
+        Mode::Review => pc::REVIEW_LEADER_INTRO,
+        Mode::Feature => pc::FEATURE_LEADER_INTRO,
+    };
+    let list: Vec<String> = (0..plans.len()).map(plan_label).collect();
+    let intro = intro
+        .replace("{N}", &plans.len().to_string())
+        .replace("{list}", &list.join(", "));
+    let mut text = format!("{}\n\n{intro}", code_task(mode, idea, context));
+    for (index, plan) in plans.iter().enumerate() {
+        text.push_str(&format!(
+            "\n\n=== {} ===\n{}",
+            plan_label(index),
+            plan.trim_end()
+        ));
+    }
+    text
+}
+
 /// Most characters of one reviewer's defects the leader is sent; the price is computed to match.
 pub const DEFECT_CAP_CHARS: usize = 40_000;
 
@@ -87,6 +203,41 @@ pub fn attack_user_message(idea: &str, prd: &str) -> String {
         ATTACK_INTRO,
         prd.trim_end()
     )
+}
+
+/// [`attack_user_message`] for this mode.
+pub fn attack_user_message_for(mode: Mode, idea: &str, prd: &str) -> String {
+    match mode {
+        Mode::Plan => attack_user_message(idea, prd),
+        _ => format!(
+            "{}\n\n{}\n\n=== PRD ===\n{}",
+            code_task(mode, idea, None),
+            pc::CODE_ATTACK_INTRO,
+            prd.trim_end()
+        ),
+    }
+}
+
+/// [`ruling_user_message`] for this mode.
+pub fn ruling_user_message_for(mode: Mode, idea: &str, prd: &str, defects: &[&str]) -> String {
+    if mode == Mode::Plan {
+        return ruling_user_message(idea, prd, defects);
+    }
+    let last = (b'A' + defects.len().saturating_sub(1).min(25) as u8) as char;
+    let mut text = format!(
+        "{}\n\n{}\n\n=== PRD ===\n{}\n\n=== DEFECTS ===",
+        code_task(mode, idea, None),
+        pc::CODE_RULING_INTRO.replace("{last}", &last.to_string()),
+        prd.trim_end()
+    );
+    for (i, defect) in defects.iter().enumerate() {
+        text.push_str(&format!(
+            "\n--- Reviewer {} ---\n{}\n",
+            reviewer_letter(i),
+            defect.trim_end()
+        ));
+    }
+    text.trim_end().to_owned()
 }
 
 /// Step 2 ruling and rewrite: the PRD, then every reviewer's defects, already in the
@@ -182,6 +333,11 @@ fn normalize(text: &str) -> String {
         .to_lowercase()
 }
 
+/// [`normalize`] for text checked outside this module (the code pack).
+pub fn normalize_for_check(text: &str) -> String {
+    normalize(text)
+}
+
 /// True when every `...` / `…` separated fragment of `quote` is in `prd_norm`, in order.
 fn quote_in(prd_norm: &str, quote: &str) -> bool {
     let quote = quote.trim().trim_matches(['"', '\u{201c}', '\u{201d}']);
@@ -201,9 +357,14 @@ fn quote_in(prd_norm: &str, quote: &str) -> bool {
     any
 }
 
-/// The text of the `- Quote:` field of one finding block (it may run over several lines).
-fn quote_of(block: &str) -> Option<String> {
-    let mut quote: Option<String> = None;
+/// Field names a finding block can carry; a line starting with one ends the field before it.
+const FIELDS: [&str; 8] = [
+    "Type", "Section", "Quote", "Missing", "Code", "Problem", "Fix", "Where",
+];
+
+/// The text of one `- Name:` field of a finding block (it may run over several lines).
+fn field_of(block: &str, name: &str) -> Option<String> {
+    let mut value: Option<String> = None;
     for line in block.lines().skip(1) {
         let t = line.trim().trim_start_matches(['-', '*']).trim_start();
         let t = t.trim_start_matches(['*', '_']);
@@ -212,11 +373,11 @@ fn quote_of(block: &str) -> Option<String> {
             .next()
             .unwrap_or("")
             .trim_end_matches(['*', '_']);
-        let is_field = matches!(label, "Type" | "Section" | "Quote" | "Problem" | "Fix");
-        match (&mut quote, is_field && label == "Quote") {
+        let is_field = FIELDS.contains(&label);
+        match (&mut value, is_field && label == name) {
             (None, true) => {
                 let rest = t.split_once(':').map_or("", |(_, r)| r);
-                quote = Some(rest.trim_start_matches(['*', '_']).trim().to_owned());
+                value = Some(rest.trim_start_matches(['*', '_']).trim().to_owned());
             }
             (Some(_), false) if is_field => break,
             (Some(q), _) => {
@@ -226,11 +387,68 @@ fn quote_of(block: &str) -> Option<String> {
             _ => {}
         }
     }
-    quote
+    value
+}
+
+fn quote_of(block: &str) -> Option<String> {
+    field_of(block, "Quote")
+}
+
+/// The terms a NOT IN CODE finding says are missing: each backticked piece, else the whole field.
+fn missing_terms(value: &str) -> Vec<String> {
+    let ticked: Vec<String> = value
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+        .collect();
+    if ticked.is_empty() {
+        let whole = value.trim().trim_matches(['"', '\u{201c}', '\u{201d}']).trim();
+        if whole.is_empty() {
+            vec![]
+        } else {
+            vec![whole.to_owned()]
+        }
+    } else {
+        ticked
+    }
+}
+
+/// Why a finding fails the check against the code pack, if it does.
+fn pack_verdict(block: &str, pack: &crate::codepack::Pack) -> Option<String> {
+    let kind = field_of(block, "Type").unwrap_or_default().to_uppercase();
+    if kind.replace(['_', '-'], " ").contains("NOT IN CODE") {
+        let terms = field_of(block, "Missing")
+            .map(|v| missing_terms(&v))
+            .unwrap_or_default();
+        if terms.is_empty() {
+            return Some("NOT IN CODE finding names no Missing path or symbol".to_owned());
+        }
+        return terms
+            .iter()
+            .find(|t| pack.contains(t))
+            .map(|t| format!("the code pack does contain: {t}"));
+    }
+    let code = field_of(block, "Code")?;
+    let code = code.trim().trim_matches(['"', '`']).trim();
+    let nothing = code.is_empty() || matches!(code.to_lowercase().as_str(), "none" | "n/a" | "-");
+    (!nothing && !pack.contains(code)).then(|| format!("code quote not found in the pack: {code}"))
 }
 
 /// Keep only the findings whose quote is in the PRD. IDs and the cap of 10 follow [`defect_ids`].
 pub fn check_findings(letter: char, answer: &str, prd: &str) -> Checked {
+    check_findings_with(letter, answer, prd, None)
+}
+
+/// [`check_findings`] that also checks against the code pack: a NOT IN CODE finding must
+/// name something the pack really lacks, and a `Code` quote must really be in the pack.
+pub fn check_findings_with(
+    letter: char,
+    answer: &str,
+    prd: &str,
+    pack: Option<&crate::codepack::Pack>,
+) -> Checked {
     let prd_norm = normalize(prd);
     let lines: Vec<&str> = answer.lines().collect();
     let starts: Vec<usize> = (0..lines.len())
@@ -251,6 +469,10 @@ pub fn check_findings(letter: char, answer: &str, prd: &str) -> Checked {
         match quote_of(&block) {
             None => out.dropped.push((id, title, "no Quote field".to_owned())),
             Some(q) if quote_in(&prd_norm, &q) => {
+                if let Some(why) = pack.and_then(|p| pack_verdict(&block, p)) {
+                    out.dropped.push((id, title, why));
+                    continue;
+                }
                 out.kept.push_str(block.trim_end());
                 out.kept.push_str("\n\n");
                 out.kept_count += 1;
@@ -403,10 +625,15 @@ fn patch_heading(line: &str, level: Option<usize>) -> Option<(usize, usize)> {
 /// Replace whole top-level sections of `v1` with the leader's `changed` text. Everything
 /// outside the replaced sections stays byte for byte.
 pub fn splice_sections(v1: &str, changed: &str) -> Spliced {
-    let sections: &[(&str, &str)] = if missing_master_sections(v1).is_empty() {
-        &MASTER_SECTIONS
+    splice_sections_for(Mode::Plan, v1, changed)
+}
+
+/// [`splice_sections`] against the section tables of `mode`.
+pub fn splice_sections_for(mode: Mode, v1: &str, changed: &str) -> Spliced {
+    let sections = if missing_from(v1, mode.master_sections()).is_empty() {
+        mode.master_sections()
     } else {
-        &SECTIONS
+        mode.writer_sections()
     };
     let mut skipped = Vec::new();
     // The patches: (number, text), split at headings of one level.
@@ -471,10 +698,15 @@ pub fn splice_sections(v1: &str, changed: &str) -> Spliced {
 
 /// Why v2 may not replace v1 as the Ultimate PRD: missing sections or under 80% of v1's words.
 pub fn guard_v2(v1: &str, v2: &str) -> Result<(), String> {
-    let missing = if missing_master_sections(v1).is_empty() {
-        missing_master_sections(v2)
+    guard_v2_for(Mode::Plan, v1, v2)
+}
+
+/// [`guard_v2`] against the section tables of `mode`.
+pub fn guard_v2_for(mode: Mode, v1: &str, v2: &str) -> Result<(), String> {
+    let missing = if missing_from(v1, mode.master_sections()).is_empty() {
+        missing_from(v2, mode.master_sections())
     } else {
-        missing_sections(v2)
+        missing_from(v2, mode.writer_sections())
     };
     if !missing.is_empty() {
         let list: Vec<String> = missing.iter().map(usize::to_string).collect();
@@ -501,7 +733,11 @@ pub fn unruled_ids<'a>(rulings: &str, ids: &'a [String]) -> Vec<&'a String> {
 }
 
 pub fn section_list() -> String {
-    SECTIONS
+    section_list_for(Mode::Plan)
+}
+
+pub fn section_list_for(mode: Mode) -> String {
+    mode.writer_sections()
         .iter()
         .enumerate()
         .map(|(i, (name, _))| format!("{}. {name}", i + 1))
@@ -510,9 +746,16 @@ pub fn section_list() -> String {
 }
 
 pub fn format_repair_message(prd: &str) -> String {
+    format_repair_message_for(Mode::Plan, prd)
+}
+
+pub fn format_repair_message_for(mode: Mode, prd: &str) -> String {
+    let count = mode.writer_sections().len();
     format!(
         "{}\n\n{}",
-        FORMAT_REPAIR.replace("{list}", &section_list()),
+        FORMAT_REPAIR
+            .replace("13 numbered", &format!("{count} numbered"))
+            .replace("{list}", &section_list_for(mode)),
         prd.trim_end()
     )
 }
@@ -533,6 +776,11 @@ fn heading_text(line: &str) -> String {
 /// Numbers (1-based) of the required sections no heading line announces.
 pub fn missing_sections(prd: &str) -> Vec<usize> {
     missing_from(prd, &SECTIONS)
+}
+
+/// [`missing_sections`] for a writer's PRD in this mode.
+pub fn missing_sections_for(mode: Mode, prd: &str) -> Vec<usize> {
+    missing_from(prd, mode.writer_sections())
 }
 
 /// The same check against the 16-section master PRD structure.

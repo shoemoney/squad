@@ -1,0 +1,1046 @@
+//! The code pack: every text file of a repository, in a fixed order, with line numbers, so
+//! writers and attackers read the real code and findings can cite `path:line`.
+//!
+//! Files come from `git ls-files` (tracked plus untracked-but-not-ignored); outside git, from
+//! a walk that honours `.gitignore`. Every file left out has a stated reason.
+use sha2::{Digest, Sha256};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+    sync::OnceLock,
+};
+
+/// More files than this is a home folder, not a repository.
+pub const MAX_FILES: usize = 20_000;
+
+/// Files larger than this are left out (a generated file, a dump, a bundle).
+pub const MAX_FILE_BYTES: u64 = 200 * 1024;
+
+/// What goes into the pack beyond the default.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PackOptions {
+    /// Leave tests out when false (the "leave out tests" choice of the fit check).
+    pub include_tests: bool,
+    /// When not empty, only these repo-relative paths (files or folders) are read.
+    pub only: Vec<String>,
+}
+impl Default for PackOptions {
+    fn default() -> Self {
+        Self {
+            include_tests: true,
+            only: Vec::new(),
+        }
+    }
+}
+
+/// Where a file sits in the pack's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Class {
+    Readme,
+    Manifest,
+    Source,
+    Test,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PackFile {
+    pub path: String,
+    pub lines: usize,
+    pub bytes: u64,
+    pub class: Class,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Skipped {
+    pub path: String,
+    pub why: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Pack {
+    /// The repository folder's name.
+    pub name: String,
+    pub root: PathBuf,
+    pub files: Vec<PackFile>,
+    pub skipped: Vec<Skipped>,
+    /// The pack as sent to the models: a header, then every file with numbered lines.
+    pub text: String,
+    /// SHA-256 of `text`, as lowercase hex.
+    pub hash: String,
+    /// Bytes of source read (before numbering).
+    pub bytes: u64,
+    /// An upper bound of the pack's prompt tokens (the same bound every price uses).
+    pub tokens: u64,
+    checked: OnceLock<String>,
+}
+
+impl Pack {
+    pub fn lines(&self) -> usize {
+        self.files.iter().map(|f| f.lines).sum()
+    }
+    pub fn chars(&self) -> usize {
+        self.text.chars().count()
+    }
+    pub fn count(&self, class: Class) -> usize {
+        self.files.iter().filter(|f| f.class == class).count()
+    }
+    /// The pack's code without line numbers, normalised like the PRD text is for a quote check.
+    pub fn checked(&self) -> &str {
+        self.checked.get_or_init(|| {
+            let plain: Vec<&str> = self.text.lines().map(strip_number).collect();
+            crate::prompts::normalize_for_check(&plain.join("\n"))
+        })
+    }
+    /// True when `term` (a path, a symbol, a snippet) is somewhere in the pack.
+    pub fn contains(&self, term: &str) -> bool {
+        let term = crate::prompts::normalize_for_check(term);
+        !term.is_empty() && self.checked().contains(&term)
+    }
+    /// Skip reasons with how many files each covers, most common first.
+    pub fn skip_summary(&self) -> Vec<(String, usize)> {
+        let mut counts: Vec<(String, usize)> = Vec::new();
+        for s in &self.skipped {
+            let key = s.why.split(" (").next().unwrap_or(&s.why).to_owned();
+            match counts.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, n)) => *n += 1,
+                None => counts.push((key, 1)),
+            }
+        }
+        counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        counts
+    }
+    /// `code-pack-skipped.md`: every file left out and why.
+    pub fn skipped_report(&self) -> String {
+        let mut out = format!("# Left out of the code pack for {}\n\n", self.name);
+        for s in &self.skipped {
+            out.push_str(&format!("- {}: {}\n", s.path, s.why));
+        }
+        out
+    }
+    /// Rebuild a pack from the `code-pack.md` a run saved (no files are read).
+    pub fn from_saved(name: &str, root: &Path, text: String) -> Self {
+        let mut files = Vec::new();
+        let lines: Vec<&str> = text.lines().collect();
+        let mut i = 0;
+        while i < lines.len() {
+            if let Some((path, count)) = parse_header(lines[i]) {
+                files.push(PackFile {
+                    path,
+                    lines: count,
+                    bytes: 0,
+                    class: Class::Source,
+                });
+            }
+            i += 1;
+        }
+        let hash = sha_hex(&text);
+        let tokens = crate::money::input_tokens(text.chars().count());
+        Self {
+            name: name.to_owned(),
+            root: root.to_path_buf(),
+            files,
+            skipped: Vec::new(),
+            text,
+            hash,
+            bytes: 0,
+            tokens,
+            checked: OnceLock::new(),
+        }
+    }
+}
+
+fn parse_header(line: &str) -> Option<(String, usize)> {
+    let inner = line.strip_prefix("=== ")?.strip_suffix(" lines) ===")?;
+    let (path, count) = inner.rsplit_once(" (")?;
+    Some((path.to_owned(), count.parse().ok()?))
+}
+
+/// The line without its `   12| ` number, when it has one.
+fn strip_number(line: &str) -> &str {
+    if let Some((head, rest)) = line.split_once('|') {
+        let digits = head.trim();
+        if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+            return rest.strip_prefix(' ').unwrap_or(rest);
+        }
+    }
+    line
+}
+
+pub fn sha_hex(text: &str) -> String {
+    let digest = Sha256::digest(text.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// "820", "12.3k", "1.4M".
+pub fn fmt_tokens(tokens: u64) -> String {
+    if tokens < 1_000 {
+        tokens.to_string()
+    } else if tokens < 1_000_000 {
+        format!("{:.1}k", tokens as f64 / 1_000.0)
+    } else {
+        format!("{:.2}M", tokens as f64 / 1_000_000.0)
+    }
+}
+
+/// "340 KB", "2.1 MB".
+pub fn fmt_bytes(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if bytes < 1024 * 1024 {
+        format!("{} KB", bytes.div_ceil(1024))
+    } else {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    }
+}
+
+/// The git root that holds `start`, else `start` itself.
+pub fn find_root(start: &Path) -> PathBuf {
+    let start = std::path::absolute(start).unwrap_or_else(|_| start.to_path_buf());
+    Command::new("git")
+        .arg("-C")
+        .arg(&start)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or(start)
+}
+
+const VENDOR_DIRS: &[&str] = &[
+    "node_modules",
+    "target",
+    "dist",
+    "build",
+    "vendor",
+    "third_party",
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".next",
+    ".nuxt",
+    ".cache",
+    "coverage",
+    ".gradle",
+    "Pods",
+    ".idea",
+    "squad-prds",
+    "squad-debates",
+    ".playwright-mcp",
+];
+
+const LOCKFILES: &[&str] = &[
+    "Cargo.lock",
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "composer.lock",
+    "Gemfile.lock",
+    "poetry.lock",
+    "Pipfile.lock",
+    "go.sum",
+    "bun.lockb",
+    "bun.lock",
+    "flake.lock",
+    "mix.lock",
+    "pubspec.lock",
+    "Podfile.lock",
+    "gradle.lockfile",
+];
+
+const MANIFESTS: &[&str] = &[
+    "Cargo.toml",
+    "package.json",
+    "pyproject.toml",
+    "setup.py",
+    "setup.cfg",
+    "requirements.txt",
+    "go.mod",
+    "Gemfile",
+    "composer.json",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "CMakeLists.txt",
+    "Makefile",
+    "justfile",
+    "Dockerfile",
+    "docker-compose.yml",
+    "compose.yaml",
+    "mix.exs",
+    "deno.json",
+    "tsconfig.json",
+    "rust-toolchain.toml",
+    "dist-workspace.toml",
+];
+
+fn extension_reason(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "ico" | "bmp" | "tif" | "tiff" | "svg"
+        | "icns" | "heic" | "avif" => "image",
+        "mp3" | "mp4" | "mov" | "wav" | "ogg" | "webm" | "avi" | "flac" | "m4a" | "mkv" => {
+            "audio or video"
+        }
+        "woff" | "woff2" | "ttf" | "otf" | "eot" => "font",
+        "zip" | "gz" | "tgz" | "tar" | "7z" | "rar" | "xz" | "bz2" | "jar" | "dmg" => "archive",
+        "exe" | "dll" | "so" | "dylib" | "a" | "o" | "class" | "pyc" | "wasm" | "bin" | "dat"
+        | "pdf" | "sqlite" | "db" | "rlib" | "node" => "binary file",
+        "map" => "minified or source-map file",
+        _ => return None,
+    })
+}
+
+fn is_test_path(path: &str) -> bool {
+    let lower = path.to_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or(&lower);
+    lower
+        .split('/')
+        .rev()
+        .skip(1)
+        .any(|d| matches!(d, "tests" | "test" | "__tests__" | "spec" | "specs" | "e2e" | "testdata" | "fixtures"))
+        || name.contains(".test.")
+        || name.contains(".spec.")
+        || name.contains("_test.")
+        || name.starts_with("test_")
+        || name == "tests.rs"
+        || name.ends_with("_tests.rs")
+}
+
+fn classify(path: &str) -> Class {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    if !path.contains('/') && name.to_lowercase().starts_with("readme") {
+        Class::Readme
+    } else if MANIFESTS.contains(&name) {
+        Class::Manifest
+    } else if is_test_path(path) {
+        Class::Test
+    } else {
+        Class::Source
+    }
+}
+
+/// Why this path is left out before its content is read, if it is.
+fn path_reason(path: &str) -> Option<String> {
+    let mut parts = path.split('/').peekable();
+    while let Some(part) = parts.next() {
+        if parts.peek().is_some() && VENDOR_DIRS.contains(&part) {
+            return Some(format!("vendored or build directory ({part}/)"));
+        }
+    }
+    let name = path.rsplit('/').next().unwrap_or(path);
+    if LOCKFILES.contains(&name) || name.ends_with(".lock") {
+        return Some("lockfile (generated)".to_owned());
+    }
+    let lower = name.to_lowercase();
+    if lower.ends_with(".min.js") || lower.ends_with(".min.css") || lower.ends_with(".bundle.js") {
+        return Some("minified file".to_owned());
+    }
+    let ext = lower.rsplit_once('.').map(|(_, e)| e)?;
+    extension_reason(ext).map(|why| format!("{why} ({ext})"))
+}
+
+/// Candidate files, repo-relative with `/`, from git when the folder is a repo.
+fn list_with_git(root: &Path) -> Option<Vec<String>> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut files: Vec<String> = out
+        .stdout
+        .split(|b| *b == 0)
+        .filter(|s| !s.is_empty())
+        .map(|s| String::from_utf8_lossy(s).into_owned())
+        .collect();
+    files.sort();
+    files.dedup();
+    Some(files)
+}
+
+/// Candidate files from a directory walk that honours `.gitignore` files at every level.
+fn list_with_walk(root: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut ignore = Ignore::default();
+    walk(root, root, &mut ignore, &mut found);
+    found.sort();
+    found
+}
+
+fn walk(root: &Path, dir: &Path, ignore: &mut Ignore, found: &mut Vec<String>) {
+    let rel_dir = rel(root, dir);
+    let added = ignore.load(dir, &rel_dir);
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        if found.len() > MAX_FILES {
+            return;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name == ".git" {
+            continue;
+        }
+        let path = entry.path();
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let relative = if rel_dir.is_empty() {
+            name.clone()
+        } else {
+            format!("{rel_dir}/{name}")
+        };
+        if kind.is_symlink() {
+            continue;
+        }
+        if ignore.ignored(&relative, kind.is_dir()) {
+            continue;
+        }
+        if kind.is_dir() && VENDOR_DIRS.contains(&name.as_str()) {
+            // Not walked (it can hold millions of files); listed once so its skip has a reason.
+            found.push(format!("{relative}/"));
+        } else if kind.is_dir() {
+            walk(root, &path, ignore, found);
+        } else {
+            found.push(relative);
+        }
+    }
+    ignore.pop(added);
+}
+
+fn rel(root: &Path, dir: &Path) -> String {
+    dir.strip_prefix(root)
+        .map(|p| {
+            p.components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join("/")
+        })
+        .unwrap_or_default()
+}
+
+/// One line of a `.gitignore`.
+#[derive(Debug)]
+struct Rule {
+    /// Directory the file sits in, repo-relative (`""` for the root).
+    base: String,
+    pattern: String,
+    negate: bool,
+    dir_only: bool,
+    /// The pattern has a slash in it, so it matches from `base` rather than at any depth.
+    anchored: bool,
+}
+
+#[derive(Debug, Default)]
+struct Ignore {
+    rules: Vec<Rule>,
+}
+impl Ignore {
+    /// Read `dir/.gitignore`; returns how many rules were added.
+    fn load(&mut self, dir: &Path, rel_dir: &str) -> usize {
+        let Ok(text) = std::fs::read_to_string(dir.join(".gitignore")) else {
+            return 0;
+        };
+        let before = self.rules.len();
+        self.add(&text, rel_dir);
+        self.rules.len() - before
+    }
+    fn add(&mut self, text: &str, base: &str) {
+        for line in text.lines() {
+            let line = line.trim_end();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (negate, line) = match line.strip_prefix('!') {
+                Some(rest) => (true, rest),
+                None => (false, line),
+            };
+            let (dir_only, line) = match line.strip_suffix('/') {
+                Some(rest) => (true, rest),
+                None => (false, line),
+            };
+            let anchored = line.contains('/');
+            let pattern = line.trim_start_matches('/').to_owned();
+            if pattern.is_empty() {
+                continue;
+            }
+            self.rules.push(Rule {
+                base: base.to_owned(),
+                pattern,
+                negate,
+                dir_only,
+                anchored,
+            });
+        }
+    }
+    fn pop(&mut self, n: usize) {
+        let keep = self.rules.len().saturating_sub(n);
+        self.rules.truncate(keep);
+    }
+    /// The last rule that matches decides.
+    fn ignored(&self, path: &str, is_dir: bool) -> bool {
+        let mut verdict = false;
+        for rule in &self.rules {
+            if rule.dir_only && !is_dir {
+                continue;
+            }
+            let within = if rule.base.is_empty() {
+                Some(path)
+            } else {
+                path.strip_prefix(&rule.base)
+                    .and_then(|p| p.strip_prefix('/'))
+            };
+            let Some(within) = within else { continue };
+            let hit = if rule.anchored {
+                glob(&rule.pattern, within)
+            } else {
+                // Any path component may match: `*.log` hides `a/b/x.log`.
+                within.split('/').any(|part| glob(&rule.pattern, part))
+            };
+            if hit {
+                verdict = !rule.negate;
+            }
+        }
+        verdict
+    }
+}
+
+/// `*` and `?` stay inside one path part, `**` crosses them, `[abc]` picks a character.
+fn glob(pattern: &str, text: &str) -> bool {
+    fn go(p: &[u8], t: &[u8]) -> bool {
+        match p.first() {
+            None => t.is_empty(),
+            Some(b'*') if p.get(1) == Some(&b'*') => {
+                let rest = p[2..].strip_prefix(b"/").unwrap_or(&p[2..]);
+                (0..=t.len()).any(|i| go(rest, &t[i..]))
+            }
+            Some(b'*') => {
+                let mut i = 0;
+                loop {
+                    if go(&p[1..], &t[i..]) {
+                        return true;
+                    }
+                    if i >= t.len() || t[i] == b'/' {
+                        return false;
+                    }
+                    i += 1;
+                }
+            }
+            Some(b'?') => t.first().is_some_and(|c| *c != b'/') && go(&p[1..], &t[1..]),
+            Some(b'[') => {
+                let Some(end) = p.iter().position(|c| *c == b']') else {
+                    return t.first() == Some(&b'[') && go(&p[1..], &t[1..]);
+                };
+                let set = &p[1..end];
+                let (negated, set) = match set.first() {
+                    Some(b'!' | b'^') => (true, &set[1..]),
+                    _ => (false, set),
+                };
+                let Some(&c) = t.first() else { return false };
+                let mut hit = false;
+                let mut i = 0;
+                while i < set.len() {
+                    if set.get(i + 1) == Some(&b'-') && i + 2 < set.len() {
+                        hit |= set[i] <= c && c <= set[i + 2];
+                        i += 3;
+                    } else {
+                        hit |= set[i] == c;
+                        i += 1;
+                    }
+                }
+                hit != negated && go(&p[end + 1..], &t[1..])
+            }
+            Some(&c) => t.first() == Some(&c) && go(&p[1..], &t[1..]),
+        }
+    }
+    go(pattern.as_bytes(), text.as_bytes())
+}
+
+fn under_only(path: &str, only: &[String]) -> bool {
+    only.is_empty()
+        || only.iter().any(|o| {
+            let o = o.trim().trim_start_matches("./").trim_end_matches('/');
+            !o.is_empty() && (path == o || path.starts_with(&format!("{o}/")))
+        })
+}
+
+/// Read the repository and build its pack.
+pub fn build(root: &Path, opts: &PackOptions) -> Result<Pack, String> {
+    let root = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
+    if !root.is_dir() {
+        return Err(format!("{} is not a folder.", root.display()));
+    }
+    let name = root
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "repo".to_owned());
+    let candidates = list_with_git(&root).unwrap_or_else(|| list_with_walk(&root));
+    if candidates.len() > MAX_FILES {
+        return Err(format!(
+            "{} holds more than {MAX_FILES} files, which is not one repository. Pick a project folder.",
+            root.display()
+        ));
+    }
+    let mut kept: Vec<(Class, String, String, u64)> = Vec::new(); // class, path, text, bytes
+    let mut skipped: Vec<Skipped> = Vec::new();
+    for path in candidates {
+        let skip = |why: String| Skipped {
+            path: path.clone(),
+            why,
+        };
+        if let Some(why) = path_reason(&path) {
+            skipped.push(skip(why));
+            continue;
+        }
+        if !under_only(&path, &opts.only) {
+            skipped.push(skip("outside the paths you chose".to_owned()));
+            continue;
+        }
+        let class = classify(&path);
+        if class == Class::Test && !opts.include_tests {
+            skipped.push(skip("tests left out by your choice".to_owned()));
+            continue;
+        }
+        let full = root.join(&path);
+        let Ok(meta) = std::fs::metadata(&full) else {
+            skipped.push(skip("not on disk (deleted or a broken link)".to_owned()));
+            continue;
+        };
+        if !meta.is_file() {
+            skipped.push(skip("not a regular file".to_owned()));
+            continue;
+        }
+        if meta.len() > MAX_FILE_BYTES {
+            skipped.push(skip(format!(
+                "over 200 KB ({})",
+                fmt_bytes(meta.len())
+            )));
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&full) else {
+            skipped.push(skip("could not be read".to_owned()));
+            continue;
+        };
+        if bytes.is_empty() {
+            skipped.push(skip("empty file".to_owned()));
+            continue;
+        }
+        if bytes.contains(&0) {
+            skipped.push(skip("binary file (NUL bytes)".to_owned()));
+            continue;
+        }
+        let Ok(text) = String::from_utf8(bytes) else {
+            skipped.push(skip("not UTF-8 text".to_owned()));
+            continue;
+        };
+        let longest = text.lines().map(str::len).max().unwrap_or(0);
+        if longest > 10_000 || (text.len() > 5_000 && text.len() / text.lines().count().max(1) > 300)
+        {
+            skipped.push(skip("minified or generated (very long lines)".to_owned()));
+            continue;
+        }
+        kept.push((class, path, text, meta.len()));
+    }
+    if kept.is_empty() {
+        return Err(format!(
+            "{} has no text files to read ({} left out). Pick another folder.",
+            root.display(),
+            skipped.len()
+        ));
+    }
+    kept.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let mut files = Vec::new();
+    let mut body = String::new();
+    let mut total_bytes = 0;
+    for (class, path, text, bytes) in kept {
+        let count = text.lines().count();
+        body.push_str(&format!("=== {path} ({count} lines) ===\n"));
+        for (i, line) in text.lines().enumerate() {
+            body.push_str(&format!("{:>5}| {line}\n", i + 1));
+        }
+        body.push('\n');
+        total_bytes += bytes;
+        files.push(PackFile {
+            path,
+            lines: count,
+            bytes,
+            class,
+        });
+    }
+    let total_lines: usize = files.iter().map(|f| f.lines).sum();
+    let text = format!(
+        "CODE PACK: repository `{name}`. {} files, {total_lines} lines.\n\
+Read this as the only source of truth about the code. Files are ordered: README, build manifests, source, tests. \
+Each file starts with a header line `=== path (N lines) ===`, and every line after it is numbered like `   12| code`. \
+Cite code as `path:line` using those numbers, and quote it exactly as it appears after the `| `.\n\n{body}",
+        files.len()
+    );
+    let tokens = crate::money::input_tokens(text.chars().count());
+    Ok(Pack {
+        name,
+        root,
+        hash: sha_hex(&text),
+        files,
+        skipped,
+        text,
+        bytes: total_bytes,
+        tokens,
+        checked: OnceLock::new(),
+    })
+}
+
+/// Type-ahead for the folder box: the folders that continue what was typed, `~` expanded
+/// for reading but the typed form kept in the answers. At most `limit`, shortest first.
+pub fn complete_dirs(input: &str, limit: usize) -> Vec<String> {
+    let expanded = expand_home(input);
+    let (dir, prefix) = match expanded.rfind('/') {
+        Some(i) => (&expanded[..=i], &expanded[i + 1..]),
+        None => ("", expanded.as_str()),
+    };
+    let read_from = if dir.is_empty() { "." } else { dir };
+    let typed_dir = &input[..input.rfind('/').map_or(0, |i| i + 1)];
+    let mut found: Vec<String> = std::fs::read_dir(read_from)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| {
+            n.to_lowercase().starts_with(&prefix.to_lowercase())
+                && (!n.starts_with('.') || prefix.starts_with('.'))
+        })
+        .map(|n| format!("{typed_dir}{n}/"))
+        .collect();
+    found.sort();
+    found.truncate(limit);
+    found
+}
+
+/// Type-ahead inside a repo: files and folders (repo-relative) that continue what was typed.
+pub fn complete_in_repo(root: &Path, input: &str, limit: usize) -> Vec<String> {
+    let input = input.trim_start_matches("./");
+    let (dir, prefix) = match input.rfind('/') {
+        Some(i) => (&input[..=i], &input[i + 1..]),
+        None => ("", input),
+    };
+    let mut found: Vec<String> = std::fs::read_dir(root.join(dir))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let is_dir = e.file_type().ok()?.is_dir();
+            (name.to_lowercase().starts_with(&prefix.to_lowercase())
+                && name != ".git"
+                && !VENDOR_DIRS.contains(&name.as_str()))
+            .then(|| format!("{dir}{name}{}", if is_dir { "/" } else { "" }))
+        })
+        .collect();
+    found.sort();
+    found.truncate(limit);
+    found
+}
+
+/// `~` and `~/x` to the home folder.
+pub fn expand_home(path: &str) -> String {
+    match (path.strip_prefix('~'), std::env::var("HOME")) {
+        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => {
+            format!("{home}{rest}")
+        }
+        _ => path.to_owned(),
+    }
+}
+
+/// The longest text every choice starts with.
+pub fn common_prefix(items: &[String]) -> String {
+    let Some(first) = items.first() else {
+        return String::new();
+    };
+    let mut end = first.len();
+    for item in &items[1..] {
+        end = end.min(
+            first
+                .bytes()
+                .zip(item.bytes())
+                .take_while(|(a, b)| a == b)
+                .count(),
+        );
+    }
+    while !first.is_char_boundary(end) {
+        end -= 1;
+    }
+    first[..end].to_owned()
+}
+
+/// An earlier code review PRD for this repo under `base/squad-prds`, newest first.
+pub fn find_review_prd(base: &Path, repo: &Path) -> Option<PathBuf> {
+    let repo_name = repo.file_name()?.to_string_lossy().into_owned();
+    let wanted = format!("{}-code-review", crate::prompts::slug_max(&repo_name, 30));
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(base.join("squad-prds"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let rest = name.strip_prefix(&wanted)?;
+            (rest.is_empty() || rest.trim_start_matches('-').bytes().all(|b| b.is_ascii_digit()))
+                .then_some(())?;
+            let prd = e.path().join(format!("{name}.prd.md"));
+            let modified = prd.metadata().ok()?.modified().ok()?;
+            Some((modified, prd))
+        })
+        .collect();
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.into_iter().next().map(|(_, p)| p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let full = root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, text).unwrap();
+    }
+
+    fn sample() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "README.md", "# Demo\nhello\n");
+        write(r, "Cargo.toml", "[package]\nname = \"demo\"\n");
+        write(r, "src/main.rs", "fn main() {\n    run();\n}\n");
+        write(r, "src/lib.rs", "pub fn run() {}\n");
+        write(r, "tests/it.rs", "#[test]\nfn works() {}\n");
+        write(r, "Cargo.lock", "# lock\n");
+        write(r, "logo.png", "not really a png");
+        write(r, "node_modules/x/index.js", "module.exports = 1;\n");
+        write(r, "app.min.js", "var a=1;\n");
+        write(r, "big.txt", &"x".repeat(210 * 1024));
+        std::fs::write(r.join("blob.dat"), [0u8, 1, 2]).unwrap();
+        std::fs::write(r.join("nul.txt"), [b'a', 0, b'b']).unwrap();
+        write(r, "empty.txt", "");
+        dir
+    }
+
+    fn why<'a>(pack: &'a Pack, path: &str) -> &'a str {
+        &pack
+            .skipped
+            .iter()
+            .find(|s| s.path == path)
+            .unwrap_or_else(|| panic!("{path} was not skipped: {:?}", pack.skipped))
+            .why
+    }
+
+    #[test]
+    fn skips_each_kind_of_file_with_its_reason() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        assert!(why(&pack, "Cargo.lock").starts_with("lockfile"));
+        assert!(why(&pack, "logo.png").starts_with("image"));
+        assert!(why(&pack, "node_modules/").contains("vendored or build directory"));
+        assert!(why(&pack, "app.min.js").starts_with("minified"));
+        assert!(why(&pack, "big.txt").starts_with("over 200 KB"));
+        assert!(why(&pack, "blob.dat").starts_with("binary"));
+        assert!(why(&pack, "nul.txt").contains("NUL"));
+        assert!(why(&pack, "empty.txt").contains("empty"));
+        let kept: Vec<&str> = pack.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            kept,
+            [
+                "README.md",
+                "Cargo.toml",
+                "src/lib.rs",
+                "src/main.rs",
+                "tests/it.rs"
+            ],
+            "README, manifests, source, then tests"
+        );
+    }
+
+    #[test]
+    fn every_file_has_a_header_and_numbered_lines() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        assert!(pack.text.contains("=== src/main.rs (3 lines) ===\n    1| fn main() {\n    2|     run();\n    3| }\n"));
+        assert!(pack.text.contains("=== README.md (2 lines) ==="));
+        assert_eq!(pack.lines(), 2 + 2 + 1 + 3 + 2);
+        assert_eq!(pack.count(Class::Test), 1);
+    }
+
+    #[test]
+    fn the_hash_is_the_sha256_of_the_text_and_stable() {
+        let dir = sample();
+        let a = build(dir.path(), &PackOptions::default()).unwrap();
+        let b = build(dir.path(), &PackOptions::default()).unwrap();
+        assert_eq!(a.hash, b.hash);
+        assert_eq!(a.hash, sha_hex(&a.text));
+        assert_eq!(a.hash.len(), 64);
+        assert_eq!(sha_hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        write(dir.path(), "src/lib.rs", "pub fn run() { /* changed */ }\n");
+        assert_ne!(build(dir.path(), &PackOptions::default()).unwrap().hash, a.hash);
+    }
+
+    #[test]
+    fn the_token_estimate_is_the_price_bound_for_the_whole_text() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        assert_eq!(pack.tokens, crate::money::input_tokens(pack.text.chars().count()));
+        assert!(pack.tokens > 64);
+        assert_eq!(fmt_tokens(820), "820");
+        assert_eq!(fmt_tokens(12_300), "12.3k");
+        assert_eq!(fmt_tokens(1_400_000), "1.40M");
+    }
+
+    #[test]
+    fn leaving_out_tests_and_limiting_paths_each_say_why() {
+        let dir = sample();
+        let no_tests = build(
+            dir.path(),
+            &PackOptions {
+                include_tests: false,
+                only: vec![],
+            },
+        )
+        .unwrap();
+        assert!(no_tests.files.iter().all(|f| f.class != Class::Test));
+        assert!(why(&no_tests, "tests/it.rs").contains("left out by your choice"));
+        let only = build(
+            dir.path(),
+            &PackOptions {
+                include_tests: true,
+                only: vec!["src".into()],
+            },
+        )
+        .unwrap();
+        let kept: Vec<&str> = only.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(kept, ["src/lib.rs", "src/main.rs"]);
+        assert!(why(&only, "README.md").contains("outside the paths"));
+        assert!(only.tokens < no_tests.tokens);
+    }
+
+    #[test]
+    fn outside_git_the_walk_honours_gitignore_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, ".gitignore", "*.log\nsecret/\n/top.txt\n!keep.log\n");
+        write(r, "a.rs", "fn a() {}\n");
+        write(r, "debug.log", "noise\n");
+        write(r, "keep.log", "kept\n");
+        write(r, "secret/key.txt", "shh\n");
+        write(r, "top.txt", "top\n");
+        write(r, "sub/top.txt", "nested stays\n");
+        write(r, "sub/.gitignore", "inner.rs\n");
+        write(r, "sub/inner.rs", "fn x() {}\n");
+        write(r, "sub/other.rs", "fn y() {}\n");
+        write(r, "sub/deep/debug.log", "noise\n");
+        let pack = build(r, &PackOptions::default()).unwrap();
+        let kept: Vec<&str> = pack.files.iter().map(|f| f.path.as_str()).collect();
+        assert!(kept.contains(&"a.rs"));
+        assert!(kept.contains(&"keep.log"), "negation: {kept:?}");
+        assert!(kept.contains(&"sub/top.txt"), "anchored rule: {kept:?}");
+        assert!(kept.contains(&"sub/other.rs"));
+        for hidden in ["debug.log", "secret/key.txt", "top.txt", "sub/inner.rs", "sub/deep/debug.log"] {
+            assert!(!kept.contains(&hidden), "{hidden} should be ignored: {kept:?}");
+        }
+    }
+
+    #[test]
+    fn inside_git_the_list_comes_from_git_ls_files() {
+        let dir = sample();
+        let r = dir.path();
+        let git = |args: &[&str]| {
+            Command::new("git")
+                .arg("-C")
+                .arg(r)
+                .args(args)
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        };
+        if !git(&["init", "-q"]) {
+            return; // no git on this machine
+        }
+        write(r, ".gitignore", "ignored.rs\n");
+        write(r, "ignored.rs", "fn no() {}\n");
+        let _ = git(&["add", "-A"]);
+        write(r, "untracked.rs", "fn yes() {}\n");
+        let pack = build(r, &PackOptions::default()).unwrap();
+        let kept: Vec<&str> = pack.files.iter().map(|f| f.path.as_str()).collect();
+        assert!(kept.contains(&"untracked.rs"), "{kept:?}");
+        assert!(!kept.contains(&"ignored.rs"), "{kept:?}");
+        assert_eq!(find_root(&r.join("src")), std::fs::canonicalize(r).unwrap());
+    }
+
+    #[test]
+    fn the_check_text_drops_line_numbers_and_finds_code_and_paths() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        assert!(pack.contains("fn main() {\n    run();\n}"), "a multi-line quote");
+        assert!(pack.contains("src/lib.rs"));
+        assert!(!pack.contains("acquire_root_lock"));
+        assert!(!pack.contains("   2| run"), "numbers are not code");
+    }
+
+    #[test]
+    fn a_saved_pack_reads_back_with_the_same_hash_and_files() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        let again = Pack::from_saved("demo", dir.path(), pack.text.clone());
+        assert_eq!(again.hash, pack.hash);
+        assert_eq!(again.files.len(), pack.files.len());
+        assert!(again.contains("pub fn run"));
+    }
+
+    #[test]
+    fn skip_summary_groups_by_reason() {
+        let dir = sample();
+        let pack = build(dir.path(), &PackOptions::default()).unwrap();
+        let summary = pack.skip_summary();
+        assert!(summary.iter().any(|(k, n)| k == "lockfile" && *n == 1) || summary.iter().any(|(k, _)| k.starts_with("lockfile")));
+        assert_eq!(summary.iter().map(|(_, n)| n).sum::<usize>(), pack.skipped.len());
+    }
+
+    #[test]
+    fn folder_completion_lists_matching_folders_and_a_common_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        for d in ["alpha", "alpine", "beta", ".hidden"] {
+            std::fs::create_dir(dir.path().join(d)).unwrap();
+        }
+        std::fs::write(dir.path().join("alfile"), "x").unwrap();
+        let base = format!("{}/", dir.path().display());
+        let hits = complete_dirs(&format!("{base}al"), 8);
+        assert_eq!(hits, [format!("{base}alpha/"), format!("{base}alpine/")]);
+        assert_eq!(common_prefix(&hits), format!("{base}alp"));
+        assert_eq!(complete_dirs(&format!("{base}."), 8), [format!("{base}.hidden/")]);
+        assert_eq!(complete_dirs(&base, 8).len(), 3, "no hidden folders without a dot");
+        let inside = complete_in_repo(dir.path(), "al", 8);
+        assert_eq!(inside, ["alfile", "alpha/", "alpine/"]);
+    }
+
+    #[test]
+    fn globs_follow_gitignore_rules() {
+        assert!(glob("*.log", "x.log"));
+        assert!(!glob("*.log", "a/x.log"));
+        assert!(glob("**/x.log", "a/b/x.log"));
+        assert!(glob("a/**/z", "a/b/c/z"));
+        assert!(glob("file?.rs", "file1.rs"));
+        assert!(glob("[a-c]x", "bx"));
+        assert!(!glob("[!a-c]x", "bx"));
+    }
+}

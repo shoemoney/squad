@@ -3,11 +3,14 @@
 //! `App` is a plain state machine: messages in, a redraw flag out, `render` into a
 //! buffer. It owns no terminal and starts no work; it sends [`Cmd`]s to the engine.
 use crate::{
+    codepack,
+    codeui::{self, FitAct, FitView, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
-    engine::{Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
+    engine::{CodeJob, Cmd, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
     handoff,
+    modes::Mode,
     money::{Cost, Micros, Quote, fmt_usd},
     plain, start,
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
@@ -37,7 +40,10 @@ use squad_ui::{
     text,
     theme::Theme,
 };
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 use tokio::sync::mpsc::UnboundedSender;
 use unicode_width::UnicodeWidthStr;
 
@@ -113,6 +119,10 @@ pub enum Screen {
     /// The picker of run folders under `./squad-prds/`.
     Saved,
     Idea,
+    /// Code Review and Plan a New Feature: pick the repository to read.
+    Repo,
+    /// Some model cannot hold the code pack: pick a way out.
+    Fit,
     /// Fetching prices; nothing is spent yet.
     Pricing(Kind),
     /// The worst-case price is on screen and nothing is sent until the user agrees.
@@ -456,6 +466,19 @@ pub struct App {
     picker: start::Picker,
     base: PathBuf,
     debate: Option<Debate>,
+    /// How this run is made: from an idea, a code review, or a new feature on a repository.
+    pub mode: Mode,
+    repo: Option<RepoView>,
+    fit: Option<FitView>,
+    /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
+    code_info: Option<crate::files::CodeInfo>,
+    /// Lines about the pack and caching that arrived just before a quote.
+    pending_notes: Vec<String>,
+    /// The notes shown under the price on screen.
+    quote_notes: Vec<String>,
+    /// Plan a New Feature: an earlier code review of this repo exists, and whether to include it.
+    review_prd: Option<PathBuf>,
+    use_review: bool,
     pub quit: bool,
 }
 
@@ -536,6 +559,14 @@ impl App {
             camera_drove: false,
             seen: Reached::default(),
             debate: None,
+            mode: Mode::Plan,
+            repo: None,
+            fit: None,
+            code_info: None,
+            pending_notes: Vec::new(),
+            quote_notes: Vec::new(),
+            review_prd: None,
+            use_review: false,
             quit: false,
         }
     }
@@ -696,6 +727,10 @@ impl App {
             Msg::Paste(text) => {
                 if let (Screen::Debate, Some(debate)) = (&self.screen, &mut self.debate) {
                     debate.paste(&text);
+                } else if self.screen == Screen::Repo {
+                    if let Some(repo) = &mut self.repo {
+                        repo.paste(&text);
+                    }
                 } else if self.screen == Screen::Idea {
                     let clean: String = text
                         .replace("\r\n", "\n")
@@ -840,6 +875,7 @@ impl App {
                 other: st.other,
                 patched: st.patched,
             }),
+            code: self.code_info.clone(),
         }
     }
 
@@ -1242,11 +1278,25 @@ impl App {
                 Kind::Retry(_) => self.notice = Some("Looking up the price of the retry…".into()),
                 Kind::Members => self.screen = Screen::Pricing(kind),
             },
+            Ev::Pack(info) => {
+                self.code_info = Some(crate::files::CodeInfo {
+                    mode: info.mode.key().to_owned(),
+                    repo: info.repo.display().to_string(),
+                    name: info.name.clone(),
+                    pack_sha256: info.hash.clone(),
+                    files: info.files,
+                    skipped: info.skipped,
+                    tokens: info.tokens,
+                });
+            }
+            Ev::QuoteNote(lines) => self.pending_notes = lines,
+            Ev::Fit(report) => self.fit_asked(report),
             Ev::Quote {
                 kind,
                 quote,
                 skipped,
             } => {
+                self.quote_notes = std::mem::take(&mut self.pending_notes);
                 if kind == Kind::Members {
                     self.prices = quote
                         .lines
@@ -1276,7 +1326,7 @@ impl App {
                 match kind {
                     Kind::Members => {
                         self.notice = Some(message);
-                        self.screen = Screen::Idea;
+                        self.screen = self.input_screen();
                         self.reset_members();
                     }
                     Kind::Combine => {
@@ -1940,6 +1990,11 @@ impl App {
             };
         }
         self.from_disk = true;
+        self.code_info = run.costs.as_ref().and_then(|c| c.code.clone());
+        self.mode = self
+            .code_info
+            .as_ref()
+            .map_or(Mode::Plan, |c| Mode::from_key(&c.mode));
         // Keep every stored duration so the next save does not blank them.
         self.stage_secs = run
             .costs
@@ -1972,7 +2027,13 @@ impl App {
             .map_or(0, |c| c.total_micros.saturating_sub(self.spent()));
         self.earlier = self.spent();
         self.approved_since_open = false;
-        self.notice = Some(if run.idea_guessed {
+        self.notice = Some(if self.mode.is_code() {
+            format!(
+                "Opened from disk: {} of {}. No model was called.",
+                self.mode.label(),
+                self.code_info.as_ref().map_or("a repository", |c| c.name.as_str())
+            )
+        } else if run.idea_guessed {
             "Opened from disk, no model called. The idea comes from the folder name; use --idea to give your exact words.".into()
         } else {
             "Opened from disk: no model was called.".into()
@@ -2002,6 +2063,9 @@ impl App {
         self.combine = CombineState::Idle;
         self.combine_pane = Pane::default();
         self.folder = None;
+        self.code_info = None;
+        self.pending_notes.clear();
+        self.quote_notes.clear();
         self.from_disk = false;
         self.stage_secs.clear();
         self.earlier_secs = None;
@@ -2046,12 +2110,14 @@ impl App {
                 self.start_act(act);
             }
             Screen::Idea => self.key_idea(key),
+            Screen::Repo => self.key_repo(key),
+            Screen::Fit => self.key_fit(key),
             Screen::Pricing(_) => {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
                     self.clear_yolo_run();
                     self.send(Cmd::Decline);
-                    self.screen = Screen::Idea;
+                    self.screen = self.input_screen();
                 }
             }
             Screen::Consent(kind) => match key.code {
@@ -2060,7 +2126,7 @@ impl App {
                     self.send(Cmd::Decline);
                     self.quote = None;
                     match kind {
-                        Kind::Members => self.screen = Screen::Idea,
+                        Kind::Members => self.screen = self.input_screen(),
                         Kind::Combine => {
                             self.clear_yolo_run();
                             self.combine = CombineState::Idle;
@@ -2153,7 +2219,23 @@ impl App {
                 self.rule_stats = None;
                 self.yolo_total = None;
                 self.submitted = idea.clone();
-                self.send(Cmd::Submit(idea));
+                match (self.mode, self.repo.as_ref().and_then(|r| r.root().map(Path::to_path_buf))) {
+                    (Mode::Feature, Some(repo)) => {
+                        let context = self
+                            .review_prd
+                            .as_ref()
+                            .filter(|_| self.use_review)
+                            .and_then(|p| std::fs::read_to_string(p).ok());
+                        self.send(Cmd::SubmitCode(CodeJob {
+                            mode: Mode::Feature,
+                            repo,
+                            opts: codepack::PackOptions::default(),
+                            feature: idea,
+                            context,
+                        }));
+                    }
+                    _ => self.send(Cmd::Submit(idea)),
+                }
                 self.screen = Screen::Pricing(Kind::Members);
             }
             KeyCode::Char('u') if ctrl => {
@@ -2187,10 +2269,149 @@ impl App {
             }
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.idea.len(),
+            KeyCode::Esc if self.mode == Mode::Feature && self.repo.is_some() => {
+                self.screen = Screen::Repo;
+            }
             KeyCode::Esc => self.screen = Screen::Menu,
+            KeyCode::Char('r') if ctrl && self.review_prd.is_some() => {
+                self.use_review = !self.use_review;
+            }
             KeyCode::Tab => self.toggle_yolo(),
             KeyCode::Char('y') if ctrl => self.toggle_yolo(),
             _ => {}
+        }
+    }
+
+    /// Where Cancel and a failed price go back to: the screen the run was started from.
+    fn input_screen(&self) -> Screen {
+        match (self.mode, self.repo.is_some()) {
+            (Mode::Review, true) => Screen::Repo,
+            _ => Screen::Idea,
+        }
+    }
+
+    /// Open the repository screen for a code mode, on the git root of where Squad runs.
+    fn open_repo(&mut self, mode: Mode) {
+        self.mode = mode;
+        self.idea.clear();
+        self.cursor = 0;
+        self.notice = None;
+        self.use_review = false;
+        let view = RepoView::open(mode, &self.base);
+        self.review_prd = view
+            .root()
+            .and_then(|root| codepack::find_review_prd(&self.base, root))
+            .filter(|_| mode == Mode::Feature);
+        self.repo = Some(view);
+        self.screen = Screen::Repo;
+    }
+
+    fn key_repo(&mut self, key: KeyEvent) {
+        let Some(repo) = &mut self.repo else {
+            self.screen = Screen::Menu;
+            return;
+        };
+        let act = repo.key(key);
+        let root = repo.root().map(Path::to_path_buf);
+        let name = repo.pack().map(|p| p.name.clone()).unwrap_or_default();
+        match act {
+            RepoAct::None => {}
+            RepoAct::Back => {
+                self.screen = Screen::Menu;
+                self.repo = None;
+            }
+            RepoAct::Read => {
+                let Some(root) = root else {
+                    return;
+                };
+                self.notice = None;
+                if self.mode == Mode::Review {
+                    self.clear_yolo_run();
+                    self.yolo_run = self.yolo;
+                    self.run_started = self.clock;
+                    self.rule_stats = None;
+                    self.yolo_total = None;
+                    self.submitted = format!("Code review of the repository `{name}`");
+                    self.send(Cmd::SubmitCode(CodeJob {
+                        mode: Mode::Review,
+                        repo: root,
+                        opts: codepack::PackOptions::default(),
+                        feature: String::new(),
+                        context: None,
+                    }));
+                    self.screen = Screen::Pricing(Kind::Members);
+                } else {
+                    self.review_prd = codepack::find_review_prd(&self.base, &root);
+                    self.use_review = false;
+                    self.screen = Screen::Idea;
+                }
+            }
+        }
+    }
+
+    /// The fit check found models that cannot hold the pack.
+    fn fit_asked(&mut self, report: crate::engine::FitReport) {
+        let root = self
+            .repo
+            .as_ref()
+            .and_then(|r| r.root().map(Path::to_path_buf))
+            .or_else(|| self.code_info.as_ref().map(|c| PathBuf::from(&c.repo)));
+        if self.yolo_run {
+            // YOLO takes the recommended way out; with no swap to make it stops and says so.
+            if !report.swap_to.is_empty() {
+                self.send(Cmd::FitSwap);
+                return;
+            }
+            self.yolo_run = false;
+            self.notice = Some(
+                "YOLO stopped: the code does not fit some models and no listed model is big enough to swap in. Nothing was sent."
+                    .into(),
+            );
+        }
+        self.fit = Some(FitView::new(report, root.as_deref()));
+        self.screen = Screen::Fit;
+    }
+
+    fn key_fit(&mut self, key: KeyEvent) {
+        let Some(fit) = &mut self.fit else {
+            self.screen = Screen::Menu;
+            return;
+        };
+        let kind = fit.report.kind;
+        match fit.key(key) {
+            FitAct::None => {}
+            FitAct::Swap => {
+                self.fit = None;
+                self.send(Cmd::FitSwap);
+                self.screen = Screen::Pricing(kind);
+            }
+            FitAct::NoTests => {
+                self.fit = None;
+                self.send(Cmd::FitNoTests);
+                self.screen = Screen::Pricing(kind);
+            }
+            FitAct::Paths(paths) => {
+                self.fit = None;
+                self.send(Cmd::FitPaths(paths));
+                self.screen = Screen::Pricing(kind);
+            }
+            FitAct::Cancel => {
+                self.fit = None;
+                self.send(Cmd::Decline);
+                match kind {
+                    Kind::Combine => {
+                        self.combine = CombineState::Idle;
+                        self.screen = Screen::Results;
+                    }
+                    Kind::Blow => {
+                        self.blow = BlowState::Idle;
+                        self.notice = Some("Cancelled. Nothing was sent.".into());
+                        self.screen = Screen::Results;
+                        self.tab = self.blow_tab();
+                    }
+                    _ => self.screen = self.input_screen(),
+                }
+            }
         }
     }
 
@@ -2472,7 +2693,13 @@ impl App {
     fn start_act(&mut self, act: start::Act) {
         match act {
             start::Act::None => {}
-            start::Act::Plan => self.screen = Screen::Idea,
+            start::Act::Plan => {
+                self.mode = Mode::Plan;
+                self.repo = None;
+                self.screen = Screen::Idea;
+            }
+            start::Act::Feature => self.open_repo(Mode::Feature),
+            start::Act::Review => self.open_repo(Mode::Review),
             start::Act::QuickDebate => self.open_debate(true, None),
             start::Act::Debate => self.open_debate(false, None),
             start::Act::OpenDebate(dir) => {
@@ -3041,7 +3268,11 @@ impl App {
                     self.reset_members();
                     self.idea.clear();
                     self.cursor = 0;
-                    self.screen = Screen::Idea;
+                    if self.mode.is_code() {
+                        self.open_repo(self.mode);
+                    } else {
+                        self.screen = Screen::Idea;
+                    }
                 }
             }
             NextAct::Quit => self.quit = true,
@@ -3166,6 +3397,8 @@ impl App {
         match self.screen.clone() {
             Screen::Menu | Screen::Saved => self.draw_start(area, buf),
             Screen::Idea => self.draw_idea(area, buf),
+            Screen::Repo => self.draw_repo(area, buf),
+            Screen::Fit => self.draw_fit(area, buf),
             Screen::Pricing(kind) => self.draw_pricing(area, buf, kind),
             Screen::Consent(_) => self.draw_consent(area, buf),
             Screen::Results => self.draw_results(area, buf),
@@ -3209,6 +3442,11 @@ impl App {
 
     /// The logo and tagline at the top of the start screens; returns the row after the tagline.
     fn draw_logo(&mut self, body: Rect, buf: &mut Buffer) -> u16 {
+        self.draw_logo_with(body, buf, 9)
+    }
+
+    /// [`Self::draw_logo`] with the rows the screen needs below the big logo before it may show.
+    fn draw_logo_with(&mut self, body: Rect, buf: &mut Buffer, below: u16) -> u16 {
         let theme = self.look.theme.clone();
         // Logo: the FIGlet word, centred, with the entrance sweep while it plays.
         let mode = if self.look.level == FxLevel::Off {
@@ -3224,7 +3462,7 @@ impl App {
         } else {
             1
         };
-        let logo_height = if body.height >= logo_rows + 9 {
+        let logo_height = if body.height >= logo_rows + below {
             logo_rows
         } else {
             1
@@ -3271,7 +3509,8 @@ impl App {
         // The list needs the room; the logo stays on the menu and the empty state.
         let list = saved && !self.picker.is_empty();
         let y = if !list && body.height >= 14 {
-            self.draw_logo(body, buf) + 2
+            // The menu has seven options, so the big logo needs 13 rows under it.
+            self.draw_logo_with(body, buf, 13) + 2
         } else {
             body.y + 1
         };
@@ -3286,26 +3525,72 @@ impl App {
         }
     }
 
+    fn draw_repo(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let Some(repo) = &self.repo else {
+            return;
+        };
+        let title = match self.mode {
+            Mode::Review => "Squad · Code Review",
+            _ => "Squad · Plan a New Feature",
+        };
+        let body = frame(&theme, area, buf, title, repo.hints());
+        if body.height < 4 {
+            Paragraph::new("Pick the repository").render(body, buf);
+            return;
+        }
+        repo.draw(&theme, body, buf);
+    }
+
+    fn draw_fit(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let Some(fit) = &self.fit else {
+            return;
+        };
+        let body = frame(&theme, area, buf, "Squad · Does the code fit?", fit.hints());
+        if body.height < 4 {
+            Paragraph::new("The code is too big for some models").render(body, buf);
+            return;
+        }
+        fit.draw(&theme, body, buf);
+    }
+
     fn draw_idea(&mut self, area: Rect, buf: &mut Buffer) {
         let theme = self.look.theme.clone();
-        let body = frame(
-            &theme,
-            area,
-            buf,
-            "Squad",
+        let feature = self.mode == Mode::Feature;
+        let repo_name = self
+            .repo
+            .as_ref()
+            .and_then(|r| r.pack())
+            .map(|p| p.name.clone())
+            .unwrap_or_else(|| "this repository".to_owned());
+        let question = if feature {
+            format!("What should {repo_name} do that it cannot do now?")
+        } else {
+            QUESTION.to_owned()
+        };
+        let hints: &[(&str, &str)] = if feature && self.review_prd.is_some() {
+            &[
+                ("Enter", "Get the price"),
+                ("Shift+Enter", "New line"),
+                ("Ctrl+R", "Earlier review as context"),
+                ("Esc", "Back"),
+            ]
+        } else {
             &[
                 ("Enter", "Get the price"),
                 ("Shift+Enter", "New line"),
                 ("Esc", "Back"),
-            ],
-        );
+            ]
+        };
+        let body = frame(&theme, area, buf, "Squad", hints);
         if body.height < 4 {
-            Paragraph::new(QUESTION).render(body, buf);
+            Paragraph::new(question.clone()).render(body, buf);
             return;
         }
         let mut y = self.draw_logo(body, buf);
         y += 2;
-        Paragraph::new(Line::styled(QUESTION, theme.chrome()).centered())
+        Paragraph::new(Line::styled(question.clone(), theme.chrome()).centered())
             .render(Rect::new(body.x, y, body.width, 1), buf);
         y += 2;
         // The input box.
@@ -3316,7 +3601,7 @@ impl App {
         let rows = text::wrap(&self.idea, inner_width.max(1));
         let shown = (rows.len() as u16).clamp(1, available.clamp(1, 8));
         let input = Rect::new(x, y, width, shown + 2);
-        let block = theme.panel_focused("Your idea");
+        let block = theme.panel_focused(if feature { "Your feature" } else { "Your idea" });
         let inner = block.inner(input);
         block.render(input, buf);
         // Keep the caret's row in view.
@@ -3335,7 +3620,18 @@ impl App {
                 )
             })
             .collect();
-        if self.idea.is_empty() {
+        if self.idea.is_empty() && feature {
+            // Faded examples that rotate, so the box shows what a good request looks like.
+            let (hint, fade) = codeui::rotating_hint(self.clock, self.look.level != FxLevel::Off);
+            if fade > 0.15 {
+                let style = if fade < 0.6 {
+                    theme.quiet_chrome().add_modifier(Modifier::DIM)
+                } else {
+                    theme.quiet_chrome()
+                };
+                Paragraph::new(Line::styled(format!("e.g. {hint}…"), style)).render(inner, buf);
+            }
+        } else if self.idea.is_empty() {
             Paragraph::new(Line::styled(
                 "Describe it in a sentence or a page…",
                 theme.quiet_chrome(),
@@ -3355,6 +3651,24 @@ impl App {
             cell.modifier.insert(Modifier::REVERSED);
         }
         self.chrome().breath(buf, input, self.clock, &[]);
+        if feature
+            && let Some(prd) = &self.review_prd
+            && input.bottom() + 2 < body.bottom().saturating_sub(1)
+        {
+            let name = prd
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let line = format!(
+                "[{}] Ctrl+R  Include your earlier code review ({name}) as context",
+                if self.use_review { "x" } else { " " }
+            );
+            Paragraph::new(Line::styled(
+                plain::ellipsize(&line, usize::from(width)),
+                theme.quiet_chrome(),
+            ))
+            .render(Rect::new(x, input.bottom(), width, 1), buf);
+        }
         let hint_y = body.bottom() - 1;
         // Under YOLO the warning line outranks the hint when only one of them fits.
         let hint_fits = hint_y > input.bottom() + 1 && !(self.yolo && body.height < 13);
@@ -3507,7 +3821,11 @@ impl App {
         let mut lines: Vec<Line> = vec![
             Line::styled(quote.title.clone(), theme.chrome()),
             Line::styled(
-                "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.",
+                if self.quote_notes.is_empty() {
+                    "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
+                } else {
+                    "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
+                },
                 theme.quiet_chrome(),
             ),
             Line::raw(""),
@@ -3555,6 +3873,9 @@ impl App {
                 Span::styled(format!("{nick:<name_width$}  "), theme.warning()),
                 Span::raw(format!("skipped: {reason}")),
             ]));
+        }
+        for note in &self.quote_notes {
+            lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
         }
         lines.push(Line::raw(""));
         let total = quote.total();
@@ -5579,6 +5900,15 @@ impl App {
         let Some(plan) = plan else {
             return;
         };
+        // A code run's final file always holds the newest accepted version.
+        let plan = match (self.mode.is_code(), &self.folder) {
+            (true, Some(folder)) => folder
+                .file_name()
+                .map(|n| folder.join(format!("{}.prd.md", n.to_string_lossy())))
+                .filter(|p| p.is_file())
+                .unwrap_or(plan),
+            _ => plan,
+        };
         let plan = handoff::absolute(&plan);
         let slug = self
             .folder
@@ -5587,9 +5917,15 @@ impl App {
             .or_else(|| plan.parent().and_then(|p| p.file_name()))
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "my-project".into());
+        let prompt = match (&self.code_info, self.mode.is_code()) {
+            (Some(code), true) => {
+                handoff::code_prompt(self.mode, Path::new(&code.repo), &plan)
+            }
+            _ => handoff::prompt(&plan, &slug),
+        };
         self.handoff = Some(Handoff {
             doc,
-            prompt: handoff::prompt(&plan, &slug),
+            prompt,
             plan,
             slug,
             scroll: 0,

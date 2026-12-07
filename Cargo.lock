@@ -2123,6 +2123,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "squad-ui",
  "tempfile",
  "tokio",

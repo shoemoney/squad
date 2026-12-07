@@ -55,6 +55,23 @@ impl OutputDir {
     pub fn idea_file(&self) -> PathBuf {
         self.path.join("idea.txt")
     }
+    /// The code pack every call of a code run read, line numbers and all.
+    pub fn pack_file(&self) -> PathBuf {
+        self.path.join("code-pack.md")
+    }
+    /// `<sha-256>  code-pack.md`, in the format `sha256sum -c` reads.
+    pub fn pack_hash_file(&self) -> PathBuf {
+        self.path.join("code-pack.sha256")
+    }
+    /// Every file left out of the pack, with why.
+    pub fn pack_skipped_file(&self) -> PathBuf {
+        self.path.join("code-pack-skipped.md")
+    }
+    /// The final PRD of a code run, `<folder>.prd.md`: the newest accepted version (Ultimate,
+    /// or v2 once Blow it up kept it).
+    pub fn final_file(&self) -> PathBuf {
+        self.path.join(format!("{}.prd.md", self.name))
+    }
     pub fn blow_file(&self) -> PathBuf {
         self.path.join(format!("{}-blow-it-up.md", self.name))
     }
@@ -96,6 +113,22 @@ pub struct BlowTally {
     pub patched: usize,
 }
 
+/// What `run.json` records about a code run: the mode, the repository and the pack's hash.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CodeInfo {
+    /// `review` or `feature`.
+    pub mode: String,
+    /// The repository folder, absolute.
+    pub repo: String,
+    /// The repository folder's name.
+    pub name: String,
+    /// SHA-256 of `code-pack.md`.
+    pub pack_sha256: String,
+    pub files: usize,
+    pub skipped: usize,
+    pub tokens: u64,
+}
+
 /// The costs of a run, per stage plus the total, so a reopened run shows real money.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RunCosts {
@@ -104,6 +137,9 @@ pub struct RunCosts {
     /// The Blow it up tally; absent until a ruling landed, and in old folders.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blow: Option<BlowTally>,
+    /// Set for Code Review and Plan a New Feature runs; absent for Plan My Idea and old folders.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<CodeInfo>,
 }
 impl RunCosts {
     /// How long the whole run took, when every stage's time was recorded: the writers run
@@ -154,6 +190,12 @@ pub fn write_costs(folder: &Path, costs: &RunCosts) {
             let _ = std::fs::remove_file(&tmp);
         }
     }
+}
+
+/// The code info a run folder's `run.json` holds, if it is a code run.
+pub fn read_code_info(folder: &Path) -> Option<CodeInfo> {
+    let text = std::fs::read_to_string(folder.join("run.json")).ok()?;
+    serde_json::from_str::<RunCosts>(&text).ok()?.code
 }
 
 /// What an earlier run left in a folder, found without any model call.

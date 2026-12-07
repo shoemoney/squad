@@ -25,6 +25,32 @@ pub fn prompt(plan: &Path, slug: &str) -> String {
     )
 }
 
+/// The prompt for a code run: work inside the repository the plan is about.
+pub fn code_prompt(mode: crate::modes::Mode, repo: &Path, plan: &Path) -> String {
+    let (repo, plan) = (repo.display(), plan.display());
+    let (what, step3) = match mode {
+        crate::modes::Mode::Review => (
+            format!("a code review of the repository at `{repo}`"),
+            "Do the fix plan phase by phase, in order, highest value first. Every line item has a DONE block, and you meet it before moving on. Before you change code, re-check the finding's `path:line` and quote against the code as it is now: it may have moved since the review.",
+        ),
+        _ => (
+            format!("a plan for a new feature in the repository at `{repo}`"),
+            "Build it phase by phase, in order. Everything the plan labels NEW is yours to create; everything it cites by `path:line` already exists, so read it before you touch it. Every line item has a DONE block, and you meet it before moving on.",
+        ),
+    };
+    format!(
+        "I just made {what} with Squad. The final PRD is `{plan}`.\n\
+1. Work only inside `{repo}`. Create a new git branch first, and never touch the main branch directly.\n\
+2. Read the whole PRD before writing any code.\n\
+3. {step3}\n\
+4. Fan out the maximum number of subagents on independent line items. Give each one its own files, and never put two agents on the same file.\n\
+5. Work autonomously. Make every decision yourself, record it in `DECISIONS.md` with a one-line reason, and never stop to ask.\n\
+6. Where the PRD says VERIFY, check it, write down the answer, and continue.\n\
+7. Run the tests after every milestone and commit after each one.\n\
+8. When you finish, report every milestone's DONE criteria with the evidence that it is met.\n"
+    )
+}
+
 /// The plan path made absolute without touching the disk.
 pub fn absolute(path: &Path) -> PathBuf {
     std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())

@@ -1,0 +1,733 @@
+//! The screens only the code modes have: picking the repository, and the fit check's choices.
+//! Both are plain state machines like the rest of the app: keys in, an `Act` out, `draw` into a buffer.
+use crate::{
+    codepack::{self, Class, Pack},
+    engine::FitReport,
+    modes::Mode,
+    plain, start,
+};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::{Modifier, Style},
+    text::{Line, Span},
+    widgets::{Paragraph, Widget},
+};
+use squad_ui::theme::Theme;
+use std::{path::Path, time::Duration};
+
+/// Example feature requests that fade in and out in the empty feature box.
+pub const FEATURE_HINTS: [&str; 5] = [
+    "Add a web front end so people can use this from a browser",
+    "Let users export every result as a PDF",
+    "Add single sign-on with Google and GitHub",
+    "Cache the slowest calls and show how often the cache helps",
+    "Add a dark mode and a settings screen",
+];
+
+/// The example to show at `clock`, and how visible it is (0.0 faded out to 1.0 solid).
+pub fn rotating_hint(clock: Duration, motion: bool) -> (&'static str, f32) {
+    if !motion {
+        return (FEATURE_HINTS[0], 1.0);
+    }
+    const PERIOD_MS: u128 = 4000;
+    const FADE_MS: u128 = 600;
+    let ms = clock.as_millis();
+    let index = (ms / PERIOD_MS) as usize % FEATURE_HINTS.len();
+    let into = ms % PERIOD_MS;
+    let fade = if into < FADE_MS {
+        into as f32 / FADE_MS as f32
+    } else if into > PERIOD_MS - FADE_MS {
+        (PERIOD_MS - into) as f32 / FADE_MS as f32
+    } else {
+        1.0
+    };
+    (FEATURE_HINTS[index], fade)
+}
+
+fn put(buf: &mut Buffer, body: Rect, y: u16, text: &str, style: Style) {
+    if y < body.bottom() {
+        buf.set_stringn(body.x + 1, y, text, usize::from(body.width.saturating_sub(2)), style);
+    }
+}
+
+fn selected_style(theme: &Theme) -> Style {
+    theme
+        .chrome()
+        .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+}
+
+/// What a key on the repository screen asks the app to do.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RepoAct {
+    None,
+    Back,
+    /// Read the repository shown: price the run.
+    Read,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Focus {
+    Options,
+    Path,
+    Skipped,
+}
+
+/// The repository screen: the folder, what reading it would include, and the three choices.
+#[derive(Debug)]
+pub struct RepoView {
+    pub mode: Mode,
+    pub path: String,
+    scan: Result<Pack, String>,
+    focus: Focus,
+    selected: usize,
+    suggestions: Vec<String>,
+    pick: Option<usize>,
+    scroll: usize,
+    before_edit: String,
+}
+
+pub const REPO_OPTIONS: [&str; 3] = ["Read this repo (recommended)", "Change folder", "← Back"];
+
+impl RepoView {
+    /// Open on the git root of `start` (or `start` itself outside git).
+    pub fn open(mode: Mode, start: &Path) -> Self {
+        let root = codepack::find_root(start);
+        let mut view = Self {
+            mode,
+            path: root.display().to_string(),
+            scan: Err(String::new()),
+            focus: Focus::Options,
+            selected: 0,
+            suggestions: Vec::new(),
+            pick: None,
+            scroll: 0,
+            before_edit: String::new(),
+        };
+        view.rescan();
+        view
+    }
+
+    /// Read the folder in the path box again.
+    pub fn rescan(&mut self) {
+        let typed = codepack::expand_home(self.path.trim());
+        self.scan = codepack::build(Path::new(&typed), &codepack::PackOptions::default());
+        self.scroll = 0;
+    }
+
+    pub fn pack(&self) -> Option<&Pack> {
+        self.scan.as_ref().ok()
+    }
+    /// The folder the shown pack was read from.
+    pub fn root(&self) -> Option<&Path> {
+        self.pack().map(|p| p.root.as_path())
+    }
+    pub fn editing(&self) -> bool {
+        self.focus == Focus::Path
+    }
+    /// Pasted text goes into the folder box when it is being edited.
+    pub fn paste(&mut self, text: &str) {
+        if self.focus == Focus::Path {
+            self.path
+                .extend(text.chars().filter(|c| !c.is_control()));
+            self.refresh_suggestions();
+        }
+    }
+    pub fn viewing_skipped(&self) -> bool {
+        self.focus == Focus::Skipped
+    }
+
+    fn choose(&mut self, index: usize) -> RepoAct {
+        match index {
+            0 if self.scan.is_ok() => RepoAct::Read,
+            0 => RepoAct::None,
+            1 => {
+                self.before_edit = self.path.clone();
+                self.focus = Focus::Path;
+                self.refresh_suggestions();
+                RepoAct::None
+            }
+            _ => RepoAct::Back,
+        }
+    }
+
+    fn refresh_suggestions(&mut self) {
+        self.suggestions = codepack::complete_dirs(&self.path, 6);
+        self.pick = None;
+    }
+
+    pub fn key(&mut self, key: KeyEvent) -> RepoAct {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match self.focus {
+            Focus::Options => match key.code {
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.selected = (self.selected + 2) % 3;
+                    RepoAct::None
+                }
+                KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                    self.selected = (self.selected + 1) % 3;
+                    RepoAct::None
+                }
+                KeyCode::Char('1') => self.choose(0),
+                KeyCode::Char('2' | 'c') => self.choose(1),
+                KeyCode::Char('3') | KeyCode::Esc => RepoAct::Back,
+                KeyCode::Char('s') if self.scan.is_ok() => {
+                    self.focus = Focus::Skipped;
+                    self.scroll = 0;
+                    RepoAct::None
+                }
+                KeyCode::Enter => self.choose(self.selected),
+                _ => RepoAct::None,
+            },
+            Focus::Skipped => {
+                let total = self.pack().map_or(0, |p| p.skipped.len());
+                match key.code {
+                    KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        self.scroll = (self.scroll + 1).min(total.saturating_sub(1));
+                    }
+                    KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(10),
+                    KeyCode::PageDown => {
+                        self.scroll = (self.scroll + 10).min(total.saturating_sub(1));
+                    }
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('s' | 'q') => {
+                        self.focus = Focus::Options;
+                    }
+                    _ => {}
+                }
+                RepoAct::None
+            }
+            Focus::Path => {
+                match key.code {
+                    KeyCode::Esc => {
+                        self.path = self.before_edit.clone();
+                        self.focus = Focus::Options;
+                    }
+                    KeyCode::Enter => {
+                        if let Some(i) = self.pick {
+                            // Enter on a highlighted suggestion goes into it, as Tab does.
+                            self.path = self.suggestions[i].clone();
+                            self.refresh_suggestions();
+                        } else {
+                            self.path = self.path.trim().to_owned();
+                            if !self.path.is_empty() {
+                                let root = codepack::find_root(Path::new(&codepack::expand_home(&self.path)));
+                                self.path = root.display().to_string();
+                            }
+                            self.rescan();
+                            self.focus = Focus::Options;
+                            self.selected = 0;
+                        }
+                    }
+                    KeyCode::Tab => {
+                        let target = self.pick.map(|i| self.suggestions[i].clone()).unwrap_or_else(|| {
+                            if self.suggestions.len() == 1 {
+                                self.suggestions[0].clone()
+                            } else {
+                                codepack::common_prefix(&self.suggestions)
+                            }
+                        });
+                        if target.len() > self.path.len() {
+                            self.path = target;
+                        }
+                        self.refresh_suggestions();
+                    }
+                    KeyCode::Down => {
+                        if !self.suggestions.is_empty() {
+                            self.pick = Some(self.pick.map_or(0, |i| (i + 1) % self.suggestions.len()));
+                        }
+                    }
+                    KeyCode::Up => {
+                        if !self.suggestions.is_empty() {
+                            let n = self.suggestions.len();
+                            self.pick = Some(self.pick.map_or(n - 1, |i| (i + n - 1) % n));
+                        }
+                    }
+                    KeyCode::Backspace => {
+                        self.path.pop();
+                        self.refresh_suggestions();
+                    }
+                    KeyCode::Char('u') if ctrl => {
+                        self.path.clear();
+                        self.refresh_suggestions();
+                    }
+                    KeyCode::Char(c) if !ctrl => {
+                        self.path.push(c);
+                        self.refresh_suggestions();
+                    }
+                    _ => {}
+                }
+                RepoAct::None
+            }
+        }
+    }
+
+    /// The footer hints for the state the screen is in.
+    pub fn hints(&self) -> &'static [(&'static str, &'static str)] {
+        match self.focus {
+            Focus::Options => &[
+                ("Enter", "Choose"),
+                ("1-3", "Jump"),
+                ("s", "Files left out"),
+                ("Esc", "Back"),
+            ],
+            Focus::Path => &[
+                ("Type", "Folder"),
+                ("Tab", "Complete"),
+                ("Enter", "Use it"),
+                ("Esc", "Cancel"),
+            ],
+            Focus::Skipped => &[("↑/↓", "Scroll"), ("Esc", "Close")],
+        }
+    }
+
+    pub fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer) {
+        let mut y = body.y;
+        let heading = match self.mode {
+            Mode::Review => "Code Review: every writer reads all of the code",
+            _ => "Plan a New Feature: every writer reads all of the code",
+        };
+        put(buf, body, y, heading, theme.chrome());
+        y += 2;
+        // The folder box.
+        let editing = self.focus == Focus::Path;
+        let label = Span::styled("Folder  ", theme.quiet_chrome());
+        let mut spans = vec![label, Span::styled(self.path.clone(), theme.chrome())];
+        if editing {
+            spans.push(Span::styled(
+                " ",
+                theme.chrome().add_modifier(Modifier::REVERSED),
+            ));
+        }
+        if y < body.bottom() {
+            Paragraph::new(Line::from(spans)).render(
+                Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
+                buf,
+            );
+        }
+        y += 1;
+        if editing {
+            for (i, s) in self.suggestions.iter().enumerate() {
+                let style = if self.pick == Some(i) {
+                    selected_style(theme)
+                } else {
+                    theme.body()
+                };
+                put(buf, body, y, &format!("  {s}"), style);
+                y += 1;
+            }
+            if self.suggestions.is_empty() {
+                put(buf, body, y, "  No folder starts like that.", theme.quiet_chrome());
+                y += 1;
+            }
+            return;
+        }
+        y += 1;
+        match &self.scan {
+            Err(message) if message.is_empty() => {}
+            Err(message) => {
+                for row in wrap(message, usize::from(body.width.saturating_sub(2))) {
+                    put(buf, body, y, &row, theme.warning());
+                    y += 1;
+                }
+            }
+            Ok(pack) if self.focus == Focus::Skipped => {
+                put(
+                    buf,
+                    body,
+                    y,
+                    &format!("Left out of {}: {} files", pack.name, pack.skipped.len()),
+                    theme.chrome(),
+                );
+                y += 1;
+                let room = usize::from(body.bottom().saturating_sub(y));
+                for s in pack.skipped.iter().skip(self.scroll).take(room) {
+                    put(
+                        buf,
+                        body,
+                        y,
+                        &plain::ellipsize(
+                            &format!("{}  ({})", s.path, s.why),
+                            usize::from(body.width.saturating_sub(2)),
+                        ),
+                        theme.body(),
+                    );
+                    y += 1;
+                }
+                return;
+            }
+            Ok(pack) => {
+                y = draw_summary(theme, pack, body, buf, y);
+            }
+        }
+        y += 1;
+        if y + 3 <= body.bottom() {
+            start::draw_options(theme, body, buf, y, &REPO_OPTIONS, self.selected);
+        } else {
+            // Not enough room for the list: a single line that still names the way out.
+            put(
+                buf,
+                body,
+                body.bottom().saturating_sub(1),
+                "Enter reads this repo (recommended) · c change folder · Esc back",
+                theme.chrome(),
+            );
+        }
+    }
+}
+
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut rows = Vec::new();
+    let mut row = String::new();
+    for word in text.split_whitespace() {
+        if !row.is_empty() && row.chars().count() + 1 + word.chars().count() > width {
+            rows.push(std::mem::take(&mut row));
+        }
+        if !row.is_empty() {
+            row.push(' ');
+        }
+        row.push_str(word);
+    }
+    if !row.is_empty() {
+        rows.push(row);
+    }
+    rows
+}
+
+/// What reading the repo would include and leave out. Returns the row after it.
+fn draw_summary(theme: &Theme, pack: &Pack, body: Rect, buf: &mut Buffer, mut y: u16) -> u16 {
+    let width = usize::from(body.width.saturating_sub(2));
+    let mut line = |text: String, style: Style, y: &mut u16| {
+        put(buf, body, *y, &plain::ellipsize(&text, width), style);
+        *y += 1;
+    };
+    line(
+        format!("Repository  {}", pack.name),
+        theme.chrome(),
+        &mut y,
+    );
+    line(
+        format!(
+            "Files read   {}  (README {} · manifests {} · source {} · tests {})",
+            pack.files.len(),
+            pack.count(Class::Readme),
+            pack.count(Class::Manifest),
+            pack.count(Class::Source),
+            pack.count(Class::Test)
+        ),
+        theme.body(),
+        &mut y,
+    );
+    let why: Vec<String> = pack
+        .skip_summary()
+        .into_iter()
+        .take(3)
+        .map(|(why, n)| format!("{why} {n}"))
+        .collect();
+    line(
+        format!(
+            "Left out     {} files{}  (press s to see each with its reason)",
+            pack.skipped.len(),
+            if why.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", why.join(" · "))
+            }
+        ),
+        theme.body(),
+        &mut y,
+    );
+    line(
+        format!(
+            "Size         {} of code, {} lines, about {} tokens",
+            codepack::fmt_bytes(pack.bytes),
+            pack.lines(),
+            codepack::fmt_tokens(pack.tokens)
+        ),
+        theme.body(),
+        &mut y,
+    );
+    y
+}
+
+/// What a key on the fit screen asks the app to do.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FitAct {
+    None,
+    Swap,
+    NoTests,
+    Paths(Vec<String>),
+    Cancel,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Choice {
+    Swap,
+    NoTests,
+    Paths,
+    Cancel,
+}
+
+/// The fit check's screen: which models cannot hold the pack, and the ways out.
+#[derive(Debug)]
+pub struct FitView {
+    pub report: FitReport,
+    root: Option<std::path::PathBuf>,
+    items: Vec<(Choice, String)>,
+    selected: usize,
+    /// Typing the paths to keep (comma separated), when the choice was made.
+    paths: Option<String>,
+    suggestions: Vec<String>,
+}
+
+impl FitView {
+    pub fn new(report: FitReport, root: Option<&Path>) -> Self {
+        let mut items = Vec::new();
+        if !report.swap_to.is_empty() {
+            items.push((
+                Choice::Swap,
+                "Swap in models that fit (recommended)".to_owned(),
+            ));
+        }
+        if report.can_trim && report.has_tests {
+            items.push((Choice::NoTests, "Leave out the tests".to_owned()));
+        }
+        if report.can_trim {
+            items.push((Choice::Paths, "Limit to some folders or files (type-ahead)".to_owned()));
+        }
+        items.push((Choice::Cancel, "Cancel; nothing is sent".to_owned()));
+        // Without a swap the first remaining choice is the recommended one.
+        if report.swap_to.is_empty()
+            && let Some((_, label)) = items.first_mut()
+            && !label.contains("Cancel")
+        {
+            label.push_str(" (recommended)");
+        }
+        Self {
+            report,
+            root: root.map(Path::to_path_buf),
+            items,
+            selected: 0,
+            paths: None,
+            suggestions: Vec::new(),
+        }
+    }
+
+    pub fn typing_paths(&self) -> bool {
+        self.paths.is_some()
+    }
+
+    fn pick(&mut self, index: usize) -> FitAct {
+        match self.items.get(index).map(|i| i.0) {
+            Some(Choice::Swap) => FitAct::Swap,
+            Some(Choice::NoTests) => FitAct::NoTests,
+            Some(Choice::Paths) => {
+                self.paths = Some(String::new());
+                self.refresh();
+                FitAct::None
+            }
+            Some(Choice::Cancel) => FitAct::Cancel,
+            None => FitAct::None,
+        }
+    }
+
+    fn refresh(&mut self) {
+        let typed = self.paths.clone().unwrap_or_default();
+        let last = typed.rsplit(',').next().unwrap_or("").trim_start().to_owned();
+        self.suggestions = self
+            .root
+            .as_deref()
+            .map(|r| codepack::complete_in_repo(r, &last, 6))
+            .unwrap_or_default();
+    }
+
+    pub fn key(&mut self, key: KeyEvent) -> FitAct {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        if self.paths.is_some() {
+            let mut typed = self.paths.take().unwrap_or_default();
+            let mut keep = true;
+            match key.code {
+                KeyCode::Esc => keep = false,
+                KeyCode::Enter => {
+                    let list: Vec<String> = typed
+                        .split(',')
+                        .map(|p| p.trim().to_owned())
+                        .filter(|p| !p.is_empty())
+                        .collect();
+                    if !list.is_empty() {
+                        self.paths = Some(typed);
+                        return FitAct::Paths(list);
+                    }
+                }
+                KeyCode::Tab => {
+                    let last = typed.rsplit(',').next().unwrap_or("").trim_start().to_owned();
+                    let target = if self.suggestions.len() == 1 {
+                        self.suggestions[0].clone()
+                    } else {
+                        codepack::common_prefix(&self.suggestions)
+                    };
+                    if target.len() > last.len() {
+                        let head = typed.len() - typed.rsplit(',').next().map_or(0, str::len);
+                        typed.truncate(head);
+                        if head > 0 {
+                            typed.push(' ');
+                        }
+                        typed.push_str(&target);
+                    }
+                }
+                KeyCode::Backspace => {
+                    typed.pop();
+                }
+                KeyCode::Char('u') if ctrl => typed.clear(),
+                KeyCode::Char(c) if !ctrl => typed.push(c),
+                _ => {}
+            }
+            if keep {
+                self.paths = Some(typed);
+                self.refresh();
+            }
+            return FitAct::None;
+        }
+        let n = self.items.len();
+        match key.code {
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.selected = (self.selected + n - 1) % n;
+                FitAct::None
+            }
+            KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
+                self.selected = (self.selected + 1) % n;
+                FitAct::None
+            }
+            KeyCode::Enter => self.pick(self.selected),
+            KeyCode::Esc | KeyCode::Char('q') => FitAct::Cancel,
+            KeyCode::Char(c @ '1'..='9') => {
+                let i = usize::from(c as u8 - b'1');
+                if i < n { self.pick(i) } else { FitAct::None }
+            }
+            _ => FitAct::None,
+        }
+    }
+
+    pub fn hints(&self) -> &'static [(&'static str, &'static str)] {
+        if self.paths.is_some() {
+            &[
+                ("Type", "Paths, comma separated"),
+                ("Tab", "Complete"),
+                ("Enter", "Use them"),
+                ("Esc", "Back"),
+            ]
+        } else {
+            &[("Enter", "Choose"), ("1-4", "Jump"), ("Esc", "Cancel")]
+        }
+    }
+
+    pub fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer) {
+        let mut y = body.y;
+        let r = &self.report;
+        put(
+            buf,
+            body,
+            y,
+            "The code is too big for some models",
+            theme.chrome(),
+        );
+        y += 1;
+        put(
+            buf,
+            body,
+            y,
+            &plain::ellipsize(
+                &format!(
+                    "Each call needs about {} tokens: the code ({}), the prompt and room to answer.",
+                    codepack::fmt_tokens(r.needed),
+                    codepack::fmt_tokens(r.pack_tokens)
+                ),
+                usize::from(body.width.saturating_sub(2)),
+            ),
+            theme.quiet_chrome(),
+        );
+        y += 2;
+        for row in &r.too_small {
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(
+                    &format!(
+                        "{}: {} holds only {} tokens",
+                        row.who,
+                        crate::engine::short_model(&row.model),
+                        codepack::fmt_tokens(row.context)
+                    ),
+                    usize::from(body.width.saturating_sub(2)),
+                ),
+                theme.warning(),
+            );
+            y += 1;
+            if y + 6 >= body.bottom() {
+                break;
+            }
+        }
+        for (from, to) in &r.swap_to {
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(
+                    &format!(
+                        "Swap: {} -> {}",
+                        crate::engine::short_model(from),
+                        crate::engine::short_model(to)
+                    ),
+                    usize::from(body.width.saturating_sub(2)),
+                ),
+                theme.accent(),
+            );
+            y += 1;
+            if y + 6 >= body.bottom() {
+                break;
+            }
+        }
+        y += 1;
+        if let Some(typed) = &self.paths {
+            put(buf, body, y, "Folders or files to read (comma separated)", theme.chrome());
+            y += 1;
+            let line = Line::from(vec![
+                Span::styled(typed.clone(), theme.chrome()),
+                Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
+            ]);
+            if y < body.bottom() {
+                Paragraph::new(line).render(
+                    Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
+                    buf,
+                );
+            }
+            y += 1;
+            for s in &self.suggestions {
+                put(buf, body, y, &format!("  {s}"), theme.body());
+                y += 1;
+            }
+            return;
+        }
+        let labels: Vec<&str> = self.items.iter().map(|(_, l)| l.as_str()).collect();
+        start::draw_options(theme, body, buf, y, &labels, self.selected);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_hint_rotates_and_fades_and_holds_still_without_motion() {
+        let (first, _) = rotating_hint(Duration::ZERO, true);
+        let (later, _) = rotating_hint(Duration::from_millis(4000), true);
+        assert_ne!(first, later);
+        assert_eq!(rotating_hint(Duration::from_millis(9000), false).0, FEATURE_HINTS[0]);
+        let (_, fade_in) = rotating_hint(Duration::from_millis(100), true);
+        let (_, solid) = rotating_hint(Duration::from_millis(2000), true);
+        assert!(fade_in < solid);
+        assert!((solid - 1.0).abs() < f32::EPSILON);
+    }
+}

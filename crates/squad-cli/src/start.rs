@@ -17,6 +17,10 @@ use std::path::{Path, PathBuf};
 pub enum Act {
     None,
     Plan,
+    /// Plan a New Feature: pick a repository, then describe the feature.
+    Feature,
+    /// Code Review: pick a repository; every writer reads all of its code.
+    Review,
     /// Start Debate: straight to the question box with the default models.
     QuickDebate,
     /// Custom debate: pick the models and the rounds first.
@@ -30,43 +34,49 @@ pub enum Act {
 }
 
 pub const PLAN_LABEL: &str = "💡 Plan My Idea (recommended)";
+pub const FEATURE_LABEL: &str = "🧩 Plan a New Feature";
+pub const REVIEW_LABEL: &str = "🔍 Code Review";
 pub const QUICK_LABEL: &str = "🥊 Start Debate";
 pub const DEBATE_LABEL: &str = "🔧 Custom debate";
 const SAVED_LABEL: &str = "📂 Open a saved plan or debate";
 const QUIT_LABEL: &str = "🚪 Quit";
 
-/// The five start options.
+/// How many options the menu has.
+pub const MENU_LEN: usize = 7;
+
+/// The seven start options.
 #[derive(Debug, Default)]
 pub struct Menu {
     pub selected: usize,
 }
 
 impl Menu {
+    /// The option a number key picks, 1 to 7, in menu order.
+    fn option(index: usize) -> Act {
+        match index {
+            0 => Act::Plan,
+            1 => Act::Feature,
+            2 => Act::Review,
+            3 => Act::QuickDebate,
+            4 => Act::Debate,
+            5 => Act::Saved,
+            _ => Act::Quit,
+        }
+    }
+
     pub fn key(&mut self, key: KeyEvent) -> Act {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = (self.selected + 4) % 5;
+                self.selected = (self.selected + MENU_LEN - 1) % MENU_LEN;
                 Act::None
             }
             KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => {
-                self.selected = (self.selected + 1) % 5;
+                self.selected = (self.selected + 1) % MENU_LEN;
                 Act::None
             }
-            KeyCode::Char('1') => Act::Plan,
-            KeyCode::Char('2') => Act::QuickDebate,
-            KeyCode::Char('3') => Act::Debate,
-            KeyCode::Char('4') => Act::Saved,
-            KeyCode::Char('5') | KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
-            KeyCode::Enter => [
-                Act::Plan,
-                Act::QuickDebate,
-                Act::Debate,
-                Act::Saved,
-                Act::Quit,
-            ]
-            .into_iter()
-            .nth(self.selected)
-            .unwrap_or(Act::None),
+            KeyCode::Char(c @ '1'..='7') => Self::option(usize::from(c as u8 - b'1')),
+            KeyCode::Esc | KeyCode::Char('q') => Act::Quit,
+            KeyCode::Enter => Self::option(self.selected),
             _ => Act::None,
         }
     }
@@ -81,6 +91,8 @@ pub struct RunRow {
     pub writers: usize,
     pub ultimate: bool,
     pub v2: bool,
+    /// How the run was made (plans only; a debate is `Plan`).
+    pub mode: crate::modes::Mode,
     /// A saved debate (`./squad-debates/`), not a plan.
     pub debate: bool,
     /// For a debate: whether its summary file exists.
@@ -102,8 +114,13 @@ impl RunRow {
             );
         }
         let yes = |b: bool| if b { "yes" } else { "no" };
+        let tag = if self.mode.is_code() {
+            format!("{}  ", self.mode.tag())
+        } else {
+            String::new()
+        };
         format!(
-            "{}  {} writer PRDs  Ultimate {}  v2 {}",
+            "{}  {tag}{} writer PRDs  Ultimate {}  v2 {}",
             self.date(),
             self.writers,
             yes(self.ultimate),
@@ -133,10 +150,13 @@ pub fn scan(base: &Path) -> Vec<RunRow> {
                     v2 = true;
                 } else if file.ends_with("-ultimate.prd.md") {
                     ultimate = true;
-                } else if file.ends_with(".prd.md") {
+                } else if file.ends_with(".prd.md") && file != format!("{name}.prd.md") {
+                    // `<folder>.prd.md` is a code run's final file, not a writer's PRD.
                     writers += 1;
                 }
             }
+            let mode = crate::files::read_code_info(&e.path())
+                .map_or(crate::modes::Mode::Plan, |c| crate::modes::Mode::from_key(&c.mode));
             Some(RunRow {
                 name,
                 path: e.path(),
@@ -144,6 +164,7 @@ pub fn scan(base: &Path) -> Vec<RunRow> {
                 writers,
                 ultimate,
                 v2,
+                mode,
                 debate: false,
                 summary: false,
             })
@@ -180,6 +201,7 @@ fn scan_debates(base: &Path) -> Vec<RunRow> {
                 writers: 0,
                 ultimate: false,
                 v2: false,
+                mode: crate::modes::Mode::Plan,
                 debate: true,
                 summary,
             })
@@ -351,7 +373,7 @@ pub(crate) fn draw_options(
 pub const MENU_HINTS: &[(&str, &str)] = &[
     ("↑/↓", "Move"),
     ("Enter", "Choose"),
-    ("1-5", "Jump"),
+    ("1-7", "Jump"),
     ("Esc", "Quit"),
 ];
 pub const PICKER_HINTS: &[(&str, &str)] = &[
@@ -378,6 +400,8 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
         y + 2,
         &[
             PLAN_LABEL,
+            FEATURE_LABEL,
+            REVIEW_LABEL,
             QUICK_LABEL,
             DEBATE_LABEL,
             SAVED_LABEL,
@@ -471,12 +495,14 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         let name_room = usize::from(width).saturating_sub(display_width(&summary) + 5);
         let shown_name = if row.debate {
             format!("🥊 {}", row.name)
+        } else if row.mode.is_code() {
+            format!("{} {}", if row.mode == crate::modes::Mode::Review { "🔍" } else { "🧩" }, row.name)
         } else {
             row.name.clone()
         };
         let name: String = shown_name
             .chars()
-            .take(name_room.max(8).saturating_sub(usize::from(row.debate)))
+            .take(name_room.max(8).saturating_sub(usize::from(row.debate || row.mode.is_code())))
             .collect();
         let pad = " ".repeat(name_room.max(8).saturating_sub(display_width(&name)));
         let text = format!(

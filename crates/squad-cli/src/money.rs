@@ -35,6 +35,8 @@ pub struct CallPlan {
     pub free: bool,
     pub reasoning: Option<&'static str>,
     pub max_price: (f64, f64, f64),
+    /// The code pack this call carries as its cached first block, if any.
+    pub prefix: Option<Arc<String>>,
 }
 impl CallPlan {
     pub fn request(&self, system: Option<String>, user: String) -> ChatRequest {
@@ -42,6 +44,7 @@ impl CallPlan {
             model: self.model.clone(),
             system,
             user,
+            prefix: self.prefix.clone(),
             max_tokens: self.max_tokens,
             reasoning: self.reasoning,
             max_price: Some(self.max_price),
@@ -75,6 +78,19 @@ pub fn plan_call_capped(
     cap: u64,
     effort: &'static str,
 ) -> Result<CallPlan, String> {
+    plan_call_packed(info, input_chars, 0, cap, effort)
+}
+
+/// [`plan_call_capped`] for a call whose input holds `pack_chars` characters of code pack
+/// (already counted in `input_chars`). The pack is marked for caching, and a cache write can
+/// cost more than a plain input token, so its tokens are bounded at the higher of the two.
+pub fn plan_call_packed(
+    info: &ModelInfo,
+    input_chars: usize,
+    pack_chars: usize,
+    cap: u64,
+    effort: &'static str,
+) -> Result<CallPlan, String> {
     let input = input_tokens(input_chars);
     let safety = 1024.max(info.context_length / 20);
     let available = info
@@ -96,7 +112,15 @@ pub fn plan_call_capped(
             info.id
         ));
     }
-    let usd = input as f64 * info.prompt + max_tokens as f64 * info.output_rate() + info.request;
+    let pack_tokens = if pack_chars == 0 {
+        0
+    } else {
+        pack_chars as u64 / 3
+    };
+    let usd = input as f64 * info.prompt
+        + pack_tokens as f64 * (info.cached_input_rate() - info.prompt)
+        + max_tokens as f64 * info.output_rate()
+        + info.request;
     Ok(CallPlan {
         model: info.id.clone(),
         max_tokens,
@@ -108,6 +132,7 @@ pub fn plan_call_capped(
             per_million(info.output_rate()),
             info.request,
         ),
+        prefix: None,
     })
 }
 
@@ -310,7 +335,22 @@ mod tests {
             reasoning: None,
             request: 0.0,
             supports_reasoning: true,
+            cache_read: None,
+            cache_write: None,
         }
+    }
+
+    #[test]
+    fn a_cache_write_dearer_than_input_raises_the_bound_for_the_pack_only() {
+        let mut dear = info();
+        dear.cache_write = Some(0.000_001_25);
+        let plain = plan_call_packed(&info(), 300_000, 300_000, 1024, "low").unwrap();
+        let packed = plan_call_packed(&dear, 300_000, 300_000, 1024, "low").unwrap();
+        // 100,000 pack tokens at $0.25/M extra.
+        let extra = packed.max_micros - plain.max_micros;
+        assert!((24_998..=25_002).contains(&extra), "{extra}");
+        let none = plan_call_packed(&dear, 300_000, 0, 1024, "low").unwrap();
+        assert_eq!(none.max_micros, plain.max_micros);
     }
 
     #[test]

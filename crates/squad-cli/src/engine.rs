@@ -3,10 +3,12 @@
 //! The engine runs as one task. The screen sends [`Cmd`]s and receives [`Ev`]s; neither
 //! side shares state. A failed call is tried up to 3 times, then on each fallback model (members only).
 use crate::{
+    codepack::{self, Pack, PackOptions},
     config::{Config, Member},
     files::OutputDir,
+    modes::Mode,
     money::{self, CallPlan, Cost, Micros, Quote, QuoteLine, SharedLedger},
-    openrouter::{self, CallError, Catalog, Completion, Delta, Sent},
+    openrouter::{self, CallError, Catalog, Completion, Delta, ModelInfo, Sent},
     prompts,
 };
 use rand::seq::SliceRandom;
@@ -63,7 +65,98 @@ pub enum Cmd {
     Restore(Box<Restore>),
     /// Model Debate: everything it asks of the engine (see `crate::debate`).
     Debate(crate::debate::runner::DebateCmd),
+    /// Code Review or Plan a New Feature: read the repository, then price the writers.
+    SubmitCode(CodeJob),
+    /// The fit check's choice: swap in models whose context window holds the pack.
+    FitSwap,
+    /// The fit check's choice: leave the tests out of the pack and price again.
+    FitNoTests,
+    /// The fit check's choice: read only these repo-relative paths and price again.
+    FitPaths(Vec<String>),
 }
+
+/// What a code mode needs to start: which mode, which repository, and the feature text.
+#[derive(Clone, Debug)]
+pub struct CodeJob {
+    pub mode: Mode,
+    pub repo: PathBuf,
+    pub opts: PackOptions,
+    /// The feature as typed (Plan a New Feature); empty for a review.
+    pub feature: String,
+    /// An earlier code review of this repo, offered to the writers as context.
+    pub context: Option<String>,
+}
+
+/// The pack of the run in flight, shown on the repo and price screens and saved in `run.json`.
+#[derive(Clone, Debug)]
+pub struct PackInfo {
+    pub mode: Mode,
+    pub name: String,
+    pub repo: PathBuf,
+    pub files: usize,
+    pub skipped: usize,
+    pub lines: usize,
+    pub tokens: u64,
+    pub bytes: u64,
+    pub hash: String,
+}
+
+/// One model the pack does not fit.
+#[derive(Clone, Debug)]
+pub struct FitRow {
+    /// Who: a member's nick, or "Squad Leader".
+    pub who: String,
+    pub model: String,
+    pub context: u64,
+}
+
+/// The fit check found models whose context window cannot hold the pack and the answer.
+#[derive(Clone, Debug)]
+pub struct FitReport {
+    pub kind: Kind,
+    pub too_small: Vec<FitRow>,
+    /// Tokens a call needs: the pack, the prompt and room for the answer.
+    pub needed: u64,
+    pub pack_tokens: u64,
+    /// The model each too-small one would be swapped for; empty when no listed model fits.
+    pub swap_to: Vec<(String, String)>,
+    /// Leaving out tests or limiting paths is possible (only before the writers start).
+    pub can_trim: bool,
+    /// The pack holds tests that could be left out.
+    pub has_tests: bool,
+}
+
+pub(crate) enum QuoteErr {
+    Msg(String),
+    Fit(Box<FitReport>),
+}
+impl From<String> for QuoteErr {
+    fn from(message: String) -> Self {
+        Self::Msg(message)
+    }
+}
+impl From<&str> for QuoteErr {
+    fn from(message: &str) -> Self {
+        Self::Msg(message.to_owned())
+    }
+}
+
+/// The run's code pack and what goes with it.
+pub(crate) struct CodeCtx {
+    pub(crate) job: CodeJob,
+    pub(crate) pack: Arc<Pack>,
+    /// The pack text, shared by every call as its cached first block.
+    pub(crate) text: Arc<String>,
+    /// The pack's length in characters (every price counts it).
+    pub(crate) chars: usize,
+    /// The one line that stands for the request in prompts: the feature, or what is reviewed.
+    pub(crate) idea: String,
+}
+
+/// Tokens a code-mode call must keep free for its answer.
+const FIT_OUTPUT_TOKENS: u64 = 32_000;
+/// How long a provider keeps a cached prompt (Anthropic's ephemeral cache; others differ).
+const CACHE_WARM: Duration = Duration::from_secs(300);
 
 /// An earlier run, loaded from its folder.
 #[derive(Debug)]
@@ -194,6 +287,12 @@ pub enum Ev {
     Rule(RuleEv),
     /// Model Debate: everything the engine tells its screen.
     Debate(crate::debate::runner::DebateEv),
+    /// The code pack was read: its size, for the screens and `run.json`.
+    Pack(PackInfo),
+    /// Plain-words lines for the price screen that follows (the pack, and what caching changes).
+    QuoteNote(Vec<String>),
+    /// Some model cannot hold the pack: the screen asks which way out to take.
+    Fit(FitReport),
 }
 
 /// Attempts on each model before moving on.
@@ -315,6 +414,16 @@ pub(crate) struct Shared {
     used: Mutex<std::collections::HashMap<usize, String>>,
     /// A skip flag for each writer that is running, by member index.
     skips: Mutex<std::collections::HashMap<usize, watch::Sender<bool>>>,
+    /// The code pack of the run in flight; none for Plan My Idea.
+    code: Mutex<Option<Arc<CodeCtx>>>,
+    /// Models swapped for ones that fit the pack: original id to replacement.
+    swaps: Mutex<std::collections::HashMap<String, String>>,
+    /// The swaps the last fit report proposed, applied when the screen says so.
+    proposed: Mutex<Vec<(String, String)>>,
+    /// When each model last answered a call that carried the pack (its cache is likely warm).
+    warm: Mutex<std::collections::HashMap<String, std::time::Instant>>,
+    /// Why a reopened code run cannot go on (its saved pack is missing or changed).
+    unusable: Mutex<Option<String>>,
 }
 
 /// Start the engine task. `cwd` is where `squad-prds/` is created.
@@ -344,6 +453,11 @@ pub fn spawn_tuned(
         catalog: Mutex::new(None),
         used: Mutex::new(Default::default()),
         skips: Mutex::new(Default::default()),
+        code: Mutex::new(None),
+        swaps: Mutex::new(Default::default()),
+        proposed: Mutex::new(Vec::new()),
+        warm: Mutex::new(Default::default()),
+        unusable: Mutex::new(None),
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -353,6 +467,8 @@ pub fn spawn_tuned(
         let mut retry: Option<PendingRetry> = None;
         let mut blow: Option<PendingBlow> = None;
         let mut ultimate: Option<String> = None;
+        // The stage whose fit check is waiting for the user's choice.
+        let mut fit: Option<Kind> = None;
         let mut dir: Option<OutputDir> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
         // PRDs finish on their own tasks; this channel carries them back for combining.
@@ -378,15 +494,60 @@ pub fn spawn_tuned(
                             retry = None;
                             blow = None;
                             ultimate = None;
+                            fit = None;
+                            shared.forget_code();
+                            shared.announce_members(&idea, &mut pending, &mut fit).await;
+                        }
+                        Cmd::SubmitCode(job) => {
+                            pending = None;
+                            combine = None;
+                            retry = None;
+                            blow = None;
+                            ultimate = None;
+                            fit = None;
+                            shared.forget_code();
                             let _ = shared.tx.send(Ev::Pricing(Kind::Members));
-                            match shared.quote_members(&idea).await {
-                                Ok((quote, skipped, prepared)) => {
-                                    pending = Some(prepared);
-                                    let _ = shared.tx.send(Ev::Quote { kind: Kind::Members, quote, skipped });
+                            match shared.begin_code(job).await {
+                                Ok(text) => {
+                                    idea = text;
+                                    shared.announce_members(&idea, &mut pending, &mut fit).await;
                                 }
                                 Err(message) => {
                                     let _ = shared.tx.send(Ev::Failed { kind: Kind::Members, message });
                                 }
+                            }
+                        }
+                        Cmd::FitSwap | Cmd::FitNoTests | Cmd::FitPaths(_) => {
+                            let Some(kind) = fit else { continue };
+                            let ok = match &cmd {
+                                Cmd::FitSwap => shared.apply_swaps(),
+                                Cmd::FitNoTests => shared.rebuild_pack(|o| o.include_tests = false).await.is_ok(),
+                                Cmd::FitPaths(paths) => {
+                                    let paths = paths.clone();
+                                    shared.rebuild_pack(move |o| o.only = paths).await.is_ok()
+                                }
+                                _ => false,
+                            };
+                            if !ok {
+                                let _ = shared.tx.send(Ev::Failed {
+                                    kind,
+                                    message: "That choice could not be applied: no listed model has a window big enough for the pack, or the pack could not be read again. Nothing was sent.".into(),
+                                });
+                                fit = None;
+                                continue;
+                            }
+                            fit = None;
+                            match kind {
+                                Kind::Combine => {
+                                    let finished = shared.finished(&plans);
+                                    shared.announce_combine(&idea, finished, &mut combine, &mut fit).await;
+                                }
+                                Kind::Blow => {
+                                    if let Some(text) = ultimate.clone() {
+                                        shared.announce_blow(&idea, &text, &mut blow, &mut fit).await;
+                                    }
+                                }
+                                _ => shared.announce_members(&idea, &mut pending, &mut fit).await,
                             }
                         }
                         Cmd::Approve => {
@@ -448,7 +609,7 @@ pub fn spawn_tuned(
                                     Ok(()) => {
                                         let s = shared.clone();
                                         let (dir, done) = (dir.clone(), done_tx.clone());
-                                        let (system, user) = (prompts::system_message(), prompts::member_user_message(&idea));
+                                        let (system, user) = (shared.system_for(), shared.member_user(&idea));
                                         tokio::spawn(async move {
                                             s.run_member(prepared.run, system, user, dir, done, "Retry").await
                                         });
@@ -471,6 +632,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Decline => {
+                            fit = None;
                             blow = None;
                             pending = None;
                             combine = None;
@@ -484,6 +646,10 @@ pub fn spawn_tuned(
                             plans.resize(shared.cfg.members.len(), None);
                             ultimate = run.ultimate;
                             (pending, combine, retry, blow) = (None, None, None, None);
+                            fit = None;
+                            if let Some(d) = &dir {
+                                shared.restore_code(&d.path);
+                            }
                         }
                         Cmd::PrepareBlow => {
                             let Some(text) = ultimate.clone().filter(|_| dir.is_some()) else {
@@ -493,17 +659,12 @@ pub fn spawn_tuned(
                                 });
                                 continue;
                             };
-                            (pending, combine, retry, blow) = (None, None, None, None);
-                            let _ = shared.tx.send(Ev::Pricing(Kind::Blow));
-                            match shared.quote_blow(&idea, &text).await {
-                                Ok((quote, skipped, prepared)) => {
-                                    blow = Some(prepared);
-                                    let _ = shared.tx.send(Ev::Quote { kind: Kind::Blow, quote, skipped });
-                                }
-                                Err(message) => {
-                                    let _ = shared.tx.send(Ev::Failed { kind: Kind::Blow, message });
-                                }
+                            if let Some(message) = shared.unusable_reason() {
+                                let _ = shared.tx.send(Ev::Failed { kind: Kind::Blow, message });
+                                continue;
                             }
+                            (pending, combine, retry, blow) = (None, None, None, None);
+                            shared.announce_blow(&idea, &text, &mut blow, &mut fit).await;
                         }
                         Cmd::PrepareRetry(index) => {
                             blow = None;
@@ -512,6 +673,10 @@ pub fn spawn_tuned(
                             retry = None;
                             let kind = Kind::Retry(index);
                             let _ = shared.tx.send(Ev::Pricing(kind));
+                            if let Some(message) = shared.unusable_reason() {
+                                let _ = shared.tx.send(Ev::Failed { kind, message });
+                                continue;
+                            }
                             match shared.quote_retry(index, &idea, dir.is_some()).await {
                                 Ok((quote, prepared)) => {
                                     retry = Some(prepared);
@@ -540,16 +705,7 @@ pub fn spawn_tuned(
                             pending = None;
                             retry = None;
                             blow = None;
-                            let _ = shared.tx.send(Ev::Pricing(Kind::Combine));
-                            match shared.quote_combine(&idea, finished).await {
-                                Ok((quote, prepared)) => {
-                                    combine = Some(prepared);
-                                    let _ = shared.tx.send(Ev::Quote { kind: Kind::Combine, quote, skipped: vec![] });
-                                }
-                                Err(message) => {
-                                    let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
-                                }
-                            }
+                            shared.announce_combine(&idea, finished, &mut combine, &mut fit).await;
                         }
                     }
                 }
@@ -560,6 +716,401 @@ pub fn spawn_tuned(
 }
 
 impl Shared {
+    /// Forget the code pack of an earlier run (a new idea, or a reopened plan).
+    fn forget_code(&self) {
+        if let Ok(mut c) = self.code.lock() {
+            *c = None;
+        }
+        if let Ok(mut s) = self.swaps.lock() {
+            s.clear();
+        }
+        if let Ok(mut p) = self.proposed.lock() {
+            p.clear();
+        }
+        if let Ok(mut u) = self.unusable.lock() {
+            *u = None;
+        }
+    }
+    fn unusable_reason(&self) -> Option<String> {
+        self.unusable.lock().ok().and_then(|u| u.clone())
+    }
+
+    /// Read the repository into a pack and make it this run's code context. Returns the one
+    /// line that stands for the request in the prompts.
+    async fn begin_code(&self, job: CodeJob) -> Result<String, String> {
+        if job.mode == Mode::Feature && job.feature.trim().is_empty() {
+            return Err("Describe the feature first. Nothing was sent.".into());
+        }
+        let (repo, opts) = (job.repo.clone(), job.opts.clone());
+        let pack = tokio::task::spawn_blocking(move || codepack::build(&repo, &opts))
+            .await
+            .map_err(|_| "Squad could not read the repository.".to_owned())??;
+        let idea = match job.mode {
+            Mode::Feature => job.feature.trim().to_owned(),
+            _ => format!("Code review of the repository `{}`", pack.name),
+        };
+        self.install(job, pack, idea.clone());
+        Ok(idea)
+    }
+
+    fn install(&self, job: CodeJob, pack: Pack, idea: String) {
+        let info = PackInfo {
+            mode: job.mode,
+            name: pack.name.clone(),
+            repo: pack.root.clone(),
+            files: pack.files.len(),
+            skipped: pack.skipped.len(),
+            lines: pack.lines(),
+            tokens: pack.tokens,
+            bytes: pack.bytes,
+            hash: pack.hash.clone(),
+        };
+        let ctx = CodeCtx {
+            chars: pack.chars(),
+            text: Arc::new(pack.text.clone()),
+            pack: Arc::new(pack),
+            job,
+            idea,
+        };
+        if let Ok(mut c) = self.code.lock() {
+            *c = Some(Arc::new(ctx));
+        }
+        let _ = self.tx.send(Ev::Pack(info));
+    }
+
+    /// Read the pack again with a changed option (the fit check's "leave out tests" and "limit paths").
+    async fn rebuild_pack(
+        &self,
+        change: impl FnOnce(&mut PackOptions) + Send + 'static,
+    ) -> Result<(), String> {
+        let ctx = self.ctx().ok_or("There is no code pack to read again.")?;
+        let mut job = ctx.job.clone();
+        change(&mut job.opts);
+        let (repo, opts) = (job.repo.clone(), job.opts.clone());
+        let pack = tokio::task::spawn_blocking(move || codepack::build(&repo, &opts))
+            .await
+            .map_err(|_| "Squad could not read the repository.".to_owned())??;
+        self.install(job, pack, ctx.idea.clone());
+        Ok(())
+    }
+
+    /// Reopen a saved code run: its `code-pack.md`, checked against the hash `run.json` kept.
+    fn restore_code(&self, folder: &std::path::Path) {
+        self.forget_code();
+        let Some(info) = crate::files::read_code_info(folder) else {
+            return;
+        };
+        let mode = Mode::from_key(&info.mode);
+        if !mode.is_code() {
+            return;
+        }
+        let text = std::fs::read_to_string(folder.join("code-pack.md")).ok();
+        let Some(text) = text.filter(|t| codepack::sha_hex(t) == info.pack_sha256) else {
+            if let Ok(mut u) = self.unusable.lock() {
+                *u = Some("This run's saved code pack (code-pack.md) is missing or was changed, so the models would not be reading the same code. Nothing was sent.".into());
+            }
+            return;
+        };
+        let repo = PathBuf::from(&info.repo);
+        let pack = Pack::from_saved(&info.name, &repo, text);
+        let idea = std::fs::read_to_string(folder.join("idea.txt"))
+            .map(|t| t.trim().to_owned())
+            .unwrap_or_default();
+        let job = CodeJob {
+            mode,
+            repo,
+            opts: PackOptions::default(),
+            feature: if mode == Mode::Feature { idea.clone() } else { String::new() },
+            context: None,
+        };
+        self.install(job, pack, idea);
+    }
+
+    /// The finished writer PRDs, labelled `nick (model)`.
+    fn finished(&self, plans: &[Option<String>]) -> Vec<(String, String)> {
+        plans
+            .iter()
+            .zip(&self.cfg.members)
+            .filter_map(|(plan, m)| {
+                plan.clone()
+                    .map(|text| (format!("{} ({})", m.nick, m.model), text))
+            })
+            .collect()
+    }
+
+    /// Say what went wrong with a quote: a message, or the fit check's choices.
+    fn quote_failed(&self, kind: Kind, error: QuoteErr, fit: &mut Option<Kind>) {
+        match error {
+            QuoteErr::Msg(message) => {
+                let _ = self.tx.send(Ev::Failed { kind, message });
+            }
+            QuoteErr::Fit(report) => {
+                *fit = Some(kind);
+                let _ = self.tx.send(Ev::Fit(*report));
+            }
+        }
+    }
+    async fn announce_members(
+        &self,
+        idea: &str,
+        pending: &mut Option<PendingMembers>,
+        fit: &mut Option<Kind>,
+    ) {
+        let _ = self.tx.send(Ev::Pricing(Kind::Members));
+        match self.quote_members(idea).await {
+            Ok((quote, skipped, prepared)) => {
+                *pending = Some(prepared);
+                let _ = self.tx.send(Ev::Quote {
+                    kind: Kind::Members,
+                    quote,
+                    skipped,
+                });
+            }
+            Err(error) => self.quote_failed(Kind::Members, error, fit),
+        }
+    }
+    async fn announce_combine(
+        &self,
+        idea: &str,
+        finished: Vec<(String, String)>,
+        combine: &mut Option<PendingCombine>,
+        fit: &mut Option<Kind>,
+    ) {
+        let _ = self.tx.send(Ev::Pricing(Kind::Combine));
+        match self.quote_combine(idea, finished).await {
+            Ok((quote, prepared)) => {
+                *combine = Some(prepared);
+                let _ = self.tx.send(Ev::Quote {
+                    kind: Kind::Combine,
+                    quote,
+                    skipped: vec![],
+                });
+            }
+            Err(error) => self.quote_failed(Kind::Combine, error, fit),
+        }
+    }
+    async fn announce_blow(
+        &self,
+        idea: &str,
+        ultimate: &str,
+        blow: &mut Option<PendingBlow>,
+        fit: &mut Option<Kind>,
+    ) {
+        let _ = self.tx.send(Ev::Pricing(Kind::Blow));
+        match self.quote_blow(idea, ultimate).await {
+            Ok((quote, skipped, prepared)) => {
+                *blow = Some(prepared);
+                let _ = self.tx.send(Ev::Quote {
+                    kind: Kind::Blow,
+                    quote,
+                    skipped,
+                });
+            }
+            Err(error) => self.quote_failed(Kind::Blow, error, fit),
+        }
+    }
+
+    pub(crate) fn ctx(&self) -> Option<Arc<CodeCtx>> {
+        self.code.lock().ok().and_then(|c| c.clone())
+    }
+    pub(crate) fn mode(&self) -> Mode {
+        self.ctx().map_or(Mode::Plan, |c| c.job.mode)
+    }
+    /// The model to call in place of `model`: itself, unless the fit check swapped it.
+    pub(crate) fn swapped(&self, model: &str) -> String {
+        self.swaps
+            .lock()
+            .ok()
+            .and_then(|s| s.get(model).cloned())
+            .unwrap_or_else(|| model.to_owned())
+    }
+    fn leader_model(&self) -> String {
+        self.swapped(&self.cfg.leader)
+    }
+    fn system_for(&self) -> String {
+        prompts::system_message_for(self.mode())
+    }
+    fn reviewer_system_for(&self) -> String {
+        prompts::reviewer_system_for(self.mode())
+    }
+    fn member_user(&self, idea: &str) -> String {
+        let ctx = self.ctx();
+        prompts::member_user_message_for(
+            self.mode(),
+            idea,
+            ctx.as_ref().and_then(|c| c.job.context.as_deref()),
+        )
+    }
+    fn leader_user(&self, idea: &str, plans: &[&str]) -> String {
+        let ctx = self.ctx();
+        prompts::leader_user_message_for(
+            self.mode(),
+            idea,
+            plans,
+            ctx.as_ref().and_then(|c| c.job.context.as_deref()),
+        )
+    }
+
+    /// A call plan for `rest_chars` of prompt that also carries the code pack, when this run
+    /// has one: the pack is priced in, bounded at its cache-write rate, and sent as the
+    /// cached first block.
+    pub(crate) fn plan_with(
+        &self,
+        info: &ModelInfo,
+        rest_chars: usize,
+        cap: u64,
+        effort: &'static str,
+    ) -> Result<CallPlan, String> {
+        let ctx = self.ctx();
+        let pack_chars = ctx.as_ref().map_or(0, |c| c.chars);
+        let mut plan = money::plan_call_packed(info, rest_chars + pack_chars, pack_chars, cap, effort)?;
+        plan.prefix = ctx.map(|c| c.text.clone());
+        Ok(plan)
+    }
+    fn plan_member(&self, info: &ModelInfo, rest_chars: usize) -> Result<CallPlan, String> {
+        self.plan_with(info, rest_chars, openrouter::MAX_OUTPUT_TOKENS, money::MEMBER_EFFORT)
+    }
+    fn plan_leader(&self, info: &ModelInfo, rest_chars: usize) -> Result<CallPlan, String> {
+        self.plan_with(info, rest_chars, openrouter::MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)
+    }
+
+    /// Tokens a code-mode call needs: the pack, the prompt and room to answer.
+    fn needed_tokens(&self, rest_chars: usize) -> u64 {
+        let pack = self.ctx().map_or(0, |c| c.chars);
+        money::input_tokens(rest_chars + pack) + FIT_OUTPUT_TOKENS
+    }
+    /// True when `info`'s context window holds the pack, the prompt and an answer.
+    pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize) -> bool {
+        self.ctx().is_none()
+            || info.context_length
+                >= self.needed_tokens(rest_chars) + 1024.max(info.context_length / 20)
+    }
+    /// A model that fits in place of a too-small one: a listed fallback first, else the
+    /// cheapest paid model whose window holds the pack.
+    fn pick_fit(&self, catalog: &Catalog, rest_chars: usize, avoid: &[String]) -> Option<String> {
+        let usable = |info: &ModelInfo| {
+            !avoid.contains(&info.id)
+                && self.fits(info, rest_chars)
+                && info.max_completion.is_none_or(|m| m >= FIT_OUTPUT_TOKENS)
+        };
+        self.cfg
+            .fallback_models
+            .iter()
+            .find(|m| catalog.priced(m).is_ok_and(&usable))
+            .cloned()
+            .or_else(|| {
+                catalog
+                    .0
+                    .values()
+                    .filter(|i| !i.is_free() && usable(i))
+                    .min_by(|a, b| {
+                        (a.prompt + a.output_rate()).total_cmp(&(b.prompt + b.output_rate()))
+                    })
+                    .map(|i| i.id.clone())
+            })
+    }
+    /// The fit report for `rows`, with the swap each would get. Remembers the swaps.
+    fn fit_report(
+        &self,
+        kind: Kind,
+        catalog: &Catalog,
+        rows: Vec<FitRow>,
+        rest_chars: usize,
+    ) -> FitReport {
+        let mut swap_to: Vec<(String, String)> = Vec::new();
+        let mut avoid: Vec<String> = Vec::new();
+        let mut complete = true;
+        for row in &rows {
+            if swap_to.iter().any(|(from, _)| *from == row.model) {
+                continue;
+            }
+            match self.pick_fit(catalog, rest_chars, &avoid) {
+                Some(to) => {
+                    avoid.push(to.clone());
+                    swap_to.push((row.model.clone(), to));
+                }
+                None => complete = false,
+            }
+        }
+        if !complete {
+            swap_to.clear();
+        }
+        if let Ok(mut p) = self.proposed.lock() {
+            *p = swap_to.clone();
+        }
+        let ctx = self.ctx();
+        FitReport {
+            kind,
+            too_small: rows,
+            needed: self.needed_tokens(rest_chars),
+            pack_tokens: ctx.as_ref().map_or(0, |c| c.pack.tokens),
+            swap_to,
+            can_trim: kind == Kind::Members,
+            has_tests: ctx.as_ref().is_some_and(|c| {
+                c.job.opts.include_tests && c.pack.count(codepack::Class::Test) > 0
+            }),
+        }
+    }
+    /// Put the proposed swaps into effect.
+    fn apply_swaps(&self) -> bool {
+        let proposed = self.proposed.lock().map(|p| p.clone()).unwrap_or_default();
+        if proposed.is_empty() {
+            return false;
+        }
+        if let Ok(mut swaps) = self.swaps.lock() {
+            swaps.extend(proposed);
+        }
+        true
+    }
+
+    /// Lines for the price screen about the pack and what caching changes. `calls` are the
+    /// models that each read the pack once in the priced step, with the worst case of that call.
+    fn cache_notes(&self, calls: &[(&ModelInfo, Micros)], base: Micros) -> Vec<String> {
+        let Some(ctx) = self.ctx() else {
+            return Vec::new();
+        };
+        let mut notes = vec![format!(
+            "Code pack: {} files, {} lines, about {} tokens; read by {} call{} in this step, sent first so it can be cached.",
+            ctx.pack.files.len(),
+            ctx.pack.lines(),
+            codepack::fmt_tokens(ctx.pack.tokens),
+            calls.len(),
+            if calls.len() == 1 { "" } else { "s" },
+        )];
+        let warm = self.warm.lock().map(|w| w.clone()).unwrap_or_default();
+        let mut seen: Vec<&str> = Vec::new();
+        let mut saved = 0.0_f64;
+        for (info, _) in calls {
+            let hot = seen.contains(&info.id.as_str())
+                || warm
+                    .get(&info.id)
+                    .is_some_and(|t| t.elapsed() < CACHE_WARM);
+            seen.push(&info.id);
+            if let (true, Some(read)) = (hot, info.cache_read_rate()) {
+                saved += ctx.pack.tokens as f64 * (info.cached_input_rate() - read);
+            }
+        }
+        let saved = money::usd_up(saved).min(base);
+        if saved == 0 {
+            notes.push(
+                "With caching, likely the same: none of these calls is expected to re-read a cached pack at a listed cache price."
+                    .to_owned(),
+            );
+        } else {
+            notes.push(format!(
+                "With caching, likely {} instead of {} (a model that reads the pack again is billed at its cache-read price; the worst case counts none and pays a cache write where one costs extra).",
+                money::fmt_usd(base - saved),
+                money::fmt_usd(base)
+            ));
+        }
+        notes
+    }
+    fn send_notes(&self, notes: Vec<String>) {
+        if !notes.is_empty() {
+            let _ = self.tx.send(Ev::QuoteNote(notes));
+        }
+    }
+
     pub(crate) async fn catalog(&self) -> Result<Catalog, String> {
         if let Some(catalog) = self.catalog.lock().map_err(|_| "internal error")?.clone() {
             return Ok(catalog);
@@ -585,12 +1136,38 @@ impl Shared {
     async fn quote_members(
         &self,
         idea: &str,
-    ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), String> {
+    ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), QuoteErr> {
         let catalog = self.catalog().await?;
-        let system = prompts::system_message();
-        let user = prompts::member_user_message(idea);
+        let system = self.system_for();
+        let user = self.member_user(idea);
         let chars = system.chars().count() + user.chars().count();
         let repair_plan = self.repair_plan(&catalog);
+        // Code modes: every writer reads the whole pack, so a model whose window is too small
+        // is a choice for the user, never a silent skip.
+        if self.ctx().is_some() {
+            let rows: Vec<FitRow> = self
+                .cfg
+                .members
+                .iter()
+                .filter_map(|m| {
+                    let model = self.swapped(&m.model);
+                    let info = catalog.priced(&model).ok()?;
+                    (!self.fits(info, chars)).then(|| FitRow {
+                        who: m.nick.clone(),
+                        model,
+                        context: info.context_length,
+                    })
+                })
+                .collect();
+            if !rows.is_empty() {
+                return Err(QuoteErr::Fit(Box::new(self.fit_report(
+                    Kind::Members,
+                    &catalog,
+                    rows,
+                    chars,
+                ))));
+            }
+        }
         let mut runs = Vec::new();
         let mut skipped = Vec::new();
         let mut quote = Quote {
@@ -600,10 +1177,16 @@ impl Shared {
             ),
             ..Quote::default()
         };
+        let mut readers: Vec<(&ModelInfo, Micros)> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
+            let mut member = member.clone();
+            member.model = self.swapped(&member.model);
             let planned = catalog
                 .priced(&member.model)
-                .and_then(|info| money::plan_call(info, chars));
+                .and_then(|info| self.plan_member(info, chars));
+            if let (Ok(plan), Ok(info)) = (&planned, catalog.priced(&member.model)) {
+                readers.push((info, plan.max_micros));
+            }
             match planned {
                 Ok(plan) => {
                     quote.lines.push(QuoteLine {
@@ -651,6 +1234,7 @@ impl Shared {
             true,
         );
         let total = quote.base_total();
+        self.send_notes(self.cache_notes(&readers, quote.lines.iter().map(|l| l.micros).sum()));
         Ok((
             quote,
             skipped,
@@ -678,7 +1262,7 @@ impl Shared {
             for model in &self.cfg.fallback_models {
                 if let Ok(plan) = catalog
                     .priced(model)
-                    .and_then(|info| money::plan_call(info, chars))
+                    .and_then(|info| self.plan_member(info, chars))
                 {
                     micros += plan.max_micros * ATTEMPTS as u64 * plans.len() as u64;
                     names.push(short_model(model).to_owned());
@@ -729,19 +1313,20 @@ impl Shared {
         if !started {
             return Err("There is nothing to retry yet.".into());
         }
-        let member = self
+        let mut member = self
             .cfg
             .members
             .get(index)
             .cloned()
             .ok_or("That member does not exist.")?;
+        member.model = self.swapped(&member.model);
         let catalog = self.catalog().await?;
-        let system = prompts::system_message();
-        let user = prompts::member_user_message(idea);
+        let system = self.system_for();
+        let user = self.member_user(idea);
         let chars = system.chars().count() + user.chars().count();
         let plan = catalog
             .priced(&member.model)
-            .and_then(|info| money::plan_call(info, chars))?;
+            .and_then(|info| self.plan_member(info, chars))?;
         let repair = self.repair_plan(&catalog);
         let mut quote = Quote {
             title: format!("Call {} again", member.nick),
@@ -792,8 +1377,15 @@ impl Shared {
                 .reserve(prepared.total, cap)
                 .map_err(|e| e.to_string())?;
         }
+        let slug = match self.ctx() {
+            Some(ctx) if ctx.job.mode == Mode::Review => {
+                format!("{}-code-review", prompts::slug_max(&ctx.pack.name, 30))
+            }
+            Some(_) => format!("{}-newfeature", prompts::slug_max(&prepared.idea, 40)),
+            None => prompts::slug(&prepared.idea),
+        };
         let folder =
-            OutputDir::create(&self.cwd, &prompts::slug(&prepared.idea)).map_err(|_| {
+            OutputDir::create(&self.cwd, &slug).map_err(|_| {
                 // Nothing was sent, so the hold is returned.
                 if let Ok(mut l) = self.ledger.lock() {
                     l.settle(prepared.total, 0);
@@ -802,12 +1394,21 @@ impl Shared {
             })?;
         // The idea as typed, so a saved plan can be opened later with its exact words.
         let _ = std::fs::write(folder.idea_file(), format!("{}\n", prepared.idea.trim()));
+        if let Some(ctx) = self.ctx() {
+            // The pack every call of this run reads, with its hash, so the run can be reproduced.
+            let _ = std::fs::write(folder.pack_file(), &ctx.pack.text);
+            let _ = std::fs::write(
+                folder.pack_hash_file(),
+                format!("{}  code-pack.md\n", ctx.pack.hash),
+            );
+            let _ = std::fs::write(folder.pack_skipped_file(), ctx.pack.skipped_report());
+        }
         let _ = self.tx.send(Ev::Started {
             folder: folder.path.clone(),
         });
         *dir = Some(folder.clone());
-        let system = prompts::system_message();
-        let user = prompts::member_user_message(&prepared.idea);
+        let system = self.system_for();
+        let user = self.member_user(&prepared.idea);
         for run in prepared.runs {
             let shared = self.clone();
             let (system, user, folder, done) =
@@ -852,11 +1453,24 @@ impl Shared {
     ) -> Result<Completion, CallError> {
         let request = plan.request(system, user);
         let total = Duration::from_millis(openrouter::entry_generation_timeout_ms(plan.max_tokens));
-        openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await
+        let result = openrouter::stream_chat(&self.http, &self.cfg, &request, total, on_delta).await;
+        if plan.prefix.is_some()
+            && result.is_ok()
+            && let Ok(mut warm) = self.warm.lock()
+        {
+            warm.insert(plan.model.clone(), std::time::Instant::now());
+        }
+        result
     }
 
     /// The steps a call walks through: its own model, then each fallback that is listed and priced.
     pub(crate) async fn fallback_steps(&self, chars: usize) -> Vec<Step> {
+        self.fallback_steps_for(chars, false).await
+    }
+
+    /// [`Self::fallback_steps`]; with `packed`, calls that carry the code pack, and fallbacks
+    /// whose window cannot hold it are left out.
+    async fn fallback_steps_for(&self, chars: usize, packed: bool) -> Vec<Step> {
         let Ok(catalog) = self.catalog().await else {
             return Vec::new();
         };
@@ -864,10 +1478,15 @@ impl Shared {
             .fallback_models
             .iter()
             .filter_map(|model| {
-                let plan = catalog
-                    .priced(model)
-                    .and_then(|info| money::plan_call(info, chars))
-                    .ok()?;
+                let info = catalog.priced(model).ok()?;
+                let plan = if packed {
+                    if !self.fits(info, chars) {
+                        return None;
+                    }
+                    self.plan_member(info, chars).ok()?
+                } else {
+                    money::plan_call(info, chars).ok()?
+                };
                 Some(Step {
                     model: model.clone(),
                     plan,
@@ -1096,7 +1715,7 @@ impl Shared {
             model: run.member.model.clone(),
             plan: run.plan.clone(),
         }];
-        steps.extend(self.fallback_steps(chars).await);
+        steps.extend(self.fallback_steps_for(chars, true).await);
         let chain = self
             .run_chain_skippable(
                 &steps,
@@ -1163,7 +1782,8 @@ impl Shared {
                 path: path.clone(),
             });
         }
-        let missing = prompts::missing_sections(&text);
+        let mode = self.mode();
+        let missing = prompts::missing_sections_for(mode, &text);
         match (missing.is_empty(), run.repair) {
             (true, _) => self.release(repair_hold),
             (false, None) => {
@@ -1177,7 +1797,7 @@ impl Shared {
             }
             (false, Some(plan)) => {
                 send(MemberEv::Repairing);
-                let message = prompts::format_repair_message(&text);
+                let message = prompts::format_repair_message_for(mode, &text);
                 let mut repair_steps = vec![Step {
                     model: self.cfg.format_model.clone(),
                     plan,
@@ -1232,7 +1852,7 @@ impl Shared {
                                     "Squad could not save the repaired PRD.".into(),
                                 ));
                             }
-                            let still = prompts::missing_sections(&text);
+                            let still = prompts::missing_sections_for(mode, &text);
                             if !still.is_empty() {
                                 warning = Some(join_warning(
                                     warning,
@@ -1276,9 +1896,10 @@ impl Shared {
         &self,
         idea: &str,
         finished: Vec<(String, String)>,
-    ) -> Result<(Quote, PendingCombine), String> {
+    ) -> Result<(Quote, PendingCombine), QuoteErr> {
         let catalog = self.catalog().await?;
-        let info = catalog.priced(&self.cfg.leader)?;
+        let leader_model = self.leader_model();
+        let info = catalog.priced(&leader_model)?;
         let mut order: Vec<usize> = (0..finished.len()).collect();
         order.shuffle(&mut rand::rng());
         let plans: Vec<&str> = order.iter().map(|i| finished[*i].1.as_str()).collect();
@@ -1287,19 +1908,34 @@ impl Shared {
             .enumerate()
             .map(|(k, i)| format!("{} = {}", prompts::plan_label(k), finished[*i].0))
             .collect();
-        let user = prompts::leader_user_message(idea, &plans);
-        let system = prompts::system_message();
-        let plan = money::plan_call_capped(
+        let user = self.leader_user(idea, &plans);
+        let system = self.system_for();
+        let rest = user.chars().count() + system.chars().count();
+        if !self.fits(info, rest) {
+            let rows = vec![FitRow {
+                who: "Squad Leader".into(),
+                model: leader_model.clone(),
+                context: info.context_length,
+            }];
+            return Err(QuoteErr::Fit(Box::new(self.fit_report(
+                Kind::Combine,
+                &catalog,
+                rows,
+                rest,
+            ))));
+        }
+        let plan = self.plan_with(
             info,
-            user.chars().count() + system.chars().count(),
+            rest,
             COMBINE_MAX_OUTPUT_TOKENS,
             money::LEADER_EFFORT,
         )?;
+        self.send_notes(self.cache_notes(&[(info, plan.max_micros)], plan.max_micros));
         let quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
             lines: vec![QuoteLine {
                 label: "Squad Leader".into(),
-                model: self.cfg.leader.clone(),
+                model: leader_model,
                 micros: plan.max_micros,
             }],
             contingent: vec![],
@@ -1328,9 +1964,9 @@ impl Shared {
             let _ = self.tx.send(Ev::Combine(ev));
         };
         send(CombineEv::Running);
-        let system = prompts::system_message();
+        let system = self.system_for();
         let step = Step {
-            model: self.cfg.leader.clone(),
+            model: self.leader_model(),
             plan: prepared.plan.clone(),
         };
         // The leader is tried up to three times and has no fallback.
@@ -1402,6 +2038,10 @@ impl Shared {
                         "Squad could not save the Ultimate PRD.".into(),
                     ));
                 }
+                if self.mode().is_code() {
+                    // The final file of a code run exists from the first Ultimate on.
+                    let _ = folder.save(&folder.final_file(), &text);
+                }
                 let _ = ultimate.send(text.clone());
                 send(CombineEv::Done {
                     text,
@@ -1433,26 +2073,38 @@ impl Shared {
         &self,
         idea: &str,
         ultimate: &str,
-    ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), String> {
+    ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), QuoteErr> {
         let catalog = self.catalog().await?;
-        let system = prompts::system_message();
-        let user = prompts::attack_user_message(idea, ultimate);
-        let chars = prompts::reviewer_system().chars().count() + user.chars().count();
+        let system = self.system_for();
+        let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
+        let chars = self.reviewer_system_for().chars().count() + user.chars().count();
         let mut quote = Quote {
             title: "Blow it up: the members attack the Ultimate PRD, then the leader rules and rewrites"
                 .into(),
             ..Quote::default()
         };
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
+        let mut unfit: Vec<FitRow> = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
             // A member whose PRD came from a fallback attacks with that same working model.
             let mut member = member.clone();
+            member.model = self.swapped(&member.model);
             if let Some(model) = self.used.lock().ok().and_then(|u| u.get(&index).cloned()) {
                 member.model = model;
             }
+            if let Ok(info) = catalog.priced(&member.model)
+                && !self.fits(info, chars)
+            {
+                unfit.push(FitRow {
+                    who: format!("{} attack", member.nick),
+                    model: member.model.clone(),
+                    context: info.context_length,
+                });
+                continue;
+            }
             match catalog
                 .priced(&member.model)
-                .and_then(|info| money::plan_call(info, chars))
+                .and_then(|info| self.plan_member(info, chars))
             {
                 Ok(plan) => {
                     quote.lines.push(QuoteLine {
@@ -1478,24 +2130,48 @@ impl Shared {
                 }
             }
         }
+        // The leader reads every reviewer's list, each cut to a fixed size, so this is a bound.
+        let leader_chars = system.chars().count()
+            + idea.chars().count()
+            + ultimate.chars().count()
+            + 1500
+            + (attackers.len() + unfit.len()) * (prompts::DEFECT_CAP_CHARS + 80);
+        let leader_model = self.leader_model();
+        let leader_info = catalog.priced(&leader_model)?;
+        if !self.fits(leader_info, leader_chars) {
+            unfit.push(FitRow {
+                who: "Squad Leader".into(),
+                model: leader_model.clone(),
+                context: leader_info.context_length,
+            });
+        }
+        if !unfit.is_empty() {
+            return Err(QuoteErr::Fit(Box::new(self.fit_report(
+                Kind::Blow,
+                &catalog,
+                unfit,
+                chars.max(leader_chars),
+            ))));
+        }
         if attackers.len() < 2 {
             return Err(
                 "Blow it up needs at least two members that can be priced, so nothing was sent."
                     .into(),
             );
         }
-        // The leader reads every reviewer's list, each cut to a fixed size, so this is a bound.
-        let leader_chars = system.chars().count()
-            + idea.chars().count()
-            + ultimate.chars().count()
-            + 1500
-            + attackers.len() * (prompts::DEFECT_CAP_CHARS + 80);
-        let leader = catalog
-            .priced(&self.cfg.leader)
-            .and_then(|info| money::plan_leader_call(info, leader_chars))?;
+        let leader = self.plan_leader(leader_info, leader_chars)?;
+        {
+            let mut readers: Vec<(&ModelInfo, Micros)> = attackers
+                .iter()
+                .filter_map(|a| Some((catalog.priced(&a.member.model).ok()?, a.plan.max_micros)))
+                .collect();
+            readers.push((leader_info, leader.max_micros));
+            let base = attackers.iter().map(|a| a.plan.max_micros).sum::<Micros>() + leader.max_micros;
+            self.send_notes(self.cache_notes(&readers, base));
+        }
         quote.lines.push(QuoteLine {
             label: "Squad Leader ruling + v2".into(),
-            model: self.cfg.leader.clone(),
+            model: leader_model.clone(),
             micros: leader.max_micros,
         });
         quote.extra = self.extra_line(
@@ -1551,7 +2227,7 @@ impl Shared {
             model: run.member.model.clone(),
             plan: run.plan.clone(),
         }];
-        steps.extend(self.fallback_steps(chars).await);
+        steps.extend(self.fallback_steps_for(chars, true).await);
         let chain = self
             .run_chain(
                 &steps,
@@ -1610,9 +2286,11 @@ impl Shared {
             leader,
             ..
         } = prepared;
-        let system = prompts::system_message();
-        let user = prompts::attack_user_message(&idea, &ultimate);
-        let reviewer_system = prompts::reviewer_system();
+        let mode = self.mode();
+        let system = self.system_for();
+        let user = prompts::attack_user_message_for(mode, &idea, &ultimate);
+        let reviewer_system = self.reviewer_system_for();
+        let ctx = self.ctx();
         let handles: Vec<_> = attackers
             .into_iter()
             .map(|run| {
@@ -1637,7 +2315,12 @@ impl Shared {
             .enumerate()
             .map(|(i, (nick, model, text))| {
                 let letter = prompts::reviewer_letter(i);
-                let checked = prompts::check_findings(letter, &text, &ultimate);
+                let checked = prompts::check_findings_with(
+                    letter,
+                    &text,
+                    &ultimate,
+                    ctx.as_ref().map(|c| c.pack.as_ref()),
+                );
                 Reviewer {
                     letter,
                     nick,
@@ -1685,7 +2368,7 @@ impl Shared {
         }
         if reviewers.iter().all(|r| r.kept_count == 0) {
             self.release(leader.max_micros);
-            let reason = "No finding quoted the PRD's own text, so all were dropped. The ruling was not sent.".to_owned();
+            let reason = "No finding survived the quote check (its quote in the PRD, and the code pack where it applies), so all were dropped. The ruling was not sent.".to_owned();
             let findings = save_findings(&reason, None, None, "");
             send(RuleEv::Failed {
                 reason,
@@ -1699,12 +2382,12 @@ impl Shared {
             .map(|r| prompts::cap_defects(&r.text))
             .collect();
         let refs: Vec<&str> = defects.iter().map(String::as_str).collect();
-        let user = prompts::ruling_user_message(&idea, &ultimate, &refs);
+        let user = prompts::ruling_user_message_for(mode, &idea, &ultimate, &refs);
         send(RuleEv::Running);
         let chain = self
             .run_chain(
                 &[Step {
-                    model: self.cfg.leader.clone(),
+                    model: self.leader_model(),
                     plan: leader.clone(),
                 }],
                 Some(system.clone()),
@@ -1774,15 +2457,19 @@ impl Shared {
                     kept_v1 =
                         Some("The leader hit its output limit, so v2 may be cut off.".to_owned());
                 } else {
-                    let spliced = prompts::splice_sections(&ultimate, &changed);
+                    let spliced = prompts::splice_sections_for(mode, &ultimate, &changed);
                     patched = patch_report(&spliced);
                     if spliced.replaced.is_empty() {
                         kept_v1 = Some("No changed section could be applied to v1.".to_owned());
-                    } else if let Err(why) = prompts::guard_v2(&ultimate, &spliced.text) {
+                    } else if let Err(why) = prompts::guard_v2_for(mode, &ultimate, &spliced.text) {
                         kept_v1 = Some(why);
                     } else {
                         let path = folder.ultimate_v2_file();
                         if folder.save(&path, &spliced.text).is_ok() {
+                            if mode.is_code() {
+                                // The final file always holds the newest accepted version.
+                                let _ = folder.save(&folder.final_file(), &spliced.text);
+                            }
                             v2 = Some((spliced.text, path));
                         } else {
                             kept_v1 = Some("Squad could not save v2 to disk.".to_owned());

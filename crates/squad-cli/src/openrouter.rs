@@ -30,8 +30,21 @@ pub struct ModelInfo {
     pub reasoning: Option<f64>,
     pub request: f64,
     pub supports_reasoning: bool,
+    /// USD per cached input token read back (`input_cache_read`), when the model lists one.
+    pub cache_read: Option<f64>,
+    /// USD per input token written to the cache (`input_cache_write`), when the model lists one.
+    pub cache_write: Option<f64>,
 }
 impl ModelInfo {
+    /// The highest rate a cached prompt token can be billed at: a cache write may cost more
+    /// than a plain input token, and a worst case must cover it.
+    pub fn cached_input_rate(&self) -> f64 {
+        self.prompt.max(self.cache_write.unwrap_or(0.0))
+    }
+    /// What a prompt token read back from the cache costs; never more than a plain one.
+    pub fn cache_read_rate(&self) -> Option<f64> {
+        self.cache_read.map(|r| r.min(self.prompt))
+    }
     /// Highest per-token rate an output token can be billed at.
     pub fn output_rate(&self) -> f64 {
         self.completion.max(self.reasoning.unwrap_or(0.0))
@@ -109,6 +122,8 @@ pub fn parse_catalog(listing: &Value) -> Catalog {
                 reasoning,
                 request,
                 supports_reasoning,
+                cache_read: pricing.get("input_cache_read").and_then(|v| price(Some(v))),
+                cache_write: pricing.get("input_cache_write").and_then(|v| price(Some(v))),
             },
         );
     }
@@ -169,6 +184,9 @@ pub struct ChatRequest {
     pub model: String,
     pub system: Option<String>,
     pub user: String,
+    /// A stable first block (the code pack), marked for prompt caching. It leads the system
+    /// message so every call of a run shares the same cached prefix.
+    pub prefix: Option<std::sync::Arc<String>>,
     pub max_tokens: u64,
     /// Reasoning effort to ask for ("low", "high"), or none for models without reasoning.
     pub reasoning: Option<&'static str>,
@@ -178,8 +196,20 @@ pub struct ChatRequest {
 impl ChatRequest {
     pub fn body(&self) -> Value {
         let mut messages = Vec::new();
-        if let Some(system) = &self.system {
-            messages.push(json!({"role":"system","content":system}));
+        match (&self.prefix, &self.system) {
+            (Some(prefix), system) => {
+                let mut parts = vec![json!({
+                    "type": "text",
+                    "text": prefix.as_str(),
+                    "cache_control": {"type": "ephemeral"},
+                })];
+                if let Some(system) = system {
+                    parts.push(json!({"type":"text","text":system}));
+                }
+                messages.push(json!({"role":"system","content":parts}));
+            }
+            (None, Some(system)) => messages.push(json!({"role":"system","content":system})),
+            (None, None) => {}
         }
         messages.push(json!({"role":"user","content":self.user}));
         let mut body = json!({
