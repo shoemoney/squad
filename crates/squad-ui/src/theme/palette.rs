@@ -26,7 +26,10 @@ impl<K: Copy + Eq + Hash, V: Copy> FrameColorCache<K, V> {
     }
 }
 
-pub const GOLD: Color = Color::Rgb(255, 210, 63);
+/// The main accent and chrome colour: a mid blue, #4A9EF5 (7.5:1 on the dark background).
+pub const ACCENT: Color = Color::Rgb(74, 158, 245);
+/// Old name kept for the banner effect, which still calls its chrome colour "gold".
+pub const GOLD: Color = ACCENT;
 pub const MEMBERS: [&str; 7] = [
     "claude",
     "fable",
@@ -257,17 +260,17 @@ impl Role {
 fn role_rgb(mode: ThemeMode, role: Role) -> Option<(u8, u8, u8)> {
     match (mode, role) {
         (ThemeMode::Mono, _) => None,
-        (ThemeMode::Dark, Role::Accent) => Some((255, 210, 63)),
+        (ThemeMode::Dark, Role::Accent) => Some((74, 158, 245)),
         (ThemeMode::Dark, Role::Error) => Some((255, 95, 95)),
-        (ThemeMode::Dark, Role::Warning) => Some((255, 150, 50)),
+        (ThemeMode::Dark, Role::Warning) => Some((255, 196, 0)),
         (ThemeMode::Dark, Role::Success) => Some((80, 220, 140)),
         (ThemeMode::Dark, Role::Link) => Some((110, 200, 255)),
         (ThemeMode::Dark, Role::Code) => Some((230, 200, 120)),
         (ThemeMode::Dark, Role::Muted) => Some((145, 149, 157)),
         (ThemeMode::Dark, Role::Rule) => None,
-        (ThemeMode::Light, Role::Accent) => Some((138, 86, 0)),
+        (ThemeMode::Light, Role::Accent) => Some((0, 84, 184)),
         (ThemeMode::Light, Role::Error) => Some((176, 32, 32)),
-        (ThemeMode::Light, Role::Warning) => Some((166, 72, 0)),
+        (ThemeMode::Light, Role::Warning) => Some((130, 90, 0)),
         (ThemeMode::Light, Role::Success) => Some((0, 104, 52)),
         (ThemeMode::Light, Role::Link) => Some((0, 84, 166)),
         (ThemeMode::Light, Role::Code) => Some((120, 50, 130)),
@@ -278,9 +281,9 @@ fn role_rgb(mode: ThemeMode, role: Role) -> Option<(u8, u8, u8)> {
 fn role_ansi(mode: ThemeMode, role: Role) -> Color {
     match (mode, role) {
         (ThemeMode::Mono, _) => Color::Reset,
-        (ThemeMode::Dark, Role::Accent) => Color::Yellow,
+        (ThemeMode::Dark, Role::Accent) => Color::LightBlue,
         (ThemeMode::Dark, Role::Error) => Color::LightRed,
-        (ThemeMode::Dark, Role::Warning) => Color::LightYellow,
+        (ThemeMode::Dark, Role::Warning) => Color::Yellow,
         (ThemeMode::Dark, Role::Success) => Color::LightGreen,
         (ThemeMode::Dark, Role::Link) => Color::LightCyan,
         (ThemeMode::Dark, Role::Code) => Color::Yellow,

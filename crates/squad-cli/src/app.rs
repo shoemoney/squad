@@ -106,6 +106,8 @@ pub enum Screen {
     Reader,
     /// "Build it with your coding agent" for a saved plan.
     Handoff,
+    /// The focused decision after the Ultimate PRD or v2 lands: Save, Blow it up, Exit.
+    Decide,
 }
 
 #[derive(Clone, Debug)]
@@ -239,6 +241,21 @@ struct Handoff {
     status: Option<Result<String, String>>,
 }
 
+/// The decision panel that follows a landed plan (the Ultimate PRD or v2).
+struct Decide {
+    doc: Doc,
+    sel: usize,
+}
+
+/// What a decision-panel choice does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DecideAct {
+    Save,
+    Blow,
+    Read,
+    Exit,
+}
+
 /// One entry of the "Next" list: what it says, what it does, and whether it is the
 /// preselected, recommended one (always the first).
 #[derive(Clone, Debug)]
@@ -299,8 +316,8 @@ pub struct App {
     prices: Vec<(String, Micros)>,
     reader: Option<Reader>,
     handoff: Option<Handoff>,
-    /// A plan just landed: the hand-off panel follows the reader.
-    handoff_next: Option<Doc>,
+    /// The Save / Blow it up / Exit choice shown when a plan lands.
+    decide: Option<Decide>,
     clock: Duration,
     /// Milestone effects: triggered by engine events, drawn over the finished screen.
     fx: MilestoneFx,
@@ -349,7 +366,7 @@ impl App {
             prices: Vec::new(),
             reader: None,
             handoff: None,
-            handoff_next: None,
+            decide: None,
             clock: Duration::ZERO,
             fx: MilestoneFx::default(),
             seen: Reached::default(),
@@ -751,8 +768,7 @@ impl App {
                 };
                 // The Ultimate PRD opens in the reader the moment it lands, if you are waiting on it.
                 if was_waiting && matches!(self.combine, CombineState::Done { .. }) {
-                    self.open_reader(Doc::Ultimate);
-                    self.handoff_next = Some(Doc::Ultimate);
+                    self.open_decide(Doc::Ultimate);
                 }
             }
         }
@@ -924,13 +940,11 @@ impl App {
         };
         // v2 (or the reason it was not kept) opens when you are waiting on this tab.
         if was_waiting && matches!(self.blow, BlowState::Done { .. }) {
-            let doc = if self.v2.is_some() {
-                Doc::V2
+            if self.v2.is_some() {
+                self.open_decide(Doc::V2);
             } else {
-                Doc::Findings
-            };
-            self.open_reader(doc);
-            self.handoff_next = (doc == Doc::V2).then_some(Doc::V2);
+                self.open_reader(Doc::Findings);
+            }
         }
     }
 
@@ -1076,6 +1090,7 @@ impl App {
             Screen::Results => self.key_results(key),
             Screen::Reader => self.key_reader(key),
             Screen::Handoff => self.key_handoff(key),
+            Screen::Decide => self.key_decide(key),
         }
     }
 
@@ -1392,7 +1407,7 @@ impl App {
                 if self.findings.is_some() {
                     v.push(opt("Read findings", NextAct::Read(Doc::Findings)));
                 }
-                v.push(opt("New plan", NextAct::NewPlan));
+                v.push(opt("Exit (the plans are saved)", NextAct::Quit));
                 v
             } else {
                 let mut v = vec![build(Doc::Ultimate)];
@@ -1419,15 +1434,15 @@ impl App {
         if matches!(self.combine, CombineState::Done { .. }) {
             return vec![
                 opt(
-                    "Build it with your coding agent",
-                    NextAct::Handoff(Doc::Ultimate),
-                ),
-                opt(
                     &format!("{blow_glyph} Blow it up (price shown first)"),
                     NextAct::Blow,
                 ),
+                opt(
+                    "Save and build it with your coding agent",
+                    NextAct::Handoff(Doc::Ultimate),
+                ),
                 opt("Read the Ultimate", NextAct::Read(Doc::Ultimate)),
-                opt("New plan", NextAct::NewPlan),
+                opt("Exit (the plan is saved)", NextAct::Quit),
             ];
         }
         if matches!(self.combine, CombineState::Failed { .. }) {
@@ -1581,11 +1596,12 @@ impl App {
         let max = reader.rows.saturating_sub(reader.height.max(1));
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => {
-                self.screen = Screen::Results;
                 self.reader = None;
-                if let Some(doc) = self.handoff_next.take() {
-                    self.open_handoff(doc);
-                }
+                self.screen = if self.decide.is_some() {
+                    Screen::Decide
+                } else {
+                    Screen::Results
+                };
             }
             KeyCode::Char('a') if matches!(reader.doc, Doc::Ultimate | Doc::V2) => {
                 let doc = reader.doc;
@@ -1618,6 +1634,7 @@ impl App {
             Screen::Results => self.draw_results(area, buf),
             Screen::Reader => self.draw_reader(area, buf),
             Screen::Handoff => self.draw_handoff(area, buf),
+            Screen::Decide => self.draw_decide(area, buf),
         }
         self.draw_milestone_fx(area, buf);
         squad_ui::markdown::sanitize_buffer(buf);
@@ -2960,6 +2977,216 @@ impl App {
         lines
     }
 
+    // ---- decision panel ----
+
+    fn open_decide(&mut self, doc: Doc) {
+        // Blow it up is the recommended step after the Ultimate; Save after v2.
+        let sel = usize::from(doc == Doc::Ultimate);
+        self.reader = None;
+        self.decide = Some(Decide { doc, sel });
+        self.screen = Screen::Decide;
+    }
+
+    /// The three main choices, in order, with the index of the recommended one.
+    fn decide_items(doc: Doc) -> ([DecideAct; 3], usize) {
+        if doc == Doc::V2 {
+            ([DecideAct::Save, DecideAct::Read, DecideAct::Exit], 0)
+        } else {
+            ([DecideAct::Save, DecideAct::Blow, DecideAct::Exit], 1)
+        }
+    }
+
+    fn decide_path(&self, doc: Doc) -> PathBuf {
+        let path = match doc {
+            Doc::V2 => self.v2.as_ref().and_then(|s| s.path.clone()),
+            _ => match &self.combine {
+                CombineState::Done { path, .. } => Some(path.clone()),
+                _ => None,
+            },
+        };
+        handoff::absolute(&path.unwrap_or_default())
+    }
+
+    fn run_decide(&mut self, doc: Doc, act: DecideAct) {
+        match act {
+            DecideAct::Save => self.open_handoff(doc),
+            DecideAct::Blow => {
+                self.decide = None;
+                self.screen = Screen::Results;
+                self.run_next(NextAct::Blow);
+            }
+            DecideAct::Read => self.open_reader(doc),
+            DecideAct::Exit => self.quit = true,
+        }
+    }
+
+    fn key_decide(&mut self, key: KeyEvent) {
+        let Some((doc, sel)) = self.decide.as_ref().map(|d| (d.doc, d.sel)) else {
+            self.screen = Screen::Results;
+            return;
+        };
+        let (items, _) = Self::decide_items(doc);
+        let go = |app: &mut Self, i: usize| app.run_decide(doc, items[i]);
+        match key.code {
+            KeyCode::Esc => {
+                self.decide = None;
+                self.screen = Screen::Results;
+            }
+            KeyCode::Up | KeyCode::Left | KeyCode::Char('k') => {
+                if let Some(d) = &mut self.decide {
+                    d.sel = (sel + 2) % 3;
+                }
+            }
+            KeyCode::Down | KeyCode::Right | KeyCode::Tab | KeyCode::Char('j') => {
+                if let Some(d) = &mut self.decide {
+                    d.sel = (sel + 1) % 3;
+                }
+            }
+            KeyCode::Enter => go(self, sel),
+            KeyCode::Char(d @ '1'..='3') => go(self, usize::from(d as u8 - b'1')),
+            KeyCode::Char(c) => match c.to_ascii_lowercase() {
+                's' => go(self, 0),
+                'b' if doc == Doc::Ultimate => go(self, 1),
+                'e' | 'q' => go(self, 2),
+                'r' => self.run_decide(doc, DecideAct::Read),
+                'a' => self.open_handoff(doc),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    fn draw_decide(&mut self, area: Rect, buf: &mut Buffer) {
+        let theme = self.look.theme.clone();
+        let Some((doc, sel)) = self.decide.as_ref().map(|d| (d.doc, d.sel)) else {
+            return;
+        };
+        let (items, rec) = Self::decide_items(doc);
+        let plain_look = self.look.no_color;
+        let v2 = doc == Doc::V2;
+        let what = if v2 { "v2" } else { "The Ultimate PRD" };
+        let path = display_path(&self.decide_path(doc));
+        let footer: &[(&str, &str)] = if v2 {
+            &[
+                ("↑/↓", "Choose"),
+                ("Enter", "Go"),
+                ("1-3", "Pick"),
+                ("r", "Read v2"),
+                ("Esc", "Results"),
+            ]
+        } else {
+            &[
+                ("↑/↓", "Choose"),
+                ("Enter", "Go"),
+                ("1-3", "Pick"),
+                ("r", "Read"),
+                ("Esc", "Results"),
+            ]
+        };
+        let body = frame(&theme, area, buf, "Squad · What next?", footer);
+        if body.height < 5 {
+            return;
+        }
+        let width = usize::from(body.width);
+        let roomy = body.height >= 15;
+        let mut y = body.y;
+        let put = |line: Line<'static>, y: &mut u16, buf: &mut Buffer| {
+            if *y < body.bottom() {
+                Paragraph::new(line).render(Rect::new(body.x, *y, body.width, 1), buf);
+            }
+            *y += 1;
+        };
+        let done = format!("{what} is ready and saved.");
+        put(
+            Line::styled(plain::ellipsize(&done, width), theme.success()),
+            &mut y,
+            buf,
+        );
+        let lead = "Saved at ";
+        put(
+            Line::from(vec![
+                Span::styled(lead, theme.quiet_chrome()),
+                Span::styled(
+                    plain::ellipsize_middle(&path, width.saturating_sub(lead.len()).max(8)),
+                    theme.accent(),
+                ),
+            ]),
+            &mut y,
+            buf,
+        );
+        if roomy {
+            y += 1;
+        }
+        put(
+            Line::styled("What do you want to do next?", theme.chrome()),
+            &mut y,
+            buf,
+        );
+        let glyph = |g: &str| {
+            if plain_look {
+                String::new()
+            } else {
+                format!("{g} ")
+            }
+        };
+        for (i, act) in items.iter().enumerate() {
+            let (name, hint) = match act {
+                DecideAct::Save => (
+                    format!("{}Save", glyph("💾")),
+                    "Shows where the plan is saved and opens the coding-agent hand-off.",
+                ),
+                DecideAct::Blow => (
+                    format!("{}Blow it up", glyph("💥")),
+                    "Attack the plan to find its defects, then write v2. Price shown first.",
+                ),
+                DecideAct::Read => (
+                    format!("{}Read v2 and the findings", glyph("📖")),
+                    "Open v2; Tab walks the findings and the original.",
+                ),
+                DecideAct::Exit => (
+                    format!("{}Exit", glyph("🚪")),
+                    "Quit now. Your plan is already saved, nothing is lost.",
+                ),
+            };
+            let tail = if i == rec { " (recommended)" } else { "" };
+            let mark = if i == sel { "▸" } else { " " };
+            let head = format!("{mark} {}  {name}{tail}", i + 1);
+            let style = if i == sel {
+                theme.selected()
+            } else {
+                theme.body()
+            };
+            let text = plain::ellipsize(&head, width);
+            let pad = width.saturating_sub(text::display_width(&text));
+            put(
+                Line::styled(format!("{text}{}", " ".repeat(pad)), style),
+                &mut y,
+                buf,
+            );
+            if body.height >= 12 {
+                put(
+                    Line::styled(
+                        plain::ellipsize(&format!("      {hint}"), width),
+                        theme.quiet_chrome(),
+                    ),
+                    &mut y,
+                    buf,
+                );
+            }
+        }
+        if roomy {
+            y += 1;
+        }
+        if !v2 {
+            let read = format!("r  {}Read the Ultimate PRD first", glyph("📖"));
+            put(
+                Line::styled(plain::ellipsize(&read, width), theme.accent()),
+                &mut y,
+                buf,
+            );
+        }
+    }
+
     // ---- hand-off panel ----
 
     /// Open the panel for the plan behind `doc` (v1 or v2); does nothing when it is not saved yet.
@@ -3002,7 +3229,11 @@ impl App {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => {
                 self.handoff = None;
-                self.screen = Screen::Results;
+                self.screen = if self.decide.is_some() {
+                    Screen::Decide
+                } else {
+                    Screen::Results
+                };
             }
             KeyCode::Char('c') | KeyCode::Enter => h.status = Some(handoff::copy_now(&h.prompt)),
             KeyCode::Char('s') => {
