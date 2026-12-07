@@ -6019,8 +6019,8 @@ mod review_tests {
         let mut buf = Buffer::empty(area);
         app.render(area, &mut buf);
         let at = app.fx_targets(area, &buf);
-        for i in 0..3 {
-            let chip = at.chips[i].unwrap_or_else(|| panic!("chip {i} not found"));
+        for (i, chip) in at.chips.iter().enumerate().take(3) {
+            let chip = chip.unwrap_or_else(|| panic!("chip {i} not found"));
             let name = app.tab_label(i).0;
             let name = name
                 .split_once(' ')
@@ -6033,7 +6033,7 @@ mod review_tests {
                 .find(|x| buf[(*x, chip.y)].symbol() != " ")
                 .unwrap();
             assert!(chip.right() > last, "{name}: {chip:?}");
-            assert!(chip.width >= w + 1, "{name}: {chip:?} width {w}");
+            assert!(chip.width > w, "{name}: {chip:?} width {w}");
         }
     }
 
