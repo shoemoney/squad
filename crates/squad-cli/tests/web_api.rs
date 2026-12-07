@@ -180,6 +180,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
         web: validated,
         yolo_on: yolo,
         yolo_file: None,
+        max_connections: TEST_CAP,
     })
     .await
     .unwrap();
@@ -322,6 +323,9 @@ fn raw_status(
 }
 
 // ---- auth, CSRF, hosts ----
+
+/// The servers here cap connections low: macOS gives a test process only 256 open files.
+const TEST_CAP: usize = 32;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn unauthenticated_requests_get_401_and_the_shell_is_public() {
@@ -1399,6 +1403,7 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
         web: validated,
         yolo_on: false,
         yolo_file: None,
+        max_connections: TEST_CAP,
     })
     .await
     .unwrap();
@@ -1526,7 +1531,7 @@ async fn a_connection_that_sends_nothing_is_closed_after_the_header_timeout() {
 async fn connections_past_the_cap_are_dropped_at_once() {
     let web = boot().await;
     let mut held = Vec::new();
-    for _ in 0..256 {
+    for _ in 0..TEST_CAP {
         held.push(
             tokio::net::TcpStream::connect(("127.0.0.1", web.port))
                 .await
@@ -1539,7 +1544,7 @@ async fn connections_past_the_cap_are_dropped_at_once() {
         .unwrap();
     assert!(
         closed_within(&mut extra, Duration::from_secs(3)).await,
-        "the 257th connection is dropped"
+        "the connection past the cap is dropped"
     );
     drop(held);
     tokio::time::sleep(Duration::from_millis(500)).await;

@@ -35,7 +35,8 @@ const TLS_HANDSHAKE: Duration = Duration::from_secs(10);
 /// A client has this long to send each request head, or the connection is closed.
 const HEADER_READ: Duration = Duration::from_secs(15);
 /// Open connections across every listener; past this, new ones are dropped at once.
-const MAX_CONNECTIONS: usize = 256;
+/// Open connections served at once; more are dropped before anything is read.
+pub const MAX_CONNECTIONS: usize = 256;
 
 /// Everything `start` needs, so tests can run the server in-process.
 pub struct Params {
@@ -47,6 +48,9 @@ pub struct Params {
     pub yolo_on: bool,
     /// Where a YOLO toggle is remembered (local mode only).
     pub yolo_file: Option<PathBuf>,
+    /// The connection cap (`MAX_CONNECTIONS` in `squad -w`; tests use less, since macOS gives a
+    /// process only 256 open files by default).
+    pub max_connections: usize,
 }
 
 /// A running server.
@@ -187,7 +191,7 @@ pub async fn start(p: Params) -> Result<Running, String> {
     }));
     let stop = CancellationToken::new();
     let acceptor = tls_config.map(tls::acceptor);
-    let slots = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
+    let slots = Arc::new(tokio::sync::Semaphore::new(p.max_connections.max(1)));
     let tasks = listeners
         .into_iter()
         .map(|listener| {
@@ -348,6 +352,7 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
         web,
         yolo_on,
         yolo_file,
+        max_connections: MAX_CONNECTIONS,
     })
     .await?;
     let url = running.url();
