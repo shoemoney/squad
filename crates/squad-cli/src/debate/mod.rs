@@ -377,22 +377,27 @@ impl Debate {
     }
 
     /// The models in the debate now, by display name: `GPT Sol vs Gemini Neon, judged by Opus`.
-    pub fn who_line(&self) -> String {
+    pub fn who_parts(&self) -> (String, String) {
         let label = |id: &str| {
             self.catalog
                 .iter()
                 .find(|r| r.id == id)
                 .map_or_else(|| rules::label(id), |r| r.label.clone())
         };
-        format!(
-            "{} vs {} · 🔨 judged by {} · {} round{} · all on low reasoning",
-            label(&self.picks[0]),
-            label(&self.picks[1]),
-            label(&self.picks[2])
-                .strip_prefix("Claude ")
-                .map_or_else(|| label(&self.picks[2]), str::to_owned),
-            self.rounds,
-            if self.rounds == 1 { "" } else { "s" }
+        (
+            format!(
+                "{} vs {} · 🔨 judged by {}",
+                label(&self.picks[0]),
+                label(&self.picks[1]),
+                label(&self.picks[2])
+                    .strip_prefix("Claude ")
+                    .map_or_else(|| label(&self.picks[2]), str::to_owned),
+            ),
+            format!(
+                "{} round{} · all on low reasoning",
+                self.rounds,
+                if self.rounds == 1 { "" } else { "s" }
+            ),
         )
     }
 
@@ -966,8 +971,9 @@ impl Debate {
             saved::SavedAct::Summarize => {
                 let parsed = rules::parse_log(&view.log);
                 let Some(log) = parsed else {
-                    self.notice =
-                        Some("This log has no turns Squad can read, so it cannot be summarized.".into());
+                    self.notice = Some(
+                        "This log has no turns Squad can read, so it cannot be summarized.".into(),
+                    );
                     return Out::None;
                 };
                 let job = runner::SummaryJob {

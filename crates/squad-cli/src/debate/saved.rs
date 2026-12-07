@@ -65,7 +65,8 @@ impl SavedView {
                 summary = std::fs::read_to_string(f.path()).ok();
             }
         }
-        let (stem, log) = log.ok_or_else(|| format!("No debate log found in {}.", dir.display()))?;
+        let (stem, log) =
+            log.ok_or_else(|| format!("No debate log found in {}.", dir.display()))?;
         let question = log
             .lines()
             .next()
@@ -167,7 +168,9 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
     // Tabs row.
     let tab = |on: bool, text: &str| {
         let style = if on {
-            theme.chrome().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+            theme
+                .chrome()
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
         } else {
             theme.quiet_chrome()
         };
@@ -186,11 +189,7 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
     let room = usize::from(body.width.saturating_sub(2));
     let notice_lines: Vec<String> = notice
         .as_deref()
-        .map(|n| {
-            n.lines()
-                .flat_map(|l| view::wrap_path(l, room))
-                .collect()
-        })
+        .map(|n| n.lines().flat_map(|l| view::wrap_path(l, room)).collect())
         .unwrap_or_default();
     let notice_h = (notice_lines.len() as u16).min(4);
     let bottom_h = options.len() as u16 + notice_h;
@@ -243,9 +242,10 @@ pub fn draw(d: &mut super::Debate, theme: &Theme, area: Rect, buf: &mut Buffer) 
             .take(usize::from(notice_h))
             .map(|l| Line::styled(l.clone(), style))
             .collect();
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .render(Rect::new(body.x + 1, y, body.width.saturating_sub(2), notice_h), buf);
+        Paragraph::new(lines).wrap(Wrap { trim: false }).render(
+            Rect::new(body.x + 1, y, body.width.saturating_sub(2), notice_h),
+            buf,
+        );
         y += notice_h;
     }
     let labels: Vec<&str> = options.iter().map(|o| o.0).collect();

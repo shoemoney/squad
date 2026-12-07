@@ -87,7 +87,13 @@ fn dots(clock: Duration) -> &'static str {
 }
 
 fn loading(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
-    let body = frame(theme, area, buf, &title(d, TITLE), &[("Esc", "Back to menu")]);
+    let body = frame(
+        theme,
+        area,
+        buf,
+        &title(d, TITLE),
+        &[("Esc", "Back to menu")],
+    );
     centered(
         buf,
         body,
@@ -359,7 +365,13 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     centered(buf, body, y, "What should they debate?", theme.chrome());
     y += 1;
     let who = if d.quick {
-        format!("🥊 {}", d.who_line())
+        let (who, how) = d.who_parts();
+        let one = format!("🥊 {who} · {how}");
+        if text::display_width(&one) < usize::from(body.width) {
+            one
+        } else {
+            format!("🥊 {who}\n{how}")
+        }
     } else {
         let names = rules::names(&d.picks[0], &d.picks[1]);
         format!(
@@ -371,9 +383,10 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             if d.rounds == 1 { "" } else { "s" }
         )
     };
-    for line in wrap_words(&who, usize::from(body.width.saturating_sub(2)).max(10))
-        .into_iter()
-        .take(2)
+    for line in who
+        .lines()
+        .flat_map(|l| wrap_words(l, usize::from(body.width.saturating_sub(2)).max(10)))
+        .take(3)
     {
         centered(buf, body, y, &line, theme.quiet_chrome());
         y += 1;
@@ -385,7 +398,10 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             body,
             y,
             &plain::ellipsize(
-                &format!("⚠ {role} ({}) is not on OpenRouter right now.", d.pick_label(*slot)),
+                &format!(
+                    "⚠ {role} ({}) is not on OpenRouter right now.",
+                    d.pick_label(*slot)
+                ),
                 usize::from(body.width),
             ),
             theme.error(),
@@ -398,7 +414,9 @@ fn prompt(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
     }
     let width = body.width.saturating_sub(4).clamp(10, 100);
     let x = body.x + body.width.saturating_sub(width) / 2;
-    let available = body.bottom().saturating_sub(y + 3 + if d.quick { 4 } else { 0 });
+    let available = body
+        .bottom()
+        .saturating_sub(y + 3 + if d.quick { 4 } else { 0 });
     let inner_width = usize::from(width.saturating_sub(4));
     let rows = text::wrap(&d.prompt, inner_width.max(1));
     let shown = (rows.len() as u16).clamp(1, available.clamp(1, 6));
@@ -662,9 +680,7 @@ fn pane_panel(
     }
     let text_h = usize::from(inner.height - 1);
     let st = &ViewStyles {
-        thinking_secs: pane
-            .since
-            .map(|at| pane.now.saturating_sub(at).as_secs()),
+        thinking_secs: pane.since.map(|at| pane.now.saturating_sub(at).as_secs()),
         ..st.clone()
     };
     let lines = stream::view(
@@ -818,15 +834,15 @@ fn live(d: &mut Debate, look: &Look, motion: Motion, area: Rect, buf: &mut Buffe
             weighing(&theme, live, panels, buf, &title);
         } else {
             pane_panel(
-            &theme,
-            &st,
-            &mut live.judge_pane,
-            panels,
-            buf,
-            &title,
-            true,
-            true,
-        );
+                &theme,
+                &st,
+                &mut live.judge_pane,
+                panels,
+                buf,
+                &title,
+                true,
+                true,
+            );
         }
     } else if wide {
         let half = panels.width / 2;
@@ -930,7 +946,13 @@ fn weighing(theme: &Theme, live: &Live, rect: Rect, buf: &mut Buffer, title: &st
             theme.quiet_chrome(),
         ),
     ];
-    if live.judge_pane.transcript.segments.last().is_some_and(|s| !s.thinking.is_empty()) {
+    if live
+        .judge_pane
+        .transcript
+        .segments
+        .last()
+        .is_some_and(|s| !s.thinking.is_empty())
+    {
         lines.push(Line::raw(""));
         lines.push(Line::styled("💭 thinking…", theme.quiet_chrome()));
     }
@@ -1181,13 +1203,7 @@ fn end(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
             theme.chrome().add_modifier(Modifier::BOLD),
         );
         y += 1;
-        centered(
-            buf,
-            body,
-            y,
-            &d.cost_line(),
-            theme.quiet_chrome(),
-        );
+        centered(buf, body, y, &d.cost_line(), theme.quiet_chrome());
         y += 1;
         if live.verdict.is_some() {
             centered(

@@ -366,7 +366,12 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
                 }
                 _ => "💭 reasoning folded · t shows it".to_owned(),
             };
-            w.label(&line, styles.thinking.add_modifier(ratatui::style::Modifier::ITALIC));
+            w.label(
+                &line,
+                styles
+                    .thinking
+                    .add_modifier(ratatui::style::Modifier::ITALIC),
+            );
             w.blank();
         } else if !seg.thinking.is_empty() {
             w.label(

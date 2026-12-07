@@ -521,7 +521,11 @@ fn the_verdict_reveals_the_winner_then_who_they_were_then_the_end_options() {
     app.set_clock(Duration::from_millis(13_100));
     for (w, h) in SIZES {
         let t = text(&mut app, w, h);
-        for want in ["Debater A was GPT Sol", "Debater B was Gemini Neon", "Total"] {
+        for want in [
+            "Debater A was GPT Sol",
+            "Debater B was Gemini Neon",
+            "Total",
+        ] {
             assert!(t.contains(want), "{w}x{h} {want}\n{t}");
         }
     }
@@ -811,8 +815,7 @@ fn start_debate_opens_the_question_box_with_the_defaults_at_both_sizes() {
             "What should they debate?",
             "GPT Sol vs Gemini Neon",
             "judged by Opus",
-            "3 rounds",
-            "all on low reasoning",
+            "3 rounds · all on low reasoning",
             "Start the debate (recommended)",
             "Ctrl+O",
             "Change models or rounds",
@@ -842,7 +845,10 @@ fn the_env_file_overrides_the_defaults() {
     let (mut app, _rx) = quick_app(tmp.path());
     ev(&mut app, catalog());
     let t = text(&mut app, 160, 45);
-    assert!(t.contains("Grok vs Gemini Neon") && t.contains("5 rounds"), "{t}");
+    assert!(
+        t.contains("Grok vs Gemini Neon") && t.contains("5 rounds"),
+        "{t}"
+    );
 }
 
 #[test]
@@ -910,7 +916,11 @@ fn a_default_missing_from_the_catalog_never_dead_ends() {
         app.update(key(KeyCode::Enter));
         assert_eq!(phase(&app), Phase::Pick(1));
         let t = text(&mut app, w, h);
-        assert!(t.contains("not on OpenRouter right now. Pick a replacement"), "{t}");
+        assert!(
+            t.contains("not on OpenRouter right now. Pick a replacement"),
+            "{t}"
+        );
+        type_text(&mut app, "flash");
         app.update(key(KeyCode::Enter)); // Gemini Flash
         app.update(key(KeyCode::Enter)); // judge
         app.update(key(KeyCode::Enter)); // rounds
@@ -979,7 +989,10 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
         app.update(key(KeyCode::Char('4')));
         assert_eq!(app.screen, Screen::Saved);
         let t = text(&mut app, w, h);
-        assert!(t.contains("🥊 tabs-or-spaces") && t.contains("debate"), "{t}");
+        assert!(
+            t.contains("🥊 tabs-or-spaces") && t.contains("debate"),
+            "{t}"
+        );
         no_glitches(&t, "picker");
         app.update(key(KeyCode::Enter));
         assert_eq!(app.screen, Screen::Debate);
@@ -1003,7 +1016,13 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
             Ok(Cmd::Debate(DebateCmd::PrepareSummary(job, _))) if job.transcript.len() == 6 && job.rounds == 3
         ));
         assert_eq!(phase(&app), Phase::Pricing { summary: true });
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: true,
+            },
+        );
         assert_eq!(phase(&app), Phase::Consent { summary: true });
         assert!(text(&mut app, w, h).contains("Before the summary is spent"));
         // Esc cancels back to the reader.
@@ -1011,14 +1030,27 @@ fn saved_debates_are_listed_tagged_and_reopen_in_the_reader() {
         assert_eq!(phase(&app), Phase::Saved);
         // Approve for real, then the summary lands beside the log.
         app.update(key(KeyCode::Enter));
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: true,
+            },
+        );
         app.update(key(KeyCode::Enter));
         assert_eq!(phase(&app), Phase::Summarizing);
         let log_before = std::fs::read_to_string(dir.join("tabs-or-spaces-debate-log.md")).unwrap();
-        ev(&mut app, DebateEv::Summary(done("# Summary\n\nWhat was argued.", JUDGE)));
+        ev(
+            &mut app,
+            DebateEv::Summary(done("# Summary\n\nWhat was argued.", JUDGE)),
+        );
         assert_eq!(phase(&app), Phase::Saved);
         let summary = dir.join("tabs-or-spaces-debate-summary.md");
-        assert!(std::fs::read_to_string(&summary).unwrap().contains("What was argued."));
+        assert!(
+            std::fs::read_to_string(&summary)
+                .unwrap()
+                .contains("What was argued.")
+        );
         assert_eq!(
             std::fs::read_to_string(dir.join("tabs-or-spaces-debate-log.md")).unwrap(),
             log_before,
@@ -1054,12 +1086,18 @@ fn a_saved_debate_can_start_again_on_the_same_question() {
     app.update(key(KeyCode::Enter));
     assert_eq!(phase(&app), Phase::Saved);
     let t = text(&mut app, 80, 24);
-    assert!(t.contains("📝 Summary") && !t.contains("no summary yet"), "{t}");
+    assert!(
+        t.contains("📝 Summary") && !t.contains("no summary yet"),
+        "{t}"
+    );
     app.update(key(KeyCode::Char('1')));
     assert_eq!(phase(&app), Phase::Loading);
     ev(&mut app, catalog());
     let t = text(&mut app, 160, 45);
-    assert!(t.contains("Tabs or spaces?") && t.contains("GPT Sol vs Gemini Neon"), "{t}");
+    assert!(
+        t.contains("Tabs or spaces?") && t.contains("GPT Sol vs Gemini Neon"),
+        "{t}"
+    );
 }
 
 #[test]
@@ -1082,8 +1120,18 @@ fn yolo_flips_on_every_debate_screen_and_shows_in_the_header() {
     app.update(ctrl('y'));
     type_text(&mut app, "Tabs or spaces?");
     app.update(key(KeyCode::Enter));
-    ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
-    assert_eq!(phase(&app), Phase::Live, "YOLO approved its own price screen");
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
+    assert_eq!(
+        phase(&app),
+        Phase::Live,
+        "YOLO approved its own price screen"
+    );
     for (w, h) in SIZES {
         assert!(text(&mut app, w, h).contains("YOLO on"));
     }
@@ -1099,7 +1147,13 @@ fn yolo_flips_on_every_debate_screen_and_shows_in_the_header() {
     assert!(!text(&mut app, 100, 30).contains("YOLO on"));
     // YOLO is off, so the summary shows its price.
     app.update(key(KeyCode::Char('3')));
-    ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: true,
+        },
+    );
     assert_eq!(phase(&app), Phase::Consent { summary: true });
 }
 
@@ -1111,7 +1165,13 @@ fn the_end_screen_marks_what_is_saved_and_moves_the_recommendation() {
         ev(&mut app, catalog());
         type_text(&mut app, "Tabs or spaces?");
         app.update(key(KeyCode::Enter));
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: false,
+            },
+        );
         app.update(key(KeyCode::Enter));
         for i in 0..6 {
             turn(&mut app, i, &format!("argument {i}"));
@@ -1120,7 +1180,13 @@ fn the_end_screen_marks_what_is_saved_and_moves_the_recommendation() {
         ev(&mut app, DebateEv::Finished);
         app.update(key(KeyCode::Enter));
         let t = text(&mut app, w, h);
-        for want in ["Start Fresh", "Save Log", "Summarize and Save Log (recommended)", "Exit", "r Read the ruling"] {
+        for want in [
+            "Start Fresh",
+            "Save Log",
+            "Summarize and Save Log (recommended)",
+            "Exit",
+            "r Read the ruling",
+        ] {
             assert!(t.contains(want), "{w}x{h} {want}\n{t}");
         }
         assert!(t.contains("▸ 3"), "{t}");
@@ -1131,17 +1197,29 @@ fn the_end_screen_marks_what_is_saved_and_moves_the_recommendation() {
         assert!(t.contains("Summarize and Save Log (recommended)"), "{t}");
         let root = tmp.path().to_str().unwrap();
         let folder = app.debate().unwrap().saved[0].clone();
-        assert!(folder.is_absolute() && folder.starts_with(root), "{folder:?}");
+        assert!(
+            folder.is_absolute() && folder.starts_with(root),
+            "{folder:?}"
+        );
         // Summarize reuses the same folder and does not copy the log.
         app.update(key(KeyCode::Char('3')));
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: true });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: true,
+            },
+        );
         app.update(key(KeyCode::Enter));
         ev(
             &mut app,
             DebateEv::Summary(TurnEv::Done {
                 text: "# Summary\n\nBody.".into(),
                 model: JUDGE.into(),
-                cost: Cost { micros: 5000, unknown: false },
+                cost: Cost {
+                    micros: 5000,
+                    unknown: false,
+                },
                 warning: None,
             }),
         );
@@ -1149,8 +1227,14 @@ fn the_end_screen_marks_what_is_saved_and_moves_the_recommendation() {
         let t = text(&mut app, w, h);
         assert!(t.contains("Summarize and Save Log ✓ saved"), "{t}");
         assert!(!t.contains("Summarize and Save Log (recommended)"), "{t}");
-        assert!(t.contains("Start Fresh (recommended)") && t.contains("▸ 1"), "{t}");
-        assert!(t.contains("Debate $") && t.contains("Summary $") && t.contains("Total $"), "{t}");
+        assert!(
+            t.contains("Start Fresh (recommended)") && t.contains("▸ 1"),
+            "{t}"
+        );
+        assert!(
+            t.contains("Debate $") && t.contains("Summary $") && t.contains("Total $"),
+            "{t}"
+        );
         no_glitches(&t, "end screen");
         let dir = folder.parent().unwrap().to_path_buf();
         let files: Vec<String> = std::fs::read_dir(&dir)
@@ -1174,7 +1258,13 @@ fn reasoning_is_folded_in_the_live_panes_and_t_shows_it() {
         ev(&mut app, catalog());
         type_text(&mut app, "Tabs or spaces?");
         app.update(key(KeyCode::Enter));
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: false,
+            },
+        );
         app.update(key(KeyCode::Enter));
         ev(&mut app, DebateEv::Turn(0, TurnEv::Running));
         ev(
@@ -1189,9 +1279,15 @@ fn reasoning_is_folded_in_the_live_panes_and_t_shows_it() {
                 },
             ),
         );
-        ev(&mut app, DebateEv::Turn(0, TurnEv::Think("I am now solidifying my plan".into())));
+        ev(
+            &mut app,
+            DebateEv::Turn(0, TurnEv::Think("I am now solidifying my plan".into())),
+        );
         let t = text(&mut app, w, h);
-        assert!(t.contains("💭 thinking…") && !t.contains("solidifying"), "{w}x{h}\n{t}");
+        assert!(
+            t.contains("thinking… ") && !t.contains("solidifying"),
+            "{w}x{h}\n{t}"
+        );
         app.update(key(KeyCode::Char('t')));
         assert!(text(&mut app, w, h).contains("solidifying"));
     }
@@ -1205,7 +1301,13 @@ fn the_judges_wait_screen_shows_what_it_is_weighing() {
         ev(&mut app, catalog());
         type_text(&mut app, "Tabs or spaces?");
         app.update(key(KeyCode::Enter));
-        ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+        ev(
+            &mut app,
+            DebateEv::Quote {
+                quote: quote(),
+                summary: false,
+            },
+        );
         app.update(key(KeyCode::Enter));
         for i in 0..6 {
             turn(&mut app, i, &format!("argument {i}"));
@@ -1221,7 +1323,10 @@ fn the_judges_wait_screen_shows_what_it_is_weighing() {
         ] {
             assert!(t.contains(want), "{w}x{h} {want}\n{t}");
         }
-        assert!(!t.contains("GPT Sol is") && !t.contains("waiting for the first words"), "{t}");
+        assert!(
+            !t.contains("GPT Sol is") && !t.contains("waiting for the first words"),
+            "{t}"
+        );
         no_glitches(&t, "judge wait");
     }
 }
@@ -1239,7 +1344,13 @@ fn no_debate_screen_draws_an_em_dash_or_fe0f() {
     for (w, h) in SIZES {
         no_glitches(&text(&mut app, w, h), "pricing");
     }
-    ev(&mut app, DebateEv::Quote { quote: quote(), summary: false });
+    ev(
+        &mut app,
+        DebateEv::Quote {
+            quote: quote(),
+            summary: false,
+        },
+    );
     for (w, h) in SIZES {
         no_glitches(&text(&mut app, w, h), "consent");
     }

@@ -114,9 +114,9 @@ impl RunRow {
 
 /// Run folders under `base/squad-prds`, newest first. A folder with nothing Squad wrote is skipped.
 pub fn scan(base: &Path) -> Vec<RunRow> {
-    let Ok(read) = std::fs::read_dir(base.join("squad-prds")) else {
-        return Vec::new();
-    };
+    let read = std::fs::read_dir(base.join("squad-prds"))
+        .into_iter()
+        .flatten();
     let mut rows: Vec<RunRow> = read
         .flatten()
         .filter(|e| e.path().is_dir())
@@ -333,7 +333,13 @@ pub fn draw_menu(theme: &Theme, menu: &Menu, body: Rect, buf: &mut Buffer, y: u1
         body,
         buf,
         y + 2,
-        &[PLAN_LABEL, QUICK_LABEL, DEBATE_LABEL, SAVED_LABEL, QUIT_LABEL],
+        &[
+            PLAN_LABEL,
+            QUICK_LABEL,
+            DEBATE_LABEL,
+            SAVED_LABEL,
+            QUIT_LABEL,
+        ],
         menu.selected,
     )
 }
@@ -407,7 +413,10 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
         } else {
             row.name.clone()
         };
-        let name: String = shown_name.chars().take(name_room.max(8).saturating_sub(usize::from(row.debate))).collect();
+        let name: String = shown_name
+            .chars()
+            .take(name_room.max(8).saturating_sub(usize::from(row.debate)))
+            .collect();
         let pad = " ".repeat(name_room.max(8).saturating_sub(display_width(&name)));
         let text = format!(
             " {} {name}{pad}  {summary} ",

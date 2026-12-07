@@ -519,7 +519,11 @@ impl Defaults {
     /// Reads the overrides through `get`; blank or unreadable values keep the built-in default.
     pub fn resolve(get: impl Fn(&str) -> Option<String>) -> Self {
         let mut out = Self::default();
-        let pick = |key: &str| get(key).map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+        let pick = |key: &str| {
+            get(key)
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
+        };
         for (slot, key) in [
             "SQUAD_DEBATE_MODEL_A",
             "SQUAD_DEBATE_MODEL_B",
@@ -556,7 +560,9 @@ impl Defaults {
 /// `Claude Opus` is `Opus` on a banner; other labels stay whole.
 pub fn short_label(id: &str) -> String {
     let full = label(id);
-    full.strip_prefix("Claude ").map(str::to_owned).unwrap_or(full)
+    full.strip_prefix("Claude ")
+        .map(str::to_owned)
+        .unwrap_or(full)
 }
 
 /// A saved log read back: enough to summarize it again.
@@ -610,7 +616,11 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
             && round > 0
         {
             close(&mut open, &mut transcript);
-            let side = if rest.starts_with('A') { Side::A } else { Side::B };
+            let side = if rest.starts_with('A') {
+                Side::A
+            } else {
+                Side::B
+            };
             open = Some((round, side, String::new()));
         } else if let Some((_, _, text)) = &mut open {
             text.push_str(line);
