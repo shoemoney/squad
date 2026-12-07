@@ -1868,7 +1868,7 @@ fn debate_effects_never_leave_their_area_or_touch_the_border_at_any_size() {
                                 // a drawn effect glyph counts as a clash.
                                 if a != b && matches!(a, "*" | "+" | "." | "'" | "`") {
                                     panic!(
-                                        "{stage} {w}x{h} at {ms} ms drew {a:?} on the border ({x},{y})"
+                                        "{stage} {w}x{h} at {ms} ms drew {a:?} (quiet {b:?}) on the border ({x},{y})"
                                     );
                                 }
                             }

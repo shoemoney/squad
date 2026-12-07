@@ -1180,14 +1180,16 @@ impl App {
             }
             Ev::Member(index, ev) => {
                 let now = self.clock;
+                if matches!(ev, MemberEv::Running)
+                    && let Some(State::Done { cost, .. } | State::Failed { cost, .. }) =
+                        self.members.get(index).map(|m| &m.state)
+                {
+                    let micros = cost.micros;
+                    self.bank(micros);
+                }
                 let Some(view) = self.members.get_mut(index) else {
                     return;
                 };
-                if matches!(ev, MemberEv::Running)
-                    && let State::Done { cost, .. } | State::Failed { cost, .. } = &view.state
-                {
-                    self.carried += cost.micros;
-                }
                 view.state = match ev {
                     MemberEv::Running => State::Running {
                         since: now,
@@ -1258,7 +1260,8 @@ impl App {
                     && let CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } =
                         &self.combine
                 {
-                    self.carried += cost.micros;
+                    let micros = cost.micros;
+                    self.bank(micros);
                 }
                 let pane = &mut self.combine_pane;
                 self.combine = match ev {
@@ -1572,7 +1575,8 @@ impl App {
         if matches!(ev, RuleEv::Running)
             && let BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } = &self.blow
         {
-            self.carried += cost.micros;
+            let micros = cost.micros;
+            self.bank(micros);
         }
         let pane = &mut self.rule_pane;
         self.blow = match ev {
@@ -1704,6 +1708,16 @@ impl App {
             } else {
                 self.open_reader(Doc::Findings);
             }
+        }
+    }
+
+    /// Money a stage is about to forget (it is being run again): keep it on the books, and take
+    /// it out of the live "spent this run" line, which counts only the work now running.
+    fn bank(&mut self, micros: Micros) {
+        let line = self.spent().saturating_sub(self.phase_run.map_or(0, |r| r.base));
+        self.carried += micros;
+        if let Some(run) = self.phase_run.as_mut() {
+            run.base += micros.min(line);
         }
     }
 
@@ -2326,14 +2340,21 @@ impl App {
         self.open_after = None;
         self.camera_drove = false;
         // The attackers were paid for; a fresh round must not erase that from the ledger.
+        let paid: Micros = self
+            .members
+            .iter()
+            .map(|m| match &m.attack {
+                Attack::Done { cost, .. } | Attack::Failed { cost, .. } => cost.micros,
+                _ => 0,
+            })
+            .sum::<Micros>()
+            + match &self.blow {
+                BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } => cost.micros,
+                _ => 0,
+            };
+        self.bank(paid);
         for member in &mut self.members {
-            if let Attack::Done { cost, .. } | Attack::Failed { cost, .. } = &member.attack {
-                self.carried += cost.micros;
-            }
             member.attack = Attack::Idle;
-        }
-        if let BlowState::Done { cost, .. } | BlowState::Failed { cost, .. } = &self.blow {
-            self.carried += cost.micros;
         }
         self.blow = BlowState::Attacking { since: self.clock };
         self.tab = self.blow_tab();
