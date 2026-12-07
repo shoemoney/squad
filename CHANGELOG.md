@@ -26,6 +26,7 @@ All notable changes to Squad will be documented in this file, following
 - **Battle counter** reads "1 of 5 attackers done · 2 findings", and the feed is body weight instead of dim.
 
 ### Debate round 4
+- **Last nits.** A folded prompt reads "prompt: N lines sent · p to show" with no raw tags, and the end-screen footer says whether YOLO is on ("Shift+Y YOLO on: turn off").
 - The live cue ("fires back", "opens round N") now sits over the speaking side's pane, in that side's colour; the header agrees ("is up, waiting for the first words" or thinking, then "is speaking").
 - The ruling footer says "Enter Save, start fresh or exit".
 - The 80x24 question box keeps "Shift+Enter New line" by shortening the Enter wording.

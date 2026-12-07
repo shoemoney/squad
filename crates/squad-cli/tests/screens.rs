@@ -797,7 +797,7 @@ fn the_sent_prompt_is_folded_with_a_header_and_p_opens_and_closes_it() {
     );
     assert!(folded.contains("Idea: a game about bees"), "{folded}");
     assert!(
-        folded.contains("<prompt> 5 lines sent · p to show </prompt>"),
+        folded.contains("prompt: 5 lines sent · p to show"),
         "{folded}"
     );
     assert!(!folded.contains("SYSTEM-LINE"), "{folded}");

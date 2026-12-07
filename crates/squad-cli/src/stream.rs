@@ -371,7 +371,7 @@ fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bo
                 .map_or(0, |t| t.as_str().lines().count())
                 + seg.user.as_str().lines().count();
             w.label(
-                &format!("<prompt> {lines} lines sent · p to show </prompt>"),
+                &format!("prompt: {lines} lines sent · p to show"),
                 styles.prompt.add_modifier(ratatui::style::Modifier::ITALIC),
             );
             w.blank();
@@ -628,9 +628,9 @@ mod tests {
             .collect();
         let row = text
             .iter()
-            .position(|l| l.contains("<prompt> 5 lines sent"))
+            .position(|l| l.contains("prompt: 5 lines sent"))
             .unwrap();
-        assert!(text[row].contains("p to show </prompt>"));
+        assert!(text[row].contains("p to show") && !text[row].contains("</prompt>"));
         assert!(
             lines[row].spans[0]
                 .style
