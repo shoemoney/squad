@@ -121,8 +121,11 @@ fn assert_allowed(changes: &[(u16, u16, String, String)], what: &str) {
         let banner = *y == 0 && was == "─";
         let spark = was == " " && matches!(now.as_str(), "*" | "+" | "." | "#" | "x");
         // The live "elapsed" counter ticks with the clock; that is the screen, not the cue.
-        let ticking =
-            was.chars().all(|c| c.is_ascii_digit()) && now.chars().all(|c| c.is_ascii_digit());
+        let tick = |t: &str| {
+            t.chars()
+                .all(|c| c.is_ascii_digit() || ('\u{2800}'..='\u{28ff}').contains(&c))
+        };
+        let ticking = tick(was) && tick(now);
         assert!(
             banner || spark || ticking,
             "{what}: {was:?} became {now:?} at ({x},{y})"
