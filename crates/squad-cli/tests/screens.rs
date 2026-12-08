@@ -3294,3 +3294,71 @@ fn r9_the_yolo_flag_parses_and_beats_the_settings_without_touching_env() {
     assert!(squad::config::yolo_at_start(false, Some(&path), &env));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+fn flat(text: &str) -> String {
+    text.replace(['│', '╭', '╮', '╰', '╯', '─'], " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[test]
+fn the_handoff_helper_line_is_complete_at_both_sizes() {
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    for i in 0..6 {
+        app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
+    }
+    app.tab = app.combine_tab();
+    app.update(key(KeyCode::Enter));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    app.update(Msg::Engine(Ev::Quote {
+        kind: Kind::Combine,
+        quote: quote(),
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Combine(CombineEv::Done {
+        text: "# Ultimate\n\nThe final word".into(),
+        warning: None,
+        cost: Cost::default(),
+        path: "/tmp/u.prd.md".into(),
+    })));
+    app.update(key(KeyCode::Char('a')));
+    assert_eq!(app.screen, Screen::Handoff);
+    for (w, h) in [(80, 24), (160, 45)] {
+        let text = screen(&mut app, w, h);
+        let one = flat(&text);
+        assert!(
+            one.contains("Paste this into Claude Code, Codex or any coding agent to build"),
+            "{w}x{h}\n{text}"
+        );
+        let tail = one
+            .split("any coding agent to build")
+            .nth(1)
+            .unwrap_or("")
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
+        assert!(tail.ends_with('.'), "sentence is cut at {w}x{h}: {tail:?}\n{text}");
+        assert!(text.contains("Esc  Back"), "{w}x{h}\n{text}");
+    }
+}
+
+#[test]
+fn the_assembled_next_row_is_complete_at_both_sizes() {
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut app, mut rx) = app();
+        to_results(&mut app, &mut rx);
+        for i in 0..6 {
+            app.update(Msg::Engine(Ev::Member(i, done("# P\n\nbody"))));
+        }
+        app.tab = app.combine_tab();
+        let text = screen(&mut app, w, h);
+        let one = flat(&text);
+        assert!(
+            one.contains("Enter gets the combine price (recommended) · Tab moves to a draft · o opens the selected draft"),
+            "{w}x{h}\n{text}"
+        );
+    }
+}
