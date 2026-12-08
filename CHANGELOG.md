@@ -51,6 +51,8 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 ### Fixed
 
+- **A streaming smoothness test no longer fails on busy CI runners.** `six_streams_of_twenty_thousand_words_stay_smooth` keeps its 250 ms slowest-frame limit; its whole-run limit is now 60 s, enough to catch work that grows with the whole text without failing a loaded debug build (21-24 s measured on hosted runners).
+
 - **Signing in after a restart loads the new scripts.** An open tab that fell back to the sign-in form after Squad restarted kept running its old JavaScript once you signed in. A successful sign-in now reloads the page (path and query, no hash); it only runs from the submitted form, so a failing state call afterwards shows the form instead of looping.
 - **The page and its scripts are revalidated.** Non-API responses now carry `Cache-Control: no-cache` (the API keeps `no-store`), so an upgrade is never hidden by a cached `app.js`.
 - **Phone top bar.** At 390 and 360 px the "Spent today $0.00/$150.00" amount no longer runs under the YOLO switch: the budget box keeps its full content width, YOLO on or off.

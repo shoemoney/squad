@@ -643,8 +643,11 @@ fn six_streams_of_twenty_thousand_words_stay_smooth() {
         worst < std::time::Duration::from_millis(250),
         "slowest frame {worst:?}"
     );
+    // The total guards against work that grows with the whole text (re-wrapping every chunk), which
+    // would take minutes here. It is not a speed target: debug builds on shared CI runners measured
+    // 21-24 s while every frame stayed well under the limit above.
     assert!(
-        total < std::time::Duration::from_secs(20),
+        total < std::time::Duration::from_secs(60),
         "total {total:?}"
     );
     app.tab = 0;
