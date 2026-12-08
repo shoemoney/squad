@@ -102,9 +102,20 @@ Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by
 
 ## Web front end (preview)
 
-`squad -w` serves Squad to your browser instead of the terminal (same as `squad web`). This is the engine, the
-sign-in and the event stream; the full browser interface is still being built, so the page you get today only
-shows the live event stream.
+`squad -w` serves Squad to your browser instead of the terminal (same as `squad web`). Every flow of the
+terminal is in the browser: the start menu (Plan My Idea, Plan a New Feature, Code Review, Design Review, Start
+Debate, Custom debate, saved plans and debates), type-ahead for folders and models, the fit check, the price screen
+(worst case, typical, approve or cancel), live writer streams in tabs, combine, the Blow it up battle with an action
+line for every attacker and a ruling tally, the finale with the hand-off prompt (copy to clipboard), a reader for
+PRDs (rendered on the server), debates with a spoiler-guarded judge, the YOLO switch and the daily cap meter. Every
+decision shows a numbered list with one choice preselected and marked "(recommended)", and a way out. Press `?` for
+the shortcuts; they follow the terminal (`1`-`9` pick a choice, Enter takes the first, `d`, `p`, `o`, `r`, `a`, `f`, `c`,
+`n`, `Y`). Effects follow `prefers-reduced-motion` (and a switch in the footer); the background is WebGPU where the
+browser has it, and a still grid otherwise (the footer says which). No script, font or style comes from outside
+Squad, and the page needs no build step.
+
+To try it without spending anything, run `scripts/dev/web-demo.sh`: it starts a fake OpenRouter
+(`scripts/dev/mock-openrouter.py`, standard library only) and Squad against it, with a small repository to review.
 
 | Command | What it does |
 |---|---|
