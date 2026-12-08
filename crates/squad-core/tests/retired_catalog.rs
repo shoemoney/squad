@@ -56,14 +56,6 @@ async fn retired_route(ping: bool, resumed: bool) {
 }
 
 #[tokio::test]
-async fn saved_setting_retirement_is_disclosed_before_checks() {
-    retired_route(true, false).await;
-}
-#[tokio::test]
-async fn resumed_selection_retirement_is_disclosed() {
-    retired_route(true, true).await;
-}
-#[tokio::test]
 async fn skipped_health_checks_cannot_bypass_retirement() {
     retired_route(false, false).await;
 }

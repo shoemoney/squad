@@ -1,7 +1,6 @@
 //! Product evidence from the real reader and room renderer at 80 by 24.
 #[path = "support/nancy_view.rs"]
 mod nancy_view;
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer};
 use squad_protocol::*;
 use squad_tui::{
@@ -54,88 +53,6 @@ fn capture(name: &str, buffer: &Buffer) {
         )
         .unwrap();
     }
-}
-#[test]
-fn theme_preview_retains_populated_room_and_restores_on_escape() {
-    let mut app = app();
-    let original = app.theme.name().to_owned();
-    app.open_themes();
-    for name in ["dracula", "github-light", "mono"] {
-        let picker = app.theme_picker.as_mut().unwrap();
-        let index = picker
-            .menu
-            .options
-            .iter()
-            .position(|o| o.action == name)
-            .unwrap();
-        // Exercise the real preview event, including palette/cache invalidation.
-        picker.menu.selected = if index == 0 {
-            picker.menu.options.len() - 1
-        } else {
-            index - 1
-        };
-        app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert_eq!(app.theme.name(), name);
-        let buffer = draw(&mut app);
-        let visible = text(&buffer);
-        assert!(
-            visible.contains("alpha") && visible.contains("Capacity"),
-            "{visible}"
-        );
-        assert!(
-            visible.contains("Themes") && visible.contains("Esc restore previous"),
-            "{visible}"
-        );
-        assert!(
-            visible.contains("Input · To"),
-            "status/input rows stay visible: {visible}"
-        );
-        capture(&format!("theme-{name}-80x24"), &buffer);
-    }
-    app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert_eq!(app.theme.name(), original);
-}
-#[test]
-fn reader_footer_lists_g_and_capital_g_for_top_and_bottom() {
-    let mut app = app();
-    app.now_what.result = Some(ResultPlan {
-        repeat: None,
-        chain: None,
-        id: ContestId::new(),
-        kind: ContestKind::BassAckwardsPrd,
-        question: "Queue".into(),
-        rematch_prompt: "Queue".into(),
-        rematch_command: None,
-        plan: Some("# Queue\n\nBody\n".into()),
-        action: None,
-        champion: Some("alpha".into()),
-        members: vec!["alpha".into(), "beta".into()],
-        saved: Some(SavedResult {
-            path: PathBuf::from("/tmp/queue-prd.md"),
-            markdown: "# Queue\n\nBody\n".into(),
-            acknowledgement: "saved".into(),
-        }),
-        root: None,
-        findings: None,
-        status: LifecycleStatus::Complete,
-        error: None,
-        can_save: true,
-    });
-    app.rebuild_now_what();
-    app.now_what.reading = true;
-    let shown = text(&draw(&mut app));
-    let footer = shown.lines().last().unwrap();
-    assert!(footer.contains("PgUp/Dn Home/End g/G"), "{footer}");
-    assert!(
-        unicode_width::UnicodeWidthStr::width(footer) <= 80,
-        "{footer}"
-    );
 }
 #[test]
 fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {

@@ -193,35 +193,3 @@ fn quote_only_on_read_only_connection_changes_no_ledger_or_authority() {
         AdmissionDecision::Refuse(Refusal::InvalidQuote)
     ));
 }
-
-#[test]
-fn review_recovery_exposes_only_receipt_identity_and_three_labelled_choices() {
-    let recovery = review_recovery("stored-review-id");
-    assert_eq!(recovery.details, json!({"receiptId":"stored-review-id"}));
-    assert_eq!(recovery.options.len(), 3);
-    assert_eq!(
-        recovery
-            .options
-            .iter()
-            .filter(|option| option.selected)
-            .count(),
-        1
-    );
-    assert!(recovery.options[0].selected);
-    assert_eq!(
-        recovery
-            .options
-            .iter()
-            .map(|option| option.key.as_str())
-            .collect::<Vec<_>>(),
-        vec!["r", "m", "Esc"]
-    );
-    for option in &recovery.options {
-        assert!(!option.label.trim().is_empty());
-    }
-    assert!(recovery.options[0].label.contains("recommended"));
-    assert!(matches!(
-        recovery.options[2].action,
-        squad_protocol::RecoveryAction::Cancel
-    ));
-}

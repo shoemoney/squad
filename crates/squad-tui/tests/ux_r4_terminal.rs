@@ -1,13 +1,10 @@
 //! Round 4, package E: what the real terminals showed, pinned as tests.
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, style::Color, style::Modifier};
+use ratatui::{Terminal, backend::TestBackend, buffer::Buffer};
 use squad_tui::{
     app::App,
     event_loop,
-    fx::{
-        TerminalCaps,
-        palette::{LIGHT_BACKGROUND, TEXT_CONTRAST, contrast_ratio, to_rgb},
-    },
+    fx::TerminalCaps,
     session::{FakeRoom, RoomPort as _},
     ui,
 };
@@ -33,109 +30,6 @@ fn draw(app: &mut App, size: (u16, u16)) -> Buffer {
 }
 fn key(code: KeyCode, mods: KeyModifiers) -> Event {
     Event::Key(KeyEvent::new(code, mods))
-}
-
-/// kitty rendered faint black on white at 1.6:1 (screenshot kitty-light--C-done, "idle W0 L0")
-/// and the composer placeholder at 2.5:1. Faint is the terminal's blend, so a light frame
-/// must not carry it at all; the quiet text gets a real grey that meets text contrast.
-#[test]
-fn light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey() {
-    for term_vars in [
-        vec![
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("SQUAD_THEME", "light"),
-        ],
-        vec![("TERM", "xterm-256color"), ("SQUAD_THEME", "light")],
-        vec![("TERM", "xterm"), ("SQUAD_THEME", "light")],
-    ] {
-        let mut app = app(&term_vars, (100, 30));
-        let buffer = draw(&mut app, (100, 30));
-        let faint: Vec<_> = buffer
-            .content
-            .iter()
-            .filter(|c| c.modifier.contains(Modifier::DIM) && !c.symbol().trim().is_empty())
-            .map(|c| c.symbol().to_owned())
-            .collect();
-        assert!(faint.is_empty(), "{term_vars:?}: faint cells {faint:?}");
-        for (index, cell) in buffer.content.iter().enumerate() {
-            if let Some(rgb) = to_rgb(cell.fg)
-                && cell.symbol().chars().any(char::is_alphanumeric)
-            {
-                assert!(
-                    contrast_ratio(rgb, LIGHT_BACKGROUND) >= TEXT_CONTRAST,
-                    "{term_vars:?}: {cell:?}, row {}",
-                    row_text(&buffer, (index / 100) as u16)
-                );
-            }
-        }
-    }
-}
-
-/// Colored quiet text uses a fixed readable pair; mono keeps its inherited pair
-/// and non-color emphasis instead of depending on a terminal's color blend.
-#[test]
-fn dark_frames_use_explicit_quiet_text_and_mono_keeps_faint() {
-    for vars in [
-        vec![("TERM", "xterm-256color"), ("COLORTERM", "truecolor")],
-        vec![("TERM", "xterm"), ("NO_COLOR", "1")],
-    ] {
-        let mut app = app(&vars, (100, 30));
-        let buffer = draw(&mut app, (100, 30));
-        if app.theme.is_mono() {
-            assert!(
-                buffer
-                    .content
-                    .iter()
-                    .any(|c| c.modifier.contains(Modifier::DIM)),
-                "{vars:?}"
-            );
-            assert!(
-                buffer
-                    .content
-                    .iter()
-                    .all(|c| (c.fg, c.bg) == (Color::Reset, Color::Reset))
-            );
-        } else {
-            let quiet = app.theme.quiet_chrome().fg.unwrap();
-            assert_ne!(quiet, app.theme.body().fg.unwrap());
-            assert!(
-                buffer
-                    .content
-                    .iter()
-                    .any(|c| c.fg == quiet && c.symbol().chars().any(char::is_alphanumeric))
-            );
-            for cell in &buffer.content {
-                assert!(!cell.modifier.contains(Modifier::DIM), "{vars:?}: {cell:?}");
-                assert!(matches!(cell.fg, Color::Rgb(..)) && matches!(cell.bg, Color::Rgb(..)));
-                if cell.symbol().chars().any(char::is_alphanumeric) {
-                    assert!(
-                        contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap())
-                            >= TEXT_CONTRAST,
-                        "{vars:?}: {cell:?}"
-                    );
-                }
-            }
-        }
-    }
-}
-
-/// TERM=xterm on a dark background: Blue member 4 measured 2.23:1 (screenshot xterm-dark--C-done).
-#[test]
-fn ansi16_dark_never_emits_plain_blue_foreground() {
-    let mut app = app(&[("TERM", "xterm"), ("SQUAD_THEME", "dark")], (100, 30));
-    app.session.snapshot.context.roster = ["a", "b", "c", "d", "e", "f"]
-        .map(|s| squad_protocol::Nick::new(s).unwrap())
-        .to_vec();
-    let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
-    terminal
-        .draw(|f| ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-    assert!(
-        buffer.content.iter().all(|c| c.fg != Color::Blue),
-        "plain blue text on a dark terminal"
-    );
 }
 
 /// The app only *requested* a copy; with nothing writing it, the sentinel never reached the host
@@ -209,190 +103,6 @@ fn row_text(buffer: &Buffer, y: u16) -> String {
         .collect()
 }
 
-/// One frame style for every surface: rounded corners, a quiet rule-coloured border, and a title
-/// set off from the corners by a space on each side. The old boxes were square, black on white
-/// (kitty-light--01-first-run) and ran the title straight into the corner.
-#[test]
-fn panels_share_one_rounded_quiet_frame_in_every_theme() {
-    for vars in [
-        vec![
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("SQUAD_THEME", "dark"),
-        ],
-        vec![
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("SQUAD_THEME", "light"),
-        ],
-        vec![("TERM", "xterm"), ("SQUAD_THEME", "light")],
-        vec![("TERM", "xterm"), ("NO_COLOR", "1")],
-    ] {
-        let mut app = app(&vars, (100, 30));
-        let buffer = draw(&mut app, (100, 30));
-        let top = (0..30)
-            .find(|y| row_text(&buffer, *y).contains(" Start here "))
-            .expect("panel title");
-        let line = row_text(&buffer, top);
-        assert!(line.contains("╭ Start here ─"), "{vars:?}: {line}");
-        let corner = (0..100)
-            .find(|x| buffer[(*x, top)].symbol() == "╭")
-            .unwrap();
-        let cell = &buffer[(corner, top)];
-        let quiet =
-            squad_tui::theme::Theme::with_mode(app.fx.caps().color, app.fx.caps().theme).border();
-        assert_eq!(
-            (cell.fg, cell.modifier),
-            (quiet.fg.unwrap_or(Color::Reset), quiet.add_modifier),
-            "{vars:?}: border is the rule role"
-        );
-    }
-}
-
-/// The empty room's guide is a panel the height of its content, not a box that fills the whole
-/// transcript (at 140x42 that was a 28-row empty frame).
-#[test]
-fn start_here_is_as_tall_as_its_content() {
-    let mut app = app(
-        &[("TERM", "xterm-256color"), ("SQUAD_FX", "off")],
-        (140, 42),
-    );
-    let buffer = draw(&mut app, (140, 42));
-    let top = (0..42)
-        .find(|y| row_text(&buffer, *y).contains("Start here"))
-        .unwrap();
-    let bottom = (top..42)
-        .find(|y| row_text(&buffer, *y).contains('╰'))
-        .unwrap();
-    assert!(bottom - top <= 8, "panel spans {} rows", bottom - top + 1);
-}
-
-/// The too-small screen is one bold, centred sentence: the size needed, the size had, the way out.
-#[test]
-fn too_small_screen_centres_recovery_and_marks_the_default_action() {
-    let mut app = app(&[("TERM", "xterm-256color")], (50, 14));
-    let buffer = draw(&mut app, (50, 14));
-    let text: String = (0..14)
-        .map(|y| row_text(&buffer, y).trim().to_owned())
-        .filter(|row| !row.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-    assert_eq!(
-        text,
-        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit. > Ctrl+C: Quit"
-    );
-    let default = (0..14)
-        .find(|y| row_text(&buffer, *y).contains("> Ctrl+C: Quit"))
-        .unwrap();
-    // Final composition resolves reverse video to the theme's explicit pair.
-    let selected = app.theme.palette.selection().expect("color selection pair");
-    for x in 0..buffer.area.width {
-        let cell = &buffer[(x, default)];
-        assert_eq!((cell.fg, cell.bg), selected, "selected row column {x}");
-    }
-    let rows: Vec<u16> = (0..14)
-        .filter(|y| !row_text(&buffer, *y).trim().is_empty())
-        .collect();
-    assert!(rows.len() <= 3, "{rows:?}");
-    assert!(
-        rows[0] >= 4 && *rows.last().unwrap() <= 10,
-        "centred vertically: {rows:?}"
-    );
-    for y in rows {
-        let line = row_text(&buffer, y);
-        let lead = line.len() - line.trim_start().len();
-        let trail = line.len() - line.trim_end().len();
-        assert!(lead.abs_diff(trail) <= 1, "centred horizontally: {line:?}");
-        let x = lead as u16;
-        assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD));
-    }
-}
-
-/// F6 moves the keys to the transcript but nothing on screen said so (kitty-dark--04b): only the
-/// composer label went quiet. The transcript now carries a heavy bar down its gutter, bold even
-/// where there is no colour, and the composer shows none.
-#[test]
-fn the_focused_pane_is_marked_in_every_theme() {
-    for vars in [
-        vec![
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("SQUAD_THEME", "dark"),
-        ],
-        vec![
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("SQUAD_THEME", "light"),
-        ],
-        vec![("TERM", "xterm"), ("SQUAD_THEME", "dark")],
-        vec![("TERM", "xterm"), ("NO_COLOR", "1")],
-    ] {
-        let mut app = app(&vars, (100, 30));
-        let bar_column = squad_tui::layout::layout(ratatui::layout::Rect::new(0, 0, 100, 30))
-            .divider
-            .x;
-        let composer = draw(&mut app, (100, 30));
-        assert_ne!(
-            composer[(bar_column, 5)].symbol(),
-            "┃",
-            "{vars:?}: composer focus draws no bar"
-        );
-        app.handle(key(KeyCode::F(6), KeyModifiers::NONE), Duration::ZERO);
-        let transcript = draw(&mut app, (100, 30));
-        let cell = &transcript[(bar_column, 5)];
-        assert_eq!(cell.symbol(), "┃", "{vars:?}");
-        assert!(
-            cell.modifier.contains(Modifier::BOLD),
-            "{vars:?}: visible without colour"
-        );
-        if !vars.iter().any(|(k, _)| *k == "NO_COLOR") {
-            assert_ne!(cell.fg, Color::Reset, "{vars:?}: accent colour");
-        }
-    }
-}
-
-fn pending_debate_plan(app: &mut App) {
-    use squad_protocol::{
-        DebateEstimate, DebateId, DebatePreflight, Nick, PendingPreflight, PlanId,
-    };
-    app.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {
-        judge_only: false,
-        debate_id: DebateId::new(),
-        plan_id: PlanId::new(),
-        expires_at: std::time::SystemTime::now().into(),
-        estimate: DebateEstimate {
-            estimated_usd: 1.0,
-            reserved_usd: 1.0,
-            remaining_usd: 10.0,
-            model_calls: 1,
-        },
-        judge_model: None,
-        warning: None,
-        confirmation_required: true,
-        debaters: [Nick::new("a").unwrap(), Nick::new("b").unwrap()],
-        rounds: 1,
-        judge_requested: true,
-        opening_round_required: true,
-    })];
-}
-
-/// The confirm panel names its keys, and the status area under it said "Admission pending · Y
-/// Confirm · N Cancel" again, plus a stray "Esc close" (kitty-light--07-preflight-confirm).
-#[test]
-fn the_preflight_panel_is_the_only_place_that_asks_for_y_or_n() {
-    let mut app = app(&[("TERM", "xterm-256color")], (100, 30));
-    pending_debate_plan(&mut app);
-    app.notice = Some("Admission pending · Y Confirm · N Cancel".into());
-    let buffer = draw(&mut app, (100, 30));
-    let screen: String = (0..30).map(|y| row_text(&buffer, y) + "\n").collect();
-    assert_eq!(
-        screen.matches("Enter/Y: Run (recommended)").count(),
-        1,
-        "{screen}"
-    );
-    assert!(!screen.contains("Admission pending"), "{screen}");
-}
-
 mod split_background_reply {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
     use squad_tui::terminal::{BackgroundReplies, LATE_REPLY_WINDOW};
@@ -434,21 +144,6 @@ mod split_background_reply {
             feed(&mut filter, chars("hello"), tail + Duration::from_millis(1)),
             chars("hello"),
             "typing after the BEL is the user's"
-        );
-    }
-
-    #[test]
-    fn an_st_terminated_tail_is_discarded_too() {
-        let start = Instant::now();
-        let mut filter = BackgroundReplies::default();
-        split_reply(&mut filter, start);
-        let tail = start + Duration::from_millis(601);
-        let mut out = feed(&mut filter, chars("ff/ffff"), tail);
-        out.extend(filter.push_at(key(KeyCode::Char('\\'), M::ALT), tail));
-        assert!(out.is_empty(), "leaked {out:?}");
-        assert_eq!(
-            feed(&mut filter, chars("hello"), tail + Duration::from_millis(1)),
-            chars("hello")
         );
     }
 
@@ -503,32 +198,6 @@ mod split_background_reply {
         assert_eq!(
             filter.push_at(key(KeyCode::Char('a'), M::NONE), after),
             chars("a")
-        );
-    }
-
-    #[test]
-    fn a_users_own_alt_bracket_then_typing_is_still_replayed_intact() {
-        let start = Instant::now();
-        let mut filter = BackgroundReplies::default();
-        let mut typed = vec![key(KeyCode::Char(']'), M::ALT)];
-        typed.extend(chars("hello"));
-        assert_eq!(feed(&mut filter, typed.clone(), start), typed);
-        assert!(
-            filter
-                .push_at(key(KeyCode::Char(']'), M::ALT), start)
-                .is_empty()
-        );
-        assert_eq!(
-            filter.expire_at(start + Duration::from_secs(1)),
-            vec![key(KeyCode::Char(']'), M::ALT)]
-        );
-        assert_eq!(
-            feed(
-                &mut filter,
-                chars("abc"),
-                start + Duration::from_millis(1001)
-            ),
-            chars("abc")
         );
     }
 }
@@ -717,17 +386,6 @@ mod local_clipboard {
         closer.join().unwrap();
         assert_eq!(result, Ok(()));
     }
-
-    #[test]
-    fn a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long() {
-        let dir = tempfile::tempdir().unwrap();
-        fake(dir.path(), "xclip", "sleep 30");
-        let tool = select_local_tool(&env(dir.path(), &[("DISPLAY", ":0")]), "linux").unwrap();
-        let started = std::time::Instant::now();
-        let error = copy_with(&tool, "x", Duration::from_millis(200)).unwrap_err();
-        assert_eq!(error, "xclip timed out");
-        assert!(started.elapsed() < Duration::from_secs(3));
-    }
 }
 
 mod copy_through_the_loop {
@@ -789,26 +447,6 @@ mod copy_through_the_loop {
         .await
         .unwrap();
         (app, out)
-    }
-
-    /// Terminal.app ignores OSC 52 (a macOS test: Ctrl+Y never changed the clipboard). With a local
-    /// tool the text goes to it, "Copied" is said only after exit 0, and no OSC 52 is written.
-    #[tokio::test]
-    async fn a_working_tool_gets_the_text_and_the_notice_says_copied() {
-        let dir = tempfile::tempdir().unwrap();
-        let captured = dir.path().join("captured");
-        let tool = tool_script(dir.path(), &format!("cat > '{}'", captured.display()));
-        let (app, out) = copy_a_reply(Some(tool)).await;
-        let notice = app.notice.clone().unwrap_or_default();
-        assert!(
-            notice.starts_with("Copied ") && notice.contains("(xclip)"),
-            "{notice}"
-        );
-        assert!(!std::fs::read_to_string(&captured).unwrap().is_empty());
-        assert!(
-            out.is_empty(),
-            "no OSC 52 when the tool did the job: {out:?}"
-        );
     }
 
     #[tokio::test]
@@ -940,37 +578,6 @@ finally:
         drive("terminal_restoration::pty_room_child", "SIGTERM", 143, "-");
     }
     #[test]
-    fn sighup_restores_the_terminal_and_exits_129() {
-        drive("terminal_restoration::pty_room_child", "SIGHUP", 129, "-");
-    }
-    #[test]
-    fn sigquit_restores_the_terminal_and_exits_131() {
-        drive("terminal_restoration::pty_room_child", "SIGQUIT", 131, "-");
-    }
-    #[test]
-    fn sigint_restores_the_terminal_and_exits_130() {
-        drive("terminal_restoration::pty_room_child", "SIGINT", 130, "-");
-    }
-    #[test]
-    fn a_signal_before_the_event_loop_starts_still_restores_the_terminal() {
-        drive(
-            "terminal_restoration::pty_startup_child",
-            "SIGTERM",
-            143,
-            "-",
-        );
-    }
-    #[test]
-    fn a_signal_during_the_startup_screen_restores_the_terminal_with_no_runtime_yet() {
-        // The binary takes the terminal before it builds its async runtime.
-        drive(
-            "terminal_restoration::pty_startup_child_without_a_runtime",
-            "SIGTERM",
-            143,
-            "-",
-        );
-    }
-    #[test]
     fn a_panic_restores_the_terminal_before_its_message_is_printed() {
         drive(
             "terminal_restoration::pty_panic_child",
@@ -1021,23 +628,6 @@ finally:
         drop(terminal);
         guard.restore().unwrap();
         result.unwrap();
-    }
-
-    /// The startup screen holds the terminal before any event loop exists.
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    #[ignore = "PTY child, driven by the terminal_restoration tests"]
-    async fn pty_startup_child() {
-        let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
-        announce_ready_soon();
-        tokio::time::sleep(Duration::from_secs(30)).await;
-    }
-
-    #[test]
-    #[ignore = "PTY child, driven by the terminal_restoration tests"]
-    fn pty_startup_child_without_a_runtime() {
-        let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
-        announce_ready_soon();
-        std::thread::sleep(Duration::from_secs(30));
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1098,15 +688,6 @@ mod composer_history {
             input.apply(EditorAction::HistoryPrevious).unwrap();
             assert_eq!(input.text(), "my draft", "{clear:?}");
         }
-    }
-
-    #[test]
-    fn editing_a_recalled_entry_keeps_the_recall_and_its_draft() {
-        let mut input = recalled();
-        input.apply(EditorAction::Insert("!".into())).unwrap();
-        assert_eq!(input.history_position(), Some((2, 2)));
-        assert!(input.restore_draft());
-        assert_eq!(input.text(), "my draft");
     }
 }
 

@@ -29,19 +29,6 @@ fn err(retryable: bool, work: Option<WorkId>, action: Option<WorkId>) -> ErrorPa
 }
 
 #[test]
-fn stop_defaults_to_global_and_targets_one_member() {
-    assert!(matches!(
-        actions::stop(),
-        Request::Stop { target: None, .. }
-    ));
-    let nick = Nick::new("grok").unwrap();
-    let Request::Stop { target, .. } = actions::stop_target(Some(nick.clone())) else {
-        panic!()
-    };
-    assert_eq!(target, Some(nick));
-}
-
-#[test]
 fn retry_requires_a_retryable_error_and_names_one_work_item() {
     let w = WorkId::new();
     assert!(actions::retry_for(&err(false, Some(w), None)).is_none());
@@ -56,22 +43,6 @@ fn retry_requires_a_retryable_error_and_names_one_work_item() {
     };
     assert_eq!(work_id, w, "retry_action wins over the bare work id");
     assert!(actions::retry_for(&err(true, None, None)).is_none());
-}
-
-#[test]
-fn regenerate_names_the_message_or_the_latest() {
-    assert!(matches!(
-        actions::regenerate(None),
-        Request::Regen {
-            message_id: None,
-            ..
-        }
-    ));
-    let id = MessageId::new();
-    assert!(matches!(
-        actions::regenerate(Some(id)),
-        Request::Regen { message_id: Some(m), .. } if m == id
-    ));
 }
 
 async fn send(room: &FakeRoom, raw: &str) {

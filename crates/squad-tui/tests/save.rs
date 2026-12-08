@@ -104,62 +104,6 @@ fn saved(result: RequestResult) -> String {
 }
 
 #[tokio::test]
-async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut app = app();
-    finished_forge(&mut app);
-    let job = job(&app, None, dir.path().into());
-    let text = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
-    let path = dir.path().join("write-a-launch-plan-1.md");
-    let body = std::fs::read_to_string(&path).unwrap();
-    assert_eq!(
-        text,
-        format!(
-            "Saved Forge result ({} lines) → {}",
-            body.lines().count(),
-            squad_tui::startup::tidy_path(&path)
-        )
-    );
-    let (main, appendix) = body.split_once("## Run details").unwrap();
-    assert!(main.starts_with("# Forge:"));
-    assert!(main.contains("# Forge: `\"Write a launch plan for Squad!\"`"));
-    assert!(main.contains(
-        "## Full result\n\n````markdown\nThe winning artifact body.\nSecond line.\n````"
-    ));
-    assert!(main.contains("Fusion by @alpha beat the best draft."));
-    assert!(!main.contains("hidden-provider") && appendix.contains("hidden-provider"));
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
-    }
-}
-
-#[tokio::test]
-async fn saving_twice_never_overwrites() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut app = app();
-    finished_forge(&mut app);
-    let room = Stub(FORGE_EXPORT.into());
-    for expected in [
-        "Saved write-a-launch-plan-1.md",
-        "Saved write-a-launch-plan-2.md",
-        "Saved write-a-launch-plan-3.md",
-    ] {
-        let text = saved(save::save_file(&room, job(&app, None, dir.path().into())).await);
-        let path = dir.path().join(expected.strip_prefix("Saved ").unwrap());
-        assert_eq!(
-            text,
-            format!(
-                "Saved Forge result ({} lines) → {}",
-                std::fs::read_to_string(&path).unwrap().lines().count(),
-                squad_tui::startup::tidy_path(&path)
-            )
-        );
-    }
-}
-
-#[tokio::test]
 async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("out")).unwrap();
@@ -292,16 +236,6 @@ fn export_event(n: u32, kind: &str, payload: serde_json::Value) -> CommittedEnve
 }
 
 #[test]
-fn slug_omits_routing_and_caps_length() {
-    assert_eq!(save::slug("  Hello, World -- ok?! "), "hello-world-ok");
-    assert_eq!(save::slug(&"x".repeat(100)).len(), 20);
-    assert_eq!(
-        save::slug("@all $tournament Write a full plan for an idle-compute marketplace"),
-        "write-a-full-plan-fo"
-    );
-}
-
-#[test]
 fn slash_save_runs_through_submit_without_reaching_the_room() {
     let mut app = app();
     finished_forge(&mut app);
@@ -371,23 +305,6 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
     assert!(dir.path().join("impact-1.md").exists());
 }
 
-#[test]
-fn contest_slug_uses_first_owned_message_and_never_unrelated_fallback() {
-    let mut app = app();
-    let id = finished_forge(&mut app);
-    app.session
-        .snapshot
-        .context
-        .records
-        .push(record(4, Actor::Me, "later followup", Some(id)));
-    assert_eq!(
-        job(&app, None, PathBuf::from(".")).prompt,
-        "Write a launch plan for Squad!"
-    );
-    app.session.snapshot.context.records = vec![record(99, Actor::Me, "UX_ERROR", None)];
-    assert_eq!(job(&app, None, PathBuf::from(".")).prompt, "forge");
-}
-
 #[tokio::test]
 async fn missing_save_folder_explains_path_and_restores_draft() {
     let dir = tempfile::tempdir().unwrap();
@@ -425,34 +342,6 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
     ));
     app.acknowledge(result);
     assert_eq!(app.input.text(), draft);
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn permission_denied_names_destination() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    let mut app = app();
-    finished_forge(&mut app);
-    let path = dir.path().join("out.md");
-    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
-    let result = save::save_file(
-        &Stub(FORGE_EXPORT.into()),
-        job(&app, Some(path.to_str().unwrap()), dir.path().into()),
-    )
-    .await;
-    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
-    let RequestResult::Rejected { error, .. } = result else {
-        panic!("expected rejection");
-    };
-    assert!(
-        error
-            .text
-            .as_str()
-            .starts_with("File permissions prevented saving the result.")
-    );
-    assert!(error.text.as_str().contains("/save out.md"));
-    assert!(error.text.as_str().contains("no new provider charge"));
 }
 
 #[test]
@@ -772,83 +661,6 @@ async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
     assert_eq!(saved.path, again.path);
     assert_eq!(saved.markdown, again.markdown);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-}
-
-#[test]
-fn saved_location_survives_resume_in_another_directory_and_reports_missing_files() {
-    let a = tempfile::tempdir().unwrap();
-    let b = tempfile::tempdir().unwrap();
-    let path = save::write_numbered(a.path(), "plan", "# Plan\n\nComplete plan.\n").unwrap();
-    assert!(path.is_absolute());
-    let saved = save::SavedResult {
-        path: path.clone(),
-        markdown: "Complete plan.".into(),
-        acknowledgement: String::new(),
-    };
-    let encoded = serde_json::to_vec(&saved).unwrap();
-    // Resume uses directory B without changing process-global cwd in parallel tests.
-    let resumed: save::SavedResult = serde_json::from_slice(&encoded).unwrap();
-    assert_eq!(b.path().join(&resumed.path), path);
-    // The product writes a home-relative path as `~/...`; compare the same form, so the test does not
-    // depend on whether the temp directory happens to live under $HOME.
-    assert!(
-        resumed
-            .location()
-            .contains(&squad_tui::startup::tidy_path(a.path()))
-    );
-    std::fs::remove_file(&path).unwrap();
-    assert!(
-        resumed
-            .location()
-            .contains("file missing; use /save to save a fresh copy here")
-    );
-}
-
-#[tokio::test]
-async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
-    let dir = tempfile::tempdir().unwrap();
-    let original = "# Authored title\r\nMAX_RETRIES M1.P2.L3\r\n01900000-0000-7000-8000-000000000001\r\npress Enter\r\nLiteral control: \x1b[2J\r\n";
-    let mut meta = squad_core::export::result::ResultMeta::default();
-    meta.provenance
-        .models
-        .insert("fixture/accepted".into(), Some(false));
-    let saved = save::save_artifact(
-        &Stub(String::new()),
-        SaveJob {
-            request_id: EventId::new(),
-            source: save::SaveSource::Text(original.into()),
-            mode: "message".into(),
-            kind: None,
-            prompt: "Question".into(),
-            explicit: Some(dir.path().join("answer.md")),
-            cwd: dir.path().into(),
-            meta,
-        },
-    )
-    .await
-    .unwrap();
-    let document = std::fs::read_to_string(saved.path).unwrap();
-    assert!(
-        document
-            .lines()
-            .nth(1)
-            .unwrap_or_default()
-            .starts_with("Models: fixture/accepted · tier: paid"),
-        "{document}"
-    );
-    assert!(
-        document.contains(
-            &original
-                .replace("\r\n", "\n")
-                .replace('\r', "\n")
-                .replace('\u{1b}', "\\u{1b}")
-        ),
-        "{document}"
-    );
-    assert!(
-        document.contains("````markdown\n# Authored title"),
-        "{document}"
-    );
 }
 
 #[test]

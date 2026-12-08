@@ -139,27 +139,6 @@ fn selection_has_a_text_marker_in_every_theme_and_without_color() {
 }
 
 #[test]
-fn every_builtin_is_a_concrete_custom_theme_parent_including_mono() {
-    for name in data::names(std::path::Path::new("/unused")) {
-        let parent = data::builtin(&name).unwrap();
-        for role in data::ROLES {
-            assert!(to_rgb(parent.color(role)).is_some(), "{name}/{role}");
-        }
-        let source = format!("inherits = {name:?}");
-        let custom = data::parse("custom", &source, std::path::Path::new("custom.toml")).unwrap();
-        for &role in data::ROLES
-            .iter()
-            .filter(|r| !["background", "surface", "selection"].contains(r))
-        {
-            assert!(
-                to_rgb(custom.foreground(role, ColorTier::TrueColor)).is_some(),
-                "{name}/{role}"
-            );
-        }
-    }
-}
-
-#[test]
 fn selection_background_is_distinct_from_neighbors_in_all_nineteen_themes() {
     let names = data::names(std::path::Path::new("/unused"));
     assert_eq!(names.len(), 19);

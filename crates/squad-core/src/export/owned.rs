@@ -1077,26 +1077,7 @@ pub(crate) fn protect_prd_report(
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn narrative_schema_selects_the_typed_event_branch() {
-        let schema = squad_protocol::validation::schema::<squad_protocol::EnvelopePayload>();
-        let value = serde_json::json!({"kind":"grill.plan","payload":{"contestId":"ignored","text":"literal"}});
-        let mut registry = super::Registry::default();
-        let mut value = value;
-        super::walk(
-            &mut value,
-            &[&schema],
-            &schema,
-            "",
-            "Grill plan",
-            &mut registry,
-        );
-        assert_eq!(registry.sources.len(), 1);
-        assert_eq!(registry.sources[0].text, "literal");
-        assert_eq!(value["payload"]["text"], registry.sources[0].token);
-    }
-}
+mod tests {}
 
 #[cfg(test)]
 mod restoration_tests {

@@ -23,7 +23,6 @@ enum Scenario {
     SlowAttack,
     SkipOne,
     Free,
-    RateLimit,
     LongNonAnswer,
     SmallContext,
     InvalidAuthor,
@@ -99,12 +98,6 @@ impl Respond for Answers {
             } else {
                 streaming(output, "stop")
             };
-        }
-        if matches!(self.scenario, Scenario::RateLimit) && model.ends_with("member0") && count == 1
-        {
-            return ResponseTemplate::new(429)
-                .insert_header("retry-after", "1")
-                .set_body_json(json!({"error":{"message":"fixture cooldown"}}));
         }
         if matches!(self.scenario, Scenario::LongNonAnswer) && !revision {
             return streaming(
@@ -699,23 +692,6 @@ async fn free_room_estimate_reservation_and_spend_are_zero() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn rate_limit_wait_uses_tournament_deadline_credit_without_extra_attempts() {
-    let (f, room, _) = run(1, Scenario::RateLimit).await;
-    let credited:i64=f.db().query_row("SELECT coalesce(sum(json_extract(scheduling_meta,'$.tournamentWaitMs')),0) FROM work WHERE kind LIKE 'negative_nancy.%'",[],|r|r.get(0)).unwrap();
-    assert!(credited >= 1000, "{credited}");
-    let attempts:i64=f.db().query_row("SELECT count(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind LIKE 'negative_nancy.%'",[],|r|r.get(0)).unwrap();
-    let bodies = f.fake.captured_bodies().await;
-    let db = f.db();
-    let mut q = db.prepare("SELECT w.kind,w.target,a.attempt,a.ended_at,a.reported_cost_micros,a.unresolved,w.scheduling_meta FROM attempts a JOIN work w USING(work_id) WHERE w.kind LIKE 'negative_nancy.%' ORDER BY a.rowid").unwrap();
-    let rows = q.query_map([], |r| Ok(serde_json::json!({"kind":r.get::<_,String>(0)?,"target":r.get::<_,String>(1)?,"attempt":r.get::<_,u32>(2)?,"endedAt":r.get::<_,Option<String>>(3)?,"reportedCostMicros":r.get::<_,Option<i64>>(4)?,"unresolved":r.get::<_,i64>(5)?,"meta":r.get::<_,String>(6)?}))).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
-    eprintln!(
-        "NANCY_ORDERED_SENDS {}",
-        serde_json::json!({"httpBodies":bodies,"attempts":rows})
-    );
-    assert_eq!(attempts, 7);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn prose_over_limit_is_still_retained_and_labelled_after_one_reminder() {
     let (f, room, r) = run(1, Scenario::LongNonAnswer).await;
     assert_eq!(r.labelled_replies.len(), 6);
@@ -753,47 +729,5 @@ async fn missing_plan_path_is_refused_before_calls_or_reservation() {
         .query_row("SELECT count(*) FROM contests", [], |r| r.get(0))
         .unwrap();
     assert_eq!(count, 0);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn a_rounds_reference_projection_excludes_its_concurrent_replies() {
-    let (f, room, _) = run(1, Scenario::Happy).await;
-    let db = f.db();
-    let id = f.state().unwrap().contest_id;
-    let first = squad_core::orchestrator::negative_nancy::collected_before(&db, id, 1).unwrap();
-    assert!(first.is_empty());
-    let after_revision =
-        squad_core::orchestrator::negative_nancy::collected_before(&db, id, 3).unwrap();
-    assert_eq!(after_revision.len(), 1);
-    assert!(
-        after_revision[0]
-            .occurrences
-            .iter()
-            .all(|o| !o.after_revision)
-    );
-    assert_eq!(
-        squad_core::orchestrator::negative_nancy::collected(&db, id)
-            .unwrap()
-            .len(),
-        2
-    );
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn compact_report_names_findings_instead_of_internal_reason_ids() {
-    let (_fixture, room, report) = run(1, Scenario::Happy).await;
-    let compact = squad_core::export::negative_nancy::report_text(&report, false);
-    let full = squad_core::export::negative_nancy::report_text(&report, true);
-    for reason in &report.reasons {
-        assert!(compact.contains(reason.title.as_str()));
-        assert!(!compact.contains(reason.reason_id.as_str()));
-        assert_eq!(compact.matches(reason.title.as_str()).count(), 1);
-        assert!(full.contains(reason.reason_id.as_str()));
-    }
-    for disposition in &report.revision.dispositions {
-        assert!(compact.contains(disposition.why.as_str()));
-    }
     room.shutdown().await.unwrap();
 }

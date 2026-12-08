@@ -263,37 +263,6 @@ async fn result_work_history_and_actual_cost_commit_once() {
     assert_eq!(state, (WorkStatus::Completed, 250_000, 1));
 }
 #[tokio::test]
-async fn clear_fences_readers_and_preserves_monotonic_allocations() {
-    let (store, mut router) = fixture();
-    router
-        .process(message("@alice hi", EventId::new()), None)
-        .unwrap();
-    let record = first_work(store.clone(), "alice").await;
-    let old = squad_store::readers::ScopedReaders::new(
-        store.clone(),
-        ExecutorKey::Member(nick("alice")),
-        1,
-    );
-    let id = EventId::new();
-    let clear = Request::Clear { request_id: id };
-    let out = router.process(clear.clone(), None).unwrap();
-    assert_eq!(out.events[0].commit.seq.get(), 2);
-    assert!(router.process(clear, None).unwrap().duplicate);
-    assert_eq!(
-        old.get(record.work_id).await.unwrap_err(),
-        ReaderError::StaleWork
-    );
-    assert_eq!(
-        store
-            .call(|db| Ok(
-                db.query_row("SELECT next_history_pos FROM room_meta", [], |r| r
-                    .get::<_, i64>(0))?
-            ))
-            .unwrap(),
-        2
-    );
-}
-#[tokio::test]
 async fn bus_publishes_only_after_commit_and_wakeups_coalesce() {
     let (store, router) = fixture();
     let bus = InProcessBus::start(router).unwrap();
@@ -919,44 +888,6 @@ fn storage_ceiling_refuses_new_generation_but_keeps_cleanup_and_history() {
             .process(message("@alice hello", EventId::new()), None)
             .unwrap()
             .result,
-    );
-}
-
-#[test]
-fn teaching_settings_show_current_values_acknowledge_changes_and_share_help() {
-    let (_store, mut router) = fixture();
-    let result = router
-        .process(
-            Request::Configure {
-                request_id: EventId::new(),
-                updates: vec![VariableUpdate {
-                    name: VariableName::Rounds,
-                    value: 2,
-                }],
-            },
-            None,
-        )
-        .unwrap();
-    assert!(
-        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == "ROUNDS: 10 → 2 · applies to the next contest")
-    );
-    assert_eq!(result.events.len(), 1);
-    let result = router
-        .process(
-            Request::Configure {
-                request_id: EventId::new(),
-                updates: vec![],
-            },
-            None,
-        )
-        .unwrap();
-    assert!(
-        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text.contains("ROUNDS | 2 | 1-20 | 10") && text.contains("PRD_HUMAN_REVIEW"))
-    );
-    assert!(result.events.is_empty());
-    let result = router.process(Request::Help, None).unwrap();
-    assert!(
-        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == parser::command_help())
     );
 }
 

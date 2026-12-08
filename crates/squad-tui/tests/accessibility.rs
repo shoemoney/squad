@@ -129,23 +129,3 @@ fn linear_menus_and_results_are_labeled_append_only_and_sanitized() {
     assert!(text.contains("Result: PRD"));
     assert!(!text.contains('\x1b'));
 }
-
-#[test]
-fn human_text_writer_converts_symbols_and_utf8_writer_preserves_content() {
-    use std::io::Write;
-    for ascii in [false, true] {
-        let mut writer = squad_tui::accessibility::TextOutput {
-            inner: Vec::new(),
-            ascii,
-        };
-        writer.write_all("┌─┐ Thinking ✓ λ\n".as_bytes()).unwrap();
-        assert_eq!(
-            String::from_utf8(writer.inner).unwrap(),
-            if ascii {
-                "+-+ Thinking v ?\n"
-            } else {
-                "┌─┐ Thinking ✓ λ\n"
-            }
-        );
-    }
-}

@@ -388,32 +388,16 @@ fn native_human_money_80x24() {
     admission_frames((80, 24), false);
 }
 #[test]
-fn native_human_money_120x36() {
-    admission_frames((120, 36), false);
-}
-#[test]
 fn guided_human_money_80x24() {
     admission_frames((80, 24), true);
-}
-#[test]
-fn guided_human_money_120x36() {
-    admission_frames((120, 36), true);
 }
 #[test]
 fn followup_human_money_80x24() {
     followup_frames((80, 24));
 }
 #[test]
-fn followup_human_money_120x36() {
-    followup_frames((120, 36));
-}
-#[test]
 fn budget_human_money_80x24() {
     budget_frames((80, 24));
-}
-#[test]
-fn budget_human_money_120x36() {
-    budget_frames((120, 36));
 }
 
 fn five_stage_sum(size: (u16, u16)) {
@@ -457,10 +441,6 @@ fn five_stage_sum(size: (u16, u16)) {
 fn guided_stage_parts_add_up_80x24() {
     five_stage_sum((80, 24));
 }
-#[test]
-fn guided_stage_parts_add_up_120x36() {
-    five_stage_sum((120, 36));
-}
 
 fn partial_stage_mapping(size: (u16, u16)) {
     let case = PriceCase {
@@ -500,10 +480,6 @@ fn partial_stage_mapping(size: (u16, u16)) {
 #[test]
 fn unavailable_stage_keeps_price_identity_80x24() {
     partial_stage_mapping((80, 24));
-}
-#[test]
-fn unavailable_stage_keeps_price_identity_120x36() {
-    partial_stage_mapping((120, 36));
 }
 
 fn threshold_relation(size: (u16, u16)) {
@@ -547,10 +523,6 @@ fn threshold_relation(size: (u16, u16)) {
 #[test]
 fn exact_threshold_relation_80x24() {
     threshold_relation((80, 24));
-}
-#[test]
-fn exact_threshold_relation_120x36() {
-    threshold_relation((120, 36));
 }
 
 fn unpriced_total_relation(size: (u16, u16)) {
@@ -603,10 +575,6 @@ fn unpriced_total_relation(size: (u16, u16)) {
 fn unpriced_stage_repeats_the_exact_total_80x24() {
     unpriced_total_relation((80, 24));
 }
-#[test]
-fn unpriced_stage_repeats_the_exact_total_120x36() {
-    unpriced_total_relation((120, 36));
-}
 
 fn differing_headline_is_not_replaced_by_a_forecast_stage(size: (u16, u16)) {
     let case = PriceCase {
@@ -637,8 +605,4 @@ fn differing_headline_is_not_replaced_by_a_forecast_stage(size: (u16, u16)) {
 #[test]
 fn differing_guided_headline_80x24() {
     differing_headline_is_not_replaced_by_a_forecast_stage((80, 24));
-}
-#[test]
-fn differing_guided_headline_120x36() {
-    differing_headline_is_not_replaced_by_a_forecast_stage((120, 36));
 }

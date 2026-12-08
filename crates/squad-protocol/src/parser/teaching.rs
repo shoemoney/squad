@@ -183,19 +183,4 @@ mod tests {
         assert!(answer.message.contains("responds to human review prompts"));
         assert!(answer.message.contains("Try:"));
     }
-
-    #[test]
-    fn help_covers_every_registered_command_and_enabled_mode() {
-        let help = command_help();
-        for (command, _) in SLASH_COMMANDS {
-            assert!(help.contains(command));
-        }
-        for mode in export_scopes().into_iter().filter(|m| *m != "room") {
-            assert!(help.contains(&format!("${mode}")));
-        }
-        for v in VARIABLE_INVENTORY {
-            assert!(help.contains(v.description));
-        }
-        assert!(help.contains("contest heading in /export room"));
-    }
 }

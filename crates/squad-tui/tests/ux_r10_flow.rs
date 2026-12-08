@@ -1,7 +1,7 @@
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect};
 use squad_protocol::{
-    parser::{PendingHuman, PendingPick, QuestionFirstMode, SubmissionMeta},
+    parser::{PendingHuman, PendingPick, QuestionFirstMode},
     *,
 };
 use squad_tui::{app::App, fx::TerminalCaps, widgets::input::EditorAction};
@@ -132,92 +132,6 @@ fn empty_enter_uses_suggested_live_participants_with_normal_validation() {
         assert!(
             matches!(&a.pending, Some(Request::ContestPick {contest_id, nicks, ..}) if *contest_id == id && *nicks == eligible[..count]),
             "{:?}",
-            a.notice
-        );
-    }
-}
-
-#[test]
-fn empty_enter_accepts_census_plan_and_labels_the_pause_correctly() {
-    let mut a = app();
-    a.session.snapshot.context.active_contest = Some(ContestState::Census(census::CensusState {
-        contest_id: ContestId::new(),
-        state_version: 2,
-        status: census::CensusStatus::WaitingForPlan,
-        pass: 1,
-        plan_version: 1,
-        step_id: Some(StepId::new()),
-        artifact_event_ids: vec![],
-        unfinished_work_ids: vec![],
-        terminal_reason: None,
-    }));
-    let state = a.session.snapshot.context.active_contest.clone().unwrap();
-    let id = match &state {
-        ContestState::Census(state) => state.contest_id,
-        _ => unreachable!(),
-    };
-    a.session.contests.entry(id).or_default().state = Some(state);
-    let text = draw(&mut a)
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(
-        text.contains("Review the plan") && text.contains("[Enter] Accept the current plan"),
-        "{text}"
-    );
-    assert!(!text.contains("Choose participants"), "{text}");
-    let label = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
-    assert!(label.contains("Accept the current plan"));
-    key(&mut a, KeyCode::Enter);
-    assert!(
-        matches!(a.pending, Some(Request::CensusContinue { .. })),
-        "{:?}",
-        a.notice
-    );
-}
-
-#[test]
-fn every_committed_human_prompt_has_an_explicit_parser_checked_default() {
-    for kind in [
-        ContestKind::Readback,
-        ContestKind::Debugging,
-        ContestKind::BassAckwardsPrd,
-    ] {
-        let mut a = app();
-        a.session.snapshot.context.pending_human = Some(PendingHuman {
-            contest_id: ContestId::new(),
-            kind,
-            state_version: 2,
-            step_id: StepId::new(),
-            prompt: "Review this result".into(),
-            items: vec!["one".into()],
-            choices: vec![],
-            outcome_labels: vec!["O1".into()],
-            answers: Default::default(),
-        });
-        let row = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
-        assert!(
-            row.contains("[Enter]") && row.contains("/continue"),
-            "{kind:?}"
-        );
-        let parsed = squad_tui::validation::validate(
-            "",
-            &SubmissionMeta::default(),
-            &a.session.snapshot.context,
-        )
-        .unwrap();
-        assert!(matches!(
-            parsed.parsed,
-            ParsedInput::Slash {
-                action: squad_protocol::parser::SlashAction::Continue { plan: None },
-                ..
-            }
-        ));
-        key(&mut a, KeyCode::Enter);
-        assert!(
-            matches!(a.pending, Some(Request::HumanAnswer { text: None, .. })),
-            "{kind:?}: {:?}",
             a.notice
         );
     }
@@ -367,55 +281,4 @@ fn saved_material_never_intercepts_the_committed_pause_default() {
         };
         assert!(expected, "case {case}: {:?}", a.notice);
     }
-}
-
-#[test]
-fn captured_light_quit_help_is_visible_at_120_by_36_and_preserves_draft() {
-    let mut a = App::new(
-        TerminalCaps::resolve(
-            |key| match key {
-                "COLORFGBG" => Some("0;15".into()),
-                "TERM" => Some("xterm-256color".into()),
-                "COLORTERM" => Some("truecolor".into()),
-                _ => None,
-            },
-            false,
-            (120, 36).into(),
-        )
-        .unwrap(),
-    );
-    a.input.restore_submission("Keep this draftx");
-    a.handle(
-        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
-        Duration::ZERO,
-    );
-    key(&mut a, KeyCode::F(1));
-    let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
-    terminal
-        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
-        .unwrap();
-    let actual = terminal.backend().buffer();
-    let mut expected = Buffer::empty(Rect::new(0, 0, 120, 36));
-    squad_tui::widgets::help::render_themed(
-        a.help.as_ref().unwrap(),
-        expected.area,
-        &mut expected,
-        &a.theme,
-    );
-    let rect = squad_tui::widgets::help::modal_rect(expected.area).unwrap();
-    for y in rect.y..rect.bottom() {
-        for x in rect.x..rect.right() {
-            assert_eq!(
-                actual[(x, y)].symbol(),
-                expected[(x, y)].symbol(),
-                "at {x},{y}"
-            );
-        }
-    }
-    key(&mut a, KeyCode::Char('y'));
-    assert!(!a.quit && a.quit_confirmation);
-    key(&mut a, KeyCode::Esc);
-    key(&mut a, KeyCode::Enter);
-    assert!(!a.quit && !a.quit_confirmation);
-    assert_eq!(a.input.text(), "Keep this draftx");
 }

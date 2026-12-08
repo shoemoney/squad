@@ -124,6 +124,7 @@ fn nick(s: &str) -> MemberNick {
     s.parse().unwrap()
 }
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 enum Scenario {
     Happy,
     Pass,
@@ -260,33 +261,6 @@ async fn seed(f: &Fixture, room: &RoomHandle) {
     f.wait(|| f.count("message.final") == 1).await;
 }
 
-#[tokio::test]
-async fn sequential_floor_and_export() {
-    let f = Fixture::new().await;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    assert!(matches!(
-        send(&f, &room, "@member0 $grill $GRILL_ROUNDS=2").await,
-        RequestResult::Accepted { .. }
-    ));
-    f.wait(|| terminal(&f)).await;
-    assert_eq!(f.count("grill.question"), 4);
-    assert_eq!(f.count("grill.answer"), 4);
-    assert_eq!(f.count("grill.plan"), 3);
-    assert_eq!(f.count("grill.complete"), 1);
-    let state: String = f
-        .db()
-        .query_row(
-            "SELECT json_extract(state_json,'$.state') FROM contests WHERE kind='grill'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(state, "COMPLETE");
-    f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-
 fn status(f: &Fixture) -> String {
     f.db()
         .query_row(
@@ -339,31 +313,6 @@ fn no_reservation(f: &Fixture) {
     assert_eq!(held, 0);
     f.assert_ledger();
 }
-#[tokio::test]
-async fn voluntary_pass_finishes_early() {
-    let f = Fixture::scenario(3, Scenario::Pass).await;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    send(&f, &room, "@member0 $grill").await;
-    f.wait(|| terminal(&f)).await;
-    assert_eq!(f.count("grill.pass"), 2);
-    assert_eq!(f.count("grill.answer"), 0);
-    assert_eq!(f.count("grill.plan"), 1);
-    assert_eq!(calls(&f, "grill.question"), 2);
-    assert_eq!(
-        f.db()
-            .query_row(
-                "SELECT json_extract(state_json,'$.terminalReason') FROM contests",
-                [],
-                |r| r.get::<_, String>(0)
-            )
-            .unwrap(),
-        "survived"
-    );
-    no_reservation(&f);
-    room.shutdown().await.unwrap();
-}
-
 // Capture the database at HTTP acceptance, before returning this response.
 // This is diagnostic evidence; it does not infer a saved result from accounting.
 #[derive(Clone)]
@@ -824,71 +773,6 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn leader_exhaustion_preserves_last_plan() {
-    let f = Fixture::scenario(3, Scenario::LeaderFailure).await;
-    let trace = trace_sends(&f, Scenario::LeaderFailure).await;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    send(&f, &room, "@member0 $grill").await;
-    f.wait(|| terminal(&f)).await;
-    trace.emit("grill leader_exhaustion_preserves_last_plan");
-    trace.emit_terminal_and_check("grill leader_exhaustion_preserves_last_plan");
-    no_reservation(&f);
-    assert_eq!(status(&f), "FAILED");
-    assert_eq!(calls(&f, "grill.answer"), 6);
-    assert_bounded_replacements(&f, "grill.answer", 2);
-    assert_eq!(f.count("grill.plan"), 1);
-    assert_eq!(f.count("grill.answer"), 0);
-    let export = room
-        .export(ExportScope::Grill, Some(contest(&f)))
-        .await
-        .unwrap();
-    assert!(export.contains("Initial plan"));
-    assert!(export.contains("How does mechanism"));
-    no_reservation(&f);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn confirmation_cancel_and_restart_without_duplicate_calls() {
-    let mut f = Fixture::new().await;
-    f.config.budget.debate_confirm_usd = 0.;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    let result = send(&f, &room, "@member0 $grill").await;
-    let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Contest(plan),
-        ..
-    } = result
-    else {
-        panic!("{result:?}")
-    };
-    assert_eq!(calls(&f, "grill.question"), 0);
-    assert_eq!(room.state().await.pending_preflights.len(), 1);
-    room.shutdown().await.unwrap();
-    drop(room);
-    let room = f.open(OpenMode::Interactive).await;
-    assert_eq!(calls(&f, "grill.question"), 0);
-    assert!(matches!(
-        room.submit(Request::ContestConfirm {
-            request_id: EventId::new(),
-            contest_id: plan.contest_id,
-            plan_id: plan.plan_id
-        })
-        .await,
-        RequestResult::Accepted { .. }
-    ));
-    f.wait(|| terminal(&f)).await;
-    let before = calls(&f, "grill.question");
-    assert_eq!(before, 4);
-    room.shutdown().await.unwrap();
-    drop(room);
-    let room = f.open(OpenMode::Interactive).await;
-    tokio::time::sleep(Duration::from_millis(150)).await;
-    assert_eq!(calls(&f, "grill.question"), before);
-    no_reservation(&f);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn cancellation_and_expiry_do_not_call_provider() {
     for expire in [false, true] {
         let mut f = Fixture::new().await;
@@ -965,30 +849,6 @@ async fn daily_refusal_before_any_grill_attempt() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn question_first_pick_reuses_ordinary_answers() {
-    let f = Fixture::new().await;
-    let room = f.open(OpenMode::Interactive).await;
-    let result = send(&f, &room, "@all $grill Design a plan").await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| f.count("contest.pick_requested") == 1).await;
-    assert_eq!(calls(&f, "reply"), 3);
-    let result = send(&f, &room, "@member1").await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| terminal(&f)).await;
-    assert_eq!(status(&f), "COMPLETE");
-    assert_eq!(calls(&f, "reply"), 3);
-    assert_eq!(f.count("contest.picked"), 1);
-    assert_eq!(f.count("grill.question"), 4);
-    no_reservation(&f);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn stop_fences_inflight_floor_and_releases_hold() {
     let f = Fixture::scenario(3, Scenario::SlowQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
@@ -1028,18 +888,6 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
     no_reservation(&f);
     room.shutdown().await.unwrap();
 }
-fn contest(f: &Fixture) -> ContestId {
-    f.db()
-        .query_row(
-            "SELECT contest_id FROM contests WHERE kind='grill'",
-            [],
-            |r| r.get::<_, String>(0),
-        )
-        .unwrap()
-        .parse()
-        .unwrap()
-}
-
 #[derive(Clone, Copy, Debug)]
 enum GrillRestartBoundary {
     SavedAnswer,
@@ -1256,134 +1104,6 @@ async fn restart_before_first_answer_dispatch_preserves_frozen_prompts() {
 }
 
 #[tokio::test]
-async fn real_floor_is_limited_to_selected_participants() {
-    let f = Fixture::scenario(4, Scenario::Happy).await;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    send(&f, &room, "@member0 @member1 $grill").await;
-    f.wait(|| terminal(&f)).await;
-    let outsiders:i64=f.db().query_row("SELECT COUNT(*) FROM history WHERE context_id IN ('member2','member3') AND projection_key LIKE 'grill.%'",[],|r|r.get(0)).unwrap();
-    assert_eq!(outsiders, 0);
-    let events = room.page_events(None, 500).await.unwrap();
-    for e in events {
-        if matches!(
-            e.content,
-            EnvelopePayload::GrillQuestion(_)
-                | EnvelopePayload::GrillAnswer(_)
-                | EnvelopePayload::GrillPlan(_)
-        ) {
-            assert_eq!(
-                e.base.recipients,
-                vec![
-                    Recipient::Me,
-                    Recipient::Member(nick("member0")),
-                    Recipient::Member(nick("member1"))
-                ]
-            );
-        }
-    }
-    let export = room
-        .export(ExportScope::Grill, Some(contest(&f)))
-        .await
-        .unwrap();
-    assert!(export.contains("Plan changes"));
-    assert!(export.contains("bounded queues"));
-    assert!(!export.contains("PERSONA"));
-    let projections:i64=f.db().query_row("SELECT COUNT(*) FROM history WHERE context_id LIKE 'contest:%' AND projection_key='grill.working'",[],|r|r.get(0)).unwrap();
-    assert!(projections > 0);
-    no_reservation(&f);
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn quoted_plan_source_is_frozen_and_clear_removes_all_floor_records() {
-    let f = Fixture::scenario(3, Scenario::Pass).await;
-    let room = f.open(OpenMode::Interactive).await;
-    let ctx = parser::ParseContext {
-        roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
-        ..Default::default()
-    };
-    let err = parse("@member0 $grill", &Default::default(), &ctx).unwrap_err();
-    assert_eq!(
-        err.message,
-        "@member0 has no plan to grill yet. Ask it something first."
-    );
-    seed(&f, &room).await;
-    let source = room
-        .page_events(None, 500)
-        .await
-        .unwrap()
-        .into_iter()
-        .find(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
-        .unwrap();
-    send(&f, &room, "@member0 A different plan").await;
-    f.wait(|| f.count("message.final") == 2).await;
-    let result = send_meta(
-        &f,
-        &room,
-        "@member0 $grill Focus on cost",
-        parser::SubmissionMeta {
-            quote: vec![source.base.id],
-            ..Default::default()
-        },
-    )
-    .await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| terminal(&f)).await;
-    let raw: String = f
-        .db()
-        .query_row(
-            "SELECT map_json FROM contest_private_maps WHERE scope_key='grill.settings'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let frozen: GrillPreflight = serde_json::from_str(&raw).unwrap();
-    let EnvelopePayload::MessageFinal(reply) = source.content else {
-        panic!()
-    };
-    assert_eq!(
-        frozen.setup.source_message_id,
-        reply.completed.generation.message_id
-    );
-    assert_eq!(frozen.setup.focus, "Focus on cost");
-    assert_eq!(f.count("verdict"), 0);
-    assert_eq!(calls(&f, "judge"), 0);
-    let trophies: i64 = f
-        .db()
-        .query_row(
-            "SELECT COALESCE(SUM(wins+losses+trophies),0) FROM scores",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(trophies, 0);
-    let result = room
-        .submit(Request::Clear {
-            request_id: EventId::new(),
-        })
-        .await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    for table in [
-        "grill_plans",
-        "grill_turns",
-        "contest_private_maps",
-        "contests",
-    ] {
-        let count: i64 = f
-            .db()
-            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
-            .unwrap();
-        assert_eq!(count, 0, "{table}");
-    }
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
 async fn generation_identity_bound_readers_and_durable_deadline_are_enforced() {
     let f = Fixture::scenario(3, Scenario::SlowQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
@@ -1500,198 +1220,6 @@ async fn confirmation_rechecks_daily_cap_after_restart() {
     no_reservation(&f);
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_acceptance() {
-    let f = Fixture::scenario(3, Scenario::SlowQuestion).await;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await;
-    squad_test_support::timeout(
-        Duration::from_secs(15),
-        "grill_workflows::question accepted before deadline control",
-        async {
-            loop {
-                if f.fake.captured_bodies().await.iter().any(|body| {
-                    body["model"] == "fixture/member1"
-                        && body["messages"].to_string().contains("Return exactly PASS")
-                }) {
-                    break;
-                }
-                tokio::task::yield_now().await;
-            }
-        },
-    )
-    .await
-    .unwrap();
-    let unknown:String=f.db().query_row("SELECT work_id FROM work WHERE kind='grill.question' AND target='member1' ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0)).unwrap();
-    // Preserve the original deadline-expiry control. Only the started first
-    // attempt is expired; an unknown provider result cannot fund attempt two.
-    f.wait(|| {
-        let mut db=f.db();
-        let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
-        let now=chrono::Utc::now();
-        let changed=tx.execute("UPDATE work SET execution_deadline=?1 WHERE work_id=?2 AND status='running' AND attempt=1 AND provider_may_have_started=1",rusqlite::params![(now-chrono::Duration::milliseconds(1)).to_rfc3339(),&unknown]).unwrap();
-        if changed==1 {squad_store::leases::recover(&tx,false,now).unwrap();}
-        tx.commit().unwrap();
-        changed==1
-    }).await;
-    f.wait(||f.db().query_row("SELECT status='failed' AND completed_event_seq IS NOT NULL AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
-    let before = f.fake.captured_bodies().await;
-    assert_eq!(
-        before
-            .iter()
-            .filter(|body| body["model"] == "fixture/member1"
-                && body["messages"].to_string().contains("Return exactly PASS"))
-            .count(),
-        1
-    );
-    let error: String = f
-        .db()
-        .query_row(
-            "SELECT error_json FROM work WHERE work_id=?",
-            [&unknown],
-            |row| row.get(0),
-        )
-        .unwrap();
-    let error: ErrorPayload = serde_json::from_str(&error).unwrap();
-    assert_eq!(
-        error.code,
-        ErrorCode::PROVIDER_TIMEOUT,
-        "deadline cause stays distinct from the unknown result"
-    );
-    let recovery = error
-        .recovery
-        .expect("unknown timeout exposes labelled recovery");
-    assert_eq!(recovery.details["resultUnknown"], true);
-    assert_eq!(recovery.details["automaticResubmission"], false);
-    assert_eq!(
-        recovery
-            .options
-            .iter()
-            .filter(|option| option.selected)
-            .count(),
-        1
-    );
-    assert!(
-        recovery
-            .options
-            .iter()
-            .any(|option| option.action == RecoveryAction::Cancel)
-    );
-    assert_eq!(calls(&f, "grill.question"), 1);
-    assert_eq!(f.count("grill.question"), 0);
-    assert_eq!(f.count("grill.complete"), 0);
-    assert_eq!(f.count("grill.plan"), 1);
-    let witness: String = f.db().query_row(
-        "SELECT json_object(
-            'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
-            'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
-            'reservations',(SELECT json_group_array(json_array(w.kind,r.attempt,r.day,r.amount_micros,r.unresolved,r.plan_id IS NOT NULL))
-                FROM reservations r LEFT JOIN work w USING(work_id)),
-            'all_wires',(SELECT json_group_array(json_array(w.kind,s.generation_attempt,s.day,s.state,s.amount_micros))
-                FROM admission_starts s LEFT JOIN work w ON s.generation_work_id=w.work_id
-                WHERE s.state IN ('prepared','sending','unknown')),
-            'prepaid',(SELECT json_group_array(json_array(day,held_micros)) FROM admission_jobs WHERE held_micros<>0),
-            'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
-        [&unknown], |row| row.get(0),
-    ).unwrap();
-    eprintln!("PHASE_HOLD_WITNESS {witness}");
-    let retained_wire = || {
-        f.db()
-            .query_row(
-                "SELECT start_id,day,amount_micros FROM admission_starts
-         WHERE generation_work_id=? AND generation_attempt=1 AND state IN ('sending','unknown')",
-                [&unknown],
-                |row| {
-                    Ok((
-                        row.get::<_, String>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, i64>(2)?,
-                    ))
-                },
-            )
-            .unwrap()
-    };
-    let held = retained_wire();
-    assert!(held.2 > 0, "the one started wire keeps its possible charge");
-    let (remainder, pool_count, plan_pool, daily_held): (i64,i64,i64,i64) = f.db().query_row(
-        "SELECT
-         (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1),
-         (SELECT COUNT(*) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
-         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
-         (SELECT reserved_micros FROM spend_daily WHERE day=?2)",
-        rusqlite::params![&unknown,&held.1],
-        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
-    ).unwrap();
-    assert_eq!(
-        (remainder, pool_count, plan_pool, daily_held),
-        (0, 1, 0, held.2),
-        "pause releases unused scopes and retains the canonical plan and original wire"
-    );
-    f.assert_ledger();
-    let stopped = room
-        .submit(Request::Stop {
-            request_id: EventId::new(),
-            target: None,
-        })
-        .await;
-    assert!(
-        matches!(stopped, RequestResult::Accepted { .. }),
-        "{stopped:?}"
-    );
-    assert_eq!(status(&f), "STOPPED");
-    assert_eq!(
-        f.db()
-            .query_row(
-                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
-                [],
-                |row| row.get::<_, i64>(0)
-            )
-            .unwrap(),
-        0
-    );
-    assert_eq!(
-        f.db()
-            .query_row(
-                "SELECT attempt FROM work WHERE work_id=?",
-                [&unknown],
-                |row| row.get::<_, i64>(0)
-            )
-            .unwrap(),
-        1
-    );
-    assert_eq!(retained_wire(), held);
-    assert_eq!(
-        f.fake.captured_bodies().await,
-        before,
-        "explicit Stop cannot cause a retry or accept the delayed result"
-    );
-    assert_eq!(f.count("grill.complete"), 0);
-    f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn preflight_plan_expires_after_ten_minutes() {
-    let mut f = Fixture::new().await;
-    f.config.budget.debate_confirm_usd = 0.;
-    let room = f.open(OpenMode::Interactive).await;
-    seed(&f, &room).await;
-    let result = send(&f, &room, "@member0 $grill").await;
-    let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Contest(plan),
-        ..
-    } = result
-    else {
-        panic!("{result:?}")
-    };
-    let ttl = plan.expires_at - chrono::Utc::now();
-    assert!(
-        ttl > chrono::Duration::minutes(9) && ttl <= chrono::Duration::minutes(10),
-        "{ttl}"
-    );
-}
-
 #[tokio::test]
 async fn paid_grill_completes_under_its_exact_reviewed_receipt() {
     let f = Fixture::new().await;

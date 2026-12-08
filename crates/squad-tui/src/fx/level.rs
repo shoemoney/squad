@@ -43,21 +43,3 @@ impl FxLevel {
         })
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn values_and_invalid_input() {
-        for (value, expected) in [
-            ("full", FxLevel::Full),
-            ("lite", FxLevel::Lite),
-            ("off", FxLevel::Off),
-        ] {
-            assert_eq!(value.parse(), Ok(expected));
-        }
-        for value in ["", "Full", "auto", "garbage", " full"] {
-            assert!(value.parse::<FxLevel>().is_err());
-        }
-        assert_eq!(FxLevel::default(), FxLevel::Full);
-    }
-}

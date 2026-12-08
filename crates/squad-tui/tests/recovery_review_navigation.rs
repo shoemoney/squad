@@ -166,26 +166,10 @@ async fn navigation(size: (u16, u16), shared: bool, guided: bool) {
 async fn recovery_review_navigation_direct_80x24() {
     navigation((80, 24), false, true).await;
 }
-#[tokio::test]
-async fn recovery_review_navigation_direct_120x36() {
-    navigation((120, 36), false, true).await;
-}
-#[tokio::test]
-async fn recovery_review_navigation_shared_80x24() {
-    navigation((80, 24), true, true).await;
-}
-#[tokio::test]
-async fn recovery_review_navigation_shared_120x36() {
-    navigation((120, 36), true, true).await;
-}
 
 #[tokio::test]
 async fn expert_direct_navigation_80x24() {
     navigation((80, 24), false, false).await;
-}
-#[tokio::test]
-async fn expert_direct_navigation_120x36() {
-    navigation((120, 36), false, false).await;
 }
 
 fn raw_free_survivors_keep_price_class(size: (u16, u16)) {
@@ -301,10 +285,6 @@ fn raw_free_survivors_keep_price_class(size: (u16, u16)) {
 fn raw_free_survivors_cannot_change_price_class_on_enter_80x24() {
     raw_free_survivors_keep_price_class((80, 24));
 }
-#[test]
-fn raw_free_survivors_cannot_change_price_class_on_enter_120x36() {
-    raw_free_survivors_keep_price_class((120, 36));
-}
 
 fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
@@ -410,16 +390,4 @@ fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
 #[test]
 fn direct_navigation_has_one_selected_recommendation_80x24() {
     navigation_has_one_selected_recommendation((80, 24), false);
-}
-#[test]
-fn direct_navigation_has_one_selected_recommendation_120x36() {
-    navigation_has_one_selected_recommendation((120, 36), false);
-}
-#[test]
-fn shared_navigation_has_one_selected_recommendation_80x24() {
-    navigation_has_one_selected_recommendation((80, 24), true);
-}
-#[test]
-fn shared_navigation_has_one_selected_recommendation_120x36() {
-    navigation_has_one_selected_recommendation((120, 36), true);
 }

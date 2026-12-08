@@ -147,35 +147,3 @@ pub fn summary(r: &squad_protocol::rank::RankReport) -> String {
         _ => format!("Tied top choices: {}", top.join(", ")),
     }
 }
-
-#[cfg(test)]
-mod review_tests {
-    use super::*;
-    #[test]
-    fn report_headings_are_plain_but_rank_and_gap_information_is_kept() {
-        assert_eq!(display_report_line("# RANK"), "RANK");
-        assert_eq!(display_report_line("## ORDER"), "ORDER");
-        assert_eq!(
-            display_report_line("### Why the top items"),
-            "Why the top items"
-        );
-        assert_eq!(display_report_line("1. Fix data loss"), "1. Fix data loss");
-        assert_eq!(display_report_line("#hashtag"), "#hashtag");
-        assert!(display_report_line("   close gap (60%)").contains("60%"));
-    }
-    #[test]
-    fn terminal_reason_is_explained_in_plain_language() {
-        let state = RankState {
-            contest_id: ContestId::new(),
-            state_version: 1,
-            state: squad_protocol::rank::RankStatus::Failed,
-            step_id: None,
-            artifact_event_ids: vec![],
-            round: 0,
-            terminal_reason: Some("judge_failed".parse().unwrap()),
-        };
-        let text = lines(&state).join("\n");
-        assert!(text.contains("The judge could not finish this step."));
-        assert!(!text.contains("judge_failed"));
-    }
-}

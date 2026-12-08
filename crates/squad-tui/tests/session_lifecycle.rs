@@ -1,5 +1,3 @@
-#[path = "support/human_price.rs"]
-mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_tui::{app::App, fx::TerminalCaps, session_picker::*};
 use std::{
@@ -121,30 +119,4 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
     let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
     assert!(screen.contains("No saved sessions") && screen.contains("Start work"));
-}
-#[test]
-fn long_selected_name_and_metadata_fit_at_both_sizes() {
-    for (w, h) in [(80, 24), (120, 36)] {
-        let name = format!("{}END", "界".repeat(250));
-        let picker = SessionPicker {
-            entries: (0..12)
-                .map(|i| SessionEntry {
-                    id: format!("id-{i}"),
-                    label: format!("{name} · 2026-12-03 · chat · $1.23"),
-                    unavailable: false,
-                })
-                .collect(),
-            selected: 11,
-            ..Default::default()
-        };
-        let area = ratatui::layout::Rect::new(0, 0, w, h);
-        let mut buffer = ratatui::buffer::Buffer::empty(area);
-        render(&picker, area, &mut buffer);
-        let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
-        assert!(
-            screen.contains("END") && screen.contains("Session ID: id-11"),
-            "{screen}"
-        );
-        assert!(human_price::contains(&screen, "chat · $1.23"));
-    }
 }

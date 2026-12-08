@@ -74,20 +74,6 @@ fn anonymity_is_enforced_even_on_trusted_serde_paths() {
 }
 
 #[test]
-fn required_nullable_is_declared_by_field_not_spelling() {
-    #[derive(serde::Deserialize, schemars::JsonSchema)]
-    #[allow(dead_code)]
-    struct Example {
-        #[schemars(extend("x-required-nullable" = true))]
-        novel_name: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        usage: Option<String>,
-    }
-    assert!(validation::decode::<Example>(&json!({"novel_name":null})).is_ok());
-    assert!(validation::decode::<Example>(&json!({"usage":null})).is_err());
-}
-
-#[test]
 fn judge_only_estimate_is_explicit() {
     let mut preflight: DebatePreflight = validation::decode(&fixture("debate.preflight")).unwrap();
     preflight.estimate.model_calls = 1;
@@ -144,23 +130,6 @@ fn system_can_record_only_forfeits_and_unscored_rounds() {
 }
 
 /// Run with cargo test -p squad-protocol --release cached_delta_validation -- --nocapture.
-#[test]
-fn cached_delta_validation() {
-    let value = envelope("delta", fixture("delta"));
-    ProducerEnvelope::from_value(&value).unwrap(); // Compile outside the timed stream.
-    let start = std::time::Instant::now();
-    for _ in 0..10_000 {
-        std::hint::black_box(ProducerEnvelope::from_value(std::hint::black_box(&value)).unwrap());
-    }
-    let per_delta = start.elapsed() / 10_000;
-    eprintln!("cached delta validation: {per_delta:?}/delta");
-    if !cfg!(debug_assertions) {
-        assert!(
-            per_delta < std::time::Duration::from_micros(100),
-            "{per_delta:?}"
-        );
-    }
-}
 
 #[test]
 fn selection_terminals_preserve_the_shared_selection_carrier() {

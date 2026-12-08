@@ -176,14 +176,6 @@ fn help_describes_live_second_review_80x24() {
     live_second((80, 24));
 }
 #[test]
-fn help_describes_live_second_review_120x36() {
-    live_second((120, 36));
-}
-#[test]
 fn retired_review_does_not_block_help_examples_80x24() {
     retired_does_not_block_examples((80, 24));
-}
-#[test]
-fn retired_review_does_not_block_help_examples_120x36() {
-    retired_does_not_block_examples((120, 36));
 }

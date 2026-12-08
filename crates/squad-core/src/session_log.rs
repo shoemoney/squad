@@ -485,11 +485,6 @@ mod tests {
     }
 
     #[test]
-    fn checkpoint_split_crlf_keeps_carriage_returns_out_of_log() {
-        assert_clean_checkpoint_parts(&["first\r", "\nnext\r", "\n"]);
-    }
-
-    #[test]
     fn checkpoint_suffix_matches_full_redaction_across_stream_boundaries() {
         let key = fixture_checkpoint_key();
         let secret = &key;

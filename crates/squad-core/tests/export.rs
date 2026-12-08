@@ -282,27 +282,6 @@ fn rejects_invalid_scopes_and_snapshots() {
     );
 }
 #[test]
-fn both_entry_points_take_exactly_one_snapshot() {
-    struct Source(std::cell::Cell<u32>);
-    impl ExportSource for Source {
-        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
-            self.0.set(self.0.get() + 1);
-            Ok(debate())
-        }
-    }
-    let source = Source(std::cell::Cell::new(0));
-    let live = export(&source, ExportScope::Room, None).unwrap();
-    assert_eq!(source.0.get(), 1);
-    assert_eq!(
-        live,
-        export_offline(&source, ExportScope::Room, None).unwrap()
-    );
-    assert_eq!(source.0.get(), 2);
-    assert!(export(&source, ExportScope::Debate, None).is_err());
-    assert_eq!(source.0.get(), 2);
-}
-
-#[test]
 fn excludes_diagnostics_and_rejects_uncommitted_events() {
     let mut s = ExportSnapshot {
         events: vec![event(

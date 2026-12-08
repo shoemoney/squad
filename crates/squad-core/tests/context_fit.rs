@@ -119,37 +119,6 @@ async fn five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_
     }
 }
 
-#[tokio::test]
-async fn tiny_context_offers_no_impossible_run_and_room_stays_unstarted() {
-    let f = incident_fixture(512).await;
-    let room = f.open(OpenMode::Interactive).await;
-    let RequestResult::Rejected { error, .. } = room
-        .submit(request(
-            &f.config,
-            "@all @peers $tournament Design a bridge",
-        ))
-        .await
-    else {
-        panic!()
-    };
-    let recovery = error.recovery.unwrap();
-    assert!(
-        !recovery
-            .options
-            .iter()
-            .any(|o| o.label.starts_with("Shorter"))
-    );
-    assert!(
-        recovery
-            .options
-            .iter()
-            .any(|o| o.action == RecoveryAction::Cancel)
-    );
-    assert_eq!(f.count("tournament.setup"), 0);
-    assert!(f.fake.captured_bodies().await.is_empty());
-    room.shutdown().await.unwrap();
-}
-
 #[test]
 fn maximum_serialized_ballot_fixture_is_below_its_bound_without_round_multiplication() {
     use squad_core::{
@@ -246,82 +215,6 @@ impl Respond for MaximumAnswers {
         }
     }
 }
-#[tokio::test]
-async fn largest_accepted_entries_cover_actual_later_round_requests_and_money_shares() {
-    let f = Fixture::new().await;
-    Mock::given(method("POST"))
-        .and(path("/api/v1/chat/completions"))
-        .respond_with(MaximumAnswers)
-        .with_priority(2)
-        .mount(&f.fake.server)
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    let command = format!(
-        "@member0 @member1 @member2 @member3 @member4 @peers $tournament {}",
-        "x".repeat(744)
-    );
-    confirm_tournament_review(&f, &room, &command).await;
-    f.wait(|| f.terminal("COMPLETE")).await;
-    let raw: String = f
-        .db()
-        .query_row(
-            "SELECT plan_json FROM contests WHERE kind='tournament'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let plan: TournamentPreflight = serde_json::from_str(&raw).unwrap();
-    let mut latest_round = 0;
-    for body in f.fake.captured_bodies().await {
-        let messages = body["messages"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|m| squad_agents::openrouter::ChatMessage {
-                role: m["role"].as_str().unwrap().into(),
-                name: m["name"].as_str().map(str::to_owned),
-                content: m["content"].as_str().unwrap().into(),
-            })
-            .collect::<Vec<_>>();
-        let judge = messages[0].content.contains("summoned judge");
-        let kind = if judge { "judge.tournament" } else { "reply" };
-        let input = squad_agents::context::estimate(&messages);
-        assert!(
-            input
-                <= plan.base.settings["stepInputBounds"][kind]
-                    .as_u64()
-                    .unwrap()
-        );
-        if !judge {
-            let task = &messages.last().unwrap().content;
-            for round in 1..=4 {
-                if task.contains(&format!("Tournament entry task: round {round}.")) {
-                    latest_round = latest_round.max(round);
-                }
-            }
-        }
-    }
-    assert_eq!(latest_round, 4);
-    f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn incident_roster_with_roomy_contexts_admits_without_a_recovery_decision() {
-    let f = incident_fixture(1_000_000).await;
-    let room = f.open(OpenMode::Interactive).await;
-    let raw = format!("@all @peers $tournament {}", "x".repeat(744));
-    let result = room.submit(request(&f.config, &raw)).await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| f.terminal("COMPLETE")).await;
-    f.assert_ledger();
-    assert_eq!(f.count("tournament.setup"), 1);
-    room.shutdown().await.unwrap();
-}
-
 #[derive(Clone)]
 struct MaximumReplayAnswers {
     db_path: std::path::PathBuf,

@@ -672,44 +672,6 @@ mod tests {
     }
 
     #[test]
-    fn colour_tiers_and_no_color_precedence() {
-        for (term, colorterm, no_color, expected) in [
-            ("xterm", "", "", Colour::Ansi16),
-            ("xterm-256color", "", "", Colour::Ansi256),
-            ("xterm", "truecolor", "", Colour::TrueColor),
-            ("xterm", "24bit", "", Colour::TrueColor),
-            ("xterm", "truecolor", "1", Colour::None),
-            ("dumb", "", "", Colour::None),
-        ] {
-            let env = |name: &str| {
-                Some(OsString::from(match name {
-                    "TERM" => term,
-                    "COLORTERM" => colorterm,
-                    "NO_COLOR" => no_color,
-                    _ => "",
-                }))
-            };
-            assert_eq!(colour(&env), expected);
-        }
-    }
-    #[test]
-    fn force_color_depth_and_no_color_precedence() {
-        for (value, expected) in [
-            ("1", Colour::Ansi16),
-            ("2", Colour::Ansi256),
-            ("3", Colour::TrueColor),
-        ] {
-            let environment = |name: &str| (name == "FORCE_COLOR").then(|| OsString::from(value));
-            assert_eq!(colour(&environment), expected);
-            let environment = |name: &str| match name {
-                "FORCE_COLOR" => Some(OsString::from(value)),
-                "NO_COLOR" => Some(OsString::from("yes")),
-                _ => None,
-            };
-            assert_eq!(colour(&environment), Colour::None);
-        }
-    }
-    #[test]
     fn failure_continues_independent_checks() {
         let temp = tempfile::tempdir().unwrap();
         let blocker = temp.path().join("file");

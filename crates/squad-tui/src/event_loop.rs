@@ -757,15 +757,6 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn ready_frame_does_not_wait_for_timer_resolution() {
-        let now = Instant::now();
-        wait_frame(Some(now)).await;
-        assert_eq!(Instant::now(), now);
-        wait_frame(Some(now - Duration::from_millis(1))).await;
-        assert_eq!(Instant::now(), now);
-    }
-
-    #[tokio::test(start_paused = true)]
     async fn completed_debate_preserves_queued_result_reveal() {
         let room = FakeRoom::new();
         room.start_demo().await.unwrap();

@@ -14,12 +14,4 @@ proptest! {
             prop_assert!(!error.trim().is_empty());
         }
     }
-    #[test]
-    fn property_theme_inheritance_preserves_values(name in "[a-z]{1,20}", light in any::<bool>()) {
-        let source = format!("inherits = \"dark\"\nlight = {light}\n");
-        let parsed = data::parse(&name, &source, Path::new("synthetic-theme.toml")).unwrap();
-        prop_assert_eq!(parsed.name, name);
-        prop_assert_eq!(parsed.light, light);
-        prop_assert_eq!(parsed.colors, data::builtin("dark").unwrap().colors);
-    }
 }

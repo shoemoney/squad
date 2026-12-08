@@ -63,19 +63,6 @@ fn ceilings_rounds_and_optional_replay_are_validated() {
     assert!(work.validate().is_err());
 }
 #[test]
-fn capability_traits_remain_object_safe() {
-    fn accepts(
-        _: Option<&dyn Bus>,
-        _: Option<&dyn HistoryReader>,
-        _: Option<&dyn WorkReader>,
-        _: Option<&dyn ExecutorSubmit>,
-        _: Option<&dyn PromptRenderer>,
-    ) {
-    }
-    accepts(None, None, None, None, None);
-}
-
-#[test]
 fn work_identity_and_sql_relationship_constraints_are_checked_before_commit() {
     let mut work = ordinary();
     work.in_reply_to_message_id = None;

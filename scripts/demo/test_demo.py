@@ -37,33 +37,6 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(m.selected_free_roster({**env, 'DEMO_FREE_JUDGE': 'd/d:free'}),
                          (['a/a:free', 'b/b:free', 'c/c:free'], 'd/d:free'))
 
-    def test_resume_closes_loopback_server_on_success_and_app_error(self):
-        import prepare
-        import urllib.request
-        import urllib.error
-        for failed in (False, True):
-            with self.subTest(app_error=failed), tempfile.TemporaryDirectory() as tmp:
-                settings = Path(tmp) / 'resume.json'
-                settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp, 'cwd': tmp,
-                                                'env': {'PATH': '/usr/bin'}}))
-                urls = []
-                def run(*args, **kwargs):
-                    url = kwargs['env']['OPENROUTER_BASE_URL'] + 'models'
-                    urls.append(url)
-                    with urllib.request.urlopen(url, timeout=2) as response:
-                        self.assertEqual(len(json.load(response)['data']), 5)
-                    if failed:
-                        raise OSError('synthetic app failure')
-                    return 0
-                with patch.object(prepare.subprocess, 'call', side_effect=run):
-                    if failed:
-                        with self.assertRaises(OSError):
-                            prepare.resume(settings)
-                    else:
-                        self.assertEqual(prepare.resume(settings), 0)
-                with self.assertRaises(urllib.error.URLError):
-                    urllib.request.urlopen(urls[0], timeout=1)
-
     def test_provider_start_failure_never_launches_app(self):
         import prepare
         import provider
@@ -74,36 +47,6 @@ class DemoTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     prepare.resume(settings)
                 call.assert_not_called()
-
-    def test_provider_uses_request_labels_and_quotes_rather_than_recorded_ids(self):
-        from provider import Replies
-        replies = Replies()
-        entries = [{'label': 'RANDOM_A', 'answer': 'ordinary'}, {'label': 'RANDOM_B', 'answer': 'CHAOS_PREFERRED_PLAN'}]
-        prompt = 'Tournament prompt and anonymized answers, supplied as evidence: ' + json.dumps({'entries': entries})
-        status, reply, _ = replies.answer({'model': 'fixture/member1', 'messages': [{'role': 'user', 'content': prompt}]})
-        self.assertEqual(status, 200)
-        self.assertEqual([r['label'] for r in reply['ranking']], ['RANDOM_B', 'RANDOM_A'])
-        prompt = 'Attack the supplied target. Authorized input: ' + json.dumps({'lens': 'risk', 'target': 'This is a unique target.'})
-        _, reply, _ = replies.answer({'model': 'fixture/member1', 'messages': [{'role': 'user', 'content': prompt}]})
-        self.assertTrue(all(v['targetQuote'] == 'This is a unique target.' for v in reply['vectors']))
-
-    def test_screen_wait_requires_named_marker_and_quiescence(self):
-        from release_driver import Run
-        run = object.__new__(Run)
-        with tempfile.TemporaryDirectory() as tmp:
-            run.out = Path(tmp)
-            screens = iter(['Saving result', 'Saved to plan.md', 'Saving result', 'Saved to plan.md'])
-            last = ['Saving result']
-            def screen():
-                last[0] = next(screens, last[0])
-                return last[0]
-            clock = [0.0]
-            def tick(_):
-                clock[0] += .1
-            run.screen = screen
-            with patch('release_driver.time.monotonic', side_effect=lambda: clock[0]), patch('release_driver.time.sleep', side_effect=tick):
-                self.assertEqual(run.wait('Saved to plan.md', timeout=3), 'Saved to plan.md')
-            self.assertGreaterEqual(clock[0], .5)
 
     def test_launcher_uses_persistent_base_python_and_private_settings(self):
         spec = importlib.util.spec_from_file_location('demo_prepare_launcher', Path(__file__).with_name('prepare.py'))

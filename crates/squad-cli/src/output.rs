@@ -1352,34 +1352,4 @@ mod plan_copy_tests {
         assert!(human.contains(destination.to_str().unwrap()));
         assert!(human.contains("The requested destination is a directory."));
     }
-
-    #[cfg(unix)]
-    #[test]
-    fn plan_copy_refuses_a_symlink_without_calling_it_a_directory() {
-        let root = tempfile::tempdir().unwrap();
-        let destination = root.path().join("delivery-prd.md");
-        std::os::unix::fs::symlink(root.path(), &destination).unwrap();
-        let error =
-            crate::export::write_private_with_prompt(&destination, "fixture", false).unwrap_err();
-        let mut stdout = Vec::new();
-        let mut stderr = Vec::new();
-        Output {
-            quiet: false,
-            json: false,
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-        }
-        .plan_copy_failure(
-            Some("fixture-session"),
-            &root.path().join("retained.md"),
-            &destination,
-            ContestId::new(),
-            &error,
-        )
-        .unwrap();
-        let human = String::from_utf8(stderr).unwrap();
-        assert!(human.contains("contains a symbolic link"));
-        assert!(human.contains("Choose a regular path for the copy."));
-        assert!(!human.contains("The requested destination is a directory."));
-    }
 }

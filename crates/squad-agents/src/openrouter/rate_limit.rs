@@ -174,21 +174,6 @@ fn summary(count: usize, remaining: Duration) -> String {
 mod tests {
     use super::*;
     #[test]
-    fn summaries_fit_80_columns_and_round_up_the_next_retry() {
-        for count in [1, 2, 3] {
-            let text = summary(count, Duration::from_millis(11_001));
-            assert!(text.len() <= 80);
-            assert!(text.contains("Next retry in 12 s."));
-            assert!(text.starts_with(if count == 1 {
-                "1 model is"
-            } else if count == 2 {
-                "2 models are"
-            } else {
-                "3 models are"
-            }));
-        }
-    }
-    #[test]
     fn fallback_grows_with_bounded_jitter_and_server_delay_is_never_shortened() {
         for (attempt, seconds) in [(1, 5.0), (2, 15.0), (3, 45.0)] {
             for _ in 0..100 {

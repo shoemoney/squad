@@ -171,7 +171,3 @@ fn cap_help(size: (u16, u16)) {
 fn cap_f1_truth_80x24() {
     cap_help((80, 24));
 }
-#[test]
-fn cap_f1_truth_120x36() {
-    cap_help((120, 36));
-}

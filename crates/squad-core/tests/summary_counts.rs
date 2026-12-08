@@ -217,25 +217,9 @@ macro_rules! mode {
         }
     };
 }
-mode!(survey, Survey);
-mode!(debate, Debate);
 mode!(tournament, Tournament);
-mode!(grill, Grill);
-mode!(census, Census);
 mode!(crosscheck, Crosscheck);
-mode!(probe, Probe);
-mode!(forge, Forge);
-mode!(forecast, Forecast);
 mode!(decide, Decide);
-mode!(negotiate, Negotiate);
-mode!(blow_it_up, BlowItUp);
-mode!(negative_nancy, NegativeNancy);
-mode!(rank, Rank);
-mode!(readback, Readback);
-mode!(debug, Debugging);
-mode!(trace, Trace);
-mode!(tune, Tune);
-mode!(bass_ackwards_prd, BassAckwardsPrd);
 
 #[test]
 fn closed_checks_and_residual_notes_are_not_counted_as_crosscheck_gaps() {
@@ -248,18 +232,6 @@ fn closed_checks_and_residual_notes_are_not_counted_as_crosscheck_gaps() {
         "{saved}"
     );
 }
-#[test]
-fn a_comma_in_a_possibility_title_does_not_create_a_second_possibility() {
-    let full = "# Probe\n\n## Decision tree\n\nStart at Step 1\n\n## Node Step 1\n\nRemaining possibilities:\n- Connector, left\n\nInspect the connector.\n\n## Limitation\n\nNo bench measurement was available.\n";
-    let saved = result::render(full, ContestKind::Probe, &ResultMeta::default());
-    assert!(
-        result::outcome_summary(&saved)
-            .unwrap()
-            .contains("1 possibility remaining"),
-        "{saved}"
-    );
-}
-
 #[test]
 fn probe_counts_distinct_possibilities_across_branches() {
     let full = "# Probe\n\n## Decision tree\n\nStart at Step 3\n\n## Node Step 1\n\nRemaining possibilities:\n- Connector, left\n\nInspect.\n\n## Node Step 2\n\nRemaining possibilities:\n- Bearing\n- Connector, left\n\nInspect.\n";

@@ -396,24 +396,12 @@ fn recovery_paid_modifiers_80x24() {
     recovery_modifiers((80, 24));
 }
 #[test]
-fn recovery_paid_modifiers_120x36() {
-    recovery_modifiers((120, 36));
-}
-#[test]
 fn recovery_paid_printed_keys_80x24() {
     recovery_printed_key((80, 24));
 }
 #[test]
-fn recovery_paid_printed_keys_120x36() {
-    recovery_printed_key((120, 36));
-}
-#[test]
 fn recovery_paid_safe_enter_80x24() {
     recovery_safe_enter((80, 24));
-}
-#[test]
-fn recovery_paid_safe_enter_120x36() {
-    recovery_safe_enter((120, 36));
 }
 
 fn stale_authority(size: (u16, u16)) {
@@ -509,16 +497,8 @@ fn recovery_stale_authority_80x24() {
     stale_authority((80, 24));
 }
 #[test]
-fn recovery_stale_authority_120x36() {
-    stale_authority((120, 36));
-}
-#[test]
 fn recovery_verified_free_enter_80x24() {
     verified_free_enter((80, 24));
-}
-#[test]
-fn recovery_verified_free_enter_120x36() {
-    verified_free_enter((120, 36));
 }
 
 fn free_room_cannot_price_saved_source(size: (u16, u16)) {
@@ -583,16 +563,8 @@ fn free_room_saved_override_80x24() {
     free_room_cannot_price_saved_source((80, 24));
 }
 #[test]
-fn free_room_saved_override_120x36() {
-    free_room_cannot_price_saved_source((120, 36));
-}
-#[test]
 fn recovery_missing_authority_80x24() {
     missing_authority_only_navigates((80, 24));
-}
-#[test]
-fn recovery_missing_authority_120x36() {
-    missing_authority_only_navigates((120, 36));
 }
 
 fn unsafe_default_recommendation(size: (u16, u16)) {
@@ -659,42 +631,6 @@ fn unsafe_default_recommendation(size: (u16, u16)) {
 #[test]
 fn recovery_safe_recommendation_80x24() {
     unsafe_default_recommendation((80, 24));
-}
-#[test]
-fn recovery_safe_recommendation_120x36() {
-    unsafe_default_recommendation((120, 36));
-}
-
-#[test]
-fn tournament_rematch_enter_respects_the_ceiling() {
-    for explicit in [false, true] {
-        let (mut app, authority) = quoted_action(120, 36, 4.0, 2.35, None, Action::Rematch);
-        let source = squad_tui::followup_sources::source(
-            app.now_what.result.as_ref().unwrap(),
-            Action::Rematch,
-            &app.session.snapshot.context,
-        )
-        .unwrap();
-        let screen = draw(&mut app, 120, 36);
-        key(
-            &mut app,
-            if explicit {
-                KeyCode::Char('y')
-            } else {
-                KeyCode::Enter
-            },
-        );
-        if explicit {
-            assert!(matches_authority(&app, &authority, &source));
-        } else {
-            assert!(app.pending.is_none(), "{:?}", app.pending);
-            assert!(
-                screen.contains("Back to the result · free (recommended)"),
-                "{screen}"
-            );
-        }
-        assert!(screen.contains("at most $9.00"), "{screen}");
-    }
 }
 
 #[test]

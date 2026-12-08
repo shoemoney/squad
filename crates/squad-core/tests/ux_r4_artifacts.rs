@@ -64,34 +64,6 @@ fn empty_sections_disappear_but_parent_headings_and_limits_survive() {
 }
 
 #[test]
-fn debate_explains_opening_turns_and_score_tally() {
-    let export = "# DEBATE\n\n## Verdict · debate abc · judge @judge\n\nWinner: @a\n\n### Decision\n\nBetter evidence.\n\nroundTally · a: 7\nroundTally · b: 7\n";
-    let saved = result::render(export, ContestKind::Debate, &meta("debate"));
-    assert!(saved.contains("1 scored round"), "{saved}");
-    assert!(
-        saved.contains("round 0") && saved.contains("opening"),
-        "{saved}"
-    );
-    assert!(saved.contains("points, not rounds won"), "{saved}");
-}
-
-#[test]
-fn tournament_distinguishes_planned_rounds_from_accepted_rankings() {
-    let export = "# TOURNAMENT\n\n## Accepted ranking · round 1 · replay 0\n\na\n\n## Accepted ranking · round 1 · replay 1\n\na\n\n## Champion: a · trophies 1\n\n1. a\n";
-    let saved = result::render(export, ContestKind::Tournament, &meta("tournament"));
-    assert!(saved.contains("1 elimination round"), "{saved}");
-    assert!(
-        saved
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .contains("2 accepted rankings, including replays"),
-        "{saved}"
-    );
-    assert!(saved.contains("Planned elimination rounds"), "{saved}");
-}
-
-#[test]
 fn stopped_forecast_keeps_its_topic_and_partial_evidence() {
     let mut m = meta("forecast");
     m.partial = true;

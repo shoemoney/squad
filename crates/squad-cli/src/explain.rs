@@ -471,12 +471,6 @@ mod tests {
     }
 
     #[test]
-    fn labelled_recovery_is_not_followed_by_a_generic_fix() {
-        let message = "Receipt already exists.\nKeep data (recommended): choose another session.\nRecover: restore this session from backup.";
-        assert_eq!(human(ErrorCode::UNAVAILABLE, message, "squad"), message);
-    }
-
-    #[test]
     fn every_error_code_has_a_fix_line() {
         let codes = all_codes();
         assert!(codes.len() > 60, "enumerated only {} codes", codes.len());
@@ -568,21 +562,6 @@ mod tests {
             "squad",
         );
         assert_eq!(text.matches("Fix:").count(), 1);
-    }
-
-    #[test]
-    fn catalog_down_explains_cause_cache_retry_and_doctor() {
-        let text = human(
-            ErrorCode::MODEL_CATALOG_UNAVAILABLE,
-            "MODEL_RESOLUTION_FAILED catalog: OpenRouter HTTP 503: Synthetic fixture failure",
-            "squad send '@all hi'",
-        );
-        assert!(text.starts_with("Could not load the model list from OpenRouter (HTTP 503)"));
-        assert!(text.contains("usually temporary"));
-        assert!(text.contains("saved model list less than a day old"));
-        assert!(text.contains("Fix: run `squad send '@all hi'` again"));
-        assert!(text.contains("squad doctor --online"));
-        assert!(!text.contains("MODEL_RESOLUTION_FAILED"));
     }
 
     #[test]

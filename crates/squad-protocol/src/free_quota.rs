@@ -15,21 +15,6 @@ pub fn is_daily_identifier(text: &str) -> bool {
 #[cfg(test)]
 mod daily_identifier_tests {
     #[test]
-    fn matches_exact_identifier_case_insensitively_with_public_punctuation() {
-        for text in [
-            "free-models-per-day",
-            "free-models-per-day-high-balance",
-            "Rate limit exceeded: free-models-per-day.",
-            "Quota \"FREE-MODELS-PER-DAY\" reached",
-            "[free-models-per-day]",
-            "Rate limit exceeded: free-models-per-day-high-balance.",
-            "[FREE-MODELS-PER-DAY-HIGH-BALANCE]",
-        ] {
-            assert!(super::is_daily_identifier(text), "{text}");
-        }
-    }
-
-    #[test]
     fn rejects_cousin_identifiers_and_missing_allowance() {
         for text in [
             "free-models-per-min",

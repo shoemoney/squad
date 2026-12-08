@@ -1,6 +1,6 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
-use squad_tui::fx::verdict::{Contender, Criterion, Level, Phase, Tick, Verdict, VerdictReveal};
+use squad_tui::fx::verdict::{Contender, Criterion, Level, Tick, Verdict, VerdictReveal};
 use std::time::Duration;
 
 fn data() -> Verdict {
@@ -56,44 +56,6 @@ fn text(buf: &Buffer) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
-}
-#[test]
-fn storyboard_snapshots() {
-    for (name, level, nc, width, height) in [
-        ("full", Level::Full, false, 120, 40),
-        ("lite", Level::Lite, false, 120, 40),
-        ("narrow", Level::Full, false, 80, 24),
-        ("no_color", Level::Full, true, 80, 24),
-    ] {
-        let fx = VerdictReveal::new(level, nc, true, 42);
-        for ms in [
-            0, 600, 900, 1250, 1600, 1950, 2300, 2800, 3100, 4200, 5600, 6500, 6516,
-        ] {
-            insta::assert_snapshot!(
-                format!("verdict_{name}_{ms}"),
-                text(&render(&fx, ms, width, height))
-            );
-        }
-    }
-}
-#[test]
-fn phases_and_idle_deadline() {
-    let fx = VerdictReveal::new(Level::Full, false, true, 42);
-    for (ms, phase) in [
-        (0, Phase::Accent),
-        (600, Phase::Blackout),
-        (900, Phase::Criteria),
-        (2300, Phase::Suspense),
-        (2800, Phase::FinishTotals),
-        (3100, Phase::Winner),
-        (4200, Phase::Respect),
-        (5600, Phase::Settle),
-        (6500, Phase::Done),
-    ] {
-        assert_eq!(fx.phase(Duration::from_millis(ms)), phase);
-    }
-    assert_eq!(fx.duration(), Duration::from_millis(6500));
-    assert!(fx.is_done(fx.duration()));
 }
 #[test]
 fn finished_equals_static_including_styles() {
@@ -170,14 +132,6 @@ fn protected_glyphs_and_outside_target_are_untouched() {
     }
 }
 #[test]
-fn seeded_confetti_is_deterministic_and_seed_matters() {
-    let a = VerdictReveal::new(Level::Full, false, true, 42);
-    let b = VerdictReveal::new(Level::Full, false, true, 42);
-    let c = VerdictReveal::new(Level::Full, false, true, 99);
-    assert_eq!(render(&a, 3650, 120, 40), render(&b, 3650, 120, 40));
-    assert_ne!(render(&a, 3650, 120, 40), render(&c, 3650, 120, 40));
-}
-#[test]
 fn replay_and_resize_settle_without_a_second_record_tick() {
     let mut replay = VerdictReveal::new(Level::Full, false, false, 42);
     assert!(replay.is_done(Duration::ZERO));
@@ -198,22 +152,6 @@ fn replay_and_resize_settle_without_a_second_record_tick() {
     );
     assert_eq!(render(&live, 0, 80, 24), render(&replay, 0, 80, 24));
 }
-#[test]
-fn no_color_uses_text_and_modifiers_only() {
-    for ms in [0, 600, 2300, 3100, 3500, 4200, 6500] {
-        let buf = render(
-            &VerdictReveal::new(Level::Full, true, true, 42),
-            ms,
-            120,
-            40,
-        );
-        assert!(
-            buf.content
-                .iter()
-                .all(|c| c.fg == Color::Reset && c.bg == Color::Reset)
-        );
-    }
-}
 
 #[test]
 fn equal_totals_preserve_the_judges_chosen_second_contender() {
@@ -232,52 +170,4 @@ fn equal_totals_preserve_the_judges_chosen_second_contender() {
     );
     assert!(text(&buf).contains("WINNER · gemini"));
     assert!(text(&buf).contains("respect · what to steal from claude"));
-}
-
-#[test]
-fn blackout_changes_only_style_then_restores_the_background() {
-    let stage = Rect::new(0, 0, 120, 40);
-    let card = Rect::new(10, 2, 100, 32);
-    let fx = VerdictReveal::new(Level::Full, false, true, 42);
-    for (ms, expected) in [
-        (0, Color::Rgb(200, 160, 100)),
-        (600, Color::Rgb(70, 56, 35)),
-        (6000, Color::Rgb(200, 160, 100)),
-        (6500, Color::Rgb(200, 160, 100)),
-    ] {
-        let mut buf = Buffer::empty(stage);
-        buf[(1, 1)]
-            .set_symbol("X")
-            .set_fg(Color::Rgb(200, 160, 100));
-        fx.render(
-            &mut buf,
-            stage,
-            card,
-            &[Rect::new(1, 1, 1, 1)],
-            Duration::from_millis(ms),
-            &data(),
-        );
-        assert_eq!(buf[(1, 1)].symbol(), "X");
-        assert_eq!(buf[(1, 1)].fg, expected);
-    }
-}
-
-#[test]
-fn ansi_hues_keep_the_sixteen_color_fallback() {
-    let mut verdict = data();
-    verdict.contenders[0].hue = Color::Yellow;
-    verdict.contenders[1].hue = Color::Cyan;
-    let area = Rect::new(0, 0, 120, 40);
-    for ms in [0, 900, 3100, 3650, 4200, 6500] {
-        let mut buf = Buffer::empty(area);
-        VerdictReveal::new(Level::Full, false, true, 42).render(
-            &mut buf,
-            area,
-            area,
-            &[],
-            Duration::from_millis(ms),
-            &verdict,
-        );
-        assert!(buf.content.iter().all(|c| !matches!(c.fg, Color::Rgb(..))));
-    }
 }

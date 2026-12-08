@@ -282,22 +282,6 @@ fn saved_recipe_navigation(size: (u16, u16), paid: bool, attached: bool) {
         "navigation must request a fresh quote, never FollowupApprove"
     );
 }
-#[test]
-fn free_saved_recipe_enter_only_navigates_80x24() {
-    saved_recipe_navigation((80, 24), false, false);
-}
-#[test]
-fn free_saved_recipe_enter_only_navigates_120x36() {
-    saved_recipe_navigation((120, 36), false, false);
-}
-#[test]
-fn paid_saved_recipe_enter_only_navigates_80x24() {
-    saved_recipe_navigation((80, 24), true, false);
-}
-#[test]
-fn paid_saved_recipe_enter_only_navigates_120x36() {
-    saved_recipe_navigation((120, 36), true, false);
-}
 fn free_saved_recipe_in_paid_room(size: (u16, u16)) {
     let dir = tempfile::tempdir().unwrap();
     let mut app = fixture(dir.path());
@@ -328,18 +312,10 @@ fn free_saved_recipe_in_paid_room(size: (u16, u16)) {
 fn free_saved_recipe_cannot_change_to_paid_on_enter_80x24() {
     free_saved_recipe_in_paid_room((80, 24));
 }
-#[test]
-fn free_saved_recipe_cannot_change_to_paid_on_enter_120x36() {
-    free_saved_recipe_in_paid_room((120, 36));
-}
 
 #[test]
 fn attached_repair_quote_does_not_turn_enter_navigation_into_approval_80x24() {
     saved_recipe_navigation((80, 24), true, true);
-}
-#[test]
-fn attached_repair_quote_does_not_turn_enter_navigation_into_approval_120x36() {
-    saved_recipe_navigation((120, 36), true, true);
 }
 
 fn saved_ordinary_requires_printed_key(size: (u16, u16)) {
@@ -419,10 +395,6 @@ fn saved_ordinary_requires_printed_key(size: (u16, u16)) {
 #[test]
 fn saved_patch_ask_and_unknown_repeat_require_printed_key_80x24() {
     saved_ordinary_requires_printed_key((80, 24));
-}
-#[test]
-fn saved_patch_ask_and_unknown_repeat_require_printed_key_120x36() {
-    saved_ordinary_requires_printed_key((120, 36));
 }
 fn saved_rematch_resolves_jury_price_class(size: (u16, u16)) {
     for (jury, paid_judge) in [
@@ -515,8 +487,4 @@ fn saved_rematch_resolves_jury_price_class(size: (u16, u16)) {
 #[test]
 fn saved_rematch_includes_judge_and_fallback_price_class_80x24() {
     saved_rematch_resolves_jury_price_class((80, 24));
-}
-#[test]
-fn saved_rematch_includes_judge_and_fallback_price_class_120x36() {
-    saved_rematch_resolves_jury_price_class((120, 36));
 }

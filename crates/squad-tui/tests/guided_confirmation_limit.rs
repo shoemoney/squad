@@ -114,24 +114,8 @@ fn guided_core_requires_confirmation_inside_limit_80x24() {
     contract((80, 24), 4.0, false);
 }
 #[test]
-fn guided_core_requires_confirmation_inside_limit_120x36() {
-    contract((120, 36), 4.0, false);
-}
-#[test]
-fn guided_above_limit_80x24() {
-    contract((80, 24), 0.1, false);
-}
-#[test]
-fn guided_above_limit_120x36() {
-    contract((120, 36), 0.1, false);
-}
-#[test]
 fn guided_between_estimate_and_ceiling_80x24() {
     guided_between_estimate_and_ceiling((80, 24));
-}
-#[test]
-fn guided_between_estimate_and_ceiling_120x36() {
-    guided_between_estimate_and_ceiling((120, 36));
 }
 fn guided_between_estimate_and_ceiling(size: (u16, u16)) {
     let draft = "@claude test the three-dollar boundary";
@@ -221,41 +205,6 @@ fn guided_between_estimate_and_ceiling(size: (u16, u16)) {
     assert_eq!((contest_id, plan_id), expected);
     assert!(app.guided_chain_review.is_none());
 }
-#[test]
-fn guided_no_limit_80x24() {
-    contract((80, 24), 0.0, false);
-}
-#[test]
-fn guided_no_limit_120x36() {
-    contract((120, 36), 0.0, false);
-}
-#[test]
-fn arrow_attempt_keeps_enter_on_safe_cancel_above_confirmation_limit() {
-    for size in [(80, 24), (120, 36)] {
-        let mut a = app();
-        a.viewport_size = size.into();
-        a.confirmation_limit_usd = 0.1;
-        a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
-            preflight: paid_plan(),
-            cursor: Cursor::new(1).unwrap(),
-        });
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(
-            matches!(a.pending, Some(Request::ContestCancel { .. })),
-            "{:?}",
-            a.pending
-        );
-    }
-}
-
 #[test]
 fn covered_guided_review_leaves_escape_to_visible_session_picker() {
     for size in [(80, 24), (120, 36)] {

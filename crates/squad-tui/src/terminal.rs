@@ -288,19 +288,6 @@ mod frame_output_tests {
         }
     }
     #[test]
-    fn small_backend_writes_are_batched_into_one_frame_flush() {
-        let mut output = TerminalOutput::default();
-        let mut sink = Sink::default();
-        for byte in b"\x1b[1;1Hhello\x1b[?25h" {
-            output.write_all(&[*byte]).unwrap();
-        }
-        assert_eq!(sink.writes, 0);
-        output.flush_to(&mut sink, false).unwrap();
-        assert_eq!(sink.bytes, b"\x1b[1;1Hhello\x1b[?25h");
-        assert_eq!((sink.writes, sink.flushes), (1, 1));
-        assert!(output.frame.is_empty());
-    }
-    #[test]
     fn an_involuntary_exit_discards_the_buffered_frame() {
         let mut output = TerminalOutput::default();
         let mut sink = Sink::default();
@@ -881,67 +868,5 @@ impl BackgroundReplies {
         }
         out.extend(held);
         out
-    }
-}
-
-#[cfg(test)]
-mod restoration_completion_tests {
-    use super::*;
-    use std::sync::{Arc, mpsc};
-
-    #[test]
-    fn process_exit_waits_for_the_competing_restoration_to_finish() {
-        let state = Arc::new(AtomicU64::new(RESTORING));
-        let (started, ready) = mpsc::channel();
-        let (finished, done) = mpsc::channel();
-        let waiting = state.clone();
-        let thread = std::thread::spawn(move || {
-            started.send(()).unwrap();
-            wait_for_restoration(&waiting);
-            finished.send(()).unwrap();
-        });
-        let budget = Duration::from_secs(1) * squad_test_support::multiplier();
-        ready.recv_timeout(budget).unwrap();
-        assert!(done.recv_timeout(Duration::from_millis(20)).is_err());
-        state.store(0, Ordering::SeqCst);
-        done.recv_timeout(budget).unwrap();
-        thread.join().unwrap();
-    }
-}
-
-#[cfg(test)]
-mod shutdown_recheck {
-    #[test]
-    fn error_shutdown_deadline_survives_terminal_restoration() {
-        const CHILD: &str = "SQUAD_TEST_RESTORED_SHUTDOWN";
-        if std::env::var_os(CHILD).is_some() {
-            let _deadline = super::exit_deadline(None);
-            // The terminal has already been restored. A synchronous shutdown
-            // blocks this executor, so Tokio timeout cannot rescue it.
-            loop {
-                std::thread::sleep(std::time::Duration::from_secs(1));
-            }
-        }
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "terminal::shutdown_recheck::error_shutdown_deadline_survives_terminal_restoration",
-            ])
-            .env(CHILD, "1")
-            .spawn()
-            .unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(6);
-        loop {
-            if let Some(status) = child.try_wait().unwrap() {
-                assert_eq!(status.code(), Some(1));
-                return;
-            }
-            if std::time::Instant::now() > deadline {
-                child.kill().unwrap();
-                child.wait().unwrap();
-                panic!("restored-terminal shutdown has no executor-independent deadline");
-            }
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
     }
 }

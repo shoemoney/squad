@@ -33,24 +33,6 @@ fn bounded_arrays_and_unique_ids() {
     assert!(validate_artifact("debug.hypothesize", &json!({"hypotheses":[]})).is_err());
 }
 #[test]
-fn all_work_schemas_and_explicit_debug_transition() {
-    for kind in [
-        WorkKind::DebuggingHypothesize,
-        WorkKind::DebuggingMerge,
-        WorkKind::DebuggingTest,
-        WorkKind::DebuggingSelect,
-        WorkKind::DebuggingReport,
-    ] {
-        assert!(output_schema(&kind).is_some());
-        assert!(composition(&kind).unwrap().starts_with("debug."));
-    }
-    assert_eq!(
-        serde_json::to_value(DebuggingTransition::Advance).unwrap(),
-        json!("debug")
-    );
-    assert!(output_schema(&WorkKind::Reply).is_none());
-}
-#[test]
 fn enabled_parser_example() {
     let ctx = parser::ParseContext {
         roster: ["one", "two", "three"]

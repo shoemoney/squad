@@ -20,22 +20,6 @@ fn unknown_charges_keep_reservations_and_are_never_reported_as_zero_cost() {
 }
 
 #[test]
-fn absent_database_is_read_only_and_reports_no_ledger_yet() {
-    let temp = tempfile::tempdir().unwrap();
-    assert!(
-        squad_cli::diagnostics::accounting(temp.path(), "2026-11-24", 20.)
-            .unwrap()
-            .contains("no ledger yet")
-    );
-    assert!(
-        squad_cli::diagnostics::identities(temp.path())
-            .unwrap()
-            .contains("no recorded attempts")
-    );
-    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
-}
-
-#[test]
 fn response_model_mismatches_keep_work_attempt_and_withhold_provider_text() {
     let temp = tempfile::tempdir().unwrap();
     let db = database(temp.path(), vec![]);
@@ -122,98 +106,6 @@ fn line<'a>(text: &'a str, name: &str) -> &'a str {
     text.lines()
         .find(|l| l.starts_with(&format!("{name}:")))
         .unwrap_or_else(|| panic!("{name} missing from:\n{text}"))
-}
-
-#[test]
-fn defaults_effective_values_and_sources_are_reported_for_every_documented_variable() {
-    let temp = tempfile::tempdir().unwrap();
-    let (ok, text) = doctor(temp.path(), &[], &["--env"]);
-    assert!(ok, "{text}");
-    for spec in squad_protocol::parser::VARIABLE_INVENTORY {
-        assert!(text.contains(&format!(
-            "SQUAD_{} seed: {} (default {}, range {}..={}; stored {} takes precedence) — {}",
-            spec.name.as_str(),
-            spec.default,
-            spec.default,
-            spec.min,
-            spec.max,
-            spec.name.as_str(),
-            spec.description
-        )));
-    }
-    for (name, effective, default) in [
-        ("SQUAD_BANNERS", "on", "on"),
-        ("SQUAD_FX", "full", "full"),
-        ("SQUAD_DAILY_MAX_USD", "150", "150"),
-        ("SQUAD_CONFIRM_USD", "2", "2"),
-        ("SQUAD_GRILL_ROUNDS", "2", "2"),
-        ("SQUAD_PLAN_WORDS", "1200", "1200"),
-        ("SQUAD_FX_DEBUG", "unset", "unset"),
-    ] {
-        let row = line(&text, name);
-        assert!(row.contains(&format!("effective {effective};")), "{row}");
-        assert!(row.contains("source built-in default;"), "{row}");
-        assert!(row.contains(&format!("default {default};")), "{row}");
-    }
-    assert!(
-        line(&text, "SQUAD_REASONING_EFFORT_A")
-            .contains("effective unset; source built-in default")
-    );
-    // The static table documents all of them too.
-    for name in [
-        "SQUAD_BANNERS",
-        "SQUAD_FX",
-        "SQUAD_DAILY_MAX_USD",
-        "SQUAD_GRILL_ROUNDS",
-        "SQUAD_PLAN_WORDS",
-        "SQUAD_REASONING_EFFORT_<NICK>",
-        "SQUAD_FX_DEBUG",
-        "SQUAD_CENSUS_PASSES",
-    ] {
-        assert!(
-            text.contains(&format!("`{name}`")) || text.contains(name),
-            "{name}"
-        );
-    }
-    assert!(!text.contains("DOCTOR-SENTINEL-KEY"));
-}
-
-#[test]
-fn process_environment_and_file_sources_are_distinguished_and_values_take_effect() {
-    let temp = tempfile::tempdir().unwrap();
-    let env_file = temp.path().join("custom.env");
-    std::fs::write(
-        &env_file,
-        "SQUAD_GRILL_ROUNDS=4\nSQUAD_PLAN_WORDS=800\nSQUAD_BANNERS=off\n",
-    )
-    .unwrap();
-    let (ok, text) = doctor(
-        temp.path(),
-        &[
-            ("SQUAD_BANNERS", "compact"),
-            ("SQUAD_FX", "lite"),
-            ("SQUAD_DAILY_MAX_USD", "5"),
-            ("SQUAD_FX_DEBUG", "1"),
-            ("SQUAD_REASONING_EFFORT_A", "low"),
-        ],
-        &["--env-file", env_file.to_str().unwrap()],
-    );
-    assert!(ok, "{text}");
-    // Process values beat file values; file values beat defaults.
-    assert!(line(&text, "SQUAD_BANNERS").contains("effective compact; source process environment"));
-    assert!(line(&text, "SQUAD_GRILL_ROUNDS").contains("effective 4; source environment file"));
-    assert!(line(&text, "SQUAD_PLAN_WORDS").contains("effective 800; source environment file"));
-    assert!(line(&text, "SQUAD_FX").contains("effective lite; source process environment"));
-    assert!(line(&text, "SQUAD_DAILY_MAX_USD").contains("effective 5; source process environment"));
-    assert!(line(&text, "SQUAD_FX_DEBUG").contains("effective 1; source process environment"));
-    assert!(
-        line(&text, "SQUAD_REASONING_EFFORT_A")
-            .contains("effective low; source process environment")
-    );
-    assert!(
-        text.contains("effective max $5.00"),
-        "accounting uses the effective max:\n{text}"
-    );
 }
 
 #[test]

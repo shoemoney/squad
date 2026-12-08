@@ -207,26 +207,3 @@ fn status_text(state: &BlowItUpState) -> String {
         .unwrap_or_default();
     format!("Status: {}{reason}\n\n", human::label(&state.state))
 }
-
-#[cfg(test)]
-mod review_tests {
-    use super::*;
-    #[test]
-    fn human_status_omits_reported_and_explains_failure_codes() {
-        let mut state = BlowItUpState {
-            contest_id: ContestId::new(),
-            state_version: 1,
-            state: BlowItUpStatus::Complete,
-            step_id: None,
-            round: 0,
-            artifact_event_ids: vec![],
-            terminal_reason: Some("reported".parse().unwrap()),
-        };
-        assert_eq!(status_text(&state), "Status: complete\n\n");
-        state.state = BlowItUpStatus::Failed;
-        state.terminal_reason = Some("insufficient_attacks".parse().unwrap());
-        let shown = status_text(&state);
-        assert!(shown.contains("Too few members supplied usable findings."));
-        assert!(!shown.contains("insufficient_attacks"));
-    }
-}

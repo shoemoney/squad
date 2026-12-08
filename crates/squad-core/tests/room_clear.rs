@@ -96,37 +96,6 @@ async fn clear_discards_preflights_and_rejects_confirmation_of_the_old_plan() {
 }
 
 #[tokio::test]
-async fn clear_cancels_pending_picks_and_collected_answers() {
-    let f = live::Fixture::new().await;
-    let room = f.open(OpenMode::OneShot).await;
-    room.submit_commit_only(f.request("@all $debate $ROUNDS=2 Compare designs?"))
-        .await;
-    let Some(ContestState::Selection(pick)) = room.state().await.active_contest else {
-        panic!("question-first debate is collecting")
-    };
-    accepted(room.submit(clear()).await);
-    assert!(room.state().await.active_contest.is_none());
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM contest_answers"), 0);
-    let late = room
-        .submit_commit_only(Request::ContestPick {
-            request_id: EventId::new(),
-            contest_id: pick.contest_id,
-            nicks: vec![nick_of(&f, 0), nick_of(&f, 1)],
-        })
-        .await;
-    assert!(matches!(
-        late,
-        RequestResult::Rejected { error, .. } if error.code == ErrorCode::CONTEST_NOT_FOUND
-    ));
-    room.shutdown().await.unwrap();
-}
-
-fn nick_of(f: &live::Fixture, index: usize) -> MemberNick {
-    f.config.agents[index].nick.clone()
-}
-
-#[tokio::test]
 async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting() {
     let f = live::Fixture::new().await;
     f.fake

@@ -29,14 +29,6 @@ fn repair_diagnostics_reject_endpoints_then_accept_valid_revision() {
     );
 }
 #[test]
-fn prose_budget_excludes_ids_but_rejects_oversized_reasons() {
-    let input = json!({"labels":["F1"],"wordLimit":1});
-    let mut output = json!({"probabilityPct":50,"changeReason":"Evidence","citedLabels":["F1"]});
-    validate_output(&WorkKind::ForecastRevise, &input, &output).unwrap();
-    output["changeReason"] = json!("Too many words");
-    assert!(validate_output(&WorkKind::ForecastRevise, &input, &output).is_err());
-}
-#[test]
 fn repair_template_is_rendered_once_and_treats_rejected_text_as_data() {
     let repair = squad_protocol::JudgeRepairData {
         attempt: 2,

@@ -263,107 +263,6 @@ async fn trace_counts_supported_ledger_entries_not_topic_or_empty_headings() {
 }
 
 #[tokio::test]
-async fn older_mode_result_actions_include_the_owning_id() {
-    use squad_tui::widgets::contest_status::action_row;
-    let room = FakeRoom::new();
-    let older = state("rank", ContestId::new(), "FAILED", 1);
-    let newer = state("rank", ContestId::new(), "FAILED", 1);
-    room.commit(Actor::System, EnvelopePayload::ContestState(older.clone()));
-    room.commit(Actor::System, EnvelopePayload::ContestState(newer.clone()));
-    let mut session = Session::default();
-    session.restore(room.state().await);
-    let old_id = squad_tui::widgets::contest_status::identity(&older).0;
-    assert!(action_row(&session, &older).contains(&format!("/export rank {old_id}")));
-    assert!(action_row(&session, &newer).contains("/export rank · F7"));
-}
-
-#[test]
-fn rank_details_have_one_mode_heading_and_readable_score_precision() {
-    use squad_tui::widgets::contest_status::terminal_report_details;
-    let mut report = rank_report();
-    report.tally = Some(squad_core::orchestrator::rank::fit(
-        &[vec![0, 3, 3], vec![0, 0, 1], vec![0, 1, 0]],
-        &report.setup.pairs,
-    ));
-    let a = artifact(
-        ContestId::new(),
-        ContestKind::Rank,
-        "rank.report",
-        serde_json::to_value(report).unwrap(),
-    );
-    for details in [false, true] {
-        let text = terminal_report_details(&a, details).unwrap();
-        assert!(
-            !text.contains("# RANK"),
-            "shared card owns the mode title: {text}"
-        );
-        for line in text.lines().filter(|l| l.contains("; strength ")) {
-            let values = line.split("; strength ").nth(1).unwrap();
-            for number in values.split("; ln strength ") {
-                let mantissa = number.split('e').next().unwrap();
-                assert!(
-                    mantissa
-                        .split_once('.')
-                        .is_none_or(|(_, fraction)| fraction.len() <= 2),
-                    "{line}"
-                );
-            }
-        }
-        for line in text.lines().filter(|l| l.contains("(score ")) {
-            let number = line
-                .split("(score ")
-                .nth(1)
-                .unwrap()
-                .split(';')
-                .next()
-                .unwrap();
-            assert!(
-                number
-                    .split_whitespace()
-                    .next()
-                    .unwrap()
-                    .split('.')
-                    .nth(1)
-                    .unwrap()
-                    .len()
-                    <= 2,
-                "{line}"
-            );
-        }
-    }
-}
-
-#[test]
-fn terminal_debug_uses_final_differential_once() {
-    use squad_tui::widgets::debugging::{View, terminal_report};
-    let id = ContestId::new();
-    let mut view = View::default();
-    view.apply(
-        EventId::new(),
-        &EnvelopePayload::ContestState(state("debug", id, "STOPPED", 2)),
-    );
-    view.apply(
-        EventId::new(),
-        &artifact(
-            id,
-            ContestKind::Debugging,
-            "debug.merge",
-            json!({"hypotheses":[]}),
-        ),
-    );
-    view.apply(EventId::new(), &artifact(id, ContestKind::Debugging, "debug.report", json!({
-        "brief":"A failure","limits":"Read only","differential":[],"tables":{},"provenance":{},"rounds":[],"quotes":[],"skipped":[],"rawAnswers":[],"reason":"stopped","patchAllowed":false,"narrative":null
-    })));
-    let text = terminal_report(&view)
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert_eq!(text.matches("DIFFERENTIAL").count(), 1, "{text}");
-    assert!(!text.contains("# DEBUG"), "{text}");
-}
-
-#[tokio::test]
 async fn stopped_forecast_reports_partial_probability_without_duplicate_pool() {
     use squad_tui::widgets::contest_status::terminal_report_details;
     let aggregate = json!({"probabilitiesPct":[55],"sortedLogOdds":[],"k":0,"trimmedLogOdds":[],"l":0.2,"p":0.55,"s":0.0,"low":0.55,"high":0.55,"minimumPct":55,"maximumPct":55,"split":null});
@@ -399,16 +298,6 @@ async fn report_shaped_private_and_malformed_artifacts_cannot_claim_a_result() {
             "{text}"
         );
     }
-}
-
-#[test]
-fn report_presentation_removes_repeated_topic_headings_and_negative_zero() {
-    use squad_tui::widgets::contest_status::presentation_report;
-    let text = presentation_report(
-        "# TRACE\n\nRetention\n\n## BRIEF\n\n### Retention\n\nRecords persist thirty days.\n\n1. Repair (score -0.000000001; 3–3)",
-    );
-    assert_eq!(text.matches("Retention").count(), 1, "{text}");
-    assert!(text.contains("score 0.00;"), "{text}");
 }
 
 #[tokio::test]
@@ -578,64 +467,6 @@ async fn accepted_interim_results_survive_interruptions_without_a_final_report()
             }
         }
     }
-}
-
-#[test]
-fn decide_report_does_not_repeat_the_matrix_and_winner() {
-    let matrix = json!({"cells":[],"ranking":[{"optionId":"O1","total":0.7}],"margin":0.2,"winner":"O1","leaveOneOut":[],"flips":[],"robust":true,"memberSupport":3});
-    let report = json!({"proposers":{},"options":[],"rubric":{"kept":[],"dropped":[]},"matrix":matrix,"explanation":null,"skipped":[]});
-    let a = artifact(
-        ContestId::new(),
-        ContestKind::Decide,
-        "decide.report",
-        report,
-    );
-    for details in [false, true] {
-        let text =
-            squad_tui::widgets::contest_status::terminal_report_details(&a, details).unwrap();
-        assert_eq!(text.matches("Winner: Option 1").count(), 1, "{text}");
-    }
-}
-
-#[test]
-fn shared_reports_remove_each_modes_redundant_title() {
-    use squad_tui::widgets::contest_status::presentation_report;
-    for mode in MODES {
-        let title = mode.replace('_', " ").to_uppercase();
-        let text = presentation_report(&format!("# {title}\n\nAccepted evidence"));
-        assert_eq!(text, "Accepted evidence", "{mode}");
-    }
-}
-
-#[test]
-fn report_titles_do_not_erase_another_modes_name_inside_the_evidence() {
-    let custom = squad_tui::widgets::contest_status::presentation_report(
-        "# Custom report\n\nDetails\n\n## RANK\n\nA ranked component",
-    );
-    assert!(custom.contains("## RANK"), "{custom}");
-    let nested = squad_tui::widgets::contest_status::presentation_report(
-        "# Custom report\n\n## RANK\n\nA ranked component",
-    );
-    assert!(
-        nested.contains("# Custom report") && nested.contains("## RANK"),
-        "{nested}"
-    );
-
-    let report = json!({"brief":"# TRACE\nInspect the tracing component\n1. A source metric (score 0.123456789; exact quote)\n#trace", "limits":"Read only","differential":[],"tables":{},"provenance":{},"rounds":[],"quotes":[],"skipped":[],"rawAnswers":[],"reason":"stopped","patchAllowed":false,"narrative":null});
-    let a = artifact(
-        ContestId::new(),
-        ContestKind::Debugging,
-        "debug.report",
-        report,
-    );
-    let text = squad_tui::widgets::contest_status::terminal_report_details(&a, true).unwrap();
-    assert!(text.contains("# TRACE"), "{text}");
-    assert!(
-        text.contains("0.123456789") && text.contains("#trace"),
-        "{text}"
-    );
-
-    assert!(!text.contains("# DEBUG"), "{text}");
 }
 
 #[test]

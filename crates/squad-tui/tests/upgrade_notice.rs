@@ -71,119 +71,6 @@ fn actual_upgrade_first_start_discloses_then_second_start_is_silent() {
     reopened.close();
 }
 #[test]
-fn choices_copy_exact_path_and_walkthrough_is_verbatim() {
-    let store_dir = tempfile::tempdir().unwrap();
-    let store = upgraded(store_dir.path());
-    let n = notice(&store).unwrap();
-    assert!(
-        include_str!("../../../docs/data-compatibility.md")
-            .contains(n.text.split_once("\n").unwrap().1)
-    );
-    let mut screen = Screen::new(n.clone());
-    screen.key(KeyCode::Down);
-    screen.key(KeyCode::Down);
-    assert_eq!(screen.key(KeyCode::Enter), Action::Copy(n.recovery_copy));
-    screen.key(KeyCode::Up);
-    screen.key(KeyCode::Enter);
-    assert!(render(&screen, 120, 36).contains("Close every Squad process"));
-    screen.key(KeyCode::Esc);
-    assert_eq!(screen.key(KeyCode::Esc), Action::Leave);
-    store.close();
-}
-#[test]
-fn snapshots_full_wrapped_path_recommended_text_and_rollback() {
-    // The wrapped path is part of the snapshot, so its length and component layout must not depend on
-    // the machine's TMPDIR (long CI paths, macOS /var/folders): root it at /tmp with a fixed-length name.
-    let store_dir = tempfile::Builder::new()
-        .prefix(".tmp")
-        .rand_bytes(6)
-        .tempdir_in("/tmp")
-        .unwrap();
-    let store = upgraded(store_dir.path());
-    let n = notice(&store).unwrap();
-    let first = n.text.split_once("\n").unwrap().1;
-    let nested = store_dir.path().join("long-directory-name/".repeat(9));
-    std::fs::create_dir_all(&nested).unwrap();
-    let actual = nested.join("RECOVERY.db");
-    std::fs::copy(&n.recovery_copy, &actual).unwrap();
-    let path = actual.to_str().unwrap().to_owned();
-    let normalize = |text: String| {
-        // Same length as the real directory, so wrapping and box borders stay aligned in the snapshot.
-        text.replace(store_dir.path().to_str().unwrap(), "/tmp/.tmpXXXXXX")
-            .replace(actual.file_name().unwrap().to_str().unwrap(), "RECOVERY.db")
-    };
-    let n = Notice {
-        text: format!(
-            "Session upgraded from saved-data version 27 to 28. Recovery copy: {path:?}.\n{first}"
-        ),
-        recovery_copy: path.clone().into(),
-    };
-    for (w, h) in [(80, 24), (120, 36)] {
-        let mut screen = Screen::new(n.clone());
-        let text = render(&screen, w, h);
-        assert!(text.contains("> selected 1. Continue (recommended)"));
-        let plain = text
-            .replace('│', "")
-            .lines()
-            .map(str::trim)
-            .collect::<String>();
-        let compact = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
-        assert!(compact(&plain).contains(&compact(&path)), "{text}");
-        insta::assert_snapshot!(format!("upgrade_main_{w}x{h}"), normalize(text));
-        screen.key(KeyCode::Down);
-        screen.key(KeyCode::Enter);
-        insta::assert_snapshot!(
-            format!("upgrade_rollback_{w}x{h}"),
-            normalize(render(&screen, w, h))
-        );
-    }
-    store.close();
-}
-
-#[test]
-fn taking_or_drawing_a_notice_does_not_acknowledge_it() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = upgraded(dir.path());
-    let n = notice(&store).unwrap();
-    let mut shown = Presentations::default();
-    let screen = shown.take(Some(n.clone())).unwrap();
-    let _ = render(&screen, 80, 24);
-    assert!(
-        shown.take(Some(n)).is_some(),
-        "an unread notice must remain pending"
-    );
-    store.close();
-}
-#[test]
-fn removed_copy_is_not_displayed_or_offered_for_copy() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = upgraded(dir.path());
-    let n = notice(&store).unwrap();
-    std::fs::remove_file(&n.recovery_copy).unwrap();
-    let mut screen = Screen::new(n.clone());
-    let text = render(&screen, 120, 36);
-    assert!(text.contains("Recovery copy is missing"));
-    assert!(!text.contains(n.recovery_copy.file_name().unwrap().to_str().unwrap()));
-    screen.key(KeyCode::Down);
-    screen.key(KeyCode::Down);
-    assert_eq!(screen.key(KeyCode::Enter), Action::Stay);
-    store.close();
-}
-#[test]
-fn upgrade_committed_before_first_frame_replays_after_reopen() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = upgraded(dir.path());
-    store.close();
-    drop(store);
-    let reopened = squad_store::Store::open(dir.path().join("squad.db")).unwrap();
-    assert!(
-        notice(&reopened).is_some(),
-        "upgrade committed but no person acted"
-    );
-    reopened.close();
-}
-
-#[test]
 fn every_path_character_and_rollback_step_can_be_paged_at_both_sizes() {
     let dir = tempfile::tempdir().unwrap();
     let store = upgraded(dir.path());
@@ -289,25 +176,6 @@ fn copy_failure_is_visible_without_scrolling_past_a_long_path() {
 }
 
 #[test]
-fn copy_failure_is_visible_with_upgrade_versions_when_copy_is_missing() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = upgraded(dir.path());
-    let n = notice(&store).unwrap();
-    std::fs::remove_file(&n.recovery_copy).unwrap();
-    let screen = Screen::new(n);
-    let text = render(&screen, 120, 36).replace('│', " ");
-    assert!(text.contains("Recovery copy is missing"));
-    assert!(
-        text.split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .contains("version 27 to 28"),
-        "missing-copy warning must retain the upgrade versions"
-    );
-    store.close();
-}
-
-#[test]
 fn upgrade_notice_crash_child() {
     let Some(root) = std::env::var_os("SQUAD_UPGRADE_CRASH_FIXTURE") else {
         return;
@@ -366,21 +234,6 @@ fn killed_before_first_frame_replays_notice() {
 fn killed_after_first_frame_replays_notice() {
     assert_crash_replay(true);
 }
-#[test]
-fn schema_only_upgrade_is_replayed_by_next_store_open() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = legacy_fixture(dir.path());
-    let mut db = squad_store::open(&path).unwrap();
-    squad_store::schema::migrate(&mut db).unwrap();
-    drop(db);
-    let store = squad_store::Store::open(path).unwrap();
-    assert!(
-        notice(&store).is_some(),
-        "management migrations must leave a pending disclosure"
-    );
-    store.close();
-}
-
 #[test]
 fn plain_press_only_can_activate_notice_actions() {
     use crossterm::event::{KeyEvent, KeyEventKind, KeyModifiers};

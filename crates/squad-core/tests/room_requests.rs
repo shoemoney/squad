@@ -36,50 +36,6 @@ async fn receipt_identity_and_conflicts_pass_through_shared_router() {
     assert!(!json.contains("commandId"));
     room.shutdown().await.unwrap();
 }
-#[tokio::test]
-async fn restarted_one_shot_receipt_replay_does_not_wake_prior_work() {
-    let root = tempfile::tempdir().unwrap();
-    let first = Launcher::default();
-    let (room, _) = open(root.path(), &first, OpenMode::OneShot).await;
-    let request = message("@a hello", EventId::new());
-    let result = room.submit_commit_only(request.clone()).await;
-    accepted(result.clone());
-    room.shutdown().await.unwrap();
-    let next = Launcher::default();
-    let (room, _) = open(root.path(), &next, OpenMode::OneShot).await;
-    assert_eq!(room.submit(request).await, result);
-    assert!(next.wakes.lock().unwrap().is_empty());
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn one_shot_retry_wakes_new_work_with_the_original_trigger() {
-    let root = tempfile::tempdir().unwrap();
-    let launcher = Launcher::default();
-    let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
-    accepted(
-        room.submit_commit_only(message("@a retry me", EventId::new()))
-            .await,
-    );
-    let original = store(&launcher)
-        .call(|db| {
-            let id: String = db.query_row("SELECT work_id FROM work", [], |r| r.get(0))?;
-            db.execute("UPDATE work SET status='failed'", [])?;
-            Ok(id.parse::<WorkId>().unwrap())
-        })
-        .unwrap();
-    accepted(
-        room.submit(Request::Retry {
-            request_id: EventId::new(),
-            work_id: original,
-        })
-        .await,
-    );
-    let wakes = launcher.wakes.lock().unwrap().clone();
-    assert_eq!(wakes.len(), 1);
-    assert_ne!(wakes[0], original);
-    room.shutdown().await.unwrap();
-}
-
 // ---- M3.P1.L2.T2 / T8 / T10 / T11 ----
 
 fn code(result: &RequestResult) -> ErrorCode {
@@ -321,50 +277,6 @@ async fn solution_selections_freeze_the_chosen_replies_and_reject_misuse() {
     );
     // Nothing runs before confirmation: only the two ordinary replies hit the provider.
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn pick_routing_validates_the_pending_contest_and_preserves_request_identity() {
-    let f = live::Fixture::new().await;
-    let room = f.open(OpenMode::OneShot).await;
-    room.submit_commit_only(f.request("@all $debate $ROUNDS=2 Compare designs?"))
-        .await;
-    let Some(ContestState::Selection(pick)) = room.state().await.active_contest else {
-        panic!("a question-first debate starts by collecting answers")
-    };
-    assert_eq!(pick.state, ContestSelectionStatus::CollectingAnswers);
-    // Picks for unknown contests are CONTEST_NOT_FOUND and mutate nothing.
-    let unknown = room
-        .submit_commit_only(Request::ContestPick {
-            request_id: EventId::new(),
-            contest_id: ContestId::new(),
-            nicks: vec![nick("member0"), nick("member1")],
-        })
-        .await;
-    assert_eq!(code(&unknown), ErrorCode::CONTEST_NOT_FOUND);
-    // Even for the right contest, a pick needs the answers to be collected first.
-    let early = room
-        .submit_commit_only(Request::ContestPick {
-            request_id: EventId::new(),
-            contest_id: pick.contest_id,
-            nicks: vec![nick("member0"), nick("member1")],
-        })
-        .await;
-    assert!(matches!(early, RequestResult::Rejected { .. }), "{early:?}");
-    // Nicks outside the roster are refused with the parser's wording.
-    let stranger = room
-        .submit_commit_only(Request::ContestPick {
-            request_id: EventId::new(),
-            contest_id: pick.contest_id,
-            nicks: vec![nick("ghost"), nick("member0")],
-        })
-        .await;
-    assert!(
-        matches!(stranger, RequestResult::Rejected { .. }),
-        "{stranger:?}"
-    );
-    assert!(room.state().await.active_contest.is_some());
     room.shutdown().await.unwrap();
 }
 

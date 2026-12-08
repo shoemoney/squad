@@ -49,8 +49,10 @@ jobs:
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.os == 'ubuntu-latest' && 'CI_LINUX_RUNNER' || 'CI_MACOS_RUNNER'] || format('["{0}"]', matrix.os)) }}
     env:
-      # Only the shared self-hosted Linux runner needs load tolerance.
-      SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
+      # The shared self-hosted Linux runner and the two-core hosted PR runners need load
+      # tolerance: tournament and MCP fixtures overran the 1x guards there. Finished
+      # conditions return immediately, so the larger budget costs nothing when green.
+      SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ (github.event_name == 'pull_request' || (matrix.os == 'ubuntu-latest' && vars.CI_LINUX_RUNNER != '')) && '10' || '1' }}
     steps:
       - name: Free hosted Linux build space
         if: ${{ runner.environment == 'github-hosted' && matrix.os == 'ubuntu-latest' }}
@@ -86,8 +88,9 @@ jobs:
           printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
           printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
           if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
-      - name: Configure persistent macOS build storage
-        if: ${{ runner.environment == 'self-hosted' && matrix.os == 'macos-latest' }}
+      - name: Configure macOS build storage
+        # Hosted shards need it too: admission_authority requires an explicit target dir.
+        if: ${{ matrix.os == 'macos-latest' }}
         run: |
           printf 'CARGO_TARGET_DIR=%s\n' "${CARGO_TARGET_DIR:-$HOME/target/squad-ci}" >> "$GITHUB_ENV"
       - name: Bound persistent build storage

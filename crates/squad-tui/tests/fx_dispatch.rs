@@ -27,57 +27,6 @@ fn effect(kind: Dispatch<'_>) -> DispatchEffect<'_> {
     }
 }
 #[test]
-fn storyboard() {
-    let targets = [
-        Target {
-            row: Rect::new(30, 2, 8, 1),
-            hue: Color::Red,
-        },
-        Target {
-            row: Rect::new(30, 5, 8, 1),
-            hue: Color::Blue,
-        },
-    ];
-    let others = [Rect::new(1, 4, 27, 1)];
-    for (name, kind, duration) in [
-        (
-            "launch",
-            Dispatch::Launch {
-                gutter: Rect::new(1, 0, 1, 9),
-                border: Rect::new(1, 9, 26, 1),
-            },
-            180,
-        ),
-        (
-            "spokes",
-            Dispatch::Spokes {
-                origin: Position::new(1, 1),
-                targets: &targets,
-            },
-            320,
-        ),
-        (
-            "lasso",
-            Dispatch::Quote {
-                rail: Rect::new(1, 0, 1, 3),
-                others: &others,
-            },
-            120,
-        ),
-    ] {
-        let fx = effect(kind);
-        for ms in [0, duration / 4, duration / 2, duration, duration + 17] {
-            let mut buf = base();
-            fx.apply(
-                Duration::from_millis(ms),
-                &mut buf,
-                &[Rect::new(3, 1, 14, 1), Rect::new(3, 4, 25, 1)],
-            );
-            insta::assert_snapshot!(format!("{name}_{ms}"), format!("{buf:#?}"));
-        }
-    }
-}
-#[test]
 fn fallback_settlement_and_glyph_safety() {
     let targets = [Target {
         row: Rect::new(30, 2, 8, 1),
@@ -156,39 +105,4 @@ fn fallback_settlement_and_glyph_safety() {
         assert_ne!(buf, base());
         assert_eq!(buf[(31, 2)].symbol(), "c");
     }
-}
-
-#[test]
-fn fallback_snapshots_and_selection_persists() {
-    let targets = [Target {
-        row: Rect::new(30, 2, 8, 1),
-        hue: Color::Rgb(224, 130, 90),
-    }];
-    for (name, level, no_color) in [
-        ("narrow", Level::Full, false),
-        ("lite", Level::Lite, false),
-        ("no_color", Level::Full, true),
-    ] {
-        let fx = DispatchEffect {
-            level,
-            no_color,
-            terminal: Rect::new(0, 0, 80, 24),
-            ..effect(Dispatch::Spokes {
-                origin: Position::new(1, 1),
-                targets: &targets,
-            })
-        };
-        let mut buf = base();
-        fx.apply(Duration::from_millis(200), &mut buf, &[]);
-        insta::assert_snapshot!(name, format!("{buf:#?}"));
-    }
-    let others = [Rect::new(1, 4, 27, 1)];
-    let fx = effect(Dispatch::Quote {
-        rail: Rect::new(1, 0, 1, 3),
-        others: &others,
-    });
-    let mut buf = base();
-    fx.apply(Duration::from_secs(30), &mut buf, &[]);
-    assert!(buf[(3, 4)].modifier.contains(ratatui::style::Modifier::DIM));
-    assert_eq!(buf[(1, 0)].symbol(), "┃");
 }

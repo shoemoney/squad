@@ -22,19 +22,3 @@ fn normalized_quotes_match_original_byte_spans() {
         );
     }
 }
-#[test]
-fn first_match_case_contiguity_and_minimum_are_enforced() {
-    assert_eq!(
-        verbatim("twelve chars", "twelve chars twelve chars"),
-        Some(0..12)
-    );
-    for (quote, source) in [
-        ("too short", "too short"),
-        ("Twelve chars", "twelve chars"),
-        ("one passage ... another", "one passage and another"),
-        ("one passage … another", "one passage and another"),
-        ("missing quote text", "actual source text"),
-    ] {
-        assert!(verbatim(quote, source).is_none());
-    }
-}

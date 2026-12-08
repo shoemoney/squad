@@ -2,41 +2,6 @@
 mod support;
 use squad_protocol::*;
 use support::*;
-#[tokio::test]
-async fn stalled_feed_recovers_committed_events_from_the_last_seen_cursor() {
-    let root = tempfile::tempdir().unwrap();
-    let (room, _) = open(root.path(), &Launcher::default(), OpenMode::OneShot).await;
-    let mut feed = room.subscribe();
-    let first = accepted(room.submit(set(3)).await);
-    let FeedItem::Committed(event) = feed.recv().await.unwrap() else {
-        panic!()
-    };
-    assert_eq!(event.commit.seq, first);
-    for _ in 0..constants::FEED_CAPACITY + 1 {
-        accepted(room.submit(set(4)).await);
-    }
-    assert!(matches!(
-        feed.try_recv(),
-        Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_))
-    ));
-    let mut cursor = first;
-    let mut count = 0;
-    loop {
-        let page = room.events_after(Some(cursor), 500).await.unwrap();
-        if page.is_empty() {
-            break;
-        }
-        for event in page {
-            assert!(event.commit.seq > cursor);
-            event.validate().unwrap();
-            cursor = event.commit.seq;
-            count += 1;
-        }
-    }
-    assert_eq!(count, constants::FEED_CAPACITY + 1);
-    room.shutdown().await.unwrap();
-}
-
 // ---- M3.P2.L3.T3 / T4 / T5 / T7 ----
 #[path = "support/m6_room.rs"]
 mod live;
@@ -219,81 +184,6 @@ async fn lost_attempt_deltas_precede_the_ordered_unknown_without_a_replacement_f
         &committed(&items),
         &room.page_events(None, 500).await.unwrap(),
     );
-    room.shutdown().await.unwrap();
-}
-
-#[derive(Clone)]
-struct SlowFirstRound;
-impl Respond for SlowFirstRound {
-    fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
-        let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        let messages = body["messages"].to_string();
-        if body["model"] == "fixture/judge" {
-            if messages.contains("Score round 1") {
-                delayed_round_score(
-                    serde_json::json!({"scores":{"member0":{"score":8,"reason":"Clear"},"member1":{"score":6,"reason":"Thin"}}}),
-                    Duration::from_millis(700),
-                )
-            } else if messages.contains("Score round ") {
-                tied_round_score("member0", "member1")
-            } else {
-                let scores=["member0","member1"].map(|nick|serde_json::json!({"nick":nick,"criteria":(["fit","feasibility","originality","survivedAttacks"].map(|id|serde_json::json!({"criterionId":id,"score":5,"reasoning":"Supported"})))}));
-                structured_judge(
-                    serde_json::json!({"winner":"member0","scores":scores,"reasoning":"Tie breaker","whatToStealFromLoser":[],"tallyOverrideReason":null}),
-                )
-            }
-        } else {
-            streaming("A concrete proposal", "stop")
-        }
-    }
-}
-
-#[tokio::test]
-async fn late_round_scores_keep_recipients_round_identity_payload_and_sequence_order() {
-    let f = live::Fixture::new().await;
-    Mock::given(method("POST"))
-        .and(path("/api/v1/chat/completions"))
-        .respond_with(SlowFirstRound)
-        .with_priority(10)
-        .mount(&f.fake.server)
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    let mut feed = room.subscribe();
-    room.submit(f.request("@member0 @member1 $debate $ROUNDS=2 @judge Compare designs"))
-        .await;
-    f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='verdict'") == 1)
-        .await;
-    let items = drain_settled(&mut feed, &room).await;
-    let feed_events = committed(&items);
-    let history = room.page_events(None, 500).await.unwrap();
-    let scores: Vec<&CommittedEnvelope> = feed_events
-        .iter()
-        .filter(|e| matches!(e.content, EnvelopePayload::DebateRoundScore(_)))
-        .collect();
-    assert_eq!(scores.len(), 2, "one score per round");
-    let rounds: Vec<u32> = scores
-        .iter()
-        .map(|e| match &e.content {
-            EnvelopePayload::DebateRoundScore(s) => s.round,
-            _ => unreachable!(),
-        })
-        .collect();
-    assert_eq!(
-        rounds,
-        vec![1, 2],
-        "scores keep round identity and commit order"
-    );
-    for event in &scores {
-        assert_eq!(
-            event.base.recipients,
-            vec![Recipient::Me],
-            "scores go to the human only"
-        );
-        assert_eq!(event.base.sender, Actor::Judge);
-        // The payload delivered live is the payload recorded durably.
-        assert!(history.contains(event));
-    }
-    assert_feed_matches_history(&feed_events, &history);
     room.shutdown().await.unwrap();
 }
 

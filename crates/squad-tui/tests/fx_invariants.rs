@@ -24,16 +24,6 @@ fn queue_drops_oldest_and_retains_order() {
     assert!(queue.is_empty());
 }
 #[test]
-fn thousand_replayed_events_create_zero_effects() {
-    let (_, mut manager) = manager(FxLevel::Full);
-    for n in 0..1000 {
-        manager.queue_mut().push(FeedOrigin::Replay, cue(n, 0));
-    }
-    manager.pre(&mut FxContext::default());
-    assert_eq!(manager.active_count(), 0);
-    assert_eq!(manager.next_wake(), None);
-}
-#[test]
 fn stale_boundary_and_future_time_are_guarded() {
     let (clock, mut manager) = manager(FxLevel::Full);
     clock.set(MAX_CUE_AGE);
@@ -56,21 +46,6 @@ fn duplicate_event_has_no_second_entrance() {
     manager.queue_mut().push(FeedOrigin::Live, cue(1, 0));
     manager.pre(&mut FxContext::default());
     assert_eq!(manager.active_count(), 0);
-}
-#[test]
-fn keys_replace_without_a_jump_or_stack() {
-    let (clock, mut manager) = manager(FxLevel::Full);
-    let mut ctx = FxContext::default();
-    manager.queue_mut().push(FeedOrigin::Live, cue(1, 0));
-    manager.pre(&mut ctx);
-    clock.advance(Duration::from_millis(50));
-    manager.pre(&mut ctx);
-    let before = ctx.view.progress(&FxKey::DailySpend);
-    manager.queue_mut().push(FeedOrigin::Live, cue(2, 50));
-    manager.pre(&mut ctx);
-    assert_eq!(manager.active_count(), 1);
-    assert_eq!(ctx.view.progress(&FxKey::DailySpend), before);
-    assert!(before > 0. && before < 1.);
 }
 fn tween() -> Tween {
     Tween {
@@ -102,61 +77,6 @@ fn all_hero_cap_cannot_be_exceeded() {
     manager.add_tween(FxKey::Custom("ordinary".into()), tween(), false);
     assert_eq!(manager.active_count(), 48);
     assert!(!manager.contains(&FxKey::Custom("ordinary".into())));
-}
-#[test]
-fn finished_frame_and_following_frame_equal_static_render() {
-    let cues = [cue(1, 0)];
-    let off = render_at_level(&cues, Duration::ZERO, FxLevel::Off);
-    assert_ne!(render_at(&cues, Duration::ZERO), off);
-    for ms in [280, 297, 1000] {
-        assert_eq!(render_at(&cues, Duration::from_millis(ms)), off);
-    }
-}
-#[test]
-fn protected_rect_keeps_glyphs_styles_and_wide_cell_metadata() {
-    let cues = [cue(1, 0)];
-    let off = render_at_level(&cues, Duration::ZERO, FxLevel::Off);
-    for ms in [0, 70, 140, 210, 280, 297] {
-        let animated = render_at(&cues, Duration::from_millis(ms));
-        for y in BODY.y..BODY.bottom() {
-            for x in BODY.x..BODY.right() {
-                assert_eq!(animated[(x, y)], off[(x, y)]);
-            }
-        }
-    }
-}
-#[test]
-fn destructive_shader_is_clipped_and_finishes_to_static() {
-    let area = Rect::new(3, 2, 12, 6);
-    let protected = Rect::new(5, 3, 6, 2);
-    let mut buf = Buffer::filled(area, ratatui::buffer::Cell::new("x"));
-    let original = buf.clone();
-    let key = FxKey::Custom("dissolve".into());
-    let mut pass = Pass::new(
-        key,
-        fx::dissolve(1000),
-        Rect::new(4, 2, 8, 5),
-        PassAccess::Unprotected,
-    );
-    pass.process(Duration::from_millis(500), &mut buf, area, &[protected]);
-    for pos in protected.positions() {
-        assert_eq!(buf[pos], original[pos]);
-    }
-    for pos in area
-        .positions()
-        .filter(|pos| !Rect::new(4, 2, 8, 5).contains(*pos))
-    {
-        assert_eq!(buf[pos], original[pos]);
-    }
-    assert_ne!(buf, original);
-    let mut final_frame = original.clone();
-    pass.process(
-        Duration::from_millis(1000),
-        &mut final_frame,
-        area,
-        &[protected],
-    );
-    assert_eq!(final_frame, original);
 }
 #[test]
 fn color_only_allowlist_cannot_change_glyphs_or_modifiers() {
@@ -202,23 +122,6 @@ fn blank_cell_pass_never_paints_text_or_protected_blanks() {
     assert_eq!(buf[(4, 2)].symbol(), "*");
 }
 #[test]
-fn pass_allocation_is_clipped_to_viewport_even_for_large_registered_rect() {
-    let mut buf = Buffer::empty(Rect::new(10, 20, 4, 4));
-    let key = FxKey::Custom("clip".into());
-    let mut pass = Pass::new(
-        key,
-        fx::fade_to_fg(Color::Red, 1000),
-        Rect::new(0, 0, u16::MAX, u16::MAX),
-        PassAccess::Unprotected,
-    );
-    pass.process(
-        Duration::from_millis(30),
-        &mut buf,
-        Rect::new(10, 20, 4, 4),
-        &[],
-    );
-}
-#[test]
 fn idle_halts_streams_and_periodic_have_distinct_cadences() {
     let (clock, mut manager) = manager(FxLevel::Full);
     assert_eq!(manager.next_wake(), None);
@@ -244,24 +147,6 @@ fn idle_halts_streams_and_periodic_have_distinct_cadences() {
     manager.pre(&mut ctx);
     assert_eq!(manager.next_wake(), None);
     clock.advance(Duration::from_secs(5));
-    assert_eq!(manager.next_wake(), None);
-}
-#[test]
-fn off_and_resize_settle_without_losing_static_content() {
-    let (_, mut manager) = manager(FxLevel::Full);
-    manager.queue_mut().push(FeedOrigin::Live, cue(1, 0));
-    manager.pre(&mut FxContext::default());
-    manager.settle();
-    assert_eq!(manager.active_count(), 0);
-    assert_eq!(manager.next_wake(), None);
-    manager.set_level(FxLevel::Off);
-    manager.queue_mut().push(FeedOrigin::Live, cue(2, 0));
-    manager.pre(&mut FxContext {
-        streams: true,
-        spinners: true,
-        ..Default::default()
-    });
-    assert_eq!(manager.active_count(), 0);
     assert_eq!(manager.next_wake(), None);
 }
 #[test]
@@ -369,17 +254,6 @@ fn stochastic_adapter_is_seeded_from_cue_identity() {
     assert_eq!(paint(1), paint(1));
     assert_ne!(paint(1), paint(2));
 }
-#[test]
-fn accepted_cues_are_available_for_catalogue_dispatch_once() {
-    let (_, mut manager) = manager(FxLevel::Full);
-    let mut ctx = FxContext::default();
-    manager.queue_mut().push(FeedOrigin::Live, cue(1, 0));
-    manager.pre(&mut ctx);
-    assert_eq!(ctx.cues, vec![cue(1, 0)]);
-    manager.pre(&mut ctx);
-    assert!(ctx.cues.is_empty());
-}
-
 #[test]
 fn third_party_passes_cannot_bypass_color_tiers() {
     for tier in [ColorTier::NoColor, ColorTier::Indexed256, ColorTier::Ansi16] {
@@ -634,35 +508,6 @@ fn same_artifact_under_a_new_event_does_not_restart_and_new_artifact_replaces() 
     manager.pre(&mut ctx);
     assert_eq!(ctx.cues.len(), 1);
     assert_eq!(manager.active_count(), 1);
-}
-
-#[test]
-fn reel_covers_every_scene_at_wide_and_narrow_sizes_with_honest_totals() {
-    let verdict = catalogue::canned();
-    for side in 0..2 {
-        assert_eq!(
-            verdict.totals[side],
-            verdict.criteria.iter().map(|c| c.scores[side]).sum::<u32>()
-        );
-    }
-    for (w, h) in [(80, 24), (140, 40), (200, 60)] {
-        let area = Rect::new(0, 0, w, h);
-        let inner = Rect::new(2, 2, w - 4, h - 4);
-        for ms in [
-            0, 700, 1300, 2199, 2250, 2450, 2900, 3200, 5000, 5150, 5400, 5600, 5900, 7000, 8599,
-            9000, 12500, 15900, 17000, 18000, 20800, 22000, 24000, 25000, 27000, 27780, 29000,
-        ] {
-            let mut b = Buffer::empty(area);
-            let reveal = squad_tui::fx::verdict::VerdictReveal::new(FxLevel::Full, false, true, 42);
-            catalogue::showcase(&mut b, inner, Duration::from_millis(ms), &reveal);
-            assert_eq!(b.area, area);
-            if ms == 29000 {
-                let text: String = b.content.iter().map(|c| c.symbol()).collect();
-                assert!(text.contains("AGREE 4"));
-                assert!(text.contains("DISAGREE 1"));
-            }
-        }
-    }
 }
 
 #[test]

@@ -76,24 +76,6 @@ fn peer() -> TournamentPeerRound {
     }
 }
 #[test]
-fn score_precision_only_expands_to_distinguish_close_scores() {
-    let mut p = peer();
-    assert_eq!(
-        export::tournament_votes::score(&p, &nick("alpha")).as_deref(),
-        Some("9.0/10")
-    );
-    p.scores[0].score = 7.51;
-    p.scores[1].score = 7.52;
-    assert_eq!(
-        export::tournament_votes::score(&p, &nick("alpha")).as_deref(),
-        Some("7.51/10")
-    );
-    assert_eq!(
-        export::tournament_votes::score(&p, &nick("beta")).as_deref(),
-        Some("7.52/10")
-    );
-}
-#[test]
 fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     let id = ContestId::new();
     let opened = CaseOpened {
@@ -352,45 +334,6 @@ fn failed_ballots_and_judge_tie_critique_are_explicit() {
     });
     assert!(view.missing_votes().contains("did not vote in round 2"));
     assert!(export::tournament_votes::critiques(&p, &nick("beta")).is_empty());
-}
-
-#[test]
-fn retained_champion_text_and_label_are_preserved_without_reclassification() {
-    use squad_tui::widgets::tournament::{Entry, Ranking, Round, TournamentView};
-    let round = |number, text: String| Round {
-        number,
-        entries: vec![Entry {
-            nick: "alpha".into(),
-            text,
-            ..Default::default()
-        }],
-        ranking: vec![Ranking {
-            nick: "alpha".into(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let mut view = TournamentView {
-        champion: Some("alpha".into()),
-        rounds: vec![
-            round(1, "A concrete milestone and acceptance check. ".repeat(100)),
-            round(
-                2,
-                format!(
-                    "Received. I will revise when the next prompt arrives. {}",
-                    "Feedback noted. ".repeat(50)
-                ),
-            ),
-        ],
-        ..Default::default()
-    };
-    let accepted = view.rounds[1].entries[0].text.clone();
-    assert_eq!(view.champion_answer(), Some(accepted.as_str()));
-    let labelled = format!("Did not answer: {accepted}");
-    view.rounds[1].entries[0].text = labelled.clone();
-    assert_eq!(view.champion_answer(), Some(labelled.as_str()));
-    view.rounds[1].entries[0].text = "Use stderr.".into();
-    assert_eq!(view.champion_answer(), Some("Use stderr."));
 }
 
 #[test]

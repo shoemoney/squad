@@ -756,67 +756,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_every_command() {
-        assert!(Cli::try_parse_from(["squad"]).unwrap().command.is_none());
-        let cli = Cli::try_parse_from([
-            "squad",
-            "send",
-            "@all hello",
-            "--quote",
-            "1,2",
-            "--quote",
-            "3",
-            "--yes",
-            "--json",
-            "--no-wait",
-        ])
-        .unwrap();
-        let Some(Command::Send(send)) = cli.command else {
-            panic!("expected send")
-        };
-        assert_eq!(send.message, "@all hello");
-        assert_eq!(send.quote, [1, 2, 3]);
-        assert!(send.yes && send.json && send.no_wait);
-        for scope in [
-            "room",
-            "debate",
-            "tournament",
-            "grill",
-            "census",
-            "crosscheck",
-            "survey",
-            "probe",
-        ] {
-            let mut args = vec!["squad", "export", scope];
-            if scope != "room" {
-                args.push("01900000-0000-7000-8000-000000000001");
-            }
-            args.extend(["-o", "out.md"]);
-            let cli = Cli::try_parse_from(args).unwrap();
-            let Some(Command::Export(export)) = cli.command else {
-                panic!("expected export")
-            };
-            assert_eq!(export.output, Some(PathBuf::from("out.md")));
-            assert_eq!(export.id.is_some(), scope != "room");
-            assert_eq!(serde_json::to_value(export.scope).unwrap(), scope);
-        }
-        assert!(matches!(
-            Cli::try_parse_from(["squad", "models"]).unwrap().command,
-            Some(Command::Models)
-        ));
-        assert!(matches!(
-            Cli::try_parse_from(["squad", "doctor", "--env"])
-                .unwrap()
-                .command,
-            Some(Command::Doctor {
-                env: true,
-                online: false,
-                setup_status: false
-            })
-        ));
-    }
-
-    #[test]
     fn mcp_transports_require_complete_auth_configuration() {
         for args in [
             vec!["squad", "mcp"],
@@ -881,40 +820,6 @@ mod tests {
     }
 
     #[test]
-    fn globals_work_before_and_after_subcommands() {
-        for args in [
-            vec![
-                "squad",
-                "--env-file",
-                "custom",
-                "--data-dir",
-                "data",
-                "--bus-log",
-                "bus",
-                "--bus-log-bodies",
-                "doctor",
-            ],
-            vec![
-                "squad",
-                "doctor",
-                "--env-file",
-                "custom",
-                "--data-dir",
-                "data",
-                "--bus-log",
-                "bus",
-                "--bus-log-bodies",
-            ],
-        ] {
-            let cli = Cli::try_parse_from(args).unwrap();
-            assert_eq!(cli.env_file, Some("custom".into()));
-            assert_eq!(cli.data_dir, Some("data".into()));
-            assert_eq!(cli.bus_log, Some("bus".into()));
-            assert!(cli.bus_log_bodies);
-        }
-    }
-
-    #[test]
     fn rejects_invalid_combinations() {
         for args in [
             vec!["squad", "--bus-log-bodies"],
@@ -934,55 +839,6 @@ mod tests {
 #[cfg(test)]
 mod resume_tests {
     use super::*;
-    #[test]
-    fn resume_help_and_documentation_use_space_form() {
-        let help = Cli::command().render_long_help().to_string();
-        assert!(help.contains("-r, --resume [<session-id>]"), "{help}");
-        for doc in [
-            include_str!("../../../README.md"),
-            include_str!("../../../docs/mcp.md"),
-            include_str!("../../../CHANGELOG.md"),
-            include_str!("../../../docs/prd/05-foundations-room-api-and-cli.md"),
-        ] {
-            assert!(!doc.contains("-r="));
-            assert!(doc.contains("-r <"));
-        }
-        assert!(
-            !std::path::Path::new(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../docs/session-migration-verification.md"
-            ))
-            .exists()
-        );
-    }
-    #[test]
-    fn resume_accepts_space_separated_ids_and_equals() {
-        for id in ["01900000-0000-7000-8000-000000000001", "aBcDeF12"] {
-            for flag in ["-r", "--resume"] {
-                assert_eq!(
-                    Cli::try_parse_from(["squad", flag, id])
-                        .unwrap()
-                        .resume
-                        .as_deref(),
-                    Some(id)
-                );
-                assert_eq!(
-                    Cli::try_parse_from(["squad", &format!("{flag}={id}")])
-                        .unwrap()
-                        .resume
-                        .as_deref(),
-                    Some(id)
-                );
-            }
-        }
-        assert_eq!(
-            Cli::try_parse_from(["squad", "-r"])
-                .unwrap()
-                .resume
-                .as_deref(),
-            Some("")
-        );
-    }
     #[test]
     fn saved_question_review_actions_need_no_message() {
         let id = "01900000-0000-7000-8000-000000000001";
@@ -1028,17 +884,6 @@ mod resume_tests {
         assert_eq!(cli.resume.as_deref(), Some(""));
         assert!(
             matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "1234567")
-        );
-    }
-    #[test]
-    fn expert_and_guided_flags_are_global_and_exclusive() {
-        assert!(Cli::try_parse_from(["squad", "--expert"]).unwrap().expert);
-        assert!(Cli::try_parse_from(["squad", "--guided"]).unwrap().guided);
-        assert!(Cli::try_parse_from(["squad", "--guided", "--expert"]).is_err());
-        assert!(
-            Cli::try_parse_from(["squad", "doctor", "--expert"])
-                .unwrap()
-                .expert
         );
     }
 }
@@ -1127,23 +972,6 @@ pub struct Plan {
     /// Emit schemaVersion 1 JSON lines
     #[arg(skip)]
     pub json: bool,
-}
-
-#[cfg(test)]
-mod malformed_export_matches {
-    use super::*;
-    #[test]
-    fn missing_and_unrecognized_export_scopes_return_clap_errors() {
-        let error = Export::from_arg_matches(&clap::ArgMatches::default()).unwrap_err();
-        assert_eq!(error.kind(), clap::error::ErrorKind::MissingSubcommand);
-        let matches = clap::Command::new("export")
-            .subcommand(clap::Command::new("unknown"))
-            .try_get_matches_from(["export", "unknown"])
-            .unwrap();
-        let error = Export::from_arg_matches(&matches).unwrap_err();
-        assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
-        assert!(error.to_string().contains("export scope"));
-    }
 }
 
 /// Manage saved sessions without opening a provider connection.

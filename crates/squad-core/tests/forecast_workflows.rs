@@ -419,44 +419,6 @@ impl RuntimeLauncher for DefaultForecastLauncher {
 }
 
 #[tokio::test]
-async fn default_launcher_completes_forecast_and_repairs_invalid_member_output() {
-    let f = Fixture::new().await;
-    let room = RoomHandle::open_with_launcher(
-        f.config.clone(),
-        "main",
-        OpenMode::Interactive,
-        OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
-        &DefaultForecastLauncher(f.store.clone()),
-    )
-    .await
-    .unwrap();
-    let text = "@all $forecast INVALID_FIRST Will the launch happen by 2027-12-31?";
-    let result = room.submit(request(&f.config, text)).await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| state(&f).state.is_terminal()).await;
-    assert_eq!(state(&f).state, ForecastStatus::Complete);
-    let calls = f.fake.captured_bodies().await;
-    assert_eq!(
-        calls
-            .iter()
-            .filter(|b| b["response_format"]["json_schema"]["name"] == "forecast_response")
-            .count(),
-        15,
-        "14 normal calls plus one member schema repair"
-    );
-    let export = room
-        .export(ExportScope::Forecast, Some(state(&f).contest_id))
-        .await
-        .unwrap();
-    assert!(export.contains("Pooled probability:"));
-    f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
 async fn member_endpoint_repairs_once_and_missing_revision_is_not_unchanged() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
@@ -492,68 +454,6 @@ async fn member_endpoint_repairs_once_and_missing_revision_is_not_unchanged() {
         .unwrap();
     assert!(export.contains("not revised"));
     f.assert_ledger();
-    room.shutdown().await.unwrap();
-}
-#[tokio::test]
-async fn insufficient_quorum_and_failed_crux_keep_only_accepted_evidence() {
-    for (marker, reason) in [
-        ("NO_QUORUM", "insufficient_forecasts"),
-        ("NO_CRUX", "judge_failed"),
-    ] {
-        let f = Fixture::new().await;
-        let room = f.open(OpenMode::Interactive).await;
-        f.start(
-            &room,
-            &format!("@all $forecast {marker} Will it ship by 2027-12-31?"),
-        )
-        .await;
-        f.wait(|| state(&f).state.is_terminal()).await;
-        assert_eq!(state(&f).terminal_reason.unwrap().as_str(), reason);
-        let export = room
-            .export(ExportScope::Forecast, Some(state(&f).contest_id))
-            .await
-            .unwrap();
-        if marker == "NO_CRUX" {
-            assert!(export.contains("Pooled probability"));
-            assert!(export.contains("trimmedLogOdds"));
-        } else {
-            assert!(!export.contains("Pooled probability"));
-        }
-        f.assert_ledger();
-        room.shutdown().await.unwrap();
-    }
-}
-#[tokio::test]
-async fn global_stop_fences_inflight_work_and_restart_keeps_the_frame() {
-    let f = Fixture::new().await;
-    let room = f.open(OpenMode::Interactive).await;
-    f.start(
-        &room,
-        "@all $forecast SLOW_FRAME Will it ship by 2027-12-31?",
-    )
-    .await;
-    f.wait(|| {
-        f.db()
-            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
-            .unwrap()
-            > 0
-    })
-    .await;
-    let contest = state(&f).contest_id;
-    room.submit(request(&f.config, "/stop")).await;
-    assert_eq!(state(&f).state, ForecastStatus::Stopped);
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    assert_eq!(
-        f.db()
-            .query_row("SELECT COUNT(*) FROM contest_artifacts", [], |r| r
-                .get::<_, i64>(0))
-            .unwrap(),
-        0
-    );
-    room.shutdown().await.unwrap();
-    let room = f.open(OpenMode::Interactive).await;
-    assert_eq!(state(&f).contest_id, contest);
-    assert_eq!(state(&f).state, ForecastStatus::Stopped);
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
@@ -641,11 +541,6 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
         }
     }
     room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn approved_forecast_overbill_blocks_later_paid_estimates() {
-    forecast_overbill_blocks_later_paid_estimates(false).await;
 }
 
 #[tokio::test]

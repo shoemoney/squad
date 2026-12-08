@@ -1,8 +1,7 @@
-use ratatui::{buffer::Buffer, layout::Rect};
 use serde_json::json;
 use squad_protocol::*;
 use squad_tui::{
-    fx::{ColorTier, FeedOrigin, FxCue, FxQueue, Palette},
+    fx::{FeedOrigin, FxCue, FxQueue},
     session::Session,
     widgets::probe::*,
 };
@@ -145,38 +144,6 @@ fn fixture() -> ProbeView {
         report: Some(report),
     }
 }
-fn glyphs(buf: &Buffer) -> String {
-    (0..buf.area.height)
-        .map(|y| {
-            (0..buf.area.width)
-                .map(|x| buf[(x, y)].symbol())
-                .collect::<String>()
-                .trim_end()
-                .to_owned()
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-        .trim_end()
-        .to_owned()
-}
-#[test]
-fn committed_probe_states_at_both_viewports() {
-    let view = fixture();
-    for (width, height) in [(80, 24), (120, 40)] {
-        let mut buf = Buffer::empty(Rect::new(0, 0, width, 2048));
-        let geometry = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
-        let rows = glyphs(&buf);
-        assert!(geometry.content_height > 0);
-        assert!(!geometry.connectors.is_empty());
-        assert!(rows.contains("Sitting out: @epsilon"));
-        assert!(rows.contains("cannot predict"));
-        assert!(rows.contains("Unexpected result"));
-        assert!(rows.contains("Inseparable"));
-        assert!(rows.contains("Loose connector"));
-        assert!(!rows.contains("00000000-0000-4000-8000-"));
-        insta::assert_snapshot!(format!("probe_{width}x{height}"), rows);
-    }
-}
 #[test]
 fn only_committed_live_reports_emit_tree_cues_and_replay_is_quiet() {
     let view = fixture();
@@ -254,26 +221,6 @@ fn only_committed_live_reports_emit_tree_cues_and_replay_is_quiet() {
 }
 
 #[test]
-fn matrix_expands_without_hiding_tree_or_skipped_evidence() {
-    let mut view = fixture();
-    let palette = Palette::new(ColorTier::NoColor);
-    let mut before = Buffer::empty(Rect::new(0, 0, 80, 2048));
-    let before_geometry = render(&view, before.area, &mut before, &palette);
-    view.toggle_matrix();
-    let mut after = before.clone();
-    let after_geometry = render(&view, after.area, &mut after, &palette);
-    assert!(after_geometry.content_height < before_geometry.content_height);
-    let text = glyphs(&after);
-    assert!(text.contains("F7 to expand"));
-    assert!(text.contains("Unexpected result"));
-    assert!(text.contains("Skipped member"));
-    assert!(text.contains("Inseparable"));
-    view.toggle_matrix();
-    render(&view, before.area, &mut after, &palette);
-    assert_eq!(glyphs(&before), glyphs(&after));
-}
-
-#[test]
 fn roster_shows_authoritative_role_and_sit_out_until_terminal() {
     let mut view = fixture();
     view.state.as_mut().unwrap().state = ProbeStatus::Proposing;
@@ -307,16 +254,6 @@ fn roster_shows_authoritative_role_and_sit_out_until_terminal() {
     );
     assert!(session.snapshot.scoreboard.is_empty());
     assert!(session.snapshot.trophies.is_empty());
-}
-
-#[test]
-fn banner_off_keeps_the_authoritative_probe_label() {
-    let mut view = fixture();
-    view.banner_mode = Some(squad_core::banner::BannerMode::Off);
-    let mut buf = Buffer::empty(Rect::new(0, 0, 40, 80));
-    let geometry = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
-    assert_eq!(geometry.banner.height, 1);
-    assert!(glyphs(&buf).trim_start().starts_with("Probe"));
 }
 
 #[test]

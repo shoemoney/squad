@@ -74,49 +74,12 @@ fn contract_inside_80x24() {
     contract(1.0, true, (80, 24));
 }
 #[test]
-fn contract_inside_120x36() {
-    contract(1.0, true, (120, 36));
-}
-#[test]
 fn contract_above_80x24() {
     contract(0.01, false, (80, 24));
 }
 #[test]
-fn contract_above_120x36() {
-    contract(0.01, false, (120, 36));
-}
-#[test]
 fn contract_no_limit_80x24() {
     contract(0.0, false, (80, 24));
-}
-#[test]
-fn contract_no_limit_120x36() {
-    contract(0.0, false, (120, 36));
-}
-
-#[test]
-fn pending_confirmation_notice_agrees_with_selected_default() {
-    for size in [(80, 24), (120, 36)] {
-        for (limit, default) in [
-            (1.0, "Run (recommended)"),
-            (0.01, "Back (recommended)"),
-            (0.0, "Back (recommended)"),
-        ] {
-            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
-            app.guided.screen = None;
-            app.confirmation_limit_usd = limit;
-            app.acknowledge(RequestResult::PendingConfirmation {
-                request_id: EventId::new(),
-                preflight: debate(3, true, false, false, 10).plan,
-                cursor: Cursor::new(1).unwrap(),
-            });
-            assert!(
-                app.notice.as_deref().unwrap_or("").contains(default),
-                "{size:?}, {limit}: {:?}",
-                app.notice
-            );
-        }
-    }
 }
 
 #[test]

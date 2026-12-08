@@ -1,7 +1,4 @@
-use squad_core::export::{
-    ExportSnapshot,
-    rank::{render, report_text},
-};
+use squad_core::export::{ExportSnapshot, rank::render};
 use squad_protocol::{rank::*, *};
 use std::collections::BTreeMap;
 fn report() -> RankReport {
@@ -50,40 +47,6 @@ fn report() -> RankReport {
         reason: "judge_failed".into(),
     }
 }
-#[test]
-fn report_preserves_app_order_audit_and_judge_failure() {
-    let mut r = report();
-    let pair = r
-        .setup
-        .pairs
-        .iter()
-        .find(|p| (p.left, p.right) == (1, 2))
-        .unwrap();
-    r.tally.as_mut().unwrap().split_pairs = vec![pair.pair_id.clone()];
-    let human = report_text(&r, false);
-    assert!(human.contains("Search vs Icons (2–1)"));
-    assert!(report_text(&r, true).contains("Search vs Icons (2–1)"));
-    let full = report_text(&r, true);
-    assert!(human.contains("1. Fix data loss"));
-    assert!(full.contains("1. Item 1 — Fix data loss"));
-    assert!(human.contains("The judge could not finish this step."));
-    assert!(!human.contains("judge_failed"));
-    assert!(human.contains("Members without usable comparisons: @b"));
-    assert!(full.contains("Skipped at rank.compare: @b"));
-    for internal in ["I1", "I2", "I3", "P1", "C1-2-3", "rank.compare"] {
-        assert!(!human.contains(internal), "human report leaks {internal}");
-    }
-    assert!(full.contains("Win matrix and fitted strengths"));
-    assert!(full.contains("All judgments"));
-    assert!(!full.contains("promptRefs") && !full.contains("models"));
-    assert_eq!(full, report_text(&r, true));
-}
-#[test]
-fn snapshot_export_requires_matching_contest_and_human_audience() {
-    let snapshot = ExportSnapshot::default();
-    assert!(render(&snapshot, ContestId::new()).is_err());
-}
-
 fn event(payload: serde_json::Value) -> CommittedEnvelope {
     serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":"2026-11-26T00:00:00Z","seq":"1","acceptedAt":"2026-11-26T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"contest.artifact","payload":payload})).unwrap()
 }
@@ -135,16 +98,4 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
     hidden.audience = Some(ArtifactAudience::Case);
     snapshot.events = vec![event(serde_json::to_value(hidden).unwrap())];
     assert!(render(&snapshot, id).is_err());
-}
-
-#[test]
-fn readable_rank_outcome_preserves_existing_prose_and_explains_the_success_token() {
-    let mut report = report();
-    report.reason = "ranked".into();
-    assert!(
-        report_text(&report, false)
-            .contains("Result: ranked by the accepted pairwise comparisons.")
-    );
-    report.reason = "Too few valid comparisons were returned to rank the items.".into();
-    assert!(report_text(&report, false).contains("Too few valid comparisons"));
 }

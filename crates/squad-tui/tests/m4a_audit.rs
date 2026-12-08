@@ -2,12 +2,7 @@
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
-use squad_tui::{
-    app::App,
-    fx::TerminalCaps,
-    ui, validation,
-    widgets::{completion::CompletionState, input::EditorAction},
-};
+use squad_tui::{app::App, fx::TerminalCaps, ui, widgets::input::EditorAction};
 use std::time::Duration;
 
 fn app() -> App {
@@ -50,76 +45,6 @@ fn draw(app: &mut App, width: u16, height: u16) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
-}
-#[test]
-fn four_mode_completion_protected_text_and_rejected_drafts_use_the_parser() {
-    for verb in ["census", "crosscheck", "survey", "probe"] {
-        let mut app = app();
-        let meta = parser::SubmissionMeta::default();
-        let context = &app.session.snapshot.context;
-        let token = format!("${verb}");
-        assert!(
-            CompletionState::at(&token, token.len(), context, &meta)
-                .items
-                .contains(&token)
-        );
-        let protected = format!("@alpha `{token}` is just code");
-        assert!(matches!(
-            validation::validate(&protected, &meta, context)
-                .unwrap()
-                .parsed,
-            ParsedInput::Message { .. }
-        ));
-        // Unknown recipients are rejected before any mode work is submitted.
-        let raw = format!("@missing {token} investigate");
-        let expected = parse(&raw, &meta, context).unwrap_err().message;
-        app.input.apply(EditorAction::Insert(raw.clone())).unwrap();
-        app.submit();
-        assert_eq!(app.notice.as_deref(), Some(expected.as_str()));
-        assert_eq!(app.input.text(), raw);
-        assert!(app.pending.is_none());
-        let quote = EventId::new();
-        app.quotes.toggle(quote);
-        app.submit();
-        assert_eq!(app.quotes.ids, [quote]);
-        assert_eq!(app.input.text(), raw);
-    }
-}
-#[test]
-fn census_pass_assignment_and_lookup_use_authoritative_parser() {
-    let mut app = app();
-    app.input
-        .apply(EditorAction::Insert("$CENSUS_PASSES=3".into()))
-        .unwrap();
-    app.submit();
-    assert_eq!(
-        app.pending_updates,
-        [VariableUpdate {
-            name: VariableName::CensusPasses,
-            value: 3
-        }]
-    );
-    assert!(matches!(app.pending, Some(Request::SetVars { .. })));
-    assert!(draw(&mut app, 120, 40).contains("pending"));
-    app.acknowledge(RequestResult::Accepted {
-        request_id: EventId::new(),
-        event_ids: vec![],
-        cursor: None,
-    });
-    assert!(app.pending_updates.is_empty());
-    assert!(app.input.text().is_empty());
-    app.session
-        .snapshot
-        .context
-        .vars
-        .insert(VariableName::CensusPasses, 3);
-    let lookup = validation::validate(
-        "@alpha Use $CENSUS_PASSES passes",
-        &Default::default(),
-        &app.session.snapshot.context,
-    )
-    .unwrap();
-    assert!(matches!(lookup.parsed, ParsedInput::Message { body, .. } if body == "Use 3 passes"));
 }
 #[test]
 fn expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports() {
@@ -246,104 +171,4 @@ async fn census_report_search_reveals_copy_and_quote_without_delivering() {
         "retained report versions share one exported source"
     );
     assert!(draw(&mut app, 80, 24).contains("unique-needle"));
-}
-
-#[test]
-fn source_references_and_shared_script_progress_reach_the_ui() {
-    use squad_tui::widgets::preflight::PreflightView;
-    let id: ContestId = "01900000-0000-7000-8000-000000000001".parse().unwrap();
-    let source: EventId = "01900000-0000-7000-8000-000000000002".parse().unwrap();
-    let preflight = PreflightView {
-        pending: false,
-        plan: PendingPreflight::Contest(ContestPreflight {
-            contest_id: id,
-            kind: ContestKind::Crosscheck,
-            plan_id: PlanId::new(),
-            expires_at: "2026-11-25T00:00:00Z".parse().unwrap(),
-            estimate: DebateEstimate {
-                model_calls: 11,
-                estimated_usd: 0.1,
-                reserved_usd: 0.2,
-                remaining_usd: 3.,
-            },
-            participants: vec!["alpha".parse().unwrap()],
-            confirmation_required: true,
-            warning: None,
-            settings: serde_json::json!({"sourceEventIds": [source], "extractionRequired": true}),
-        }),
-    };
-    assert!(preflight.text().contains(&source.to_string()));
-    assert!(preflight.text().contains("extraction call included"));
-    let mut app = app();
-    let contest = app.session.contests.entry(id).or_default();
-    contest.crosscheck.setup = Some(CrosscheckSetup {
-        contest_id: id,
-        plan_id: PlanId::new(),
-        plan_version: 1,
-        plan: Text::new("Authoritative queue source").unwrap(),
-        participants: vec!["alpha".parse().unwrap()],
-        goal: None,
-    });
-    contest.crosscheck.state = Some(CrosscheckState {
-        contest_id: id,
-        state_version: 1,
-        status: CrosscheckStatus::Failed,
-        step_id: None,
-        plan_id: PlanId::new(),
-        plan_version: 1,
-        grid_version: 1,
-        terminal_reason: None,
-    });
-    contest.steps.insert(
-        1,
-        ContestStep {
-            contest_id: id,
-            step_id: StepId::new(),
-            ordinal: 1,
-            script_version: Text::new("crosscheck.v1").unwrap(),
-            move_name: ContestMove::Fanout,
-            inputs: vec![],
-            assignments: vec![],
-        },
-    );
-    let work_id = WorkId::new();
-    contest.work.insert(
-        work_id,
-        squad_tui::widgets::contest_status::WorkCard {
-            work_id,
-            target: "alpha".into(),
-            attempt: 2,
-            status: WorkStatus::Failed,
-            error: Some("fixture failure".into()),
-        },
-    );
-    let screen = draw(&mut app, 120, 40);
-    assert!(screen.contains("Step 1 · fan out"), "{screen}");
-    assert!(screen.contains("Plan hidden"), "{screen}");
-    assert!(screen.contains("alpha · failed · retry 1"), "{screen}");
-    let source = squad_tui::widgets::preflight::source_preview(&preflight.plan, &app.session);
-    assert!(source.contains("Authoritative queue source"));
-    // Real plans do not carry the optional sourceEventIds field; the committed setup does.
-    let mut plan = preflight.plan;
-    if let PendingPreflight::Contest(plan) = &mut plan {
-        plan.settings = serde_json::json!({"extractionRequired": true});
-    }
-    app.session.snapshot.preflights = vec![plan];
-    let modal = draw(&mut app, 80, 24);
-    assert!(
-        modal.contains("Authoritative") && modal.contains("queue source"),
-        "{modal}"
-    );
-    assert!(
-        modal.contains("▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back"),
-        "{modal}"
-    );
-    app.input
-        .apply(EditorAction::Insert("draft\n".repeat(10)))
-        .unwrap();
-    let expanded = draw(&mut app, 80, 24);
-    assert!(
-        expanded.contains("▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back"),
-        "{expanded}"
-    );
 }

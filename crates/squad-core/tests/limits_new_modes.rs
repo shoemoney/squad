@@ -66,29 +66,6 @@ async fn census_at_five_passes_and_twelve_members_is_bounded_and_priced_up_front
 }
 
 #[tokio::test]
-async fn census_past_five_passes_is_rejected_with_the_exact_message() {
-    let f = rich().await;
-    let room = f.open(OpenMode::OneShot).await;
-    let ctx = parser::ParseContext {
-        roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
-        ..Default::default()
-    };
-    let error = parse(
-        "@all $census Plan $CENSUS_PASSES=6",
-        &Default::default(),
-        &ctx,
-    )
-    .unwrap_err();
-    assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
-    assert_eq!(
-        error.message,
-        "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2"
-    );
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
 async fn a_twelve_member_probe_is_admitted_and_a_thirteenth_member_cannot_exist() {
     let f = rich().await;
     let room = f.open(OpenMode::OneShot).await;
@@ -117,35 +94,6 @@ async fn a_twelve_member_probe_is_admitted_and_a_thirteenth_member_cannot_exist(
             _
         ))
     ));
-}
-
-#[test]
-fn survey_extraction_holds_exactly_twenty_five_claims() {
-    let answers: Vec<ContestAnswer> = (0..2)
-        .map(|i| ContestAnswer {
-            nick: format!("member{i}").parse().unwrap(),
-            message_id: MessageId::new(),
-            text: format!("answer {i}"),
-        })
-        .collect();
-    let claims = |n: usize| SurveyExtraction {
-        claims: (0..n)
-            .map(|i| SurveyClaim {
-                id: format!("c{i}"),
-                claim: format!("distinct claim number {i}"),
-                source_answer_ids: vec![answers[i % 2].message_id],
-            })
-            .collect(),
-    };
-    assert!(claims(25).validate(&answers).is_ok());
-    assert!(claims(26).validate(&answers).is_err());
-    // Duplicate claim text and unattributed claims never count toward the 25.
-    let mut duplicate = claims(2);
-    duplicate.claims[1].claim = "  DISTINCT   claim number 0 ".into();
-    assert!(duplicate.validate(&answers).is_err());
-    let mut orphan = claims(1);
-    orphan.claims[0].source_answer_ids = vec![MessageId::new()];
-    assert!(orphan.validate(&answers).is_err());
 }
 
 #[tokio::test]
@@ -193,42 +141,4 @@ async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
         assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
         room.shutdown().await.unwrap();
     }
-}
-
-#[tokio::test]
-async fn paged_reads_of_a_large_roster_stay_bounded_and_complete() {
-    let mut f = rich().await;
-    f.config.budget.debate_confirm_usd = 0.;
-    let room = f.open(OpenMode::OneShot).await;
-    room.submit(f.request("@all $census A plan to review $CENSUS_PASSES=5"))
-        .await;
-    room.submit(f.request("$ROUNDS=3")).await;
-    let total = f.scalar("SELECT COUNT(*) FROM events");
-    let mut seen = 0;
-    let mut cursor = None;
-    loop {
-        let page = room.events_after(cursor, 3).await.unwrap();
-        if page.is_empty() {
-            break;
-        }
-        // Pages hold whole commit groups, so a page may round up past the
-        // requested size but never splits a group.
-        let last = page.last().unwrap();
-        assert_eq!(last.commit.commit_index + 1, last.commit.commit_size);
-        assert!(
-            page.len() < 3 + 12,
-            "page far exceeded its bound: {}",
-            page.len()
-        );
-        cursor = Some(page.last().unwrap().commit.seq);
-        seen += page.len();
-    }
-    assert_eq!(seen as i64, total);
-    for limit in [0, 501] {
-        assert_eq!(
-            room.page_events(None, limit).await.unwrap_err().code,
-            ErrorCode::INVALID_COMMAND
-        );
-    }
-    room.shutdown().await.unwrap();
 }

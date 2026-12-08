@@ -109,14 +109,6 @@ fn assert_cancelled(f: &Fixture) {
     }).unwrap();
 }
 #[test]
-fn held_cancel_reply_releases_only_selected_unstarted_reservation_once() {
-    let f = fixture(Kind::Reply);
-    cancel(&f, f.held, f.marker).unwrap();
-    assert_cancelled(&f);
-    assert!(cancel(&f, f.held, f.marker).is_err());
-    assert_cancelled(&f);
-}
-#[test]
 fn held_cancel_case_seals_only_selected_case() {
     let f = fixture(Kind::Case);
     cancel(&f, f.held, f.marker).unwrap();

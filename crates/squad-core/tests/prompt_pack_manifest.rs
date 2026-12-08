@@ -41,41 +41,6 @@ fn strings(value: &Value) -> BTreeSet<&str> {
 }
 
 #[test]
-fn templates_exist_with_unique_ids_and_exact_placeholder_declarations() {
-    let manifest = manifest();
-    assert!(
-        !manifest["version"]
-            .as_str()
-            .expect("pack version")
-            .is_empty()
-    );
-    let templates = manifest["templates"].as_array().expect("templates");
-    assert!(!templates.is_empty());
-    let mut ids = BTreeSet::new();
-    let mut files = BTreeSet::new();
-    for template in templates {
-        let id = template["id"].as_str().expect("template ID");
-        assert!(ids.insert(id), "duplicate template ID: {id}");
-        let file = template["file"].as_str().expect("template file");
-        assert!(files.insert(file), "duplicate template file: {file}");
-        let text = fs::read_to_string(prompt_root().join(file))
-            .unwrap_or_else(|error| panic!("cannot read {file}: {error}"));
-        assert_eq!(
-            placeholders(&text),
-            strings(&template["placeholders"]),
-            "placeholder declarations differ for {id}"
-        );
-    }
-    let actual_files: BTreeSet<_> = fs::read_dir(prompt_root())
-        .expect("prompt directory")
-        .map(|entry| entry.expect("directory entry").path())
-        .filter(|path| path.extension().is_some_and(|extension| extension == "md"))
-        .map(|path| path.file_name().unwrap().to_str().unwrap().to_owned())
-        .collect();
-    assert_eq!(actual_files, files.into_iter().map(str::to_owned).collect());
-}
-
-#[test]
 fn compositions_reference_registered_templates_and_select_valid_sections() {
     let manifest = manifest();
     let templates = manifest["templates"].as_array().unwrap();

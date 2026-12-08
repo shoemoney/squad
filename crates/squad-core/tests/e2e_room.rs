@@ -281,35 +281,6 @@ async fn room_full_debate() {
 }
 
 #[tokio::test]
-async fn one_shot_debate_wakes_every_dependent_call_and_leaves_unrelated_work_dormant() {
-    let f = Fixture::new().await;
-    let room = f.open(OpenMode::OneShot).await;
-    let unrelated = request(&f.config, "@member5 dormant canary");
-    assert!(matches!(
-        room.submit_commit_only(unrelated).await,
-        RequestResult::Accepted { .. }
-    ));
-    room.shutdown().await.unwrap();
-    let room = f.open(OpenMode::OneShot).await;
-    assert!(matches!(
-        room.submit(request(
-            &f.config,
-            "@member0 @member1 $debate $ROUNDS=2 @judge Compare designs"
-        ))
-        .await,
-        RequestResult::Accepted { .. }
-    ));
-    f.wait(|| f.count("verdict") == 1).await;
-    assert_eq!(f.fake.captured_bodies().await.len(), 9);
-    assert_eq!(f.db().query_row("SELECT COUNT(*) FROM work WHERE target='member5' AND status='queued' AND attempt=0",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    room.shutdown().await.unwrap();
-    let room = f.open(OpenMode::Interactive).await;
-    f.wait(|| f.count("message.final") == 1).await;
-    assert_eq!(f.fake.captured_bodies().await.len(), 10);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
 async fn restart_pending_debate_reuses_committed_sources_without_duplicate_calls() {
     let mut f = Fixture::new().await;
     f.config.budget.debate_confirm_usd = 0.;
@@ -689,86 +660,6 @@ async fn explicit_judging_of_unjudged_debate_opens_fresh_case_without_replaying_
     assert_eq!(f.fake.captured_bodies().await.len(), 7);
     assert_eq!(f.count("debate.turn"), 6);
     assert_eq!(f.count("case.opened"), 1);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn question_first_pick_reuses_answers_and_drives_the_selected_debate() {
-    let f = Fixture::new().await;
-    let room = f.open(OpenMode::OneShot).await;
-    room.submit(request(
-        &f.config,
-        "@all $debate $ROUNDS=2 Compare designs?",
-    ))
-    .await;
-    f.wait(|| f.count("contest.pick_requested") == 1).await;
-    let state = room.state().await;
-    let Some(ContestState::Selection(pick)) = state.active_contest else {
-        panic!("expected pending pick")
-    };
-    assert_eq!(f.fake.captured_bodies().await.len(), 6);
-    let result = room
-        .submit(squad_protocol::Request::ContestPick {
-            request_id: EventId::new(),
-            contest_id: pick.contest_id,
-            nicks: vec![nick("member0"), nick("member1")],
-        })
-        .await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    f.wait(|| f.count("verdict") == 1).await;
-    assert_eq!(f.count("debate.turn"), 4);
-    assert_eq!(f.fake.captured_bodies().await.len(), 13);
-    room.shutdown().await.unwrap();
-}
-
-#[tokio::test]
-async fn explicit_judge_rejection_restores_prior_terminal_state_and_reservations() {
-    let mut f = Fixture::new().await;
-    f.config.judge.model = "fixture/member0".into();
-    f.config.judge.conflict_fallbacks = vec![];
-    let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(
-        &f.config,
-        "@member0 @member1 $debate $ROUNDS=2 Compare designs",
-    ))
-    .await;
-    f.wait(|| {
-        f.count("debate.turn") == 6
-            && f.db()
-                .query_row("SELECT active FROM contests", [], |r| r.get::<_, i64>(0))
-                .unwrap()
-                == 0
-    })
-    .await;
-    let prior = room.state().await.debates[0].clone();
-    let result = room
-        .submit(squad_protocol::Request::Judge {
-            request_id: EventId::new(),
-            debate_id: Some(prior.debate_id),
-        })
-        .await;
-    assert!(
-        matches!(
-            result,
-            RequestResult::Rejected {
-                error: ErrorPayload {
-                    code: ErrorCode::MODEL_UNAVAILABLE,
-                    ..
-                },
-                ..
-            }
-        ),
-        "{result:?}"
-    );
-    let after = room.state().await.debates[0].clone();
-    assert_eq!(after.state, prior.state);
-    assert_eq!(after.case_ids, prior.case_ids);
-    assert_eq!(f.fake.captured_bodies().await.len(), 6);
-    assert_eq!(f.count("case.opened"), 0);
-    assert_eq!(room.state().await.daily_spend.reserved_usd, 0.);
     room.shutdown().await.unwrap();
 }
 

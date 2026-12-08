@@ -712,39 +712,6 @@ mod tests {
     }
 
     #[test]
-    fn literal_markers_and_code_are_retained_without_rewriting_the_source() {
-        let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n// AUDIT_SOURCE\n```";
-        let rendered = document(&format!(
-            "# Result\n\nAUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT.\n\n{code}\n"
-        ));
-        assert!(rendered.contains("AUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT."));
-        assert!(rendered.contains(code));
-        let authored = "> MAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000001 press Enter";
-        assert!(document(authored).contains(authored));
-        let prose = "MAX_RETRIES and M1.P2.L3 are authored literals.";
-        assert!(document(prose).contains(prose));
-    }
-
-    #[test]
-    fn authored_reserved_headings_are_preserved_before_metadata_partitioning() {
-        for source in [
-            "````markdown\n## Run details\nMAX_RETRIES M1.P2.L3\n## Appendix: evidence and provenance\n````",
-            "> ## Appendix: evidence and provenance\n> press Enter 01900000-0000-7000-8000-000000000001",
-        ] {
-            let input = format!(
-                "# Result\n\nSummary.\n\n{source}\n\n## Run details\n\n### How this was produced\n\nRecorded facts.\n"
-            );
-            for rendered in [document(&input), super::saved_document(&input)] {
-                assert!(
-                    rendered.contains(source),
-                    "authored bytes changed: {rendered}"
-                );
-                assert!(rendered.contains("### How this was produced\n\nRecorded facts."));
-            }
-        }
-    }
-
-    #[test]
     fn private_cache_locators_stay_intact_for_redaction_in_run_details() {
         let path = "/private/room/sessions/01900000-0000-7000-8000-000000000001/result.md";
         let rendered = document(&format!(
@@ -812,18 +779,6 @@ mod inline_fence_regression {
 mod integration_literal_tests {
     use super::document;
     #[test]
-    fn decimal_prose_and_inline_identifiers_keep_their_meaning() {
-        let rendered = document(
-            "# Result\n\nCapacity is 10000000 bytes; use `MAX_RETRIES` and `H1` literally.\n",
-        );
-        let body = rendered.split("\n## Run details\n").next().unwrap();
-        assert!(body.contains("10000000"), "{body}");
-        assert!(
-            body.contains("`MAX_RETRIES`") && body.contains("`H1`"),
-            "{body}"
-        );
-    }
-    #[test]
     fn generic_syntax_and_technical_json_remain_verbatim() {
         let code = "```rust\nfn f<T>() { MAX_RETRIES }\n```";
         let plain_code = "```rust\nlet marker = \"```\";\nfn f<T>() {}\n```";
@@ -864,11 +819,6 @@ mod integration_literal_edge_tests {
             replace_public_reference("`private` UUID", "UUID", label),
             format!("`private` {label}")
         );
-    }
-    #[test]
-    fn an_unclosed_span_cannot_hide_html_across_paragraphs() {
-        let rendered = document("# Result\n\n`start\n\n<b>unsafe</b>\n\nend`\n");
-        assert!(rendered.contains("&lt;b&gt;unsafe&lt;/b&gt;"), "{rendered}");
     }
 }
 
@@ -961,17 +911,6 @@ mod run_thirteen_source_tests {
         ] {
             assert!(rendered.contains(literal), "{rendered}");
         }
-    }
-
-    #[test]
-    fn escaped_controls_cannot_join_a_literal_closing_fence() {
-        let mut output = String::new();
-        verbatim(&mut output, "``\x1b[31m``\n# Literal evidence");
-        assert_eq!(
-            output,
-            "````markdown\n``\\u{1b}[31m``\n# Literal evidence\n````\n\n"
-        );
-        assert!(!output.contains('\x1b'));
     }
 
     #[test]

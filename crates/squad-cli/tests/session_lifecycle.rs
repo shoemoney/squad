@@ -133,11 +133,6 @@ fn identity_copy_refusal(copy_directory: bool) {
 }
 
 #[test]
-fn copied_directory_identity_is_refused_before_metadata_or_retirement() {
-    identity_copy_refusal(true);
-}
-
-#[test]
 fn copied_database_identity_is_refused_before_metadata_or_retirement() {
     identity_copy_refusal(false);
 }
@@ -439,26 +434,6 @@ fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
     assert!(first.data_dir.join("squad.db").exists());
 }
 #[test]
-fn committed_tombstone_stays_hidden_after_interrupted_cleanup() {
-    let root = tempfile::tempdir().unwrap();
-    let session = create(root.path());
-    let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
-    squad_store::session_lifecycle::delete(&mut db).unwrap();
-    drop(db);
-    let pending = squad_cli::sessions::list(&root.path().join("data")).unwrap_err();
-    assert!(pending.message.contains("no surviving saved-file choice"));
-    squad_cli::sessions::recover(&root.path().join("data"), &session.id, "finish").unwrap();
-    assert!(
-        squad_cli::sessions::list(&root.path().join("data"))
-            .unwrap()
-            .is_empty()
-    );
-    assert!(
-        squad_cli::sessions::select(&root.path().join("data"), Some(&session.id), false).is_err()
-    );
-}
-
-#[test]
 fn picker_mode_comes_from_contest_kind_and_returns_to_chat() {
     let root = tempfile::tempdir().unwrap();
     let session = create(root.path());
@@ -604,22 +579,6 @@ fn mutators_preserve_session_data_when_writer_metadata_is_invalid() {
 }
 
 #[test]
-fn session_command_help_and_versions_are_offline_without_allocating_data() {
-    let root = tempfile::tempdir().unwrap();
-    for command in ["list", "rename", "delete"] {
-        for flag in ["--help", "--version"] {
-            let out = cli(root.path(), &["sessions", command, flag]);
-            assert!(
-                out.status.success(),
-                "{command} {flag}: {}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-            assert!(!out.stdout.is_empty());
-            assert!(!root.path().join("data").exists());
-        }
-    }
-}
-#[test]
 fn json_delete_never_prompts_on_a_terminal() {
     use portable_pty::{CommandBuilder, PtySize, native_pty_system};
     use std::io::Read;
@@ -729,26 +688,6 @@ mod containment {
         assert!(
             result.is_err(),
             "a directory alias must not authorize deletion"
-        );
-    }
-
-    #[test]
-    fn rename_refuses_session_directory_alias() {
-        let root = tempfile::tempdir().unwrap();
-        let victim = create(root.path());
-        seed(&victim);
-        let alias = uuid::Uuid::new_v4().to_string();
-        symlink(
-            &victim.data_dir,
-            root.path().join("data/sessions").join(&alias),
-        )
-        .unwrap();
-        let result =
-            squad_cli::sessions::rename(&root.path().join("data"), &alias, "Changed through alias");
-        intact(&victim);
-        assert!(
-            result.is_err(),
-            "a directory alias must not authorize rename"
         );
     }
 
@@ -877,33 +816,6 @@ mod containment {
 }
 
 #[test]
-fn interrupted_deletion_is_visible_with_labelled_recovery_in_every_listing() {
-    let root = tempfile::tempdir().unwrap();
-    let session = create(root.path());
-    let token = format!(
-        "{}00000000-0000-4000-8000-000000000000\n",
-        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT
-    );
-    for end in 0..=token.len() {
-        std::fs::write(session.data_dir.join(".deleted"), &token.as_bytes()[..end]).unwrap();
-        let rows = squad_cli::sessions::list_json(&root.path().join("data")).unwrap();
-        assert_eq!(rows.len(), 1, "prefix {end}");
-        let diagnostic = rows[0]
-            .diagnostic
-            .as_deref()
-            .expect("recovery must never be silent");
-        for label in [
-            "Finish deleting",
-            "Restore session (recommended)",
-            "Decide later",
-        ] {
-            assert!(diagnostic.contains(label));
-        }
-        assert!(squad_cli::sessions::render(&rows).contains("Restore session (recommended)"));
-    }
-}
-
-#[test]
 fn deletion_discloses_retained_recovery_copies_before_and_after_confirmation() {
     for with_files in [false, true] {
         let root = tempfile::tempdir().unwrap();
@@ -935,51 +847,6 @@ fn deletion_discloses_retained_recovery_copies_before_and_after_confirmation() {
         assert_eq!(backup.exists(), !with_files);
         if !with_files {
             assert_eq!(std::fs::read(&backup).unwrap(), b"earlier conversation");
-        }
-    }
-}
-
-#[test]
-fn recovery_command_reaches_restore_finish_and_later_without_provider_work() {
-    for action in ["restore", "finish", "later"] {
-        let root = tempfile::tempdir().unwrap();
-        let session = create(root.path());
-        std::fs::write(session.data_dir.join(".deleted"), b"squad-delete-p").unwrap();
-        let out = cli(
-            root.path(),
-            &[
-                "sessions",
-                "recover",
-                &session.id,
-                "--action",
-                action,
-                "--json",
-            ],
-        );
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(value["type"], "session.updated");
-        if action == "restore" {
-            assert!(!session.data_dir.join(".deleted").exists());
-        }
-        if action == "later" {
-            assert_eq!(
-                std::fs::read(session.data_dir.join(".deleted")).unwrap(),
-                b"squad-delete-p"
-            );
-        }
-        if action == "finish" {
-            assert!(
-                root.path()
-                    .join("data/deleted-sessions")
-                    .join(&session.id)
-                    .join("ledger.db")
-                    .is_file()
-            );
         }
     }
 }

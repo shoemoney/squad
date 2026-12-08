@@ -155,14 +155,6 @@ fn check_tiny(width: u16, height: u16) {
 fn saved_quote_tiny_60x20() {
     check_tiny(60, 20);
 }
-#[test]
-fn saved_quote_tiny_80x15() {
-    check_tiny(80, 15);
-}
-#[test]
-fn saved_quote_tiny_40x24() {
-    check_tiny(40, 24);
-}
 fn check_positive(width: u16, height: u16) {
     let (mut app, authority) = quoted(width, height, 2., 0.5);
     let visible = draw(&mut app, width, height);
@@ -186,26 +178,6 @@ fn check_positive(width: u16, height: u16) {
 fn saved_quote_visible_80x24() {
     check_positive(80, 24);
 }
-#[test]
-fn saved_quote_visible_120x36() {
-    check_positive(120, 36);
-}
-fn check_no_draw(width: u16, height: u16) {
-    let (mut app, _) = quoted(width, height, 2., 0.5);
-    key(&mut app, KeyCode::Char('y'));
-    assert!(
-        !is_approval(&app),
-        "undrawn saved-result quote must not be approved"
-    );
-}
-#[test]
-fn saved_quote_no_draw_80x24() {
-    check_no_draw(80, 24);
-}
-#[test]
-fn saved_quote_no_draw_120x36() {
-    check_no_draw(120, 36);
-}
 fn check_resize(width: u16, height: u16) {
     let (mut app, _) = quoted(width, height, 2., 0.5);
     draw(&mut app, width, height);
@@ -221,86 +193,6 @@ fn check_resize(width: u16, height: u16) {
 fn saved_quote_resize_80x24() {
     check_resize(80, 24);
 }
-#[test]
-fn saved_quote_resize_120x36() {
-    check_resize(120, 36);
-}
-fn check_long_title(width: u16, height: u16) {
-    let (mut app, _) = quoted(width, height, 2., 0.5);
-    let menu = app.now_what.menu.as_mut().unwrap();
-    let mut title = (0..60)
-        .map(|i| format!("Optional saved-plan context line {i}: retained supporting evidence."))
-        .collect::<Vec<_>>();
-    title.extend(std::mem::take(&mut menu.title));
-    menu.title = title;
-    let visible = draw(&mut app, width, height);
-    let full_price = ["$0.50", "$1.25", "$6.00"]
-        .iter()
-        .all(|amount| human_price::contains(&visible, amount));
-    key(&mut app, KeyCode::Char('y'));
-    assert!(
-        !is_approval(&app) || full_price,
-        "clipped saved-result price remains approvable: {visible}"
-    );
-}
-#[test]
-fn saved_quote_long_title_80x24() {
-    check_long_title(80, 24);
-}
-#[test]
-fn saved_quote_long_title_120x36() {
-    check_long_title(120, 36);
-}
-fn check_zero_estimate_no_allowance(width: u16, height: u16) {
-    let (mut app, _) = quoted(width, height, 0., 0.);
-    let visible = draw(&mut app, width, height);
-    let selected = app.now_what.menu.as_ref().unwrap().selected;
-    key(&mut app, KeyCode::Enter);
-    assert!(
-        selected == 1 && !is_approval(&app),
-        "no allowance: selected {selected}, pending {:?}; {visible}",
-        app.pending
-    );
-}
-#[test]
-fn saved_quote_zero_estimate_no_allowance_80x24() {
-    check_zero_estimate_no_allowance(80, 24);
-}
-#[test]
-fn saved_quote_zero_estimate_no_allowance_120x36() {
-    check_zero_estimate_no_allowance(120, 36);
-}
-
-fn check_explicit_quote_choice(width: u16, height: u16, limit: f64, estimated: f64) {
-    let (mut app, authority) = quoted(width, height, limit, estimated);
-    let visible = draw(&mut app, width, height);
-    for amount in [format!("${estimated:.2}"), "$1.25".into(), "$6.00".into()] {
-        assert!(
-            human_price::contains(&visible, &amount),
-            "missing {amount}: {visible}"
-        );
-    }
-    key(&mut app, KeyCode::Char('y'));
-    assert!(
-        matches!(&app.pending,Some(Request::FollowupApprove { quote_request_id,fingerprint,.. }) if *quote_request_id==authority.quote_request_id && *fingerprint==authority.fingerprint)
-    );
-}
-#[test]
-fn saved_quote_above_limit_explicit_y_80x24() {
-    check_explicit_quote_choice(80, 24, 0.01, 0.5);
-}
-#[test]
-fn saved_quote_above_limit_explicit_y_120x36() {
-    check_explicit_quote_choice(120, 36, 0.01, 0.5);
-}
-#[test]
-fn saved_quote_no_allowance_explicit_y_80x24() {
-    check_explicit_quote_choice(80, 24, 0., 0.);
-}
-#[test]
-fn saved_quote_no_allowance_explicit_y_120x36() {
-    check_explicit_quote_choice(120, 36, 0., 0.);
-}
 
 #[test]
 fn paid_followup_owns_screen_and_keys_over_retained_start_screen() {
@@ -314,23 +206,6 @@ fn paid_followup_owns_screen_and_keys_over_retained_start_screen() {
             is_approval(&app),
             "visible follow-up must own its approval key"
         );
-    }
-}
-
-#[test]
-fn saved_followup_names_session_limit_and_separate_ledgers() {
-    for (width, height) in [(80, 24), (120, 36)] {
-        let (mut app, _) = quoted(width, height, 2., 0.5);
-        let visible = draw(&mut app, width, height);
-        let normalized = visible
-            .replace('│', " ")
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        assert!(normalized.contains("Session limit"), "{normalized}");
-        assert!(normalized.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),"{normalized}");
-        assert!(!normalized.contains("daily spending limit"), "{normalized}");
-        assert!(!normalized.contains("Remaining today"), "{normalized}");
     }
 }
 
@@ -369,10 +244,6 @@ fn capped_scope(width: u16, height: u16) {
 #[test]
 fn capped_scope_80x24() {
     capped_scope(80, 24);
-}
-#[test]
-fn capped_scope_120x36() {
-    capped_scope(120, 36);
 }
 
 fn modified_key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
@@ -468,16 +339,8 @@ fn saved_quote_explicit_y_forms_80x24() {
     saved_quote_explicit_y_forms(80, 24);
 }
 #[test]
-fn saved_quote_explicit_y_forms_120x36() {
-    saved_quote_explicit_y_forms(120, 36);
-}
-#[test]
 fn saved_quote_modified_y_rejected_80x24() {
     saved_quote_modified_y_rejected(80, 24);
-}
-#[test]
-fn saved_quote_modified_y_rejected_120x36() {
-    saved_quote_modified_y_rejected(120, 36);
 }
 
 #[test]

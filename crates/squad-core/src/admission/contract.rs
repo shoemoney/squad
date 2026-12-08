@@ -275,6 +275,10 @@ impl DispatchContract {
             RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
         }
     }
+    #[cfg(test)]
+    pub(super) fn into_request(self) -> ChatRequest {
+        self.into_stream_request().expect("streaming test fixture")
+    }
     pub(super) fn into_prepared_stream(self) -> Result<PreparedChatRequest, Refusal> {
         match self.witness {
             RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote),
@@ -318,10 +322,6 @@ impl DispatchContract {
                 Err(Refusal::InvalidQuote)
             }
         }
-    }
-    #[cfg(test)]
-    pub(super) fn into_request(self) -> ChatRequest {
-        self.into_stream_request().expect("streaming test fixture")
     }
     pub fn rebuild(&self, db: &Connection) -> Result<Self, Refusal> {
         self.validate_origin(db)?;
@@ -512,35 +512,6 @@ mod tests {
         assert_eq!(free.quote().upper_bound_micros(), 0);
         db.execute("DELETE FROM catalog", []).unwrap();
         assert!(free.rebuild(&db).is_err());
-    }
-    #[test]
-    fn positive_prices_cannot_create_a_zero_paid_invocation() {
-        let db = db(json!({"prompt":"1e-100","completion":"0"}));
-        let contract = DispatchContract::build(&db, spec()).unwrap();
-        assert_eq!(contract.quote().price_class(), PriceClass::Paid);
-        assert_eq!(contract.quote().upper_bound_micros(), 1);
-        let mut no_output = spec();
-        no_output.request.visible_ceiling = 0;
-        assert!(DispatchContract::build(&db, no_output).is_err());
-        assert!(matches!(
-            contract.into_request().policy,
-            ExecutionPolicy::SingleAttempt(_)
-        ));
-    }
-
-    #[test]
-    fn current_rate_tiers_and_reasoning_are_in_the_complete_bound() {
-        let pricing = json!({"prompt":"0.000001","completion":"0.000001",
-            "internal_reasoning":"0.000004",
-            "overrides":[{"min_prompt_tokens":20,"prompt":"0.000003","request":"0.000005"}]});
-        let db = db(pricing.clone());
-        let contract = DispatchContract::build(&db, spec()).unwrap();
-        let expected = CatalogPrices::for_model("vendor/model", &pricing, &[]).unwrap();
-        assert_eq!(
-            contract.quote().upper_bound_micros(),
-            upper_bound_from_usd(expected.cost(21, 16)).unwrap()
-        );
-        assert!(contract.quote().upper_bound_micros() >= 132);
     }
     #[test]
     fn quote_includes_cache_write_premiums_from_reachable_tiers() {

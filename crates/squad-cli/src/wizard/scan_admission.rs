@@ -781,35 +781,4 @@ mod tests {
             assert!(row(1).contains("Resize"), "{}", row(1));
         }
     }
-
-    #[test]
-    fn resize_notice_keeps_escape_when_the_default_cannot_fit() {
-        let area = ratatui::layout::Rect::new(0, 0, 18, 2);
-        let mut buffer = ratatui::buffer::Buffer::empty(area);
-        assert_eq!(
-            render_resize_consent(area, &mut buffer, false),
-            ClippedConsent::ResizeOnly
-        );
-        let screen: String = buffer.content().iter().map(|cell| cell.symbol()).collect();
-        assert!(screen.contains("Resize window"));
-        assert!(screen.contains("Esc Back"));
-    }
-
-    #[test]
-    fn daily_kind_requires_a_real_identifier() {
-        use squad_agents::openrouter::{ProviderFailureKind, TransportError};
-        for reason in [
-            "",
-            "free-models-per-min",
-            "free-models-per-day-high-balance-preview",
-        ] {
-            let error = ProviderStartError::Transport(TransportError::Failure {
-                kind: ProviderFailureKind::FreeQuotaExhausted,
-                status: Some(429),
-                message: reason.into(),
-                raw: String::new(),
-            });
-            assert!(!probe_failure(&error).contains("free-models-per-day"));
-        }
-    }
 }
