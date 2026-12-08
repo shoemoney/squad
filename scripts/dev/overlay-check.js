@@ -25,7 +25,7 @@
     return out;
   };
   const overlays = () => [...document.querySelectorAll('body *')].filter((el) => {
-    if (el.closest('.bar, .toasts, dialog') || el.tagName === 'CANVAS' || el.hidden) return false;
+    if (el.closest('.bar, .toasts, dialog, .squadbar') || el.tagName === 'CANVAS' || el.hidden) return false; // .squadbar: the 4px live-work stripe at the very top edge (aria-hidden, no pointer events), like a browser progress bar
     const cs = getComputedStyle(el);
     return (cs.position === 'fixed' || cs.position === 'absolute') && cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().width > 0
       && !el.closest('.combo, .skip') && !el.classList.contains('sr-only');

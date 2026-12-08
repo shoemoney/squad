@@ -49,7 +49,7 @@ let device = null;
 let raf = 0;
 let frames = 0;
 let hidden = false;
-let state = { energy: 0, pulseAge: 9, pulseAmp: 0, heat: 0 };
+let state = { energy: 0, pulseAge: 9, pulseAmp: 0, heat: 0, busy: 0, beat: 0 };
 let draw = null;
 
 export const gpuBackend = () => backend + (backend.startsWith('WebGPU') && motion.reduced ? ' (still frame, effects off or reduced motion)' : '');
@@ -58,10 +58,20 @@ let rerun = null;
 export function gpuRefresh() { rerun && rerun(); }
 
 /** Real activity stirs the field: pass a text delta, or a budget percentage as the second argument. */
+let burst = { t: 0, n: 0 };
 export function gpuLevel(delta, pct) {
-  if (delta && delta.text) state.energy = Math.min(1, state.energy + Math.min(0.12, delta.text.length / 900));
+  if (delta && delta.text) {
+    state.energy = Math.min(1, state.energy + Math.min(0.12, delta.text.length / 900));
+    // a burst of chunks (not a timer) sends a soft ring: 300 characters inside a second, at most one ring every 4 s
+    const now = performance.now();
+    if (now - burst.t > 1000) burst = { t: now, n: 0 };
+    burst.n += delta.text.length;
+    if (burst.n >= 300 && state.pulseAge > 4) { state.pulseAge = 0; state.pulseAmp = 0.3; burst.n = 0; }
+  }
   if (typeof pct === 'number') state.heat = Math.max(0, Math.min(1, pct / 100));
 }
+/** How many calls are in flight: the grid keeps a low swell while any are open, and rings on real events (a stage change, a burst of chunks). */
+export function gpuBusy(n) { state.busy = Math.max(0, Math.min(8, n | 0)); }
 export function gpuPulse(amp = 0.6) {
   state.pulseAge = 0;
   state.pulseAmp = Math.max(0.2, Math.min(1, amp));
@@ -153,6 +163,9 @@ export async function gpuStart(canvas, onReady) {
       acc += dt;
       if (acc < 1 / 30) return; // 30 frames a second is plenty for a background
       state.energy *= Math.exp(-acc * 0.7);
+      if (state.busy) {
+        state.energy = Math.max(state.energy, 0.18 + 0.05 * state.busy); // the calls are open: the field keeps breathing
+      }
       state.pulseAge += acc;
       acc = 0;
       frames += 1;

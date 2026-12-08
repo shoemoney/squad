@@ -9,6 +9,7 @@ Python standard library only.
     MOCK_DELAY=0.03 MOCK_DUMP=/tmp/prompts python3 scripts/dev/mock-openrouter.py
 
 Environment:
+  MOCK_LEAD    seconds of silence before the first streamed word (default 0), to rehearse a long wait
   MOCK_DELAY   seconds between streamed chunks (default 0.03). 0 streams everything at once.
   MOCK_DUMP    folder; every request body is written there as JSON (to see what Squad really sends).
   MOCK_SMALL   comma list of model fragments given a 12,000 token window (shows the fit check on code runs).
@@ -19,6 +20,7 @@ import argparse, hashlib, json, os, re, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DELAY = float(os.environ.get("MOCK_DELAY", "0.03"))
+LEAD = float(os.environ.get("MOCK_LEAD", "0"))  # seconds of silence before the first word, like a model that thinks first
 DUMP = os.environ.get("MOCK_DUMP")
 LOG = os.environ.get("MOCK_LOG")
 SMALL = [f for f in os.environ.get("MOCK_SMALL", "").split(",") if f]
@@ -256,6 +258,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         w = self.wfile
         w.write(b": OPENROUTER PROCESSING\n\n")
+        w.flush()
+        if LEAD:
+            time.sleep(LEAD * (0.7 + (h(model) % 7) / 10))
         # A little reasoning first for some models, so the Thinking fold has something to show.
         if "opus" in model or "gemini" in model:
             for word in "Let me weigh the options and check the constraints before I commit to a structure. ".split(" "):
