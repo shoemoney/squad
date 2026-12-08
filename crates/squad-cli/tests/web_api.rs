@@ -1853,7 +1853,10 @@ async fn the_judge_is_read_on_the_server_and_a_design_review_checks_its_address_
         .await;
     assert_eq!(status, 400);
     // The cloud-metadata and link-local hosts are refused for the web too, not just for MCP.
-    for bad in ["http://169.254.169.254/latest/meta-data", "https://metadata.google.internal/"] {
+    for bad in [
+        "http://169.254.169.254/latest/meta-data",
+        "https://metadata.google.internal/",
+    ] {
         let (status, body) = web
             .post(json!({"type": "submit_code", "mode": "design", "feature": bad}))
             .await;

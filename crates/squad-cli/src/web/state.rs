@@ -596,10 +596,7 @@ impl WebHub {
     }
 
     fn daily(&self) -> Value {
-        let (spent, held) = self
-            .ledger
-            .lock()
-            .map_or((0, 0), |l| (l.spent(), l.held()));
+        let (spent, held) = self.ledger.lock().map_or((0, 0), |l| (l.spent(), l.held()));
         json!({
             "spent_micros": spent,
             "held_micros": held.min(spent),
