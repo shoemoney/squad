@@ -111,10 +111,18 @@ def findings(prompt, who):
 
 
 def ruling(prompt):
-    ids = list(dict.fromkeys(re.findall(r"^#{2,4}\s*([A-Z]-D\d+)", prompt, re.M))) or list(dict.fromkeys(re.findall(r"\b([A-Z]-D\d+)\b", prompt)))
+    ids, cur = [], None
+    for line in prompt.splitlines():
+        m = re.match(r"--- Reviewer ([A-Z]) ---", line)
+        if m:
+            cur = m.group(1)
+            continue
+        d = re.match(r"#{2,4}\s*D(\d+)\.", line)
+        if cur and d:
+            ids.append(f"{cur}-D{d.group(1)}")
     rows = []
     for i, fid in enumerate(ids):
-        verdict = ["ACCEPT", "ACCEPT", "REJECT", "MERGE"][i % 4] if i % 4 != 3 else "ACCEPT"
+        verdict = ["ACCEPT", "REJECT", "ACCEPT", "ACCEPT", "REJECT"][i % 5]
         rows.append(f"| {fid} | {verdict} | {'Real gap, fixed in v2.' if verdict == 'ACCEPT' else 'The PRD already says this in section 4.'} |")
     sec = re.findall(r"^## (\d+)\. (.+)$", prompt, re.M)
     fix = sec[2] if len(sec) > 2 else ("3", "Scope")
