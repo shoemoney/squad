@@ -54,9 +54,12 @@ pub enum WebAction {
         idea: String,
     },
     SubmitCode {
-        /// `review` or `feature`.
+        /// `review`, `feature` or `design`.
         mode: String,
+        /// The repository folder. For `design` it is optional and may be empty.
+        #[serde(default)]
         repo: String,
+        /// The feature to plan; for `design`, the page address.
         #[serde(default)]
         feature: String,
         #[serde(default)]
@@ -250,6 +253,8 @@ pub struct BlowView {
 #[derive(Clone, Debug, Serialize)]
 pub struct QuoteView {
     pub key: QuoteKey,
+    /// "$0.42": the typical cost, taken out of the notes (display only).
+    pub typical: Option<String>,
     /// `run` for the plan flows, `debate` for Model Debate.
     pub scope: &'static str,
     pub kind: String,
@@ -288,6 +293,8 @@ pub struct DebateView {
     pub turns: Vec<DebateTurnView>,
     pub judge: StageView,
     pub summary: StageView,
+    /// The judge's ruling, read: set when the judge is done (never while it is weighing).
+    pub verdict: Option<Value>,
     pub failure: Option<String>,
     pub folder: Option<String>,
 }
@@ -323,6 +330,8 @@ pub struct WebState {
     pub session_micros: Micros,
     pub debate: DebateView,
     pub generation: u64,
+    /// The models and rounds a debate starts with (from the env file).
+    pub debate_defaults: Value,
 }
 
 fn kind_name(kind: Kind) -> (String, Option<usize>) {
@@ -353,8 +362,18 @@ fn quote_view(
     skipped: Vec<(String, String)>,
     notes: Vec<String>,
 ) -> QuoteView {
+    let mut notes = notes;
+    let typical = notes
+        .iter()
+        .position(|n| n.starts_with("Typical cost: about "))
+        .map(|i| notes.remove(i))
+        .and_then(|n| {
+            n.strip_prefix("Typical cost: about ")
+                .and_then(|r| r.split_whitespace().next().map(str::to_owned))
+        });
     QuoteView {
         key,
+        typical,
         scope,
         kind,
         retry_index,
@@ -512,6 +531,10 @@ impl WebHub {
                 ..DebateView::default()
             },
             generation: 0,
+            debate_defaults: {
+                let d = rules::Defaults::from_env(&cfg.base, cfg.env_file.as_deref());
+                json!({"a": d.ids[0], "b": d.ids[1], "judge": d.ids[2], "rounds": d.rounds})
+            },
         };
         let progress = Progress {
             writers: vec![false; cfg.members.len()],
@@ -719,8 +742,36 @@ impl WebHub {
                 let mode = match mode.as_str() {
                     "review" => Mode::Review,
                     "feature" => Mode::Feature,
-                    _ => return Err(HubError::Bad("mode must be review or feature.".into())),
+                    "design" => Mode::Design,
+                    _ => {
+                        return Err(HubError::Bad(
+                            "mode must be review, feature or design.".into(),
+                        ));
+                    }
                 };
+                if mode == Mode::Design {
+                    // The page address is checked here so a typo is a plain message, not a failed run.
+                    let url = crate::design::validate_url(&feature).map_err(HubError::Bad)?;
+                    let root = if repo.trim().is_empty() {
+                        PathBuf::new()
+                    } else {
+                        super::paths::confine_repo(&repo, &self.cfg.base, &self.cfg.allow)
+                            .map_err(HubError::Forbidden)?
+                    };
+                    s.require_idle()?;
+                    s.new_run(&self.cfg, mode, format!("Design review of {url}"));
+                    s.repo = (!root.as_os_str().is_empty()).then(|| root.clone());
+                    s.state.yolo.run = s.state.yolo.on;
+                    s.send(Cmd::SubmitCode(CodeJob {
+                        mode,
+                        repo: root,
+                        opts: crate::codepack::PackOptions::default(),
+                        feature: url,
+                        context: None,
+                    }));
+                    s.emit_state_changed("submitted");
+                    return ok();
+                }
                 let root = super::paths::confine_repo(&repo, &self.cfg.base, &self.cfg.allow)
                     .map_err(HubError::Forbidden)?;
                 let feature = feature.trim().to_owned();
@@ -1268,6 +1319,10 @@ impl Inner {
         self.state.debate.setup = Some(json!({
             "prompt": setup.prompt, "a": setup.a, "b": setup.b,
             "judge": setup.judge, "rounds": setup.rounds,
+            "positions": {
+                "a": rules::positions(&setup.prompt).a,
+                "b": rules::positions(&setup.prompt).b,
+            },
         }));
         self.debate_setup = Some(setup);
     }
@@ -1506,7 +1561,11 @@ impl Inner {
         for m in crossed {
             self.push(
                 "milestone",
-                json!({"name": format!("{m:?}"), "title": m.title(), "ms": m.duration().as_millis() as u64}),
+                json!({
+                    "name": format!("{m:?}"), "title": m.title(),
+                    "banner": m.banner().map(|b| b.0), "short": m.banner().map(|b| b.1),
+                    "ms": m.duration().as_millis() as u64,
+                }),
             );
         }
     }
@@ -1884,7 +1943,21 @@ impl Inner {
             }
             DebateEv::Judge(ev) => {
                 if let TurnEv::Done { text, .. } = &ev {
-                    self.verdict = Some(rules::parse_verdict(text));
+                    let verdict = rules::parse_verdict(text);
+                    let (ta, tb) = verdict.totals();
+                    self.state.debate.verdict = Some(json!({
+                        "winner": match verdict.outcome {
+                            rules::Outcome::A => "A",
+                            rules::Outcome::B => "B",
+                            rules::Outcome::Tie => "tie",
+                            rules::Outcome::Unclear => "unclear",
+                        },
+                        "scores": verdict.scores,
+                        "total_a": ta, "total_b": tb,
+                        "best_a": verdict.best_a, "best_b": verdict.best_b,
+                        "change": verdict.change, "reason": verdict.reason,
+                    }));
+                    self.verdict = Some(verdict);
                 }
                 self.stage_ev("judge", StageEv::from_turn(ev));
             }

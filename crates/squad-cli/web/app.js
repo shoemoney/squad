@@ -1,42 +1,294 @@
-// Placeholder shell for Phase 2: signs in, then proves the event stream. Phase 3 replaces it.
-// Phase 3 rule: show server-made HTML or use textContent; never put server text into innerHTML.
-const $ = (id) => document.getElementById(id);
-let csrf = '';
+// Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
+// Rule for the whole page: model and user text goes in with textContent, never innerHTML.
+import { store, ui, api, act, connect, on, emit, go, closeOverlay, ApiError } from './core.js';
+import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
+import { icon } from './icons.js';
+import * as views from './views.js';
+import * as run from './run.js';
+import * as debate from './debate.js';
+import { fxStart, fxEvent } from './fx.js';
+import { gpuStart, gpuPulse, gpuLevel, gpuBackend } from './gpu.js';
+
+const view = document.getElementById('view');
+let current = null; // {key, v}
+let scheduled = false;
+
+// ---------------------------------------------------------------- themes
+
+const SLOTS = ['bg', 'surface', 'text', 'dim', 'accent', 'red', 'yellow', 'green', 'blue', 'purple', 'cyan', 'orange'];
+const lum = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+/** Pull `fg` toward `toward` until it reads at 4.5:1 on `bg`. */
+function readable(fg, bg, toward) {
+  let out = fg;
+  for (let t = 0.1; contrast(out, bg) < 4.5 && t <= 1; t += 0.1) out = mix(fg, toward, t);
+  return out;
+}
+
+function applyTheme(name) {
+  const root = document.documentElement;
+  const custom = store.themes && store.themes.themes.find((t) => t.name === name);
+  for (const s of SLOTS) root.style.removeProperty('--' + s);
+  for (const s of ['accent-text', 'dim-text', 'on-accent']) root.style.removeProperty('--' + s);
+  if (!custom) {
+    root.dataset.theme = name;
+    root.style.colorScheme = name === 'squad-light' ? 'light' : 'dark';
+    return;
+  }
+  root.dataset.theme = custom.name;
+  root.style.colorScheme = custom.light ? 'light' : 'dark';
+  const c = Object.fromEntries(SLOTS.map((s, i) => [s, custom.colors[i]]));
+  for (const s of SLOTS) root.style.setProperty('--' + s, c[s]);
+  const away = custom.light ? '#000000' : '#ffffff';
+  root.style.setProperty('--accent-text', readable(c.accent, c.bg, away));
+  root.style.setProperty('--dim-text', readable(c.dim, c.surface, away));
+  root.style.setProperty('--on-accent', contrast(c.bg, c.accent) >= contrast('#ffffff', c.accent) ? c.bg : '#ffffff');
+}
+
+function themeSelect() {
+  const stored = (() => { try { return localStorage.getItem('squad-theme'); } catch { return null; } })();
+  const dark = !window.matchMedia('(prefers-color-scheme: light)').matches;
+  let name = stored || (dark ? 'squad-dark' : 'squad-light');
+  const select = h('select', { id: 'theme', class: 'select', 'aria-label': 'Colour theme' });
+  const add = (value, label) => select.appendChild(h('option', { value }, label));
+  add('squad-dark', 'Squad dark');
+  add('squad-light', 'Squad light');
+  for (const t of (store.themes ? store.themes.themes : [])) add(t.name, t.name);
+  if (![...select.options].some((o) => o.value === name)) name = 'squad-dark';
+  select.value = name;
+  applyTheme(name);
+  select.addEventListener('change', () => {
+    applyTheme(select.value);
+    try { localStorage.setItem('squad-theme', select.value); } catch { /* private window: fine */ }
+    gpuPulse(0.4);
+    emit('theme');
+  });
+  return select;
+}
+
+// ---------------------------------------------------------------- header
+
+function header() {
+  const budget = h('div', { class: 'budget', id: 'budget' });
+  const yolo = h('div', { class: 'yolo', id: 'yolo-box' });
+  const bar = h('header', { class: 'bar' },
+    h('a', { class: 'brand', href: '/', 'aria-label': 'Squad, start menu', onclick: (e) => { e.preventDefault(); toMenu(); } },
+      h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), h('span', { class: 'brand-name' }, 'Squad')),
+    budget, yolo,
+    h('div', { class: 'theme-box' }, h('label', { for: 'theme', class: 'sr-only' }, 'Colour theme'), themeSelect()));
+  return bar;
+}
+
+function toMenu() {
+  const s = store.state;
+  if (s && s.screen !== 'menu') {
+    act({ type: 'reset' }, { quiet: true }).then(() => go('menu')).catch((e) => toast(e.message, 'error'));
+    return;
+  }
+  go('menu');
+}
+
+function paintBudget() {
+  const box = $('#budget');
+  const s = store.state;
+  if (!box || !s || !s.daily) return;
+  const cap = s.daily.cap_usd || 0;
+  const spent = (s.daily.spent_micros || 0) / 1e6;
+  const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
+  const level = pct >= 90 ? 'hot' : pct >= 70 ? 'warm' : 'ok';
+  box.replaceChildren(
+    h('span', { class: 'budget-label', id: 'budget-label' }, 'Spent today'),
+    h('span', { class: 'budget-num' }, `${s.daily.spent}`, h('span', { class: 'budget-of' }, ` of $${cap.toFixed(2)}`)),
+    h('span', { class: `meter ${level}`, role: 'meter', 'aria-labelledby': 'budget-label', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': spent.toFixed(2), 'aria-valuetext': `${s.daily.spent} of $${cap.toFixed(2)} spent today` },
+      h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pct)) })));
+  const fill = box.querySelector('.meter-fill');
+  fill.style.width = pct + '%';
+  gpuLevel(null, pct);
+}
+
+function paintYolo() {
+  const box = $('#yolo-box');
+  const s = store.state;
+  if (!box || !s) return;
+  const y = s.yolo;
+  const sw = h('button', {
+    type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(y.on), id: 'yolo-switch', 'aria-describedby': 'yolo-help',
+    title: 'Y toggles YOLO', onclick: () => act({ type: 'yolo', on: !y.on }).catch(() => {}),
+  }, h('span', { class: 'knob', 'aria-hidden': 'true' }), h('span', { class: 'switch-text' }, 'YOLO ', h('b', null, y.on ? 'on' : 'off')));
+  const extra = [];
+  if (y.run) extra.push(button({ label: 'Pause', icon: 'pause', key: 'x', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }));
+  else if (y.paused) extra.push(button({ label: 'Resume YOLO', icon: 'play', onclick: () => act({ type: 'yolo_resume' }).catch(() => {}) }));
+  box.replaceChildren(sw, ...extra,
+    h('span', { id: 'yolo-help', class: 'sr-only' }, 'YOLO approves every price for the run you start next, with no price screen. Retries still ask. The daily cap always applies.'));
+  box.dataset.on = String(y.on);
+}
+
+function paintHeader() { paintBudget(); paintYolo(); }
+
+// ---------------------------------------------------------------- footer and dialogs
+
+function footer() {
+  const fx = h('button', { type: 'button', class: 'link', id: 'fx-toggle', onclick: () => { setMotionOff(!motion.forceOff); paintFooter(); } });
+  const keys = h('button', { type: 'button', class: 'link', onclick: () => showKeys() }, 'Keyboard shortcuts ', h('kbd', null, '?'));
+  const bar = h('footer', { class: 'foot' }, h('span', { id: 'foot-info' }), fx, keys, h('span', { id: 'foot-bg' }));
+  return bar;
+}
+function paintFooter() {
+  const info = $('#foot-info');
+  if (info) info.textContent = `Squad web${store.info ? ' v' + store.info.version : ''}`;
+  const fx = $('#fx-toggle');
+  if (fx) fx.textContent = motion.media.matches ? 'Effects: calm (system setting)' : motion.forceOff ? 'Effects: off (turn on)' : 'Effects: on (turn off)';
+  const bg = $('#foot-bg');
+  if (bg) bg.textContent = 'Background: ' + gpuBackend();
+}
+
+const GLOBAL_KEYS = [['?', 'Show this list'], ['Y', 'Turn YOLO on or off'], ['Esc', 'Back, or close what is open']];
+function showKeys() {
+  let d = $('#keys');
+  if (!d) {
+    d = h('dialog', { id: 'keys', class: 'dialog', 'aria-labelledby': 'keys-title' });
+    document.body.appendChild(d);
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  }
+  const list = [...GLOBAL_KEYS, ...(current && current.v.keys ? current.v.keys : [])];
+  d.replaceChildren(
+    h('h2', { id: 'keys-title' }, 'Keyboard shortcuts'),
+    h('dl', { class: 'keylist' }, ...list.flatMap(([k, t]) => [h('dt', null, h('kbd', null, k)), h('dd', null, t)])),
+    h('div', { class: 'row end' }, button({ label: 'Close', kind: 'primary', onclick: () => d.close() })));
+  d.showModal();
+}
+
+// ---------------------------------------------------------------- router
+
+function routeFor(s) {
+  if (ui.reader) return { key: 'reader:' + ui.reader.path, mod: run, name: 'reader' };
+  if (ui.handoff) return { key: 'handoff:' + ui.handoff.path, mod: run, name: 'handoff' };
+  if (s.screen === 'run') return { key: 'run', mod: run, name: 'run' };
+  if (s.screen === 'debate') return { key: 'debate', mod: debate, name: 'debate' };
+  let name = ui.view;
+  if (s.screen === 'idea') {
+    name = { plan: 'plan', feature: 'feature', review: 'repo', design: 'design' }[s.mode] || 'plan';
+    if (s.mode === 'feature' && !ui.repoScan) name = 'repo';
+  }
+  if (!views.has(name)) name = 'menu';
+  return { key: 'v:' + name, mod: views, name };
+}
+
+function render() {
+  scheduled = false;
+  const s = store.state;
+  if (!s) return;
+  const route = routeFor(s);
+  if (!current || current.key !== route.key) {
+    if (current && current.v.dispose) current.v.dispose();
+    const v = route.mod.mount(route.name);
+    current = { key: route.key, v };
+    view.replaceChildren(v.el);
+    const heading = v.el.querySelector('h1, h2');
+    if (heading) { heading.setAttribute('tabindex', '-1'); announce(heading.textContent); }
+    window.scrollTo({ top: 0 });
+    if (v.focus) v.focus(); else if (heading) heading.focus({ preventScroll: true });
+  }
+  if (current.v.update) current.v.update(s);
+  paintHeader();
+  const conn = $('#conn');
+  if (conn) conn.hidden = store.connected || !store.wasConnected;
+}
+function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } }
+
+on((kind, data) => {
+  if (kind === 'event') {
+    const name = data.name;
+    if (name === 'delta') { if (current && current.v.delta) current.v.delta(data.data); fxEvent(name, data.data); gpuLevel(data.data); return; }
+    fxEvent(name, data.data);
+    if (name === 'milestone' || name === 'finale') gpuPulse(1);
+    if (['stage', 'quote', 'fit', 'pack'].includes(name)) gpuPulse(0.35);
+    if (current && current.v.event) current.v.event(name, data.data);
+    schedule();
+  } else if (kind === 'nav') {
+    schedule();
+  } else if (kind === 'daily') {
+    paintBudget();
+  } else if (kind === 'conn') {
+    schedule();
+  }
+});
+
+// ---------------------------------------------------------------- keyboard
+
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if (document.querySelector('dialog[open]')) { return; }
+  if (e.key === 'Escape') {
+    if (typing && t.blur && !(current && current.v.escapeInInput)) { t.blur(); return; }
+    if (current && current.v.back && current.v.back()) { e.preventDefault(); return; }
+    if (ui.reader || ui.handoff) { e.preventDefault(); closeOverlay(); return; }
+    return;
+  }
+  if (typing) return;
+  if (current && current.v.onKey && current.v.onKey(e)) { e.preventDefault(); return; }
+  if (e.key === '?') { e.preventDefault(); showKeys(); }
+  else if (e.key === 'Y' && store.state) { e.preventDefault(); act({ type: 'yolo', on: !store.state.yolo.on }).catch(() => {}); }
+});
+
+// ---------------------------------------------------------------- boot
 
 async function signIn(token) {
-  const res = await fetch('/api/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token }),
-  });
+  const res = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
   if (!res.ok) return false;
-  csrf = (await res.json()).csrf;
+  store.csrf = (await res.json()).csrf;
   return true;
 }
 
-function log(name, data) {
-  const line = `${new Date().toLocaleTimeString()}  ${name}  ${data.length > 160 ? data.slice(0, 160) + '...' : data}\n`;
-  $('log').textContent = (line + $('log').textContent).slice(0, 20000);
+function message(text, heading = 'Squad') {
+  view.replaceChildren(h('section', { class: 'card narrow' }, h('h1', null, heading), h('p', { class: 'lead' }, text)));
 }
 
-function show(snapshot) {
-  $('yolo').textContent = snapshot.yolo && snapshot.yolo.on ? 'ON' : 'off';
-  if (snapshot.daily) $('spent').textContent = snapshot.daily.spent + ' of $' + snapshot.daily.cap_usd;
+function loginForm() {
+  const input = h('input', { id: 'token', class: 'input', type: 'password', autocomplete: 'current-password', required: true, minlength: '32' });
+  const err = h('p', { class: 'error', role: 'alert', id: 'login-error' });
+  const form = h('form', { class: 'card narrow', onsubmit: async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    if (await signIn(input.value)) { input.value = ''; await start(); }
+    else err.textContent = 'That token is not valid. Check it and try again.';
+  } },
+  h('h1', null, 'Sign in to Squad'),
+  h('p', { class: 'lead' }, 'This Squad asks for its access token. It is the token you set with ', h('code', null, '--web-token-file'), ' or ', h('code', null, 'SQUAD_WEB_TOKEN'), ' when you started it.'),
+  h('div', { class: 'field' }, h('label', { class: 'label', for: 'token' }, 'Access token'), input, err),
+  h('div', { class: 'row' }, button({ label: 'Sign in (recommended)', kind: 'primary', icon: 'check' })));
+  form.querySelector('button').type = 'submit';
+  view.replaceChildren(form);
+  input.focus();
 }
 
-function stream() {
-  $('login').hidden = true;
-  $('live').hidden = false;
-  $('status').textContent = 'Connected.';
-  const source = new EventSource('/api/events');
-  for (const name of ['snapshot', 'resync', 'state', 'stage', 'delta', 'quote', 'approved', 'failed', 'pack', 'fit', 'milestone', 'finale', 'debate', 'started', 'saved', 'pricing', 'blow']) {
-    source.addEventListener(name, (e) => {
-      log(name, e.data);
-      if (name === 'snapshot' || name === 'resync' || name === 'state') show(JSON.parse(e.data));
-    });
-  }
-  source.onerror = () => { $('status').textContent = 'Reconnecting...'; };
-  source.onopen = () => { $('status').textContent = 'Connected.'; };
+async function start() {
+  const stateRes = await fetch('/api/state', { credentials: 'same-origin' });
+  if (stateRes.status === 401) { loginForm(); return; }
+  if (!stateRes.ok) { message('Squad answered with an error. Reload the page, or start Squad again.'); return; }
+  store.state = await stateRes.json();
+  try { store.info = await api('/api/info'); } catch { store.info = { local: false, version: '', base: '', repo_start: '' }; }
+  try { store.themes = await api('/api/themes'); } catch { store.themes = null; }
+  document.getElementById('shell').replaceChildren(header(), h('div', { id: 'conn', class: 'conn', role: 'status', hidden: true }, spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.')), view, footer());
+  // The shell was rebuilt around #view; keep the layers in place.
+  paintFooter();
+  setMotionOff(motion.forceOff);
+  motion.media.addEventListener('change', () => { setMotionOff(motion.forceOff); paintFooter(); });
+  fxStart(document.getElementById('fx-layer'));
+  gpuStart(document.getElementById('gpu'), () => { paintFooter(); });
+  connect();
+  paintHeader();
+  const initial = history.state && history.state.view;
+  if (initial) ui.view = initial;
+  history.replaceState({ view: ui.view }, '');
+  schedule();
 }
 
 async function boot() {
@@ -44,24 +296,15 @@ async function boot() {
   if (match) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!(await signIn(decodeURIComponent(match[1])))) {
-      $('status').textContent = 'That link was already used or is not valid. Start Squad again for a new one.';
+      message('That link was already used or is not valid. Start Squad again for a new one.', 'Link not valid');
       return;
     }
+  } else {
+    // After a reload the cookie is still good but the CSRF value is gone: ask for it again.
+    const again = await fetch('/api/session', { credentials: 'same-origin' });
+    if (again.ok) store.csrf = (await again.json()).csrf;
   }
-  // After a reload the cookie is still good but the CSRF value is gone: ask for it again.
-  if (!csrf) {
-    const again = await fetch('/api/session');
-    if (again.ok) csrf = (await again.json()).csrf;
-  }
-  const state = await fetch('/api/state');
-  if (state.ok) return stream();
-  $('status').textContent = 'Sign in with your token.';
-  $('login').hidden = false;
-  $('login').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (await signIn($('token').value)) { $('token').value = ''; stream(); }
-    else $('status').textContent = 'That token is not valid.';
-  });
+  await start();
 }
 
-boot();
+boot().catch((e) => message(e instanceof ApiError ? e.message : 'Squad could not start the page: ' + e.message));

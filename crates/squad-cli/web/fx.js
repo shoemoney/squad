@@ -1,0 +1,373 @@
+// Effects: milestone banners and title cards, sparks, and the Blow it up battle drawn from real events.
+// Every effect is tied to something that happened (a writer landed, an attacker finished, the leader ruled).
+// With prefers-reduced-motion (or Effects off) nothing moves: the same facts show as static text and marks.
+import { store, ui } from './core.js';
+import { h, motion, chars, display } from './ui.js';
+import { icon } from './icons.js';
+
+const DEFAULT_SIGS = ['#e0825a', '#a78bfa', '#19c39a', '#5b9bff', '#e6e9ef', '#ff4fa3', '#acd64c'];
+export const signature = (i) => (store.themes && store.themes.signatures ? store.themes.signatures : DEFAULT_SIGS)[i % 7];
+const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+// ---------------------------------------------------------------- the terminal's story lines
+
+const AIM = ['{n} takes aim at the plan…', '{n} lines up a shot…', '{n} circles the plan…', '{n} steps into the ring…', '{n} loads up…', '{n} sneaks in close…'];
+const STRIKE = ['{n} FIRES! {h}', '{n} shoots: {h}', 'Uppercut by {n}! {h}', '{n} drops a bomb: {h}', '{n} lands a flying kick: {h}', '{n} zaps the plan: {h}', '{n} slams the hammer: {h}', '{n} looses an arrow: {h}', '{n} spins a roundhouse: {h}', '{n} launches a missile: {h}', '{n} slashes through: {h}', '{n} lights the fuse: {h}'];
+const WHIFF = ['{n} whiffs: 0 hits', '{n} swings at air: 0 hits', '{n} finds nothing to hit: 0 hits'];
+const DRAFT = ['drafting its strike', 'winding up', 'charging a combo', 'lining up the next blow'];
+const THINK = ['studying the weak spots', 'sizing up the plan', 'hunting for cracks'];
+
+const MASK = (1n << 64n) - 1n;
+function mix64(z) {
+  z = (z + 0x9e3779b97f4a7c15n) & MASK;
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK;
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & MASK;
+  return z ^ (z >> 31n);
+}
+/** The terminal's stable pick: the same nick and event number always give the same line. */
+export function pick(nick, event, len) {
+  let hash = 0xcbf29ce484222325n;
+  const bytes = [...new TextEncoder().encode(nick), ...Array.from({ length: 8 }, (_, i) => Number((BigInt(event) >> BigInt(8 * i)) & 0xffn))];
+  for (const b of bytes) { hash ^= BigInt(b); hash = (hash * 0x100000001b3n) & MASK; }
+  return Number(mix64(hash) % BigInt(Math.max(len, 1)));
+}
+const hitsPhrase = (n) => (n === 1 ? '1 hit' : `${n} hits`);
+export const countHits = (text) => ((text || '').match(/^#{2,4}\s*D\d+/gm) || []).length;
+const fill = (tpl, n, hits) => tpl.replace('{n}', n).replace('{h}', hitsPhrase(hits));
+
+// ---------------------------------------------------------------- sparks
+
+class Sparks {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.parts = [];
+    this.bolts = [];
+    this.running = false;
+    this.last = 0;
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+  }
+  size(w, h2) {
+    const c = this.canvas;
+    c.width = Math.max(1, Math.floor(w * this.dpr));
+    c.height = Math.max(1, Math.floor(h2 * this.dpr));
+    this.w = w; this.h = h2;
+  }
+  burst(x, y, { color = '#4A9EF5', count = 22, speed = 260, life = 0.7, gravity = 380, spread = Math.PI * 2, angle = 0 } = {}) {
+    if (motion.reduced) return;
+    for (let i = 0; i < count; i++) {
+      const a = angle + (Math.random() - 0.5) * spread;
+      const v = speed * (0.35 + Math.random() * 0.65);
+      this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: life * (0.6 + Math.random() * 0.6), color, g: gravity });
+    }
+    this.go();
+  }
+  bolt(x0, y0, x1, y1, color, dur, done) {
+    if (motion.reduced) { done && done(); return; }
+    this.bolts.push({ x0, y0, x1, y1, color, dur, t: 0, done });
+    this.go();
+  }
+  go() {
+    if (this.running) return;
+    this.running = true;
+    this.last = performance.now();
+    requestAnimationFrame((t) => this.frame(t));
+  }
+  frame(now) {
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    const { ctx, dpr } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.lineCap = 'round';
+    for (const b of this.bolts) {
+      b.t += dt;
+      const k = Math.min(1, b.t / b.dur);
+      const e = k * k * (3 - 2 * k);
+      const hx = b.x0 + (b.x1 - b.x0) * e; const hy = b.y0 + (b.y1 - b.y0) * e;
+      const tk = Math.max(0, e - 0.28);
+      const tx = b.x0 + (b.x1 - b.x0) * tk; const ty = b.y0 + (b.y1 - b.y0) * tk;
+      ctx.strokeStyle = b.color; ctx.lineWidth = 3; ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+      if (k >= 1 && !b.fired) { b.fired = true; b.done && b.done(); }
+    }
+    this.bolts = this.bolts.filter((b) => b.t < b.dur + 0.02);
+    for (const p of this.parts) {
+      p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const a = Math.max(0, 1 - p.t / p.life);
+      ctx.globalAlpha = a; ctx.strokeStyle = p.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    this.parts = this.parts.filter((p) => p.t < p.life);
+    if (this.parts.length || this.bolts.length) requestAnimationFrame((t) => this.frame(t));
+    else { this.running = false; ctx.clearRect(0, 0, this.w, this.h); }
+  }
+}
+
+// ---------------------------------------------------------------- global layer, banner, title card
+
+let layer = null;
+let banner = null;
+let card = null;
+let activeBattle = null;
+export function setBattle(b) { activeBattle = b; }
+
+export function fxStart(canvas) {
+  layer = new Sparks(canvas);
+  const fit = () => layer.size(window.innerWidth, window.innerHeight);
+  fit();
+  window.addEventListener('resize', fit);
+  banner = h('div', { class: 'banner', role: 'status', hidden: true });
+  card = h('div', { class: 'titlecard', 'aria-hidden': 'true', hidden: true });
+  document.body.append(banner, card);
+}
+
+let bannerTimer = 0;
+let cardTimer = 0;
+function showBanner(text, ms, title) {
+  if (!banner) return;
+  banner.textContent = text;
+  banner.hidden = false;
+  banner.classList.remove('in'); void banner.offsetWidth; banner.classList.add('in');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { banner.hidden = true; }, ms + 300);
+  if (title && !motion.reduced) {
+    card.textContent = title;
+    card.hidden = false;
+    card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(() => { card.hidden = true; }, ms);
+  }
+}
+
+function tabBurst(index, color, count = 26) {
+  const el = document.getElementById(`tab-${index}`);
+  if (!el || !layer) return;
+  const r = el.getBoundingClientRect();
+  layer.burst(r.left + r.width / 2, r.bottom - 4, { color, count, speed: 220, angle: -Math.PI / 2, spread: Math.PI * 0.9, gravity: 420, life: 0.8 });
+}
+
+export function fxEvent(name, data) {
+  if (name === 'milestone') {
+    const narrow = window.innerWidth < 600;
+    const text = narrow ? data.short || data.banner : data.banner;
+    if (text) showBanner(text, data.ms || 1800, data.title);
+    const m = /^WriterLands\((\d+)\)/.exec(data.name);
+    const n = store.state ? store.state.members.length : 0;
+    if (m) tabBurst(+m[1], signature(+m[1]), 22);
+    else if (data.name === 'AllDone') for (let i = 0; i < n; i++) setTimeout(() => tabBurst(i, signature(i), 14), i * 90);
+    else if (data.name === 'CombineStart') tabBurst(n, cssVar('--accent', '#4A9EF5'), 18);
+    else if (data.name === 'UltimateDone') { tabBurst(n, cssVar('--accent', '#4A9EF5'), 40); setTimeout(() => tabBurst(n, cssVar('--yellow', '#f2c45a'), 28), 220); }
+    else if (data.name === 'V2Lands' && activeBattle) activeBattle.victory();
+    else if (data.name === 'V2Lands') tabBurst(n + 1, cssVar('--green', '#4cd48f'), 40);
+  }
+  if (activeBattle) activeBattle.event(name, data);
+}
+
+// ---------------------------------------------------------------- the battle
+
+export function createBattle() {
+  const sparks = { c: null };
+  const canvas = h('canvas', { class: 'arena-fx', 'aria-hidden': 'true' });
+  const fxc = new Sparks(canvas);
+  const lanesEl = h('div', { class: 'lanes' });
+  const targetEl = h('div', { class: 'target card', 'aria-labelledby': 'target-title' });
+  const arena = h('div', { class: 'arena' }, canvas, lanesEl, targetEl);
+  const logEl = h('ol', { class: 'storylog', role: 'log', 'aria-live': 'polite', 'aria-label': 'What is happening in the fight' });
+  const cam = h('button', { type: 'button', class: 'btn ghost', 'aria-pressed': String(ui.camera), onclick: () => setCamera(!ui.camera) }, icon('camera'), h('span', null, 'Camera'), h('kbd', { 'aria-hidden': 'true' }, 'c'));
+  const verdict = h('div', { class: 'verdict' });
+  const el = h('div', { class: 'battle' },
+    h('div', { class: 'row between' }, h('h3', null, 'Blow it up'), cam),
+    arena, verdict, h('h3', { class: 'log-title' }, 'The fight so far'), logEl);
+
+  const prev = { attack: [], rule: 'idle' };
+  let total = 0;
+  let hitsBy = [];
+  let events = [];
+  let lane = [];
+  let counter = null;
+  let primed = false;
+  let lastLaid = '';
+  let started = false;
+
+  function setCamera(on) { ui.camera = on; cam.setAttribute('aria-pressed', String(on)); }
+
+  function log(text, tone = 'info') {
+    logEl.appendChild(h('li', { class: `tone-${tone}` }, text));
+    while (logEl.children.length > 40) logEl.firstChild.remove();
+    if (el.isConnected) logEl.lastChild.scrollIntoView({ block: 'nearest' });
+  }
+
+  function layout(s) {
+    const sig = s.members.map((m) => m.nick).join('|');
+    if (sig === lastLaid) return;
+    lastLaid = sig;
+    lanesEl.replaceChildren();
+    lane = s.members.map((m, i) => {
+      const status = h('span', { class: 'lane-status' });
+      const hits = h('span', { class: 'lane-hits', 'aria-label': 'Hits' }, '0');
+      const bar = h('span', { class: 'lane-bar', 'aria-hidden': 'true' }, h('span', { class: 'lane-fill' }));
+      const node = h('div', { class: 'lane card', 'data-i': i, style: `--sig:${signature(i)}` },
+        h('div', { class: 'lane-head' }, h('span', { class: 'swatch', 'aria-hidden': 'true' }), h('strong', null, display(m.nick)), h('span', { class: 'dim lane-model' }, m.model.replace(/^~/, ''))),
+        status, bar, h('div', { class: 'lane-foot' }, h('span', { class: 'dim' }, 'Hits'), hits));
+      lanesEl.appendChild(node);
+      return { node, status, hits, fill: bar.firstChild };
+    });
+    hitsBy = s.members.map(() => 0);
+    events = s.members.map(() => 0);
+  }
+
+  function paintTarget(s) {
+    const b = s.blow;
+    const t = b.tally;
+    counter = h('span', { class: 'big count', 'aria-live': 'off' }, String(total));
+    const kids = [
+      h('p', { class: 'eyebrow' }, icon('target'), 'The target'),
+      h('h4', { id: 'target-title' }, 'The Ultimate PRD'),
+      h('p', { class: 'dim' }, 'Findings landed'), counter,
+    ];
+    if (s.blow.rule.status === 'running' || s.blow.rule.status === 'pricing') kids.push(h('p', { class: 'chip running' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), 'The leader is ruling'));
+    if (t) {
+      const part = (n, cls, label) => h('li', { class: cls }, h('span', { class: 'seg', style: `width:${t.found ? Math.max(3, (n / t.found) * 100) : 0}%` }), h('span', null, `${n} ${label}`));
+      kids.push(h('ul', { class: 'tally', 'aria-label': 'What the leader ruled' },
+        part(t.accepted, 'acc', 'accepted'), part(t.rejected, 'rej', 'rejected'), t.merged ? part(t.merged, 'mer', 'merged') : null, t.other ? part(t.other, 'oth', 'other') : null));
+      kids.push(h('p', null, b.v2 ? `v2 is ready: ${t.patched} section${t.patched === 1 ? '' : 's'} changed.` : 'No section needed changing, so v1 stays as the final plan.'));
+    }
+    targetEl.replaceChildren(...kids.filter(Boolean));
+  }
+
+  function laneStatus(i, m) {
+    const a = m.attack;
+    const ln = lane[i];
+    if (!ln) return;
+    const n = display(m.nick);
+    ln.node.dataset.status = a.status;
+    if (a.status === 'idle') ln.status.textContent = 'Waiting for the Ultimate';
+    else if (a.status === 'pricing') ln.status.textContent = 'Pricing';
+    else if (a.status === 'running' || a.status === 'repairing') {
+      const verb = a.text ? DRAFT[pick(m.nick, 1, DRAFT.length)] : THINK[pick(m.nick, 2, THINK.length)];
+      ln.status.textContent = `${n} is ${verb}${a.text ? ` · ${chars(a.text.length)}` : ''}`;
+    } else if (a.status === 'done') ln.status.textContent = hitsBy[i] === 0 ? 'Whiffed: nothing to hit' : `Landed ${hitsPhrase(hitsBy[i])}`;
+    else if (a.status === 'failed') ln.status.textContent = `Out of the fight: ${a.reason || 'it failed'}`;
+    ln.hits.textContent = String(hitsBy[i]);
+  }
+
+  function rect(node, host) {
+    const a = node.getBoundingClientRect(); const b = host.getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+  }
+
+  function strike(i, hits, m) {
+    const n = display(m.nick);
+    events[i] += 1;
+    const tpl = hits === 0 ? WHIFF : STRIKE;
+    log(fill(tpl[pick(m.nick, events[i], tpl.length)], n, hits), hits === 0 ? 'dim' : 'hit');
+    hitsBy[i] = hits;
+    const before = total;
+    total = hitsBy.reduce((x, y) => x + y, 0);
+    const ln = lane[i];
+    if (!ln) return;
+    ln.node.classList.remove('spot');
+    ln.node.classList.add('struck');
+    const land = () => {
+      targetEl.classList.remove('hit'); void targetEl.offsetWidth;
+      if (!motion.reduced) targetEl.classList.add('hit');
+      countUp(before, total);
+      if (el.isConnected && !motion.reduced && hits > 0) {
+        const t = rect(targetEl, arena);
+        fxc.burst(t.x + 8, t.y + Math.min(t.h - 10, 40 + Math.random() * 40), { color: signature(i), count: 12 + Math.min(30, hits * 3), speed: 300, angle: Math.PI, spread: Math.PI * 0.8, gravity: 300 });
+      }
+    };
+    if (el.isConnected && !motion.reduced && hits > 0) {
+      const a = rect(ln.node, arena); const t = rect(targetEl, arena);
+      const vertical = arena.classList.contains('stacked') || window.innerWidth < 760;
+      const from = vertical ? { x: a.x + a.w / 2, y: a.y + a.h } : { x: a.x + a.w, y: a.y + a.h / 2 };
+      const to = vertical ? { x: t.x + t.w / 2, y: t.y } : { x: t.x, y: t.y + Math.min(t.h - 20, 50 + i * 12) };
+      fxc.bolt(from.x, from.y, to.x, to.y, signature(i), 0.32, land);
+    } else land();
+    laneStatus(i, m);
+  }
+
+  function countUp(from, to) {
+    if (!counter) return;
+    if (motion.reduced || from === to) { counter.textContent = String(to); return; }
+    const start = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - start) / 420);
+      counter.textContent = String(Math.round(from + (to - from) * k));
+      if (k < 1 && counter.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function sizeCanvas() {
+    const r = arena.getBoundingClientRect();
+    if (r.width && (Math.abs(fxc.w - r.width) > 1 || Math.abs(fxc.h - r.height) > 1)) fxc.size(r.width, r.height);
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sizeCanvas).observe(arena);
+
+  function update(s) {
+    layout(s);
+    const first = !primed;
+    s.members.forEach((m, i) => {
+      const a = m.attack;
+      const was = prev.attack[i] || 'idle';
+      if (a.status !== was) {
+        const n = display(m.nick);
+        if (!first) {
+          if (was === 'idle' && (a.status === 'running' || a.status === 'pricing')) {
+            events[i] += 1;
+            if (!started) { started = true; log('Blow it up begins. The attackers go after the Ultimate PRD.', 'info'); }
+            log(fill(AIM[pick(m.nick, events[i], AIM.length)], n, 0), 'aim');
+            lane[i].node.classList.add('spot');
+            if (ui.camera && !motion.reduced && el.isConnected) lane[i].node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+          if (a.status === 'done') strike(i, countHits(a.text), m);
+          if (a.status === 'failed') { log(`${n} is out of the fight: ${a.reason || 'it failed'}`, 'bad'); lane[i].node.classList.remove('spot'); }
+        } else if (a.status === 'done') {
+          hitsBy[i] = countHits(a.text); lane[i].node.classList.add('struck');
+          events[i] += 1;
+          log(`${n} landed ${hitsPhrase(hitsBy[i])}.`, hitsBy[i] ? 'hit' : 'dim');
+        }
+        prev.attack[i] = a.status;
+      }
+      laneStatus(i, m);
+    });
+    const rs = s.blow.rule.status;
+    if (rs !== prev.rule) {
+      if (!first) {
+        const found = hitsBy.reduce((x, y) => x + y, 0);
+        if (rs === 'running' && prev.rule !== 'running') log(`The Squad Leader reads ${found} finding${found === 1 ? '' : 's'} and starts ruling…`, 'aim');
+        if (rs === 'done') {
+          const t = s.blow.tally;
+          log(t ? `Rulings are in: ${t.accepted} accepted, ${t.rejected} rejected${t.merged ? `, ${t.merged} merged` : ''}.` : 'Rulings are in.', 'win');
+          if (s.blow.v2) log(`v2 lands: ${t ? t.patched : '?'} section${t && t.patched === 1 ? '' : 's'} patched.`, 'win');
+        }
+        if (rs === 'failed') log(`The ruling failed: ${s.blow.rule.reason || 'it stopped'}`, 'bad');
+      } else if (rs === 'done') log('The leader has ruled on every finding.', 'win');
+      prev.rule = rs;
+    }
+    primed = true;
+    total = hitsBy.reduce((x, y) => x + y, 0);
+    paintTarget(s);
+    setCamera(ui.camera);
+    sizeCanvas();
+  }
+
+  function victory() {
+    if (!el.isConnected || motion.reduced) return;
+    sizeCanvas();
+    const w = fxc.w || 400;
+    const colors = [signature(0), signature(1), signature(2), signature(3), cssVar('--yellow', '#f2c45a')];
+    for (let k = 0; k < 6; k++) {
+      setTimeout(() => {
+        const x = w * (0.12 + Math.random() * 0.76);
+        const y = (fxc.h || 300) * (0.15 + Math.random() * 0.3);
+        fxc.burst(x, y, { color: colors[k % colors.length], count: 46, speed: 240, life: 1.1, gravity: 160 });
+      }, k * 380);
+    }
+  }
+
+  return { el, update, victory, event() {}, setCamera, refresh() {} };
+}

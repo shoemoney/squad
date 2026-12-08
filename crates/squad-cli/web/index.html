@@ -1,26 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="squad-dark" data-motion="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Squad (web preview)</title>
+<meta name="color-scheme" content="dark light">
+<title>Squad</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234A9EF5'/%3E%3Cpath d='M21 11c-1-2-3-3-5.200-3-3 0-5 1.600-5 4 0 5.500 9.600 3 9.600 8 0 2.200-2 3.600-4.800 3.600-2.600 0-4.600-1-5.600-3' fill='none' stroke='%230b0f17' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
-<main>
-  <h1>Squad <small>web front end (preview)</small></h1>
-  <p id="status">Connecting...</p>
-  <form id="login" hidden>
-    <label for="token">Token</label>
-    <input id="token" type="password" autocomplete="current-password" required minlength="32">
-    <button type="submit">Sign in</button>
-  </form>
-  <section id="live" hidden>
-    <p>YOLO: <b id="yolo">off</b> &middot; spent today: <b id="spent">-</b></p>
-    <h2>Event stream</h2>
-    <pre id="log" aria-live="polite"></pre>
-  </section>
-</main>
-<script src="/assets/app.js"></script>
+<canvas id="gpu" class="gpu" aria-hidden="true"></canvas>
+<a class="skip" href="#view">Skip to the content</a>
+<div id="shell" class="shell">
+  <main id="view" class="view"><p class="boot">Connecting to Squad...</p></main>
+</div>
+<canvas id="fx-layer" class="fx-layer" aria-hidden="true"></canvas>
+<div id="toasts" class="toasts"></div>
+<div id="announce" class="sr-only" aria-live="polite" role="status"></div>
+<noscript><p class="boot">Squad in the browser needs JavaScript. The terminal version works without it.</p></noscript>
+<script type="module" src="/assets/app.js"></script>
 </body>
 </html>

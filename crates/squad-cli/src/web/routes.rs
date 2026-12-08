@@ -29,8 +29,24 @@ use std::{
 use tokio::sync::broadcast::error::RecvError;
 
 const INDEX: &str = include_str!("../../web/index.html");
-const APP_JS: &str = include_str!("../../web/app.js");
-const STYLES: &str = include_str!("../../web/styles.css");
+const JS: &str = "text/javascript; charset=utf-8";
+/// Every embedded browser file, by the name the page asks for: one flat folder, no build step.
+const ASSETS: &[(&str, &str, &str)] = &[
+    ("app.js", JS, include_str!("../../web/app.js")),
+    ("core.js", JS, include_str!("../../web/core.js")),
+    ("ui.js", JS, include_str!("../../web/ui.js")),
+    ("icons.js", JS, include_str!("../../web/icons.js")),
+    ("views.js", JS, include_str!("../../web/views.js")),
+    ("run.js", JS, include_str!("../../web/run.js")),
+    ("debate.js", JS, include_str!("../../web/debate.js")),
+    ("fx.js", JS, include_str!("../../web/fx.js")),
+    ("gpu.js", JS, include_str!("../../web/gpu.js")),
+    (
+        "styles.css",
+        "text/css; charset=utf-8",
+        include_str!("../../web/styles.css"),
+    ),
+];
 const MAX_DOC_BYTES: u64 = 8 * 1024 * 1024;
 
 pub struct RouteState {
@@ -72,6 +88,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/handoff", get(handoff))
         .route("/api/open-folder", post(open_folder))
         .route("/api/themes", get(themes))
+        .route("/api/info", get(info))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(middleware::from_fn_with_state(auth, auth::guard))
         .layer(middleware::from_fn(move |request, next| {
@@ -125,10 +142,9 @@ async fn index() -> Response {
 }
 
 async fn asset(axum::extract::Path(file): axum::extract::Path<String>) -> Response {
-    match file.as_str() {
-        "app.js" => text(APP_JS, "text/javascript; charset=utf-8"),
-        "styles.css" => text(STYLES, "text/css; charset=utf-8"),
-        _ => auth::error(StatusCode::NOT_FOUND, "No such file."),
+    match ASSETS.iter().find(|(name, _, _)| *name == file) {
+        Some((_, kind, body)) => text(body, kind),
+        None => auth::error(StatusCode::NOT_FOUND, "No such file."),
     }
 }
 
@@ -307,6 +323,7 @@ async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
                 "tokens": pack.tokens,
                 "bytes": pack.bytes,
                 "earlier_review": crate::codepack::find_review_prd(&base, &root).is_some(),
+                "git": crate::codepack::is_git_repo(&root),
             })
         })
     })
@@ -452,6 +469,23 @@ async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Resp
         Ok(m) => Json(json!({"ok": true, "message": m})).into_response(),
         Err(m) => auth::error(StatusCode::BAD_REQUEST, &m),
     }
+}
+
+/// What the page needs to know about where it runs: the working folder (the repository picker
+/// starts there), whether "open folder" works, and the version.
+async fn info(State(app): State<Shared>) -> Json<Value> {
+    let start = crate::codepack::find_root(&app.base);
+    let start = if app.allow.iter().any(|root| start.starts_with(root)) {
+        start
+    } else {
+        app.base.clone()
+    };
+    Json(json!({
+        "base": app.base.display().to_string(),
+        "repo_start": start.display().to_string(),
+        "local": app.local,
+        "version": env!("CARGO_PKG_VERSION"),
+    }))
 }
 
 async fn themes() -> Json<Value> {

@@ -1,0 +1,206 @@
+// Shared state: the server snapshot, the small amount of page-only state, the API and the event stream.
+import { toast, announce } from './ui.js';
+
+export const store = { state: null, info: null, csrf: '', themes: null, connected: false, wasConnected: false };
+
+/** Page-only state: which local screen is open, form values, which tab is looked at. */
+export const ui = {
+  view: 'menu', // menu, plan, repo, feature, design, saved, dsetup, quick
+  form: { idea: '', feature: '', repo: '', design: '', designRepo: '', question: '', useReview: false },
+  repoScan: null,
+  tab: 0,
+  details: false,
+  prompt: false,
+  camera: true,
+  reader: null, // {title, path, text}
+  handoff: null, // {path, title}
+  keys: false,
+};
+
+const listeners = new Set();
+export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export function emit(kind, data) { for (const fn of [...listeners]) fn(kind, data); }
+
+export class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+export async function api(path, options = {}) {
+  const method = options.method || 'GET';
+  const headers = {};
+  if (method !== 'GET') {
+    headers['Content-Type'] = 'application/json';
+    headers['X-Squad-Session'] = store.csrf;
+  }
+  let res;
+  try {
+    res = await fetch(path, { method, headers, body: options.body ? JSON.stringify(options.body) : undefined, credentials: 'same-origin' });
+  } catch {
+    throw new ApiError('Cannot reach Squad. Is it still running?', 0);
+  }
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  if (!res.ok) throw new ApiError((body && body.error) || `Squad answered ${res.status}.`, res.status);
+  return body;
+}
+
+let requestCounter = 0;
+/** Send an action. Errors become a message on screen, never a silent failure. */
+export async function act(action, { quiet = false } = {}) {
+  const request_id = `${Date.now().toString(36)}-${++requestCounter}`;
+  try {
+    return await api('/api/cmd', { method: 'POST', body: { request_id, action } });
+  } catch (e) {
+    if (!quiet) toast(e.message, 'error');
+    throw e;
+  }
+}
+
+// ---- applying events to the local copy of the state ----
+
+function stageFor(s, target) {
+  const [kind, idx] = target.split(':');
+  if (kind === 'member') return s.members[+idx]?.writer;
+  if (kind === 'attack') return s.members[+idx]?.attack;
+  if (kind === 'turn') {
+    const n = +idx;
+    while (s.debate.turns.length <= n) {
+      const i = s.debate.turns.length;
+      s.debate.turns.push({ index: i, round: Math.floor(i / 2) + 1, side: i % 2 === 0 ? 'A' : 'B', model: null, can_fallback: false, status: 'idle', text: '', think: '', prompts: [] });
+    }
+    return s.debate.turns[n];
+  }
+  if (target === 'combine') return s.combine;
+  if (target === 'blow') return s.blow.rule;
+  if (target === 'judge') return s.debate.judge;
+  if (target === 'summary') return s.debate.summary;
+  return null;
+}
+export const stageOf = stageFor;
+
+function merge(name, data) {
+  const s = store.state;
+  if (!s) return;
+  switch (name) {
+    case 'stage': {
+      const st = stageFor(s, data.target);
+      if (!st) return;
+      const began = st.prompts && st.prompts.length > 0 && data.stage.prompts && data.stage.prompts.length === 0;
+      Object.assign(st, data.stage);
+      if (began || (data.stage.status === 'running' && st.text && !data.stage.prompts?.length)) { st.text = ''; st.think = ''; }
+      if (st.text === undefined) st.text = '';
+      if (st.think === undefined) st.think = '';
+      break;
+    }
+    case 'delta': {
+      const st = stageFor(s, data.target);
+      if (st) st[data.field] = (st[data.field] || '') + data.text;
+      break;
+    }
+    case 'quote': if (!data.auto) s.quote = data.quote; s.pricing = null; break;
+    case 'approved': s.quote = null; s.pricing = null; break;
+    case 'pricing': s.pricing = data.kind; break;
+    case 'fit': s.fit = data.fit; break;
+    case 'pack': s.pack = data; break;
+    case 'started': s.folder = data.folder; s.screen = 'run'; break;
+    case 'saved': if (s.members[data.index]) s.members[data.index].writer.path = data.path; break;
+    case 'blow': s.blow = data; break;
+    case 'finale': s.finished = true; break;
+    case 'debate': Object.assign(s.debate, data); break;
+    default: break;
+  }
+}
+
+const EVENTS = ['snapshot', 'resync', 'state', 'stage', 'delta', 'quote', 'approved', 'failed', 'pack', 'fit', 'milestone', 'finale', 'debate', 'started', 'saved', 'pricing', 'blow'];
+let source = null;
+
+export function connect() {
+  if (source) source.close();
+  source = new EventSource('/api/events');
+  for (const name of EVENTS) {
+    source.addEventListener(name, (e) => {
+      let data;
+      try { data = JSON.parse(e.data); } catch { return; }
+      if (name === 'snapshot' || name === 'resync' || name === 'state') {
+        const daily = data.daily || (store.state && store.state.daily);
+        store.state = data;
+        if (daily) store.state.daily = daily;
+        // `state` events do not carry the daily total; ask for it now and then.
+        if (name === 'state') refreshDaily();
+      } else {
+        merge(name, data);
+        if (name === 'stage' || name === 'blow' || name === 'finale' || name === 'failed') refreshDaily();
+        if (name === 'stage' && /^(turn|judge|summary)/.test(data.target) && /done|failed/.test(data.stage.status)) syncSoon();
+      }
+      if (name === 'failed') toast(data.message, 'error');
+      emit('event', { name, data });
+    });
+  }
+  source.onopen = () => {
+    if (store.wasConnected && !store.connected) announce('Reconnected.');
+    store.connected = true; store.wasConnected = true; emit('conn');
+  };
+  source.onerror = () => { store.connected = false; emit('conn'); };
+}
+
+// Turn details (the model that answered, whether a fallback is possible) only travel in a snapshot.
+let syncTimer = 0;
+function syncSoon() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const fresh = await api('/api/state');
+      if (store.state) {
+        store.state.debate = fresh.debate; store.state.daily = fresh.daily;
+        emit('event', { name: 'sync', data: {} });
+      }
+    } catch { /* the stream carries on */ }
+  }, 250);
+}
+
+let dailyTimer = 0;
+function refreshDaily() {
+  clearTimeout(dailyTimer);
+  dailyTimer = setTimeout(async () => {
+    try {
+      const s = await api('/api/state');
+      if (store.state) { store.state.daily = s.daily; emit('daily'); }
+    } catch { /* the stream carries on */ }
+  }, 400);
+}
+
+// ---- navigation between page-only screens ----
+
+export function go(view, extra = {}) {
+  if (ui.view !== view || ui.reader || ui.handoff) {
+    history.pushState({ view }, '');
+  }
+  ui.view = view;
+  ui.reader = null;
+  ui.handoff = null;
+  Object.assign(ui, extra);
+  emit('nav');
+}
+window.addEventListener('popstate', (e) => {
+  ui.reader = null; ui.handoff = null;
+  ui.view = (e.state && e.state.view) || 'menu';
+  emit('nav');
+});
+
+export function openReader(title, path, extra = {}) {
+  history.pushState({ view: ui.view, reader: true }, '');
+  ui.reader = { title, path, ...extra };
+  ui.handoff = null;
+  emit('nav');
+}
+export function openHandoff(title, path) {
+  history.pushState({ view: ui.view, handoff: true }, '');
+  ui.handoff = { title, path };
+  ui.reader = null;
+  emit('nav');
+}
+export function closeOverlay() {
+  if (ui.reader || ui.handoff) history.back();
+}
+
+export const isLocal = () => !!(store.info && store.info.local);

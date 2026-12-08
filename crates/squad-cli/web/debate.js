@@ -1,0 +1,198 @@
+// Debates: two models argue in rows of rounds, a judge weighs it without spoiling it, then the verdict is
+// revealed beat by beat. Debate text is model text: it is shown with textContent only.
+import { store, ui, api, act, go, openReader } from './core.js';
+import { h, button, optionList, toast, display, spinner, relPath, money } from './ui.js';
+import { icon } from './icons.js';
+import { pricingPanel, consentPanel } from './views.js';
+import { bindLive, clearLive, queueLive } from './run.js';
+import { motion } from './ui.js';
+
+const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
+const friendly = (id) => (id || '').replace(/^~/, '');
+
+export function mount() {
+  const root = h('section', { class: 'screen wide' });
+  let consent = null;
+  let panelKey = '';
+  const reveal = { at: 0, beat: 99, timer: 0, seenJudge: false, started: 0 };
+  let peek = false;
+  let saved = null;
+
+  function sideModel(side) {
+    const d = store.state.debate;
+    const turn = d.turns.find((t) => t.side === side && t.model);
+    const setup = d.setup || {};
+    return friendly(turn ? turn.model : side === 'A' ? setup.a : setup.b);
+  }
+
+  function head() {
+    const d = store.state.debate;
+    const setup = d.setup || {};
+    const pos = setup.positions || {};
+    return h('div', { class: 'run-head' },
+      h('p', { class: 'eyebrow' }, 'Model Debate'),
+      h('h1', { class: 'idea' }, setup.prompt || 'Debate'),
+      h('div', { class: 'sides' },
+        h('p', null, h('strong', { class: 'sideA' }, 'Debater A'), ` defends: ${pos.a || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('A')}`)),
+        h('p', null, h('strong', { class: 'sideB' }, 'Debater B'), ` defends: ${pos.b || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('B')}`)),
+        h('p', { class: 'dim' }, `Judge: ${friendly(setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
+      store.state.notice ? h('p', { class: 'notice', role: 'status' }, store.state.notice) : null,
+      store.state.debate.failure ? h('p', { class: 'error', role: 'alert' }, store.state.debate.failure) : null);
+  }
+
+  function decisionBox(turn) {
+    const items = [
+      { label: 'Retry this turn (recommended)', icon: 'retry', act: () => act({ type: 'debate_decide', decision: 'retry' }).catch(() => {}) },
+      ...(turn.can_fallback ? [{ label: 'Use the fallback model', icon: 'skip', act: () => act({ type: 'debate_decide', decision: 'fallback' }).catch(() => {}) }] : []),
+      { label: 'End the debate here and judge what was said', icon: 'scale', act: () => act({ type: 'debate_decide', decision: 'end' }).catch(() => {}) },
+    ];
+    return optionList({ label: 'This turn failed. What next?', items });
+  }
+
+  function turnCard(side, round) {
+    const d = store.state.debate;
+    const t = d.turns.find((x) => x.side === side && x.round === round);
+    const cls = `turn side${side}`;
+    if (!t || t.status === 'idle') return h('article', { class: cls + ' waiting', 'aria-label': `Round ${round}, Debater ${side}, waiting` }, h('h3', null, `Round ${round}`), h('p', { class: 'dim' }, 'Waiting for its turn'));
+    const kids = [h('h3', null, `Round ${round}`, h('span', { class: `chip ${t.status}` }, { running: 'arguing', repairing: 'repairing', done: 'done', failed: 'failed', pricing: 'starting' }[t.status] || t.status))];
+    if (t.model) kids.push(h('p', { class: 'dim' }, friendly(t.model)));
+    if (t.note) kids.push(h('p', { class: 'notice', role: 'status' }, t.note));
+    if (t.via) kids.push(h('p', { class: 'notice' }, `Answering through ${friendly(t.via)}.`));
+    if (t.status === 'failed') {
+      kids.push(h('p', { class: 'error', role: 'alert' }, t.reason || 'This turn failed.'));
+      if (d.status === 'running') kids.push(decisionBox(t));
+    }
+    if (t.text || live(t)) {
+      const box = h('div', { class: 'turn-text', tabindex: '0', 'aria-label': `Debater ${side}, round ${round}` });
+      bindLive(box, `turn:${t.index}`, 'text');
+      if (live(t) && !t.text) kids.push(h('p', { class: 'wait' }, spinner('Thinking')));
+      kids.push(box);
+    }
+    return h('article', { class: cls }, ...kids);
+  }
+
+  function rounds() {
+    const d = store.state.debate;
+    const setup = d.setup || { rounds: 0 };
+    const n = Math.max(setup.rounds || 0, ...d.turns.map((t) => t.round));
+    const out = [];
+    for (let r = 1; r <= n; r++) out.push(h('div', { class: 'round', role: 'group', 'aria-label': `Round ${r}` }, turnCard('A', r), turnCard('B', r)));
+    return h('div', { class: 'rounds' }, ...out);
+  }
+
+  const BEATS = ['winner', 'scores', 'best', 'change', 'reason'];
+  function judgeBox() {
+    const d = store.state.debate;
+    const j = d.judge;
+    if (j.status === 'idle' && !d.verdict) return null;
+    const box = h('section', { class: 'card judge', 'aria-labelledby': 'judge-title' }, h('h2', { id: 'judge-title' }, icon('scale'), 'The judge'));
+    if (live(j)) {
+      box.append(h('p', { class: 'lead' }, spinner('The judge is weighing the debate. The ruling stays hidden until it is done, so nothing is spoiled.')),
+        button({ label: peek ? 'Hide the raw ruling' : 'Peek at the raw ruling (spoiler)', icon: 'eye', key: 't', onclick: () => { peek = !peek; paint(); } }));
+      if (peek) { const pre = h('pre', { class: 'stream small', tabindex: '0' }); bindLive(pre, 'judge', 'text'); box.append(pre); }
+      return box;
+    }
+    if (j.status === 'failed') { box.append(h('p', { class: 'error', role: 'alert' }, j.reason || 'The judge failed.')); return box; }
+    const v = d.verdict;
+    if (!v) return box;
+    const shown = reveal.beat;
+    const win = v.winner === 'A' ? `Debater A wins (${sideModel('A')})` : v.winner === 'B' ? `Debater B wins (${sideModel('B')})` : v.winner === 'tie' ? 'The judge calls it a tie' : 'The judge’s answer could not be read';
+    const parts = [];
+    parts.push(h('p', { class: `winner ${v.winner === 'A' ? 'sideA' : v.winner === 'B' ? 'sideB' : ''}`, role: 'status' }, icon('trophy'), win));
+    if (shown >= 1 && v.scores && v.scores.length) {
+      parts.push(h('table', { class: 'prices scores' }, h('caption', null, 'Scores, 0 to 10 for each round'),
+        h('thead', null, h('tr', null, h('th', null, 'Round'), h('th', { class: 'num' }, 'A'), h('th', { class: 'num' }, 'B'))),
+        h('tbody', null, ...v.scores.map(([a, b], i) => h('tr', null, h('th', { scope: 'row' }, String(i + 1)), h('td', { class: 'num' }, String(a)), h('td', { class: 'num' }, String(b))))),
+        h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, 'Total'), h('td', { class: 'num' }, String(v.total_a)), h('td', { class: 'num' }, String(v.total_b))))));
+    }
+    if (shown >= 2) parts.push(h('div', { class: 'best' }, h('div', null, h('h3', null, 'Best argument from A'), h('p', null, v.best_a || 'None named.')), h('div', null, h('h3', null, 'Best argument from B'), h('p', null, v.best_b || 'None named.'))));
+    if (shown >= 3 && v.change) parts.push(h('div', null, h('h3', null, 'What would change the outcome'), h('p', null, v.change)));
+    if (shown >= 4 && v.reason) parts.push(h('div', null, h('h3', null, 'Why'), h('p', null, v.reason)));
+    if (v.winner === 'unclear') parts.push(h('details', { class: 'fold' }, h('summary', null, 'The judge’s raw answer'), h('pre', { class: 'stream small' }, j.text || '')));
+    if (shown < 4) parts.push(button({ label: 'Show everything now', icon: 'play', key: 'Enter', onclick: skipReveal }));
+    box.append(...parts);
+    return box;
+  }
+
+  function startReveal(v) {
+    if (reveal.seenJudge) return;
+    reveal.seenJudge = true;
+    reveal.beat = motion.reduced ? 99 : 0;
+    if (!motion.reduced) {
+      reveal.timer = setInterval(() => {
+        reveal.beat += 1;
+        if (reveal.beat >= 4) clearInterval(reveal.timer);
+        paint();
+      }, 1100);
+    }
+  }
+  function skipReveal() { clearInterval(reveal.timer); reveal.beat = 99; paint(); }
+
+  function afterBox() {
+    const d = store.state.debate;
+    if (d.status !== 'finished' && d.status !== 'stopped') return null;
+    const canSave = d.turns.some((t) => t.status === 'done');
+    const items = [];
+    if (canSave) items.push({ label: (saved ? 'Save the log again' : 'Save the log (recommended)'), icon: 'save', hint: 'Writes it under squad-debates', act: save });
+    if (canSave && d.summary.status !== 'done') items.push({ label: 'Summarize (price shown first)', icon: 'list', hint: 'A research summary of what each side said', act: () => act({ type: 'debate_summary' }).catch(() => {}) });
+    items.push({ label: 'Start another debate', icon: 'debate', act: async () => { try { await act({ type: 'reset' }); go('quick'); } catch { /* shown */ } } });
+    items.push({ label: 'Back to the menu', icon: 'back', act: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
+    const kids = [h('h2', null, 'Next'), optionList({ label: 'What next', items })];
+    if (saved) kids.push(h('p', { class: 'ok', role: 'status' }, 'Saved: '), ...saved.map((p) => h('p', null, button({ label: `Read ${p.split('/').pop()}`, icon: 'book', onclick: () => openReader('Saved debate', relPath(p) || p) }))));
+    if (d.summary.status === 'done') kids.push(h('details', { class: 'fold', open: true }, h('summary', null, 'Summary'), h('div', { class: 'turn-text' }, d.summary.text)));
+    if (live(d.summary)) kids.push(h('p', { class: 'wait' }, spinner('Writing the summary')));
+    return h('aside', { class: 'next' }, ...kids);
+  }
+  async function save() {
+    try { const r = await act({ type: 'debate_save' }); saved = r.saved; toast('Debate saved.'); paint(); } catch { /* shown */ }
+  }
+
+  function paint() {
+    const s = store.state;
+    const d = s.debate;
+    clearLive();
+    let body;
+    if (s.quote && s.quote.scope === 'debate') {
+      const key = 'q' + s.quote.key.seq;
+      if (panelKey !== key) { consent = consentPanel(s.quote); panelKey = key; }
+      body = [consent.el];
+    } else if (d.status === 'pricing') body = [pricingPanel()];
+    else {
+      panelKey = '';
+      body = [rounds(), judgeBox(), afterBox(),
+        d.status === 'running' ? h('div', { class: 'row' }, button({ label: 'Stop the debate and judge what was said', icon: 'pause', onclick: () => act({ type: 'debate_stop' }).catch(() => {}) })) : null,
+        d.status === 'idle' ? h('div', { class: 'row' }, button({ label: 'Back to the menu', icon: 'back', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } })) : null,
+        d.status === 'running' ? h('aside', { class: 'next compact', role: 'status' }, h('p', null, 'The debaters take turns, then the judge scores every round. Nothing needs your answer right now. If a turn fails, the choices appear on its card.')) : null];
+    }
+    root.replaceChildren(head(), ...body.filter(Boolean));
+    queueLive();
+  }
+
+  return {
+    el: root,
+    focus: () => { const o = consent ? consent.el.querySelector('.opt') : root.querySelector('.opt'); (o || root.querySelector('h1'))?.focus({ preventScroll: true }); },
+    update(s) {
+      if (s.debate.verdict && s.debate.judge.status === 'done') startReveal(s.debate.verdict);
+      paint();
+    },
+    delta() { queueLive(); },
+    dispose() { clearInterval(reveal.timer); clearLive(); },
+    keys: [['t', 'Peek at the judge while it weighs'], ['Enter', 'Show the whole verdict'], ['s', 'Save the log'], ['Esc', 'Back']],
+    onKey(e) {
+      const s = store.state;
+      if (s.quote && consent && consent.onKey) return consent.onKey(e);
+      if (e.key === 't') { peek = !peek; paint(); return true; }
+      if (e.key === 'Enter' && reveal.beat < 4 && document.activeElement === document.body) { skipReveal(); return true; }
+      if (e.key === 's' && (s.debate.status === 'finished' || s.debate.status === 'stopped')) { save(); return true; }
+      return false;
+    },
+    back() {
+      const s = store.state;
+      if (s.quote && consent) { consent.decline(); return true; }
+      const st = s.debate.status;
+      if (st === 'running') { act({ type: 'debate_stop' }).catch(() => {}); return true; }
+      if (st === 'idle' || st === 'finished' || st === 'stopped') { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
+      return false;
+    },
+  };
+}

@@ -1,0 +1,530 @@
+// The screens before and around a run: start menu, idea, repository, design, saved picker, debate setup,
+// and the two money screens (fit check, price) that the run and debate views reuse.
+import { store, ui, api, act, go, openReader } from './core.js';
+import { h, button, optionList, combobox, toast, money, when, display, spinner, relPath } from './ui.js';
+import { icon } from './icons.js';
+
+const FEATURE_HINTS = [
+  'Add a web front end so people can use this from a browser',
+  'Let users export every result as a PDF',
+  'Add single sign-on with Google and GitHub',
+  'Cache the slowest calls and show how often the cache helps',
+  'Add a dark mode and a settings screen',
+];
+const TINY_FOLDER_FILES = 5;
+
+// ---------------------------------------------------------------- shared pieces
+
+function noticeBox() {
+  const box = h('p', { class: 'notice', role: 'status', hidden: true });
+  const paint = (s) => {
+    const text = s && s.notice;
+    box.textContent = text || '';
+    box.hidden = !text;
+    box.dataset.kind = text && /stopped|cannot|could not|failed/i.test(text) ? 'warn' : 'info';
+  };
+  return { box, paint };
+}
+
+function next(...lines) {
+  return h('aside', { class: 'next', 'aria-label': 'What happens next' },
+    h('h2', { class: 'next-title' }, 'What happens next'),
+    h('ul', null, ...lines.map((l) => h('li', null, l))));
+}
+
+function submitRow(primary, back, extra) {
+  return h('div', { class: 'row' }, primary, extra || null, back);
+}
+
+function textarea({ id, label, placeholder, value, rows = 4, help, onInput, onSubmit }) {
+  const ta = h('textarea', { id, class: 'textarea', rows: String(rows), placeholder, 'aria-describedby': help ? id + '-help' : undefined });
+  ta.value = value || '';
+  ta.addEventListener('input', () => onInput && onInput(ta.value));
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && onSubmit) { e.preventDefault(); onSubmit(); }
+  });
+  const wrap = h('div', { class: 'field' },
+    h('label', { class: 'label', for: id }, label),
+    help ? h('p', { class: 'help', id: id + '-help' }, help) : null, ta);
+  wrap.ta = ta;
+  return wrap;
+}
+
+const busy = (btn, on) => { btn.disabled = on; btn.setAttribute('aria-busy', String(on)); };
+
+async function repoSource(q) {
+  const res = await api('/api/repo/complete?q=' + encodeURIComponent(q || ''));
+  return res.items || [];
+}
+
+// ---------------------------------------------------------------- menu
+
+const MENU = [
+  { key: 'plan', label: 'Plan My Idea (recommended)', icon: 'idea', hint: 'Several models each write a PRD for your idea. Combine them, then try to break the result.' },
+  { key: 'repo-feature', label: 'Plan a New Feature', icon: 'feature', hint: 'Pick a repository and describe the feature. Every writer reads all of its code.' },
+  { key: 'repo-review', label: 'Code Review', icon: 'review', hint: 'Pick a repository. Every writer reviews all of its code.' },
+  { key: 'design', label: 'Design Review', icon: 'design', hint: 'Give a page address. Models review screenshots of it, and optionally your repository.' },
+  { key: 'quick', label: 'Start Debate', icon: 'debate', hint: 'Two models argue a question and a judge scores it, with the default models.' },
+  { key: 'dsetup', label: 'Custom debate', icon: 'custom', hint: 'Pick the models and the number of rounds first.' },
+  { key: 'saved', label: 'Open a saved plan or debate', icon: 'saved', hint: 'Read, combine, blow up or hand off something you already made.' },
+];
+
+function menu() {
+  const open = (key) => {
+    if (key === 'repo-feature') { ui.repoMode = 'feature'; ui.repoScan = null; go('repo'); }
+    else if (key === 'repo-review') { ui.repoMode = 'review'; ui.repoScan = null; go('repo'); }
+    else go(key);
+  };
+  const list = optionList({
+    label: 'Start menu', selected: 0,
+    items: MENU.map((m) => ({ label: m.label, hint: m.hint, icon: m.icon, act: () => open(m.key) })),
+  });
+  const n = noticeBox();
+  const el = h('section', { class: 'screen' },
+    h('p', { class: 'eyebrow' }, 'Squad'),
+    h('h1', null, 'What would you like to do?'),
+    n.box, list,
+    h('p', { class: 'fine' }, 'Nothing is spent until you approve a price. Press ', h('kbd', null, '1'), ' to ', h('kbd', null, '7'), ' to jump to an option.'));
+  return {
+    el, focus: () => list.focusSelected(), update: (s) => n.paint(s),
+    keys: [['1 to 7', 'Pick that option'], ['Up, Down', 'Move'], ['Enter', 'Choose the highlighted option']],
+    onKey(e) {
+      if (/^[1-7]$/.test(e.key)) { list.pick(+e.key - 1); return true; }
+      if (['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key) && !el.contains(document.activeElement)) { list.focusSelected(); return true; }
+      return false;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- plan my idea
+
+function plan() {
+  const n = noticeBox();
+  const go1 = button({ label: 'Get the price (recommended)', kind: 'primary', icon: 'coin', key: 'Enter', onclick: submit });
+  const field = textarea({
+    id: 'idea', label: 'Your idea', placeholder: 'Describe it in a sentence or a page…', value: ui.form.idea, rows: 5,
+    onInput: (v) => { ui.form.idea = v; }, onSubmit: () => submit(),
+    help: 'Enter gets the price. Shift and Enter start a new line.',
+  });
+  async function submit() {
+    const idea = ui.form.idea.trim();
+    if (!idea) { toast('Type your idea first.', 'error'); field.ta.focus(); return; }
+    busy(go1, true);
+    try { await act({ type: 'submit', idea }); } catch { busy(go1, false); }
+  }
+  const back = button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') });
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Plan My Idea'), h('h1', null, 'What do you want to plan?'), n.box, field,
+    submitRow(go1, back),
+    next('You see the price first. Nothing is sent and nothing is spent yet.', 'You approve it or cancel. Writers then draft your PRD in parallel, usually in 1 to 4 minutes.', 'Then you can combine the drafts into one Ultimate PRD, and try to break it.'));
+  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'idea') busy(go1, false); }, back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Shift+Enter', 'New line'], ['Esc', 'Back']] };
+}
+
+// ---------------------------------------------------------------- repository (feature and review)
+
+function modeNow() {
+  const s = store.state;
+  return s && s.screen === 'idea' && (s.mode === 'feature' || s.mode === 'review') ? s.mode : ui.repoMode || 'feature';
+}
+
+function repo() {
+  const mode = modeNow();
+  const n = noticeBox();
+  const holder = h('div', { class: 'stack' });
+  let scan = null; // {ok, data|error}
+  let timer = 0;
+  let seq = 0;
+  const startPath = ui.form.repo || (store.info && store.info.repo_start) || '';
+  ui.form.repo = startPath;
+  const combo = combobox({
+    id: 'repo-path', label: 'Repository folder', value: startPath, source: repoSource,
+    help: 'Type a folder and pick from the list. Squad reads text files only, and skips secrets and build output.',
+    onInput: (v) => { ui.form.repo = v; schedule(); },
+    onPick: () => schedule(0),
+  });
+  function schedule(delay = 350) {
+    clearTimeout(timer);
+    scan = null; paint();
+    timer = setTimeout(doScan, delay);
+  }
+  async function doScan() {
+    const mine = ++seq;
+    const path = ui.form.repo.trim();
+    if (!path) { scan = { ok: false, error: 'Type a folder.' }; paint(); return; }
+    try {
+      const data = await api('/api/repo/scan?path=' + encodeURIComponent(path));
+      if (mine === seq) { scan = { ok: true, data }; ui.repoScan = data; }
+    } catch (e) {
+      if (mine === seq) scan = { ok: false, error: e.message };
+    }
+    if (mine === seq) paint();
+  }
+  const back = () => { go('menu'); return true; };
+  let skippedBox = null;
+  async function showSkipped() {
+    if (!skippedBox) return;
+    skippedBox.replaceChildren(spinner('Listing files'));
+    try {
+      const res = await api('/api/repo/files?path=' + encodeURIComponent(ui.form.repo.trim()));
+      skippedBox.replaceChildren(
+        h('p', { class: 'help' }, `${res.kept.length} files kept, ${res.skipped.length} skipped.`),
+        res.skipped.length === 0 ? h('p', null, 'Nothing was skipped.') : h('ul', { class: 'skiplist' }, ...res.skipped.slice(0, 200).map((f) => h('li', null, h('code', null, f.path), ' ', h('span', { class: 'dim' }, f.why)))),
+        res.skipped.length > 200 ? h('p', { class: 'dim' }, `And ${res.skipped.length - 200} more.`) : null);
+    } catch (e) { skippedBox.replaceChildren(h('p', { class: 'error' }, e.message)); }
+  }
+  async function read() {
+    const path = ui.form.repo.trim();
+    if (mode === 'review') {
+      try { await act({ type: 'submit_code', mode: 'review', repo: path }); } catch { /* shown */ }
+    } else {
+      ui.repoScan = scan.data;
+      go('feature');
+    }
+  }
+  function paint() {
+    const kids = [];
+    let items;
+    if (!scan) {
+      kids.push(h('p', { class: 'scanning' }, spinner('Reading the folder')));
+      items = [{ label: 'Read this repo (recommended)', icon: 'check', disabled: true }, { label: 'Change folder', icon: 'folder', act: () => combo.input.focus() }, { label: 'Back', icon: 'back', act: back }];
+    } else if (!scan.ok) {
+      kids.push(h('p', { class: 'error', role: 'alert' }, scan.error));
+      items = [{ label: 'Read this repo (nothing to read here)', icon: 'check', disabled: true }, { label: 'Change folder (recommended)', icon: 'folder', act: () => combo.input.focus() }, { label: 'Back', icon: 'back', act: back }];
+    } else {
+      const d = scan.data;
+      const tiny = d.files < TINY_FOLDER_FILES;
+      skippedBox = h('div', { class: 'skipped', hidden: true });
+      kids.push(h('div', { class: 'card scan' },
+        h('div', { class: 'scan-head' }, icon('folder'), h('strong', null, d.name), h('span', { class: `tag ${d.git ? 'good' : 'warn'}` }, d.git ? 'git repository' : 'not a git repository')),
+        h('dl', { class: 'stats' },
+          h('div', null, h('dt', null, 'Files read'), h('dd', null, d.files.toLocaleString())),
+          h('div', null, h('dt', null, 'Skipped'), h('dd', null, d.skipped.toLocaleString())),
+          h('div', null, h('dt', null, 'Lines'), h('dd', null, d.lines.toLocaleString())),
+          h('div', null, h('dt', null, 'Tokens, at most'), h('dd', null, d.tokens.toLocaleString()))),
+        tiny ? h('p', { class: 'warn', role: 'status' }, `Only ${d.files} text file${d.files === 1 ? '' : 's'} here. This is probably the wrong folder.`) : null,
+        d.skipped > 0 ? h('div', null, button({ label: 'See what was skipped', icon: 'list', onclick: () => { skippedBox.hidden = !skippedBox.hidden; if (!skippedBox.hidden) showSkipped(); } }), skippedBox) : null));
+      const readLabel = d.git ? 'Read this repo (recommended)' : tiny ? 'Read this folder anyway' : 'Read this folder anyway (recommended)';
+      const changeLabel = !d.git && tiny ? 'Change folder (recommended)' : 'Change folder';
+      items = [
+        { label: readLabel, icon: 'check', hint: mode === 'review' ? 'Gets the price for a code review' : 'Next: describe the feature', act: read },
+        { label: changeLabel, icon: 'folder', act: () => combo.input.focus() },
+        { label: 'Back', icon: 'back', act: back },
+      ];
+    }
+    const sel = items.findIndex((i) => i.label.includes('(recommended)') && !i.disabled);
+    holder.replaceChildren(...kids, optionList({ items, label: 'What to do with this folder', selected: Math.max(0, sel) }));
+  }
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, mode === 'review' ? 'Code Review' : 'Plan a New Feature'),
+    h('h1', null, mode === 'review' ? 'Which repository should the squad review?' : 'Which repository is the feature for?'),
+    n.box, combo, holder,
+    next(mode === 'review' ? 'Squad reads the repository, then shows a price. Nothing is sent before you approve it.' : 'Next you describe the feature, then see the price. Nothing is sent before you approve it.', 'The fit check makes sure every model can hold the code. If one cannot, you pick a fix.'));
+  schedule(0);
+  return { el, focus: () => combo.input.focus(), update: (s) => { n.paint(s); }, back, escapeInInput: false, dispose() { clearTimeout(timer); seq++; }, keys: [['Esc', 'Back']] };
+}
+
+// ---------------------------------------------------------------- feature description
+
+function feature() {
+  const scan = ui.repoScan || {};
+  const n = noticeBox();
+  let i = 0;
+  const field = textarea({
+    id: 'feature', label: 'Your feature', placeholder: `e.g. ${FEATURE_HINTS[0]}`, value: ui.form.feature, rows: 4,
+    onInput: (v) => { ui.form.feature = v; }, onSubmit: () => submit(),
+    help: 'Enter gets the price. Shift and Enter start a new line.',
+  });
+  const rotate = setInterval(() => {
+    if (field.ta.value || document.documentElement.dataset.motion === 'reduced') return;
+    i = (i + 1) % FEATURE_HINTS.length;
+    field.ta.placeholder = `e.g. ${FEATURE_HINTS[i]}`;
+  }, 4500);
+  const earlier = scan.earlier_review ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ui.form.useReview, onchange: (e) => { ui.form.useReview = e.target.checked; } }), `Include your earlier code review of ${scan.name || 'this repository'} as context`) : null;
+  const go1 = button({ label: 'Get the price (recommended)', kind: 'primary', icon: 'coin', key: 'Enter', onclick: submit });
+  async function submit() {
+    const text = ui.form.feature.trim();
+    if (!text) { toast('Describe the feature first.', 'error'); field.ta.focus(); return; }
+    busy(go1, true);
+    try { await act({ type: 'submit_code', mode: 'feature', repo: ui.form.repo.trim(), feature: text, use_earlier_review: !!ui.form.useReview }); } catch { busy(go1, false); }
+  }
+  const back = () => { go('repo'); return true; };
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Plan a New Feature'),
+    h('h1', null, `What should ${scan.name || 'this repository'} do that it cannot do now?`), n.box, field, earlier,
+    submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: back })),
+    next('You see the price first. Nothing is sent and nothing is spent yet.', 'The fit check makes sure every model can hold the code.', 'Writers then draft the plan, usually in 1 to 4 minutes.'));
+  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'idea') busy(go1, false); }, back, dispose: () => clearInterval(rotate), escapeInInput: true, keys: [['Enter', 'Get the price'], ['Shift+Enter', 'New line'], ['Esc', 'Back']] };
+}
+
+// ---------------------------------------------------------------- design review
+
+function design() {
+  const n = noticeBox();
+  const url = h('div', { class: 'field' },
+    h('label', { class: 'label', for: 'design-url' }, 'Page address'),
+    h('p', { class: 'help', id: 'design-url-help' }, 'For example https://example.com or localhost:3000.'),
+    h('input', { id: 'design-url', class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', value: ui.form.design, 'aria-describedby': 'design-url-help', placeholder: 'https://example.com',
+      oninput: (e) => { ui.form.design = e.target.value; },
+      onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } } }));
+  const combo = combobox({ id: 'design-repo', label: 'Repository folder (optional)', value: ui.form.designRepo, source: repoSource,
+    help: 'Add your code so the review can point at the files behind what it sees. Leave empty to review the page alone.', onInput: (v) => { ui.form.designRepo = v; } });
+  const go1 = button({ label: 'Get the price (recommended)', kind: 'primary', icon: 'coin', key: 'Enter', onclick: submit });
+  async function submit() {
+    if (!ui.form.design.trim()) { toast('Type the address of the page first.', 'error'); return; }
+    busy(go1, true);
+    try { await act({ type: 'submit_code', mode: 'design', feature: ui.form.design.trim(), repo: ui.form.designRepo.trim() }); } catch { busy(go1, false); }
+  }
+  const back = () => { go('menu'); return true; };
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Design Review'), h('h1', null, 'Which page should the squad review?'), n.box, url, combo,
+    submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: back })),
+    next('Squad takes screenshots of the page with Chrome on the computer where Squad runs, then shows a price.', 'Nothing is sent to a model before you approve the price.', 'Models that cannot read images are left out and named on the price screen.'));
+  return { el, focus: () => url.querySelector('input').focus(), update: (s) => { n.paint(s); if (s.screen === 'idea') busy(go1, false); }, back, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Esc', 'Back']] };
+}
+
+// ---------------------------------------------------------------- saved plans and debates
+
+function saved() {
+  const listBox = h('div', { class: 'stack' }, spinner('Looking for saved plans and debates'));
+  let rows = null;
+  let query = '';
+  let at = 0;
+  const filter = h('input', { id: 'saved-filter', class: 'input', type: 'search', placeholder: 'Type to filter by name', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'saved-list',
+    oninput: (e) => { query = e.target.value.toLowerCase(); at = 0; paint(); },
+    onkeydown: (e) => {
+      const shown = visible();
+      if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(shown.length - 1, at + 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); paint(); }
+      else if (e.key === 'Enter' && shown[at] && !e.isComposing) { e.preventDefault(); openRow(shown[at]); }
+    } });
+  const visible = () => (rows || []).filter((r) => r.name.toLowerCase().includes(query));
+  async function openRow(r) {
+    if (r.debate) {
+      const base = r.path.split('/').pop();
+      const docs = [{ label: 'Debate log', path: `${r.path}/${base}-debate-log.md` }];
+      if (r.summary) docs.push({ label: 'Summary', path: `${r.path}/${base}-debate-summary.md` });
+      openReader(`Saved debate: ${r.name}`, docs[0].path, { docs });
+      return;
+    }
+    try { await act({ type: 'open', folder: r.path }); } catch { /* shown */ }
+  }
+  function paint() {
+    if (!rows) return;
+    if (rows.length === 0) {
+      listBox.replaceChildren(h('p', { class: 'lead' }, 'No saved plans or debates yet in squad-prds or squad-debates.'),
+        optionList({ label: 'What now', items: [{ label: 'Plan My Idea (recommended)', icon: 'idea', act: () => go('plan') }, { label: 'Back', icon: 'back', act: () => go('menu') }] }));
+      filter.parentElement && (filter.parentElement.hidden = true);
+      return;
+    }
+    const shown = visible();
+    if (shown.length === 0) {
+      listBox.replaceChildren(h('p', { class: 'lead' }, `No saved plan or debate matches “${query}”. Delete a letter to widen it.`));
+      return;
+    }
+    const ul = h('ul', { class: 'rows', id: 'saved-list', role: 'listbox', 'aria-label': 'Saved plans and debates' },
+      ...shown.map((r, i) => h('li', { role: 'option', 'aria-selected': String(i === at) },
+        h('button', { type: 'button', class: 'row-btn' + (i === at ? ' on' : ''), onclick: () => openRow(r), tabindex: i === at ? '0' : '-1' },
+          icon(r.debate ? 'debate' : 'file'),
+          h('span', { class: 'row-main' }, h('strong', null, r.name),
+            h('span', { class: 'dim' }, r.debate ? `${when(r.modified)}  debate  summary ${r.summary ? 'yes' : 'no'}` : `${when(r.modified)}  ${r.mode !== 'plan' ? r.mode + '  ' : ''}${r.writers} writer PRDs  Ultimate ${r.ultimate ? 'yes' : 'no'}  v2 ${r.v2 ? 'yes' : 'no'}`))))));
+    listBox.replaceChildren(ul, h('p', { class: 'fine' }, h('kbd', null, 'Enter'), ' opens the highlighted one (recommended). ', h('kbd', null, 'Esc'), ' goes back to the menu.'));
+    const on = ul.querySelector('.on');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+  }
+  api('/api/saved').then((res) => { rows = res.runs; paint(); }).catch((e) => listBox.replaceChildren(h('p', { class: 'error', role: 'alert' }, e.message)));
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Saved'), h('h1', null, 'Open a saved plan or debate'),
+    h('div', { class: 'field' }, h('label', { class: 'label', for: 'saved-filter' }, 'Filter by name'), filter), listBox,
+    h('div', { class: 'row' }, button({ label: 'Back to the menu', icon: 'back', key: 'Esc', onclick: () => go('menu') })));
+  return { el, focus: () => filter.focus(), back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Type', 'Filter'], ['Up, Down', 'Move'], ['Enter', 'Open'], ['Esc', 'Back']] };
+}
+
+// ---------------------------------------------------------------- debates: quick and custom
+
+function friendly(id) { return (id || '').replace(/^~/, ''); }
+
+function quick() {
+  const d = (store.state && store.state.debate_defaults) || {};
+  const n = noticeBox();
+  const field = textarea({ id: 'question', label: 'What should they argue about?', placeholder: 'Tabs or spaces?  Is a monorepo worth it?', value: ui.form.question, rows: 3,
+    onInput: (v) => { ui.form.question = v; }, onSubmit: () => submit(),
+    help: 'Write it as “X or Y”, or a yes or no question. Enter gets the price. Shift and Enter start a new line.' });
+  const go1 = button({ label: 'Get the price (recommended)', kind: 'primary', icon: 'coin', key: 'Enter', onclick: submit });
+  async function submit() {
+    if (!ui.form.question.trim()) { toast('Type the question first.', 'error'); field.ta.focus(); return; }
+    busy(go1, true);
+    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim() }); } catch { busy(go1, false); }
+  }
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Start Debate'), h('h1', null, 'Pick a fight'), n.box,
+    h('p', { class: 'lead' }, `Debater A: ${friendly(d.a)}. Debater B: ${friendly(d.b)}. Judge: ${friendly(d.judge)}. ${d.rounds} rounds.`),
+    field, submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') })),
+    next('You see the price first. Nothing is sent before you approve it.', 'The two debaters take turns. The judge stays quiet until the end.', 'Then you reveal the verdict, save the log, or ask for a summary.'));
+  return { el, focus: () => field.ta.focus(), update: (s) => { n.paint(s); if (s.screen === 'menu') busy(go1, false); }, back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Enter', 'Get the price'], ['Esc', 'Back']] };
+}
+
+function dsetup() {
+  const s0 = store.state;
+  const d = s0.debate_defaults || {};
+  const form = ui.debateForm = ui.debateForm || { a: d.a || '', b: d.b || '', judge: d.judge || '', rounds: d.rounds || 3 };
+  if (!ui.form.question && false) ui.form.question = '';
+  const n = noticeBox();
+  const status = h('p', { class: 'help', role: 'status' }, spinner('Loading the model list'));
+  const price = (id) => {
+    const m = ((store.state.debate || {}).catalog || []).find((r) => r.id === id);
+    return m ? `${m.label}: $${m.prompt_per_m} in, $${m.output_per_m} out per million tokens, ${(m.context || 0).toLocaleString()} token window` : 'Not in the list. Squad will still try this id.';
+  };
+  const source = async (q) => {
+    const cat = (store.state.debate || {}).catalog || [];
+    const low = (q || '').toLowerCase();
+    return cat.filter((r) => !low || r.id.toLowerCase().includes(low) || (r.label || '').toLowerCase().includes(low)).map((r) => r.id);
+  };
+  const mk = (id, key, label) => {
+    const c = combobox({ id, label, value: form[key], source, onInput: (v) => { form[key] = v; hint.textContent = price(v); } });
+    const hint = h('p', { class: 'help' }, price(form[key]));
+    c.appendChild(hint);
+    return c;
+  };
+  const a = mk('dm-a', 'a', 'Debater A');
+  const b = mk('dm-b', 'b', 'Debater B');
+  const j = mk('dm-j', 'judge', 'Judge');
+  const rounds = h('select', { id: 'rounds', class: 'select', onchange: (e) => { form.rounds = +e.target.value; } },
+    ...Array.from({ length: 10 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === +form.rounds }, `${i + 1} round${i ? 's' : ''}`)));
+  const field = textarea({ id: 'question', label: 'What should they argue about?', placeholder: 'Tabs or spaces?', value: ui.form.question, rows: 3, onInput: (v) => { ui.form.question = v; } });
+  const go1 = button({ label: 'Get the price (recommended)', kind: 'primary', icon: 'coin', onclick: submit });
+  async function submit() {
+    if (!ui.form.question.trim()) { toast('Type the question first.', 'error'); field.ta.focus(); return; }
+    if (form.a === form.b) { toast('Pick two different debaters.', 'error'); return; }
+    busy(go1, true);
+    try { await act({ type: 'debate_prepare', prompt: ui.form.question.trim(), a: form.a, b: form.b, judge: form.judge, rounds: +form.rounds }); } catch { busy(go1, false); }
+  }
+  act({ type: 'debate_catalog' }, { quiet: true }).catch(() => {});
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, 'Custom debate'), h('h1', null, 'Choose the models and the rounds'), n.box, status, a, b, j,
+    h('div', { class: 'field' }, h('label', { class: 'label', for: 'rounds' }, 'Rounds'), rounds), field,
+    submitRow(go1, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => go('menu') })),
+    next('You see the price first, with every model listed. Nothing is sent before you approve it.', 'Each round is one turn for A and one for B. The judge scores every round at the end.'));
+  return {
+    el, focus: () => a.input.focus(),
+    update(s) {
+      n.paint(s);
+      const db = s.debate || {};
+      status.replaceChildren(db.catalog_error ? `Could not load the model list: ${db.catalog_error}. You can still type model ids.` : (db.catalog || []).length ? `${db.catalog.length} models available. Type to filter.` : spinner('Loading the model list'));
+      if (s.screen === 'menu') busy(go1, false);
+    },
+    back: () => { go('menu'); return true; }, escapeInInput: true, keys: [['Esc', 'Back']],
+  };
+}
+
+// ---------------------------------------------------------------- the money screens
+
+/** Waiting for a price. */
+export function pricingPanel() {
+  const list = optionList({ label: 'Next', items: [{ label: 'Wait for the price (recommended)', hint: 'Usually a few seconds. Nothing has been sent and nothing is spent.', icon: 'wait' }] });
+  return h('section', { class: 'card panel', 'aria-live': 'polite' },
+    h('h2', null, 'Getting the price'), h('p', { class: 'lead' }, spinner('Asking the models for their prices. Nothing is spent yet.')),
+    h('p', { class: 'help' }, 'Next: you see what every call can cost at most, and a typical figure. Then you approve it or cancel.'), list);
+}
+
+const AFTER = {
+  members: 'After you approve: writers usually finish in 1 to 4 minutes; then you can combine them.',
+  combine: 'After you approve: the combine usually takes 3 to 10 minutes; then you choose Blow it up, build it, read it or exit.',
+  blow: 'After you approve: Blow it up usually takes 5 to 10 minutes; then your plan is ready to build.',
+  retry: 'After you approve: the retry usually takes 1 to 4 minutes.',
+  debate: 'After you approve: the debaters take turns, then the judge scores it. This usually takes a few minutes.',
+  summary: 'After you approve: the summary usually takes under a minute, then you can save it.',
+};
+const TITLES = {
+  members: 'Before anything is spent', combine: 'Before the combine is spent', retry: 'Before the retry is spent',
+  blow: 'Before Blow it up is spent', debate: 'Before the debate is spent', summary: 'Before the summary is spent',
+};
+
+/** The price screen: worst case, typical, approve or cancel. `q` is the pending quote. */
+export function consentPanel(q) {
+  const scope = q.scope;
+  const kind = q.kind;
+  const approveType = scope === 'debate' ? 'debate_approve' : 'approve';
+  const declineType = scope === 'debate' ? 'debate_decline' : 'decline';
+  const mountedAt = performance.now();
+  const rows = q.lines.map((l) => h('tr', null, h('th', { scope: 'row' }, l.label), h('td', { class: 'num' }, l.micros ? l.usd : 'free'), h('td', { class: 'dim' }, l.model)));
+  const repairs = (q.contingent || []).reduce((sum, l) => sum + l.micros, 0);
+  if (q.contingent && q.contingent.length) rows.push(h('tr', null, h('th', { scope: 'row' }, 'repairs'), h('td', { class: 'num' }, money(repairs)), h('td', { class: 'dim' }, 'only if a PRD is missing sections; one cheap-model repair each')));
+  const approve = async () => {
+    approveBtn.disabled = true;
+    try { await act({ type: approveType, key: q.key }); } catch { approveBtn.disabled = false; }
+  };
+  const decline = async () => { try { await act({ type: declineType, key: q.key }); } catch { /* shown */ } };
+  const approveLabel = kind === 'retry' ? (q.free ? 'Call it again (free) (recommended)' : 'Approve this price and call it again (recommended)') : q.free ? 'Start (free) (recommended)' : 'Approve this price and start (recommended)';
+  const list = optionList({ label: 'Approve or cancel', selected: 0, items: [
+    { label: approveLabel, icon: 'check', hint: 'Enter', act: approve },
+    { label: 'Cancel. Nothing is sent.', icon: 'x', hint: 'Esc', act: decline },
+  ] });
+  const approveBtn = list.buttons[0];
+  const el = h('section', { class: 'card panel consent', 'aria-labelledby': 'consent-title' },
+    h('p', { class: 'eyebrow' }, 'Price'), h('h2', { id: 'consent-title' }, TITLES[kind] || 'Before anything is spent'),
+    h('p', { class: 'lead' }, q.title),
+    h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
+    h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
+    q.extra ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
+    ...(q.skipped || []).map(([nick, why]) => h('p', { class: 'warn' }, h('strong', null, display(nick)), ` skipped: ${why}`)),
+    ...(q.notes || []).map((t) => h('p', { class: 'help' }, t)),
+    h('div', { class: 'totals' },
+      h('div', null, h('span', { class: 'dim' }, 'Worst-case total, retries included'), h('strong', { class: 'big' }, q.free ? 'free' : q.total)),
+      q.typical ? h('div', null, h('span', { class: 'dim' }, 'Typical cost, about'), h('strong', { class: 'big soft' }, q.typical)) : null),
+    h('p', { class: 'after' }, AFTER[kind] || AFTER.members), list);
+  return {
+    el, focus: () => list.focusSelected(),
+    onKey(e) {
+      if (e.key === 'Enter' && !e.repeat && performance.now() - mountedAt > 700 && !el.contains(document.activeElement)) { approve(); return true; }
+      if (/^[12]$/.test(e.key)) { list.pick(+e.key - 1); return true; }
+      return false;
+    },
+    decline,
+  };
+}
+
+/** The fit check: some models cannot hold the code. */
+export function fitPanel(fit) {
+  const swap = (fit.swap_to || []).length > 0;
+  const items = [];
+  let pathsBox = null;
+  if (swap) items.push({ label: 'Swap in models that fit (recommended)', icon: 'retry', hint: fit.swap_to.map(([who, model]) => `${display(who)} uses ${friendly(model)}`).join('; '), act: () => act({ type: 'fit_swap' }).catch(() => {}) });
+  if (fit.can_trim && fit.has_tests) items.push({ label: 'Leave out the tests', icon: 'skip', act: () => act({ type: 'fit_no_tests' }).catch(() => {}) });
+  if (fit.can_trim) items.push({ label: 'Limit to some folders or files (type-ahead)', icon: 'list', act: () => { pathsBox.hidden = false; pathsBox.querySelector('input').focus(); } });
+  items.push({ label: 'Cancel. Nothing is sent.', icon: 'x', act: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
+  if (!swap) { const first = items[0]; if (!first.label.startsWith('Cancel')) first.label += ' (recommended)'; }
+  const list = optionList({ label: 'How to make the code fit', selected: 0, items });
+  let files = null;
+  const filesSource = async (q) => {
+    if (!files) {
+      try {
+        const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
+        const res = await api('/api/repo/files?path=' + encodeURIComponent(root));
+        files = res.kept.map((f) => f.path);
+      } catch { files = []; }
+    }
+    const last = (q || '').split(',').pop().trim().toLowerCase();
+    return files.filter((p) => !last || p.toLowerCase().includes(last)).slice(0, 12).map((p) => (q.includes(',') ? q.slice(0, q.lastIndexOf(',') + 1) + ' ' + p : p));
+  };
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to keep', source: filesSource, help: 'Separate with commas. Pick from the list as you type.' });
+  const go1 = button({ label: 'Use only these', kind: 'primary', icon: 'check', onclick: () => {
+    const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
+    if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
+    act({ type: 'fit_paths', paths: picked }).catch(() => {});
+  } });
+  pathsBox = h('div', { class: 'stack', hidden: true }, paths, go1);
+  const el = h('section', { class: 'card panel', 'aria-labelledby': 'fit-title' },
+    h('p', { class: 'eyebrow' }, 'Fit check'), h('h2', { id: 'fit-title' }, 'Some models cannot hold this much code'),
+    h('p', { class: 'lead' }, `Each call needs about ${fit.needed.toLocaleString()} tokens: the code (${fit.pack_tokens.toLocaleString()}), the prompt and room for the answer.`),
+    h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'Models whose window is too small'), h('thead', null, h('tr', null, h('th', null, 'Who'), h('th', null, 'Model'), h('th', { class: 'num' }, 'Window'))),
+      h('tbody', null, ...fit.too_small.map((r) => h('tr', null, h('th', { scope: 'row' }, display(r.who)), h('td', { class: 'dim' }, friendly(r.model)), h('td', { class: 'num' }, r.context.toLocaleString()))))),
+    list, pathsBox,
+    h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
+  return { el, focus: () => list.focusSelected(), onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };
+}
+
+// ---------------------------------------------------------------- registry
+
+const VIEWS = { menu, plan, repo, feature, design, saved, quick, dsetup };
+export const has = (name) => name in VIEWS;
+export function mount(name) { return VIEWS[name](); }

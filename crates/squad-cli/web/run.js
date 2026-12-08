@@ -1,0 +1,520 @@
+// The run screens: price and fit panels, writer tabs with live streams, the combine, Blow it up,
+// the finale with the hand-off prompt, and the reader. Streaming text is shown with textContent;
+// finished documents are the server's own rendered Markdown.
+import { store, ui, api, act, go, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
+import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce } from './ui.js';
+import { icon } from './icons.js';
+import { pricingPanel, consentPanel, fitPanel } from './views.js';
+import { createBattle, setBattle, signature } from './fx.js';
+
+const MODE_LABEL = { plan: 'Plan My Idea', feature: 'Plan a New Feature', review: 'Code Review', design: 'Design Review' };
+
+// ---------------------------------------------------------------- derived facts
+
+const members = () => store.state.members;
+const doneCount = () => members().filter((m) => m.writer.status === 'done').length;
+const settled = (st) => st.status === 'done' || st.status === 'failed';
+const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
+const unlocked = () => doneCount() >= 2 && members().every((m) => settled(m.writer));
+const blowBusy = () => live(store.state.blow.rule) || members().some((m) => live(m.attack));
+const runBusy = () => {
+  const s = store.state;
+  return members().some((m) => live(m.writer) || live(m.attack)) || live(s.combine) || live(s.blow.rule) || !!s.pricing || !!s.quote;
+};
+const combineTab = () => members().length;
+const blowTab = () => members().length + 1;
+const tabCount = () => members().length + 2;
+const blowDone = () => store.state.blow.rule.status === 'done';
+
+function statusWord(st) {
+  return { idle: 'waiting', pricing: 'pricing', running: 'writing', repairing: 'repairing', done: 'done', failed: 'failed' }[st.status] || st.status;
+}
+function mark(st) {
+  if (live(st)) return h('span', { class: 'spin', 'aria-hidden': 'true' });
+  if (st.status === 'done') return icon('check');
+  if (st.status === 'failed') return icon('x');
+  return h('span', { class: 'dot-empty', 'aria-hidden': 'true' });
+}
+
+// ---------------------------------------------------------------- document rendering
+
+const docCache = new Map();
+/** A finished document: the server's rendered Markdown when the file is saved, else plain text. */
+function docView(stage, fallbackLabel) {
+  const box = h('div', { class: 'doc', tabindex: '0', role: 'region', 'aria-label': fallbackLabel || 'Document' });
+  const rel = relPath(stage.path);
+  const plain = () => box.replaceChildren(h('pre', { class: 'stream' }, stage.text || ''));
+  if (!rel) { plain(); return box; }
+  const key = rel + ':' + (stage.text || '').length;
+  if (docCache.has(key)) { setServerHtml(box, docCache.get(key)); return box; }
+  box.replaceChildren(spinner('Opening the document'));
+  api('/api/doc?path=' + encodeURIComponent(rel)).then((d) => { docCache.set(key, d.html); setServerHtml(box, d.html); }).catch(plain);
+  return box;
+}
+
+// ---------------------------------------------------------------- live text
+
+/** Elements whose text follows a stage's stream. */
+const liveEls = new Map();
+let paintQueued = false;
+export function bindLive(el, target, field) {
+  const st = stageOf(store.state, target);
+  el.textContent = (st && st[field]) || '';
+  const key = `${target}:${field}`;
+  if (!liveEls.has(key)) liveEls.set(key, new Set());
+  liveEls.get(key).add(el);
+}
+export function clearLive() { liveEls.clear(); }
+export function queueLive() { if (!paintQueued) { paintQueued = true; requestAnimationFrame(paintLive); } }
+function paintLive() {
+  paintQueued = false;
+  for (const [key, set] of liveEls) {
+    const i = key.lastIndexOf(':');
+    const target = key.slice(0, i);
+    const field = key.slice(i + 1);
+    const st = stageOf(store.state, target);
+    for (const el of set) {
+      if (!el.isConnected) { set.delete(el); continue; }
+      const text = (st && st[field]) || '';
+      if (el.textContent !== text) {
+        const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        el.textContent = text;
+        if (pinned) el.scrollTop = el.scrollHeight;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- stage panels
+
+function folds(stage, target) {
+  const out = [];
+  if (stage.prompts && stage.prompts.length) {
+    out.push(h('details', { class: 'fold', open: ui.prompt, ontoggle: (e) => { ui.prompt = e.target.open; } },
+      h('summary', null, icon('eye'), `Prompt (${stage.prompts.length} call${stage.prompts.length === 1 ? '' : 's'})`),
+      ...stage.prompts.map((p) => h('div', { class: 'prompt' },
+        h('p', { class: 'dim' }, `${p.label} to ${p.model.replace(/^~/, '')}`),
+        p.system ? h('details', { class: 'fold inner' }, h('summary', null, 'System message'), h('pre', { class: 'stream small' }, p.system)) : null,
+        h('details', { class: 'fold inner' }, h('summary', null, 'Your message'), h('pre', { class: 'stream small' }, p.user))))));
+  }
+  if (stage.think) {
+    const pre = h('pre', { class: 'stream small think' });
+    bindLive(pre, target, 'think');
+    out.push(h('details', { class: 'fold', open: ui.details, ontoggle: (e) => { ui.details = e.target.open; } }, h('summary', null, icon('eye'), 'Thinking (reasoning the model streamed)'), pre));
+  }
+  return out;
+}
+
+function stageBody(stage, target, label) {
+  const kids = [];
+  if (stage.note) kids.push(h('p', { class: 'notice', role: 'status' }, stage.note));
+  if (stage.via) kids.push(h('p', { class: 'notice', role: 'status' }, `The first model did not answer, so ${stage.via.replace(/^~/, '')} is answering instead.`));
+  if (stage.status === 'failed') kids.push(h('p', { class: 'error', role: 'alert' }, stage.reason || 'It failed.'));
+  if (stage.warning) kids.push(h('p', { class: 'warn' }, stage.warning));
+  if (stage.status === 'done' && (stage.path || stage.text)) kids.push(docView(stage, label));
+  else if (live(stage) || stage.text) {
+    const pre = h('pre', { class: 'stream', tabindex: '0', 'aria-label': `${label}, streaming` });
+    bindLive(pre, target, 'text');
+    if (live(stage) && !stage.text) kids.push(h('p', { class: 'wait' }, spinner(stage.think ? 'Thinking' : 'Waiting for the first words')));
+    kids.push(pre);
+  }
+  kids.push(...folds(stage, target));
+  return kids;
+}
+
+function writerPanel(i) {
+  const m = members()[i];
+  const w = m.writer;
+  const head = h('div', { class: 'panel-head' },
+    h('span', { class: 'swatch', 'data-sig': i, style: `--sig:${signature(i)}`, 'aria-hidden': 'true' }),
+    h('h2', { id: `tab-title-${i}` }, `${display(m.nick)}`),
+    h('span', { class: 'dim' }, m.model.replace(/^~/, '')),
+    h('span', { class: `chip ${w.status}` }, statusWord(w)),
+    w.cost_micros || w.banked_micros ? h('span', { class: 'dim' }, `${money(w.cost_micros + w.banked_micros)}${w.cost_unknown ? ' (cost not reported)' : ''}`) : null,
+    live(w) ? button({ label: 'Skip this writer', icon: 'skip', onclick: () => act({ type: 'skip_member', index: i }).catch(() => {}) }) : null,
+    w.status === 'failed' && !blowBusy() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
+  return [head, ...stageBody(w, `member:${i}`, `${display(m.nick)}'s PRD`)];
+}
+
+function combinePanel() {
+  const s = store.state;
+  const c = s.combine;
+  const head = h('div', { class: 'panel-head' }, icon('star'), h('h2', null, 'Ultimate PRD'), h('span', { class: `chip ${c.status}` }, { idle: 'not started', pricing: 'pricing', running: 'combining', repairing: 'repairing', done: 'done', failed: 'failed' }[c.status] || c.status), c.cost_micros ? h('span', { class: 'dim' }, money(c.cost_micros)) : null);
+  if (c.status === 'idle') {
+    return [head, h('p', { class: 'lead' }, unlocked() ? 'Every writer is in. Combine them into one Ultimate PRD. You see the price first.' : 'The Ultimate PRD unlocks when every writer has finished and at least two of them made a PRD.')];
+  }
+  return [head, ...stageBody(c, 'combine', 'The Ultimate PRD')];
+}
+
+// ---------------------------------------------------------------- next options
+
+function nextOptions() {
+  const s = store.state;
+  const act1 = (a) => () => act(a).catch(() => {});
+  const newPlan = { label: 'New plan', icon: 'idea', act: async () => { try { await act({ type: 'reset' }); go('plan'); } catch { /* shown */ } } };
+  const retryOpt = (i, suffix = '') => ({ label: `Retry ${display(members()[i].nick)}${suffix}`, icon: 'retry', hint: 'Price shown first', act: act1({ type: 'prepare_retry', index: i }) });
+  if (runBusy() && !s.fit) return [];
+  const here = members()[ui.tab];
+  if (here && here.writer.status === 'failed' && s.combine.status === 'idle' && !blowBusy()) {
+    const alive = members().filter((m) => ['done', 'running', 'repairing'].includes(m.writer.status)).length;
+    const without = { label: `Continue without ${display(here.nick)}`, icon: 'skip', act: act1({ type: 'prepare_combine' }), disabled: doneCount() < 2 };
+    if (alive >= 2) return [{ ...without, label: without.label + ' (recommended)' }, retryOpt(ui.tab), newPlan];
+    return [{ ...retryOpt(ui.tab), label: `Retry ${display(here.nick)} (recommended)` }, newPlan];
+  }
+  if (blowDone()) {
+    const doc = s.blow.v2 ? 'v2' : 'Ultimate';
+    const o = [{ label: `Build it with your coding agent (${doc}) (recommended)`, icon: 'build', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => openFinalHandoff() }];
+    if (s.blow.v2_path) o.push({ label: 'Read v2', icon: 'book', act: () => openDoc('Ultimate v2', s.blow.v2_path) });
+    else if (s.combine.path) o.push({ label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) });
+    if (s.blow.findings_path) o.push({ label: 'Read findings', icon: 'book', act: () => openDoc('Findings', s.blow.findings_path) });
+    o.push(newPlan);
+    return o;
+  }
+  if (s.combine.status === 'done') {
+    return [
+      { label: 'Blow it up (price shown first) (recommended)', icon: 'boom', hint: 'Other models attack the Ultimate; the leader rules on every finding', act: act1({ type: 'prepare_blow' }) },
+      { label: 'Build it with your coding agent (Ultimate)', icon: 'build', act: () => openHandoff('Build it with your coding agent', s.combine.path) },
+      { label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) },
+      newPlan,
+    ];
+  }
+  if (s.combine.status === 'failed') {
+    return [
+      { label: 'Try the combine again (price shown first) (recommended)', icon: 'retry', act: act1({ type: 'prepare_combine' }) },
+      ...(doneCount() ? [{ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }] : []), newPlan];
+  }
+  if (unlocked()) {
+    const o = [{ label: 'Combine into the Ultimate PRD (price shown first) (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: act1({ type: 'prepare_combine' }) }];
+    members().forEach((m, i) => { if (m.writer.status === 'failed') o.push(retryOpt(i, ' first (price shown first)')); });
+    o.push({ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }, newPlan);
+    return o;
+  }
+  // Writers still working, or a writer failed while others run.
+  const failed = members().findIndex((m) => m.writer.status === 'failed');
+  if (failed >= 0 && !members().some((m) => live(m.writer))) {
+    return [{ ...retryOpt(failed), label: `Retry ${display(members()[failed].nick)} (recommended)` }, newPlan];
+  }
+  return [];
+}
+
+function openDoc(title, path) { openReader(title, relPath(path) || path); }
+function openFirstDone() {
+  const i = members().findIndex((m) => m.writer.status === 'done');
+  const m = members()[i];
+  if (m) openDoc(`${display(m.nick)}'s PRD`, m.writer.path);
+}
+function openFinalHandoff() {
+  const s = store.state;
+  const path = s.blow.v2_path || s.combine.path;
+  if (path) openHandoff('Build it with your coding agent', relPath(path) || path);
+}
+
+// ---------------------------------------------------------------- the run view
+
+export function mount(name) {
+  if (name === 'reader') return readerView();
+  if (name === 'handoff') return handoffView();
+  return runView();
+}
+
+function runView() {
+  const root = h('section', { class: 'screen wide' });
+  let battle = null;
+  let panelKey = '';
+  let consent = null;
+  let lastCombine = 'idle';
+  let lastBlow = 'idle';
+  let finaleShown = false;
+
+  function head() {
+    const s = store.state;
+    const total = s.earlier_micros + s.session_micros;
+    return h('div', { class: 'run-head' },
+      h('p', { class: 'eyebrow' }, MODE_LABEL[s.mode] || 'Squad', s.from_disk ? ' (opened from disk)' : ''),
+      h('h1', { class: 'idea' }, s.idea || 'Your plan'),
+      h('div', { class: 'meta' },
+        h('span', null, icon('coin'), `Spent on this run: ${money(total)}`),
+        s.folder && relPath(s.folder) ? h('span', { class: 'dim' }, icon('folder'), relPath(s.folder)) : null,
+        isLocal() && s.folder ? button({ label: 'Open folder', icon: 'external', onclick: () => api('/api/open-folder', { method: 'POST', body: { path: relPath(s.folder) } }).then((r) => toast(r.message || 'Opened.')).catch((e) => toast(e.message, 'error')) }) : null,
+        s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
+        s.yolo.paused ? h('span', { class: 'chip failed' }, 'YOLO paused') : null),
+      s.notice ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
+      s.pack ? packLine(s.pack) : null);
+  }
+  function packLine(p) {
+    return h('p', { class: 'dim packline' }, icon('folder'), `${p.name}: ${p.files.toLocaleString()} files read, ${p.skipped} skipped, ${p.lines.toLocaleString()} lines, about ${p.tokens.toLocaleString()} tokens`);
+  }
+
+  function tabs() {
+    const s = store.state;
+    const items = [
+      ...members().map((m, i) => ({ label: display(m.nick), stage: m.writer, sig: i })),
+      { label: 'Ultimate', stage: s.combine, icon: 'star' },
+      { label: 'Blow it up', stage: s.blow.rule, icon: 'boom' },
+    ];
+    const list = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Writers and results' });
+    const btns = items.map((it, i) => {
+      const locked = (i === combineTab() && s.combine.status === 'idle' && !unlocked()) || (i === blowTab() && s.combine.status !== 'done' && s.blow.rule.status === 'idle');
+      const b = h('button', { type: 'button', role: 'tab', id: `tab-${i}`, class: 'tab' + (locked ? ' locked' : ''), 'aria-selected': String(i === ui.tab), 'aria-controls': 'tabpanel', tabindex: i === ui.tab ? '0' : '-1', 'data-tab': i,
+        onclick: () => selectTab(i) },
+      it.sig !== undefined ? h('span', { class: 'swatch', style: `--sig:${signature(it.sig)}`, 'aria-hidden': 'true' }) : icon(it.icon),
+      h('span', { class: 'tab-label' }, it.label), mark(it.stage), locked ? h('span', { class: 'sr-only' }, '(locked)') : null);
+      return b;
+    });
+    list.append(...btns);
+    list.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); selectTab((ui.tab + 1) % tabCount(), true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); selectTab((ui.tab + tabCount() - 1) % tabCount(), true); }
+      else if (e.key === 'Home') { e.preventDefault(); selectTab(0, true); }
+      else if (e.key === 'End') { e.preventDefault(); selectTab(tabCount() - 1, true); }
+    });
+    return list;
+  }
+  function selectTab(i, focus) {
+    ui.tab = i;
+    ui.camera = i === blowTab() ? ui.camera : ui.camera;
+    paint();
+    if (focus) root.querySelector(`#tab-${i}`)?.focus();
+  }
+
+  function tabPanel() {
+    const s = store.state;
+    const panel = h('div', { class: 'tabpanel', id: 'tabpanel', role: 'tabpanel', 'aria-labelledby': `tab-${ui.tab}` });
+    if (ui.tab < members().length) panel.append(...writerPanel(ui.tab));
+    else if (ui.tab === combineTab()) panel.append(...combinePanel());
+    else {
+      if (!battle) battle = createBattle();
+      setBattle(battle);
+      panel.append(battle.el);
+      if (s.blow.rule.status === 'idle' && s.combine.status !== 'done') panel.prepend(h('p', { class: 'lead' }, 'Blow it up needs the Ultimate PRD first. Finish the writers, then combine them.'));
+    }
+    return panel;
+  }
+
+  function nextBox() {
+    const opts = nextOptions();
+    const s = store.state;
+    if (opts.length === 0) {
+      if (!runBusy()) return null;
+      const w = members().filter((m) => live(m.writer)).length;
+      const text = live(s.blow.rule) || members().some((m) => live(m.attack)) ? 'Blow it up is running. The attackers go first, then the leader rules on every finding. This usually takes 5 to 10 minutes.'
+        : live(s.combine) ? 'The Ultimate PRD is being written. This usually takes 3 to 10 minutes. You can read the finished drafts while you wait.'
+          : w ? `${w} writer${w === 1 ? ' is' : 's are'} still working, usually 1 to 4 minutes. Open a tab to watch one, or read a finished draft. When they are in, you can combine them.`
+            : 'Working. Nothing needs your answer right now.';
+      return h('aside', { class: 'next compact', role: 'status' }, h('h2', { class: 'next-title' }, 'Next'), h('p', null, text));
+    }
+    const list = optionList({ label: 'Next', items: opts, selected: 0 });
+    root.nextList = list;
+    return h('aside', { class: 'next', 'aria-label': 'Next steps' }, h('h2', { class: 'next-title' }, 'Next', h('span', { class: 'dim' }, ' · Enter takes 1 · or press a number')), list);
+  }
+
+  function finale() {
+    const s = store.state;
+    const b = s.blow;
+    const t = b.tally;
+    const path = b.v2_path || s.combine.path;
+    const box = h('section', { class: 'card finale', 'aria-labelledby': 'finale-title' },
+      h('p', { class: 'eyebrow' }, icon('trophy'), 'Done'),
+      h('h2', { id: 'finale-title' }, 'Your plan is ready'),
+      t ? h('p', { class: 'lead' }, `${t.found} finding${t.found === 1 ? '' : 's'}: ${t.accepted} accepted, ${t.rejected} rejected${t.merged ? `, ${t.merged} merged` : ''}. ${b.v2 ? `${t.patched} section${t.patched === 1 ? '' : 's'} of v2 changed.` : 'No section needed changing, so v1 stays.'}` ) : null,
+      b.kept_v1 ? h('p', { class: 'warn' }, b.kept_v1) : null);
+    const prompt = h('pre', { class: 'stream small', tabindex: '0', 'aria-label': 'The hand-off prompt' }, 'Loading the prompt…');
+    const status = h('p', { class: 'help', role: 'status' });
+    let promptText = '';
+    if (path) {
+      api('/api/handoff?path=' + encodeURIComponent(relPath(path) || path)).then((r) => { promptText = r.prompt; prompt.textContent = r.prompt; }).catch((e) => { prompt.textContent = e.message; });
+    }
+    const copy = button({ label: 'Copy the prompt (recommended)', kind: 'primary', icon: 'copy', key: 'c', onclick: async () => {
+      if (!promptText) return;
+      const ok = await copyText(promptText);
+      status.textContent = ok ? 'Copied. Paste it into Claude Code, Codex or Cursor in an empty folder.' : 'Your browser blocked copying. Select the text above and copy it by hand.';
+      if (ok) announce('Prompt copied to the clipboard.');
+    } });
+    box.append(
+      h('h3', null, 'Build it with your coding agent'),
+      h('p', { class: 'help' }, 'Paste this prompt into your coding agent. It points at the saved plan and tells the agent to build it phase by phase.'),
+      prompt, h('div', { class: 'row' }, copy,
+        b.v2_path ? button({ label: 'Read v2', icon: 'book', onclick: () => openDoc('Ultimate v2', b.v2_path) }) : button({ label: 'Read the Ultimate', icon: 'book', onclick: () => openDoc('Ultimate PRD', s.combine.path) }),
+        b.findings_path ? button({ label: 'Read findings', icon: 'book', onclick: () => openDoc('Findings', b.findings_path) }) : null,
+        button({ label: 'New plan', icon: 'idea', onclick: async () => { try { await act({ type: 'reset' }); go('plan'); } catch { /* shown */ } } })),
+      status);
+    box.copyNow = () => copy.click();
+    return box;
+  }
+
+  function paint() {
+    const s = store.state;
+    liveEls.clear();
+    // The battle follows the run even while another tab is open, so nothing replays when you come back.
+    if (!battle && (s.blow.rule.status !== 'idle' || members().some((m) => m.attack.status !== 'idle'))) { battle = createBattle(); setBattle(battle); }
+    if (battle) battle.update(s);
+    let body;
+    let key;
+    if (s.quote && s.quote.scope === 'run') {
+      key = 'quote:' + s.quote.key.seq;
+      if (panelKey !== key) { consent = consentPanel(s.quote); panelKey = key; }
+      body = [consent.el];
+    } else if (s.fit) {
+      key = 'fit:' + s.generation;
+      body = [(root.fit = fitPanel(s.fit)).el];
+    } else if (s.pricing && !members().some((m) => live(m.writer)) && !live(s.combine) && !live(s.blow.rule)) {
+      key = 'pricing';
+      body = [pricingPanel()];
+    } else {
+      key = 'tabs';
+      const showFinale = blowDone() && !ui.finaleClosed;
+      body = [tabs(), tabPanel(), showFinale ? (root.finaleEl = finale()) : null, nextBox()];
+    }
+    panelKey = key;
+    root.replaceChildren(head(), ...body.filter(Boolean));
+    const f = root.querySelector('.fit-focus');
+    if (f) f.focus();
+  }
+
+  const focusFirst = () => {
+    const el = root.nextList || (consent && consent.el.querySelector('.opt')) || (root.fit && root.fit.el.querySelector('.opt')) || root.querySelector('[role=tab][aria-selected=true]');
+    el && (el.focusSelected ? el.focusSelected() : el.focus({ preventScroll: true }));
+  };
+
+  function autoTab(s) {
+    // Follow the action, as the terminal does: the combine tab when it starts, the blow tab when Blow it up starts.
+    if (lastCombine !== 'running' && s.combine.status === 'running') ui.tab = combineTab();
+    if (lastBlow !== 'running' && s.blow.rule.status === 'running') ui.tab = blowTab();
+    if (lastBlow !== 'done' && s.blow.rule.status === 'done') { ui.tab = blowTab(); ui.finaleClosed = false; }
+    lastCombine = s.combine.status;
+    lastBlow = s.blow.rule.status;
+  }
+
+  return {
+    el: root,
+    focus: focusFirst,
+    update(s) {
+      autoTab(s);
+      const before = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id || document.activeElement.className : null;
+      const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+      if (typing && root.fit) return; // never rebuild while someone types a path
+      paint();
+      if (before && !root.contains(document.activeElement)) { const re = before.startsWith && before.startsWith('tab-') ? root.querySelector('#' + before) : null; if (re) re.focus({ preventScroll: true }); else focusFirst(); }
+    },
+    delta() { queueLive(); },
+    event(name) {
+      if (name === 'stage' || name === 'blow') battle && battle.refresh && battle.refresh();
+    },
+    dispose() { setBattle(null); liveEls.clear(); },
+    keys: [
+      ['Left, Right', 'Switch tab'], ['Enter', 'Take the first Next choice'], ['1 to 9', 'Pick a Next choice'], ['d', 'Show or hide thinking'], ['p', 'Show or hide the prompt'],
+      ['o', 'Read the document on this tab'], ['r', 'Retry a failed writer'], ['a', 'Open the hand-off prompt'], ['f', 'Read the findings'], ['c', 'Battle camera on or off'], ['n', 'Start a new plan'], ['x', 'Pause YOLO'],
+    ],
+    onKey(e) {
+      const s = store.state;
+      if (s.quote || s.fit) return root.fit && root.fit.onKey ? root.fit.onKey(e) : consent && consent.onKey ? consent.onKey(e) : false;
+      if (e.key === 'ArrowRight') { selectTab((ui.tab + 1) % tabCount(), true); return true; }
+      if (e.key === 'ArrowLeft') { selectTab((ui.tab + tabCount() - 1) % tabCount(), true); return true; }
+      if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { const o = nextOptions(); if (o[0] && !o[0].disabled) { o[0].act(); return true; } }
+      if (/^[1-9]$/.test(e.key)) { const o = nextOptions()[+e.key - 1]; if (o && !o.disabled) { o.act(); return true; } return false; }
+      switch (e.key) {
+        case 'd': ui.details = !ui.details; paint(); return true;
+        case 'p': ui.prompt = !ui.prompt; paint(); return true;
+        case 'c': ui.camera = !ui.camera; battle && battle.setCamera(ui.camera); toast(`Battle camera ${ui.camera ? 'on' : 'off'}.`); return true;
+        case 'o': {
+          if (ui.tab < members().length) { const m = members()[ui.tab]; if (m.writer.path) openDoc(`${display(m.nick)}'s PRD`, m.writer.path); }
+          else if (ui.tab === combineTab() && s.combine.path) openDoc('Ultimate PRD', s.combine.path);
+          else if (ui.tab === blowTab() && (s.blow.v2_path || s.combine.path)) openDoc(s.blow.v2_path ? 'Ultimate v2' : 'Ultimate PRD', s.blow.v2_path || s.combine.path);
+          return true;
+        }
+        case 'r': { const i = members()[ui.tab]?.writer.status === 'failed' ? ui.tab : members().findIndex((m) => m.writer.status === 'failed'); if (i >= 0 && !runBusy()) act({ type: 'prepare_retry', index: i }).catch(() => {}); return true; }
+        case 'f': if (s.blow.findings_path) { openDoc('Findings', s.blow.findings_path); return true; } return false;
+        case 'a': { const p = s.blow.v2_path || s.combine.path; if (p) { openHandoff('Build it with your coding agent', relPath(p) || p); return true; } return false; }
+        case 'n': if (!runBusy()) { act({ type: 'reset' }).then(() => go('plan')).catch(() => {}); return true; } return false;
+        case 'x': if (s.yolo.run) { act({ type: 'yolo_pause' }).catch(() => {}); return true; } return false;
+        default: return false;
+      }
+    },
+    back() {
+      const s = store.state;
+      if (s.quote && consent) { consent.decline(); return true; }
+      if (s.fit) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
+      if (!runBusy()) { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }
+      return false;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the reader
+
+function readerView() {
+  const r = ui.reader;
+  const docs = r.docs || [{ label: r.title, path: r.path }];
+  let at = Math.max(0, docs.findIndex((d) => d.path === r.path));
+  const body = h('article', { class: 'reader', tabindex: '0', id: 'reader-body', 'aria-labelledby': 'reader-title' });
+  const title = h('h1', { id: 'reader-title' }, r.title);
+  const load = async () => {
+    body.replaceChildren(spinner('Opening the document'));
+    try {
+      const d = await api('/api/doc?path=' + encodeURIComponent(relPath(docs[at].path) || docs[at].path));
+      setServerHtml(body, d.html);
+    } catch (e) { body.replaceChildren(h('p', { class: 'error', role: 'alert' }, e.message)); }
+  };
+  const tabsEl = docs.length > 1 ? h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Documents' }, ...docs.map((d, i) => h('button', { type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(i === at), onclick: () => { at = i; [...tabsEl.children].forEach((b, j) => b.setAttribute('aria-selected', String(j === i))); load(); } }, h('span', { class: 'tab-label' }, d.label)))) : null;
+  const isPlan = /ultimate|v2/i.test(r.path || '') || /Ultimate/.test(r.title);
+  const el = h('section', { class: 'screen reader-screen' },
+    h('div', { class: 'row between' }, button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => closeOverlay() }),
+      isPlan ? button({ label: 'Build it with your coding agent', icon: 'build', key: 'a', onclick: () => openHandoff('Build it with your coding agent', relPath(docs[at].path) || docs[at].path) }) : null),
+    title, tabsEl, body);
+  load();
+  return {
+    el, focus: () => body.focus({ preventScroll: true }),
+    back: () => { closeOverlay(); return true; },
+    keys: [['j, k', 'Scroll'], ['g, G', 'Top, bottom'], ['a', 'Hand-off prompt'], ['Esc', 'Back']],
+    onKey(e) {
+      const step = 80;
+      if (e.key === 'j') { window.scrollBy(0, step); return true; }
+      if (e.key === 'k') { window.scrollBy(0, -step); return true; }
+      if (e.key === 'g') { window.scrollTo(0, 0); return true; }
+      if (e.key === 'G') { window.scrollTo(0, document.body.scrollHeight); return true; }
+      if (e.key === 'a' && isPlan) { openHandoff('Build it with your coding agent', relPath(docs[at].path) || docs[at].path); return true; }
+      return false;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the hand-off panel
+
+function handoffView() {
+  const hf = ui.handoff;
+  const pre = h('pre', { class: 'stream', tabindex: '0', id: 'handoff-text', 'aria-label': 'The hand-off prompt' }, 'Loading the prompt…');
+  const status = h('p', { class: 'help', role: 'status' });
+  let text = '';
+  api('/api/handoff?path=' + encodeURIComponent(hf.path)).then((r) => { text = r.prompt; pre.textContent = r.prompt; }).catch((e) => { pre.textContent = e.message; });
+  const copy = async () => {
+    if (!text) return;
+    const ok = await copyText(text);
+    status.textContent = ok ? 'Copied. Paste it into Claude Code, Codex or Cursor in an empty folder.' : 'Your browser blocked copying. Select the text above and copy it by hand.';
+    if (ok) announce('Prompt copied to the clipboard.');
+  };
+  const download = () => {
+    if (!text) return;
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+    const a = h('a', { href: url, download: 'agent-prompt.md' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const el = h('section', { class: 'screen narrow' },
+    h('p', { class: 'eyebrow' }, icon('build'), 'Hand-off'), h('h1', null, hf.title),
+    h('p', { class: 'lead' }, 'A ready-to-paste prompt for Claude Code, Codex or Cursor. It names the saved plan and asks the agent to build it phase by phase.'),
+    pre,
+    h('div', { class: 'row' }, button({ label: 'Copy the prompt (recommended)', kind: 'primary', icon: 'copy', key: 'c', onclick: copy }), button({ label: 'Download as a file', icon: 'save', key: 's', onclick: download }),
+      isLocal() && store.state.folder ? button({ label: 'Open folder', icon: 'external', key: 'o', onclick: () => api('/api/open-folder', { method: 'POST', body: { path: relPath(store.state.folder) } }).then((r) => toast(r.message || 'Opened.')).catch((e) => toast(e.message, 'error')) }) : null,
+      button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => closeOverlay() })),
+    status);
+  return {
+    el, focus: () => el.querySelector('.btn.primary').focus(),
+    back: () => { closeOverlay(); return true; },
+    keys: [['c', 'Copy the prompt'], ['s', 'Download it'], ['o', 'Open the folder'], ['Esc', 'Back']],
+    onKey(e) {
+      if (e.key === 'c') { copy(); return true; }
+      if (e.key === 's') { download(); return true; }
+      return false;
+    },
+  };
+}
