@@ -23,6 +23,8 @@ test('signing in again reloads the page so new scripts load, and cannot loop', a
     let loads = 0;
     page.on('load', () => { loads += 1; });
     await page.goto(stack.url);
+    await page.locator('#token').fill(stack.token);
+    await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(menuHeading(page)).toBeVisible();
     // The server "restarted": the session is gone, the tab still holds the old scripts.
     await ctx.clearCookies();
