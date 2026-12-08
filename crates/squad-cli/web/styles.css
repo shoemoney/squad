@@ -295,7 +295,6 @@ kbd { font-size: .9rem; border: 1px solid var(--line-strong); border-bottom-widt
 .keylist dt { text-align: right; } .keylist dd { margin: 0; }
 
 @media (max-width: 760px) {
-  html { font-size: 19px; }
   .shell { padding: 0 12px 2rem; }
   .arena { grid-template-columns: 1fr; }
   .round, .best { grid-template-columns: 1fr; }

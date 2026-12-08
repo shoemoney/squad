@@ -1704,3 +1704,179 @@ async fn local_plain_http_sends_no_hsts() {
     );
     web.stop().await;
 }
+
+// ---- Phase 3: what the browser page itself needs ----
+
+#[tokio::test(flavor = "multi_thread")]
+async fn every_page_file_is_served_with_its_type_and_the_page_knows_where_it_runs() {
+    let web = boot().await;
+    let plain = reqwest::Client::new();
+    for (name, kind) in [
+        ("app.js", "text/javascript"),
+        ("core.js", "text/javascript"),
+        ("ui.js", "text/javascript"),
+        ("icons.js", "text/javascript"),
+        ("views.js", "text/javascript"),
+        ("run.js", "text/javascript"),
+        ("debate.js", "text/javascript"),
+        ("fx.js", "text/javascript"),
+        ("gpu.js", "text/javascript"),
+        ("styles.css", "text/css"),
+    ] {
+        let response = plain
+            .get(format!("{}/assets/{name}", web.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{name}");
+        assert!(
+            response.headers()["content-type"]
+                .to_str()
+                .unwrap()
+                .starts_with(kind),
+            "{name}"
+        );
+        assert!(!response.text().await.unwrap().is_empty(), "{name}");
+    }
+    // No script or style on the page may come from anywhere else, and none may be inline.
+    let page = plain
+        .get(format!("{}/", web.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(!page.contains("http://") && !page.contains("https://"), "{page}");
+    assert!(!page.contains("<style") && !page.contains(" style="), "{page}");
+    assert_eq!(page.matches("<script").count(), 1);
+    let info: Value = web
+        .get("/api/info")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(info["local"], true);
+    assert!(info["version"].as_str().is_some_and(|v| !v.is_empty()));
+    assert!(info["base"].as_str().unwrap().contains(web.cwd.path().file_name().unwrap().to_str().unwrap()));
+    assert_eq!(
+        plain
+            .get(format!("{}/api/info", web.base))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+    let themes: Value = web
+        .get("/api/themes")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(themes["signatures"].as_array().unwrap().len(), 7);
+    // The browser and the terminal read one table.
+    assert_eq!(
+        themes["themes"].as_array().unwrap().len(),
+        squad_ui::theme::data::BUILTINS.len()
+    );
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_price_screen_has_a_typical_cost_apart_from_its_notes() {
+    let web = boot().await;
+    web.ok(json!({"type": "submit", "idea": "bees"})).await;
+    let state = web.wait("a price", |s| !s["quote"].is_null()).await;
+    let quote = &state["quote"];
+    assert!(
+        quote["typical"].as_str().is_some_and(|t| t.starts_with('$')),
+        "{quote}"
+    );
+    assert!(
+        quote["notes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|n| !n.as_str().unwrap().starts_with("Typical cost")),
+        "{quote}"
+    );
+    assert!(state["debate_defaults"]["rounds"].as_u64().unwrap() >= 1);
+    assert_eq!(state["quote"]["kind"], "members");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_judge_is_read_on_the_server_and_a_design_review_checks_its_address_first() {
+    let web = boot_with(&[], true, Vec::new()).await;
+    web.ok(json!({"type": "debate_prepare", "prompt": "Tabs or spaces?", "a": MODELS[0].1, "b": MODELS[1].1, "judge": LEADER, "rounds": 3})).await;
+    let state = web
+        .wait("the verdict", |s| !s["debate"]["verdict"].is_null())
+        .await;
+    let v = &state["debate"]["verdict"];
+    assert_eq!(v["winner"], "B", "{v}");
+    assert_eq!(v["scores"].as_array().unwrap().len(), 3);
+    assert_eq!(v["total_a"], 17);
+    assert_eq!(v["total_b"], 22);
+    assert!(v["reason"].as_str().unwrap().contains("answered every point"));
+    assert!(state["debate"]["setup"]["positions"]["a"].is_string());
+    web.wait("finished", |s| s["debate"]["status"] == "finished")
+        .await;
+    // Design Review: a bad address is a plain 400 before anything runs or is priced.
+    let (status, body) = web
+        .post(json!({"type": "submit_code", "mode": "design", "feature": "not a page address"}))
+        .await;
+    assert_eq!(status, 400, "{body}");
+    let (status, _) = web
+        .post(json!({"type": "submit_code", "mode": "design", "feature": ""}))
+        .await;
+    assert_eq!(status, 400);
+    let (status, _) = web
+        .post(json!({"type": "submit_code", "mode": "nonsense", "repo": "x"}))
+        .await;
+    assert_eq!(status, 400);
+    assert_eq!(web.state().await["screen"], "debate");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scan_says_whether_the_folder_is_a_git_repository() {
+    let web = boot().await;
+    let repo = repo_in(web.cwd.path(), "plain");
+    let scan: Value = web
+        .get(&format!(
+            "/api/repo/scan?path={}",
+            urlenc(repo.to_str().unwrap())
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(scan["git"], false, "{scan}");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn milestones_carry_the_words_the_page_shows() {
+    let web = boot().await;
+    let response = events_request(&web, None).send().await.unwrap();
+    let reader = tokio::spawn(read_events(response, 10_000, |_, _| false));
+    web.run_writers("bees").await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    web.stop().await;
+    let events = reader.await.unwrap();
+    let banners: Vec<&Value> = events
+        .iter()
+        .filter(|e| e.1 == "milestone")
+        .map(|e| &e.2)
+        .collect();
+    assert!(!banners.is_empty(), "a milestone fires when writers land");
+    assert!(banners.iter().any(|m| m["banner"] == "A writer finished"));
+    assert!(banners.iter().all(|m| m["ms"].as_u64().unwrap() > 0 && m["short"].is_string()));
+}

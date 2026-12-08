@@ -367,7 +367,6 @@ function dsetup() {
   const s0 = store.state;
   const d = s0.debate_defaults || {};
   const form = ui.debateForm = ui.debateForm || { a: d.a || '', b: d.b || '', judge: d.judge || '', rounds: d.rounds || 3 };
-  if (!ui.form.question && false) ui.form.question = '';
   const n = noticeBox();
   const status = h('p', { class: 'help', role: 'status' }, spinner('Loading the model list'));
   const price = (id) => {
