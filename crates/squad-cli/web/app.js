@@ -124,12 +124,12 @@ function paintBudget() {
   const heldText = money(heldMicros);
   const text = held > 0 ? `${spentText} spent, ${heldText} held, of ${capText} today` : `${spentText} spent of ${capText} today`;
   box.title = text;
-  box.replaceChildren(
+  box.replaceChildren(...[
     h('span', { class: 'budget-label', id: 'budget-label' }, 'Spent today'),
     h('span', { class: 'budget-num' }, spentText, h('span', { class: 'budget-of' }, ` of ${capText}`)),
     held > 0 ? h('span', { class: 'budget-held' }, `${heldText} held for calls in flight`) : null,
     h('span', { class: `meter ${level}`, role: 'meter', 'aria-labelledby': 'budget-label', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': settled.toFixed(2), 'aria-valuetext': text },
-      h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pctSpent)) }), h('span', { class: 'meter-held', 'data-pct': String(Math.round(pctHeld)) })));
+      h('span', { class: 'meter-fill', 'data-pct': String(Math.round(pctSpent)) }), h('span', { class: 'meter-held', 'data-pct': String(Math.round(pctHeld)) }))].filter(Boolean));
   box.querySelector('.meter-fill').style.width = pctSpent + '%';
   box.querySelector('.meter-held').style.width = pctHeld + '%';
   gpuLevel(null, pctAll);

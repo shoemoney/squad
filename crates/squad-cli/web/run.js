@@ -377,7 +377,7 @@ function runView() {
       body = [decision ? nextEl : null, tabs(), tabPanel(), showFinale ? (root_.finaleEl = finale()) : null, decision ? null : nextEl];
     }
     panelKey = key;
-    headText.replaceChildren(...head());
+    headText.replaceChildren(...head().filter(Boolean));
     if (root.firstChild !== headWrap) root.prepend(headWrap);
     while (headWrap.nextSibling) headWrap.nextSibling.remove();
     root.append(...body.filter(Boolean));
