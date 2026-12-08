@@ -1130,6 +1130,7 @@ async fn every_error_code_ends_with_a_next_step() {
     // Every code carries a next step, whatever its message.
     for code in [
         "INVALID_ARGUMENT",
+        "MISSING_ARGUMENT",
         "NOT_FOUND",
         "PATH_NOT_ALLOWED",
         "PRICING_FAILED",
@@ -1342,6 +1343,21 @@ fn check_tools(list: &Value) {
                 "{name}.{field}"
             );
         }
+    }
+    // Required fields stay in the schema even though serde treats them as optional.
+    for (name, field) in [
+        ("squad_plan_idea", "idea"),
+        ("squad_plan_feature", "repo_path"),
+        ("squad_plan_feature", "feature"),
+        ("squad_code_review", "repo_path"),
+        ("squad_design_review", "url"),
+        ("squad_debate", "question"),
+    ] {
+        let required = by(name)["inputSchema"]["required"].to_string();
+        assert!(
+            required.contains(field),
+            "{name} requires {field}: {required}"
+        );
     }
     assert!(
         by("squad_roster")["annotations"]["readOnlyHint"]
@@ -2222,5 +2238,136 @@ async fn a_design_review_runs_end_to_end_with_screenshots_and_the_code() {
         writer.to_string().contains("Visual identity")
             && writer.to_string().contains("Responsive and performance"),
         "the eight criteria are in the writer prompt"
+    );
+}
+
+// ---- round 3 fixes ----
+
+#[tokio::test]
+async fn every_start_tool_with_no_arguments_names_the_missing_field() {
+    let rig = rig().await;
+    for (tool, field) in [
+        (Tool::PlanIdea, "idea"),
+        (Tool::PlanFeature, "repo_path"),
+        (Tool::CodeReview, "repo_path"),
+        (Tool::DesignReview, "url"),
+        (Tool::Debate, "question"),
+    ] {
+        let e = rig.backend.parse(tool, json!({})).unwrap_err();
+        assert_eq!(e.code, "MISSING_ARGUMENT", "{e:?}");
+        assert!(e.message.contains(field), "{e:?}");
+        assert!(e.message.contains("Next: pass"), "{e:?}");
+        assert!(!e.message.contains("deserialize"), "{e:?}");
+        // The same through the start call.
+        let e = rig.start(tool, json!({})).await.unwrap_err();
+        assert_eq!(e.code, "MISSING_ARGUMENT", "{e:?}");
+    }
+    let e = rig.backend.parse(Tool::CodeReview, json!({})).unwrap_err();
+    assert!(
+        e.message
+            .contains(&rig.cwd.path().canonicalize().unwrap().display().to_string()),
+        "{e:?}"
+    );
+    rig.nothing_sent();
+}
+
+#[test]
+fn self_confirm_advice_depends_on_the_numbers() {
+    use squad::mcp::backend::self_confirm_advice;
+    let under = self_confirm_advice(1_500_000, 2_000_000);
+    assert!(under.contains("lower max_usd"), "{under}");
+    let over = self_confirm_advice(11_390_000, 2_000_000);
+    assert!(!over.contains("lower max_usd to"), "{over}");
+    assert!(over.contains("human confirmation"), "{over}");
+    assert!(over.contains("--allow-self-confirm"), "{over}");
+    assert!(over.contains("fewer members"), "{over}");
+}
+
+#[tokio::test]
+async fn needs_self_confirm_advice_matches_the_quote() {
+    let rig = rig_with(&[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = 2.0;
+    })
+    .await;
+    let err = rig
+        .start(Tool::PlanIdea, json!({"idea": "x", "max_usd": 100}))
+        .await
+        .unwrap_err();
+    assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
+    assert!(
+        err.message.contains("human confirmation"),
+        "{}",
+        err.message
+    );
+    assert!(!err.message.contains("lower max_usd to"), "{}", err.message);
+    assert_eq!(err.message.matches("Next:").count(), 1, "{}", err.message);
+}
+
+#[tokio::test]
+async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
+    let rig = rig().await;
+    let q = rig
+        .quote("squad_plan_idea", json!({"idea": "A habit tracker"}))
+        .await;
+    let notes: Vec<String> = q["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        notes.iter().all(|n| !n.starts_with("Typical cost")),
+        "{notes:?}"
+    );
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.starts_with("Writers: typical about $")),
+        "{notes:?}"
+    );
+    let total = notes
+        .iter()
+        .find(|n| n.starts_with("Total typical for the whole run"))
+        .unwrap_or_else(|| panic!("{notes:?}"));
+    let typical = q["typicalUsd"].as_f64().unwrap();
+    assert!(
+        total.contains(&format!("{typical:.2}")[..4]),
+        "{total} vs {typical}"
+    );
+}
+
+#[tokio::test]
+async fn status_is_never_running_after_a_cancel() {
+    let rig = rig().await;
+    plan_server(&rig.server, 5000);
+    let (_, run) = rig
+        .start(Tool::PlanIdea, json!({"idea": "A", "max_usd": 100}))
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    for _ in 0..100 {
+        if rig.server.chat_bodies().len() == 6 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(
+        rig.backend.run_status(&run.id).unwrap()["status"],
+        "running"
+    );
+    run.request_cancel();
+    let s = rig.backend.run_status(&run.id).unwrap();
+    assert_ne!(s["status"], "running", "{s}");
+    assert_ne!(s["phase"], "writers", "{s}");
+    assert!(
+        s["status"] == "cancelling" || s["status"] == "cancelled",
+        "{s}"
+    );
+    let done = rig.backend.run_cancel(&run.id).await.unwrap();
+    assert_eq!(done["status"], "cancelled", "{done}");
+    assert_eq!(
+        rig.backend.run_status(&run.id).unwrap()["status"],
+        "cancelled"
     );
 }

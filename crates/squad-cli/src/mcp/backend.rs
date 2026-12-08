@@ -33,12 +33,31 @@ pub struct McpError {
     pub message: String,
     pub data: Option<Value>,
 }
+/// The next step for a run held at the confirm threshold, from the real numbers. Lowering
+/// max_usd only helps when the worst case already fits under the threshold.
+pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
+    if worst <= threshold {
+        format!(
+            "lower max_usd to {} or less (the worst case {} fits under the threshold), or restart the server with --allow-self-confirm.",
+            money::fmt_usd(threshold),
+            money::fmt_usd(worst)
+        )
+    } else {
+        format!(
+            "this run needs a human confirmation (a receipt from squad_quote) or a server started with --allow-self-confirm; lowering max_usd cannot help because the worst case {} is above {}. To get under the threshold, use a smaller scope: fewer members, a cheaper team, or limit paths with focus.",
+            money::fmt_usd(worst),
+            money::fmt_usd(threshold)
+        )
+    }
+}
+
 /// What to do after an error of this code. `REPLAY` carries a run id, not a sentence.
 pub fn default_next_step(code: &str) -> Option<&'static str> {
     Some(match code {
         "INVALID_ARGUMENT" => {
             "fix the argument named above and call again (squad_quote shows every tool's arguments)."
         }
+        "MISSING_ARGUMENT" => "pass the argument named above and call again.",
         "NOT_FOUND" => {
             "list runs with squad_runs_list and pass one of its runId values; for a path, check it exists."
         }
@@ -53,7 +72,7 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
             "raise max_usd to at least the worst case in the quote, or narrow the work."
         }
         "NEEDS_SELF_CONFIRM" => {
-            "restart the server with --allow-self-confirm, or lower max_usd to SQUAD_CONFIRM_USD or less."
+            "restart the server with --allow-self-confirm, or get a human confirmation (receipt), or narrow the work to get under SQUAD_CONFIRM_USD."
         }
         "DAILY_CAP" => "wait for the day to roll over, or raise SQUAD_DAILY_MAX_USD.",
         "RECEIPT_INVALID" => "ask squad_quote for a new receiptId, or start without receipt_id.",
@@ -483,6 +502,26 @@ impl Backend {
         Ok((max_usd, request_id))
     }
 
+    /// A required argument that the schema lists but serde leaves optional, so a missing one is
+    /// a structured error naming the field and the next step.
+    fn need(value: Option<String>, name: &str, what: &str) -> Result<String, McpError> {
+        value.ok_or_else(|| {
+            McpError::new(
+                "MISSING_ARGUMENT",
+                format!("The required argument {name} is missing. Next: pass {name}: {what}."),
+            )
+        })
+    }
+
+    fn need_repo(&self, value: Option<String>) -> Result<String, McpError> {
+        value.ok_or_else(|| {
+            McpError::new(
+                "MISSING_ARGUMENT",
+                self.repo_path_help("The required argument repo_path is missing."),
+            )
+        })
+    }
+
     fn nonempty(text: &str, name: &str) -> Result<String, McpError> {
         let text = text.trim();
         if text.is_empty() || text.len() > 200_000 {
@@ -514,7 +553,10 @@ impl Backend {
                 Ok(Req {
                     tool,
                     spec: Spec::Idea {
-                        idea: Self::nonempty(&a.idea, "idea")?,
+                        idea: Self::nonempty(
+                            &Self::need(a.idea, "idea", "what to plan, in plain words")?,
+                            "idea",
+                        )?,
                         blow: a.blow_it_up.unwrap_or(true),
                     },
                     max_usd,
@@ -529,8 +571,15 @@ impl Backend {
                 Ok(Req {
                     tool,
                     spec: Spec::Feature {
-                        repo: self.confine(&a.repo_path)?,
-                        feature: Self::nonempty(&a.feature, "feature")?,
+                        repo: self.confine(&self.need_repo(a.repo_path)?)?,
+                        feature: Self::nonempty(
+                            &Self::need(
+                                a.feature,
+                                "feature",
+                                "the feature to plan, in plain words",
+                            )?,
+                            "feature",
+                        )?,
                         include_review: a.include_review.unwrap_or(false),
                         blow: a.blow_it_up.unwrap_or(true),
                         fit: a.fit.unwrap_or_default(),
@@ -547,7 +596,7 @@ impl Backend {
                 Ok(Req {
                     tool,
                     spec: Spec::Review {
-                        repo: self.confine(&a.repo_path)?,
+                        repo: self.confine(&self.need_repo(a.repo_path)?)?,
                         focus: self.focus(a.focus)?,
                         blow: a.blow_it_up.unwrap_or(true),
                         fit: a.fit.unwrap_or_default(),
@@ -561,8 +610,12 @@ impl Backend {
             Tool::DesignReview => {
                 let a: DesignReviewArgs = serde_json::from_value(args).map_err(bad)?;
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
-                let url = design::validate_url(&a.url)
-                    .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
+                let url = design::validate_url(&Self::need(
+                    a.url,
+                    "url",
+                    "the page to review: an http or https address, or localhost:PORT",
+                )?)
+                .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
                 design::refuse_metadata_host(&url)
                     .map_err(|e| McpError::new("INVALID_ARGUMENT", format!("url: {e}")))?;
                 let repo = match a.repo_path.as_deref().map(str::trim) {
@@ -601,7 +654,10 @@ impl Backend {
                         .unwrap_or_else(|| defaults.ids[slot].clone())
                 };
                 let setup = Setup {
-                    prompt: Self::nonempty(&a.question, "question")?,
+                    prompt: Self::nonempty(
+                        &Self::need(a.question, "question", "the question to argue")?,
+                        "question",
+                    )?,
                     a: pick(a.model_a, 0),
                     b: pick(a.model_b, 1),
                     judge: pick(a.judge, 2),
@@ -838,6 +894,16 @@ impl Backend {
             .map_or(writers_total, |w| w.min(writers_total))
             + later_typical)
             .min(worst);
+        for n in notes.iter_mut() {
+            if let Some(rest) = n.strip_prefix("Typical cost: about ") {
+                *n = format!("Writers: typical about {rest}");
+            }
+        }
+        notes.push(format!(
+            "Total typical for the whole run (writers, combine and Blow it up): about {}; the worst case is {}.",
+            money::fmt_usd(typical),
+            money::fmt_usd(worst)
+        ));
         let mut view = json!({
             "tool": req.tool.name(),
             "worstCaseMicros": worst,
@@ -983,9 +1049,10 @@ impl Backend {
             out.push((
                 "NEEDS_SELF_CONFIRM",
                 format!(
-                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm. Nothing was started.",
+                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm. Nothing was started. Next: {}",
                     money::fmt_usd(worst),
-                    money::fmt_usd(money::usd_up(self.opts.confirm_usd))
+                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
+                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
                 ),
             ));
         }
@@ -1372,8 +1439,13 @@ impl Backend {
             }
         };
         let _ = tokio::time::timeout(Duration::from_secs(10), wait).await;
+        let status = if run.is_terminal() {
+            run.status().word()
+        } else {
+            "cancelling"
+        };
         Ok(json!({
-            "runId": id, "status": run.status().word(),
+            "runId": id, "status": status,
             "note": "Writers that were running were stopped and unstarted reservations released. A call already in flight finishes and is billed.",
             "spentUsd": usd(run.spent()),
         }))
