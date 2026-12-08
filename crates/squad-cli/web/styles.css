@@ -343,7 +343,7 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
   .brand { margin-right: 0; }
   .brand-name, .budget-held { display: none; }
   .budget-label { font-size: .9rem; line-height: 1.15; }
-  .budget { flex: 1 1 6rem; order: 0; min-width: 6rem; width: auto; grid-template-columns: 1fr; row-gap: .1rem; }
+  .budget { flex: 1 0 auto; order: 0; min-width: max-content; width: auto; grid-template-columns: 1fr; row-gap: .1rem; }
   .budget-num { text-align: left; font-size: .9rem; line-height: 1.15; font-family: var(--font); font-variant-numeric: tabular-nums; }
   .yolo { flex: none; flex-wrap: nowrap; }
   .yolo .btn { padding: .3rem .5rem; }
