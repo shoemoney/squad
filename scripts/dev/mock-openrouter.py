@@ -11,6 +11,7 @@ Python standard library only.
 Environment:
   MOCK_DELAY   seconds between streamed chunks (default 0.03). 0 streams everything at once.
   MOCK_DUMP    folder; every request body is written there as JSON (to see what Squad really sends).
+  MOCK_SMALL   comma list of model fragments given a 12,000 token window (shows the fit check on code runs).
   MOCK_FAIL    comma list of model fragments whose first writer call returns HTTP 500 (to see retries).
 """
 import argparse, hashlib, json, os, re, sys, threading, time
@@ -18,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DELAY = float(os.environ.get("MOCK_DELAY", "0.03"))
 DUMP = os.environ.get("MOCK_DUMP")
+SMALL = [f for f in os.environ.get("MOCK_SMALL", "").split(",") if f]
 FAIL = [f for f in os.environ.get("MOCK_FAIL", "").split(",") if f]
 HITS = {}
 LOCK = threading.Lock()
@@ -203,9 +205,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if "/models" in self.path:
             data = [{
-                "id": m, "name": m.split("/")[-1], "context_length": 1000000,
+                "id": m, "name": m.split("/")[-1], "context_length": 12000 if any(f in m for f in SMALL) else 1000000,
                 "pricing": {"prompt": "0.000001", "completion": "0.000004", "input_cache_read": "0.0000001", "input_cache_write": "0.00000125"},
-                "top_provider": {"context_length": 1000000, "max_completion_tokens": 128000},
+                "top_provider": {"context_length": 12000 if any(f in m for f in SMALL) else 1000000, "max_completion_tokens": 128000},
                 "supported_parameters": ["max_tokens", "reasoning"],
                 "architecture": {"input_modalities": ["text", "image"]},
             } for m in MODELS]
