@@ -496,7 +496,7 @@ squad-tui/src/save_peer.rs|698b9bb8d67bd362|1
 squad-tui/src/screens.rs|ea01f425bad94c70|1
 squad-tui/src/search.rs|a0534dd3972dd862|1
 squad-tui/src/selection.rs|ee23b1178ff5f8c9|1
-squad-tui/src/session.rs|4936563ef3f851c0|1
+squad-tui/src/session.rs|3231e1e2873c284f|1
 squad-tui/src/session/prd_retirement.rs|31b2a844a96dbe8b|1
 squad-tui/src/session_picker.rs|7ac7e5cb96176c9a|1
 squad-tui/src/stage_failure_progress.rs|1176b132d8eba4b8|1
