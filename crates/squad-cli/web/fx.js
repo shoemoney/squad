@@ -6,7 +6,10 @@ import { h, motion, chars, display, announce } from './ui.js';
 import { icon } from './icons.js';
 
 const DEFAULT_SIGS = ['#e0825a', '#a78bfa', '#19c39a', '#5b9bff', '#e6e9ef', '#ff4fa3', '#acd64c'];
-export const signature = (i) => (store.themes && store.themes.signatures ? store.themes.signatures : DEFAULT_SIGS)[i % 7];
+export const signatures = () => (store.themes && store.themes.signatures ? store.themes.signatures : DEFAULT_SIGS);
+export const signature = (i) => signatures()[i % 7];
+/** The signature colour for text: app.js sets --sig-text-N to a version that reads at 4.5:1 on this theme. */
+export const sigText = (i) => `var(--sig-text-${i % 7}, var(--text))`;
 const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 // ---------------------------------------------------------------- the terminal's story lines
@@ -33,6 +36,14 @@ export function pick(nick, event, len) {
 }
 const hitsPhrase = (n) => (n === 1 ? '1 hit' : `${n} hits`);
 export const countHits = (text) => ((text || '').match(/^#{2,4}\s*D\d+/gm) || []).length;
+/** A saved run keeps one findings file: the hits each reviewer landed, by nick, read back from its sections. */
+function savedHitsByNick(text) {
+  const out = {};
+  const body = String(text || '').split(/^## Dropped/m)[0];
+  const parts = body.split(/^### Reviewer \w+ \(([^,)\n]+)[^\n]*$/m);
+  for (let i = 1; i + 1 < parts.length; i += 2) out[parts[i].trim().toLowerCase()] = countHits(parts[i + 1]);
+  return out;
+}
 const fill = (tpl, n, hits) => tpl.replace('{n}', n).replace('{h}', hitsPhrase(hits));
 
 // ---------------------------------------------------------------- sparks
@@ -46,6 +57,9 @@ class Sparks {
     this.running = false;
     this.last = 0;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.holes = null; // () => [{x, y, w, h}]: areas that must stay clear (text); rubbed out after every frame
+    this.holeAt = 0;
+    this.holeRects = [];
   }
   size(w, h2) {
     const c = this.canvas;
@@ -99,6 +113,10 @@ class Sparks {
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    if (this.holes) {
+      if (now - this.holeAt > 60 || !this.holeRects.length) { this.holeRects = this.holes(); this.holeAt = now; }
+      for (const r of this.holeRects) ctx.clearRect(r.x, r.y, r.w, r.h);
+    }
     this.parts = this.parts.filter((p) => p.t < p.life);
     if (this.parts.length || this.bolts.length) requestAnimationFrame((t) => this.frame(t));
     else { this.running = false; ctx.clearRect(0, 0, this.w, this.h); }
@@ -119,8 +137,35 @@ export function setFxZone(el) {
   if (zone && banner) zone.append(banner, card);
 }
 
+/** Rectangles sparks must never cover: every piece of text, and whole opaque panels and form controls. */
+function textHoles() {
+  const shell = document.getElementById('shell');
+  if (!shell) return [];
+  const out = [];
+  const vh = window.innerHeight;
+  const push = (r, pad) => { if (r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh) out.push({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }); };
+  const solid = '.tabpanel, .card, .next, .opts, .fold, input, textarea, select, .combo-list, .banner, .titlecard, .stream, .doc, .reader';
+  const walker = document.createTreeWalker(shell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode(n) {
+      if (n.nodeType === 1) {
+        if (n.hidden || n.classList.contains('sr-only')) return NodeFilter.FILTER_REJECT;
+        if (n.matches(solid)) { push(n.getBoundingClientRect(), 4); return NodeFilter.FILTER_REJECT; }
+        return NodeFilter.FILTER_SKIP;
+      }
+      return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) push(r, 5);
+  }
+  return out;
+}
+
 export function fxStart(canvas) {
   layer = new Sparks(canvas);
+  layer.holes = textHoles;
   const fit = () => layer.size(window.innerWidth, window.innerHeight);
   fit();
   window.addEventListener('resize', fit);
@@ -131,6 +176,12 @@ export function fxStart(canvas) {
 
 let bannerTimer = 0;
 let cardTimer = 0;
+/** "WRITER IN" becomes "Writer in"; PRD stays upper case and v2 stays lower case. */
+function sentence(t) {
+  const low = String(t).toLowerCase().replace(/\bprd\b/g, 'PRD');
+  return (low[0] === 'v' && /^v\d/.test(low) ? low : low.charAt(0).toUpperCase() + low.slice(1));
+}
+
 function showBanner(text, ms, title) {
   if (!banner) return;
   if (!zone || !banner.isConnected) { announce(text); return; }
@@ -140,7 +191,7 @@ function showBanner(text, ms, title) {
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { banner.hidden = true; }, ms + 300);
   if (title && !motion.reduced) {
-    card.textContent = title;
+    card.textContent = sentence(title);
     card.hidden = false;
     card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
     clearTimeout(cardTimer);
@@ -155,7 +206,16 @@ function tabBurst(index, color, count = 26) {
   layer.burst(r.left + r.width / 2, r.bottom - 4, { color, count, speed: 220, angle: -Math.PI / 2, spread: Math.PI * 0.9, gravity: 420, life: 0.8 });
 }
 
+// "Blow it up started" waits for the approval: the price screen is not a start.
+let heldBlow = null;
+const priceOpen = () => !!(store.state && (store.state.quote || store.state.pricing || store.state.blow.rule.status === 'pricing'));
+
 export function fxEvent(name, data) {
+  if (heldBlow && (name === 'approved' || (name === 'stage' && /^attack:/.test(data.target) && data.stage.status === 'running'))) {
+    const held = heldBlow; heldBlow = null;
+    showBanner(window.innerWidth < 600 ? held.short || held.banner : held.banner, held.ms || 1500, held.title);
+  } else if (heldBlow && name === 'failed') heldBlow = null;
+  if (name === 'milestone' && data.name === 'BlowStart' && priceOpen()) { heldBlow = data; return; }
   if (name === 'milestone') {
     const narrow = window.innerWidth < 600;
     const text = narrow ? data.short || data.banner : data.banner;
@@ -197,6 +257,7 @@ export function createBattle() {
   let primed = false;
   let lastLaid = '';
   let started = false;
+  let savedLanes = null; // a run opened from disk: per lane, the hits read from the saved findings (null: not in them)
 
   function setCamera(on) { ui.camera = on; cam.setAttribute('aria-pressed', String(on)); }
 
@@ -216,7 +277,7 @@ export function createBattle() {
       const status = h('span', { class: 'lane-status' });
       const hits = h('span', { class: 'lane-hits', 'aria-label': 'Hits' }, '0');
       const bar = h('span', { class: 'lane-bar', 'aria-hidden': 'true' }, h('span', { class: 'lane-fill' }));
-      const node = h('div', { class: 'lane card', 'data-i': i, style: `--sig:${signature(i)}` },
+      const node = h('div', { class: 'lane card', 'data-i': i, style: `--sig:${signature(i)}; --sig-text:${sigText(i)}` },
         h('div', { class: 'lane-head' }, h('span', { class: 'swatch', 'aria-hidden': 'true' }), h('strong', null, display(m.nick)), h('span', { class: 'dim lane-model' }, m.model.replace(/^~/, ''))),
         status, bar, h('div', { class: 'lane-foot' }, h('span', { class: 'dim' }, 'Hits'), hits));
       lanesEl.appendChild(node);
@@ -231,8 +292,7 @@ export function createBattle() {
     const t = b.tally;
     counter = h('span', { class: 'big count', 'aria-live': 'off' }, String(total));
     const kids = [
-      h('p', { class: 'eyebrow' }, icon('target'), 'The target'),
-      h('h4', { id: 'target-title' }, 'The Ultimate PRD'),
+      h('h4', { id: 'target-title' }, icon('target'), 'The Ultimate PRD'),
       h('p', { class: 'dim' }, 'Findings landed'), counter,
     ];
     if (s.blow.rule.status === 'running' || s.blow.rule.status === 'pricing') kids.push(h('p', { class: 'chip running' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), 'The leader is ruling'));
@@ -250,6 +310,14 @@ export function createBattle() {
     const ln = lane[i];
     if (!ln) return;
     const n = display(m.nick);
+    if (savedLanes) {
+      const v = savedLanes[i];
+      ln.node.dataset.status = 'done';
+      ln.node.classList.add('struck');
+      ln.status.textContent = v === null ? 'Not in the saved findings' : v === 0 ? 'Whiffed: nothing to hit' : `Landed ${hitsPhrase(v)}`;
+      ln.hits.textContent = v === null ? '-' : String(v);
+      return;
+    }
     ln.node.dataset.status = a.status;
     if (a.status === 'idle') ln.status.textContent = 'Waiting for the Ultimate';
     else if (a.status === 'pricing') ln.status.textContent = 'Pricing';
@@ -318,6 +386,11 @@ export function createBattle() {
   function update(s) {
     layout(s);
     const first = !primed;
+    if (first && s.from_disk && s.blow.rule.status === 'done' && s.members.every((m) => m.attack.status === 'idle')) {
+      const byNick = savedHitsByNick(s.blow.findings);
+      savedLanes = s.members.map((m) => (m.nick.toLowerCase() in byNick ? byNick[m.nick.toLowerCase()] : null));
+      hitsBy = savedLanes.map((v) => v || 0);
+    }
     s.members.forEach((m, i) => {
       const a = m.attack;
       const was = prev.attack[i] || 'idle';
@@ -358,6 +431,7 @@ export function createBattle() {
     }
     primed = true;
     total = hitsBy.reduce((x, y) => x + y, 0);
+    if (savedLanes && total === 0 && s.blow.tally) total = s.blow.tally.found;
     paintTarget(s);
     setCamera(ui.camera);
     sizeCanvas();

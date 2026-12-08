@@ -17,6 +17,7 @@ export function mount() {
   const reveal = { at: 0, beat: 99, timer: 0, seenJudge: false, started: 0 };
   let peek = false;
   let saved = null;
+  let wasDone = false;
   const pick = { list: null }; // the option list on screen, for the number keys and Enter
 
   function sideModel(side) {
@@ -31,7 +32,6 @@ export function mount() {
     const setup = d.setup || {};
     const pos = setup.positions || {};
     return h('div', { class: 'run-head' },
-      h('p', { class: 'eyebrow' }, 'Model Debate'),
       h('h1', { class: 'idea' }, setup.prompt || 'Debate'),
       h('div', { class: 'sides' },
         h('p', null, h('strong', { class: 'sideA' }, 'Debater A'), ` defends: ${pos.a || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('A')}`)),
@@ -152,10 +152,22 @@ export function mount() {
     try { const r = await act({ type: 'debate_save' }); saved = r.saved; toast('Debate saved.'); paint(); } catch { /* shown */ }
   }
 
+  /** One line with the result, shown above the rounds once the debate is over. */
+  function verdictLine() {
+    const d = store.state.debate;
+    const v = d.verdict;
+    if (!v || d.judge.status !== 'done') return null;
+    const win = v.winner === 'A' ? `Debater A wins (${sideModel('A')})` : v.winner === 'B' ? `Debater B wins (${sideModel('B')})` : v.winner === 'tie' ? 'The judge calls it a tie' : 'The judge’s answer could not be read';
+    const total = v.winner === 'B' ? `, ${v.total_b} to ${v.total_a}` : v.winner === 'A' || v.winner === 'tie' ? `, ${v.total_a} to ${v.total_b}` : '';
+    return h('p', { class: `winner verdict-line ${v.winner === 'A' ? 'sideA' : v.winner === 'B' ? 'sideB' : ''}`, role: 'status' }, icon('trophy'), win + total);
+  }
+
   function paint() {
     const s = store.state;
     const d = s.debate;
     clearLive();
+    // Repaints replace the list: put focus back on the same choice so keyboard users are not dropped to the page top.
+    const keptFocus = pick.list ? pick.list.buttons.indexOf(document.activeElement) : -1;
     pick.list = null;
     let body;
     if (s.quote && s.quote.scope === 'debate') {
@@ -165,13 +177,19 @@ export function mount() {
     } else if (d.status === 'pricing') body = [pricingPanel()];
     else {
       panelKey = '';
-      body = [rounds(), judgeBox(), afterBox(),
+      const over = d.status === 'finished' || d.status === 'stopped';
+      // Over: the result and what to do next come first; the long rounds follow.
+      body = [over ? verdictLine() : null, over ? afterBox() : null, over ? judgeBox() : null, rounds(), over ? null : judgeBox(), over ? null : afterBox(),
         d.status === 'running' ? h('div', { class: 'row' }, button({ label: 'Stop the debate and judge what was said', icon: 'pause', onclick: () => act({ type: 'debate_stop' }).catch(() => {}) })) : null,
         d.status === 'idle' ? h('div', { class: 'row' }, button({ label: 'Back to the menu', icon: 'back', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } })) : null,
         d.status === 'running' ? h('aside', { class: 'next compact', role: 'status' }, h('p', null, 'The debaters take turns, then the judge scores every round. Nothing needs your answer right now. If a turn fails, the choices appear on its card.')) : null];
     }
     root.replaceChildren(head(), ...body.filter(Boolean));
     queueLive();
+    const done = d.status === 'finished' || d.status === 'stopped';
+    if (done && !wasDone && pick.list) { window.scrollTo({ top: 0 }); pick.list.buttons[0].focus({ preventScroll: true }); }
+    else if (keptFocus >= 0 && pick.list && pick.list.buttons[keptFocus]) pick.list.buttons[keptFocus].focus({ preventScroll: true });
+    wasDone = done;
   }
 
   return {

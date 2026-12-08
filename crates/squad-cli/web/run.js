@@ -8,7 +8,6 @@ import { pricingPanel, consentPanel, fitPanel } from './views.js';
 import { createBattle, setBattle, signature, setFxZone } from './fx.js';
 
 const root_ = { finaleEl: null }; // the finale card on screen, so the Next list can copy from it
-const MODE_LABEL = { plan: 'Plan My Idea', feature: 'Plan a New Feature', review: 'Code Review', design: 'Design Review' };
 
 // ---------------------------------------------------------------- derived facts
 
@@ -132,6 +131,7 @@ function writerPanel(i) {
     h('h2', { id: `tab-title-${i}` }, `${display(m.nick)}`),
     h('span', { class: 'dim' }, m.model.replace(/^~/, '')),
     h('span', { class: `chip ${w.status}` }, statusWord(w)),
+    ui.retried[`member:${i}`] ? h('span', { class: 'chip retried' }, icon('retry'), ui.retried[`member:${i}`] === 1 ? 'retried once' : `retried ${ui.retried[`member:${i}`]} times`) : null,
     w.cost_micros || w.banked_micros ? h('span', { class: 'dim' }, `${money(w.cost_micros + w.banked_micros)}${w.cost_unknown ? ' (cost not reported)' : ''}`) : null,
     live(w) ? button({ label: 'Skip this writer', icon: 'skip', onclick: () => act({ type: 'skip_member', index: i }).catch(() => {}) }) : null,
     w.status === 'failed' && !blowBusy() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
@@ -226,6 +226,8 @@ function runView() {
   let consent = null;
   let lastCombine = 'idle';
   let lastBlow = 'idle';
+  let lastAttack = false;
+  let shownTab = -1;
   let finaleShown = false;
 
   // The head is built once and never moved, so the milestone zone inside it keeps its animation while the page repaints.
@@ -238,10 +240,10 @@ function runView() {
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
     const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule);
     return [
-      h('p', { class: 'eyebrow' }, MODE_LABEL[s.mode] || 'Squad', s.from_disk ? ' (opened from disk)' : ''),
       h('h1', { class: 'idea', title: s.idea || '' }, s.idea || 'Your plan'),
       h('div', { class: 'meta' },
         h('span', null, icon('coin'), `Spent on this run: ${money(total)}`),
+        s.from_disk ? h('span', { class: 'chip' }, 'Opened from disk') : null,
         s.folder && relPath(s.folder) ? h('span', { class: 'dim' }, icon('folder'), relPath(s.folder)) : null,
         isLocal() && s.folder ? button({ label: 'Open folder', icon: 'external', onclick: () => api('/api/open-folder', { method: 'POST', body: { path: relPath(s.folder) } }).then((r) => toast(r.message || 'Opened.')).catch((e) => toast(e.message, 'error')) }) : null,
         s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
@@ -250,6 +252,11 @@ function runView() {
       s.pack ? packLine(s.pack) : null];
   }
   function packLine(p) {
+    const s = store.state;
+    if (s.mode === 'design' && !p.files) {
+      const url = (s.idea || '').replace(/^Design review of\s+/i, '');
+      return h('p', { class: 'dim packline' }, icon('design'), url ? `Reviewing the page ${url}` : 'Reviewing a page');
+    }
     return h('p', { class: 'dim packline' }, icon('folder'), `${p.name}: ${p.files.toLocaleString()} files read, ${p.skipped} skipped, ${p.lines.toLocaleString()} lines, about ${p.tokens.toLocaleString()} tokens`);
   }
 
@@ -277,6 +284,12 @@ function runView() {
       else if (e.key === 'End') { e.preventDefault(); selectTab(tabCount() - 1, true); }
     });
     return list;
+  }
+  /** Hint at more tabs off the edge with a soft fade on the side that has them. */
+  function fadeEdges(strip) {
+    const max = strip.scrollWidth - strip.clientWidth;
+    strip.classList.toggle('fade-l', strip.scrollLeft > 4);
+    strip.classList.toggle('fade-r', strip.scrollLeft < max - 4);
   }
   function selectTab(i, focus) {
     ui.tab = i;
@@ -377,13 +390,27 @@ function runView() {
       body = [decision ? nextEl : null, tabs(), tabPanel(), showFinale ? (root_.finaleEl = finale()) : null, decision ? null : nextEl];
     }
     panelKey = key;
+    const oldStrip = root.querySelector('.tabs');
+    const keepScroll = oldStrip ? oldStrip.scrollLeft : 0;
     headText.replaceChildren(...head().filter(Boolean));
     if (root.firstChild !== headWrap) root.prepend(headWrap);
     while (headWrap.nextSibling) headWrap.nextSibling.remove();
     root.append(...body.filter(Boolean));
     const sel = root.querySelector('.tabs [aria-selected=true]');
     const strip = sel && sel.parentElement;
-    if (strip && (sel.offsetLeft < strip.scrollLeft || sel.offsetLeft + sel.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = Math.max(0, sel.offsetLeft - 32);
+    if (strip) {
+      // The strip is rebuilt on every repaint: keep where it was scrolled, and bring the selected tab into view
+      // whenever the selection changed (a click, the arrow keys, or an automatic switch to Ultimate or Blow it up).
+      strip.scrollLeft = keepScroll;
+      if (shownTab !== ui.tab) {
+        const r = sel.getBoundingClientRect(); const sr = strip.getBoundingClientRect();
+        if (r.left < sr.left) strip.scrollLeft -= sr.left - r.left + 28;
+        else if (r.right > sr.right) strip.scrollLeft += r.right - sr.right + 28;
+        shownTab = ui.tab;
+      }
+      fadeEdges(strip);
+      strip.addEventListener('scroll', () => fadeEdges(strip), { passive: true });
+    }
     const f = root.querySelector('.fit-focus');
     if (f) f.focus();
   }
@@ -399,7 +426,10 @@ function runView() {
   function autoTab(s) {
     // Follow the action, as the terminal does: the combine tab when it starts, the blow tab when Blow it up starts.
     if (lastCombine !== 'running' && s.combine.status === 'running') ui.tab = combineTab();
-    if (lastBlow !== 'running' && s.blow.rule.status === 'running') ui.tab = blowTab();
+    // The attackers go first: show the fight from the first attacker on, not only once the leader starts ruling.
+    const attacking = members().some((m) => m.attack.status === 'running' || m.attack.status === 'repairing');
+    if ((!lastAttack && attacking) || (lastBlow !== 'running' && s.blow.rule.status === 'running')) ui.tab = blowTab();
+    lastAttack = attacking;
     if (lastBlow !== 'done' && s.blow.rule.status === 'done') { ui.tab = blowTab(); ui.finaleClosed = false; }
     lastCombine = s.combine.status;
     lastBlow = s.blow.rule.status;
@@ -513,6 +543,7 @@ function handoffView() {
     if (!text) return;
     const ok = await copyText(text);
     status.textContent = ok ? 'Copied. Paste it into Claude Code, Codex or Cursor in an empty folder.' : 'Your browser blocked copying. Select the text above and copy it by hand.';
+    toast(ok ? 'Prompt copied. Paste it into your coding agent.' : 'Your browser blocked copying. Select the text and copy it by hand.', ok ? 'info' : 'error');
     if (ok) announce('Prompt copied to the clipboard.');
   };
   const download = () => {
@@ -523,13 +554,13 @@ function handoffView() {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   const el = h('section', { class: 'screen narrow' },
-    h('p', { class: 'eyebrow' }, icon('build'), 'Hand-off'), h('h1', null, hf.title),
+    h('h1', null, hf.title),
     h('p', { class: 'lead' }, 'A ready-to-paste prompt for Claude Code, Codex or Cursor. It names the saved plan and asks the agent to build it phase by phase.'),
-    pre,
     h('div', { class: 'row' }, button({ label: 'Copy the prompt (recommended)', kind: 'primary', icon: 'copy', key: 'c', onclick: copy }), button({ label: 'Download as a file', icon: 'save', key: 's', onclick: download }),
       isLocal() && store.state.folder ? button({ label: 'Open folder', icon: 'external', key: 'o', onclick: () => api('/api/open-folder', { method: 'POST', body: { path: relPath(store.state.folder) } }).then((r) => toast(r.message || 'Opened.')).catch((e) => toast(e.message, 'error')) }) : null,
       button({ label: 'Back', icon: 'back', key: 'Esc', onclick: () => closeOverlay() })),
-    status);
+    status,
+    pre);
   return {
     el, focus: () => el.querySelector('.btn.primary').focus(),
     back: () => { closeOverlay(); return true; },

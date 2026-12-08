@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import * as views from './views.js';
 import * as run from './run.js';
 import * as debate from './debate.js';
-import { fxStart, fxEvent } from './fx.js';
+import { fxStart, fxEvent, signatures } from './fx.js';
 import { gpuStart, gpuPulse, gpuLevel, gpuBackend, gpuRefresh } from './gpu.js';
 
 const view = document.getElementById('view');
@@ -32,9 +32,20 @@ function readable(fg, bgs, toward) {
   for (let t = 0.05; !ok(out) && t <= 1.0001; t += 0.05) out = mix(fg, toward, t);
   return out;
 }
-/** The best of a few candidate colours for text on `bg`. */
+/** The best of a few candidate colours for text on `bg` (one colour or a list: the weakest contrast counts). */
 function bestOn(bg, candidates) {
-  return candidates.reduce((best, c) => (contrast(c, bg) > contrast(best, bg) ? c : best));
+  const list = Array.isArray(bg) ? bg : [bg];
+  const worst = (c) => Math.min(...list.map((b) => contrast(c, b)));
+  return candidates.reduce((best, c) => (worst(c) > worst(best) ? c : best));
+}
+/** Every background text can sit on: the page, cards, and the hover and panel tint (--surface2 in the stylesheet). */
+const grounds = (c) => [c.bg, c.surface, mix(c.surface, c.text, 0.12)];
+
+/** --sig-text-0..6: each writer's signature colour, pulled just far enough to read as text on this theme. */
+function paintSigText(c) {
+  const root = document.documentElement;
+  const away = lum(c.bg) > 0.4 ? '#000000' : '#ffffff';
+  signatures().forEach((sig, i) => root.style.setProperty('--sig-text-' + i, readable(sig, grounds(c), away)));
 }
 const TEXT_SLOTS = ['red', 'yellow', 'green', 'blue', 'purple', 'cyan', 'orange'];
 
@@ -46,6 +57,9 @@ function applyTheme(name) {
   if (!custom) {
     root.dataset.theme = name;
     root.style.colorScheme = name === 'squad-light' ? 'light' : 'dark';
+    const css = getComputedStyle(root);
+    const pick = (v) => css.getPropertyValue('--' + v).trim();
+    paintSigText({ bg: pick('bg'), surface: pick('surface'), text: pick('text') });
     return;
   }
   root.dataset.theme = custom.name;
@@ -53,14 +67,15 @@ function applyTheme(name) {
   const c = Object.fromEntries(SLOTS.map((s, i) => [s, custom.colors[i]]));
   for (const s of SLOTS) root.style.setProperty('--' + s, c[s]);
   const away = custom.light ? '#000000' : '#ffffff';
-  const both = [c.bg, c.surface];
+  const both = grounds(c);
   // Every colour that carries text must read at 4.5:1 on the page and on cards, whatever the theme author picked.
   root.style.setProperty('--text', readable(c.text, both, away));
   root.style.setProperty('--accent-text', readable(c.accent, both, away));
   root.style.setProperty('--dim', readable(c.dim, both, away));
   root.style.setProperty('--dim-text', readable(c.dim, both, away));
   for (const slot of TEXT_SLOTS) root.style.setProperty('--' + slot, readable(c[slot], both, away));
-  root.style.setProperty('--on-accent', bestOn(c.accent, [c.bg, '#ffffff', '#000000']));
+  root.style.setProperty('--on-accent', bestOn([c.accent, mix(c.accent, c.text, 0.12)], [c.bg, '#ffffff', '#000000']));
+  paintSigText({ ...c, text: root.style.getPropertyValue('--text') });
 }
 
 function themeSelect() {
@@ -145,11 +160,12 @@ function paintYolo() {
     title: 'Y toggles YOLO', onclick: () => act({ type: 'yolo', on: !y.on }).catch(() => {}),
   }, h('span', { class: 'knob', 'aria-hidden': 'true' }), h('span', { class: 'switch-text' }, 'YOLO ', h('b', null, y.on ? 'on' : 'off')));
   const extra = [];
-  if (y.run) extra.push(button({ label: 'Pause', icon: 'pause', key: 'x', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }));
-  else if (y.paused) extra.push(button({ label: 'Resume YOLO', icon: 'play', onclick: () => act({ type: 'yolo_resume' }).catch(() => {}) }));
+  if (y.run) extra.push(button({ label: 'Pause', icon: 'pause', key: 'x', title: 'Pause YOLO', onclick: () => act({ type: 'yolo_pause' }).catch(() => {}) }));
+  else if (y.paused) extra.push(button({ label: 'Resume YOLO', icon: 'play', title: 'Resume YOLO', onclick: () => act({ type: 'yolo_resume' }).catch(() => {}) }));
   box.replaceChildren(sw, ...extra,
     h('span', { id: 'yolo-help', class: 'sr-only' }, 'YOLO approves every price for the run you start next, with no price screen. Retries still ask. The daily cap always applies.'));
   box.dataset.on = String(y.on);
+  box.dataset.run = String(!!y.run);
 }
 
 function paintHeader() { paintBudget(); paintYolo(); }
@@ -157,7 +173,7 @@ function paintHeader() { paintBudget(); paintYolo(); }
 // ---------------------------------------------------------------- footer and dialogs
 
 function footer() {
-  const fx = h('button', { type: 'button', class: 'link', id: 'fx-toggle', onclick: () => { setMotionOff(!motion.forceOff, true); gpuRefresh(); paintFooter(); } });
+  const fx = h('button', { type: 'button', class: 'link', id: 'fx-toggle', onclick: () => { if (motion.media.matches) return; setMotionOff(!motion.forceOff, true); gpuRefresh(); paintFooter(); } });
   const keys = h('button', { type: 'button', class: 'link', onclick: () => showKeys() }, 'Keyboard shortcuts ', h('kbd', null, '?'));
   const bar = h('footer', { class: 'foot' }, h('span', { id: 'foot-info' }), fx, keys);
   return bar;
@@ -166,7 +182,14 @@ function paintFooter() {
   const info = $('#foot-info');
   if (info) info.textContent = `Squad web${store.info ? ' v' + store.info.version : ''}`;
   const fx = $('#fx-toggle');
-  if (fx) fx.textContent = motion.media.matches ? 'Effects: calm (system setting)' : motion.forceOff ? 'Effects: off (turn on)' : 'Effects: on (turn off)';
+  if (fx) {
+    // Under the system's reduced-motion setting the switch cannot do anything: say so, and take it out of the tab order.
+    const system = motion.media.matches;
+    fx.textContent = system ? 'Effects: calm (your system asks for less motion)' : motion.forceOff ? 'Effects: off (turn on)' : 'Effects: on (turn off)';
+    fx.setAttribute('aria-disabled', String(system));
+    fx.classList.toggle('static', system);
+    fx.tabIndex = system ? -1 : 0;
+  }
 }
 
 const GLOBAL_KEYS = [['?', 'Show this list'], ['Y', 'Turn YOLO on or off'], ['Esc', 'Back, or close what is open']];
@@ -202,6 +225,26 @@ function routeFor(s) {
   return { key: 'v:' + name, mod: views, name };
 }
 
+/** The tab title says where you are: "Squad · Price", "Squad · Blow it up". */
+function pageTitle(s, route) {
+  let part = '';
+  if (route.name === 'run') {
+    const b = s.blow.rule.status;
+    const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
+    part = s.quote ? 'Price' : s.fit ? 'Fit check' : s.pricing ? 'Getting the price'
+      : b === 'done' ? 'Plan ready' : (live(s.blow.rule) || s.members.some((m) => live(m.attack))) ? 'Blow it up'
+        : live(s.combine) ? 'Combining' : s.combine.status === 'done' ? 'Ultimate PRD ready' : 'Writers';
+  } else if (route.name === 'debate') {
+    part = s.quote ? 'Price' : s.debate.status === 'pricing' ? 'Getting the price' : s.debate.status === 'finished' || s.debate.status === 'stopped' ? 'Verdict' : 'Debate';
+  } else if (route.name === 'reader') part = 'Reading';
+  else if (route.name === 'handoff') part = 'Hand-off';
+  else {
+    const label = { menu: '', plan: 'Plan my idea', repo: 'Repository', feature: 'Describe the feature', design: 'Design review', saved: 'Saved', quick: 'Debate', dsetup: 'Custom debate' }[route.name];
+    part = label || '';
+  }
+  return part ? `Squad · ${part}` : 'Squad';
+}
+
 function render() {
   scheduled = false;
   const s = store.state;
@@ -224,6 +267,7 @@ function render() {
   if (current.v.update) current.v.update(s);
   if (scrollMemo && scrollMemo.key === current.key) { window.scrollTo({ top: scrollMemo.y }); scrollMemo = null; }
   paintHeader();
+  document.title = pageTitle(s, route);
   const conn = $('#conn');
   if (conn) conn.hidden = store.connected || !store.wasConnected;
 }
@@ -291,9 +335,11 @@ function loginForm() {
   h('h1', null, 'Sign in to Squad'),
   h('p', { class: 'lead' }, 'This Squad asks for its access token. It is the token you set with ', h('code', null, '--web-token-file'), ' or ', h('code', null, 'SQUAD_WEB_TOKEN'), ' when you started it.'),
   h('div', { class: 'field' }, h('label', { class: 'label', for: 'token' }, 'Access token'), input, err),
-  h('div', { class: 'row' }, button({ label: 'Sign in (recommended)', kind: 'primary', icon: 'check' })));
+  h('div', { class: 'row' }, button({ label: 'Sign in', kind: 'primary', icon: 'check' })),
+  h('p', { class: 'help' }, 'Not you, or no token? Close this tab to cancel. Nothing is stored.'));
   form.querySelector('button').type = 'submit';
   view.replaceChildren(form);
+  document.title = 'Squad · Sign in';
   input.focus();
 }
 

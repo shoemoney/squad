@@ -15,7 +15,13 @@ export const ui = {
   reader: null, // {title, path, text}
   handoff: null, // {path, title}
   keys: false,
+  retried: {}, // stage target -> how many times a retry note appeared, kept for the run (the note itself is transient)
 };
+
+/** Empty every box a run was started from, so the next plan never begins with the last one's words. */
+export function clearForms() {
+  Object.assign(ui.form, { idea: '', feature: '', question: '', design: '', designRepo: '', useReview: false });
+}
 
 const listeners = new Set();
 export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -85,6 +91,7 @@ function merge(name, data) {
     case 'stage': {
       const st = stageFor(s, data.target);
       if (!st) return;
+      if (data.stage.note && !st.note) ui.retried[data.target] = (ui.retried[data.target] || 0) + 1;
       const began = st.prompts && st.prompts.length > 0 && data.stage.prompts && data.stage.prompts.length === 0;
       Object.assign(st, data.stage);
       if (began || (data.stage.status === 'running' && st.text && !data.stage.prompts?.length)) { st.text = ''; st.think = ''; }
@@ -102,7 +109,7 @@ function merge(name, data) {
     case 'pricing': s.pricing = data.kind; break;
     case 'fit': s.fit = data.fit; break;
     case 'pack': s.pack = data; break;
-    case 'started': s.folder = data.folder; s.screen = 'run'; ui.tab = 0; ui.finaleClosed = false; break;
+    case 'started': s.folder = data.folder; s.screen = 'run'; ui.tab = 0; ui.finaleClosed = false; ui.retried = {}; clearForms(); break;
     case 'saved': if (s.members[data.index]) s.members[data.index].writer.path = data.path; break;
     case 'blow': s.blow = data; break;
     case 'finale': s.finished = true; break;
