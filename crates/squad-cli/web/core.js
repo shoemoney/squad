@@ -113,7 +113,7 @@ function merge(name, data) {
     case 'saved': if (s.members[data.index]) s.members[data.index].writer.path = data.path; break;
     case 'blow': s.blow = data; break;
     case 'finale': s.finished = true; break;
-    case 'debate': Object.assign(s.debate, data); break;
+    case 'debate': Object.assign(s.debate, data); if (data.status === 'running') clearForms(); break; // a debate started: empty the boxes
     default: break;
   }
 }
@@ -131,7 +131,6 @@ export function connect() {
       if (name === 'snapshot' || name === 'resync' || name === 'state') {
         const daily = data.daily || (store.state && store.state.daily);
         store.state = data;
-        if (data.screen === 'debate' || data.screen === 'run') clearForms();
         if (daily) store.state.daily = daily;
         // `state` events do not carry the daily total; ask for it now and then.
         if (name === 'state') refreshDaily();
