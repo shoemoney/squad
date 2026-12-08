@@ -2337,10 +2337,7 @@ async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
         .and_then(|rest| rest.split(|c: char| c != '.' && !c.is_ascii_digit()).next())
         .and_then(|n| n.parse().ok())
         .unwrap_or_else(|| panic!("no amount in {total}"));
-    assert!(
-        (shown - typical).abs() < 0.000_1,
-        "{total} vs {typical}"
-    );
+    assert!((shown - typical).abs() < 0.000_1, "{total} vs {typical}");
 }
 
 #[tokio::test]
